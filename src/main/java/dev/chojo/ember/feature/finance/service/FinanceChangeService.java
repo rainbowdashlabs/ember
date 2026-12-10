@@ -9,6 +9,7 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceChange;
+import dev.chojo.ember.feature.finance.entity.FinanceClaim;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
@@ -148,9 +149,7 @@ public class FinanceChangeService {
             case CLAIM -> {
                 reached = claims.findById(subjectId)
                         .filter(claim -> claim.stationId() == stationId)
-                        .map(claim -> claim.invoiceId() != null
-                                ? invoiceReached(actor, claim.invoiceId())
-                                : claim.accountId() != null && readers.reach().reads(claim.accountId(), claim.fundId()))
+                        .map(claim -> claimReached(actor, readers, claim))
                         .orElse(false);
                 entries.addAll(changes.ofSubject(stationId, subject, subjectId));
             }
@@ -178,6 +177,13 @@ public class FinanceChangeService {
         return changes.deletedBookings(readable.account().id(), readable.fundId(), year).stream()
                 .filter(entry -> readers.reads(entry, false))
                 .toList();
+    }
+
+    private boolean claimReached(FinanceActor actor, ChangeReaders readers, FinanceClaim claim) {
+        Integer invoiceId = claim.invoiceId();
+        if (invoiceId != null) return invoiceReached(actor, invoiceId);
+        Integer accountId = claim.accountId();
+        return accountId != null && readers.reach().reads(accountId, claim.fundId());
     }
 
     private boolean invoiceReached(FinanceActor actor, int invoiceId) {

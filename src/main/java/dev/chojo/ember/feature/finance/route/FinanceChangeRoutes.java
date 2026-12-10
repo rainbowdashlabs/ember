@@ -24,6 +24,7 @@ import io.javalin.openapi.OpenApiResponse;
 import io.javalin.router.JavalinDefaultRoutingApi;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.List;
@@ -137,7 +138,7 @@ public class FinanceChangeRoutes implements Routes {
         return accounts.requireAccount(session, pathInt(ctx, "id"), fundId);
     }
 
-    private static Optional<Integer> idOf(String given) {
+    private static Optional<Integer> idOf(@Nullable String given) {
         try {
             return given == null ? Optional.empty() : Optional.of(Integer.parseInt(given));
         } catch (NumberFormatException notANumber) {
@@ -145,7 +146,7 @@ public class FinanceChangeRoutes implements Routes {
         }
     }
 
-    private static Optional<ChangeSubject> subjectOf(String named) {
+    private static Optional<ChangeSubject> subjectOf(@Nullable String named) {
         return Arrays.stream(ChangeSubject.values())
                 .filter(subject -> subject.name().equals(named))
                 .findFirst();

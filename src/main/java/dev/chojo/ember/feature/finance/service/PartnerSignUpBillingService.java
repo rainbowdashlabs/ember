@@ -279,9 +279,8 @@ public class PartnerSignUpBillingService {
                 var registration = open.get(position.registrationId());
                 String name = nameOf(registration, partner, english);
                 names.put(registration.id(), name);
-                String text = position.text() == null || position.text().isBlank()
-                        ? plan.name() + ": " + name
-                        : position.text().strip();
+                String given = position.text();
+                String text = given == null || given.isBlank() ? plan.name() + ": " + name : given.strip();
                 drafts.add(new InvoicePositionDraft(
                         text, BigDecimal.ONE, null, position.amountCents(), position.vatRate()));
             }

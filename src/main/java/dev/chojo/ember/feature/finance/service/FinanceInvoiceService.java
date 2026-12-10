@@ -653,11 +653,10 @@ public class FinanceInvoiceService {
         fields.put("direction", invoice.direction().name());
         if (invoice.memberId() == null) fields.put("party", invoice.counterpartyName());
         fields.put("invoiceNumber", invoice.invoiceNumber());
-        fields.put(
-                "invoiceDate",
-                invoice.invoiceDate() == null ? null : invoice.invoiceDate().toString());
-        fields.put(
-                "dueDate", invoice.dueDate() == null ? null : invoice.dueDate().toString());
+        LocalDate invoiceDate = invoice.invoiceDate();
+        LocalDate dueDate = invoice.dueDate();
+        fields.put("invoiceDate", invoiceDate == null ? null : invoiceDate.toString());
+        fields.put("dueDate", dueDate == null ? null : dueDate.toString());
         fields.put("amountCents", invoice.amountCents());
         fields.put("accountId", invoice.accountId());
         fields.put("fundId", invoice.fundId());

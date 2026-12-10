@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * A claim as the lists of open items show it: who owns it, what it is for, what is owed and paid, and every booking
@@ -84,7 +85,7 @@ public record ClaimView(
                 claim.counterpartyId(),
                 claim.reference(),
                 claim.purpose(),
-                claim.amountCents() == null ? 0 : claim.amountCents(),
+                Objects.requireNonNullElse(claim.amountCents(), 0L),
                 claim.paidCents(),
                 claim.dueOn(),
                 claim.state(),

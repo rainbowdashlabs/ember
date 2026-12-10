@@ -9,6 +9,7 @@ import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceChange;
 import dev.chojo.ember.feature.finance.entity.FinanceReach;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Objects;
@@ -66,7 +67,7 @@ public record ChangeReaders(FinanceActor actor, FinanceReach reach) {
         return actor.accounts().stream().anyMatch(account -> account.access().books());
     }
 
-    private boolean keepsWholeBooksOfHolder(Integer holderId) {
+    private boolean keepsWholeBooksOfHolder(@Nullable Integer holderId) {
         return holderId != null
                 && actor.accounts().stream()
                         .anyMatch(account ->

@@ -542,7 +542,12 @@ public class ForwardedReimbursements implements TaskSource {
                 && shared.stream()
                         .anyMatch(each -> each.level().books()
                                 && each.account().id() == accountId
-                                && (each.fundId() == null || each.fundId().equals(fundId)));
+                                && coversFund(each.fundId(), fundId));
+    }
+
+    /** Whether a share reaches a fund: one without a fund reaches every fund of its account. */
+    private static boolean coversFund(@Nullable Integer sharedFundId, @Nullable Integer fundId) {
+        return sharedFundId == null || sharedFundId.equals(fundId);
     }
 
     /**

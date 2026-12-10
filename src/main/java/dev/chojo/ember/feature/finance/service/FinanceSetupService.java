@@ -32,6 +32,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -313,14 +314,10 @@ public class FinanceSetupService {
         fields.put("address", holder.address());
         fields.put("taxNumber", holder.taxNumber());
         fields.put("taxOffice", holder.taxOffice());
-        fields.put(
-                "exemptionKind",
-                holder.exemptionKind() == null ? null : holder.exemptionKind().name());
-        fields.put(
-                "exemptionNoticeDate",
-                holder.exemptionNoticeDate() == null
-                        ? null
-                        : holder.exemptionNoticeDate().toString());
+        var exemptionKind = holder.exemptionKind();
+        LocalDate exemptionNoticeDate = holder.exemptionNoticeDate();
+        fields.put("exemptionKind", exemptionKind == null ? null : exemptionKind.name());
+        fields.put("exemptionNoticeDate", exemptionNoticeDate == null ? null : exemptionNoticeDate.toString());
         fields.put("exemptionPeriodFrom", holder.exemptionPeriodFrom());
         fields.put("exemptionPeriodTo", holder.exemptionPeriodTo());
         fields.put("exemptPurposes", holder.exemptPurposes());

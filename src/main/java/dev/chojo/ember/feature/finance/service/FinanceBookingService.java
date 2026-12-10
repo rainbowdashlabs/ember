@@ -807,9 +807,8 @@ public class FinanceBookingService {
 
     private static Map<String, Object> openingFields(AccountOpening opening) {
         var fields = new LinkedHashMap<String, Object>();
-        fields.put(
-                "openingOn",
-                opening.openingOn() == null ? null : opening.openingOn().toString());
+        LocalDate openingOn = opening.openingOn();
+        fields.put("openingOn", openingOn == null ? null : openingOn.toString());
         fields.put("openingCents", opening.balanceCents());
         return fields;
     }

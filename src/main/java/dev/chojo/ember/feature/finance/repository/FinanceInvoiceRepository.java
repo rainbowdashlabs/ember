@@ -411,7 +411,7 @@ public class FinanceInvoiceRepository {
                 .update();
     }
 
-    private static String claimDirection(InvoiceDirection direction) {
+    private static String claimDirection(@Nullable InvoiceDirection direction) {
         return direction == InvoiceDirection.INCOMING ? "PAYABLE" : "RECEIVABLE";
     }
 
