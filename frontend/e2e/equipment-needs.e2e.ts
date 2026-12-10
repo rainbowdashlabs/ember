@@ -215,16 +215,17 @@ test.describe('Appointment equipment', () => {
             await expect(blue, 'what the line counts is offered to it').toContainText(' frei')
             const free = Number((await blue.textContent())?.match(/(\d+) frei/)?.[1])
             expect(free, 'some blue radios are free on that day').toBeGreaterThan(0)
+            const reserved = Math.min(free, 8)
             await blue.getByTestId('offer-add').click()
 
             const reservation = page.getByTestId('collected-reservation')
-            await expect(reservation, 'all of them are set aside at once, without a request')
-                .toContainText(`${free}x Funkgerät blau`)
+            await expect(reservation, 'as many as the line takes are set aside at once, without a request')
+                .toContainText(`${reserved}x Funkgerät blau`)
             await expect(page.getByTestId('collected-send'), 'nothing is asked of a partner').toHaveCount(0)
 
             await page.goto(`/station/events/${eventId}/${dayOf(start)}`)
             await page.getByRole('tab', {name: 'Ausrüstung'}).click()
-            await expect(page.getByText(`reserviert: ${free}`), 'the line counts what is reserved for it').toBeVisible()
+            await expect(page.getByText(`reserviert: ${reserved}`), 'the line counts what is reserved for it').toBeVisible()
 
             await page.getByTestId('equipment-borrow').click()
             await page.getByTestId('collected-release').click()
