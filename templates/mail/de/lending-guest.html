@@ -1,0 +1,27 @@
+{% extends '_layout.html' %}
+{% block body %}
+      <h2>Hallo {{ name }},</h2>
+{% if kind == 'created' %}
+      <p><strong>{{ stationName }}</strong> hat für dich eine Ausleihe vom {{ window }} eingetragen.</p>
+      <p>Unter folgendem Link siehst du, was du ausleihst, und kannst der Organisation schreiben:</p>
+      <div class="btn-wrap"><a class="btn" href="{{ url }}">Ausleihe ansehen</a></div>
+      <p class="hint">Bitte bewahre diesen Link gut auf. Er ist dein Zugang zu dieser Ausleihe.</p>
+{% elseif kind == 'approved' %}
+      <p><strong>{{ stationName }}</strong> hat deine Anfrage für den {{ window }} zugesagt.</p>
+      <p>Den Stand und die Nachrichten siehst du über den Link aus der ersten Mail zu dieser Ausleihe.</p>
+{% elseif kind == 'declined' %}
+      <p><strong>{{ stationName }}</strong> hat die Anfrage für den {{ window }} abgesagt.</p>
+{% if reason is not empty %}      <p>Grund: {{ reason }}</p>
+{% endif %}      <p>Den Stand siehst du über den Link aus der ersten Mail zu dieser Ausleihe.</p>
+{% elseif kind == 'withdrawn' %}
+      <p>Du hast deine Anfrage für den {{ window }} bei <strong>{{ stationName }}</strong> zurückgezogen.</p>
+{% elseif kind == 'lent' %}
+      <p>Die Ausrüstung von <strong>{{ stationName }}</strong> für den {{ window }} ist an dich übergeben.</p>
+      <p>Solange die Ausleihe läuft, findest du über den Link aus der ersten Mail auch die Unterlagen zur Ausrüstung.</p>
+{% elseif kind == 'returned' %}
+      <p><strong>{{ stationName }}</strong> hat die Ausrüstung für den {{ window }} zurückgenommen. Danke!</p>
+{% elseif kind == 'message' %}
+      <p><strong>{{ stationName }}</strong> hat dir zu deiner Ausleihe für den {{ window }} geschrieben.</p>
+      <p>Die Nachricht liest du über den Link aus der ersten Mail zu dieser Ausleihe.</p>
+{% endif %}
+{% endblock %}

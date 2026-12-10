@@ -266,6 +266,45 @@ public class LendingRepository {
     }
 
     /**
+     * Keeps the hash of the link a guest manages a loan with.
+     *
+     * @param loanId    the loan
+     * @param tokenHash the SHA-256 of the link's token
+     */
+    public void setGuestToken(int loanId, String tokenHash) {
+        query("UPDATE lending_request SET guest_token_hash = :hash WHERE id = :id;")
+                .single(call().bind("id", loanId).bind("hash", tokenHash))
+                .update();
+    }
+
+    /**
+     * Whether a loan carries a guest's link yet.
+     *
+     * @param loanId the loan
+     * @return whether a link is kept for it
+     */
+    public boolean hasGuestToken(int loanId) {
+        return query("SELECT guest_token_hash IS NOT NULL AS has FROM lending_request WHERE id = :id;")
+                .single(call().bind("id", loanId))
+                .map(row -> row.getBoolean("has"))
+                .first()
+                .orElse(false);
+    }
+
+    /**
+     * The loan a guest's link belongs to.
+     *
+     * @param tokenHash the SHA-256 of the link's token
+     * @return the loan, if the link still belongs to one
+     */
+    public Optional<LendingRequest> findByGuestTokenHash(String tokenHash) {
+        return query("SELECT %s FROM lending_request WHERE guest_token_hash = :hash;", LENDING_REQUEST_COLUMNS)
+                .single(call().bind("hash", tokenHash))
+                .map(LendingRequest.map())
+                .first();
+    }
+
+    /**
      * This instance's copy of a request, found by the identity both copies share.
      *
      * @param uid the request's identity between the two stations

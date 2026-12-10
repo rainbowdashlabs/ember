@@ -55134,6 +55134,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lending/guest-loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lends gear offered to the public to a guest, agreed at once, and mails them the link to the loan */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["GuestLoanAsk"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LendingRequest"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lending/inventory/{inventoryId}/lent-out": {
         parameters: {
             query?: never;
@@ -94688,6 +94728,25 @@ export interface components {
             firstName?: string;
             lastName?: string;
         };
+        GuestLine: {
+            /** Format: int32 */
+            artId?: number | null;
+            /** Format: int32 */
+            inventoryId?: number | null;
+            /** Format: int32 */
+            itemId?: number | null;
+            /** Format: int32 */
+            quantity?: number;
+        };
+        GuestLoanAsk: {
+            dateFrom?: components["schemas"]["LocalDate"] | null;
+            dateTo?: components["schemas"]["LocalDate"] | null;
+            lines?: components["schemas"]["GuestLine"][] | null;
+            mail?: string | null;
+            name?: string | null;
+            occasion?: string | null;
+            phone?: string | null;
+        };
         HandOutRequest: {
             /** Format: int32 */
             inventoryId?: number;
@@ -105631,6 +105690,8 @@ export type GrowthDay = components['schemas']['GrowthDay'];
 export type GrowthSeries = components['schemas']['GrowthSeries'];
 export type GuardianCondition = components['schemas']['GuardianCondition'];
 export type GuardianEntry = components['schemas']['GuardianEntry'];
+export type GuestLine = components['schemas']['GuestLine'];
+export type GuestLoanAsk = components['schemas']['GuestLoanAsk'];
 export type HandOutRequest = components['schemas']['HandOutRequest'];
 export type HandOutSelfChecksRequest = components['schemas']['HandOutSelfChecksRequest'];
 export type HandoverRequest = components['schemas']['HandoverRequest'];

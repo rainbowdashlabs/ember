@@ -174,4 +174,7 @@ export default {
     'X-171': 'Eine Anfrage kann davon nicht mehr verlangen, als die Organisation erlaubt, es wurde nichts gespeichert',
     'X-172': 'Diese Ausrüstung wird Mitgliedern nicht angeboten, es wurde nichts gespeichert',
     'X-173': 'An diesen Tagen ist nicht alles der Ausleihe frei, es wurde nichts gespeichert',
+    'X-180': 'Gib den Namen und die Mail-Adresse des Gastes an, es wurde nichts gespeichert',
+    'X-181': 'Ein Name hat höchstens 200 Zeichen, eine Adresse 320, eine Telefonnummer 50 und ein Anlass 500, es wurde nichts gespeichert',
+    'X-182': 'Diese Organisation kann keine Mails senden, der Gast bekäme den Link zur Ausleihe nie. Richte zuerst den Mailversand ein',
 }

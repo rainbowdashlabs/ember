@@ -191,6 +191,35 @@ class MailTemplateRendererTest {
                 "logoHtml should be rendered raw via the {{ ... | raw }} filter");
     }
 
+    /** A guest's mail reads for each step in both languages, and only the first one carries the link. */
+    @ParameterizedTest
+    @CsvSource({
+        "created, de",
+        "approved, de",
+        "declined, de",
+        "lent, de",
+        "returned, de",
+        "message, de",
+        "created, en",
+        "approved, en",
+        "declined, en",
+        "lent, en",
+        "returned, en",
+        "message, en"
+    })
+    void aGuestMailReadsForEveryStep(String kind, String locale) {
+        var vars = new HashMap<>(VARS);
+        vars.put("kind", kind);
+        vars.put("window", "14.06.2030 bis 16.06.2030");
+        vars.put("url", "created".equals(kind) ? "https://example.test/public/rental/abc" : "");
+        String rendered = renderer.render("lending-guest.html", locale, vars);
+        assertTrue(rendered.contains("Test Station"), kind + " names the station");
+        assertTrue(rendered.contains("14.06.2030"), kind + " names the days");
+        assertEquals("created".equals(kind), rendered.contains("/public/rental/abc"), kind + " carries the link");
+        assertFalse(renderer.subject("lending-guest-" + kind, locale, Map.of("stationSuffix", ""))
+                .startsWith("lending-guest"));
+    }
+
     /** A station mail shows the station's logo in its header, and a mail without one shows no empty image. */
     @Test
     void theHeaderShowsTheStationLogoWhereOneIsGiven() {

@@ -688,7 +688,7 @@ public class LoanService {
         var handedOver = applyConsequences(request, status);
         repository.createMessage(requestId, actingUid, null, message.apply(lender), true);
         publishStatusChange(
-                request, stationId, stationName(stationId), stationOf(request.otherParty(actingUid)), status);
+                request, stationId, stationName(stationId), stationOf(request.otherParty(actingUid)), status, reason);
         if (!confirmed && request.isStationLoan()) {
             relay.get().announceStep(stationId, request, status, reason, handedOver);
         }
@@ -1103,13 +1103,30 @@ public class LoanService {
 
     public void publishStatusChange(
             LendingRequest request, int actingStationId, String actingName, int targetStationId, LendingStatus status) {
+        publishStatusChange(request, actingStationId, actingName, targetStationId, status, null);
+    }
+
+    /**
+     * Publishes that a loan moved on, with the reason given for the step.
+     *
+     * @param actingStationId the station that took the step, {@code 0} where the borrower took it
+     * @param reason          why, or {@code null}
+     */
+    public void publishStatusChange(
+            LendingRequest request,
+            int actingStationId,
+            String actingName,
+            int targetStationId,
+            LendingStatus status,
+            @Nullable String reason) {
         eventBus.publish(new LendingStatusChanged(
                 actingStationId,
                 targetStationId,
                 request.id(),
                 NotificationType.LENDING_STATUS_CHANGE,
                 actingName,
-                status));
+                status,
+                reason));
     }
 
     /**
@@ -1464,4 +1481,75 @@ public class LoanService {
     public List<LoanMessage> loanMessages(int requestId) {
         return repository.findLoanMessages(requestId);
     }
+
+    /**
+     * Refuses lines that ask for gear the lending station does not offer the asking one.
+     *
+     * <p>Every line has to name gear of the lending station that its share policy offers the asking
+     * station: the named piece itself, or at least one piece of the kind or inventory a count is drawn
+     * from. Every id a line carries is kept and shown later, so the wider ones have to agree with the
+     * narrowest: a piece's inventory and kind, a kind's inventory. Gear that is not shared is refused
+     * with the same refusal as gear of another station, so a request cannot tell what a station holds
+     * back from what it does not have. Each inventory is read once, however many lines draw on it.
+     *
+     * @param lendingStationId the station asked for the gear
+     * @param policy           what the asking side may borrow
+     * @param lines            the lines as asked for
+     * @throws RefusalResponse when one line names gear that is not offered
+     */
+    public void requireOffered(int lendingStationId, SharePolicy policy, List<AskedLine> lines) {
+        if (lines.isEmpty()) return;
+        var lendable = lendableBy(lendingStationId);
+        Map<Integer, List<InventoryItem>> offeredByInventory = new HashMap<>();
+        Function<Integer, List<InventoryItem>> offeredIn = inventoryId -> offeredByInventory.computeIfAbsent(
+                inventoryId,
+                id -> shareService.filterShared(
+                        policy,
+                        inventoryRepository.findItems(id).stream()
+                                .filter(lendable)
+                                .toList()));
+        for (var line : lines) {
+            if (!offers(lendingStationId, line, offeredIn)) {
+                throw FederationRefusal.LENDING_LINE_NAMES_FOREIGN_GEAR.raise();
+            }
+        }
+    }
+
+    private boolean offers(int lendingStationId, AskedLine line, Function<Integer, List<InventoryItem>> offeredIn) {
+        var target =
+                new LendingRequestItem(0, 0, line.inventoryId(), line.itemId(), line.artId(), 0, null, "").target();
+        if (target == null || !ownsTarget(lendingStationId, target)) return false;
+        Integer itemId = line.itemId();
+        if (itemId != null) {
+            var item = inventoryRepository.findItemById(itemId).orElse(null);
+            return item != null
+                    && agrees(line.inventoryId(), item.inventoryId())
+                    && agrees(line.artId(), item.artId())
+                    && offeredIn.apply(item.inventoryId()).stream().anyMatch(piece -> piece.id() == itemId);
+        }
+        Integer artId = line.artId();
+        if (artId != null) {
+            var art = artRepository.findById(artId).orElse(null);
+            return art != null
+                    && agrees(line.inventoryId(), art.inventoryId())
+                    && offeredIn.apply(art.inventoryId()).stream().anyMatch(piece -> artId.equals(piece.artId()));
+        }
+        return !offeredIn.apply(Objects.requireNonNull(line.inventoryId())).isEmpty();
+    }
+
+    private static boolean agrees(@Nullable Integer asked, @Nullable Integer actual) {
+        return asked == null || asked.equals(actual);
+    }
+
+    /**
+     * One line of a request as the asking station wrote it, before any of its ids are trusted.
+     *
+     * @param inventoryId the inventory it names, or {@code null}
+     * @param itemId      the piece it names, or {@code null}
+     * @param artId       the kind it names, or {@code null}
+     */
+    public record AskedLine(
+            @Nullable Integer inventoryId,
+            @Nullable Integer itemId,
+            @Nullable Integer artId) {}
 }
