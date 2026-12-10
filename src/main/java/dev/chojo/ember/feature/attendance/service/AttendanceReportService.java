@@ -145,8 +145,13 @@ public class AttendanceReportService {
             if (childTypes.isEmpty() && childGroups.isEmpty()) {
                 throw AttendanceRefusal.ATTENDANCE_BILLING_AUDIENCE_MISSING.raise();
             }
-            if (key.childrenPerCaregiver() < 1) throw AttendanceRefusal.ATTENDANCE_BILLING_KEY_INVALID.raise();
-            checkedKey = new CaregiverKey(childTypes, childGroups, key.childrenPerCaregiver(), key.listParticipants());
+            if (!key.valid()) throw AttendanceRefusal.ATTENDANCE_BILLING_KEY_INVALID.raise();
+            checkedKey = new CaregiverKey(
+                    childTypes,
+                    childGroups,
+                    key.childrenPerCaregiver(),
+                    key.firstGroupCaregivers(),
+                    key.listParticipants());
         }
         var preset = attendanceRepository.createPreset(stationId, name, types, groups, period, rounding, checkedKey);
         log.info("Created attendance report preset {} for station {}", preset.id(), stationId);
@@ -196,9 +201,10 @@ public class AttendanceReportService {
     /**
      * Builds the report as {@link #buildReport(int, List, List, Instant, Instant, String)} does, and with a caregiver
      * key also what each listed person can be billed for: the members of the report count as caregivers, the
-     * children named by the key are counted per session, and every started group of children per caregiver makes
-     * one caregiver billable. Where more caregivers were present, each one's hours count by the share of billable
-     * caregivers among the present ones.
+     * children named by the key are counted per session, the first group of children makes the key's first group
+     * caregivers billable and every further started group one more. Where more caregivers were present, each one's
+     * hours count by the share of billable caregivers among the present ones. A session marked to bill all caregivers
+     * makes every caregiver present billable with all their hours, whatever the number of children.
      *
      * @param key the caregiver key, or {@code null} for the plain report
      */
@@ -286,9 +292,12 @@ public class AttendanceReportService {
                             .map(AttendanceEntry::memberId)
                             .distinct()
                             .toList();
-            int billableCaregivers = key == null
-                    ? 0
-                    : CaregiverKey.billableCaregivers(presentChildren.size(), key.childrenPerCaregiver());
+            int billableCaregivers;
+            if (key == null) billableCaregivers = 0;
+            else if (session.billAllCaregivers()) billableCaregivers = presentEntriesInFilter.size();
+            else
+                billableCaregivers = CaregiverKey.billableCaregivers(
+                        presentChildren.size(), key.childrenPerCaregiver(), key.firstGroupCaregivers());
             double share = CaregiverKey.share(billableCaregivers, presentEntriesInFilter.size());
             var entryDataList = new ArrayList<SessionMemberEntry>();
             for (var entry : presentEntriesInFilter) {
@@ -429,7 +438,8 @@ public class AttendanceReportService {
                 memberSummaries,
                 sessionDataList,
                 monthlySummaryList,
-                key == null ? null : key.childrenPerCaregiver());
+                key == null ? null : key.childrenPerCaregiver(),
+                key == null ? null : key.firstGroupCaregivers());
     }
 
     /**
@@ -480,6 +490,9 @@ public class AttendanceReportService {
         data.put(
                 "childrenPerCaregiver",
                 report.childrenPerCaregiver() == null ? "" : String.valueOf(report.childrenPerCaregiver()));
+        data.put(
+                "firstGroupCaregivers",
+                report.firstGroupCaregivers() == null ? "" : String.valueOf(report.firstGroupCaregivers()));
         data.put(
                 "members",
                 report.members().stream()
@@ -811,14 +824,16 @@ public class AttendanceReportService {
      * Aggregated attendance report with filter label, members, sessions, and monthly breakdowns.
      */
     /**
-     * @param childrenPerCaregiver the caregiver key the billing was made with, absent for a plain report
+     * @param childrenPerCaregiver the children per caregiver the billing was made with, absent for a plain report
+     * @param firstGroupCaregivers the caregivers billed for the first group of children, absent for a plain report
      */
     public record ReportData(
             String filterLabel,
             List<MemberSummary> members,
             List<SessionData> sessions,
             List<MonthSummary> monthlySummaries,
-            @Nullable Integer childrenPerCaregiver) {}
+            @Nullable Integer childrenPerCaregiver,
+            @Nullable Integer firstGroupCaregivers) {}
 
     /**
      * Summary of a member's attendance across all sessions in the report period.

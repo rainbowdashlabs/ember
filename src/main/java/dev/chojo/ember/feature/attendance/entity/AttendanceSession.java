@@ -28,6 +28,8 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param lockedAt       when somebody closed this sheet by hand, null where nobody did
  * @param countedMinutes what a whole presence here is worth when hours are added up, null where the
  *     sheet's own times decide
+ * @param billAllCaregivers whether a billed report counts every caregiver present here with all their hours,
+ *     whatever the number of children, instead of by the caregiver key
  */
 public record AttendanceSession(
         int id,
@@ -39,7 +41,8 @@ public record AttendanceSession(
         @Nullable String title,
         @Nullable Instant unlockedUntil,
         @Nullable Instant lockedAt,
-        @Nullable Integer countedMinutes) {
+        @Nullable Integer countedMinutes,
+        boolean billAllCaregivers) {
 
     /**
      * Whether the sheet may still be written to at the given moment.
@@ -107,6 +110,7 @@ public record AttendanceSession(
                 row.getString("title"),
                 row.get("unlocked_until", INSTANT_TIMESTAMP),
                 row.get("locked_at", INSTANT_TIMESTAMP),
-                row.getObject("counted_minutes", Integer.class));
+                row.getObject("counted_minutes", Integer.class),
+                row.getBoolean("bill_all_caregivers"));
     }
 }

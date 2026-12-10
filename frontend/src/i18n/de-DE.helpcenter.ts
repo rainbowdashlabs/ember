@@ -3479,6 +3479,12 @@ volumes:
                 + 'zählt: Ein Zeltlager von Freitagabend bis Sonntagnachmittag sind keine 46 Arbeitsstunden. Im Feld '
                 + '„Gewertete Stunden" legst du fest, was eine volle Anwesenheit auf diesem Bogen wert ist. Der '
                 + 'Zeitraum bleibt unverändert, nur die Summe im Bericht ändert sich.',
+            billAllCaregiversTitle: 'Stunden ohne Betreuerschlüssel abrechnen',
+            billAllCaregiversText: 'Eine Anwesenheitsliste wird sonst mit dem Betreuerschlüssel der Auswertung abgerechnet: '
+                + 'wie viele Betreuer abrechenbar sind, hängt an der Zahl der anwesenden Kinder. Passt das für einen Termin '
+                + 'nicht, etwa bei einer Schulung nur für Betreuer, schaltest du im Kopf des Bogens „Stunden ohne '
+                + 'Betreuerschlüssel abrechnen“ ein. Dann zählen in der Abrechnung alle anwesenden Betreuer mit ihren vollen '
+                + 'Stunden, egal wie viele Kinder da waren. Alle anderen Bögen bleiben beim Schlüssel.',
             timeRulesTitle: 'Vor- und Nachbereitung',
             timeRulesText: 'Unter den Zeiten steht zugeklappt, welche Regeln für Vor- und Nachbereitung dieser Bogen aus '
                 + 'seiner Vorlage übernommen hat. Klappst du sie auf, siehst du die Regeln. Darfst du den Bogen bearbeiten und '
@@ -3515,8 +3521,8 @@ volumes:
                 + 'beide Daten am Bogen und jede Kommen- und Gehen-Zeit trägt ihren Tag. Ein Bogen zählt in dem '
                 + 'Monat, in dem er beginnt, auch wenn er in den nächsten hineinläuft.',
             billingTitle: 'Abrechnung mit Betreuerschlüssel',
-            billingText: 'Für Abrechnungen schaltest du „Abrechnung mit Betreuerschlüssel“ ein. Die oben gewählten Mitglieder gelten dann als Betreuer, beim Einschalten ohne Auswahl Team und Verwaltung. Darunter legst du fest, wer als Kind zählt (standardmäßig Mitglieder) und wie viele Kinder ein Betreuer abdeckt (standardmäßig 8). Je angefangene Gruppe von Kindern ist ein Betreuer abrechenbar. Waren mehr Betreuer da, zählen die Stunden jedes Betreuers anteilig.',
-            billingExample: 'Beispiel: 12 Kinder und 3 Betreuer bei einem Schlüssel von 8:1. Abrechenbar sind 2 Betreuer, jeder der drei bekommt also zwei Drittel seiner Stunden als abrechenbar. Abgerechnet werden nur volle Stunden: Die anteiligen Stunden aller Termine werden je Betreuer erst zusammengezählt und dann einmal aufgerundet, so bleibt die Abweichung so klein wie möglich. Bei den einzelnen Terminen steht der genaue Anteil. Vorschau, PDF und Tabelle zeigen die abrechenbaren Stunden neben den gezählten.',
+            billingText: 'Für Abrechnungen schaltest du „Abrechnung mit Betreuerschlüssel“ ein. Die oben gewählten Mitglieder gelten dann als Betreuer, beim Einschalten ohne Auswahl Team und Verwaltung. Darunter legst du fest, wer als Kind zählt (standardmäßig Mitglieder) wie viele Kinder ein Betreuer abdeckt (standardmäßig 10) und wie viele Betreuer für die erste Gruppe abrechenbar sind (standardmäßig 2). Für jede weitere angefangene Gruppe ist ein Betreuer mehr abrechenbar: mit den Standardwerten bis 10 Kinder 2 Betreuer, ab 11 Kindern 3, ab 21 Kindern 4 und ab 31 Kindern 5. Waren mehr Betreuer da, zählen die Stunden jedes Betreuers anteilig.',
+            billingExample: 'Beispiel: 12 Kinder und 4 Betreuer bei einem Schlüssel von 10:1 mit 2 Betreuern für die erste Gruppe. Abrechenbar sind 3 Betreuer, jeder der vier bekommt also drei Viertel seiner Stunden als abrechenbar. Abgerechnet werden nur volle Stunden: Die anteiligen Stunden aller Termine werden je Betreuer erst zusammengezählt und dann einmal aufgerundet, so bleibt die Abweichung so klein wie möglich. Bei den einzelnen Terminen steht der genaue Anteil. Vorschau, PDF und Tabelle zeigen die abrechenbaren Stunden neben den gezählten.',
             billingParticipants: 'Mit „Anwesende Kinder als Teilnehmer namentlich aufführen“ steht bei jedem Termin, welche Kinder da waren. Das PDF druckt diese Liste mit. Speicherst du den Filter als Vorlage, bleibt der Betreuerschlüssel darin erhalten.',
             extraTimeTitle: 'Vor- und Nachbereitung',
             extraTimeText: 'Minuten für Vor- und Nachbereitung kommen zur Anwesenheit dazu, bevor gerundet wird, auch bei '

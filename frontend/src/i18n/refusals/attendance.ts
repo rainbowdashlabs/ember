@@ -94,5 +94,5 @@ export default {
     'AT-063': 'Gib an, ob diese Person die Vor- und Nachbereitung gemacht hat, es wurde nichts gespeichert',
     'AT-064': 'Die Wache hat schon eine Anwesenheitsvorlage mit diesem Namen, es wurde nichts gespeichert',
     'AT-065': 'Nenne für die Kinder und für die Betreuer jeweils mindestens eine Mitgliederart oder eine Gruppe',
-    'AT-066': 'Ein Betreuer steht für mindestens ein Kind, es wurde nichts exportiert',
+    'AT-066': 'Ein Betreuer steht für mindestens ein Kind und die erste Gruppe rechnet mindestens einen Betreuer ab, es wurde nichts exportiert',
 }

@@ -134,6 +134,7 @@ const {
   setSessionEndTime,
   setSessionTitle,
   setCountedHours,
+  setBillAllCaregivers,
   takeEventTimes,
 } = useSessionMeta(sessionId, session, failure)
 /**
@@ -429,6 +430,7 @@ watch(loaded, (isLoaded) => {
         @update-start-time="setSessionStartTime"
         @update-end-time="setSessionEndTime"
         @update-counted-hours="setCountedHours"
+        @update-bill-all-caregivers="setBillAllCaregivers"
         @take-event-times="takeEventTimes"
         @check-set-status="checkSetStatus"
         @skip-check="skipCheck"

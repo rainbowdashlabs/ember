@@ -31,7 +31,7 @@ function presetLabel(preset: AttendanceReportPreset): string {
       .map(id => props.groups.find(g => g.id === id)?.name)
       .filter((name): name is string => !!name)
   const parts = [...types, ...groups]
-  if (preset.caregiverKey) parts.push(t('attendanceReport.billing.presetKey', {children: preset.caregiverKey.childrenPerCaregiver}))
+  if (preset.caregiverKey) parts.push(t('attendanceReport.billing.presetKey', {children: preset.caregiverKey.childrenPerCaregiver, first: preset.caregiverKey.firstGroupCaregivers}))
   return parts.length > 0 ? `${preset.name} (${parts.join(', ')})` : preset.name
 }
 </script>

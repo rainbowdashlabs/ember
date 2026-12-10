@@ -92,7 +92,7 @@ class AttendanceReportBillingTest extends RepositoryTestBase {
     }
 
     private static CaregiverKey key(boolean participants) {
-        return new CaregiverKey(List.of(), List.of(childGroup), 8, participants);
+        return new CaregiverKey(List.of(), List.of(childGroup), 8, 1, participants);
     }
 
     private static AttendanceReportService.ReportData report(CaregiverKey key) {
@@ -179,13 +179,66 @@ class AttendanceReportBillingTest extends RepositoryTestBase {
         stationRepo.updateLocale(station.id(), "de-DE");
     }
 
+    /**
+     * A sheet marked to bill all caregivers makes all three present billable with their whole two hours, though two
+     * children would bill only one of them under the key.
+     */
+    @Test
+    void aSheetBillingAllCaregiversIgnoresTheChildren() {
+        var start = SATURDAY.plus(20, ChronoUnit.DAYS);
+        var present = new ArrayList<>(caregivers);
+        present.addAll(children.subList(0, 2));
+        var session = attendanceRepo.createSession(
+                templateId, start, start.plus(2, ChronoUnit.HOURS), null, "Betreuerschulung", null);
+        for (var member : present) {
+            attendanceRepo.createEntry(
+                    session.id(),
+                    member.id(),
+                    AttendanceEntry.AttendanceStatus.PRESENT,
+                    AttendanceEntry.EntrySource.EXPECTED);
+        }
+        attendanceRepo.updateSession(
+                session.id(), start, start.plus(2, ChronoUnit.HOURS), "Betreuerschulung", null, true);
+
+        var report = service.buildReport(
+                station.id(),
+                List.of(),
+                List.of(caregiverGroup),
+                start.minus(1, ChronoUnit.DAYS),
+                start.plus(1, ChronoUnit.DAYS),
+                "exact",
+                key(false));
+
+        var only = report.sessions().getFirst();
+        assertEquals(2, only.children());
+        assertEquals(3, only.billableCaregivers());
+        assertEquals(1.0, only.share(), 1e-9);
+        report.members().forEach(member -> assertEquals(2.0, member.billableHours()));
+        attendanceRepo.deleteSession(session.id());
+    }
+
+    /**
+     * Two caregivers for the first ten children and one more per started ten beyond them: two up to ten children,
+     * three from eleven, four from twenty-one and five from thirty-one.
+     */
+    @Test
+    void theFirstGroupBillsItsOwnCountAndEveryFurtherGroupOneMore() {
+        assertEquals(0, CaregiverKey.billableCaregivers(0, 10, 2));
+        assertEquals(2, CaregiverKey.billableCaregivers(1, 10, 2));
+        assertEquals(2, CaregiverKey.billableCaregivers(10, 10, 2));
+        assertEquals(3, CaregiverKey.billableCaregivers(11, 10, 2));
+        assertEquals(3, CaregiverKey.billableCaregivers(20, 10, 2));
+        assertEquals(4, CaregiverKey.billableCaregivers(21, 10, 2));
+        assertEquals(5, CaregiverKey.billableCaregivers(31, 10, 2));
+    }
+
     /** One caregiver per started group of children, none without children, and never more than all of them. */
     @Test
     void theKeyCountsStartedGroupsAndCapsTheShare() {
-        assertEquals(0, CaregiverKey.billableCaregivers(0, 8));
-        assertEquals(1, CaregiverKey.billableCaregivers(3, 8));
-        assertEquals(1, CaregiverKey.billableCaregivers(8, 8));
-        assertEquals(2, CaregiverKey.billableCaregivers(9, 8));
+        assertEquals(0, CaregiverKey.billableCaregivers(0, 8, 1));
+        assertEquals(1, CaregiverKey.billableCaregivers(3, 8, 1));
+        assertEquals(1, CaregiverKey.billableCaregivers(8, 8, 1));
+        assertEquals(2, CaregiverKey.billableCaregivers(9, 8, 1));
         assertEquals(1.0, CaregiverKey.share(2, 1));
         assertEquals(0.5, CaregiverKey.share(1, 2));
         assertEquals(0.0, CaregiverKey.share(1, 0));

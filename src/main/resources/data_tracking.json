@@ -1844,6 +1844,13 @@
           "description": "How many children one billable caregiver stands for under the saved caregiver key, at least one. NULL when the preset bills with no key."
         },
         {
+          "name": "first_group_caregivers",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How many caregivers are billable for the first group of children under the saved caregiver key, at least one. Every further started group bills one more."
+        },
+        {
           "name": "list_participants",
           "type": "bool",
           "nullable": false,
@@ -1955,6 +1962,13 @@
           "nullable": true,
           "verified": true,
           "description": "What a whole presence at this sheet is worth in minutes when hours are added up, whatever the sheet's own times say. NULL means the times decide, which is the ordinary case. Somebody present for part of the sheet counts their share of this number."
+        },
+        {
+          "name": "bill_all_caregivers",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether a report billed with a caregiver key counts every caregiver present at this sheet with all their hours, whatever the number of children, instead of by the key."
         }
       ],
       "foreignKeys": [

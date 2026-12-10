@@ -9708,6 +9708,7 @@ export interface paths {
                     childGroupIds?: string;
                     childrenPerCaregiver?: string;
                     childTypes?: string;
+                    firstGroupCaregivers?: string;
                     from: string;
                     groupIds?: string;
                     participants?: string;
@@ -9920,6 +9921,7 @@ export interface paths {
                     childGroupIds?: string;
                     childrenPerCaregiver?: string;
                     childTypes?: string;
+                    firstGroupCaregivers?: string;
                     from: string;
                     groupIds?: string;
                     participants?: string;
@@ -78032,6 +78034,7 @@ export interface components {
             userTypes: components["schemas"]["StationUserType"][];
         };
         AttendanceSession: {
+            billAllCaregivers: boolean;
             /** Format: int32 */
             countedMinutes: number | null;
             createdAt: components["schemas"]["Instant"];
@@ -78865,6 +78868,8 @@ export interface components {
             /** Format: int32 */
             childrenPerCaregiver: number;
             childTypes: components["schemas"]["StationUserType"][];
+            /** Format: int32 */
+            firstGroupCaregivers: number;
             listParticipants: boolean;
         };
         CartDetails: {
@@ -88437,6 +88442,8 @@ export interface components {
             /** Format: int32 */
             childrenPerCaregiver: number | null;
             filterLabel: string;
+            /** Format: int32 */
+            firstGroupCaregivers: number | null;
             members: components["schemas"]["MemberSummary"][];
             monthlySummaries: components["schemas"]["MonthSummary"][];
             sessions: components["schemas"]["SessionData"][];
@@ -89349,6 +89356,7 @@ export interface components {
         };
         SessionRequest: {
             audience?: components["schemas"]["SessionAudience"] | null;
+            billAllCaregivers?: boolean | null;
             /** Format: int32 */
             countedMinutes?: number | null;
             endTime?: components["schemas"]["Instant"];

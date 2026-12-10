@@ -23,6 +23,7 @@ function sheet(overrides: Partial<AttendanceSession> = {}): AttendanceSession {
         unlockedUntil: null,
         lockedAt: null,
         countedMinutes: null,
+        billAllCaregivers: false,
         ...overrides,
     }
 }
@@ -79,5 +80,12 @@ describe('SessionHeader', () => {
         const wrapper = mount(SessionHeader, {props: {session: sheet(), readonly: true}, ...i18n})
 
         expect(wrapper.findAll('input')).toHaveLength(0)
+    })
+
+    it('switches the sheet to billing all caregivers regardless of the children', async () => {
+        const wrapper = mount(SessionHeader, {props: {session: sheet()}, ...i18n})
+        const toggle = wrapper.findComponent({name: 'ToggleSetting'})
+        toggle.vm.$emit('update:modelValue', true)
+        expect(wrapper.emitted('updateBillAllCaregivers')?.at(-1)).toEqual([true])
     })
 })

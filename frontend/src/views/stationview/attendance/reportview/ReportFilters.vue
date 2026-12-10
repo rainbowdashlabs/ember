@@ -33,6 +33,7 @@ const billing = defineModel<boolean>('billing', {required: true})
 const childTypes = defineModel<string[]>('childTypes', {required: true})
 const childGroupIds = defineModel<string[]>('childGroupIds', {required: true})
 const childrenPerCaregiver = defineModel<number>('childrenPerCaregiver', {required: true})
+const firstGroupCaregivers = defineModel<number>('firstGroupCaregivers', {required: true})
 const participants = defineModel<boolean>('participants', {required: true})
 
 defineProps<{
@@ -70,6 +71,7 @@ const emit = defineEmits<{
         v-model:child-types="childTypes"
         v-model:child-group-ids="childGroupIds"
         v-model:children-per-caregiver="childrenPerCaregiver"
+        v-model:first-group-caregivers="firstGroupCaregivers"
         v-model:participants="participants"
         :user-type-options="userTypeOptions"
         :group-options="groupOptions"

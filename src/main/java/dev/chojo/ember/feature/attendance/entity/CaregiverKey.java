@@ -10,24 +10,38 @@ import dev.chojo.ember.api.auth.StationUserType;
 import java.util.List;
 
 /**
- * How caregivers are billed against the children present: one caregiver per started group of children.
+ * How caregivers are billed against the children present: a fixed number of caregivers for the first group of
+ * children, and one more per started group beyond it. Ten children per caregiver with two for the first group bills
+ * two caregivers up to ten children, three from eleven and four from twenty-one.
  *
  * @param childTypes           the kinds of member that count as children
  * @param childGroupIds        the groups whose members count as children
  * @param childrenPerCaregiver how many children one billable caregiver stands for, at least one
+ * @param firstGroupCaregivers how many caregivers are billable for the first group of children, at least one
  * @param listParticipants     whether each session names the children present
  */
 public record CaregiverKey(
         List<StationUserType> childTypes,
         List<Integer> childGroupIds,
         int childrenPerCaregiver,
+        int firstGroupCaregivers,
         boolean listParticipants) {
-    public static final int DEFAULT_CHILDREN_PER_CAREGIVER = 8;
+    public static final int DEFAULT_CHILDREN_PER_CAREGIVER = 10;
+    public static final int DEFAULT_FIRST_GROUP_CAREGIVERS = 2;
 
-    /** The caregivers billable for so many children: one per started group, none without children. */
-    public static int billableCaregivers(int children, int childrenPerCaregiver) {
+    /**
+     * The caregivers billable for so many children: the first group's caregivers, plus one per started group beyond
+     * it, none without children.
+     */
+    public static int billableCaregivers(int children, int childrenPerCaregiver, int firstGroupCaregivers) {
         if (children <= 0 || childrenPerCaregiver <= 0) return 0;
-        return (children + childrenPerCaregiver - 1) / childrenPerCaregiver;
+        int startedGroups = (children + childrenPerCaregiver - 1) / childrenPerCaregiver;
+        return startedGroups - 1 + Math.max(1, firstGroupCaregivers);
+    }
+
+    /** Whether the key bills at least one caregiver per child group and at least one for the first group. */
+    public boolean valid() {
+        return childrenPerCaregiver >= 1 && firstGroupCaregivers >= 1;
     }
 
     /**

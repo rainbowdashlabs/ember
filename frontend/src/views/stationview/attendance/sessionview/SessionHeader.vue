@@ -12,6 +12,7 @@ import TextInput from '@/components/input/text/TextInput.vue'
 import DecimalInput from '@/components/input/number/DecimalInput.vue'
 import DateTimeInput from '@/components/input/datetime/DateTimeInput.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import ToggleSetting from '@/components/input/toggle/ToggleSetting.vue'
 import type {AttendanceSession} from '@/api/generated/schema'
 import {formatDateTime, instantToLocalInput} from '@/util/format'
 
@@ -38,6 +39,7 @@ const emit = defineEmits<{
   updateStartTime: [moment: string]
   updateEndTime: [moment: string]
   updateCountedHours: [hours: number | null]
+  updateBillAllCaregivers: [billAll: boolean]
   takeEventTimes: [startTime: string, endTime: string]
 }>()
 
@@ -95,6 +97,15 @@ function onCountedHours(value: number | string | undefined) {
         <p class="text-xs text-(--text-muted)">{{ t('attendanceSession.countedHoursHint') }}</p>
       </div>
     </div>
+
+    <ToggleSetting v-if="!readonly"
+                   data-testid="session-bill-all-caregivers"
+                   :model-value="session.billAllCaregivers"
+                   :label="t('attendanceSession.billAllCaregivers')"
+                   :hint="t('attendanceSession.billAllCaregiversHint')"
+                   @update:model-value="emit('updateBillAllCaregivers', $event)"
+    />
+    <p v-else-if="session.billAllCaregivers" class="text-sm">{{ t('attendanceSession.billAllCaregivers') }}</p>
 
     <div v-if="!readonly && eventTimesDiffer" class="flex items-center gap-2 flex-wrap text-xs text-(--text-muted)">
       <span>

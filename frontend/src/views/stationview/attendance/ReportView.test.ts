@@ -126,7 +126,7 @@ describe('ReportView billing', () => {
     beforeEach(() => {
         listPresets.mockResolvedValue([])
         reportPreview.mockReset()
-        reportPreview.mockResolvedValue({filterLabel: '', members: [], sessions: [], monthlySummaries: [], childrenPerCaregiver: 8})
+        reportPreview.mockResolvedValue({filterLabel: '', members: [], sessions: [], monthlySummaries: [], childrenPerCaregiver: 10, firstGroupCaregivers: 2})
     })
 
     it('takes team and managers as caregivers and sends the caregiver key with the preview', async () => {
@@ -146,6 +146,7 @@ describe('ReportView billing', () => {
         const params = reportPreview.mock.calls[0]?.[0] as URLSearchParams
         expect(params.get('billing')).toBe('true')
         expect(params.get('childrenPerCaregiver')).toBe('6')
+        expect(params.get('firstGroupCaregivers')).toBe('2')
         expect(params.get('participants')).toBe('true')
         expect(params.getAll('childTypes')).toEqual(['MEMBER'])
         expect(params.getAll('userTypes')).toEqual(['TEAM', 'MANAGER'])
@@ -154,7 +155,7 @@ describe('ReportView billing', () => {
     it('restores the caregiver key a preset was saved with', async () => {
         listPresets.mockResolvedValue([{
             ...BOTH,
-            caregiverKey: {childTypes: ['MEMBER'], childGroupIds: [YOUTH.id, DELETED_GROUP_ID], childrenPerCaregiver: 6, listParticipants: true},
+            caregiverKey: {childTypes: ['MEMBER'], childGroupIds: [YOUTH.id, DELETED_GROUP_ID], childrenPerCaregiver: 6, firstGroupCaregivers: 3, listParticipants: true},
         }])
         const wrapper = await mountLoaded()
 
@@ -165,7 +166,8 @@ describe('ReportView billing', () => {
         expect(filters.props('billing')).toBe(true)
         expect(filters.props('childGroupIds')).toEqual([String(YOUTH.id)])
         expect(filters.props('childrenPerCaregiver')).toBe(6)
+        expect(filters.props('firstGroupCaregivers')).toBe(3)
         expect(filters.props('participants')).toBe(true)
-        expect(wrapper.findComponent(ReportPresetList).text()).toContain('Betreuerschlüssel 6:1')
+        expect(wrapper.findComponent(ReportPresetList).text()).toContain('Betreuerschlüssel 6:1, erste Gruppe 3')
     })
 })

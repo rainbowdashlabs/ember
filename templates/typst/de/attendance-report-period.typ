@@ -43,7 +43,7 @@
 
 #align(center)[
   #text(size: 10pt, fill: luma(100))[
-    #data.from – #data.to · #data.filterLabel#if data.billing [ · Betreuerschlüssel #data.childrenPerCaregiver:1]
+    #data.from – #data.to · #data.filterLabel#if data.billing [ · Betreuerschlüssel #data.childrenPerCaregiver:1, erste Gruppe #data.firstGroupCaregivers]
   ]
 ]
 

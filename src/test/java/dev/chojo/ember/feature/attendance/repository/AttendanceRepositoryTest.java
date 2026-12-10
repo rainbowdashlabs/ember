@@ -151,9 +151,9 @@ class AttendanceRepositoryTest extends RepositoryTestBase {
     void updateSession() {
         Instant newStart = Instant.now().plus(1, ChronoUnit.DAYS);
         Instant newEnd = newStart.plus(3, ChronoUnit.HOURS);
-        assertTrue(attendanceRepo.updateSession(sessionId, newStart, newEnd, "Updated", 90));
+        assertTrue(attendanceRepo.updateSession(sessionId, newStart, newEnd, "Updated", 90, null));
         assertEquals(90, attendanceRepo.findSessionById(sessionId).orElseThrow().countedMinutes());
-        assertTrue(attendanceRepo.updateSession(sessionId, newStart, newEnd, "Updated", null));
+        assertTrue(attendanceRepo.updateSession(sessionId, newStart, newEnd, "Updated", null, null));
         assertNull(attendanceRepo.findSessionById(sessionId).orElseThrow().countedMinutes());
     }
 

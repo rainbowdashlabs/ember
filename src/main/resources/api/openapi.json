@@ -7047,6 +7047,12 @@
             "type" : "string"
           }
         }, {
+          "name" : "firstGroupCaregivers",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "name" : "participants",
           "in" : "query",
           "schema" : {
@@ -7236,6 +7242,12 @@
           }
         }, {
           "name" : "childrenPerCaregiver",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "firstGroupCaregivers",
           "in" : "query",
           "schema" : {
             "type" : "string"
@@ -62591,9 +62603,12 @@
           "countedMinutes" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "billAllCaregivers" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "templateId", "startTime", "endTime", "createdAt", "eventId", "title", "unlockedUntil", "lockedAt", "countedMinutes" ]
+        "required" : [ "id", "templateId", "startTime", "endTime", "createdAt", "eventId", "title", "unlockedUntil", "lockedAt", "countedMinutes", "billAllCaregivers" ]
       },
       "AttendanceSessionField" : {
         "type" : "object",
@@ -65031,11 +65046,15 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "firstGroupCaregivers" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "listParticipants" : {
             "type" : "boolean"
           }
         },
-        "required" : [ "childTypes", "childGroupIds", "childrenPerCaregiver", "listParticipants" ]
+        "required" : [ "childTypes", "childGroupIds", "childrenPerCaregiver", "firstGroupCaregivers", "listParticipants" ]
       },
       "CartDetails" : {
         "type" : "object",
@@ -93216,9 +93235,13 @@
           "childrenPerCaregiver" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "firstGroupCaregivers" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "filterLabel", "members", "sessions", "monthlySummaries", "childrenPerCaregiver" ]
+        "required" : [ "filterLabel", "members", "sessions", "monthlySummaries", "childrenPerCaregiver", "firstGroupCaregivers" ]
       },
       "ReportMessageRequest" : {
         "type" : "object",
@@ -96105,6 +96128,9 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "billAllCaregivers" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },

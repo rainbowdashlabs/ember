@@ -288,7 +288,7 @@ class AttendanceServiceTest extends RepositoryTestBase {
     void updateSession() {
         Instant newStart = Instant.now().plus(1, ChronoUnit.DAYS);
         Instant newEnd = newStart.plus(3, ChronoUnit.HOURS);
-        var updated = service.updateSession(sessionId, newStart, newEnd, "Updated Session", null);
+        var updated = service.updateSession(sessionId, newStart, newEnd, "Updated Session", null, null);
         assertTrue(updated.isPresent());
         assertEquals("Updated Session", updated.get().title());
     }
@@ -297,7 +297,7 @@ class AttendanceServiceTest extends RepositoryTestBase {
     @Order(25)
     void updateSessionNonExistent() {
         Instant start = Instant.now();
-        assertTrue(service.updateSession(99999, start, start.plus(1, ChronoUnit.HOURS), "X", null)
+        assertTrue(service.updateSession(99999, start, start.plus(1, ChronoUnit.HOURS), "X", null, null)
                 .isEmpty());
     }
 
@@ -778,7 +778,8 @@ class AttendanceServiceTest extends RepositoryTestBase {
         var session = service.createSession(templateId, start, start.plus(4, ChronoUnit.HOURS), null, "Gewertet", 180);
         assertEquals(180, session.countedMinutes());
 
-        var cleared = service.updateSession(session.id(), start, start.plus(4, ChronoUnit.HOURS), "Gewertet", null);
+        var cleared =
+                service.updateSession(session.id(), start, start.plus(4, ChronoUnit.HOURS), "Gewertet", null, null);
         assertTrue(cleared.isPresent());
         assertNull(cleared.get().countedMinutes());
         service.deleteSession(session.id());

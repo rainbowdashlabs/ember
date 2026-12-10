@@ -77,6 +77,10 @@ const sampleRules: TimeRule[] = [{
       <p>{{ t('helpCenter.attendanceSession.countedHoursShareText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.attendanceSession.billAllCaregiversTitle')">
+      <p>{{ t('helpCenter.attendanceSession.billAllCaregiversText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.attendanceSession.timeRulesTitle')">
       <p>{{ t('helpCenter.attendanceSession.timeRulesText') }}</p>
       <NeutralContainer class="space-y-3">

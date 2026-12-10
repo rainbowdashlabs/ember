@@ -82,7 +82,7 @@ class AttendanceReportPresetTest extends RepositoryTestBase {
     /** A preset keeps the caregiver key it was saved with, and one without a key reads back without one. */
     @Test
     void theCaregiverKeyComesBackWholeAndIsCheckedLikeTheReport() {
-        var key = new CaregiverKey(List.of(StationUserType.MEMBER), List.of(firstGroupId), 6, true);
+        var key = new CaregiverKey(List.of(StationUserType.MEMBER), List.of(firstGroupId), 6, 2, true);
         var saved = service.createPreset(
                 station.id(), "Abrechnung", List.of(StationUserType.TEAM), List.of(), "month", "exact", key);
 
@@ -105,7 +105,7 @@ class AttendanceReportPresetTest extends RepositoryTestBase {
                         List.of(),
                         "month",
                         "exact",
-                        new CaregiverKey(List.of(), List.of(), 8, false)));
+                        new CaregiverKey(List.of(), List.of(), 8, 1, false)));
         assertThrows(
                 RefusalResponse.class,
                 () -> service.createPreset(
@@ -115,7 +115,17 @@ class AttendanceReportPresetTest extends RepositoryTestBase {
                         List.of(),
                         "month",
                         "exact",
-                        new CaregiverKey(List.of(StationUserType.MEMBER), List.of(), 0, false)));
+                        new CaregiverKey(List.of(StationUserType.MEMBER), List.of(), 0, 1, false)));
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.createPreset(
+                        station.id(),
+                        "Keine erste Gruppe",
+                        List.of(StationUserType.TEAM),
+                        List.of(),
+                        "month",
+                        "exact",
+                        new CaregiverKey(List.of(StationUserType.MEMBER), List.of(), 10, 0, false)));
     }
 
     @Test

@@ -2,7 +2,11 @@
 
 ## v26.28.2
 
-Quiz catalogs can be opened to the quiz block of the public website. Monitoring pages show correct API response times and name every kind of stored file.
+Quiz catalogs can be opened to the quiz block of the public website. The caregiver key of the attendance billing bills a set number of caregivers for the first group of children.
+
+### Improvements
+
+- **Caregiver key with a first group.** The billed attendance report sets how many caregivers the first group of children bills, and every further started group bills one more. The defaults are ten children per caregiver and two caregivers for the first group: two up to ten children, three from eleven and four from twenty-one. Saved filters keep billing as before. An attendance sheet can bill every caregiver present with all their hours, whatever the number of children, for example at a training for caregivers only.
 
 ### Fixes
 

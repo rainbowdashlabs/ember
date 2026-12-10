@@ -283,9 +283,12 @@ public enum AttendanceRefusal implements Refusal {
             HttpStatus.BAD_REQUEST,
             "Name at least one kind of member or one group for the children and for the caregivers"),
 
-    /** A billing asked for with a caregiver key below one child per caregiver. */
+    /** A billing asked for with a caregiver key below one child per caregiver or one caregiver for the first group. */
     ATTENDANCE_BILLING_KEY_INVALID(
-            66, HttpStatus.BAD_REQUEST, "A caregiver stands for at least one child, so nothing was exported");
+            66,
+            HttpStatus.BAD_REQUEST,
+            "A caregiver stands for at least one child and the first group bills at least one caregiver, so nothing was"
+                    + " exported");
 
     private final Definition definition;
 

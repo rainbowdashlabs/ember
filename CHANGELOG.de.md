@@ -2,7 +2,11 @@
 
 ## v26.28.2
 
-Fragenkataloge lassen sich für den Quiz-Block der öffentlichen Website freigeben. Die Monitoring-Seiten zeigen korrekte API-Antwortzeiten und benennen jede Art gespeicherter Dateien.
+Fragenkataloge lassen sich für den Quiz-Block der öffentlichen Website freigeben. Der Betreuerschlüssel der Anwesenheitsabrechnung rechnet für die erste Gruppe Kinder eine feste Zahl an Betreuern ab.
+
+### Verbesserungen
+
+- **Betreuerschlüssel mit erster Gruppe.** Die abgerechnete Anwesenheitsauswertung legt fest, wie viele Betreuer für die erste Gruppe Kinder abrechenbar sind, für jede weitere angefangene Gruppe kommt einer dazu. Standard sind zehn Kinder pro Betreuer und zwei Betreuer für die erste Gruppe: bis zehn Kinder zwei, ab elf drei und ab einundzwanzig vier. Gespeicherte Filter rechnen weiter ab wie bisher. Eine Anwesenheitsliste kann alle anwesenden Betreuer mit ihren vollen Stunden abrechnen, unabhängig von der Zahl der Kinder, etwa bei einer Schulung nur für Betreuer.
 
 ### Fehlerbehebungen
 

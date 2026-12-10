@@ -62,6 +62,7 @@ public record AttendanceReportPreset(
                         .toList(),
                 elements(row.getArray("child_group_ids"), Integer[].class),
                 perCaregiver,
+                row.getInt("first_group_caregivers"),
                 row.getBoolean("list_participants"));
     }
 
