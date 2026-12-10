@@ -230,6 +230,23 @@ public class EventTemplateRepository {
     }
 
     /**
+     * Hands a template's withdrawal deadline to an appointment made from it, where the appointment has none yet.
+     *
+     * @return how many deadlines were handed over, one at most
+     */
+    public int copyWithdrawalDeadline(int templateId, int eventId) {
+        return query("""
+                INSERT INTO event_withdrawal_deadline(event_id, kind, deadline_at, offset_minutes, anchor)
+                SELECT :event_id, kind, deadline_at, offset_minutes, anchor
+                FROM event_withdrawal_deadline
+                WHERE event_template_id = :template_id
+                ON CONFLICT DO NOTHING;""")
+                .single(call().bind("template_id", templateId).bind("event_id", eventId))
+                .insert()
+                .rows();
+    }
+
+    /**
      * Links every file a template attaches to an appointment made from it, in the template's order.
      * The files are the same files; nothing is copied.
      *

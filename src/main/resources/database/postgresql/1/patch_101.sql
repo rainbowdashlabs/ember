@@ -2120,3 +2120,40 @@ COMMENT ON COLUMN ember_schema.federation_board_share_target_group.required_user
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('QUIZ_LIVE_HOST')
 ON CONFLICT (name) DO NOTHING;
+
+-- A member may take back their own sign-up only until a withdrawal deadline; after it only whoever handles the
+-- sign-ups withdraws them. The rule is kept beside the appointment, event group or template it belongs to, built
+-- like the registration deadline.
+
+CREATE TABLE IF NOT EXISTS ember_schema.event_withdrawal_deadline
+(
+    id                SERIAL PRIMARY KEY,
+    event_id          INT REFERENCES ember_schema.station_event (id) ON DELETE CASCADE,
+    event_group_id    INT REFERENCES ember_schema.event_group (id) ON DELETE CASCADE,
+    event_template_id INT REFERENCES ember_schema.event_template (id) ON DELETE CASCADE,
+    kind              TEXT NOT NULL CHECK (kind IN ('FIXED', 'RELATIVE')),
+    deadline_at       TIMESTAMPTZ,
+    offset_minutes    INT CHECK (offset_minutes >= 0),
+    anchor            TEXT CHECK (anchor IN ('EXACT', 'MIDNIGHT')),
+    CHECK (num_nonnulls(event_id, event_group_id, event_template_id) = 1),
+    CHECK ((kind = 'FIXED' AND deadline_at IS NOT NULL AND offset_minutes IS NULL AND anchor IS NULL AND event_template_id IS NULL)
+        OR (kind = 'RELATIVE' AND deadline_at IS NULL AND offset_minutes IS NOT NULL AND anchor IS NOT NULL))
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_event_withdrawal_deadline_event
+    ON ember_schema.event_withdrawal_deadline (event_id) WHERE event_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_event_withdrawal_deadline_group
+    ON ember_schema.event_withdrawal_deadline (event_group_id) WHERE event_group_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_event_withdrawal_deadline_template
+    ON ember_schema.event_withdrawal_deadline (event_template_id) WHERE event_template_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.event_withdrawal_deadline IS
+    'Until when a member takes back their own confirmed sign-up. After it only whoever handles the sign-ups withdraws them. No row means a member may always withdraw.';
+COMMENT ON COLUMN ember_schema.event_withdrawal_deadline.id IS 'The rule.';
+COMMENT ON COLUMN ember_schema.event_withdrawal_deadline.event_id IS 'The appointment the rule holds for, every date of it.';
+COMMENT ON COLUMN ember_schema.event_withdrawal_deadline.event_group_id IS 'The event group the rule holds for, placed before its first part.';
+COMMENT ON COLUMN ember_schema.event_withdrawal_deadline.event_template_id IS 'The template whose appointments start with the rule.';
+COMMENT ON COLUMN ember_schema.event_withdrawal_deadline.kind IS 'FIXED closes at one instant, RELATIVE a span before the start of each date.';
+COMMENT ON COLUMN ember_schema.event_withdrawal_deadline.deadline_at IS 'The instant a FIXED deadline closes at.';
+COMMENT ON COLUMN ember_schema.event_withdrawal_deadline.offset_minutes IS 'How many minutes before the start a RELATIVE deadline lies.';
+COMMENT ON COLUMN ember_schema.event_withdrawal_deadline.anchor IS 'EXACT closes exactly the span before the start, MIDNIGHT at the midnight beginning the day the span lands on.';

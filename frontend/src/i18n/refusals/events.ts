@@ -282,4 +282,6 @@ export default {
     'E-253': 'Ein Teil stünde danach ohne eine deiner Kategorien da, es wurde nichts geändert',
     'E-254': 'Diese Datei anhängen oder ändern, ob eine Datei zurückgehalten wird, kann nur, wer interne Termininhalte sieht',
     'E-255': MEMBER_NOT_HERE,
+    'E-256': 'Die Abmeldefrist ist vorbei. Wende dich an die Organisatoren, damit sie dich abmelden',
+    'E-257': 'Diese Abmeldefrist ist unvollständig oder an einer Vorlage auf einen festen Zeitpunkt gesetzt, es wurde nichts gespeichert',
 }

@@ -64,7 +64,7 @@ const eventGroupId = computed(() => (route.params.eventGroupId ? Number(route.pa
 const editor = useEventGroupEditor(canFederate, t('eventGroups.defaultSet'))
 const {
   federationShare, detail, groups, tags, members, groupMembers, details, sets, registration, view, questions, fields,
-  dateSettings, requirements, fromTemplate, applyTemplate,
+  dateSettings, requirements, fromTemplate, applyTemplate, withdrawalDeadline,
 } = editor
 const startingAppointment = ref<StationEvent | null>(null)
 const {isModuleEnabled} = usePermissions()
@@ -106,6 +106,7 @@ const {loading, failure} = useAsyncLoader(async () => {
     await dateSettings.load(eventGroupId.value)
     await requirements.load(eventGroupRequirementOwner(eventGroupId.value))
     await federationShare.load(eventGroupFederationPort(eventGroupId.value))
+    await editor.loadWithdrawalDeadline(eventGroupId.value)
   } else {
     await requirements.load(null)
     await federationShare.loadPartners()
@@ -256,7 +257,7 @@ async function save() {
               :members="members" :groups="groups" :group-members="groupMembers" :tags="tags"
           />
 
-          <EventGroupSignUpFields v-model="details" :parts="detail?.parts ?? []" :time-zone="stationTimezone"/>
+          <EventGroupSignUpFields v-model="details" v-model:withdrawal="withdrawalDeadline" :parts="detail?.parts ?? []" :time-zone="stationTimezone"/>
 
           <EventGroupSetsSection v-model="sets" :part-counts="partCounts" :stored-minimums="storedMinimums"/>
 

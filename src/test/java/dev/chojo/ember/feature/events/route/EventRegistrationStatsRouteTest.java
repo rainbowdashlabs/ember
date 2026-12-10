@@ -21,6 +21,7 @@ import dev.chojo.ember.feature.events.service.EventSignUpGuards;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
 import dev.chojo.ember.feature.events.service.RegistrationAnswerReminder;
 import dev.chojo.ember.feature.events.service.RegistrationRowLookups;
+import dev.chojo.ember.feature.events.service.WithdrawalDeadlineService;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.members.service.MemberNameResolver;
 import dev.chojo.ember.feature.members.service.MemberTableRenderer;
@@ -119,7 +120,8 @@ class EventRegistrationStatsRouteTest {
                 visibility,
                 new EventSignUpGuards(mock(GuardianPolicy.class)),
                 mock(AwaitingAnswers.class),
-                EventAuthorityStub.none());
+                EventAuthorityStub.none(),
+                mock(WithdrawalDeadlineService.class));
     }
 
     private void askForTheRanking(String query) {

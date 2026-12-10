@@ -14659,6 +14659,102 @@
       },
       "description": "Who may know the event exists at all. Empty means everybody. Shaped like event_restriction, which says who may register."
     },
+    "event_withdrawal_deadline": {
+      "feature": "events",
+      "scope": "STATION",
+      "tableHash": "sha256:d70f8b816e79aa16daafe55402bffd3e6da84c128cf68adb72b61d24e03c96fb",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The rule."
+        },
+        {
+          "name": "event_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The appointment the rule holds for, every date of it."
+        },
+        {
+          "name": "event_group_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The event group the rule holds for, placed before its first part."
+        },
+        {
+          "name": "event_template_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The template whose appointments start with the rule."
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "FIXED closes at one instant, RELATIVE a span before the start of each date."
+        },
+        {
+          "name": "deadline_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "The instant a FIXED deadline closes at."
+        },
+        {
+          "name": "offset_minutes",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "How many minutes before the start a RELATIVE deadline lies."
+        },
+        {
+          "name": "anchor",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "EXACT closes exactly the span before the start, MIDNIGHT at the midnight beginning the day the span lands on."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "event_group_id",
+          "refTable": "event_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "event_id",
+          "refTable": "station_event",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "event_template_id",
+          "refTable": "event_template",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "Belongs in station transfer; handler in StationExportService/StationImportService not yet implemented"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Event structure/template data, not per-member"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Event structure/template data, not per-member"
+      },
+      "description": "Until when a member takes back their own confirmed sign-up. After it only whoever handles the sign-ups withdraws them. No row means a member may always withdraw."
+    },
     "expiry_reminder_sent": {
       "feature": "members",
       "scope": "STATION",

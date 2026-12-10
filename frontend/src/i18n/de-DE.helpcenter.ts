@@ -7640,6 +7640,8 @@ volumes:
             deadlineTitle: 'Anmeldeschluss',
             deadlineText: 'Der Anmeldeschluss ist ein fester Zeitpunkt oder eine Zeitspanne vor Beginn, auf die Minute genau oder um Mitternacht. „7 Tage vorher, um Mitternacht“ schließt die Anmeldung für einen Termin am Samstag um 10 Uhr am Samstag davor um 0 Uhr. Bei wiederkehrenden Terminen gilt eine Zeitspanne für jeden Termin einzeln, ein fester Zeitpunkt schließt alle Termine auf einmal.',
             deadlineAfterText: 'Nach dem Anmeldeschluss können sich Mitglieder nicht mehr selbst anmelden. Offene Anmeldungen bleiben zur Entscheidung, und die Verwalter bekommen je Termin einen Hinweis. Wer den Termin verwaltet, kann weiterhin jemanden anmelden.',
+            withdrawalTitle: 'Abmeldung bis',
+            withdrawalText: 'Unter „Abmeldung bis“ legst du fest, bis wann sich Mitglieder selbst abmelden, wie beim Anmeldeschluss als fester Zeitpunkt oder als Zeitspanne vor Beginn. Danach melden nur noch die Organisatoren ab. Bei einer Terminreihe gilt die Frist für die ganze Reihe und zählt vom ersten Termin. Eine noch offene Anmeldung oder ein Platz auf der Nachrückliste lässt sich immer zurückziehen. Vorlagen geben die Frist an ihre Termine weiter.',
             queueTitle: 'Nachrückliste',
             queueText: 'Sind alle Plätze belegt, kommen weitere Anmeldungen auf die Nachrückliste. Wird ein Platz frei, rückt die erste Person von selbst nach und bekommt Bescheid. Das geht bis zum Beginn des Termins.',
             queueOrderText: 'Unter den Plätzen wählst du die Reihenfolge der Nachrückliste: nach Anmeldezeit, also wer zuerst kommt, oder nach Fairness-Punkten. Dann rückt zuerst nach, wer zuletzt oft abgelehnt wurde.',

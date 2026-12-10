@@ -14,6 +14,7 @@ import {
     type EventFieldEntry,
     type EventRequest,
     type EventRestrictions,
+    type RegistrationDeadline,
     type StationEvent,
     type TemplateDetailResponse,
 } from '@/api/generated/schema'
@@ -29,24 +30,26 @@ import {copyStartDay, lengthOf, placedOn} from './copyDates'
 
 /**
  * What the editor reads of a saved appointment to fill its form: the appointment, both audiences, its
- * own fields with their values and its reminders.
+ * own fields with their values, its reminders and its withdrawal deadline.
  */
 export interface EventEditDetail {
   event: StationEvent
   restrictions: EventRestrictions
   fields: AppointmentField[]
   reminders: number[]
+  withdrawalDeadline: RegistrationDeadline
 }
 
 /** Reads what the editor fills its form from. */
 export async function fetchEditDetail(id: number): Promise<EventEditDetail> {
-  const [event, restrictions, fields, reminders] = await Promise.all([
+  const [event, restrictions, fields, reminders, withdrawal] = await Promise.all([
     events.getEvent(id),
     events.getRestrictions(id),
     events.getEventFields(id, null, true),
     events.getEventReminders(id),
+    events.getWithdrawalDeadline({kind: 'event', id}),
   ])
-  return {event, restrictions, fields, reminders}
+  return {event, restrictions, fields, reminders, withdrawalDeadline: withdrawal.rule}
 }
 
 /**
@@ -219,6 +222,7 @@ export function useEventForm() {
     state.restriction = toRestriction(detail.restrictions.register)
     state.viewRestriction = toRestriction(detail.restrictions.view)
     state.reminders = [...detail.reminders]
+    state.withdrawalDeadline = deadlineForCopy(detail.withdrawalDeadline)
     copiedFromId.value = detail.event.id
     placeCopy(detail.event, today, nextDate)
   }
@@ -268,6 +272,7 @@ export function useEventForm() {
     state.restriction = toRestriction(detail.restrictions.register)
     state.viewRestriction = toRestriction(detail.restrictions.view)
     state.reminders = detail.reminders
+    state.withdrawalDeadline = deadlineRuleOf(detail.withdrawalDeadline)
   }
 
   function buildPayload(): EventRequest {

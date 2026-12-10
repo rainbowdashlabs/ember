@@ -43,6 +43,7 @@ const props = {
     registrationFields: [],
     requiresConfirmation: false,
     registrationDeadline: {kind: 'NONE' as const, at: null, offsetMinutes: null, anchor: null},
+    withdrawalDeadline: {kind: 'NONE' as const, at: null, offsetMinutes: null, anchor: null},
     restriction: {mode: 'OR' as const, userTypes: [], groupIds: [], tagIds: [], memberIds: []},
     viewRestriction: {mode: 'OR' as const, userTypes: [], groupIds: [], tagIds: [], memberIds: []},
     fields: [],

@@ -28,6 +28,8 @@ import {createSessionInfo} from '@/test/mocks/factories'
 const api = vi.hoisted(() => ({
     events: {
         getTemplate: vi.fn(),
+        getWithdrawalDeadline: vi.fn(async () => ({rule: {kind: 'NONE' as const, at: null, offsetMinutes: null, anchor: null}, closesAt: null})),
+        setWithdrawalDeadline: vi.fn(async () => ({rule: {kind: 'NONE' as const, at: null, offsetMinutes: null, anchor: null}, closesAt: null})),
         listTemplateAttachments: vi.fn(),
         getTemplateFieldDefaults: vi.fn(),
         getTemplateFederationShare: vi.fn(),
@@ -223,6 +225,25 @@ describe('EventEditView creating from a template', () => {
 
         expect(fee.askOn).toHaveBeenCalledWith(55, '2030-06-01')
         expect(fee.askOn.mock.invocationCallOrder[0]).toBeGreaterThan(api.events.createEvent.mock.invocationCallOrder[0]!)
+    })
+
+    it('saves the withdrawal deadline of a new appointment with sign-up, and none without it', async () => {
+        api.events.createEvent.mockResolvedValue({id: 55, eventType: EventType.ONE_TIME})
+        const rule = {kind: 'RELATIVE' as const, at: null, offsetMinutes: 2880, anchor: 'MIDNIGHT' as const}
+        const wrapper = await applyTemplateInEditor()
+        const body = wrapper.findComponent(EventEditBody)
+        body.vm.$emit('update:requiresRegistration', true)
+        body.vm.$emit('update:withdrawalDeadline', rule)
+        await flushPromises()
+
+        body.vm.$emit('submit')
+        await flushPromises()
+        expect(api.events.setWithdrawalDeadline).toHaveBeenLastCalledWith({kind: 'event', id: 55}, rule)
+
+        body.vm.$emit('update:requiresRegistration', false)
+        body.vm.$emit('submit')
+        await flushPromises()
+        expect(api.events.setWithdrawalDeadline).toHaveBeenLastCalledWith({kind: 'event', id: 55}, expect.objectContaining({kind: 'NONE'}))
     })
 
     it('asks no fee for a new repeating appointment', async () => {

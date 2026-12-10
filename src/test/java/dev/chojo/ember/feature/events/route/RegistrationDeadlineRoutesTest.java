@@ -30,6 +30,7 @@ import dev.chojo.ember.feature.events.service.EventSignUpGuards;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
 import dev.chojo.ember.feature.events.service.RegistrationAnswerReminder;
 import dev.chojo.ember.feature.events.service.RegistrationRowLookups;
+import dev.chojo.ember.feature.events.service.WithdrawalDeadlineService;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.members.service.MemberIdentityFactory;
@@ -153,7 +154,8 @@ class RegistrationDeadlineRoutesTest {
                 mock(EventVisibility.class),
                 new EventSignUpGuards(new GuardianPolicy(memberRepository)),
                 mock(AwaitingAnswers.class),
-                EventAuthorityStub.none());
+                EventAuthorityStub.none(),
+                mock(WithdrawalDeadlineService.class));
         when(registrationService.register(anyInt(), anyInt(), any(), anyBoolean(), any(), anyBoolean(), any()))
                 .thenAnswer(call -> new EventRegistration(
                         REGISTRATION_ID,

@@ -5378,6 +5378,15 @@ export default {
         requiresConfirmationHint: 'Anmeldungen müssen von einem Verwalter bestätigt werden.',
         registrationLimit: 'Plätze',
         registrationLimitHint: 'Leer = unbegrenzt',
+        withdrawalDeadline: 'Abmeldung bis',
+        withdrawalRule: {
+            none: 'Jederzeit',
+            closed: 'Abmeldung nur über die Organisatoren',
+            anchor: 'Uhrzeit der Abmeldefrist',
+            nextDate: 'Für den nächsten Termin: {when}',
+            afterHint: 'Bis zu dieser Frist melden sich Mitglieder selbst ab. Danach melden nur noch die Organisatoren ab. Eine noch offene oder wartende Anmeldung lässt sich immer zurückziehen.',
+            fixedOnSeriesHint: 'Ein fester Zeitpunkt beendet die Abmeldung für alle Termine der Reihe auf einmal. Mit „Vor Beginn“ gilt die Frist für jeden Termin für sich.',
+        },
         registrationDeadline: 'Anmeldeschluss',
         deadlineRule: {
             none: 'Kein Anmeldeschluss',

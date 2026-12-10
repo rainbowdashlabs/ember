@@ -40,6 +40,7 @@ import dev.chojo.ember.feature.events.service.EventGroupViewService;
 import dev.chojo.ember.feature.events.service.EventOwnership;
 import dev.chojo.ember.feature.events.service.EventReach;
 import dev.chojo.ember.feature.events.service.EventSignUpGuards;
+import dev.chojo.ember.feature.events.service.WithdrawalDeadlineService;
 import dev.chojo.ember.feature.generator.service.EventRequirementService;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.station.entity.StationModule;
@@ -98,6 +99,7 @@ public class EventGroupRoutes implements Routes {
     private final EventGroupViewService view;
     private final EventAuthority authority;
     private final EventCrudService events;
+    private final WithdrawalDeadlineService withdrawalDeadlines;
     private final EventGroupSettingsService settings;
 
     @Inject
@@ -114,7 +116,9 @@ public class EventGroupRoutes implements Routes {
             EventGroupViewService view,
             EventAuthority authority,
             EventCrudService events,
-            EventGroupSettingsService settings) {
+            EventGroupSettingsService settings,
+            WithdrawalDeadlineService withdrawalDeadlines) {
+        this.withdrawalDeadlines = withdrawalDeadlines;
         this.authority = authority;
         this.events = events;
         this.settings = settings;
@@ -667,6 +671,12 @@ public class EventGroupRoutes implements Routes {
         int memberId = targetMember(session, eventGroup, request.memberId());
         boolean override = view.overrides(session, eventGroup, memberId);
         guards.requireMayJoin(session, eventGroup.id(), memberId, override);
+        if (!handlesSignUps(session, eventGroup)) {
+            var current = view.signUpOf(session, eventGroup, memberId);
+            if (current.status() != null && !partsOf(request).containsAll(current.parts())) {
+                withdrawalDeadlines.requireOpenForGroup(eventGroup.id(), eventGroup.stationId(), current.status());
+            }
+        }
         signUps.changeParts(
                 session.stationId(),
                 eventGroup.id(),
@@ -719,6 +729,11 @@ public class EventGroupRoutes implements Routes {
         var eventGroup = eventGroups.requireEventGroup(session.stationId(), pathInt(ctx, "eventGroupId"));
         var asked = ctx.queryParam("memberId");
         int memberId = targetMember(session, eventGroup, asked == null ? null : Integer.valueOf(asked));
+        if (!handlesSignUps(session, eventGroup)) {
+            var status = view.signUpOf(session, eventGroup, memberId).status();
+            if (status != null)
+                withdrawalDeadlines.requireOpenForGroup(eventGroup.id(), eventGroup.stationId(), status);
+        }
         signUps.withdraw(session.stationId(), eventGroup.id(), memberId);
         ctx.json(view.signUpOf(session, eventGroup, memberId));
     }
@@ -854,6 +869,14 @@ public class EventGroupRoutes implements Routes {
 
     private static @Nullable Integer createdBy(StationSession session, int memberId) {
         return memberId != session.member().id() ? session.member().id() : null;
+    }
+
+    /**
+     * Whether the caller runs the event group's sign-ups or handles them, who gives up a member's confirmed place
+     * after the withdrawal deadline as well.
+     */
+    private boolean handlesSignUps(StationSession session, EventGroup eventGroup) {
+        return view.runsSignUpsOf(session, eventGroup) || authority.mayHandleGroupSignUps(session, eventGroup);
     }
 
     private static Set<Integer> partsOf(EventGroupSignUpRequest request) {

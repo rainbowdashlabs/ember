@@ -27,6 +27,8 @@ const api = vi.hoisted(() => ({
   events: {
     getEvent: vi.fn(), getRestrictions: vi.fn(), listCategories: vi.fn(async () => []),
     listTemplates: vi.fn(async (): Promise<unknown[]> => []), getTemplate: vi.fn(),
+    getWithdrawalDeadline: vi.fn(async () => ({rule: {kind: 'NONE' as const, at: null, offsetMinutes: null, anchor: null}, closesAt: null})),
+    setWithdrawalDeadline: vi.fn(async () => ({rule: {kind: 'NONE' as const, at: null, offsetMinutes: null, anchor: null}, closesAt: null})),
     listTemplateAttachments: vi.fn(async (): Promise<unknown[]> => []), getTemplateFieldDefaults: vi.fn(async () => []),
   },
   attendance: {listTemplates: vi.fn(async () => []), listTemplateFields: vi.fn(async () => [])},

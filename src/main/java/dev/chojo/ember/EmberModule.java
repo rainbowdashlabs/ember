@@ -158,6 +158,7 @@ import dev.chojo.ember.feature.events.route.PartnerAnswerRoutes;
 import dev.chojo.ember.feature.events.route.PublicEventRoutes;
 import dev.chojo.ember.feature.events.route.RemoteEventGroupRoutes;
 import dev.chojo.ember.feature.events.route.RemoteEventRoutes;
+import dev.chojo.ember.feature.events.route.WithdrawalDeadlineRoutes;
 import dev.chojo.ember.feature.events.service.EventBlockReferences;
 import dev.chojo.ember.feature.events.service.EventChangeNotifier;
 import dev.chojo.ember.feature.events.service.EventCommentFederation;
@@ -741,6 +742,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(FederatedEventGroupRoutes.class);
         routesBinder.addBinding().to(EventGroupSharingRoutes.class);
         routesBinder.addBinding().to(PartnerAnswerRoutes.class);
+        routesBinder.addBinding().to(WithdrawalDeadlineRoutes.class);
         routesBinder.addBinding().to(EventGroupSettingsRoutes.class);
         routesBinder.addBinding().to(EventGroupAttachmentRoutes.class);
         routesBinder.addBinding().to(EventGroupRequirementRoutes.class);

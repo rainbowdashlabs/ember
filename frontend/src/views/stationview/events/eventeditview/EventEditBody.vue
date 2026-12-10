@@ -100,6 +100,7 @@ const registrationFields = defineModel<RegistrationFieldDefinition[]>('registrat
 const {signUpHeld} = useQuestionsRequireSignUp(() => registrationFields.value.length > 0, requiresRegistration)
 const requiresConfirmation = defineModel<boolean>('requiresConfirmation', {required: true})
 const registrationDeadline = defineModel<RegistrationDeadline>('registrationDeadline', {required: true})
+const withdrawalDeadline = defineModel<RegistrationDeadline>('withdrawalDeadline', {required: true})
 const registrationLimit = defineModel<number | undefined>('registrationLimit')
 const queueOrder = defineModel<QueueOrder>('queueOrder')
 const minRegistrations = defineModel<number | undefined>('minRegistrations')
@@ -219,6 +220,7 @@ function override(field: AppointmentField) {
         v-model:requires-registration="requiresRegistration"
         v-model:requires-confirmation="requiresConfirmation"
         v-model:registration-deadline="registrationDeadline"
+        v-model:withdrawal-deadline="withdrawalDeadline"
         v-model:registration-limit="registrationLimit"
         v-model:queue-order="queueOrder"
         v-model:min-registrations="minRegistrations" v-model:threshold-days="thresholdDays"

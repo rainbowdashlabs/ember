@@ -63,7 +63,7 @@ const {currentStationId} = useStations()
 
 const canFederate = computed(() => hasPermission(StationPermission.EVENTS_FEDERATE))
 const editor = useEventGroupEditor(canFederate, t('eventGroups.defaultSet'))
-const {details, sets, registration, view, questions, fields, federationShare, fromTemplate} = editor
+const {details, sets, registration, view, questions, fields, federationShare, fromTemplate, withdrawalDeadline} = editor
 
 const {isModuleEnabled} = usePermissions()
 const keepsFinances = computed(() => isModuleEnabled(StationModule.FINANCE))
@@ -329,7 +329,7 @@ async function cancel() {
           <AppointmentsStep v-model="parts" :sets="sets"/>
         </template>
         <template #signUp>
-          <EventGroupSignUpFields v-model="details" :parts="partStarts" :time-zone="stationTimezone"/>
+          <EventGroupSignUpFields v-model="details" v-model:withdrawal="withdrawalDeadline" :parts="partStarts" :time-zone="stationTimezone"/>
         </template>
         <template #who>
           <EventGroupAudienceFields v-model:registration="registration" v-model:view="view" :groups="editor.groups.value" :tags="editor.tags.value"/>

@@ -7,6 +7,7 @@ import {describe, expect, it} from 'vitest'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import EventRegistrationActions from './EventRegistrationActions.vue'
 import {answerableMembers} from '@/util/eventAnswers'
+import {RegistrationStatus} from '@/api/generated/schema'
 
 const SELF = 7
 const CHILD = {id: 8, name: 'Kim Berger'}
@@ -30,6 +31,24 @@ function mountFor(people: {key: number; name: string}[], hasManagedMembers = fal
  * led to the server refusing it once pressed.
  */
 describe('EventRegistrationActions', () => {
+    it('holds a confirmed place once the withdrawal deadline passed and still lets a wait on the waiting list go', async () => {
+        const answers = [
+            {key: SELF, name: 'Ich', status: RegistrationStatus.ACCEPTED, undo: 1},
+            {key: CHILD.id, name: CHILD.name, status: RegistrationStatus.QUEUED, undo: 2},
+        ]
+        const actions = await mountSuspended(EventRegistrationActions, {
+            props: {people: [], answers, requiresRegistration: true, closesAt: null, hasManagedMembers: true, registering: false,
+                withdrawalClosesAt: '2020-01-01T00:00:00Z'},
+        })
+
+        expect(actions.find(`[data-testid="undo-answer-${SELF}"]`).exists()).toBe(false)
+        expect(actions.get(`[data-testid="withdrawal-closed-${SELF}"]`).text()).toBe('Abmeldung nur über die Organisatoren')
+        expect(actions.find(`[data-testid="undo-answer-${CHILD.id}"]`).exists()).toBe(true)
+
+        await actions.setProps({withdrawalClosesAt: '2999-01-01T00:00:00Z'})
+        expect(actions.find(`[data-testid="undo-answer-${SELF}"]`).exists()).toBe(true)
+    })
+
     it('offers to sign up where the appointment is open to the reader', async () => {
         const people = answerableMembers(1, {1: [SELF]}, SELF, [], 'Ich')
         const actions = await mountFor(people)
