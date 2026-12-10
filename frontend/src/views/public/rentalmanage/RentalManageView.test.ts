@@ -10,6 +10,7 @@ import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import LoanMessageThread from '@/components/lending/LoanMessageThread.vue'
 import RemoteAttachmentsCard from '@/components/attachments/RemoteAttachmentsCard.vue'
 import type {GuestRentalView} from '@/api/publicRentalManage'
+import BorrowerInvoiceCard from '@/components/lending/BorrowerInvoiceCard.vue'
 import OwnLoanLines from '@/views/stationview/inventory/ownloanview/OwnLoanLines.vue'
 import RentalManageAgreement from './RentalManageAgreement.vue'
 import RentalManageChange from './RentalManageChange.vue'
@@ -26,6 +27,9 @@ const manage = vi.hoisted(() => ({
     listGuestRentalDocuments: vi.fn(),
     guestRentalDocumentUrl: (token: string, id: number) => `/public/rental/${token}/documents/${id}/file`,
     deleteGuestData: vi.fn(),
+    getGuestRentalInvoice: vi.fn(),
+    guestRentalInvoiceFileUrl: (token: string) => `/public/rental/${token}/invoice/file`,
+    guestRentalPaymentCodeUrl: (token: string) => `/api/v1/public/rental/${token}/invoice/payment-code`,
 }))
 vi.mock('@/api/publicRentalManage', () => manage)
 const rental = vi.hoisted(() => ({confirmRentalRequest: vi.fn()}))
@@ -70,6 +74,10 @@ describe('RentalManageView', () => {
         expect(button(wrapper, 'rental-confirm').exists()).toBe(false)
         expect(wrapper.findComponent(RemoteAttachmentsCard).exists()).toBe(false)
         expect(wrapper.findComponent(RentalManageAgreement).props('token')).toBe('tok-1')
+        const invoice = wrapper.findComponent(BorrowerInvoiceCard)
+        expect(invoice.props('fileUrl')).toBe('/public/rental/tok-1/invoice/file')
+        expect(invoice.props('codeUrl')).toBe('/api/v1/public/rental/tok-1/invoice/payment-code')
+        expect(invoice.props('codeAuthed')).toBeFalsy()
     })
 
     it('confirms a waiting request only by its button and reads it again, with no thread before', async () => {

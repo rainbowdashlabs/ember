@@ -4426,6 +4426,7 @@ volumes:
             withdrawText: 'Solange die Organisation nicht geantwortet hat, kannst du die Anfrage zurückziehen.',
             documentsText: 'Während du die Ausrüstung hast, stehen hier ihre Dokumente, zum Beispiel eine Bedienungsanleitung.',
             overdueText: 'Ist der letzte Tag vorbei und die Ausrüstung noch nicht zurück, steht neben dem Stand „Überfällig“. Gib sie zurück oder schreib der Organisation, wann sie kommt.',
+            invoiceText: 'Stellt die Organisation eine Rechnung, erscheint sie unter der Ausrüstung: mit dem Betrag, dem noch offenen Rest und der Rechnung zum Herunterladen. Solange etwas offen ist, steht dort ein Zahlcode, den du mit der Banking-App scannst, um zu überweisen.',
             exampleTitle: 'So sieht eine Ausleihe aus',
             sampleOccasion: 'Zeltlager der Jugendfeuerwehr',
             sampleName: 'Mia Muster',

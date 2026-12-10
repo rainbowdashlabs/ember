@@ -16,6 +16,7 @@ import ErrorButton from '@/components/button/ErrorButton.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import RemoteAttachmentsCard from '@/components/attachments/RemoteAttachmentsCard.vue'
+import BorrowerInvoiceCard from '@/components/lending/BorrowerInvoiceCard.vue'
 import LoanMessageThread from '@/components/lending/LoanMessageThread.vue'
 import type {ThreadChannel} from '@/components/lending/loanThread'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
@@ -30,7 +31,6 @@ import {GuestRentalState} from '@/api/generated/schema'
 import RentalManageAgreement from './RentalManageAgreement.vue'
 import RentalManageChange from './RentalManageChange.vue'
 import RentalManageSummary from './RentalManageSummary.vue'
-import RentalManageInvoice from './RentalManageInvoice.vue'
 
 /**
  * A guest's request as the mailed link opens it, on the public page or inside a station's frame: where it stands,
@@ -73,6 +73,10 @@ const channel = computed<ThreadChannel>(() => ({
   send: text => manage.sendGuestRentalMessage(props.token, text),
 }))
 
+const loadInvoice = () => manage.getGuestRentalInvoice(props.token)
+const invoiceFileUrl = computed(() => manage.guestRentalInvoiceFileUrl(props.token))
+const paymentCodeUrl = computed(() => manage.guestRentalPaymentCodeUrl(props.token))
+
 const documents = computed(() => ({
   list: () => manage.listGuestRentalDocuments(props.token),
   fileUrl: (documentId: number) => manage.guestRentalDocumentUrl(props.token, documentId),
@@ -112,7 +116,8 @@ function changed() {
           </ButtonRow>
         </NeutralContainer>
         <OwnLoanLines :lines="lines"/>
-        <RentalManageInvoice v-if="rental.state !== 'WAITING'" :token="token"/>
+        <BorrowerInvoiceCard v-if="rental.state !== 'WAITING'" :load="loadInvoice" :file-url="invoiceFileUrl"
+                             :code-url="paymentCodeUrl"/>
         <RentalManageChange v-if="rental.canChange && changing" :token="token" :rental="rental" @changed="changed"/>
         <RentalManageAgreement v-if="rental.state !== GuestRentalState.WAITING" :token="token"/>
         <RemoteAttachmentsCard v-if="rental.hasDocuments" :reader="documents" :title="t('inventory.documents.title')"

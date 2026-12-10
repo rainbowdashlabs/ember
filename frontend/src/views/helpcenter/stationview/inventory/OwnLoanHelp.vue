@@ -37,6 +37,7 @@ const lines = computed<OwnLoanLine[]>(() => [
       <p>{{ t('helpCenter.inventoryLendingOwnLoan.withdrawText') }}</p>
       <p>{{ t('helpCenter.inventoryLendingOwnLoan.documentsText') }}</p>
       <p>{{ t('helpCenter.inventoryLendingOwnLoan.overdueText') }}</p>
+      <p>{{ t('helpCenter.inventoryLendingOwnLoan.invoiceText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.inventoryLendingOwnLoan.exampleTitle')">
