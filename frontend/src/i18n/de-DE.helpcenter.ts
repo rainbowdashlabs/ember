@@ -4328,6 +4328,8 @@ volumes:
             catalogListTip: 'Tipp: Aktiviere „Für Training freigeben", damit Mitglieder die Fragen auch selbst üben können.',
             catalogShareTitle: 'Mit Partnerwachen teilen',
             catalogShareText: 'An jedem eigenen Katalog steht ein Teilen-Symbol. Damit gibst du den Katalog für alle Partnerwachen frei, ein zweiter Klick nimmt die Freigabe wieder zurück. Geteilte Kataloge tragen in der Liste die Markierung „Mit Partnerwachen geteilt“.',
+            catalogPublicTitle: 'Auf der öffentlichen Website nutzen',
+            catalogPublicText: 'Öffne den Katalog und schalte „Auf der öffentlichen Website nutzbar“ ein. Danach lässt sich der Katalog im Quiz-Block einer öffentlichen Seite auswählen, und Besucher bekommen Fragen daraus gestellt.',
             catalogCopyTitle: 'Kataloge von Partnern übernehmen',
             catalogCopyText: 'Kataloge, die eine Partnerwache teilt, stehen mit ihrem Wachennamen in der Liste. Mit dem Kopieren-Symbol legst du eine eigene Kopie mit allen Fragen an.',
             catalogDetailTitle: 'Katalog bearbeiten',

@@ -102,6 +102,19 @@ public class QuizCatalogService {
         return updated;
     }
 
+    /**
+     * Opens a catalog to the quiz block of the public website, or closes it again. Only a catalog opened this way
+     * can be picked for the block, and only its questions are drawn there.
+     *
+     * @param id           the catalog
+     * @param publicRender whether the public website may draw its questions
+     */
+    public void setPublicRender(int id, boolean publicRender) {
+        if (catalogRepository.setPublicRender(id, publicRender)) {
+            log.info("Quiz catalog {} is {} on the public website", id, publicRender ? "usable" : "no longer usable");
+        }
+    }
+
     public boolean deleteCatalog(int id) {
         boolean deleted = catalogRepository.delete(id);
         if (deleted) {

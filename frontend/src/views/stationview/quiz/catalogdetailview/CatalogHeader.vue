@@ -38,6 +38,7 @@ const { t } = useI18n()
 const editName = ref(props.catalog.name)
 const editDescription = ref(props.catalog.description)
 const editTrainingEnabled = ref(props.catalog.trainingEnabled)
+const editPublicRender = ref(props.catalog.publicRender)
 const editAiDifficulty = ref<DifficultyRange>(props.catalog.aiDifficulty ?? NO_DIFFICULTY)
 const catalogDirty = ref(false)
 
@@ -51,6 +52,7 @@ function saveCatalog() {
     name: editName.value.trim(),
     description: editDescription.value.trim(),
     trainingEnabled: editTrainingEnabled.value,
+    publicRender: editPublicRender.value,
     metadata: props.catalog.metadata,
     aiDifficulty: editAiDifficulty.value,
   })
@@ -61,6 +63,7 @@ function resetForm() {
   editName.value = props.catalog.name
   editDescription.value = props.catalog.description
   editTrainingEnabled.value = props.catalog.trainingEnabled
+  editPublicRender.value = props.catalog.publicRender
   editAiDifficulty.value = props.catalog.aiDifficulty ?? NO_DIFFICULTY
   catalogDirty.value = false
 }
@@ -101,6 +104,10 @@ defineExpose({ resetForm })
         <FieldLabel inline>
           <ToggleInput v-model="editTrainingEnabled" @update:model-value="markCatalogDirty" />
           {{ t('quiz.catalogs.trainingEnabled') }}
+        </FieldLabel>
+        <FieldLabel inline>
+          <ToggleInput v-model="editPublicRender" @update:model-value="markCatalogDirty" />
+          {{ t('quiz.catalogs.publicRender') }}
         </FieldLabel>
         <AiDifficultyRangeSelect v-model="editAiDifficulty" @update:model-value="markCatalogDirty" />
         <DifficultySpread v-if="hasDifficulty(catalog.aiDifficulty)" :catalog-difficulty="catalog.aiDifficulty" :difficulties="difficulties" />

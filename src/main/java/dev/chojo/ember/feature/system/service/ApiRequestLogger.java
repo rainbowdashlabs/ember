@@ -49,6 +49,8 @@ public class ApiRequestLogger implements ShutdownFlush, TaskSource {
     /** What a request that matched no route is recorded under. */
     public static final String UNMATCHED = "(unmatched)";
 
+    private static final String EVENT_STREAM = "text/event-stream";
+
     private static final Logger log = LoggerFactory.getLogger(ApiRequestLogger.class);
     private static final int BATCH_SIZE = 100;
     private static final int CAPACITY = 10_000;
@@ -81,6 +83,18 @@ public class ApiRequestLogger implements ShutdownFlush, TaskSource {
     public static String routeTemplate(Context ctx) {
         Endpoint matched = ctx.endpoints().lastHttpEndpoint();
         return matched == null ? UNMATCHED : matched.path;
+    }
+
+    /**
+     * Whether the request opened a stream of server-sent events. Such a stream stays open as long as the
+     * tab does, so its duration is no response time and would swamp every average, and it is not recorded.
+     *
+     * @param ctx the request, read after it was answered
+     * @return whether it was answered with an event stream
+     */
+    public static boolean isEventStream(Context ctx) {
+        String type = ctx.res().getContentType();
+        return type != null && type.startsWith(EVENT_STREAM);
     }
 
     /**

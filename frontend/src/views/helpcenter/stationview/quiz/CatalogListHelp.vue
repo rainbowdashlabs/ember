@@ -82,6 +82,10 @@ const { t } = useI18n()
       </HelpSection>
     </HelpPermissionGuard>
 
+    <HelpSection :title="t('helpCenter.quiz.catalogPublicTitle')">
+      <p>{{ t('helpCenter.quiz.catalogPublicText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.quiz.catalogCopyTitle')">
       <p>{{ t('helpCenter.quiz.catalogCopyText') }}</p>
     </HelpSection>

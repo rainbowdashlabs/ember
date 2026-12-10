@@ -319,6 +319,7 @@ public class QuizCatalogRoutes implements Routes {
                 catalog.name(),
                 catalog.description(),
                 catalog.trainingEnabled(),
+                catalog.publicRender(),
                 catalog.metadata(),
                 catalog.aiDifficulty(),
                 questions.size(),
@@ -370,6 +371,10 @@ public class QuizCatalogRoutes implements Routes {
                 Boolean.TRUE.equals(req.trainingEnabled()),
                 CatalogMetadata.orNone(req.metadata()),
                 req.aiDifficulty());
+        if (Boolean.TRUE.equals(req.publicRender())) {
+            catalogService.setPublicRender(catalog.id(), true);
+            catalog = catalogService.findCatalog(catalog.id()).orElse(catalog);
+        }
         ctx.status(HttpStatus.CREATED).json(catalog);
     }
 
@@ -391,6 +396,8 @@ public class QuizCatalogRoutes implements Routes {
                 req.aiDifficulty())) {
             throw QuizRefusal.QUIZ_CATALOG_NOT_CHANGED.raise();
         }
+        Boolean publicRender = req.publicRender();
+        if (publicRender != null) catalogService.setPublicRender(id, publicRender);
         catalogService.findCatalog(id).ifPresentOrElse(ctx::json, () -> {
             throw QuizRefusal.QUIZ_CATALOG_NOT_HERE_AFTER_CHANGE.raise();
         });
@@ -690,6 +697,8 @@ public class QuizCatalogRoutes implements Routes {
     }
 
     /**
+     * @param publicRender whether the quiz block of the public website may draw the questions; absent keeps it as
+     *                     it is
      * @param metadata     where the questions came from; absent clears it, so an editor sends what it read
      * @param aiDifficulty the range of difficulty the questions are meant to lie in, from 1 to 10; absent or open for
      *                     none, one bound alone for that one level
@@ -699,7 +708,8 @@ public class QuizCatalogRoutes implements Routes {
             @Nullable String description,
             @Nullable Boolean trainingEnabled,
             @Nullable CatalogMetadata metadata,
-            @Nullable DifficultyRange aiDifficulty) {}
+            @Nullable DifficultyRange aiDifficulty,
+            @Nullable Boolean publicRender) {}
 
     /**
      * @param problems every reason the uploaded file was refused
@@ -723,6 +733,7 @@ public class QuizCatalogRoutes implements Routes {
             String name,
             String description,
             boolean trainingEnabled,
+            boolean publicRender,
             CatalogMetadata metadata,
             DifficultyRange aiDifficulty,
             int questionCount,
