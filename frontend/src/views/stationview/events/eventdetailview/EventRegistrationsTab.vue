@@ -40,9 +40,8 @@ import {signUpQueues, type Places} from '@/util/eventPlaces'
 import {useDatePlaces} from '../eventshared/useDatePlaces'
 import RegistrationStatusBadge from '../eventshared/RegistrationStatusBadge.vue'
 import QueueDialogs from '../eventshared/QueueDialogs.vue'
-import {appointmentStatuses, useQueueActions} from '../eventshared/useQueueActions'
-import {appointmentQueueRoutes} from '../eventshared/queueRoutes'
 import {useSignUpPayments} from '@/composables/useSignUpPayments'
+import {useDateQueueActions} from './useDateQueueActions'
 
 const props = defineProps<{
   /** Whether the appointment is a part of an event group, whose sign-up goes through the event group. */
@@ -72,7 +71,7 @@ const {canHandleSignUps, canSignUpOthers, managesCategory} = useSession()
 
 const {loadedRegistrations, loadedFederatedRegs, registrations, federatedRegs} =
     useRegistrationsInView(() => props.event, () => props.effectiveDate)
-const {partnerPayments, failure: partnerPaymentsFailure} = useSignUpPayments(() => props.event, () => props.effectiveDate, () => federatedRegs.value.length)
+const {payments: memberPayments, partnerPayments, failure: partnerPaymentsFailure} = useSignUpPayments(() => props.event, () => props.effectiveDate, () => federatedRegs.value.length)
 const registrationStats = ref<RegistrationStatsResponse[]>([])
 
 /**
@@ -189,14 +188,10 @@ async function reloadAndRefresh() {
   emit('changed')
 }
 
-/**
- * Deciding the sign-ups and keeping the waiting list, each followed by reading the tab back.
- *
- * <p>The two are answered for separately. A decision the server took, followed by a refresh that
- * failed, used to show that the decision had been refused, and whoever read that pressed the button again.
- */
-const queueActions = useQueueActions(() => places.value, reloadAndRefresh, failure, appointmentQueueRoutes,
-    appointmentStatuses(() => registrations.value, () => federatedRegs.value))
+const queueActions = useDateQueueActions({
+  places: () => places.value, reload: reloadAndRefresh, failure, registrations: () => registrations.value,
+  partners: () => federatedRegs.value, payments: memberPayments, eventId: () => props.eventId, date: () => props.effectiveDate,
+})
 
 const {running: registering, failure: registrationFailure, run: runRegistration} = useAsyncAction(
     async (kind: 'register' | 'decline', memberId: number, fields?: EventRegistrationFieldValue[]) => {

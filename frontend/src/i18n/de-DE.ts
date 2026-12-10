@@ -5111,6 +5111,8 @@ export default {
         denied: 'Anmeldung abgelehnt',
         denyAcceptedTitle: 'Bestätigte Anmeldung ablehnen?',
         denyAcceptedBody: 'Die Person hat schon einen Platz. Nach dem Ablehnen ist der Platz frei.',
+        keepFee: 'Teilnahmebeitrag bleibt geschuldet',
+        keepFeeHint: 'Ohne diese Wahl steht ein noch offener Beitrag danach auf „Abgemeldet“ und wird nicht mehr verlangt. Schon Bezahltes bleibt und wird bei Bedarf von Hand erstattet.',
         denyAccepted: 'Ablehnen',
         limitHint: 'Ist der Termin voll, kommen weitere Anmeldungen auf die Nachrückliste.',
         order: 'Reihenfolge der Nachrückliste',

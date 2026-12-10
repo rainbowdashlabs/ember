@@ -849,7 +849,16 @@ public enum FinanceRefusal implements Refusal {
     GEAR_REIMBURSEMENT_NOT_YOURS(
             401,
             HttpStatus.FORBIDDEN,
-            "Gear is linked to a reimbursement by whoever handles it or keeps the books of its whole account");
+            "Gear is linked to a reimbursement by whoever handles it or keeps the books of its whole account"),
+
+    /**
+     * Keeping a fee owed for a member whose sign-up the organisers did not turn down: a member who withdrew
+     * themselves owes nothing more, as the withdrawal decided.
+     */
+    FEE_KEPT_ONLY_AFTER_DENIAL(
+            402,
+            HttpStatus.CONFLICT,
+            "A fee stays owed only for a sign-up the organisers turned down, so nothing was changed");
 
     private final Definition definition;
 

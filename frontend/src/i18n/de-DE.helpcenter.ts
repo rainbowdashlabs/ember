@@ -4792,7 +4792,9 @@ volumes:
                 + 'Termin hier für das jeweilige Datum. '
                 + 'Wer die Anmeldungen bearbeitet, sieht bei jeder Zusage ein Zeichen: bezahlt, teilweise bezahlt, offen oder '
                 + 'erlassen, ohne Beträge. In der Tabellenansicht steht es in der Spalte „Beitrag“. Gehört der Termin zu einer '
-                + 'Terminreihe, steht der Beitrag jedes Termins auch auf der Seite der Terminreihe.',
+                + 'Terminreihe, steht der Beitrag jedes Termins auch auf der Seite der Terminreihe. Lehnt die Leitung eine '
+                + 'schon bestätigte Anmeldung mit offenem Beitrag ab, wählt sie dabei, ob der Beitrag geschuldet bleibt '
+                + 'oder wie bei einer Abmeldung auf „Abgemeldet“ steht.',
             feeBudgetText: 'Unter „Budget“ steht das Budget, das der Termin nutzt, mit Plan und Stand, soweit du das Budget '
                 + 'einsiehst. Wer Termine bearbeitet, wählt es dort. Termine einer Terminreihe ohne eigenes Budget nutzen das der Reihe.',
             feePartnersText: 'Mitglieder von Partnerorganisationen zahlen nicht selbst: Ihre Organisation erhält über ihre '

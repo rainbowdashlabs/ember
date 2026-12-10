@@ -42041,6 +42041,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/dues/plans/event/keep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep a member's fee for an appointment date owed after the organisers took them off it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["KeepFeeRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/funds/mine": {
         parameters: {
             query?: never;
@@ -95213,6 +95260,13 @@ export interface components {
             /** Format: int32 */
             version: number;
         };
+        KeepFeeRequest: {
+            date?: components["schemas"]["LocalDate"];
+            /** Format: int32 */
+            eventId?: number;
+            /** Format: int32 */
+            memberId?: number;
+        };
         KindOffer: {
             /** Format: int32 */
             artId: number | null;
@@ -105106,6 +105160,7 @@ export type KbRestrictionResponse = components['schemas']['KbRestrictionResponse
 export type KbTag = components['schemas']['KbTag'];
 export type KbTagRequest = components['schemas']['KbTagRequest'];
 export type KbVersionResponse = components['schemas']['KbVersionResponse'];
+export type KeepFeeRequest = components['schemas']['KeepFeeRequest'];
 export type KindOffer = components['schemas']['KindOffer'];
 export type KindOffers = components['schemas']['KindOffers'];
 export type KindRequest = components['schemas']['KindRequest'];

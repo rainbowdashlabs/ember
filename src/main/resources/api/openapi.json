@@ -34684,6 +34684,36 @@
         } ]
       }
     },
+    "/api/v1/finance/dues/plans/event/keep" : {
+      "post" : {
+        "summary" : "Keep a member's fee for an appointment date owed after the organisers took them off it",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KeepFeeRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/finance/dues/plans/{id}" : {
       "get" : {
         "summary" : "One dues plan the caller reads",
@@ -93065,6 +93095,22 @@
           }
         },
         "required" : [ "id", "version", "isFull", "createdBy", "createdByName", "createdAt" ]
+      },
+      "KeepFeeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "eventId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "date" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "memberId" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
       },
       "KindOffer" : {
         "type" : "object",

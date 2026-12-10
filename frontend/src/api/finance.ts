@@ -536,6 +536,11 @@ export async function issueCollectiveInvoice(eventId: number, date: string, requ
     return res.data
 }
 
+/** Keeps a member's fee for an appointment date owed after whoever handles its sign-ups took the member off it. */
+export async function keepEventFee(eventId: number, date: string, memberId: number): Promise<void> {
+    await client.post('/finance/dues/plans/event/keep', {eventId, date, memberId})
+}
+
 /** Asks a fee of everyone signed up for one date of an appointment; the dues follow the sign-ups. */
 export async function createEventFee(request: FinanceEventDuesRequest): Promise<FinanceDuesPlan> {
     const res = await client.post<FinanceDuesPlan>('/finance/dues/plans/event', request)

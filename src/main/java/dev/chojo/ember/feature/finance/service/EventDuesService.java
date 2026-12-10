@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.events.repository.EventRegistrationRepository;
 import dev.chojo.ember.feature.events.repository.EventRepository;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
@@ -144,6 +145,26 @@ public class EventDuesService {
                         .map(registration -> registration.status() == RegistrationStatus.ACCEPTED)
                         .orElse(false);
         for (var plan : following) dues.followSignUp(plan, memberId, owes);
+    }
+
+    /**
+     * Keeps a member's fees for one date of an appointment owed after whoever handles its sign-ups turned the member
+     * down: the fees the denial let go are owed again, as that person's decision. A member who withdrew themselves
+     * owes nothing more, so their fee is refused here.
+     *
+     * @param session  the caller, who handles the appointment's sign-ups
+     * @param eventId  the appointment, already checked to be of the caller's station
+     * @param memberId the member taken off the date
+     * @param date     the date
+     */
+    public void keepAfterSignOff(StationSession session, int eventId, int memberId, LocalDate date) {
+        boolean denied = registrations
+                .findOne(eventId, memberId, date)
+                .map(registration -> registration.status() == RegistrationStatus.DENIED)
+                .orElse(false);
+        if (!denied) throw FinanceRefusal.FEE_KEPT_ONLY_AFTER_DENIAL.raise();
+        var actor = ChangeActor.of(session);
+        for (var plan : plans.findFollowing(eventId, date)) dues.keepAfterSignOff(plan, memberId, actor);
     }
 
     /**

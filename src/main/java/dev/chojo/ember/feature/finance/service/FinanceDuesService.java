@@ -864,6 +864,26 @@ public class FinanceDuesService {
         announceOwed(plan, added);
     }
 
+    /**
+     * Keeps a member's dues under a plan following an appointment owed after whoever handles its sign-ups took the
+     * member off the date: dues let go because the member was signed off are owed again, as a person's own decision,
+     * which holds until the member's sign-up changes once more. Dues not let go are left as they are.
+     *
+     * @param plan     the plan, which follows the appointment
+     * @param memberId the member taken off the date
+     * @param actor    whoever took them off
+     */
+    void keepAfterSignOff(FinanceDuesPlan plan, int memberId, ChangeActor actor) {
+        Transactions.run(() -> {
+            lockTarget(plan.accountId());
+            dues.lockEntriesOf(plan.id());
+            dues.findEntryOf(plan.id(), memberId)
+                    .filter(FinanceDuesEntry::unregistered)
+                    .ifPresent(entry -> claims.reopen(actor, claims.ofDuesEntry(entry.id())));
+        });
+        collectedChanged(plan);
+    }
+
     /** Whether dues may be let go for a member who left: open, nothing paid, no invoice issued for them. */
     private static boolean leavable(FinanceDuesEntry entry) {
         return entry.status() == DuesStatus.OPEN && entry.paidCents() == 0 && entry.documentId() == null;

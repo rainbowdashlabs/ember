@@ -229,4 +229,5 @@ export default {
     'FI-381': 'Ein Termin nutzt ein Budget des Geschäftsjahrs, in dem er stattfindet.',
     'FI-400': 'Nur eine bezahlte Erstattung kann die Ausrüstung einer Beschaffung bezahlen.',
     'FI-401': 'Mit einer Erstattung verknüpft Ausrüstung nur, wer die Erstattung bearbeitet oder die Bücher ihres ganzen Kontos führt.',
+    'FI-402': 'Ein Beitrag bleibt nur für eine Anmeldung geschuldet, die die Organisatoren abgelehnt haben. Es wurde nichts geändert.',
 }

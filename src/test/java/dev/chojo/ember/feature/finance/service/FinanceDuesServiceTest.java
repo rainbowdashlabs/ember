@@ -1103,6 +1103,68 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
     }
 
     /**
+     * Whoever handles the sign-ups turns a member down and keeps their fee owed: the fee the denial let go is owed
+     * again, and keeping it twice changes nothing. A member who withdrew themselves owes nothing more.
+     */
+    @Test
+    void theOrganisersKeepTheFeeOfASignUpTheyTurnedDownOwed() {
+        var eventDues = new EventDuesService(
+                dues,
+                new FinanceDuesRepository(),
+                eventRepo,
+                eventRegistrationRepo,
+                stationMemberRepo,
+                occurrenceCalendar);
+        var date = LocalDate.of(2048, 5, 20);
+        var start = date.atTime(10, 0).atZone(ZoneId.of("Europe/Berlin")).toInstant();
+        var course = eventRepo.create(
+                station.id(),
+                "Lehrgang",
+                "",
+                StationEvent.EventType.ONE_TIME,
+                null,
+                start,
+                start.plusSeconds(3600),
+                null,
+                true,
+                RegistrationDeadline.none(),
+                false,
+                null,
+                null,
+                null,
+                null);
+        var signUp = eventRegistrationRepo.create(course.id(), adult.id(), date, RegistrationStatus.ACCEPTED, null);
+        var runner = stationSession(keeper, StationPermission.EVENT_EDIT);
+        var plan = eventDues.createFor(
+                runner,
+                FinanceDuesService.DuesTarget.own(account.id()),
+                new DuesPlanDraft(fees.id(), "Lehrgang 2048", 2048, 2500L, DUE, List.of()),
+                course.id(),
+                date);
+
+        eventRegistrationRepo.updateStatus(signUp.id(), RegistrationStatus.WITHDRAWN);
+        eventDues.follow(station.id(), course.id(), adult.id(), date);
+        assertEquals(
+                DuesStatus.WAIVED,
+                entryOf(dues.entries(session(keeper), plan), adult).status());
+        assertRefused(
+                FinanceRefusal.FEE_KEPT_ONLY_AFTER_DENIAL,
+                () -> eventDues.keepAfterSignOff(runner, course.id(), adult.id(), date));
+
+        eventRegistrationRepo.updateStatus(signUp.id(), RegistrationStatus.DENIED);
+        eventDues.follow(station.id(), course.id(), adult.id(), date);
+        eventDues.keepAfterSignOff(runner, course.id(), adult.id(), date);
+        var kept = entryOf(dues.entries(session(keeper), plan), adult);
+        assertEquals(DuesStatus.OPEN, kept.status());
+        assertFalse(kept.unregistered());
+
+        eventDues.keepAfterSignOff(runner, course.id(), adult.id(), date);
+        assertEquals(
+                DuesStatus.OPEN,
+                entryOf(dues.entries(session(keeper), plan), adult).status());
+    }
+
+    /**
      * A checklist column tied to a payment request is ticked for a member whose dues are paid in the sense of their
      * status: a part payment, dues let go and dues raised above what was paid tick nothing. Untying it
      * brings the hand-written ticks back.
