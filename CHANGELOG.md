@@ -11,6 +11,7 @@ Test runs choose their examinees by role, group and tag with an And/Or switch, a
 
 ### Fixes
 
+- **New appointments read as restricted.** In some cases a newly created appointment was treated as meant for only part of the organisation, so it could not be shared with partners right away. A new appointment is now read as open to everybody unless an audience is set.
 - **Catalog picker in test sections.** In some cases the catalog of a question source in a test section shrank to an empty arrow, so the chosen catalog could not be seen or changed. The picker now keeps its width and the row wraps instead.
 
 ## v26.28.2

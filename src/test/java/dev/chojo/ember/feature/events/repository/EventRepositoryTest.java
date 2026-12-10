@@ -824,4 +824,47 @@ class EventRepositoryTest extends RepositoryTestBase {
             eventCategoryRepo.delete(category.id());
         }
     }
+
+    /**
+     * A new appointment carries no view restriction, even where some restriction row happens to have its own id
+     * equal to the appointment it restricts: the lock of the created row is read for that row alone.
+     */
+    @Test
+    void aNewAppointmentIsUnrestrictedWhateverIdsTheRestrictionRowsHave() {
+        var restrictedOne = oneTime(
+                "Nur für einige",
+                Instant.now().plusSeconds(86_400),
+                Instant.now().plusSeconds(90_000));
+        int inserted = query("""
+                        INSERT INTO event_view_restriction(id, event_id, user_type)
+                        VALUES (:id, :id, 'TEAM')
+                        ON CONFLICT (id) DO NOTHING;""")
+                .single(call().bind("id", restrictedOne.id()))
+                .insert()
+                .rows();
+        assertEquals(1, inserted, "a restriction row whose own id is its appointment's id");
+
+        var fresh = oneTime(
+                "Für alle", Instant.now().plusSeconds(86_400), Instant.now().plusSeconds(90_000));
+
+        assertFalse(fresh.restricted());
+        assertFalse(eventRepo.findById(fresh.id()).orElseThrow().restricted());
+        assertTrue(eventRepo.findById(restrictedOne.id()).orElseThrow().restricted());
+    }
+
+    /** An appointment restricted after it was created reads as restricted. */
+    @Test
+    void anAppointmentRestrictedAfterwardsReadsAsRestricted() {
+        var event = oneTime(
+                "Später begrenzt",
+                Instant.now().plusSeconds(86_400),
+                Instant.now().plusSeconds(90_000));
+        assertFalse(event.restricted());
+
+        query("INSERT INTO event_view_restriction(event_id, user_type) VALUES (:event_id, 'TEAM');")
+                .single(call().bind("event_id", event.id()))
+                .insert();
+
+        assertTrue(eventRepo.findById(event.id()).orElseThrow().restricted());
+    }
 }
