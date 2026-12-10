@@ -654,7 +654,23 @@ public enum FederationRefusal implements Refusal {
             172, HttpStatus.BAD_REQUEST, "Members are not offered this gear, so nothing was saved"),
     /** A loan to a member made by the station asking for more than is free on its days. */
     LENDING_LOAN_NOT_FREE(
-            173, HttpStatus.CONFLICT, "Not everything of the loan is free on those days, so nothing was saved");
+            173, HttpStatus.CONFLICT, "Not everything of the loan is free on those days, so nothing was saved"),
+
+    /** A loan to a guest without a name or a usable mail address. */
+    LENDING_GUEST_INCOMPLETE(
+            180, HttpStatus.BAD_REQUEST, "Give the guest's name and mail address, so nothing was saved"),
+
+    /** A name, address, phone number or occasion of a guest longer than is kept. */
+    LENDING_GUEST_TOO_LONG(
+            181,
+            HttpStatus.BAD_REQUEST,
+            "A name has at most 200 characters, an address 320, a phone number 50 and an occasion 500, so nothing was saved"),
+
+    /** A loan to a guest at a station that cannot send mail, so the guest would never get the link to it. */
+    LENDING_GUEST_CANNOT_BE_WRITTEN(
+            182,
+            HttpStatus.CONFLICT,
+            "This station cannot send mail, so the guest would never get the link to the loan; set up outgoing mail first");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

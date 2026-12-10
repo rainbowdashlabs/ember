@@ -603,6 +603,10 @@
   "env" : "KNOWLEDGE_BASE_TRASHRETENTIONDAYS",
   "default" : "30"
 }, {
+  "configKey" : "lending.guestRetentionDays",
+  "env" : "LENDING_GUESTRETENTIONDAYS",
+  "default" : "180"
+}, {
   "configKey" : "attendance.freezeAfterDays",
   "env" : "ATTENDANCE_FREEZEAFTERDAYS",
   "default" : "7"
