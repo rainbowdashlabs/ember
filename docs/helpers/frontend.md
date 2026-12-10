@@ -52,8 +52,57 @@ Paths are relative to `frontend/src`. Entries marked **(enforced)** are checked 
 | `data/sidebar/*Nav.ts` | Every sidebar is data: entries with `visible` built from `can`, `canAny`, `runs`, `both`. |
 | `util/browserState.ts` | State that only exists in the browser. **(enforced)** |
 
+## Shared component folders
+
+The folders under `components/` that features share. Feature folders (`components/inventory/`, `components/quiz/`, ...) are left out; reach into them only from that feature.
+
+| Folder | What it holds | Start with |
+|---|---|---|
+| `input/` | Every form control: text, numbers, dates, selects, search, toggles, file and color inputs, the Markdown editor, the signature pad, the permission and restriction pickers, the share pickers. | `LabelledField` around any input, `ChoiceCards` for one answer out of a few, `RestrictionsField`, `FederationSharePicker` |
+| `content/` | The block editor and renderer of pages, news entries, wiki articles and letter templates. | `ContentBlockEditor` to edit, `ContentBlocks` to render |
+| `documents/` | Member documents, generated letters, PDF viewing, signatures, exports. | `MemberDocumentsPanel`; `presentDocument` (`util/documentView.ts`) to show a finished document, which `DocumentViewHost` (mounted once in `app.vue`) draws |
+| `table/` | Record tables with typed columns, filters, column picker and phone cards. | `RecordTable` with `useDataTable` |
+| `display/` | Showing things: icons, protected images and frames, Markdown, answers, diffs, lightbox. | `AppIcon`, `AuthImage`, `ProseContent`, `QuestionValueDisplay` |
+| `badge/` | Small status pills on one base. | `InfoBadge`, `SuccessBadge`, `ErrorBadge`, `CountBadge`, `StationBadge` |
+| `forms/` | The parts of a form being filled in: pages, question kinds, drafts, the sent notice. | `forms/fill/` |
+| `wizard/` | The frame of every creation wizard and its state. | `CreationWizardFrame` with `useWizard` |
+| `consent/` | The consent asked before signing in or setting a password or passkey: terms, privacy policy, browser storage. | `ConsentStep`, the consent step every way in passes before its own form (used by `views/LoginView.vue`, `SetPasswordView.vue`, `PasskeyEnrollView.vue`); `ConsentGate` is the choice it shows |
+| `map/` | Maps: a place to look at, picking a location, the station map. | `PlaceMap`, `LocationPicker` |
+| `kanban/` | The board's lanes and tickets. | `KanbanBoard` |
+| `csv/` | Importing CSV files with column mapping and preview. | `CsvImportWizard` with `useCsvImport` |
+| `scanner/` | Reading barcodes with the camera. | `ScanButton` |
+| `typography/` | Headings and small text pieces with one look everywhere. | `PageHeader`, `SectionHeader`, `SubHeader`, `FieldLabel`, `FieldHint`, `MutedText`, `EmptyHint`, `StatValue` |
+| `avatar/` | People: names, avatars and the card that opens on a name. | `MemberName`, `UserAvatar`, `MemberCardTrigger`, `ColoredName`, `PersonCardButton` |
+| `attachments/` | Files hung on an entry. See [Attachments](../guides/attachments.md). | `AttachmentsCard` to edit, `AttachmentsPanel` to read |
+
+## Generic composables
+
+Composables that are not tied to one feature. Feature-local composables stay next to their views.
+
+| Composable | Use it for |
+|---|---|
+| `composables/useSession` | The signed-in account, its station and its permissions; the entry point nearly every screen uses. |
+| `composables/useConfigPanel` | A settings panel over one remote configuration: `config`, `loading`, `error`, `reload`, and `runWith` for its actions. |
+| `composables/useFinePointer` | Whether the device has a mouse-like pointer, which decides whether dragging is offered. |
+| `composables/useInstantSave` | Settings that are written as soon as they change, held a moment so typing is one write. |
+| `composables/useContentDraft` | Keeping what somebody is writing in the browser; a found draft is offered, never applied silently. |
+| `composables/useConfirmDelete` | A delete-shaped wrapper over `useConfirmAction` (`requestDelete`, `onDelete`); new confirmations use `useConfirmAction`. |
+| `composables/useDismiss` | Closing a panel on a press outside or on escape; touches the document only while open. |
+| `composables/useBackingOffPoll` | Polling that waits longer after a `429`, using the server's retry-after where it sends one. |
+| `composables/useModelProxy` | A writable `computed` bridging `props.x` and `update:x` in a child of a `v-model`. |
+| `composables/useSortable` | Sorting a list outside `RecordTable` (key, direction, toggle); its comparators `byValue`, `byDate` and `compareSortValues` also feed `useDataTable`. |
+| `composables/useCsvImport` | The flow behind `CsvImportWizard`: pick, map columns, preview, commit. |
+| `composables/useExport` | Export mode with row and column selection and the download (`downloadExport`: CSV, a list of values or PDF). |
+| `composables/useFloatingPanel` | Placing a popover against its anchor inside the window. |
+| `composables/useBreakpoint` | Phone or desktop by the Tailwind breakpoints; false on the server until hydration. |
+| `composables/usePageHeader`, `usePageTitle` | The page title and subtitle `ViewContent` sets, mirrored into the browser tab. |
+| `components/wizard/useWizard` | Steps, answers and the kept draft of a creation wizard. |
+| `composables/useStationGroups` | The station's federation groups for pickers, badges and filters (`provideStationGroups`, `stationGroupsHere`). See [Sharing a feature with partners](../guides/sharing.md). |
+| `composables/useGroupFilter` | The group filter of a list of shared items. |
+| `composables/useAuthImage`, `useAuthImages` | Images behind the session. See [Files and images](../guides/files-and-images.md). |
+
 ## Texts and help
 
 - Every visible text is translated through `useI18n()`; code outside components uses `translator` from `util/translatorState.ts`. Texts live in `i18n/de-DE.ts`, help texts in `i18n/de-DE.helpcenter.ts`, refusal texts in `i18n/refusals/`. Unused and missing keys fail lint. **(enforced)**
-- Help articles are built from `HelpArticle`, `HelpSection`, `HelpTip`, `HelpPermissionGuard`, and reuse the real view components with sample data. `HelpCenterHint` links a view to its article.
+- Help articles are built from `HelpArticle`, `HelpSection`, `HelpTip`, `HelpPermissionGuard`, and reuse the real view components with sample data. `HelpCenterHint` links a view to its article. See [Writing a help article](../guides/help-center.md).
 
