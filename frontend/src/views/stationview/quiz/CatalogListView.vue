@@ -11,11 +11,14 @@ import ViewContent from '@/components/layout/ViewContent.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
-import {StationPermission, type DifficultyRange, type QuizCatalog, type SharedQuizCatalog} from '@/api/generated/schema'
+import {CapabilityType, StationPermission, type DifficultyRange, type QuizCatalog, type SharedQuizCatalog} from '@/api/generated/schema'
 import {NO_DIFFICULTY} from '@/components/quiz/difficultyRange'
 import { quiz, federation } from '@/api'
 import { useSession } from '@/composables/useSession'
-import { useShareToggle } from '@/composables/useShareToggle'
+import { useShareAudiences } from '@/composables/useShareAudiences'
+import ShareAudienceModal from '@/components/federationgroup/ShareAudienceModal.vue'
+import GroupFilterChips from '@/components/input/GroupFilterChips.vue'
+import { useGroupFilter } from '@/composables/useGroupFilter'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import { useBreakpoint } from '@/composables/useBreakpoint'
 import { useConfirmDelete } from '@/composables/useConfirmDelete'
@@ -48,6 +51,7 @@ const searchQuery = ref('')
 
 const showFederated = ref(true)
 const filterStationId = ref<string | null>(null)
+const groupFilter = useGroupFilter(() => sharedCatalogs.value, { enabled: () => showFederated.value })
 
 const partnerStations = computed(() => {
   const map = new Map<string, string>()
@@ -58,6 +62,7 @@ const partnerStations = computed(() => {
 })
 
 const filteredCatalogs = computed(() => {
+  if (groupFilter.chosen.value !== null) return []
   if (!searchQuery.value.trim()) return catalogs.value
   const lower = searchQuery.value.toLowerCase()
   return catalogs.value.filter(
@@ -67,7 +72,7 @@ const filteredCatalogs = computed(() => {
 
 const filteredSharedCatalogs = computed(() => {
   if (!showFederated.value) return []
-  let result = sharedCatalogs.value
+  let result = sharedCatalogs.value.filter(s => groupFilter.passes(s.viaGroups))
   if (filterStationId.value != null) {
     result = result.filter(s => s.stationUid === filterStationId.value)
   }
@@ -157,10 +162,21 @@ async function copySharedCatalog(shared: SharedQuizCatalog) {
 }
 
 const canShare = computed(() => hasPermission(StationPermission.TEST_CATALOG_SHARE))
-const shares = useShareToggle({
-  listShared: quiz.getSharedCatalogIds,
-  setShared: quiz.setCatalogShared,
+const shares = useShareAudiences({
+  listAudiences: async () => (await quiz.getCatalogSharing()).audiences,
+  setAudience: quiz.setCatalogSharing,
 }, canShare, failure)
+const sharing = ref<QuizCatalog | null>(null)
+const showShare = ref(false)
+
+function openShare(catalog: QuizCatalog) {
+  sharing.value = catalog
+  showShare.value = true
+}
+
+async function saveShare(choice: Parameters<typeof shares.save>[1]) {
+  if (sharing.value && await shares.save(sharing.value.id, choice)) showShare.value = false
+}
 
 watch(loaded, (v) => {
   if (!v) return
@@ -180,6 +196,7 @@ watch(loaded, (v) => {
         @open-create-modal="openCreateModal"
         @trigger-import="triggerImport"
       />
+      <GroupFilterChips v-if="showFederated" v-model="groupFilter.chosen.value" :groups="groupFilter.offered.value" />
 
       <Spinner v-if="loading" size="lg" />
       <FailureAlert :failure="failure"/>
@@ -197,7 +214,7 @@ watch(loaded, (v) => {
           @export-catalog="exportCatalog"
           @confirm-delete="confirmDelete"
           @copy-shared="copySharedCatalog"
-          @toggle-share="(catalog) => shares.toggle(catalog.id)"
+          @share="openShare"
         />
       </template>
 
@@ -217,5 +234,14 @@ watch(loaded, (v) => {
         @confirm="deleteCatalog"
       />
     </div>
+
+    <ShareAudienceModal
+      v-model="showShare"
+      :name="sharing?.name ?? ''"
+      :capability="CapabilityType.QUIZ_SHARE"
+      :audience="sharing ? shares.audienceOf(sharing.id) : undefined"
+      :busy="sharing ? shares.isBusy(sharing.id) : false"
+      @save="saveShare"
+    />
   </ViewContent>
 </template>

@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.federation.service.InventoryShareService.ShareChange;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -66,7 +67,8 @@ class InventoryShareServiceTest extends RepositoryTestBase {
         shareRepo = new InventoryShareRepository();
         federationRepo = new FederationRepository();
         federationService = TestFederationServices.of(federationRepo, stationRepo);
-        service = new InventoryShareService(shareRepo, federationService, inventoryRepo, artRepo);
+        service = new InventoryShareService(
+                shareRepo, federationService, inventoryRepo, artRepo, new ShareGroupTargets());
 
         owner = stationRepo.create("ShareSvcOwner");
         partnerStation = stationRepo.create("ShareSvcPartner");

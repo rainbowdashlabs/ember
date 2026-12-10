@@ -69,6 +69,7 @@ const editTagIds = ref<number[]>([])
 
 const allPartners = ref<PartnerResponse[]>([])
 const federationTargets = ref<FederationTargetResponse[]>([])
+const federationGroupTargets = ref<FederationConfigResponse['groups']>([])
 const federatedEditUserTypes = ref<string[]>([])
 const addPartnerId = ref<number | null>(null)
 
@@ -82,7 +83,8 @@ const availablePartners = computed(() => {
 })
 
 const hasFullMode = computed(() =>
-    federationTargets.value.some(t => t.shareMode === 'FULL'),
+    federationTargets.value.some(t => t.shareMode === 'FULL')
+    || federationGroupTargets.value.some(t => t.shareMode === 'FULL'),
 )
 
 const roleOptions = computed(() =>
@@ -116,6 +118,17 @@ const saveFailure = ref<Failure | null>(null)
  */
 const federationFailure = ref<Failure | null>(null)
 
+/**
+ * Whether the board's federation settings as last read or written name anybody. Emptying them has to be written
+ * too, or the last partner or group taken off would stay; a board that never had any is not written at all.
+ */
+const federationStored = ref(false)
+
+function federationConfigured(): boolean {
+    return federationTargets.value.length > 0 || federationGroupTargets.value.length > 0
+        || federatedEditUserTypes.value.length > 0
+}
+
 const {loading, failure: loadFailure} = useAsyncLoader(async () => {
     const [b, l, f, r, g, tg, va, ea] = await Promise.all([
         boards.getBoard(boardKey.value),
@@ -127,7 +140,7 @@ const {loading, failure: loadFailure} = useAsyncLoader(async () => {
         boards.getViewAccess(boardKey.value),
         boards.getEditAccess(boardKey.value),
     ])
-    let fedConfig: FederationConfigResponse = { targets: [], editUserTypes: [] }
+    let fedConfig: FederationConfigResponse = { targets: [], groups: [], editUserTypes: [] }
     let partners: PartnerResponse[] = []
     try {
         [fedConfig, partners] = await Promise.all([
@@ -154,7 +167,9 @@ const {loading, failure: loadFailure} = useAsyncLoader(async () => {
     editGroupIds.value = ea.groupIds
     editTagIds.value = ea.tagIds
     federationTargets.value = fedConfig.targets
+    federationGroupTargets.value = fedConfig.groups
     federatedEditUserTypes.value = fedConfig.editUserTypes
+    federationStored.value = federationConfigured()
     allPartners.value = partners
 })
 
@@ -184,11 +199,13 @@ async function saveNow() {
         await boards.setEditAccess(boardKey.value, {
             userTypes: userTypesOf(editUserTypes.value), groupIds: editGroupIds.value, tagIds: editTagIds.value,
         })
-        if (federationTargets.value.length > 0 || federatedEditUserTypes.value.length > 0) {
+        if (federationConfigured() || federationStored.value) {
             await boards.setBoardFederationConfig(boardKey.value, {
                 targets: federationTargets.value,
+                groups: federationGroupTargets.value,
                 editUserTypes: userTypesOf(federatedEditUserTypes.value),
             })
+            federationStored.value = federationConfigured()
         }
         flashSaved(t('common.saved'))
     } catch (e) {
@@ -206,7 +223,7 @@ function scheduleSave() {
 watch([name, description, hideDoneAfterDays, hasBacklog, lanes, fields,
     viewUserTypes, viewGroupIds, viewTagIds,
     editUserTypes, editGroupIds, editTagIds,
-    federationTargets, federatedEditUserTypes], scheduleSave, { deep: true })
+    federationTargets, federationGroupTargets, federatedEditUserTypes], scheduleSave, { deep: true })
 
 function addLane() {
     if (!newLaneName.value.trim()) return
@@ -302,6 +319,7 @@ const pageSubtitle = computed(() => board.value?.name || t('pages.board-settings
                     v-model:edit-tag-ids="editTagIds"
                     v-model:add-partner-id="addPartnerId"
                     v-model:federated-edit-user-types="federatedEditUserTypes"
+                    v-model:federation-group-targets="federationGroupTargets"
                     :all-roles="allRoles"
                     :all-groups="allGroups"
                     :all-tags="allTags"

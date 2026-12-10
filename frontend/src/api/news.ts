@@ -104,8 +104,9 @@ export async function setFederationShare(
     scope: Schemas['ShareScope'],
     visibilityRole: NewsVisibilityRole,
     partnerIds?: number[],
+    groupUids?: string[],
 ): Promise<void> {
-    await client.put(`/news/${newsId}/federation`, { scope, visibilityRole, partnerIds: partnerIds ?? [] })
+    await client.put(`/news/${newsId}/federation`, { scope, visibilityRole, partnerIds: partnerIds ?? [], groupUids: groupUids ?? [] })
 }
 
 export async function removeFederationShare(newsId: number): Promise<void> {
@@ -123,6 +124,8 @@ export interface FederatedNewsListing {
     visibilityRole: NewsVisibilityRole
     stationName: string
     stationId: string
+    /** The federation groups the entry reached the station through. */
+    viaGroups: string[]
 }
 
 export async function listFederatedNews(): Promise<FederatedNewsListing[]> {
@@ -137,6 +140,7 @@ export async function listFederatedNews(): Promise<FederatedNewsListing[]> {
         visibilityRole: item.news.visibilityRole,
         stationName: item.partnerStationName,
         stationId: item.partnerStationUid,
+        viaGroups: item.news.viaGroups ?? [],
     }))
 }
 

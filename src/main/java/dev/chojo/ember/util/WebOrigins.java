@@ -10,11 +10,12 @@ import org.jspecify.annotations.Nullable;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Locale;
+import java.util.Optional;
 
 /**
  * Web addresses of instances: whether two lead to the same origin (the same scheme, host and port,
  * ignoring case, with a port left out read as the scheme's own), the host and port an address names,
- * and a base address without its trailing slash.
+ * a base address without its trailing slash, and whether an address is a web address at all.
  */
 public final class WebOrigins {
 
@@ -79,6 +80,24 @@ public final class WebOrigins {
         return scheme.equalsIgnoreCase(second.getScheme())
                 && host.toLowerCase(Locale.ROOT).equals(lower(second.getHost()))
                 && port(first) == port(second);
+    }
+
+    /**
+     * An address as a web address: one with the {@code http} or {@code https} scheme and a host.
+     *
+     * @param address the address, as text
+     * @return the address, or empty where it is no web address
+     */
+    public static Optional<URI> webAddress(@Nullable String address) {
+        if (address == null) return Optional.empty();
+        try {
+            var uri = new URI(address);
+            var scheme = uri.getScheme();
+            boolean web = "https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme);
+            return web && uri.getHost() != null ? Optional.of(uri) : Optional.empty();
+        } catch (URISyntaxException notAnAddress) {
+            return Optional.empty();
+        }
     }
 
     private static @Nullable String lower(@Nullable String text) {

@@ -21,6 +21,7 @@ import dev.chojo.ember.feature.federation.service.FederationDisplayNames;
 import dev.chojo.ember.feature.federation.service.FederationEntityResolver;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.federation.share.ReceivedGroups;
 import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
 import dev.chojo.ember.feature.federation.transport.FederationServer;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
@@ -149,8 +150,15 @@ public class PartnerEventService implements FederationServer {
     public RemoteEventRoutes.RemoteEventDetail getFederatedEvent(
             int localStationId, UUID partnerStationUid, int eventId) {
         var partner = entityResolver.requireActivePartner(localStationId, partnerStationUid);
-        return transport.get(
+        var detail = transport.get(
                 partner, RemoteEventRoutes.GET_EVENT.at(eventId), RemoteEventRoutes.RemoteEventDetail.class);
+        var event = detail.event();
+        return new RemoteEventRoutes.RemoteEventDetail(
+                event.withViaGroups(ReceivedGroups.of(partner.id()).keep(event.viaGroups())),
+                detail.publicFields(),
+                detail.places(),
+                detail.questions(),
+                detail.datePlaces());
     }
 
     /**
@@ -321,9 +329,13 @@ public class PartnerEventService implements FederationServer {
 
     private List<FederatedEventItem> browsePartner(FederationPartner partner) {
         String name = FederationDisplayNames.partnerName(stationRepository, partner, "?");
+        var accepted = ReceivedGroups.of(partner.id());
         return transport.getList(partner, RemoteEventRoutes.LIST_EVENTS.at(), SharedEvent.class).stream()
                 .map(event -> new FederatedEventItem(
-                        partner.id(), name, partner.partnerStationId().toString(), event))
+                        partner.id(),
+                        name,
+                        partner.partnerStationId().toString(),
+                        event.withViaGroups(accepted.keep(event.viaGroups()))))
                 .toList();
     }
 

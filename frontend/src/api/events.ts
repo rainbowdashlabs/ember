@@ -755,8 +755,8 @@ export async function getFederationShare(eventId: number): Promise<FederationSha
     return res.data
 }
 
-export async function setFederationShare(eventId: number, scope: ShareScope, partnerIds?: number[]): Promise<void> {
-    await client.put(`/events/${eventId}/federation`, {scope, partnerIds: partnerIds ?? []})
+export async function setFederationShare(eventId: number, scope: ShareScope, partnerIds?: number[], groupUids?: string[]): Promise<void> {
+    await client.put(`/events/${eventId}/federation`, {scope, partnerIds: partnerIds ?? [], groupUids: groupUids ?? []})
 }
 
 export async function removeFederationShare(eventId: number): Promise<void> {
@@ -769,8 +769,8 @@ export async function getTemplateFederationShare(templateId: number): Promise<Fe
     return res.data
 }
 
-export async function setTemplateFederationShare(templateId: number, scope: ShareScope, partnerIds?: number[]): Promise<void> {
-    await client.put(`/event-templates/${templateId}/federation`, {scope, partnerIds: partnerIds ?? []})
+export async function setTemplateFederationShare(templateId: number, scope: ShareScope, partnerIds?: number[], groupUids?: string[]): Promise<void> {
+    await client.put(`/event-templates/${templateId}/federation`, {scope, partnerIds: partnerIds ?? [], groupUids: groupUids ?? []})
 }
 
 export async function removeTemplateFederationShare(templateId: number): Promise<void> {

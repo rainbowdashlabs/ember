@@ -16,6 +16,9 @@ import dev.chojo.ember.feature.federation.service.FederationEntityResolver;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationHttpClient;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
+import dev.chojo.ember.feature.federation.transport.ServingPartner;
+import dev.chojo.ember.feature.federationgroup.service.GroupFixture;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.protocol.entity.TestProtocol;
 import dev.chojo.ember.feature.protocol.entity.TestProtocolItem;
@@ -36,6 +39,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
 
 import static dev.chojo.ember.feature.federation.FederationTestContracts.pathIs;
 import static org.junit.jupiter.api.Assertions.*;
@@ -72,7 +77,8 @@ class TestProtocolServiceTest extends RepositoryTestBase {
                 stationRepo,
                 new FederationFanout(new TaskScheduler()),
                 new FederationEntityResolver(federationRepo),
-                transport.transport());
+                transport.transport(),
+                new ShareGroupTargets());
         transport.serve(service);
         station = stationRepo.create("ProtocolSvcStation");
         stationB = stationRepo.create("ProtocolSvcStationB");
@@ -573,7 +579,7 @@ class TestProtocolServiceTest extends RepositoryTestBase {
     @Test
     @Order(230)
     void sharedProtocolItemRecord() {
-        var item = new TestProtocolService.SharedProtocolItem(1, "Test Protocol", "A description", 42, 7);
+        var item = new TestProtocolService.SharedProtocolItem(1, "Test Protocol", "A description", 42, 7, List.of());
         assertEquals(1, item.id());
         assertEquals("Test Protocol", item.name());
         assertEquals("A description", item.description());
@@ -591,7 +597,7 @@ class TestProtocolServiceTest extends RepositoryTestBase {
                         eq(station.id()),
                         eq(RemoteTestProtocolRoutes.RemoteProtocolSummary.class)))
                 .thenReturn(List.of(new RemoteTestProtocolRoutes.RemoteProtocolSummary(
-                        99, "RemoteProto", "remote desc", "2026-01-01")));
+                        99, "RemoteProto", "remote desc", "2026-01-01", List.of())));
         var items = service.browseSharedProtocols(station.id());
         assertTrue(items.stream().anyMatch(i -> i.name().equals("RemoteProto")));
     }
@@ -760,5 +766,77 @@ class TestProtocolServiceTest extends RepositoryTestBase {
                 .filter(section -> Objects.equals(section.parentId(), parent))
                 .map(section -> section.id())
                 .toList();
+    }
+
+    @Test
+    @Order(300)
+    void aProtocolSharedWithPartnersAndGroupsReachesOnlyThem() {
+        var groups = new GroupFixture(stationRepo, clusterRepo);
+        var owner = stationRepo.create("ProtocolGroupOwner " + UUID.randomUUID());
+        var fellow = stationRepo.create("ProtocolGroupMember " + UUID.randomUUID());
+        var later = stationRepo.create("ProtocolGroupLater " + UUID.randomUUID());
+        var excluded = stationRepo.create("ProtocolGroupExcluded " + UUID.randomUUID());
+        var outsider = stationRepo.create("ProtocolGroupOutsider " + UUID.randomUUID());
+        federationService.acceptInvite(
+                outsider.id(), owner.id(), federationService.ensureStationKey(owner.id()), null, null);
+        var groupUid = groups.groupOf(owner, fellow, excluded);
+        groups.exclude(groupUid, excluded, owner, true);
+        var protocol = testProtocolRepo.createProtocol(owner.id(), "Kreisprüfung", "", null);
+
+        service.setShared(owner.id(), protocol.id(), true, ShareScope.SPECIFIC, List.of(), List.of(groupUid));
+
+        assertEquals(
+                List.of(groupUid),
+                service.findSharingAudiences(owner.id()).getFirst().groupUids());
+        assertEquals(
+                List.of(groupUid),
+                servedProtocol(owner, fellow, protocol.id()).orElseThrow().viaGroups());
+        assertEquals(
+                List.of(groupUid),
+                service.browseSharedProtocolViews(fellow.id()).stream()
+                        .filter(shared -> shared.id() == protocol.id())
+                        .findFirst()
+                        .orElseThrow()
+                        .viaGroups());
+        assertTrue(servedProtocol(owner, outsider, protocol.id()).isEmpty());
+        assertThrows(RefusalResponse.class, () -> service.serveProtocol(servingTo(owner, outsider), protocol.id()));
+        assertTrue(federationRepo
+                .findPartnerByStationAndRemoteUid(owner.id(), excluded.uid())
+                .isEmpty());
+
+        groups.join(groupUid, owner, later);
+        assertTrue(servedProtocol(owner, later, protocol.id()).isPresent());
+        groups.leave(groupUid, fellow);
+        assertTrue(federationRepo
+                .findPartnerByStationAndRemoteUid(owner.id(), fellow.uid())
+                .isEmpty());
+
+        service.setShared(owner.id(), protocol.id(), true);
+        assertEquals(
+                ShareScope.SPECIFIC,
+                service.findSharingAudiences(owner.id()).getFirst().scope(),
+                "no scope keeps the audience");
+        service.setShared(owner.id(), protocol.id(), true, ShareScope.ALL_PARTNERS, null, null);
+        assertEquals(
+                ShareScope.ALL_PARTNERS,
+                service.findSharingAudiences(owner.id()).getFirst().scope());
+        assertEquals(
+                List.of(),
+                servedProtocol(owner, outsider, protocol.id()).orElseThrow().viaGroups());
+    }
+
+    private static ServingPartner servingTo(Station owner, Station reader) {
+        return new ServingPartner(
+                federationRepo
+                        .findPartnerByStationAndRemoteUid(owner.id(), reader.uid())
+                        .orElseThrow(),
+                reader.uid());
+    }
+
+    private static Optional<RemoteTestProtocolRoutes.RemoteProtocolSummary> servedProtocol(
+            Station owner, Station reader, int protocolId) {
+        return service.serveProtocols(servingTo(owner, reader)).stream()
+                .filter(summary -> summary.id() == protocolId)
+                .findFirst();
     }
 }

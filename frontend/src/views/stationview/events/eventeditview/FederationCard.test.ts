@@ -5,8 +5,24 @@
  */
 /** @vitest-environment happy-dom */
 import {mount} from '@vue/test-utils'
-import {describe, expect, it} from 'vitest'
+import {describe, expect, it, vi} from 'vitest'
 import FederationCard from './FederationCard.vue'
+import type {PartnerResponse} from '@/api/generated/schema'
+
+vi.mock('@/api', () => ({
+    federationGroups: {
+        overview: vi.fn().mockResolvedValue({groups: [], waiting: []}),
+        detail: vi.fn().mockResolvedValue({members: []}),
+    },
+}))
+
+function partner(id: number, name: string, groupUids: string[]): PartnerResponse {
+    return {
+        partner: {id, status: 'ACTIVE'},
+        partnerStationName: name,
+        groups: groupUids.map(uid => ({uid, name: uid})),
+    } as unknown as PartnerResponse
+}
 
 function card(compact: boolean) {
     return mount(FederationCard, {
@@ -42,5 +58,18 @@ describe('FederationCard', () => {
         expect(label.text()).toContain('Mit Partnerwachen teilen')
         expect(label.find('[data-testid="hint-icon"]').exists()).toBe(true)
         expect(toggle.find('[role="switch"], button[aria-labelledby]').exists()).toBe(true)
+    })
+
+    /** A partner a picked federation group holds is shared with as well, so its places can be arranged. */
+    it('arranges places for the partners a picked group holds', () => {
+        const wrapper = mount(FederationCard, {
+            props: {
+                partners: [partner(1, 'FF Nordstadt', ['g-north']), partner(2, 'FF Südstadt', []), partner(3, 'FF Weststadt', [])],
+                canFederate: true, shared: true, scope: 'SPECIFIC', partnerIds: [3], groupUids: ['g-north'], places: {},
+            },
+            global: {stubs: {'font-awesome-icon': true, PartnerPlacesRow: {props: ['partnerName'], template: '<div class="places">{{ partnerName }}</div>'}}},
+        })
+
+        expect(wrapper.findAll('.places').map(row => row.text())).toEqual(['FF Nordstadt', 'FF Weststadt'])
     })
 })

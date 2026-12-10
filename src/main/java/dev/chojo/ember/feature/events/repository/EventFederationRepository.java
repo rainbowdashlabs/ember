@@ -12,6 +12,8 @@ import dev.chojo.ember.feature.events.entity.EventFederationRegistration;
 import dev.chojo.ember.feature.events.entity.EventFederationShare;
 import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
+import dev.chojo.ember.feature.federation.share.ShareReachSql;
+import dev.chojo.ember.feature.federation.share.ShareTargetKind;
 import dev.chojo.ember.feature.restriction.RestrictionSql;
 import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.util.sql.SqlSupport;
@@ -21,7 +23,9 @@ import org.jspecify.annotations.Nullable;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,6 +41,13 @@ public class EventFederationRepository {
     private static final String EVENT_FEDERATION_REGISTRATION_COLUMNS =
             "id, event_id, partner_id, remote_member_id, event_date, status, created_at, agreement_withdrawn_at";
 
+    private static final String SHARED_EVENTS = """
+            SELECT %s
+            FROM event_federation_share efs
+                JOIN station_event se ON se.id = efs.event_id
+            WHERE se.station_id = :station_id
+              AND %s;""";
+
     private static String shareTable(AppointmentOwner owner) {
         return switch (owner) {
             case EVENT -> "event_federation_share";
@@ -47,6 +58,14 @@ public class EventFederationRepository {
 
     private static String shareTargetTable(AppointmentOwner owner) {
         return shareTable(owner) + "_target";
+    }
+
+    private static ShareTargetKind targetKind(AppointmentOwner owner) {
+        return switch (owner) {
+            case EVENT -> ShareTargetKind.EVENT;
+            case TEMPLATE -> ShareTargetKind.EVENT_TEMPLATE;
+            case EVENT_GROUP -> throw new IllegalArgumentException("An event group is shared through its own share");
+        };
     }
 
     private static String shareOwnerColumn(AppointmentOwner owner) {
@@ -125,7 +144,7 @@ public class EventFederationRepository {
     }
 
     /**
-     * Replaces the partners an event's or a template's share names.
+     * Replaces the partners an event's or a template's share is aimed at.
      *
      * @param owner      whose share this is
      * @param shareId    the share ID
@@ -158,7 +177,7 @@ public class EventFederationRepository {
     }
 
     /**
-     * Retrieves the partners an event's or a template's share names.
+     * Retrieves the partners an event's or a template's share is aimed at.
      *
      * @param owner   whose share this is
      * @param shareId the share ID
@@ -169,6 +188,28 @@ public class EventFederationRepository {
                 .single(call().bind("share_id", shareId))
                 .map(row -> row.getInt("partner_id"))
                 .all();
+    }
+
+    /**
+     * Replaces the federation groups an event's or a template's share is aimed at.
+     *
+     * @param owner    whose share this is
+     * @param shareId  the share ID
+     * @param groupIds the local ids of the groups
+     */
+    public void setShareGroups(AppointmentOwner owner, int shareId, List<Integer> groupIds) {
+        ShareReachSql.replaceGroups(targetKind(owner), shareId, groupIds);
+    }
+
+    /**
+     * The federation groups an event's or a template's share is aimed at.
+     *
+     * @param owner   whose share this is
+     * @param shareId the share ID
+     * @return the group uids
+     */
+    public List<UUID> findShareGroups(AppointmentOwner owner, int shareId) {
+        return ShareReachSql.findGroupUids(targetKind(owner), shareId);
     }
 
     /**
@@ -194,7 +235,8 @@ public class EventFederationRepository {
 
     /**
      * Finds event IDs shared with a partner for a given station.
-     * An event is shared if it has scope='ALL_PARTNERS', or scope='SPECIFIC' with the partner in targets.
+     * An event is shared if it has scope='ALL_PARTNERS', or scope='SPECIFIC' and targets the partner or a
+     * federation group that holds the pair.
      *
      * <p>An event that not every member of the owning station may know about is never among them,
      * whatever the share defines. Deciding it here rather than at each caller also settles the order the
@@ -205,19 +247,36 @@ public class EventFederationRepository {
      * @return the list of shared event IDs
      */
     public List<Integer> findSharedEventIds(int partnerId, int stationId) {
-        return query("""
-                SELECT efs.event_id
-                FROM event_federation_share efs
-                    JOIN station_event se ON se.id = efs.event_id
-                WHERE se.station_id = :station_id
-                  AND %s
-                  AND (efs.scope = 'ALL_PARTNERS'
-                       OR (efs.scope = 'SPECIFIC'
-                           AND exists (SELECT 1 FROM event_federation_share_target efst
-                                       WHERE efst.share_id = efs.id AND efst.partner_id = :partner_id)));""", RestrictionSql.unrestricted(RestrictionType.EVENT_VIEW, "se.id"))
+        return query(SHARED_EVENTS, "efs.event_id", sharedEventsFilter())
                 .single(call().bind("station_id", stationId).bind("partner_id", partnerId))
                 .map(row -> row.getInt("event_id"))
                 .all();
+    }
+
+    /**
+     * The events shared with a partner, each with the federation groups its share is aimed at that hold the pair.
+     *
+     * @param partnerId the federation partner ID
+     * @param stationId the station ID
+     * @return the group uids per shared event, empty for an event shared with every partner
+     */
+    public Map<Integer, List<UUID>> findSharedEventGroups(int partnerId, int stationId) {
+        var reached = new LinkedHashMap<Integer, List<UUID>>();
+        query(
+                        SHARED_EVENTS,
+                        "efs.event_id, "
+                                + ShareReachSql.viaGroups(ShareTargetKind.EVENT, "efs.scope", "efs.id", ":partner_id"),
+                        sharedEventsFilter())
+                .single(call().bind("station_id", stationId).bind("partner_id", partnerId))
+                .map(row -> Map.entry(row.getInt("event_id"), ShareReachSql.viaGroups(row)))
+                .all()
+                .forEach(entry -> reached.put(entry.getKey(), entry.getValue()));
+        return reached;
+    }
+
+    private static String sharedEventsFilter() {
+        return RestrictionSql.unrestricted(RestrictionType.EVENT_VIEW, "se.id") + " AND "
+                + ShareReachSql.reaches(ShareTargetKind.EVENT, "efs.scope", "efs.id", ":partner_id");
     }
 
     /**

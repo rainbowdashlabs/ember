@@ -105,21 +105,22 @@ class DiscoveryStationCacheRepositoryTest extends RepositoryTestBase {
         var now = Instant.parse("2026-05-01T12:00:00Z");
         discoveryStationCacheRepo.upsert("k-cache-logo", card("uid-l", "Logo"), now);
 
-        var fresh = discoveryStationCacheRepo.findLogosDue("k-cache-logo", now);
+        var fresh = discoveryStationCacheRepo.logos().findLogosDue("k-cache-logo", now);
         assertEquals(List.of(new RemoteLogoCheck("uid-l", "https://logo", false, PictureTags.NONE)), fresh);
 
         var tags = new PictureTags("\"v1\"", "Fri, 01 May 2026 12:00:00 GMT");
-        discoveryStationCacheRepo.recordLogoCheck("k-cache-logo", "uid-l", now, true, tags);
+        discoveryStationCacheRepo.logos().recordLogoCheck("k-cache-logo", "uid-l", now, true, tags);
         assertTrue(discoveryStationCacheRepo
+                .logos()
                 .findLogosDue("k-cache-logo", now.minusSeconds(1))
                 .isEmpty());
         assertEquals(
                 List.of(new RemoteLogoCheck("uid-l", "https://logo", true, tags)),
-                discoveryStationCacheRepo.findLogosDue("k-cache-logo", now));
+                discoveryStationCacheRepo.logos().findLogosDue("k-cache-logo", now));
         assertTrue(publishedLogoStored("k-cache-logo"));
 
-        discoveryStationCacheRepo.forgetLogos("k-cache-logo");
-        assertEquals(fresh, discoveryStationCacheRepo.findLogosDue("k-cache-logo", now.minusSeconds(1)));
+        discoveryStationCacheRepo.logos().forgetLogos("k-cache-logo");
+        assertEquals(fresh, discoveryStationCacheRepo.logos().findLogosDue("k-cache-logo", now.minusSeconds(1)));
         assertFalse(publishedLogoStored("k-cache-logo"));
     }
 
@@ -131,24 +132,25 @@ class DiscoveryStationCacheRepositoryTest extends RepositoryTestBase {
         var tags = new PictureTags("\"v1\"", null);
         discoveryStationCacheRepo.upsert("k-cache-touch", card("uid-t", "Touch"), now);
         discoveryStationCacheRepo.upsert("k-cache-touch-2", card("uid-t", "Touch"), now);
-        discoveryStationCacheRepo.recordLogoCheck("k-cache-touch", "uid-t", now, true, tags);
+        discoveryStationCacheRepo.logos().recordLogoCheck("k-cache-touch", "uid-t", now, true, tags);
 
-        discoveryStationCacheRepo.touchLogoCheck("k-cache-touch", "uid-t", now.plusSeconds(60));
+        discoveryStationCacheRepo.logos().touchLogoCheck("k-cache-touch", "uid-t", now.plusSeconds(60));
 
         assertTrue(discoveryStationCacheRepo
+                .logos()
                 .findLogosDue("k-cache-touch", now.plusSeconds(59))
                 .isEmpty());
         assertEquals(
                 List.of(new RemoteLogoCheck("uid-t", "https://logo", true, tags)),
-                discoveryStationCacheRepo.findLogosDue("k-cache-touch", now.plusSeconds(60)));
-        assertEquals(List.of("k-cache-touch"), discoveryStationCacheRepo.findLogoHolders("uid-t"));
+                discoveryStationCacheRepo.logos().findLogosDue("k-cache-touch", now.plusSeconds(60)));
+        assertEquals(List.of("k-cache-touch"), discoveryStationCacheRepo.logos().findLogoHolders("uid-t"));
 
-        discoveryStationCacheRepo.forgetLogo("k-cache-touch", "uid-t");
+        discoveryStationCacheRepo.logos().forgetLogo("k-cache-touch", "uid-t");
 
-        assertTrue(discoveryStationCacheRepo.findLogoHolders("uid-t").isEmpty());
+        assertTrue(discoveryStationCacheRepo.logos().findLogoHolders("uid-t").isEmpty());
         assertEquals(
                 List.of(new RemoteLogoCheck("uid-t", "https://logo", false, PictureTags.NONE)),
-                discoveryStationCacheRepo.findLogosDue("k-cache-touch", now.minusSeconds(1)));
+                discoveryStationCacheRepo.logos().findLogosDue("k-cache-touch", now.minusSeconds(1)));
     }
 
     @Test

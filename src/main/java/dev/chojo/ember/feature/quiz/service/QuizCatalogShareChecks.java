@@ -31,7 +31,8 @@ public class QuizCatalogShareChecks {
     }
 
     /**
-     * Whether the serving station owns the catalog and shares it with its partners.
+     * Whether the serving station owns the catalog and shares it with this partner: with every partner, by
+     * name, or through a federation group that holds the pair.
      *
      * @param partner   the partnership the request arrived on
      * @param catalogId the catalog asked for
@@ -43,7 +44,7 @@ public class QuizCatalogShareChecks {
                 .filter(found -> found.stationId() == partner.servingStationId())
                 .isPresent();
         return owned
-                && federationRepository.findQuizShares(partner.servingStationId()).stream()
-                        .anyMatch(share -> Objects.equals(share.catalogId(), catalogId));
+                && federationRepository.findQuizSharesReaching(partner.servingStationId(), partner.partnerId()).stream()
+                        .anyMatch(reached -> Objects.equals(reached.share().catalogId(), catalogId));
     }
 }

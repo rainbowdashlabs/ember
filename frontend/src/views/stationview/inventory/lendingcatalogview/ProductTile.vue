@@ -9,6 +9,7 @@ import type {RouteLocationRaw} from 'vue-router'
 import {useI18n} from 'vue-i18n'
 import PieceThumb from '@/components/inventory/PieceThumb.vue'
 import StationBadge from '@/components/badge/StationBadge.vue'
+import ViaGroupBadges from '@/components/federationgroup/ViaGroupBadges.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import AppIcon from '@/components/display/AppIcon.vue'
@@ -90,6 +91,7 @@ const distance = computed(() => props.summary.distanceKm == null
       <MutedText v-else-if="teaser" tag="p" class="line-clamp-2">{{ teaser }}</MutedText>
       <div class="mt-auto flex flex-wrap items-center gap-2 pt-1">
         <StationBadge :station-name="summary.stationName"/>
+        <ViaGroupBadges :via-groups="product.viaGroups"/>
         <SuccessBadge v-if="inCart" data-testid="lending-tile-in-cart">
           <AppIcon :icon="['fas', 'cart-shopping']" aria-hidden="true"/> {{ heldText }}
         </SuccessBadge>

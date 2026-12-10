@@ -33,6 +33,10 @@ import dev.chojo.ember.feature.federation.service.FederationDisplayNames;
 import dev.chojo.ember.feature.federation.service.FederationEntityResolver;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.federation.share.Reached;
+import dev.chojo.ember.feature.federation.share.ReceivedGroups;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
+import dev.chojo.ember.feature.federation.share.ShareReachSql;
 import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
 import dev.chojo.ember.feature.federation.transport.FederationServer;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
@@ -62,11 +66,15 @@ import java.io.IOException;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Federated access to knowledge-base content: browsing and searching what partners share, reading
@@ -96,6 +104,7 @@ public class KnowledgeBaseFederationService implements FederationServer {
     private final FederationEntityResolver entityResolver;
     private final KbPdfExportService pdfExportService;
     private final KbAccessService accessService;
+    private final ShareGroupTargets groupTargets;
 
     @Inject
     public KnowledgeBaseFederationService(
@@ -112,7 +121,9 @@ public class KnowledgeBaseFederationService implements FederationServer {
             FederationFanout fanout,
             FederationEntityResolver entityResolver,
             KbPdfExportService pdfExportService,
-            KbAccessService accessService) {
+            KbAccessService accessService,
+            ShareGroupTargets groupTargets) {
+        this.groupTargets = groupTargets;
         this.knowledgeBaseService = knowledgeBaseService;
         this.contentService = contentService;
         this.searchService = searchService;
@@ -247,6 +258,7 @@ public class KnowledgeBaseFederationService implements FederationServer {
                 transport.get(partner, RemoteKnowledgeBaseRoutes.BROWSE_KB_FOLDER.at(folderId), RemoteKbBrowse.class);
         String stationName = FederationDisplayNames.partnerName(stationRepository, partner, "Unknown");
         String uid = partnerStationUid.toString();
+        var accepted = ReceivedGroups.of(partner.id());
         return new FederatedKbBrowse(
                 level.folders().stream()
                         .filter(folder -> mayRead(folder.userTypes(), readerUserType))
@@ -257,7 +269,8 @@ public class KnowledgeBaseFederationService implements FederationServer {
                                 stationName,
                                 uid,
                                 partner.id(),
-                                folder.userTypes()))
+                                folder.userTypes(),
+                                accepted.keep(folder.viaGroups())))
                         .toList(),
                 level.files().stream()
                         .filter(file -> mayRead(file.userTypes(), readerUserType))
@@ -268,7 +281,8 @@ public class KnowledgeBaseFederationService implements FederationServer {
                                 stationName,
                                 uid,
                                 partner.id(),
-                                file.userTypes()))
+                                file.userTypes(),
+                                accepted.keep(file.viaGroups())))
                         .toList(),
                 level.trail().stream()
                         .map(step -> new FederatedKbFolder(
@@ -278,7 +292,8 @@ public class KnowledgeBaseFederationService implements FederationServer {
                                 stationName,
                                 uid,
                                 partner.id(),
-                                step.userTypes()))
+                                step.userTypes(),
+                                accepted.keep(step.viaGroups())))
                         .toList());
     }
 
@@ -295,7 +310,8 @@ public class KnowledgeBaseFederationService implements FederationServer {
                             FederationDisplayNames.partnerName(stationRepository, partner, "Unknown"),
                             partner != null ? partner.partnerStationId().toString() : null,
                             folder.partnerId(),
-                            folder.userTypes());
+                            folder.userTypes(),
+                            folder.viaGroups());
                 })
                 .toList();
     }
@@ -314,7 +330,8 @@ public class KnowledgeBaseFederationService implements FederationServer {
                             stationName,
                             partner != null ? partner.partnerStationId().toString() : null,
                             item.partnerId(),
-                            item.userTypes());
+                            item.userTypes(),
+                            item.viaGroups());
                 })
                 .toList();
     }
@@ -511,7 +528,7 @@ public class KnowledgeBaseFederationService implements FederationServer {
      * @param fileId     the article, or {@code null} when sharing a folder
      * @param folderId   the folder, or {@code null} when sharing an article
      * @param scope      everybody, or the named stations
-     * @param partnerIds the partnerships it is for, read only when the scope names stations
+     * @param partnerIds the partnerships it is for, read only with a specific scope
      */
     public FederationShare shareEntry(
             int stationId,
@@ -519,18 +536,34 @@ public class KnowledgeBaseFederationService implements FederationServer {
             @Nullable Integer folderId,
             ShareScope scope,
             List<Integer> partnerIds) {
+        return shareEntry(stationId, fileId, folderId, scope, partnerIds, List.of());
+    }
+
+    /**
+     * Shares a knowledge folder or article, with everybody or with named stations and federation groups,
+     * under the same rule as {@link #shareEntry(int, Integer, Integer, ShareScope, List)}: an entry inside a
+     * folder aimed at some may be aimed at a station the folder targets or one a group of the folder holds, and
+     * only at groups the folder targets.
+     *
+     * @param groupIds the local ids of the federation groups it is for, read only with a specific scope
+     */
+    public FederationShare shareEntry(
+            int stationId,
+            @Nullable Integer fileId,
+            @Nullable Integer folderId,
+            ShareScope scope,
+            List<Integer> partnerIds,
+            List<Integer> groupIds) {
         var reachable = inheritedAim(stationId, parentOf(fileId, folderId));
         if (reachable != null) {
             if (scope != ShareScope.SPECIFIC) {
                 throw KnowledgeBaseRefusal.KB_SHARE_WIDER_THAN_ITS_FOLDER.raise();
             }
-            var widened =
-                    partnerIds.stream().filter(id -> !reachable.contains(id)).toList();
-            if (!widened.isEmpty()) {
+            if (!reachable.covers(partnerIds, groupIds)) {
                 throw KnowledgeBaseRefusal.KB_SHARE_NAMES_STATIONS_ITS_FOLDER_DOES_NOT.raise();
             }
         }
-        return federationService.createKbShare(stationId, fileId, folderId, scope, partnerIds);
+        return federationService.createKbShare(stationId, fileId, folderId, scope, partnerIds, groupIds);
     }
 
     private @Nullable Integer parentOf(@Nullable Integer fileId, @Nullable Integer folderId) {
@@ -571,8 +604,9 @@ public class KnowledgeBaseFederationService implements FederationServer {
                     || (sharedFileId != null && fileIds.contains(sharedFileId));
             if (!moved) continue;
             if (share.shareScope() != ShareScope.SPECIFIC) return true;
-            var targets = federationRepository.findKbShareTargets(share.id());
-            if (targets.stream().anyMatch(id -> !reachable.contains(id))) return true;
+            if (!reachable.covers(
+                    federationRepository.findKbShareTargets(share.id()),
+                    federationRepository.findKbShareGroupIds(share.id()))) return true;
         }
         return false;
     }
@@ -627,22 +661,44 @@ public class KnowledgeBaseFederationService implements FederationServer {
     }
 
     /**
-     * The stations the nearest shared folder above reaches, or {@code null} when nothing above narrows
-     * anything: either no folder above is shared, or one is shared with everybody.
+     * The stations and federation groups the nearest shared folder above reaches, or {@code null} when nothing
+     * above narrows anything: either no folder above is shared, or one is shared with everybody.
      */
-    private @Nullable Set<Integer> inheritedAim(int stationId, @Nullable Integer folderId) {
+    private @Nullable Aim inheritedAim(int stationId, @Nullable Integer folderId) {
         var shares = federationRepository.findKbShares(stationId);
         for (Integer id = folderId; id != null; ) {
             for (var share : shares) {
                 if (!Objects.equals(share.folderId(), id)) continue;
                 if (share.shareScope() != ShareScope.SPECIFIC) return null;
-                return Set.copyOf(federationRepository.findKbShareTargets(share.id()));
+                var groups = federationRepository.findKbShareGroupIds(share.id());
+                return new Aim(
+                        Set.copyOf(federationRepository.findKbShareTargets(share.id())),
+                        Set.copyOf(groups),
+                        Set.copyOf(ShareReachSql.findHeldPartnerIds(stationId, groups)));
             }
             var folder = knowledgeBaseService.findFolder(id).orElse(null);
             if (folder == null) return null;
             id = folder.parentId();
         }
         return null;
+    }
+
+    /**
+     * What a folder aimed at some reaches, which an entry inside it may narrow but not widen.
+     *
+     * <p>The narrowing is checked when an entry's share is saved or the entry is moved. A partner that leaves
+     * one of the folder's groups later keeps reaching a nested entry aimed at it directly, until somebody saves
+     * that entry's share again.
+     *
+     * @param partners     the partners the folder targets
+     * @param groups       the local ids of the federation groups the folder targets
+     * @param heldByGroups the station's partners those groups hold now
+     */
+    private record Aim(Set<Integer> partners, Set<Integer> groups, Set<Integer> heldByGroups) {
+        boolean covers(Collection<Integer> partnerIds, Collection<Integer> groupIds) {
+            return groups.containsAll(groupIds)
+                    && partnerIds.stream().allMatch(id -> partners.contains(id) || heldByGroups.contains(id));
+        }
     }
 
     /**
@@ -658,7 +714,8 @@ public class KnowledgeBaseFederationService implements FederationServer {
                         share.fileId(),
                         share.folderId(),
                         share.shareScope(),
-                        federationRepository.findKbShareTargets(share.id())))
+                        federationRepository.findKbShareTargets(share.id()),
+                        federationRepository.findKbShareGroupUids(share.id())))
                 .toList();
     }
 
@@ -700,6 +757,23 @@ public class KnowledgeBaseFederationService implements FederationServer {
             boolean shared,
             ShareScope scope,
             List<Integer> partnerIds) {
+        setAudience(stationId, fileId, folderId, shared, scope, partnerIds, null);
+    }
+
+    /**
+     * Sets who one entry is for, with federation groups among the stations named.
+     *
+     * @param groupUids the federation groups named, each one the station is a member of
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the station is no member of a group named
+     */
+    public void setAudience(
+            int stationId,
+            @Nullable Integer fileId,
+            @Nullable Integer folderId,
+            boolean shared,
+            ShareScope scope,
+            List<Integer> partnerIds,
+            @Nullable Collection<UUID> groupUids) {
         if ((fileId == null) == (folderId == null)) {
             throw KnowledgeBaseRefusal.KB_AUDIENCE_NEEDS_ONE_ENTRY.raise();
         }
@@ -708,8 +782,13 @@ public class KnowledgeBaseFederationService implements FederationServer {
                         ? Objects.equals(share.fileId(), fileId)
                         : Objects.equals(share.folderId(), folderId))
                 .toList();
+        var stored = existing.stream()
+                .flatMap(share -> federationRepository.findKbShareGroupUids(share.id()).stream())
+                .toList();
+        var groupIds =
+                scope == ShareScope.SPECIFIC ? groupTargets.resolve(stationId, groupUids, stored) : List.<Integer>of();
 
-        if (shared) shareEntry(stationId, fileId, folderId, scope, partnerIds);
+        if (shared) shareEntry(stationId, fileId, folderId, scope, partnerIds, groupIds);
         for (var share : existing) {
             federationRepository.deleteKbShare(share.id(), stationId);
         }
@@ -718,7 +797,7 @@ public class KnowledgeBaseFederationService implements FederationServer {
                 stationId,
                 fileId != null ? "file" : "folder",
                 fileId != null ? fileId : folderId,
-                shared ? scope + " (" + partnerIds.size() + " partner(s))" : "nobody",
+                shared ? scope + " (" + partnerIds.size() + " partner(s), " + groupIds.size() + " group(s))" : "nobody",
                 existing.size());
     }
 
@@ -757,29 +836,31 @@ public class KnowledgeBaseFederationService implements FederationServer {
                 .collect(Collectors.toSet());
     }
 
-    /** One share of a wiki entry, with the stations it names. */
+    /**
+     * One share of a wiki entry, with the stations and federation groups it targets.
+     *
+     * @param groupUids the federation groups named
+     */
     public record EntryAudience(
-            int id, @Nullable Integer fileId, @Nullable Integer folderId, ShareScope scope, List<Integer> partnerIds) {}
+            int id,
+            @Nullable Integer fileId,
+            @Nullable Integer folderId,
+            ShareScope scope,
+            List<Integer> partnerIds,
+            List<UUID> groupUids) {}
 
     /**
      * The shares of one station that reach one reader.
      *
-     * <p>A share for everybody reaches every partner. A share naming stations reaches the ones named, which
-     * is how an association marks an entry as for some of its stations and not the rest.
+     * <p>A share for everybody reaches every partner. A share aimed at stations reaches the ones it targets and
+     * the ones a targeted federation group holds, which is how an association marks an entry as for some of its
+     * stations and not the rest.
      *
      * @param servingStationId  the station whose shares these are
-     * @param readingPartnerId  the partnership the reader arrives on, or {@code null} to ignore the aim
+     * @param readingPartnerId  the partnership the reader arrives on
      */
-    private List<FederationShare> sharesReaching(int servingStationId, Integer readingPartnerId) {
-        return federationRepository.findKbShares(servingStationId).stream()
-                .filter(share -> reaches(share, readingPartnerId))
-                .toList();
-    }
-
-    private boolean reaches(FederationShare share, Integer readingPartnerId) {
-        if (share.shareScope() != ShareScope.SPECIFIC) return true;
-        if (readingPartnerId == null) return true;
-        return federationRepository.findKbShareTargets(share.id()).contains(readingPartnerId);
+    private List<Reached<FederationShare>> sharesReaching(int servingStationId, int readingPartnerId) {
+        return federationRepository.findKbSharesReaching(servingStationId, readingPartnerId);
     }
 
     /**
@@ -792,31 +873,65 @@ public class KnowledgeBaseFederationService implements FederationServer {
      * <p>Only the outermost shared folders stand here, since a nested one is reached by opening its parent,
      * and an article inside a shared folder is left out so it does not show twice.
      */
-    private RemoteKbBrowse servedLevel(int servingStationId, Integer readingPartnerId) {
-        var shares = sharesReaching(servingStationId, readingPartnerId);
-        var sharedFolders = sharedFolderIds(servingStationId, readingPartnerId);
+    private RemoteKbBrowse servedLevel(int servingStationId, int readingPartnerId) {
+        var reach = Via.of(sharesReaching(servingStationId, readingPartnerId));
+        var sharedFolders = reach.folders().keySet();
 
-        var folders = shares.stream()
-                .map(FederationShare::folderId)
-                .filter(Objects::nonNull)
-                .distinct()
+        var folders = reach.folders().keySet().stream()
                 .flatMap(id -> knowledgeBaseService.findFolder(id).stream())
                 .filter(folder -> folder.stationId() == servingStationId)
                 .filter(folder -> !isInsideAnyOf(folder.parentId(), sharedFolders))
-                .map(this::summary)
+                .map(folder -> summary(folder, reach.folders().get(folder.id())))
                 .toList();
 
-        var files = shares.stream()
-                .map(FederationShare::fileId)
-                .filter(Objects::nonNull)
-                .distinct()
+        var files = reach.files().keySet().stream()
                 .flatMap(id -> knowledgeBaseService.findFile(id).stream())
                 .filter(file -> file.stationId() == servingStationId)
                 .filter(file -> !isInsideAnyOf(file.folderId(), sharedFolders))
-                .map(this::summary)
+                .map(file -> summary(file, reach.files().get(file.id())))
                 .toList();
 
         return new RemoteKbBrowse(folders, files, List.of());
+    }
+
+    /**
+     * The folders and articles shares reaching one reader name, each with the federation groups it reaches
+     * the reader through.
+     *
+     * @param folders the group uids per shared folder
+     * @param files   the group uids per article shared in its own right
+     */
+    private record Via(Map<Integer, List<UUID>> folders, Map<Integer, List<UUID>> files) {
+        static Via of(List<Reached<FederationShare>> shares) {
+            var folders = new LinkedHashMap<Integer, List<UUID>>();
+            var files = new LinkedHashMap<Integer, List<UUID>>();
+            for (var reached : shares) {
+                Integer folderId = reached.share().folderId();
+                Integer fileId = reached.share().fileId();
+                if (folderId != null) folders.merge(folderId, reached.viaGroups(), Via::union);
+                if (fileId != null) files.merge(fileId, reached.viaGroups(), Via::union);
+            }
+            return new Via(folders, files);
+        }
+
+        private static List<UUID> union(List<UUID> first, List<UUID> second) {
+            return Stream.concat(first.stream(), second.stream())
+                    .distinct()
+                    .sorted()
+                    .toList();
+        }
+
+        /** The groups the nearest shared folder at or above one folder reaches the reader through. */
+        List<UUID> inherited(KnowledgeBaseService knowledge, @Nullable Integer folderId) {
+            for (Integer id = folderId; id != null; ) {
+                var via = folders.get(id);
+                if (via != null) return via;
+                var folder = knowledge.findFolder(id).orElse(null);
+                if (folder == null) return List.of();
+                id = folder.parentId();
+            }
+            return List.of();
+        }
     }
 
     /**
@@ -831,21 +946,24 @@ public class KnowledgeBaseFederationService implements FederationServer {
     }
 
     /** What is inside one shared folder of a serving station, refused unless a share reaching the reader covers it. */
-    private RemoteKbBrowse folderLevel(int servingStationId, int folderId, Integer readingPartnerId) {
+    private RemoteKbBrowse folderLevel(int servingStationId, int folderId, int readingPartnerId) {
         var folder = knowledgeBaseService
                 .findFolder(folderId)
                 .orElseThrow(KnowledgeBaseRefusal.REMOTE_KB_FOLDER_NOT_SHARED::raise);
-        if (folder.stationId() != servingStationId || !isFolderShared(servingStationId, folderId, readingPartnerId)) {
+        var reach = Via.of(sharesReaching(servingStationId, readingPartnerId));
+        if (folder.stationId() != servingStationId
+                || !isInsideAnyOf(folderId, reach.folders().keySet())) {
             throw KnowledgeBaseRefusal.REMOTE_KB_FOLDER_NOT_SHARED.raise();
         }
+        var inherited = reach.inherited(knowledgeBaseService, folderId);
         return new RemoteKbBrowse(
                 knowledgeBaseService.findFolders(servingStationId, folderId).stream()
-                        .map(this::summary)
+                        .map(child -> summary(child, reach.folders().getOrDefault(child.id(), inherited)))
                         .toList(),
                 knowledgeBaseService.findFiles(servingStationId, folderId).stream()
-                        .map(this::summary)
+                        .map(file -> summary(file, reach.files().getOrDefault(file.id(), inherited)))
                         .toList(),
-                trailTo(servingStationId, folder, readingPartnerId));
+                trailTo(folder, reach));
     }
 
     /**
@@ -855,12 +973,12 @@ public class KnowledgeBaseFederationService implements FederationServer {
      * <p>It stops at the outermost share rather than at the owning station's root. What lies above that is
      * not shared, and naming it in a trail would reveal more about the other station's wiki than it agreed to.
      */
-    private List<RemoteKbFolderSummary> trailTo(int servingStationId, KbFolder folder, Integer readingPartnerId) {
+    private List<RemoteKbFolderSummary> trailTo(KbFolder folder, Via reach) {
         var trail = new ArrayList<RemoteKbFolderSummary>();
         for (KbFolder step = folder; step != null; ) {
-            trail.addFirst(summary(step));
+            trail.addFirst(summary(step, reach.inherited(knowledgeBaseService, step.id())));
             Integer parentId = step.parentId();
-            if (parentId == null || !isFolderShared(servingStationId, parentId, readingPartnerId)) break;
+            if (parentId == null || !isInsideAnyOf(parentId, reach.folders().keySet())) break;
             step = knowledgeBaseService.findFolder(parentId).orElse(null);
         }
         return trail;
@@ -878,22 +996,24 @@ public class KnowledgeBaseFederationService implements FederationServer {
         return false;
     }
 
-    private RemoteKbFolderSummary summary(KbFolder folder) {
+    private RemoteKbFolderSummary summary(KbFolder folder, List<UUID> viaGroups) {
         return new RemoteKbFolderSummary(
                 folder.id(),
                 folder.name(),
                 folder.description() != null ? folder.description() : "",
-                travellingUserTypes(folder.id(), null));
+                travellingUserTypes(folder.id(), null),
+                viaGroups);
     }
 
-    private RemoteKbFileSummary summary(KbFile file) {
+    private RemoteKbFileSummary summary(KbFile file, List<UUID> viaGroups) {
         return new RemoteKbFileSummary(
                 file.id(),
                 file.name(),
                 file.description() != null ? file.description() : "",
                 file.fileType().name(),
                 file.updatedAt().toString(),
-                travellingUserTypes(null, file.id()));
+                travellingUserTypes(null, file.id()),
+                viaGroups);
     }
 
     /**
@@ -927,14 +1047,20 @@ public class KnowledgeBaseFederationService implements FederationServer {
      */
     public List<RemoteKbSearchResultItem> searchForPartner(FederationPartner partner, String query) {
         if (query == null || query.isBlank()) return List.of();
-        var results = sharedHits(
-                partner.stationId(), partner.id(), searchService.searchWithSnippets(partner.stationId(), query));
+        var reach = Via.of(sharesReaching(partner.stationId(), partner.id()));
+        var results = sharedHits(reach, searchService.searchWithSnippets(partner.stationId(), query));
         return results.stream()
                 .map(result -> new RemoteKbSearchResultItem(
                         result.file().id(),
                         result.file().name(),
                         result.file().description() != null ? result.file().description() : "",
-                        result.snippet() != null ? result.snippet() : ""))
+                        result.snippet() != null ? result.snippet() : "",
+                        reach.files()
+                                .getOrDefault(
+                                        result.file().id(),
+                                        reach.inherited(
+                                                knowledgeBaseService,
+                                                result.file().folderId()))))
                 .toList();
     }
 
@@ -947,22 +1073,14 @@ public class KnowledgeBaseFederationService implements FederationServer {
      * of every hit are read once for the batch, so a search stays a fixed number of queries however
      * many articles match.
      *
-     * @param servingStationId the station whose knowledge base was searched
-     * @param readingPartnerId the partnership the reader arrives on, as the serving station keeps it
+     * @param reach            the folders and articles the shares reaching the reader target
      * @param hits             the unfiltered matches
      * @return the matches the reader may see
      */
-    private List<KbSearchResult> sharedHits(int servingStationId, Integer readingPartnerId, List<KbSearchResult> hits) {
+    private List<KbSearchResult> sharedHits(Via reach, List<KbSearchResult> hits) {
         if (hits.isEmpty()) return List.of();
-        var shares = sharesReaching(servingStationId, readingPartnerId);
-        var sharedFiles = shares.stream()
-                .map(FederationShare::fileId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        var sharedFolders = shares.stream()
-                .map(FederationShare::folderId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+        var sharedFiles = reach.files().keySet();
+        var sharedFolders = reach.folders().keySet();
         var ancestries = knowledgeBaseService.findFolderAncestries(hits.stream()
                 .map(hit -> hit.file().folderId())
                 .filter(Objects::nonNull)
@@ -999,8 +1117,8 @@ public class KnowledgeBaseFederationService implements FederationServer {
      * the folder it sits in.
      */
     public boolean isSharedWithPartner(FederationPartner partner, KbFile file) {
-        for (var share : sharesReaching(partner.stationId(), partner.id())) {
-            if (Integer.valueOf(file.id()).equals(share.fileId())) return true;
+        for (var reached : sharesReaching(partner.stationId(), partner.id())) {
+            if (Integer.valueOf(file.id()).equals(reached.share().fileId())) return true;
         }
         return isFolderSharedWithPartner(partner, file.folderId());
     }
@@ -1019,16 +1137,12 @@ public class KnowledgeBaseFederationService implements FederationServer {
         return isFolderShared(partner.stationId(), folderId, partner.id());
     }
 
-    private boolean isFolderShared(int servingStationId, @Nullable Integer folderId, Integer readingPartnerId) {
-        return isInsideAnyOf(folderId, sharedFolderIds(servingStationId, readingPartnerId));
-    }
-
-    /** The folders one station shares that reach one reader, by id. */
-    private Set<Integer> sharedFolderIds(int servingStationId, Integer readingPartnerId) {
-        return sharesReaching(servingStationId, readingPartnerId).stream()
-                .map(FederationShare::folderId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+    private boolean isFolderShared(int servingStationId, @Nullable Integer folderId, int readingPartnerId) {
+        return isInsideAnyOf(
+                folderId,
+                Via.of(sharesReaching(servingStationId, readingPartnerId))
+                        .folders()
+                        .keySet());
     }
 
     /**
@@ -1191,6 +1305,7 @@ public class KnowledgeBaseFederationService implements FederationServer {
     private SharedKbLevel browsePartner(FederationPartner partner) {
         int sourceStationId = partnerStationId(partner);
         var served = transport.get(partner, RemoteKnowledgeBaseRoutes.BROWSE_KB.at(), RemoteKbBrowse.class);
+        var accepted = ReceivedGroups.of(partner.id());
         var files = new ArrayList<SharedKbItem>();
         for (var remoteFile : served.files()) {
             var summary = new KbFileSummary(
@@ -1202,7 +1317,12 @@ public class KnowledgeBaseFederationService implements FederationServer {
                     KbFileType.valueOf(remoteFile.fileType() != null ? remoteFile.fileType() : "MARKDOWN"),
                     updatedAt(remoteFile.updatedAt()),
                     false);
-            files.add(new SharedKbItem(summary, sourceStationId, partner.id(), remoteFile.userTypes()));
+            files.add(new SharedKbItem(
+                    summary,
+                    sourceStationId,
+                    partner.id(),
+                    remoteFile.userTypes(),
+                    accepted.keep(remoteFile.viaGroups())));
             federationRepository.upsertMetadataCache(
                     partner.id(), ContentType.KB, remoteFile.id(), remoteFile.name(), remoteFile.description());
         }
@@ -1213,7 +1333,8 @@ public class KnowledgeBaseFederationService implements FederationServer {
                         folder.description(),
                         sourceStationId,
                         partner.id(),
-                        folder.userTypes()))
+                        folder.userTypes(),
+                        accepted.keep(folder.viaGroups())))
                 .toList();
         return new SharedKbLevel(folders, files);
     }
@@ -1235,6 +1356,7 @@ public class KnowledgeBaseFederationService implements FederationServer {
         String stationUid = partner.partnerStationId().toString();
         var results = transport.getList(
                 partner, RemoteKnowledgeBaseRoutes.SEARCH_KB.at().query("q", query), RemoteKbSearchResultItem.class);
+        var accepted = ReceivedGroups.of(partner.id());
         return results.stream()
                 .map(result -> new FederatedSearchResult(
                         new KbFileSummary(
@@ -1248,7 +1370,8 @@ public class KnowledgeBaseFederationService implements FederationServer {
                                 false),
                         result.snippet(),
                         stationName,
-                        stationUid))
+                        stationUid,
+                        accepted.keep(result.viaGroups())))
                 .toList();
     }
 
@@ -1286,12 +1409,14 @@ public class KnowledgeBaseFederationService implements FederationServer {
      * A file shared by a partner, carrying the station that owns it and the partnership it came
      * through.
      */
-    public record SharedKbItem(KbFileSummary file, int sourceStationId, int partnerId, List<String> userTypes) {}
+    public record SharedKbItem(
+            KbFileSummary file, int sourceStationId, int partnerId, List<String> userTypes, List<UUID> viaGroups) {}
 
     /**
      * A search match from a partner, carrying the name and UUID of the serving station.
      */
-    public record FederatedSearchResult(KbFileSummary file, String snippet, String stationName, String stationUid) {}
+    public record FederatedSearchResult(
+            KbFileSummary file, String snippet, String stationName, String stationUid, List<UUID> viaGroups) {}
 
     /**
      * A shared file as rendered for the federated browse response. The station UUID addresses the
@@ -1305,7 +1430,8 @@ public class KnowledgeBaseFederationService implements FederationServer {
             String stationName,
             @Nullable String stationUid,
             int partnerId,
-            List<String> userTypes) {}
+            List<String> userTypes,
+            List<UUID> viaGroups) {}
 
     /**
      * A folder a partner shares, as offered to the station reading it. The station UUID is null when
@@ -1318,7 +1444,8 @@ public class KnowledgeBaseFederationService implements FederationServer {
             String stationName,
             @Nullable String stationUid,
             int partnerId,
-            List<String> userTypes) {}
+            List<String> userTypes,
+            List<UUID> viaGroups) {}
 
     /**
      * One level of what the partners share: their folders and the articles standing beside them.
@@ -1330,7 +1457,13 @@ public class KnowledgeBaseFederationService implements FederationServer {
      * A folder a partner shares, as gathered before the partner's name is resolved.
      */
     public record SharedKbFolder(
-            int id, String name, String description, int sourceStationId, int partnerId, List<String> userTypes) {}
+            int id,
+            String name,
+            String description,
+            int sourceStationId,
+            int partnerId,
+            List<String> userTypes,
+            List<UUID> viaGroups) {}
 
     /**
      * One level of a partner's shared wiki, as gathered.
@@ -1341,12 +1474,23 @@ public class KnowledgeBaseFederationService implements FederationServer {
      * A shared file as served to a requesting partner.
      */
     public record RemoteKbFileSummary(
-            int id, String name, String description, String fileType, String updatedAt, List<String> userTypes) {}
+            int id,
+            String name,
+            String description,
+            String fileType,
+            String updatedAt,
+            List<String> userTypes,
+            @Nullable List<UUID> viaGroups) {}
 
     /**
      * A shared folder as served to a requesting partner.
      */
-    public record RemoteKbFolderSummary(int id, String name, String description, List<String> userTypes) {}
+    public record RemoteKbFolderSummary(
+            int id,
+            String name,
+            String description,
+            List<String> userTypes,
+            @Nullable List<UUID> viaGroups) {}
 
     /**
      * One level of a partner's shared wiki: the folders it offers and the articles standing beside them.
@@ -1357,5 +1501,10 @@ public class KnowledgeBaseFederationService implements FederationServer {
     /**
      * A search match as served to a requesting partner.
      */
-    public record RemoteKbSearchResultItem(int id, String name, String description, String snippet) {}
+    public record RemoteKbSearchResultItem(
+            int id,
+            String name,
+            String description,
+            String snippet,
+            @Nullable List<UUID> viaGroups) {}
 }

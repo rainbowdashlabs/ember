@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.events.repository;
 import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import dev.chojo.ember.feature.events.entity.PartnerPlaces;
 import dev.chojo.ember.feature.events.entity.PlacesKind;
+import dev.chojo.ember.feature.federation.share.ShareReachSql;
 import jakarta.inject.Singleton;
 
 import java.util.Collection;
@@ -124,18 +125,21 @@ public class PartnerPlacesRepository {
     }
 
     /**
-     * Drops the arrangements with every partner but the ones named.
+     * Drops the arrangements with every partner but the ones named and the ones the named federation groups
+     * hold.
      *
      * @param kind     what the arrangements are about
      * @param ownerId  the appointment or event group
-     * @param partners the partners whose arrangements stay, none to drop them all
+     * @param partners the partners whose arrangements stay
+     * @param groupIds the local ids of the groups whose held partners keep theirs, none for no group
      */
-    public void retainOnly(PlacesKind kind, int ownerId, Collection<Integer> partners) {
+    public void retainOnly(PlacesKind kind, int ownerId, Collection<Integer> partners, Collection<Integer> groupIds) {
         query(
-                        "DELETE FROM %s WHERE %s = :owner_id AND NOT (partner_id = ANY(:partners));",
-                        kind.table(), kind.ownerColumn())
+                        "DELETE FROM %s p WHERE p.%s = :owner_id AND NOT (p.partner_id = ANY(:partners) OR %s);",
+                        kind.table(), kind.ownerColumn(), ShareReachSql.heldByAnyOf("p.partner_id", ":groups"))
                 .single(call().bind("owner_id", ownerId)
-                        .bind("partners", List.copyOf(partners), PostgreSqlTypes.INTEGER))
+                        .bind("partners", List.copyOf(partners), PostgreSqlTypes.INTEGER)
+                        .bind("groups", List.copyOf(groupIds), PostgreSqlTypes.INTEGER))
                 .delete();
     }
 }

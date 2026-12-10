@@ -5,17 +5,27 @@
  */
 package dev.chojo.ember.feature.board.repository;
 
+import de.chojo.sadu.mapper.wrapper.Row;
 import de.chojo.sadu.queries.converter.StandardValueConverter;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.feature.board.entity.AccessData;
+import dev.chojo.ember.feature.board.entity.BoardGrant;
+import dev.chojo.ember.feature.board.entity.BoardReach;
 import dev.chojo.ember.feature.board.entity.BoardShareMode;
 import dev.chojo.ember.feature.board.entity.FederationBoardBookmark;
 import dev.chojo.ember.feature.board.entity.FederationBoardShare;
+import dev.chojo.ember.feature.board.entity.FederationBoardShareGroupTarget;
 import dev.chojo.ember.feature.board.entity.FederationBoardShareTarget;
+import dev.chojo.ember.feature.board.entity.GroupShareConfig;
+import dev.chojo.ember.feature.federation.share.ShareReachSql;
+import dev.chojo.ember.feature.federation.share.ShareTargetKind;
 import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
 
+import java.sql.SQLException;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -85,43 +95,155 @@ public class FederatedBoardRepository {
                 .all();
     }
 
-    public Optional<BoardShareMode> findShareMode(int boardId, int partnerId) {
-        return query("""
-                SELECT t.share_mode FROM federation_board_share_target t
-                JOIN federation_board_share s ON s.id = t.share_id
-                WHERE s.board_id = :board_id AND t.partner_id = :partner_id;""")
-                .single(call().bind("board_id", boardId).bind("partner_id", partnerId))
-                .map(row -> row.getEnum("share_mode", BoardShareMode.class))
-                .first();
+    /**
+     * Replaces the federation groups a board share targets, each with its own access.
+     *
+     * @param shareId the board share
+     * @param groups  the groups by local id with the access each gets
+     */
+    public void setShareGroupTargets(int shareId, List<GroupShareConfig> groups) {
+        query("DELETE FROM federation_board_share_target_group WHERE share_id = :share_id;")
+                .single(call().bind("share_id", shareId))
+                .delete();
+        for (var group : groups) {
+            query("""
+                    INSERT INTO federation_board_share_target_group(share_id, group_id, share_mode, required_user_type)
+                    VALUES (:share_id, :group_id, :share_mode, :required_user_type)
+                    ON CONFLICT (share_id, group_id) DO UPDATE SET share_mode         = excluded.share_mode,
+                                                                   required_user_type = excluded.required_user_type;""")
+                    .single(call().bind("share_id", shareId)
+                            .bind("group_id", group.groupId())
+                            .bind("share_mode", group.shareMode())
+                            .bind("required_user_type", group.requiredUserType()))
+                    .insert();
+        }
     }
 
-    public Optional<StationUserType> findRequiredUserType(int boardId, int partnerId) {
+    /**
+     * The federation groups a board share targets, ordered by uid.
+     *
+     * @param shareId the board share
+     * @return the group targets
+     */
+    public List<FederationBoardShareGroupTarget> findShareGroupTargets(int shareId) {
         return query("""
-                SELECT
-                    t.required_user_type
-                FROM
-                    federation_board_share_target t
-                        JOIN federation_board_share s
-                        ON s.id = t.share_id
+                SELECT gt.share_id, fg.uid, gt.share_mode, gt.required_user_type
+                FROM federation_board_share_target_group gt
+                    JOIN federation_group fg ON fg.id = gt.group_id
+                WHERE gt.share_id = :share_id
+                ORDER BY fg.uid;""")
+                .single(call().bind("share_id", shareId))
+                .map(FederationBoardShareGroupTarget.map())
+                .all();
+    }
+
+    /**
+     * How a board reaches one partner, as {@link BoardReach} describes: the target aimed at the partner, or the
+     * grants of the federation groups the board targets that hold the owning station's pair with the partner.
+     *
+     * @param boardId   the board
+     * @param partnerId the owning station's row of the partner
+     * @return the reach, empty where the board does not reach the partner
+     */
+    public Optional<BoardReach> findReach(int boardId, int partnerId) {
+        var named = query("""
+                SELECT t.share_mode, t.required_user_type
+                FROM federation_board_share_target t
+                    JOIN federation_board_share s ON s.id = t.share_id
+                    JOIN board b ON b.id = s.board_id
+                    JOIN federation_partner fp ON fp.id = t.partner_id AND fp.station_id = b.station_id
                 WHERE s.board_id = :board_id
                   AND t.partner_id = :partner_id;""")
                 .single(call().bind("board_id", boardId).bind("partner_id", partnerId))
-                .map(row -> row.getEnum("required_user_type", StationUserType.class))
+                .map(FederatedBoardRepository::grant)
                 .first();
+        var throughGroups = query("""
+                SELECT fg.uid, gt.share_mode, gt.required_user_type
+                FROM federation_board_share_target_group gt
+                    JOIN federation_board_share s ON s.id = gt.share_id
+                    JOIN board b ON b.id = s.board_id
+                    JOIN federation_partner_group fpg ON fpg.group_id = gt.group_id
+                    JOIN federation_partner fp ON fp.id = fpg.partner_id AND fp.station_id = b.station_id
+                    JOIN federation_group fg ON fg.id = gt.group_id
+                WHERE s.board_id = :board_id
+                  AND fpg.partner_id = :partner_id
+                ORDER BY fg.uid;""")
+                .single(call().bind("board_id", boardId).bind("partner_id", partnerId))
+                .map(row -> Map.entry(row.get("uid", StandardValueConverter.UUID_STRING), grant(row)))
+                .all();
+        var via = throughGroups.stream().map(Map.Entry::getKey).toList();
+        if (named.isPresent()) return Optional.of(new BoardReach(List.of(named.get()), via));
+        if (throughGroups.isEmpty()) return Optional.empty();
+        var grants = throughGroups.stream().map(Map.Entry::getValue).distinct().toList();
+        return Optional.of(new BoardReach(grants, via));
     }
 
+    private static BoardGrant grant(Row row) throws SQLException {
+        return new BoardGrant(
+                row.getEnum("share_mode", BoardShareMode.class),
+                row.getEnum("required_user_type", StationUserType.class));
+    }
+
+    /**
+     * The boards of the station owning a partner row that reach that partner, by a target aimed at it or through a
+     * federation group holding the pair.
+     *
+     * @param partnerId the owning station's row of the partner
+     * @return the board ids
+     */
     public List<Integer> findSharedBoardIds(int partnerId) {
         return query("""
-                SELECT
-                    s.board_id
-                FROM
-                    federation_board_share s
-                        JOIN federation_board_share_target t
-                        ON t.share_id = s.id
-                WHERE t.partner_id = :partner_id;""")
+                SELECT s.board_id
+                FROM federation_board_share s
+                    JOIN board b ON b.id = s.board_id
+                    JOIN federation_partner fp ON fp.id = :partner_id AND fp.station_id = b.station_id
+                WHERE %s
+                ORDER BY s.board_id;""", ShareReachSql.reaches(ShareTargetKind.BOARD, "'SPECIFIC'", "s.id", ":partner_id"))
                 .single(call().bind("partner_id", partnerId))
                 .map(row -> row.getInt("board_id"))
                 .all();
+    }
+
+    /**
+     * Every partner a board reaches with the widest mode it reaches it in, through targets aimed at it and through
+     * the federation groups the board targets that hold the owning station's pairs.
+     *
+     * @param boardId the board
+     * @return the widest share mode per partner row
+     */
+    public Map<Integer, BoardShareMode> findReachedPartners(int boardId) {
+        var named = new LinkedHashMap<Integer, BoardShareMode>();
+        query("""
+                SELECT t.partner_id, t.share_mode
+                FROM federation_board_share_target t
+                    JOIN federation_board_share s ON s.id = t.share_id
+                WHERE s.board_id = :board_id
+                ORDER BY t.partner_id;""")
+                .single(call().bind("board_id", boardId))
+                .map(row -> Map.entry(row.getInt("partner_id"), row.getEnum("share_mode", BoardShareMode.class)))
+                .all()
+                .forEach(entry -> named.put(entry.getKey(), entry.getValue()));
+        var reached = new LinkedHashMap<Integer, BoardShareMode>(named);
+        query(
+                        """
+                SELECT fpg.partner_id, gt.share_mode
+                FROM %s
+                    JOIN federation_board_share s ON s.id = gt.share_id
+                WHERE s.board_id = :board_id
+                ORDER BY fpg.partner_id;""",
+                        ShareReachSql.heldGroupTargets(
+                                ShareTargetKind.BOARD, "(SELECT station_id FROM board WHERE id = :board_id)"))
+                .single(call().bind("board_id", boardId))
+                .map(row -> Map.entry(row.getInt("partner_id"), row.getEnum("share_mode", BoardShareMode.class)))
+                .all()
+                .stream()
+                .filter(entry -> !named.containsKey(entry.getKey()))
+                .forEach(entry -> reached.merge(entry.getKey(), entry.getValue(), FederatedBoardRepository::wider));
+        return reached;
+    }
+
+    private static BoardShareMode wider(BoardShareMode first, BoardShareMode second) {
+        return first == BoardShareMode.FULL || second == BoardShareMode.FULL ? BoardShareMode.FULL : first;
     }
 
     public void setFederatedEditUserTypes(int boardId, List<StationUserType> userTypes) {

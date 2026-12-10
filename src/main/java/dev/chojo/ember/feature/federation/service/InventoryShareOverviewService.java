@@ -101,7 +101,8 @@ public class InventoryShareOverviewService {
                 firstNamed(art != null ? art.icon() : null, inventory != null ? inventory.icon() : null),
                 firstNamed(art != null ? art.color() : null, inventory != null ? inventory.color() : null),
                 inventory == null || inventory.homogeneous(),
-                targets);
+                targets,
+                shareService.findGroupTargets(share.id()));
     }
 
     private static @Nullable String firstNamed(@Nullable String first, @Nullable String second) {
@@ -137,6 +138,7 @@ public class InventoryShareOverviewService {
      * @param homogeneous    whether the inventory holds one thing in many copies, which decides the plain
      *                       shape drawn where nobody chose an icon
      * @param partners       the partners the share is offered to
+     * @param groups         the federation groups the share is aimed at, each with its grant
      */
     public record ShareDetail(
             InventoryShare share,
@@ -148,7 +150,8 @@ public class InventoryShareOverviewService {
             @Nullable String icon,
             @Nullable String color,
             boolean homogeneous,
-            List<SharePartner> partners) {}
+            List<SharePartner> partners,
+            List<InventoryShareService.ShareGroup> groups) {}
 
     /** A partner named by a share, with the name to show for it. */
     public record SharePartner(int partnerId, String stationName) {}

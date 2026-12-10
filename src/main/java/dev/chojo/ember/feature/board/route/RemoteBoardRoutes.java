@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.board.route;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.feature.board.entity.BoardField;
+import dev.chojo.ember.feature.board.entity.BoardGrant;
 import dev.chojo.ember.feature.board.entity.BoardLabel;
 import dev.chojo.ember.feature.board.entity.BoardLane;
 import dev.chojo.ember.feature.board.entity.BoardShareMode;
@@ -101,13 +102,26 @@ public class RemoteBoardRoutes implements Routes {
                         .serve(GET_MEMBERS));
     }
 
+    /**
+     * A board shared with a partner, as its list shows it.
+     *
+     * @param shareMode        the widest mode any grant gives, for a partner that reads no grants yet
+     * @param requiredUserType the one user type a partner that reads no grants yet is told
+     * @param grants           every grant the partner's members get, which add up per person; null from a partner
+     *                         that does not send them yet
+     * @param viaGroups the uids of the federation groups the share targets that hold the pair with the partner,
+     *                  also where the share targets the partner directly; null from a partner that does not send
+     *                  them yet
+     */
     public record RemoteSharedBoardResponse(
             UUID uid,
             String name,
             String description,
             String shortKey,
             BoardShareMode shareMode,
-            StationUserType requiredUserType) {}
+            StationUserType requiredUserType,
+            @Nullable List<BoardGrant> grants,
+            @Nullable List<UUID> viaGroups) {}
 
     public record RemoteCreateTicketRequest(
             UUID remoteMemberId,

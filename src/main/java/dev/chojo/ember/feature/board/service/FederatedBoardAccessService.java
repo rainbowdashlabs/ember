@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.board.service;
 
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.feature.board.entity.AccessData;
+import dev.chojo.ember.feature.board.entity.BoardReach;
 import dev.chojo.ember.feature.board.entity.BoardShareMode;
 import dev.chojo.ember.feature.board.repository.FederatedBoardRepository;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
@@ -19,10 +20,10 @@ import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Decides what a local member may do on a board owned by a federation partner.
@@ -61,33 +62,34 @@ public class FederatedBoardAccessService {
     }
 
     /**
-     * Returns the effective share mode. The share target is stored on the owning station's
-     * partner record. When queried from the partner station, the local partner record ID
-     * differs from the owning station's partner record ID. We try both the direct lookup
-     * and the reverse lookup (finding the owning station's partner record that points to us).
+     * How a board of this instance reaches the station of one of its partner rows. The grants are kept on the
+     * owning station's row of the reader, so the reader's own row is turned round first: from the reader's side
+     * it points at the owner, and only the owner's row carries the targets and the group links that decide.
      *
-     * @param partnerId the partner record id
-     * @param boardId   the board id
-     * @return the share mode if the board is shared with the partner
+     * @param partnerId the reading station's row of the owning partner
+     * @param boardId   the board
+     * @return the reach, empty where the board does not reach the reading station
      */
-    public Optional<BoardShareMode> getEffectiveShareMode(int partnerId, int boardId) {
-        var mode = federatedBoardService.getShareMode(boardId, partnerId);
-        if (mode.isPresent()) return mode;
-
+    public Optional<BoardReach> getEffectiveReach(int partnerId, int boardId) {
         var partner = federationRepository.findPartnerById(partnerId).orElse(null);
         if (partner == null) return Optional.empty();
+        var readerUid = stationRepository.findById(partner.stationId()).map(Station::uid);
+        var board = boardService.findById(boardId);
+        if (readerUid.isEmpty() || board.isEmpty()) return Optional.empty();
+        return federationRepository
+                .findPartnerByStationAndRemoteUid(board.get().stationId(), readerUid.get())
+                .flatMap(owners -> federatedBoardService.findReach(boardId, owners.id()));
+    }
 
-        var ourStationUid = stationRepository
-                .findById(partner.stationId())
-                .map(Station::uid)
-                .orElse(null);
-        if (ourStationUid == null) return Optional.empty();
-
-        var board = boardService.findById(boardId).orElse(null);
-        if (board == null) return Optional.empty();
-
-        var owningPartner = federationRepository.findPartnerByStationAndRemoteUid(board.stationId(), ourStationUid);
-        return owningPartner.flatMap(op -> federatedBoardService.getShareMode(boardId, op.id()));
+    /**
+     * The widest mode a board of this instance reaches the station of one of its partner rows in.
+     *
+     * @param partnerId the reading station's row of the owning partner
+     * @param boardId   the board
+     * @return the mode, empty where the board does not reach the reading station
+     */
+    public Optional<BoardShareMode> getEffectiveShareMode(int partnerId, int boardId) {
+        return getEffectiveReach(partnerId, boardId).map(BoardReach::shareMode);
     }
 
     /**
@@ -122,8 +124,7 @@ public class FederatedBoardAccessService {
 
     /**
      * Full view access check. The board must be shared with this partner. A local view override
-     * replaces the shared requirement entirely, otherwise the required user type of the share
-     * target decides.
+     * replaces the shared requirement entirely, otherwise some grant has to admit the member's user type.
      *
      * @param partnerId      the partner record id
      * @param remoteBoardUid the board uid on the partner station
@@ -132,20 +133,20 @@ public class FederatedBoardAccessService {
      * @return whether the member may view the board
      */
     public boolean canView(int partnerId, UUID remoteBoardUid, int boardId, int memberId) {
-        var shareInfo = getEffectiveShareInfo(partnerId, boardId);
-        if (shareInfo == null) return false;
+        var reach = getEffectiveReach(partnerId, boardId);
+        if (reach.isEmpty()) return false;
 
         if (federatedBoardRepository.hasLocalViewOverride(partnerId, remoteBoardUid)) {
             var override = federatedBoardRepository.findLocalViewOverride(partnerId, remoteBoardUid);
             return matchesAccess(memberId, override);
         }
 
-        return memberHasUserType(memberId, shareInfo.requiredUserType());
+        return admitted(reach.get()::readableBy, memberId);
     }
 
     /**
-     * Full write access check.
-     * Share mode must be FULL, then same override logic as view + edit override.
+     * Full write access check. Some grant must be FULL and the member must pass the view check. A local edit
+     * override then decides; without one, some FULL grant has to admit the member's user type.
      *
      * @param partnerId      the partner record id
      * @param remoteBoardUid the board uid on the partner station
@@ -154,8 +155,8 @@ public class FederatedBoardAccessService {
      * @return whether the member may write on the board
      */
     public boolean canWrite(int partnerId, UUID remoteBoardUid, int boardId, int memberId) {
-        var shareInfo = getEffectiveShareInfo(partnerId, boardId);
-        if (shareInfo == null || shareInfo.shareMode() != BoardShareMode.FULL) return false;
+        var reach = getEffectiveReach(partnerId, boardId);
+        if (reach.isEmpty() || reach.get().shareMode() != BoardShareMode.FULL) return false;
 
         if (!canView(partnerId, remoteBoardUid, boardId, memberId)) return false;
 
@@ -163,7 +164,7 @@ public class FederatedBoardAccessService {
             var editOverride = federatedBoardRepository.findLocalEditOverride(partnerId, remoteBoardUid);
             return matchesAccess(memberId, editOverride);
         }
-        return true;
+        return admitted(reach.get()::writableBy, memberId);
     }
 
     /**
@@ -210,34 +211,16 @@ public class FederatedBoardAccessService {
         return federatedBoardRepository.findLocalEditOverride(partnerId, remoteBoardUid);
     }
 
-    private boolean memberHasUserType(int memberId, StationUserType requiredUserType) {
-        if (requiredUserType == null || requiredUserType == StationUserType.MEMBER) return true;
-        var member = memberService.findById(memberId).orElse(null);
-        if (member == null) return false;
-        return member.userType() == requiredUserType;
-    }
-
-    private @Nullable ShareInfo getEffectiveShareInfo(int partnerId, int boardId) {
-        var mode = getEffectiveShareMode(partnerId, boardId);
-        if (mode.isEmpty()) return null;
-        var requiredUserType = getSharedRequiredUserType(partnerId, boardId);
-        return new ShareInfo(mode.get(), requiredUserType);
-    }
-
-    private StationUserType getSharedRequiredUserType(int partnerId, int boardId) {
-        var partner = federationRepository.findPartnerById(partnerId).orElse(null);
-        if (partner == null) return StationUserType.MEMBER;
-        var ourStationUid = stationRepository
-                .findById(partner.stationId())
-                .map(Station::uid)
-                .orElse(null);
-        if (ourStationUid == null) return StationUserType.MEMBER;
-        var board = boardService.findById(boardId).orElse(null);
-        if (board == null) return StationUserType.MEMBER;
-        var owningPartner = federationRepository.findPartnerByStationAndRemoteUid(board.stationId(), ourStationUid);
-        return owningPartner
-                .flatMap(op -> federatedBoardService.getRequiredUserType(boardId, op.id()))
-                .orElse(StationUserType.MEMBER);
+    /**
+     * Whether the grants admit a member. What admits the plain user type admits everybody, so the member is
+     * only looked up where the grants are limited to user types.
+     */
+    private boolean admitted(Predicate<StationUserType> grants, int memberId) {
+        if (grants.test(StationUserType.MEMBER)) return true;
+        return memberService
+                .findById(memberId)
+                .map(member -> grants.test(member.userType()))
+                .orElse(false);
     }
 
     private boolean matchesAccess(int memberId, AccessData access) {
@@ -259,6 +242,4 @@ public class FederatedBoardAccessService {
         }
         return false;
     }
-
-    private record ShareInfo(BoardShareMode shareMode, StationUserType requiredUserType) {}
 }

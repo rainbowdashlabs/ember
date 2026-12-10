@@ -30,6 +30,7 @@ import TemplateSignUpSection from '@/views/stationview/events/templateeditview/T
 import FederationCard from '@/views/stationview/events/eventeditview/FederationCard.vue'
 import FieldDefaultsCard from '@/views/stationview/events/eventeditview/FieldDefaultsCard.vue'
 import AttachmentsCard from '@/components/attachments/AttachmentsCard.vue'
+import GroupSharePickerHelp from '@/views/helpcenter/stationview/federationgroupshelp/GroupSharePickerHelp.vue'
 
 const {t} = useI18n()
 
@@ -153,6 +154,8 @@ const noop = () => undefined
     <HelpSection :title="t('helpCenter.eventTemplateEdit.shareTitle')">
       <p>{{ t('helpCenter.eventTemplateEdit.shareText') }}</p>
     </HelpSection>
+
+    <GroupSharePickerHelp/>
 
     <HelpSection :title="t('helpCenter.eventTemplateEdit.fieldDefaultsTitle')">
       <p>{{ t('helpCenter.eventTemplateEdit.fieldDefaultsText') }}</p>

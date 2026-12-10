@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.board.service;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.BoardRefusal;
 import dev.chojo.ember.feature.board.entity.Board;
+import dev.chojo.ember.feature.board.entity.BoardGrant;
 import dev.chojo.ember.feature.board.entity.BoardShareMode;
 import dev.chojo.ember.feature.board.route.RemoteBoardRoutes;
 import dev.chojo.ember.feature.board.route.RemoteBoardRoutes.RemoteAccessResponse;
@@ -17,6 +18,7 @@ import dev.chojo.ember.feature.federation.entity.Direction;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.federation.share.ReceivedGroups;
 import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
 import dev.chojo.ember.feature.federation.transport.FederationServer;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
@@ -93,15 +95,16 @@ public class FederatedBoardDiscoveryService implements FederationServer {
     public List<RemoteSharedBoardResponse> serveSharedBoards(ServingPartner partner) {
         return federatedBoardService.findSharedBoardIds(partner.partnerId()).stream()
                 .flatMap(boardId -> boardService.findById(boardId).stream())
-                .map(board -> new RemoteSharedBoardResponse(
-                        board.uid(),
-                        board.name(),
-                        Objects.requireNonNullElse(board.description(), ""),
-                        board.shortKey(),
-                        shareMode(board.id(), partner),
-                        federatedBoardService
-                                .getRequiredUserType(board.id(), partner.partnerId())
-                                .orElse(StationUserType.MEMBER)))
+                .flatMap(board -> federatedBoardService.findReach(board.id(), partner.partnerId()).stream()
+                        .map(reach -> new RemoteSharedBoardResponse(
+                                board.uid(),
+                                board.name(),
+                                Objects.requireNonNullElse(board.description(), ""),
+                                board.shortKey(),
+                                reach.shareMode(),
+                                reach.summaryUserType(),
+                                reach.grants(),
+                                reach.viaGroups())))
                 .toList();
     }
 
@@ -117,7 +120,11 @@ public class FederatedBoardDiscoveryService implements FederationServer {
         var board = boardService.findById(boardId).orElseThrow(BoardRefusal.REMOTE_BOARD_NOT_HERE_ON_READ::raise);
         String stationName =
                 stationRepository.findById(board.stationId()).map(Station::name).orElse("");
-        return FederatedBoardDetail.of(board, shareMode(boardId, partner), stationName, stationRepository);
+        var reach = federatedBoardService
+                .findReach(boardId, partner.partnerId())
+                .orElseThrow(BoardRefusal.REMOTE_BOARD_NOT_HERE_ON_READ::raise);
+        return FederatedBoardDetail.of(board, reach.shareMode(), stationName, stationRepository)
+                .withReach(reach.grants(), reach.viaGroups());
     }
 
     /**
@@ -169,10 +176,13 @@ public class FederatedBoardDiscoveryService implements FederationServer {
      * @return the board detail
      */
     public FederatedBoardDetail proxyGetBoard(int partnerId, String boardKey) {
-        return transport.get(
+        var detail = transport.get(
                 locator.requirePartner(partnerId),
                 RemoteBoardRoutes.GET_BOARD.at(boardKey),
                 FederatedBoardDetail.class);
+        return detail.withReach(
+                grantsOf(detail.grants(), detail.shareMode(), StationUserType.MEMBER),
+                ReceivedGroups.of(partnerId).keep(detail.viaGroups()));
     }
 
     /**
@@ -189,6 +199,7 @@ public class FederatedBoardDiscoveryService implements FederationServer {
 
     private List<DiscoveredBoard> discoverAt(FederationPartner partner) {
         String stationName = locator.partnerStationName(partner);
+        var accepted = ReceivedGroups.of(partner.id());
         return transport
                 .getList(partner, RemoteBoardRoutes.LIST_SHARED_BOARDS.at(), RemoteSharedBoardResponse.class)
                 .stream()
@@ -201,8 +212,19 @@ public class FederatedBoardDiscoveryService implements FederationServer {
                         board.description(),
                         board.shareMode(),
                         stationName,
-                        board.requiredUserType() != null ? board.requiredUserType() : StationUserType.MEMBER))
+                        board.requiredUserType() != null ? board.requiredUserType() : StationUserType.MEMBER,
+                        grantsOf(board.grants(), board.shareMode(), board.requiredUserType()),
+                        accepted.keep(board.viaGroups())))
                 .toList();
+    }
+
+    /**
+     * The grants a partner sent, or for a partner that sends none yet the one grant its summary describes.
+     */
+    private static List<BoardGrant> grantsOf(
+            @Nullable List<BoardGrant> grants, BoardShareMode shareMode, @Nullable StationUserType requiredUserType) {
+        if (grants != null && !grants.isEmpty()) return grants;
+        return List.of(new BoardGrant(shareMode, requiredUserType != null ? requiredUserType : StationUserType.MEMBER));
     }
 
     private BoardShareMode shareMode(int boardId, ServingPartner partner) {
@@ -212,6 +234,10 @@ public class FederatedBoardDiscoveryService implements FederationServer {
     /**
      * A board a station can reach through one of its federation partners, as the discovery listing
      * presents it.
+     *
+     * @param grants    every grant the partner gives this station's members, which add up per person
+     * @param viaGroups the uids of the federation groups the partner's share targets that hold the pair with this
+     *                  station
      */
     public record DiscoveredBoard(
             int partnerId,
@@ -222,7 +248,9 @@ public class FederatedBoardDiscoveryService implements FederationServer {
             @Nullable String description,
             BoardShareMode shareMode,
             String partnerStationName,
-            StationUserType requiredUserType) {}
+            StationUserType requiredUserType,
+            List<BoardGrant> grants,
+            List<UUID> viaGroups) {}
 
     /**
      * Board representation for remote federation responses where stationId is a UUID string.
@@ -250,8 +278,36 @@ public class FederatedBoardDiscoveryService implements FederationServer {
 
     /**
      * The board level metadata a station sees for one federated board.
+     *
+     * @param shareMode the widest mode any grant gives
+     * @param grants    every grant the partner's members get, which add up per person; null from a partner that
+     *                  does not send them yet
+     * @param viaGroups the uids of the federation groups the share targets that hold the pair with the partner,
+     *                  also where the share targets the partner directly; null from a partner that does not send
+     *                  them yet
      */
-    public record FederatedBoardDetail(RemoteBoard board, BoardShareMode shareMode, String stationName) {
+    public record FederatedBoardDetail(
+            RemoteBoard board,
+            BoardShareMode shareMode,
+            String stationName,
+            @Nullable List<BoardGrant> grants,
+            @Nullable List<UUID> viaGroups) {
+
+        /** Board metadata with the partner's mode only. */
+        public FederatedBoardDetail(RemoteBoard board, BoardShareMode shareMode, String stationName) {
+            this(board, shareMode, stationName, List.of(), List.of());
+        }
+
+        /**
+         * This metadata with the grants and the federation groups it reached the reader with.
+         *
+         * @param grants the grants
+         * @param groups the uids of the groups
+         * @return the metadata carrying them
+         */
+        public FederatedBoardDetail withReach(List<BoardGrant> grants, List<UUID> groups) {
+            return new FederatedBoardDetail(board, shareMode, stationName, grants, groups);
+        }
 
         /**
          * Creates a FederatedBoardDetail from a local Board entity.

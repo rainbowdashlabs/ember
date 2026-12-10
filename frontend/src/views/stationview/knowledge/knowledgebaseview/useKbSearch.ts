@@ -8,6 +8,7 @@ import {knowledgeBase} from '@/api'
 import {useDebouncedSearch} from '@/composables/useDebouncedSearch'
 import type {SearchResultResponse} from '@/api/generated/schema'
 import type {useKbFilters} from './useKbFilters'
+import {passesGroupFilter} from '@/components/federationgroup/groupFilter'
 
 /**
  * Debounced knowledge base search, narrowed down by the same station and tag
@@ -34,6 +35,9 @@ export function useKbSearch(filters: ReturnType<typeof useKbFilters>) {
             results = results.filter(r => !r.stationName)
         } else if (filters.filterStationId.value != null) {
             results = results.filter(r => !r.stationName || r.sourceStationUid === filters.filterStationId.value)
+        }
+        if (filters.filterGroupUid.value != null) {
+            results = results.filter(r => passesGroupFilter(r.viaGroups, filters.filterGroupUid.value))
         }
         if (filters.filterTag.value) {
             results = results.filter(r => r.stationName || filters.fileMatchesTagFilter(r.file.id))

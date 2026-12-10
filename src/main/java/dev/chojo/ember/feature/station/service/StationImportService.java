@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.federation.service.PartnersLeftBehind;
 import dev.chojo.ember.feature.federation.service.PartnersLeftBehind.LeftBehindPartner;
 import dev.chojo.ember.feature.federation.service.RemoteUrlValidator;
 import dev.chojo.ember.feature.federation.service.StationKeyTransfer;
+import dev.chojo.ember.feature.federationgroup.transport.GroupsOnTheMove;
 import dev.chojo.ember.feature.knowledgebase.service.KbIconService;
 import dev.chojo.ember.feature.quiz.service.StationAiKeyTransfer;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -97,6 +98,7 @@ public class StationImportService {
     private final FederationPartnerTransferFixupService federationFixup;
     private final StationKeyTransfer keyTransfer;
     private final PartnersLeftBehind partnersLeftBehind;
+    private final GroupsOnTheMove groupsOnTheMove;
     private final LendingUidClashes lendingClashes;
     private final StationAiKeyTransfer aiKeyTransfer;
     private final RemoteUrlValidator urlValidator;
@@ -125,6 +127,7 @@ public class StationImportService {
             FederationPartnerTransferFixupService federationFixup,
             StationKeyTransfer keyTransfer,
             PartnersLeftBehind partnersLeftBehind,
+            GroupsOnTheMove groupsOnTheMove,
             LendingUidClashes lendingClashes,
             StationAiKeyTransfer aiKeyTransfer,
             RemoteUrlValidator urlValidator,
@@ -153,6 +156,7 @@ public class StationImportService {
         this.federationFixup = federationFixup;
         this.keyTransfer = keyTransfer;
         this.partnersLeftBehind = partnersLeftBehind;
+        this.groupsOnTheMove = groupsOnTheMove;
         this.lendingClashes = lendingClashes;
         this.aiKeyTransfer = aiKeyTransfer;
         this.urlValidator = urlValidator;
@@ -293,7 +297,8 @@ public class StationImportService {
                 stationId, currentUid, stationName, buildPhases(), baseUrl, token, ImportProgress.Target.NEW_STATION);
         activeImports.start(progress);
         var leftBehind = PartnersLeftBehind.read(stationPage);
-        importLane.submit(() -> runRemoteImport(stationId, stationData, leftBehind, client, progress));
+        var groups = GroupsOnTheMove.read(stationPage);
+        importLane.submit(() -> runRemoteImport(stationId, stationData, leftBehind, groups, client, progress));
         return new ImportResult(stationId, stationName, 0);
     }
 
@@ -315,6 +320,7 @@ public class StationImportService {
         verifyRemoteSchemaHash(client, baseUrl);
 
         Map<String, Object> stationPage = fetchStationPage(client);
+        GroupsOnTheMove.requireMayMergeInto(GroupsOnTheMove.read(stationPage));
         Map<String, Object> stationData = asMap(stationPage.get("station"));
         if (stationData != null) stationImporter.applyFields(stationId, stationData);
         aiKeyTransfer.adopt(stationId, stationPage, token);
@@ -331,7 +337,8 @@ public class StationImportService {
                 ImportProgress.Target.EXISTING_STATION);
         activeImports.start(progress);
         var leftBehind = PartnersLeftBehind.read(stationPage);
-        importLane.submit(() -> runRemoteImport(stationId, stationData, leftBehind, client, progress));
+        var groups = GroupsOnTheMove.read(stationPage);
+        importLane.submit(() -> runRemoteImport(stationId, stationData, leftBehind, groups, client, progress));
     }
 
     /**
@@ -491,6 +498,7 @@ public class StationImportService {
             int stationId,
             Map<String, Object> stationData,
             List<LeftBehindPartner> leftBehind,
+            GroupsOnTheMove.Moving groups,
             TransferSourceClient client,
             ImportProgress p) {
         log.info(
@@ -529,6 +537,7 @@ public class StationImportService {
             partnersLeftBehind.adopt(stationId, leftBehind);
             federationFixup.announceNewHostToRemotePartners(stationId, api.baseUrl());
             client.notifyComplete();
+            if (p.target() == ImportProgress.Target.NEW_STATION) groupsOnTheMove.arrive(stationId, groups);
             releaseStaging(sharedStorage);
             p.complete();
             log.info("completed for station '{}' (id={})", p.stationName(), stationId);

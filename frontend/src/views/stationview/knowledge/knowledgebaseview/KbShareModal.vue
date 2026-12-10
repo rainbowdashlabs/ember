@@ -20,6 +20,9 @@ import SelectInput from '@/components/input/select/SelectInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import CheckboxInput from '@/components/input/toggle/CheckboxInput.vue'
 import type {KbEntryApi} from './useKbEntryEditor'
+import GroupTargetList from '@/components/input/GroupTargetList.vue'
+import {stationGroupsHere} from '@/composables/useStationGroups'
+import {CapabilityType} from '@/api/generated/schema'
 
 const {t} = useI18n()
 const {isKbPublic} = useSession()
@@ -69,6 +72,7 @@ const {
 } = useKbEntrySharing(show, () => props.entry, props.kind === 'files' ? FILE_API : FOLDER_API)
 
 const audience = useKbStationAudience(show, () => props.entry, props.kind, props.ofCluster === true)
+const stationGroups = stationGroupsHere(() => props.ofCluster !== true)
 
 async function handleSave() {
     await audience.save()
@@ -82,13 +86,19 @@ async function handleSave() {
         <p class="mb-3 text-xs text-(--text-muted)">{{ t('kb.shareHint') }}</p>
         <FailureAlert :failure="failure" class="mb-3"/>
         <form class="flex flex-col gap-3" @submit.prevent="handleSave">
-            <div v-if="audience.stations.value.length > 0" class="space-y-2">
+            <div v-if="audience.stations.value.length > 0 || (!ofCluster && stationGroups.length > 0)" class="space-y-2">
                 <FieldLabel>{{ ofCluster ? t('kb.reachStations') : t('kb.reachPartners') }}</FieldLabel>
                 <SelectInput v-model="audience.mode.value">
                     <option v-if="!ofCluster" value="none">{{ t('kb.audienceNone') }}</option>
                     <option value="all">{{ ofCluster ? t('kb.everyStation') : t('kb.everyPartner') }}</option>
                     <option value="some">{{ t('kb.audienceSome') }}</option>
                 </SelectInput>
+                <GroupTargetList
+                    v-if="audience.mode.value === 'some' && !ofCluster"
+                    v-model="audience.chosenGroups.value"
+                    :groups="stationGroups"
+                    :capability="CapabilityType.KB_SHARE"
+                />
                 <div v-if="audience.mode.value === 'some'" class="space-y-1">
                     <FieldLabel>{{ t('kb.forStations') }}</FieldLabel>
                     <label

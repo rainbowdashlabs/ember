@@ -26,7 +26,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   remove: [protocol: TestProtocol]
-  toggleShare: [protocol: TestProtocol]
+  share: [protocol: TestProtocol]
 }>()
 
 const {t} = useI18n()
@@ -52,8 +52,8 @@ const protocolPage = computed(() => ({name: 'protocol-detail', params: {id: prop
       <SecondaryBadge v-if="shared">{{ t('protocol.sharedWithPartners') }}</SecondaryBadge>
       <div v-if="canConfigure || canShare" class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
         <MutedIconButton v-if="canShare" :icon="['fas', 'share-nodes']" :disabled="sharing"
-                         :label="shared ? t('protocol.stopSharing') : t('protocol.shareWithPartners')"
-                         @click="emit('toggleShare', protocol)"/>
+                         :label="t('groupShare.dialogTitle')"
+                         @click="emit('share', protocol)"/>
         <EditButton v-if="canConfigure" :label="t('common.edit')" @click="router.push(protocolPage)"/>
         <DeleteButton v-if="canConfigure" :label="t('common.delete')" @click="emit('remove', protocol)"/>
       </div>

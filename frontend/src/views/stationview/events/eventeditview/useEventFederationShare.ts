@@ -5,6 +5,7 @@
  */
 import {computed, reactive, ref, type Ref} from 'vue'
 import {federation} from '@/api'
+import {stillJoined} from '@/composables/useStationGroups'
 import {FederationStatus, type PartnerResponse, type ShareScope} from '@/api/generated/schema'
 import {modelBindings} from './modelBindings'
 import type {FederationSharePort} from './eventOwnerPorts'
@@ -20,6 +21,7 @@ function notShared() {
     federationShared: false,
     federationScope: 'ALL_PARTNERS',
     federationPartnerIds: [] as number[],
+    federationGroupUids: [] as string[],
     /**
      * What each partner may do with this appointment or event group, keyed by partner.
      *
@@ -69,6 +71,7 @@ export function useEventFederationShare(canFederate: Ref<boolean>) {
     if (share.shared) {
       state.federationScope = share.scope ?? 'ALL_PARTNERS'
       state.federationPartnerIds = share.partnerIds ?? []
+      state.federationGroupUids = share.groupUids ?? []
     }
     if (!port.places) return
     try {
@@ -86,8 +89,8 @@ export function useEventFederationShare(canFederate: Ref<boolean>) {
    * <p>Only somebody who may share appointments may set a share, so for anybody else a template that
    * shares is reported as skipped and the form is left as it is. A template that shares nothing
    * leaves the form as it is too. Partners the template names that are not active partners of this
-   * station, the only ones the picker offers, are dropped and counted, and a choice of partners left
-   * with nobody shares nothing.
+   * station, the only ones the picker offers, are dropped and counted, as are federation groups the
+   * station is no longer a member of; a choice left with nobody shares nothing.
    */
   async function takeFrom(port: FederationSharePort): Promise<{skipped: boolean; droppedPartners: number}> {
     const share = await port.get()
@@ -105,10 +108,13 @@ export function useEventFederationShare(canFederate: Ref<boolean>) {
         .map(entry => entry.partner.id))
     const named = share.partnerIds ?? []
     const kept = named.filter(id => known.has(id))
-    state.federationShared = kept.length > 0
+    const namedGroups = share.groupUids ?? []
+    const keptGroups = namedGroups.length > 0 ? await stillJoined(namedGroups) : []
+    state.federationShared = kept.length > 0 || keptGroups.length > 0
     state.federationScope = scope
     state.federationPartnerIds = kept
-    return {skipped: false, droppedPartners: named.length - kept.length}
+    state.federationGroupUids = keptGroups
+    return {skipped: false, droppedPartners: named.length - kept.length + namedGroups.length - keptGroups.length}
   }
 
   /**
@@ -126,8 +132,8 @@ export function useEventFederationShare(canFederate: Ref<boolean>) {
     if (!canFederate.value) return
     if (state.federationShared) {
       const scope = shareScopeOf(state.federationScope)
-      const partnerIds = scope === 'SPECIFIC' ? state.federationPartnerIds : undefined
-      await port.set(scope, partnerIds)
+      const specific = scope === 'SPECIFIC'
+      await port.set(scope, specific ? state.federationPartnerIds : undefined, specific ? state.federationGroupUids : undefined)
     } else {
       await port.remove()
     }
@@ -140,14 +146,16 @@ export function useEventFederationShare(canFederate: Ref<boolean>) {
 
   /**
    * Whether the share as saved covers a partner, and so whether there is anything to arrange with it:
-   * nobody where nothing is shared, the partners named where the share names some, and everybody where
-   * it goes to every partner. The server drops the arrangements a share no longer covers and refuses
-   * new ones for such a partner.
+   * nobody where nothing is shared, the chosen partners and those a chosen federation group holds where
+   * the share has a choice, and everybody where it goes to every partner. The server drops the
+   * arrangements a share no longer covers and refuses new ones for such a partner.
    */
   function coveredByShare(partnerId: number): boolean {
     if (!state.federationShared) return false
     if (shareScopeOf(state.federationScope) !== 'SPECIFIC') return true
-    return state.federationPartnerIds.includes(partnerId)
+    if (state.federationPartnerIds.includes(partnerId)) return true
+    const entry = partners.value.find(candidate => candidate.partner.id === partnerId)
+    return !!entry?.groups.some(group => state.federationGroupUids.includes(group.uid))
   }
 
   return {props, handlers, state, partners, clear, load, loadPartners, takeFrom, save}

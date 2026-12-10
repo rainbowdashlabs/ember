@@ -627,10 +627,13 @@ public class EventPartnerRegistrationService implements FederationServer {
      */
     public List<SharedEvent> serveEvents(ServingPartner partner) {
         var eventGroups = eventGroupRepository.findPartSummaries(partner.servingStationId());
-        return shares.sharedWith(partner).stream()
+        var reached = shares.sharedWithGroups(partner);
+        return reached.keySet().stream()
                 .map(crudService::findById)
                 .flatMap(Optional::stream)
-                .map(event -> SharedEvent.of(event).withEventGroup(eventGroups.get(event.id())))
+                .map(event -> SharedEvent.of(event)
+                        .withEventGroup(eventGroups.get(event.id()))
+                        .withViaGroups(reached.getOrDefault(event.id(), List.of())))
                 .toList();
     }
 
@@ -644,7 +647,8 @@ public class EventPartnerRegistrationService implements FederationServer {
      * @return the appointment as the partner may see it
      */
     public RemoteEventRoutes.RemoteEventDetail serveEvent(ServingPartner partner, int eventId) {
-        shares.requireSharedWith(partner, eventId);
+        var via = shares.sharedWithGroups(partner).get(eventId);
+        if (via == null) throw EventRefusal.EVENT_NOT_SHARED_WITH_PARTNER.raise();
         var event = crudService.findById(eventId).orElseThrow(EventRefusal.SHARED_EVENT_NOT_HERE::raise);
         var dateInView = occurrenceCalendar.dateInView(event);
         var fields = fieldService.findByEvent(eventId, dateInView.orElse(null)).stream()
@@ -656,7 +660,8 @@ public class EventPartnerRegistrationService implements FederationServer {
                 SharedEvent.of(event)
                         .withEventGroup(eventGroupRepository
                                 .findPartSummaries(partner.servingStationId())
-                                .get(eventId)),
+                                .get(eventId))
+                        .withViaGroups(via),
                 fields,
                 arranged.partnerConfirms() ? new RemoteEventRoutes.RemotePlaces(arranged.slotBudget(), true) : null,
                 partnerQuestions.askedOfPartners(eventId).stream()

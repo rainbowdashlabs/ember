@@ -299,7 +299,7 @@ test.describe('Cluster storage backend', () => {
 
             await page.getByTestId('cluster-storage-reach').selectOption('EVERY_STATION')
             await page.getByTestId('cluster-storage-policy-save').click()
-            await expect(page.getByText('Richte den Speicher des Verbunds ein, bevor du festlegst'),
+            await expect(page.getByText('Richte den Speicher des Verbands ein, bevor du festlegst'),
                 'the decision is refused while there is nothing to decide about').toBeVisible()
             await expect(historyRow(page, 'REJECTED', 'FAILED'), 'and the refusal is in the history').toHaveCount(1)
 

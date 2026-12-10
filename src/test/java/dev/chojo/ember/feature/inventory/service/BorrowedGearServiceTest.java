@@ -21,6 +21,7 @@ import dev.chojo.ember.feature.federation.service.FederationHttpClient;
 import dev.chojo.ember.feature.federation.service.FederationService;
 import dev.chojo.ember.feature.federation.service.InventoryShareService;
 import dev.chojo.ember.feature.federation.service.LendingService;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemCustody;
@@ -76,7 +77,12 @@ class BorrowedGearServiceTest extends RepositoryTestBase {
                 clusterRepo,
                 itemCustodyService,
                 borrowedGearService,
-                new InventoryShareService(new InventoryShareRepository(), federationService, inventoryRepo, artRepo),
+                new InventoryShareService(
+                        new InventoryShareRepository(),
+                        federationService,
+                        inventoryRepo,
+                        artRepo,
+                        new ShareGroupTargets()),
                 artRepo,
                 lineTargetService,
                 new EquipmentAvailabilityService(

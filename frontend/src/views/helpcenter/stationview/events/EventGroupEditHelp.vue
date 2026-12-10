@@ -29,6 +29,7 @@ import QueueOrderField from '@/views/stationview/events/eventshared/QueueOrderFi
 import FieldHint from '@/components/typography/FieldHint.vue'
 import PartnerPlacesRow from '@/views/stationview/events/eventeditview/federationcard/PartnerPlacesRow.vue'
 import type {AttendanceTemplate, EventCategory} from '@/api/generated/schema'
+import GroupSharePickerHelp from '@/views/helpcenter/stationview/federationgroupshelp/GroupSharePickerHelp.vue'
 
 const {t} = useI18n()
 
@@ -147,6 +148,7 @@ const templates = computed(() => [{id: 4, name: t('helpCenter.eventEdit.exampleG
       </NeutralContainer>
       <p>{{ t('helpCenter.eventGroupEdit.sharingRemovedText') }}</p>
     </HelpSection>
+    <GroupSharePickerHelp/>
     <HelpTip>{{ t('helpCenter.eventGroupEdit.tip') }}</HelpTip>
   </HelpArticle>
 </template>

@@ -32,6 +32,7 @@ import {useAsyncAction} from '@/composables/useAsyncAction'
 import RemoteAttachmentsCard from '@/components/attachments/RemoteAttachmentsCard.vue'
 import {federatedEventAttachmentReader} from './eventdetailview/attachmentReaders'
 import EventGroupFrame from './eventshared/EventGroupFrame.vue'
+import {provideStationGroups} from '@/composables/useStationGroups'
 import HeaderCard from './federatedeventdetailview/HeaderCard.vue'
 import RegistrationCard from './federatedeventdetailview/RegistrationCard.vue'
 import AgreementOfferCard from './federatedeventdetailview/AgreementOfferCard.vue'
@@ -44,6 +45,7 @@ import {partnerDateState} from './federatedeventdetailview/partnerDatePlaces'
 import {ourPartnerPlaces} from './eventshared/ourPartnerPlaces'
 
 const {t} = useI18n()
+provideStationGroups()
 const route = useRoute()
 const router = useRouter()
 const {sessionInfo, hasPermission, stationTimezone} = useSession()
