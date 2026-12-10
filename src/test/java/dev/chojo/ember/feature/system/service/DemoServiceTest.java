@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.account.service.AuthService;
 import dev.chojo.ember.feature.account.service.AvatarService;
 import dev.chojo.ember.feature.accountlink.service.TestAccountLinks;
 import dev.chojo.ember.feature.attendance.service.AttendanceTemplateGuards;
+import dev.chojo.ember.feature.board.repository.FederatedBoardRepository;
 import dev.chojo.ember.feature.board.service.BoardAttachmentService;
 import dev.chojo.ember.feature.board.service.BoardService;
 import dev.chojo.ember.feature.board.service.BoardTicketService;
@@ -69,6 +70,9 @@ import dev.chojo.ember.feature.federation.service.OutboundHttp;
 import dev.chojo.ember.feature.federation.service.RemoteUrlValidator;
 import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
+import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
+import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
+import dev.chojo.ember.feature.federationgroup.service.GroupFixture;
 import dev.chojo.ember.feature.federationgroup.transport.GroupDeparture;
 import dev.chojo.ember.feature.feed.entity.StationFeedLevel;
 import dev.chojo.ember.feature.feed.repository.StationCalendarFeedRepository;
@@ -637,6 +641,17 @@ class DemoServiceTest extends RepositoryTestBase {
                 federationService,
                 memberIdentityFactory,
                 demoClock);
+        var federationGroupSeeder = new DemoFederationGroupSeeder(
+                new GroupFixture(stationRepo, clusterRepo).service(),
+                stationRepo,
+                stationMemberRepo,
+                eventServices.crud(),
+                eventFederationService.shares(),
+                newsService,
+                newsFederationService,
+                boardService,
+                federatedBoardService,
+                demoClock);
         var procedureSeeder = new DemoProcedureSeeder(procedureRepo, restrictionService, procedureService);
         var selfCheckSeeder = new DemoSelfCheckSeeder(selfCheckRepo, inventoryRepo, itemCustodyService, demoClock);
         var demoStorageConfig = new Storage();
@@ -738,6 +753,7 @@ class DemoServiceTest extends RepositoryTestBase {
                         settingsSeeder,
                         checklistSeederLocal,
                         boardSeeder,
+                        federationGroupSeeder,
                         pageSeeder,
                         lendingSeeder,
                         equipmentSeeder,
@@ -1370,5 +1386,38 @@ class DemoServiceTest extends RepositoryTestBase {
                         .findRecent(Recipient.clusterMember(admin.id()), HiddenNotifications.NONE)
                         .size(),
                 "The administrator should have been told about the cluster's own business");
+    }
+
+    /**
+     * The demo stations and the partner station form a federation group with one pair of members marked as not
+     * paired, and an appointment, a news entry and a board shared with the group reach its members through it.
+     */
+    @Test
+    @Order(8)
+    void theDemoFederationGroupSharesWithItsMembers() {
+        var groups = new FederationGroupRepository();
+        var group = groups.findAll().stream()
+                .filter(candidate -> DemoFederationGroupSeeder.GROUP_NAME.equals(candidate.name()))
+                .findFirst()
+                .orElseThrow();
+        var memberships = new GroupMembershipRepository();
+        assertEquals(4, memberships.findMembers(group.id()).size());
+        assertEquals(1, memberships.findExclusions(group.id()).size());
+
+        var host = stationRepo.findByUid(group.hostStationUid()).orElseThrow();
+        var partner = stationRepo.findByUid(DemoUids.station("jf-partnerwache")).orElseThrow();
+        var row = new FederationRepository()
+                .findPartnerByStationAndRemoteUid(host.id(), partner.uid())
+                .orElseThrow();
+        assertTrue(groups.findHolding(row.id()).stream().anyMatch(holding -> holding.id() == group.id()));
+
+        var events = new EventFederationRepository().findSharedEventGroups(row.id(), host.id());
+        assertTrue(events.values().stream().anyMatch(via -> via.contains(group.uid())));
+        var news = new NewsFederationRepository().findSharedNewsGroups(row.id(), host.id());
+        assertTrue(news.values().stream().anyMatch(via -> via.contains(group.uid())));
+        var boards = new FederatedBoardRepository();
+        assertTrue(boards.findSharedBoardIds(row.id()).stream().anyMatch(boardId -> boards.findReach(boardId, row.id())
+                .map(reach -> reach.viaGroups().contains(group.uid()))
+                .orElse(false)));
     }
 }

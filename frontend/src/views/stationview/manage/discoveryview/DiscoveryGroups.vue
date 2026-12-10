@@ -7,7 +7,6 @@
 import {ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
-import MutedText from '@/components/typography/MutedText.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
@@ -19,7 +18,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextAreaInput from '@/components/input/text/TextAreaInput.vue'
-import GroupLogo from '@/components/federationgroup/GroupLogo.vue'
+import DiscoveryGroupEntry from './DiscoveryGroupEntry.vue'
 import {federationGroups} from '@/api'
 import {GroupJoinPolicy, type DiscoveredGroup} from '@/api/generated/schema'
 import {describeFailure, type Failure} from '@/util/failure'
@@ -81,37 +80,26 @@ async function send() {
       <li
           v-for="group in groups"
           :key="entryKey(group)"
-          class="flex items-center gap-3 rounded-theme border border-(--border) p-3"
           :data-testid="`discovery-group-${group.groupUid}`"
       >
-        <GroupLogo :url="group.logoUrl" :name="group.name"/>
-        <span class="flex-1 min-w-0">
-          <span class="block font-medium truncate">{{ group.name }}</span>
-          <MutedText size="sm" class="block truncate">
-            <font-awesome-icon :icon="['fas', group.instanceHost ? 'globe' : 'house']" class="mr-1"/>
-            {{ group.instanceHost ?? t('federationGroups.thisInstance') }} · {{ group.hostStationName }}
-          </MutedText>
-          <MutedText v-if="group.description" size="sm" class="block truncate">{{ group.description }}</MutedText>
-        </span>
-        <SecondaryBadge :title="t('federationGroups.memberCount')">
-          <font-awesome-icon :icon="['fas', 'building']" class="mr-1"/>{{ group.memberCount }}
-        </SecondaryBadge>
-        <NuxtLink
-            v-if="group.member"
-            :to="{name: 'station-federation-group', params: {uid: group.groupUid}}"
-            :data-testid="`discovery-group-member-${group.groupUid}`"
-        >
-          <SuccessBadge>{{ t('federationGroups.member') }}</SuccessBadge>
-        </NuxtLink>
-        <InfoBadge v-else-if="asked.has(entryKey(group))" :data-testid="`discovery-group-asked-${group.groupUid}`">
-          <font-awesome-icon :icon="['fas', 'hourglass-half']" class="mr-1"/>{{ t('federationGroups.askedBadge') }}
-        </InfoBadge>
-        <SecondaryBadge v-else-if="group.joinPolicy === GroupJoinPolicy.INVITE" :title="t('federationGroups.policyHint.INVITE')">
-          <font-awesome-icon :icon="['fas', 'lock']" class="mr-1"/>{{ t('federationGroups.inviteNeeded') }}
-        </SecondaryBadge>
-        <PrimaryButton v-else compact :data-testid="`discovery-group-ask-${group.groupUid}`" @click="ask(group)">
-          {{ t('federationGroups.askToJoin') }}
-        </PrimaryButton>
+        <DiscoveryGroupEntry :group="group">
+          <NuxtLink
+              v-if="group.member"
+              :to="{name: 'station-federation-group', params: {uid: group.groupUid}}"
+              :data-testid="`discovery-group-member-${group.groupUid}`"
+          >
+            <SuccessBadge>{{ t('federationGroups.member') }}</SuccessBadge>
+          </NuxtLink>
+          <InfoBadge v-else-if="asked.has(entryKey(group))" :data-testid="`discovery-group-asked-${group.groupUid}`">
+            <font-awesome-icon :icon="['fas', 'hourglass-half']" class="mr-1"/>{{ t('federationGroups.askedBadge') }}
+          </InfoBadge>
+          <SecondaryBadge v-else-if="group.joinPolicy === GroupJoinPolicy.INVITE" :title="t('federationGroups.policyHint.INVITE')">
+            <font-awesome-icon :icon="['fas', 'lock']" class="mr-1"/>{{ t('federationGroups.inviteNeeded') }}
+          </SecondaryBadge>
+          <PrimaryButton v-else compact :data-testid="`discovery-group-ask-${group.groupUid}`" @click="ask(group)">
+            {{ t('federationGroups.askToJoin') }}
+          </PrimaryButton>
+        </DiscoveryGroupEntry>
       </li>
     </ul>
 

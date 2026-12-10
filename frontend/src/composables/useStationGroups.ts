@@ -67,6 +67,12 @@ export function useStationGroups(options: {autoLoad?: boolean} = {}): StationGro
 export const STATION_GROUPS: InjectionKey<Ref<FederationGroupSummary[]>> = Symbol('stationGroups')
 
 /**
+ * Where a help page hands down the members of its sample groups, so a picked group shows them without asking
+ * the server.
+ */
+export const GROUP_MEMBERS: InjectionKey<Readonly<Record<string, FederationGroupMember[]>>> = Symbol('groupMembers')
+
+/**
  * Reads the station's groups and hands them to every group badge below, so a list of shared items reads them once
  * instead of once per item and without passing them through each row.
  */

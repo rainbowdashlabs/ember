@@ -4,11 +4,11 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
-import {watch} from 'vue'
+import {inject, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import {groupColor} from '@/components/federationgroup/groupColor'
-import {useStationGroups} from '@/composables/useStationGroups'
+import {GROUP_MEMBERS, useStationGroups} from '@/composables/useStationGroups'
 import {
   FederationGroupPairState,
   type CapabilityType,
@@ -24,7 +24,8 @@ import {
  * with what stands in the way. A group not meant for this kind of share (its intended features leave it out) is
  * still offered, since the server takes it, but carries a warning: its pairs were made without this feature switched
  * on, so the share only arrives where somebody switched it on by hand. The `row` slot holds what a share sets per
- * group, such as a lending grant or a board's mode, and is shown only for a picked group.
+ * group, such as a lending grant or a board's mode, and is shown only for a picked group. Members a help page hands
+ * down are shown as they are, without reading anything.
  */
 const props = defineProps<{
   groups: readonly FederationGroupSummary[]
@@ -40,9 +41,11 @@ defineSlots<{
 }>()
 
 const {t} = useI18n()
-const {members, loadMembers} = useStationGroups({autoLoad: false})
+const given = inject(GROUP_MEMBERS, null)
+const {members: loaded, loadMembers} = useStationGroups({autoLoad: false})
+const members = given ?? loaded
 
-watch(picked, uids => uids.forEach(uid => void loadMembers(uid)), {immediate: true})
+if (!given) watch(picked, uids => uids.forEach(uid => void loadMembers(uid)), {immediate: true})
 
 function toggle(uid: string, checked: boolean) {
   picked.value = checked ? [...picked.value, uid] : picked.value.filter(other => other !== uid)

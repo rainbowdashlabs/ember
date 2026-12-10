@@ -64,6 +64,15 @@ public final class GroupFixture {
     }
 
     /**
+     * The group service the fixture works through, for callers that need it as a collaborator.
+     *
+     * @return the service
+     */
+    public FederationGroupService service() {
+        return service;
+    }
+
+    /**
      * Founds a group and lets the other stations in.
      *
      * @param founder the founding station, its first manager

@@ -10,10 +10,15 @@ import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
-import type {OfferProduct} from '@/api/generated/schema'
+import {CapabilityType, type OfferProduct} from '@/api/generated/schema'
 import OfferCard from '@/views/stationview/inventory/lendingofferview/OfferCard.vue'
+import GroupTargetList from '@/components/input/GroupTargetList.vue'
+import SelectInput from '@/components/input/select/SelectInput.vue'
+import {provideSampleGroups, SAMPLE_GROUP_UID, sampleShareGroups} from '@/views/helpcenter/stationview/federationGroupSamples'
 
 const {t} = useI18n()
+const shareGroups = sampleShareGroups(t)
+provideSampleGroups(t)
 
 const sample = computed<OfferProduct>(() => ({
   inventoryId: 1, name: 'Funkgeräte', description: 'Handfunkgeräte für Übungen.', pictureKey: null, icon: null, color: null,
@@ -45,6 +50,21 @@ const sample = computed<OfferProduct>(() => ({
     <HelpSection :title="t('helpCenter.inventoryLendingOffer.exampleTitle')">
       <NeutralContainer>
         <OfferCard :product="sample" :selected="new Set()" :editable="false" readonly/>
+      </NeutralContainer>
+    </HelpSection>
+    <HelpSection :title="t('helpCenter.federationGroupShare.pickerTitle')">
+      <p>{{ t('helpCenter.federationGroupShare.lendingGroupsText') }}</p>
+      <p>{{ t('helpCenter.federationGroupShare.lendingRulesText') }}</p>
+      <NeutralContainer>
+        <GroupTargetList :model-value="[SAMPLE_GROUP_UID]" :groups="shareGroups" :capability="CapabilityType.INVENTORY_LEND">
+          <template #row>
+            <SelectInput model-value="" class="w-full">
+              <option value="">{{ t('lendingShare.groupGrantInherit') }}</option>
+              <option value="GRANT">{{ t('lendingShare.grantValues.GRANT') }}</option>
+              <option value="WITHHOLD">{{ t('lendingShare.grantValues.WITHHOLD') }}</option>
+            </SelectInput>
+          </template>
+        </GroupTargetList>
       </NeutralContainer>
     </HelpSection>
     <HelpTip>{{ t('helpCenter.inventoryLendingOffer.tip') }}</HelpTip>

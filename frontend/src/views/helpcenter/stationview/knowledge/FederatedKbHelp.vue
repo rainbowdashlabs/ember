@@ -7,6 +7,7 @@
 import {useI18n} from 'vue-i18n'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
+import GroupBadgeHelp from '@/views/helpcenter/stationview/federationgroupshelp/GroupBadgeHelp.vue'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import StationBadge from '@/components/badge/StationBadge.vue'
@@ -86,6 +87,8 @@ const showFederated = ref(true)
     <HelpSection :title="t('helpCenter.federatedKb.stationFilterTitle')">
       <p>{{ t('helpCenter.federatedKb.stationFilterText') }}</p>
     </HelpSection>
+
+    <GroupBadgeHelp/>
 
     <HelpTip>{{ t('helpCenter.federatedKb.tip') }}</HelpTip>
   </HelpArticle>

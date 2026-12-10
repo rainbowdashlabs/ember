@@ -14,9 +14,11 @@ import LocalProtocolRow from '@/views/stationview/protocol/protocollistview/Loca
 import SharedProtocolRow from '@/views/stationview/protocol/protocollistview/SharedProtocolRow.vue'
 import type { SharedProtocolView } from '@/api/generated/schema'
 import { demoProtocols } from '../fixtures'
+import { provideSampleGroups, SAMPLE_GROUP_UID } from '@/views/helpcenter/stationview/federationGroupSamples'
 
 /** The protocol list with both own protocols, the first one shared with partners, and one from a partner. */
 const { t } = useI18n()
+provideSampleGroups(t)
 const protocols = demoProtocols(t)
 const partnerProtocol: SharedProtocolView = {
   id: 7,
@@ -24,7 +26,7 @@ const partnerProtocol: SharedProtocolView = {
   description: '',
   stationName: t('helpCenter.sample.stations.dlrgNeustadt'),
   stationUid: null,
-  viaGroups: [],
+  viaGroups: [SAMPLE_GROUP_UID],
 }
 </script>
 

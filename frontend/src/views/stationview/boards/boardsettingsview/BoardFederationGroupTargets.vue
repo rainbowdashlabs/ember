@@ -9,7 +9,7 @@ import { useI18n } from 'vue-i18n'
 import GroupTargetList from '@/components/input/GroupTargetList.vue'
 import FieldHint from '@/components/typography/FieldHint.vue'
 import BoardGrantSelects from './BoardGrantSelects.vue'
-import { useStationGroups } from '@/composables/useStationGroups'
+import { stationGroupsHere } from '@/composables/useStationGroups'
 import {
     CapabilityType,
     StationUserType,
@@ -24,7 +24,7 @@ import {
 const targets = defineModel<FederationGroupTargetResponse[]>({ required: true })
 
 const { t } = useI18n()
-const { groups } = useStationGroups()
+const groups = stationGroupsHere()
 
 const picked = computed({
     get: () => targets.value.map(target => target.groupUid),
