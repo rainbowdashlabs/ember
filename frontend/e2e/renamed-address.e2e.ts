@@ -13,7 +13,10 @@ test.describe('Addresses from before the organisation rename', () => {
     })
 
     test('an old link from a mail opens the same page of the same organisation', async ({memberPage: page}) => {
+        await page.goto('/org/dashboard/overview')
+        await expect(page).toHaveURL(/[?&]org=/)
         const station = await stationOf(page)
+        expect(station).toBeTruthy()
         await page.goto(`/station/events/upcoming?station=${station}`)
         await expect(page).toHaveURL(new RegExp(`/org/events/upcoming\\?org=${station}`))
     })
