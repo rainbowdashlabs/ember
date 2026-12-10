@@ -45,6 +45,7 @@ const typeIcons: Partial<Record<NotificationType, string>> = {
   LENDING_NEW_REQUEST: 'handshake',
   LENDING_STATUS_CHANGE: 'handshake',
   LENDING_NEW_MESSAGE: 'envelope',
+  LENDING_MEMBER_LOAN_OVERDUE: 'hourglass-half',
   BOARD_TICKET_UPDATE: 'list-check',
   WAITLIST_NEW_ENTRY: 'list-ol',
   WAITLIST_PUBLIC_REGISTRATION: 'list-ol',

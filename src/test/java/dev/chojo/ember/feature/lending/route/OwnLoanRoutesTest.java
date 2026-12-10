@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
+import static dev.chojo.ember.api.RouteHarness.json;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -71,6 +72,7 @@ class OwnLoanRoutesTest {
     @BeforeEach
     void setUp() {
         loans = mock(MemberLoanService.class);
+        when(loans.today(anyInt())).thenReturn(LocalDate.of(2030, 6, 1));
         views = mock(LendingRequestViewService.class);
         when(loans.ownLoans(anyInt(), anyInt())).thenReturn(List.of(LOAN));
         when(loans.ownLoan(STATION, MEMBER, 7)).thenReturn(LOAN);
@@ -111,6 +113,38 @@ class OwnLoanRoutesTest {
         assertEquals(
                 200, call("POST", "/lending/own/loans/7/withdraw", "{}", StationPermission.INVENTORY_LENDING_MEMBER));
         verify(loans).withdraw(STATION, MEMBER, 7);
+    }
+
+    /** Gear out past its last day reads as overdue on the station's day; a loan not out yet never does. */
+    @Test
+    void aLoanOutPastItsLastDayIsOverdue() {
+        var lent = new LendingRequest(
+                9,
+                null,
+                OWN,
+                LendingStatus.LENT,
+                LocalDate.of(2030, 5, 1),
+                LocalDate.of(2030, 5, 3),
+                MEMBER,
+                Instant.EPOCH,
+                Instant.EPOCH,
+                null,
+                null,
+                "Zeltlager",
+                UUID.randomUUID(),
+                BorrowerKind.MEMBER,
+                MEMBER,
+                null,
+                "Mia",
+                400);
+        when(loans.ownLoans(anyInt(), anyInt())).thenReturn(List.of(LOAN, lent));
+
+        var listed = json(harness.request(client -> client.get(
+                PREFIX + "/lending/own/loans",
+                harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_LENDING_MEMBER)))));
+
+        assertEquals(false, listed.get(0).path("overdue").asBoolean());
+        assertEquals(true, listed.get(1).path("overdue").asBoolean());
     }
 
     @Test

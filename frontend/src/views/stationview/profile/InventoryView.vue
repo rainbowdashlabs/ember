@@ -6,6 +6,7 @@
 <script lang="ts" setup>
 import {computed, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {useRoute} from 'vue-router'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import MovementsPanel from '@/components/inventory/MovementsPanel.vue'
 import {StationModule} from '@/api/generated/schema'
@@ -33,6 +34,7 @@ import ReportLostModal from './inventoryview/ReportLostModal.vue'
 import BorrowedGearSection from '@/components/inventory/BorrowedGearSection.vue'
 
 const {t} = useI18n()
+const route = useRoute()
 const {isGuardian, sessionInfo, loaded, isModuleEnabled} = useSession()
 
 const items = ref<MyInventoryItem[]>([])
@@ -194,6 +196,15 @@ const {loading, failure, reload} = useAsyncLoader(async () => {
 
 const initializing = ref(false)
 
+/**
+ * The member in the reader's care that the address names, where it names one. A notice about that member's gear
+ * leads here and would otherwise open on the reader's own gear.
+ */
+function namedManagedMember(): string | null {
+  const named = String(route.query.member ?? '')
+  return named && managed.value.some(member => String(member.id) === named) ? named : null
+}
+
 async function init() {
   initializing.value = true
   try {
@@ -208,7 +219,10 @@ async function init() {
     }
 
     const firstManaged = managed.value[0]
-    if (showOwnTab.value) {
+    const named = namedManagedMember()
+    if (named) {
+      selectedMemberId.value = named
+    } else if (showOwnTab.value) {
       selectedMemberId.value = String(currentMemberId.value)
     } else if (firstManaged) {
       selectedMemberId.value = String(firstManaged.id)

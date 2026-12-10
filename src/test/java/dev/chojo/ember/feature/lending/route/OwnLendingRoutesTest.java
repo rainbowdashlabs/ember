@@ -57,6 +57,7 @@ class OwnLendingRoutesTest {
         catalog = mock(OwnCatalogService.class);
         carts = mock(MemberCartService.class);
         loans = mock(MemberLoanService.class);
+        when(loans.today(anyInt())).thenReturn(LocalDate.of(2030, 6, 1));
         when(catalog.products(anyInt(), any(), any(), any())).thenReturn(new ProductList(List.of(), null));
         when(catalog.product(anyInt(), anyInt(), any(), any()))
                 .thenReturn(new ProductDetail(

@@ -635,6 +635,12 @@ class NotificationFeedGoldenTest {
                 new NotificationParams.EventComment("Probe", "Dana", "Wer bringt die Noten mit?"),
                 "event-detail",
                 event42);
+        add(
+                list,
+                NotificationType.LENDING_MEMBER_LOAN_OVERDUE,
+                new NotificationParams.LendingMemberLoanOverdue("Mia", LocalDate.of(2026, 9, 30)),
+                "lending-request",
+                Map.of("id", 57));
         return list;
     }
 

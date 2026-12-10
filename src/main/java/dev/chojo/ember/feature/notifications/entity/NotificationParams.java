@@ -249,6 +249,14 @@ public sealed interface NotificationParams {
     record LendingNewMessage(String stationName, String senderName) implements NotificationParams {}
 
     /**
+     * Gear a member borrowed from their station is out past its last day.
+     *
+     * @param memberName the member who borrowed it
+     * @param until      the last day of the loan
+     */
+    record LendingMemberLoanOverdue(String memberName, LocalDate until) implements NotificationParams {}
+
+    /**
      * The sign-up deadline of an appointment or event group passed with sign-ups still waiting for a
      * decision.
      *

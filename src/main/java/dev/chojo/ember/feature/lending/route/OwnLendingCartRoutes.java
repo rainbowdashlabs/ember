@@ -179,7 +179,7 @@ public class OwnLendingCartRoutes implements Routes {
     private void checkout(Context ctx) {
         var session = StationSession.from(ctx);
         var loan = loans.checkout(owner(session), session.member().displayName());
-        ctx.status(HttpStatus.CREATED).json(OwnLoanView.of(loan));
+        ctx.status(HttpStatus.CREATED).json(OwnLoanView.of(loan, loans.today(session.stationId())));
     }
 
     private CartView view(StationSession session) {
