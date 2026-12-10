@@ -12,7 +12,6 @@ import dev.chojo.ember.feature.federation.entity.InventoryBlock;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingRequestItem;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
-import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryArt;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
@@ -53,7 +52,7 @@ class LendingCalendarServiceTest {
     private static final LocalDate FROM = LocalDate.of(2030, 6, 1);
     private static final LocalDate TO = LocalDate.of(2030, 6, 28);
 
-    private LendingService lending;
+    private LoanService lending;
     private InventoryRepository inventories;
     private LendingCalendarService service;
 
@@ -88,7 +87,7 @@ class LendingCalendarServiceTest {
 
     @BeforeEach
     void setUp() {
-        lending = mock(LendingService.class);
+        lending = mock(LoanService.class);
         inventories = mock(InventoryRepository.class);
         var stations = mock(StationRepository.class);
         when(stations.requireUid(STATION)).thenReturn(OWN);

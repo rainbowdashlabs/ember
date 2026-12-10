@@ -14,11 +14,12 @@ import dev.chojo.ember.feature.federation.entity.LendingMessage;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.entity.LentOutItem;
-import dev.chojo.ember.feature.federation.service.LendingService;
+import dev.chojo.ember.feature.federation.service.FederatedLendingService;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.AvailableItemDetail;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.EnrichedMessage;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.LendingRequestResponse;
+import dev.chojo.ember.feature.lending.service.LoanService;
 import io.javalin.testtools.Request;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -56,7 +57,8 @@ class LendingRoutesTest {
     private static final LendingRequestResponse VIEW =
             new LendingRequestResponse(REQUEST, "Wache Süd", "Wache Nord", true, "2 Zelte", false, List.of());
 
-    private LendingService lending;
+    private LoanService lending;
+    private FederatedLendingService federated;
     private LendingRequestViewService views;
     private RouteHarness harness;
 
@@ -78,14 +80,15 @@ class LendingRoutesTest {
 
     @BeforeEach
     void setup() {
-        lending = mock(LendingService.class);
+        lending = mock(LoanService.class);
+        federated = mock(FederatedLendingService.class);
         views = mock(LendingRequestViewService.class);
         when(views.describe(any(LendingRequest.class), eq(STATION), anyBoolean()))
                 .thenReturn(VIEW);
         when(views.requireParty(5, STATION)).thenReturn(REQUEST);
         when(views.requireOwner(5, STATION)).thenReturn(REQUEST);
         when(lending.findRequest(5)).thenReturn(Optional.of(REQUEST));
-        harness = RouteHarness.serving(new LendingRoutes(lending, views));
+        harness = RouteHarness.serving(new LendingRoutes(lending, federated, views));
     }
 
     private Consumer<Request.Builder> manager() {
@@ -127,7 +130,7 @@ class LendingRoutesTest {
     @Test
     void aRequestIsCreatedForTheOccasionTheViewServiceNames() {
         when(views.occasionOf(STATION, 4)).thenReturn("Zeltlager");
-        when(lending.createRequest(
+        when(federated.createRequest(
                         eq(STATION),
                         eq(OWNER),
                         eq(LocalDate.of(2026, 5, 1)),

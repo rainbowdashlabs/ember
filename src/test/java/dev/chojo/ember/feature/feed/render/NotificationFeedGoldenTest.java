@@ -24,12 +24,12 @@ import dev.chojo.ember.feature.events.service.EventFieldService;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
-import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.StepActor;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
 import dev.chojo.ember.feature.knowledgebase.entity.PublicKbMode;
+import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.lostandfound.entity.LostAndFoundItem;
 import dev.chojo.ember.feature.lostandfound.service.LostAndFoundService;
 import dev.chojo.ember.feature.notifications.entity.ExpiryReminderKind;
@@ -106,7 +106,7 @@ class NotificationFeedGoldenTest {
     private EventCrudService crudService;
     private EventFieldService eventFieldService;
     private LostAndFoundService lostAndFoundService;
-    private LendingService lendingService;
+    private LoanService loans;
     private StorageQuotaService storageQuotaService;
     private InventoryService inventoryService;
     private BoardTicketService boardTicketService;
@@ -120,7 +120,7 @@ class NotificationFeedGoldenTest {
         crudService = mock(EventCrudService.class);
         eventFieldService = mock(EventFieldService.class);
         lostAndFoundService = mock(LostAndFoundService.class);
-        lendingService = mock(LendingService.class);
+        loans = mock(LoanService.class);
         storageQuotaService = mock(StorageQuotaService.class);
         inventoryService = mock(InventoryService.class);
         boardTicketService = mock(BoardTicketService.class);
@@ -170,7 +170,7 @@ class NotificationFeedGoldenTest {
                         eventFieldService,
                         calendar,
                         lostAndFoundService,
-                        lendingService,
+                        loans,
                         storageQuotaService,
                         inventoryService,
                         boardTicketService,
@@ -235,8 +235,8 @@ class NotificationFeedGoldenTest {
                         Instant.parse("2026-06-14T10:30:00Z"),
                         2,
                         CREATED)));
-        when(lendingService.findRequest(anyInt())).thenReturn(Optional.empty());
-        when(lendingService.findRequest(55))
+        when(loans.findRequest(anyInt())).thenReturn(Optional.empty());
+        when(loans.findRequest(55))
                 .thenReturn(Optional.of(new LendingRequest(
                         55,
                         UUID.fromString("00000000-0000-0000-0000-000000000001"),

@@ -11,7 +11,6 @@ import dev.chojo.ember.feature.federation.entity.BlockScope;
 import dev.chojo.ember.feature.federation.entity.InventoryBlock;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
-import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
@@ -40,7 +39,7 @@ public class LendingCalendarService {
     /** The longest window one look reads, a quarter of a year. */
     static final int MAX_DAYS = 92;
 
-    private final LendingService lendingService;
+    private final LoanService loans;
     private final LendingRepository lendingRepository;
     private final LendingOfferService offer;
     private final InventoryRepository inventoryRepository;
@@ -48,12 +47,12 @@ public class LendingCalendarService {
 
     @Inject
     public LendingCalendarService(
-            LendingService lendingService,
+            LoanService loans,
             LendingRepository lendingRepository,
             LendingOfferService offer,
             InventoryRepository inventoryRepository,
             StationRepository stationRepository) {
-        this.lendingService = lendingService;
+        this.loans = loans;
         this.lendingRepository = lendingRepository;
         this.offer = offer;
         this.inventoryRepository = inventoryRepository;
@@ -91,8 +90,8 @@ public class LendingCalendarService {
         var lines = lendingRepository.findItemsByRequests(
                 requests.stream().map(LendingRequest::id).toList());
         for (LendingRequest request : requests) {
-            String partner = partners.computeIfAbsent(
-                    request.requestingStationUid(), uid -> lendingService.stationName(uid, stationId));
+            String partner =
+                    partners.computeIfAbsent(request.requestingStationUid(), uid -> loans.stationName(uid, stationId));
             boolean overdue = LendingReturnService.isOverdue(request, today);
             LocalDate last = overdue ? today : request.requestedDateTo();
             for (var line : lines.getOrDefault(request.id(), List.of())) {
@@ -111,7 +110,7 @@ public class LendingCalendarService {
                         last));
             }
         }
-        var blocks = lendingService.blocksBetween(stationId, from, to).stream()
+        var blocks = loans.blocksBetween(stationId, from, to).stream()
                 .map(block -> block(block, pieces))
                 .toList();
         return new LendingCalendar(rows, bars, blocks);

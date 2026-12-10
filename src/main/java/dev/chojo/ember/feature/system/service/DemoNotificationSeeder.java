@@ -11,9 +11,9 @@ import dev.chojo.ember.feature.events.entity.CancellationCause;
 import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
-import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.notifications.entity.Delivery;
 import dev.chojo.ember.feature.notifications.entity.ExpiryReminderKind;
@@ -57,7 +57,7 @@ public class DemoNotificationSeeder implements DemoPerStationSeeder {
     private final BoardService boardService;
     private final BoardTicketService boardTicketService;
     private final ProcedureService procedureService;
-    private final LendingService lendingService;
+    private final LoanService loans;
     private final DemoClock clock;
 
     @Inject
@@ -67,7 +67,7 @@ public class DemoNotificationSeeder implements DemoPerStationSeeder {
             BoardService boardService,
             BoardTicketService boardTicketService,
             ProcedureService procedureService,
-            LendingService lendingService,
+            LoanService loans,
             DemoClock clock) {
         this.clock = clock;
         this.notifier = notifier;
@@ -75,7 +75,7 @@ public class DemoNotificationSeeder implements DemoPerStationSeeder {
         this.boardService = boardService;
         this.boardTicketService = boardTicketService;
         this.procedureService = procedureService;
-        this.lendingService = lendingService;
+        this.loans = loans;
     }
 
     /**
@@ -104,7 +104,7 @@ public class DemoNotificationSeeder implements DemoPerStationSeeder {
                         .findFirst()
                         .orElse(null));
 
-        Integer lendingRequestId = lendingService.findRequestsByStation(stationId).stream()
+        Integer lendingRequestId = loans.findRequestsByStation(stationId).stream()
                 .map(LendingRequest::id)
                 .findFirst()
                 .orElse(null);

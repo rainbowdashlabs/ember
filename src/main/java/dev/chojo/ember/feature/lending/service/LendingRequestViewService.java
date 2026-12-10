@@ -15,7 +15,6 @@ import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingRequestItem;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.entity.LentOutItem;
-import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.inventory.entity.InventorySize;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
@@ -45,7 +44,7 @@ import java.util.stream.Collectors;
  */
 @Singleton
 public class LendingRequestViewService {
-    private final LendingService lendingService;
+    private final LoanService loans;
     private final LendingRepository lendingRepository;
     private final StationRepository stationRepository;
     private final InventoryRepository inventoryRepository;
@@ -55,14 +54,14 @@ public class LendingRequestViewService {
 
     @Inject
     public LendingRequestViewService(
-            LendingService lendingService,
+            LoanService loans,
             LendingRepository lendingRepository,
             StationRepository stationRepository,
             InventoryRepository inventoryRepository,
             StationMemberRepository stationMemberRepository,
             AccountRepository accountRepository,
             EventCrudService eventService) {
-        this.lendingService = lendingService;
+        this.loans = loans;
         this.lendingRepository = lendingRepository;
         this.stationRepository = stationRepository;
         this.inventoryRepository = inventoryRepository;
@@ -81,7 +80,7 @@ public class LendingRequestViewService {
      */
     public List<LendingRequestResponse> requestsFor(int stationId, boolean manager) {
         UUID stationUid = stationRepository.resolveUid(stationId);
-        var requests = lendingService.findRequestsByStation(stationId).stream()
+        var requests = loans.findRequestsByStation(stationId).stream()
                 .filter(r -> manager || Objects.equals(r.requestingStationUid(), stationUid))
                 .toList();
         return describeAll(requests, stationId, stationUid, manager);
@@ -107,7 +106,7 @@ public class LendingRequestViewService {
                 stationUid,
                 manager,
                 todayAt(stationId),
-                lendingService.buildItemSummaries(requests),
+                loans.buildItemSummaries(requests),
                 new HashMap<>());
         return requests.stream().map(r -> describe(r, viewer)).toList();
     }
@@ -131,7 +130,7 @@ public class LendingRequestViewService {
             Map<UUID, String> names) {}
 
     private String nameOf(UUID station, Viewer viewer) {
-        return viewer.names().computeIfAbsent(station, uid -> lendingService.stationName(uid, viewer.stationId()));
+        return viewer.names().computeIfAbsent(station, uid -> loans.stationName(uid, viewer.stationId()));
     }
 
     private LocalDate todayAt(int stationId) {
@@ -147,8 +146,7 @@ public class LendingRequestViewService {
      * @throws dev.chojo.ember.api.refusal.RefusalResponse when there is none or the station is neither party
      */
     public LendingRequest requireParty(int requestId, int stationId) {
-        var request = lendingService
-                .findRequest(requestId)
+        var request = loans.findRequest(requestId)
                 .orElseThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS::raise);
         UUID stationUid = stationRepository.resolveUid(stationId);
         if (!Objects.equals(request.requestingStationUid(), stationUid)
@@ -185,8 +183,7 @@ public class LendingRequestViewService {
      * @throws dev.chojo.ember.api.refusal.RefusalResponse when there is none or the station does not own the gear
      */
     public LendingRequest requireOwner(int requestId, int stationId) {
-        var request = lendingService
-                .findRequest(requestId)
+        var request = loans.findRequest(requestId)
                 .orElseThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS::raise);
         if (!Objects.equals(request.owningStationUid(), stationRepository.resolveUid(stationId))) {
             throw FederationRefusal.LENDING_NOT_THE_OWNING_STATION.raise();
@@ -245,7 +242,7 @@ public class LendingRequestViewService {
                         stationRepository.resolveUid(currentStationId),
                         manager,
                         todayAt(currentStationId),
-                        lendingService.buildItemSummaries(List.of(request)),
+                        loans.buildItemSummaries(List.of(request)),
                         new HashMap<>()));
     }
 
@@ -267,9 +264,7 @@ public class LendingRequestViewService {
                 isOwner,
                 itemSummary,
                 overdue,
-                currentStationUid == null
-                        ? List.of()
-                        : LendingService.allowedSteps(request, currentStationUid, manager));
+                currentStationUid == null ? List.of() : LoanService.allowedSteps(request, currentStationUid, manager));
     }
 
     /**
@@ -279,8 +274,8 @@ public class LendingRequestViewService {
      * @return the lines, described
      */
     public List<EnrichedItem> describeItems(LendingRequest request) {
-        var lines = lendingService.findRequestItems(request.id());
-        var namer = lendingService.lineNamer(List.of(request), lines);
+        var lines = loans.findRequestItems(request.id());
+        var namer = loans.lineNamer(List.of(request), lines);
         return lines.stream()
                 .map(item -> new EnrichedItem(item, namer.nameOf(request, item)))
                 .toList();
@@ -296,14 +291,14 @@ public class LendingRequestViewService {
      */
     public List<AvailableItemDetail> availableItems(int requestId, int stationId) {
         var result = new ArrayList<AvailableItemDetail>();
-        for (var ri : lendingService.findRequestItems(requestId)) {
+        for (var ri : loans.findRequestItems(requestId)) {
             Integer inventoryId = ri.inventoryId();
             if (inventoryId == null) continue;
             var inv = inventoryRepository.findById(inventoryId).orElse(null);
             if (inv == null) continue;
             Integer preselected = ri.itemId();
             Map<Integer, String> sizes = null;
-            for (var item : lendingService.findAssignableItems(stationId, ri)) {
+            for (var item : loans.findAssignableItems(stationId, ri)) {
                 String sizeName = null;
                 Integer sizeId = item.sizeId();
                 if (sizeId != null) {
@@ -356,8 +351,7 @@ public class LendingRequestViewService {
                     })
                     .orElse(null);
         }
-        return new EnrichedMessage(
-                msg, senderName, lendingService.stationName(msg.senderStationUid(), viewingStationId));
+        return new EnrichedMessage(msg, senderName, loans.stationName(msg.senderStationUid(), viewingStationId));
     }
 
     /**

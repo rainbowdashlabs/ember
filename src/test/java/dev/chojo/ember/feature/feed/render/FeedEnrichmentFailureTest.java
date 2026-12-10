@@ -9,8 +9,8 @@ import dev.chojo.ember.feature.board.service.BoardTicketService;
 import dev.chojo.ember.feature.events.service.EventCrudService;
 import dev.chojo.ember.feature.events.service.EventFieldService;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
-import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
+import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.lostandfound.service.LostAndFoundService;
 import dev.chojo.ember.feature.notifications.entity.Notification;
 import dev.chojo.ember.feature.notifications.entity.NotificationData;
@@ -51,7 +51,7 @@ class FeedEnrichmentFailureTest {
         when(crudService.findById(anyInt())).thenThrow(failure);
         var lostAndFound = mock(LostAndFoundService.class);
         when(lostAndFound.findById(anyInt())).thenThrow(failure);
-        var lending = mock(LendingService.class);
+        var lending = mock(LoanService.class);
         when(lending.findRequest(anyInt())).thenThrow(failure);
         var storage = mock(StorageQuotaService.class);
         when(storage.getUsage(anyInt())).thenThrow(failure);

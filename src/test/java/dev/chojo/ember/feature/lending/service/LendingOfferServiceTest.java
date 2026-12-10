@@ -8,7 +8,6 @@ package dev.chojo.ember.feature.lending.service;
 import dev.chojo.ember.feature.federation.entity.InventoryShare;
 import dev.chojo.ember.feature.federation.entity.ShareGrant;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
-import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryArt;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
@@ -46,7 +45,7 @@ class LendingOfferServiceTest {
     private InventoryRepository inventories;
     private InventoryArtRepository arts;
     private InventoryShareService shares;
-    private LendingService lending;
+    private LoanService lending;
     private LendingOfferService service;
     private InventorySetRepository sets;
 
@@ -73,7 +72,7 @@ class LendingOfferServiceTest {
         inventories = mock(InventoryRepository.class);
         arts = mock(InventoryArtRepository.class);
         shares = mock(InventoryShareService.class);
-        lending = mock(LendingService.class);
+        lending = mock(LoanService.class);
         sets = mock(InventorySetRepository.class);
         service = new LendingOfferService(inventories, arts, shares, lending, sets);
 

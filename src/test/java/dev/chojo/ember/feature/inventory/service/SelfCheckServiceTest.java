@@ -118,10 +118,12 @@ class SelfCheckServiceTest extends RepositoryTestBase {
     private static InventoryItem borrowFromThePartner() {
         federationRepo = new FederationRepository();
         federationService = TestFederationServices.of(federationRepo, stationRepo);
-        var lending = newLendingService(
+        var lendingWired = newLendingWithCatalog(
                 new DomainEventBus(Set.of()),
                 new EquipmentAvailabilityService(
                         equipmentAvailabilityRepo, equipmentNeedRepo, eventRepo, occurrenceCalendar));
+        var lending = lendingWired.lending();
+        var lendingFederated = lendingWired.federated();
         var keyPair = federationService.generateKeyPair();
         federationService.acceptInvite(
                 station.id(), otherStation.id(), federationService.encodePublicKey(keyPair), null, null);
@@ -129,7 +131,7 @@ class SelfCheckServiceTest extends RepositoryTestBase {
         var partnerStock =
                 inventoryRepo.create(otherStation.id(), "SelfCheckSvcPartnerStock", InventoryType.INTERNAL, false);
         var source = inventoryRepo.createItem(partnerStock.id(), "SCS-P-001", "Radio", null, null);
-        var request = lending.createRequest(
+        var request = lendingFederated.createRequest(
                 station.id(),
                 otherStation.id(),
                 LocalDate.now(),

@@ -15,18 +15,20 @@ import dev.chojo.ember.feature.federation.FederationTestTransport;
 import dev.chojo.ember.feature.federation.entity.LendingRequestItem;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
+import dev.chojo.ember.feature.federation.service.FederatedLendingService;
 import dev.chojo.ember.feature.federation.service.FederationHttpClient;
 import dev.chojo.ember.feature.federation.service.FederationService;
-import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemCustody;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
 import dev.chojo.ember.feature.inventory.repository.InventorySearchRepository;
+import dev.chojo.ember.feature.lending.TestLending;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.service.InventoryShareService;
+import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -53,7 +55,9 @@ import static org.mockito.Mockito.mock;
  */
 class BorrowedGearServiceTest extends RepositoryTestBase {
 
-    private static LendingService lending;
+    private static LoanService lending;
+
+    private static FederatedLendingService lendingFederated;
     private static FederationService federationService;
     private static FederationRepository federationRepo;
 
@@ -68,7 +72,7 @@ class BorrowedGearServiceTest extends RepositoryTestBase {
         federationRepo = new FederationRepository();
         federationService = TestFederationServices.of(federationRepo, stationRepo);
         var transport = new FederationTestTransport(mock(FederationHttpClient.class), federationRepo, stationRepo);
-        lending = new LendingService(
+        var wiredLending = TestLending.of(
                 new LendingRepository(),
                 transport.transport(),
                 federationService,
@@ -92,7 +96,9 @@ class BorrowedGearServiceTest extends RepositoryTestBase {
                         occurrenceCalendar),
                 new DomainEventBus(Set.of()),
                 new InventorySearchService(new InventorySearchRepository(), stationRepo));
-        transport.serve(lending);
+        lending = wiredLending.loans();
+        lendingFederated = wiredLending.federated();
+        transport.serve(lendingFederated);
 
         owner = stationRepo.create("BorrowedGearOwner");
         borrower = stationRepo.create("BorrowedGearBorrower");
@@ -274,7 +280,7 @@ class BorrowedGearServiceTest extends RepositoryTestBase {
 
     /** Takes one piece all the way from asking for it to holding it. */
     private static int lend(InventoryItem item) {
-        var request = lending.createRequest(
+        var request = lendingFederated.createRequest(
                 borrower.id(),
                 owner.id(),
                 LocalDate.now(),

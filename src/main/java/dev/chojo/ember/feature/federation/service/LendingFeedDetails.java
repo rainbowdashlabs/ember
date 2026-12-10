@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.federation.service;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.feed.render.FeedDetails;
 import dev.chojo.ember.feature.feed.render.FeedDetailsContributor;
+import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.notifications.entity.Notification;
 import dev.chojo.ember.feature.notifications.entity.NotificationParams;
 import jakarta.inject.Inject;
@@ -20,11 +21,11 @@ import org.jspecify.annotations.Nullable;
  */
 @Singleton
 public class LendingFeedDetails implements FeedDetailsContributor {
-    private final LendingService lendingService;
+    private final LoanService loans;
 
     @Inject
-    public LendingFeedDetails(LendingService lendingService) {
-        this.lendingService = lendingService;
+    public LendingFeedDetails(LoanService loans) {
+        this.loans = loans;
     }
 
     @Override
@@ -62,7 +63,7 @@ public class LendingFeedDetails implements FeedDetailsContributor {
         Integer requestId = details.linkId();
         if (requestId == null) return;
         try {
-            var request = lendingService.findRequest(requestId).orElse(null);
+            var request = loans.findRequest(requestId).orElse(null);
             if (request == null) return;
             var from = request.requestedDateFrom();
             var to = request.requestedDateTo();

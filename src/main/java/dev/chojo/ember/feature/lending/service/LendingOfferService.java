@@ -8,7 +8,6 @@ package dev.chojo.ember.feature.lending.service;
 import dev.chojo.ember.feature.federation.entity.InventoryShare;
 import dev.chojo.ember.feature.federation.entity.ShareGrant;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
-import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryArt;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
@@ -44,7 +43,7 @@ public class LendingOfferService {
     private final InventoryRepository inventoryRepository;
     private final InventoryArtRepository artRepository;
     private final InventoryShareService shareService;
-    private final LendingService lendingService;
+    private final LoanService loans;
     private final InventorySetRepository setRepository;
 
     @Inject
@@ -52,12 +51,12 @@ public class LendingOfferService {
             InventoryRepository inventoryRepository,
             InventoryArtRepository artRepository,
             InventoryShareService shareService,
-            LendingService lendingService,
+            LoanService loans,
             InventorySetRepository setRepository) {
         this.inventoryRepository = inventoryRepository;
         this.artRepository = artRepository;
         this.shareService = shareService;
-        this.lendingService = lendingService;
+        this.loans = loans;
         this.setRepository = setRepository;
     }
 
@@ -70,7 +69,7 @@ public class LendingOfferService {
      * @return one product per inventory
      */
     public List<OfferProduct> offer(int stationId, @Nullable Integer partnerId) {
-        var lendable = lendingService.lendableBy(stationId);
+        var lendable = loans.lendableBy(stationId);
         SharePolicy policy = partnerId == null ? null : shareService.policyForPartnership(stationId, partnerId);
         var targets = shareService.findTargetsByStation(stationId);
         var groups = shareService.findGroupTargetsByStation(stationId);
@@ -104,7 +103,7 @@ public class LendingOfferService {
      * @return one entry per inventory with something to lend
      */
     public List<LendableInventory> lendableStock(int stationId) {
-        var lendable = lendingService.lendableBy(stationId);
+        var lendable = loans.lendableBy(stationId);
         var stock = inventoryRepository.findStockByStation(stationId);
         var kinds = artRepository.findByStation(stationId).stream()
                 .collect(Collectors.groupingBy(InventoryArt::inventoryId));

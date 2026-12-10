@@ -16,13 +16,13 @@ import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKind;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemotePiece;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSet;
+import dev.chojo.ember.feature.federation.service.FederatedLendingService;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService;
-import dev.chojo.ember.feature.federation.service.LendingService;
-import dev.chojo.ember.feature.federation.service.LendingService.RequestLine;
 import dev.chojo.ember.feature.lending.repository.LendingCartRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository.OfferedLine;
+import dev.chojo.ember.feature.lending.service.LoanService.RequestLine;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -70,7 +70,8 @@ public class LendingCartService {
 
     private final LendingCartRepository carts;
     private final LendingRepository requests;
-    private final LendingService lendingService;
+    private final LoanService loans;
+    private final FederatedLendingService federatedLending;
     private final LendingCatalogService catalog;
     private final StationRepository stationRepository;
     private final FederationFanout fanout;
@@ -79,13 +80,15 @@ public class LendingCartService {
     public LendingCartService(
             LendingCartRepository carts,
             LendingRepository requests,
-            LendingService lendingService,
+            LoanService loans,
+            FederatedLendingService federatedLending,
             LendingCatalogService catalog,
             StationRepository stationRepository,
             FederationFanout fanout) {
         this.carts = carts;
         this.requests = requests;
-        this.lendingService = lendingService;
+        this.loans = loans;
+        this.federatedLending = federatedLending;
         this.catalog = catalog;
         this.stationRepository = stationRepository;
         this.fanout = fanout;
@@ -106,7 +109,7 @@ public class LendingCartService {
 
     /** What a lending station is called for the station looking at its cart. */
     public String stationName(UUID lendingStationUid, int stationId) {
-        return lendingService.stationName(lendingStationUid, stationId);
+        return loans.stationName(lendingStationUid, stationId);
     }
 
     /**
@@ -139,7 +142,7 @@ public class LendingCartService {
         if (line.lendingStationUid() == null || line.quantity() < 1 || line.quantity() > MAX_QUANTITY || targets > 1) {
             throw FederationRefusal.LENDING_CART_LINE_INVALID.raise();
         }
-        if (lendingService.lendingPartnerOf(stationId, line.lendingStationUid()) == null) {
+        if (federatedLending.lendingPartnerOf(stationId, line.lendingStationUid()) == null) {
             throw FederationRefusal.LENDING_PARTNER_DOES_NOT_LEND.raise();
         }
         carts.addLine(
@@ -197,7 +200,7 @@ public class LendingCartService {
         var partners = new ArrayList<FederationPartner>();
         Set<UUID> stoppedLending = new HashSet<>();
         for (UUID lender : byStation.keySet()) {
-            var partner = lendingService.lendingPartnerOf(stationId, lender);
+            var partner = federatedLending.lendingPartnerOf(stationId, lender);
             if (partner == null) stoppedLending.add(lender);
             else partners.add(partner);
         }
@@ -300,7 +303,7 @@ public class LendingCartService {
         for (var entry : byStation(lines).entrySet()) {
             LendingRequest request;
             try {
-                request = lendingService.createRequest(
+                request = federatedLending.createRequest(
                         stationId,
                         entry.getKey(),
                         dateFrom,
@@ -312,7 +315,7 @@ public class LendingCartService {
                         requestLines(entry.getKey(), entry.getValue(), checked.products()));
             } catch (RuntimeException e) {
                 log.info("Cart of station {} could not be sent to {}", stationId, entry.getKey(), e);
-                failed.add(lendingService.stationName(entry.getKey(), stationId));
+                failed.add(loans.stationName(entry.getKey(), stationId));
                 continue;
             }
             carts.removeLines(
@@ -322,10 +325,10 @@ public class LendingCartService {
             String firstMessage = firstMessage(entry.getKey(), entry.getValue(), checked.products(), cart.note());
             if (firstMessage.isBlank()) continue;
             try {
-                lendingService.sendMessage(request.id(), stationId, memberId, memberName, firstMessage);
+                loans.sendMessage(request.id(), stationId, memberId, memberName, firstMessage);
             } catch (RuntimeException e) {
                 log.warn("The first message of the cart did not reach request {}", request.id(), e);
-                notesMissing.add(lendingService.stationName(entry.getKey(), stationId));
+                notesMissing.add(loans.stationName(entry.getKey(), stationId));
             }
         }
         carts.clearIfEmpty(stationId);

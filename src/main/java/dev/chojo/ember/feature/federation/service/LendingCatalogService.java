@@ -25,7 +25,6 @@ import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduc
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSet;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSetPart;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSetTile;
-import dev.chojo.ember.feature.federation.service.LendingService.OfferedStock;
 import dev.chojo.ember.feature.federation.share.ReceivedGroups;
 import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
 import dev.chojo.ember.feature.federation.transport.FederationServer;
@@ -47,6 +46,8 @@ import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryFieldDefinitionService;
 import dev.chojo.ember.feature.lending.entity.SharePolicy;
 import dev.chojo.ember.feature.lending.service.InventoryShareService;
+import dev.chojo.ember.feature.lending.service.LoanService;
+import dev.chojo.ember.feature.lending.service.LoanService.OfferedStock;
 import dev.chojo.ember.feature.notifications.service.NotificationText;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.entity.StationFormat;
@@ -106,7 +107,8 @@ public class LendingCatalogService implements FederationServer {
     /** The highest rank a search produces: one for a name hit plus at most one for the text match. */
     static final double MAX_RANK = 2.0;
 
-    private final LendingService lendingService;
+    private final LoanService loans;
+    private final FederatedLendingService federatedLending;
     private final InventoryShareService shareService;
     private final InventoryRepository inventoryRepository;
     private final InventoryArtRepository artRepository;
@@ -120,7 +122,8 @@ public class LendingCatalogService implements FederationServer {
 
     @Inject
     public LendingCatalogService(
-            LendingService lendingService,
+            LoanService loans,
+            FederatedLendingService federatedLending,
             InventoryShareService shareService,
             InventoryRepository inventoryRepository,
             InventoryArtRepository artRepository,
@@ -131,7 +134,8 @@ public class LendingCatalogService implements FederationServer {
             FederationFanout fanout,
             InventorySetRepository setRepository,
             InventoryFieldDefinitionService fieldService) {
-        this.lendingService = lendingService;
+        this.loans = loans;
+        this.federatedLending = federatedLending;
         this.shareService = shareService;
         this.inventoryRepository = inventoryRepository;
         this.artRepository = artRepository;
@@ -186,7 +190,7 @@ public class LendingCatalogService implements FederationServer {
         int stationId = partner.servingStationId();
         SharePolicy policy = shareService.policyFor(stationId, partner.askingStationUid());
         if (!policy.offersAnything()) return new RemoteProducts(List.of(), false);
-        var stocks = new ArrayList<>(lendingService.offeredStock(stationId, policy, null, query));
+        var stocks = new ArrayList<>(loans.offeredStock(stationId, policy, null, query));
         Counter counter = counter(stationId, Window.of(dateFrom, dateTo))
                 .asking(stocks, stocks.isEmpty() ? List.of() : artRepository.findByStation(stationId));
         stocks.sort(Comparator.comparingDouble(LendingCatalogService::rankOf).reversed());
@@ -292,7 +296,7 @@ public class LendingCatalogService implements FederationServer {
                 : ids.stream().filter(Objects::nonNull).collect(Collectors.toCollection(LinkedHashSet::new));
         SharePolicy policy = shareService.policyFor(stationId, partner.askingStationUid());
         if (!policy.offersAnything() || asked.isEmpty()) return new RemoteProductBatch(List.of());
-        Map<Integer, OfferedStock> offered = lendingService.offeredStock(stationId, policy, null, null).stream()
+        Map<Integer, OfferedStock> offered = loans.offeredStock(stationId, policy, null, null).stream()
                 .filter(stock -> asked.contains(stock.inventory().id()))
                 .collect(Collectors.toMap(stock -> stock.inventory().id(), Function.identity(), (a, b) -> a));
         var kinds = artRepository.findByStation(stationId);
@@ -505,7 +509,7 @@ public class LendingCatalogService implements FederationServer {
         Window.of(dateFrom, dateTo);
         var partners = federationService.findPartners(stationId).stream()
                 .filter(partner -> partner.status() == FederationPartner.FederationStatus.ACTIVE)
-                .filter(lendingService::lendsWith)
+                .filter(federatedLending::lendsWith)
                 .toList();
         var answers = fanout.fanOut(partners, partner -> List.of(productsAt(partner, query, dateFrom, dateTo)))
                 .items();
@@ -514,7 +518,8 @@ public class LendingCatalogService implements FederationServer {
         boolean anyOffer = false;
         for (var answer : answers) {
             anyOffer |= answer.offers().offersAnything();
-            Double distance = lendingService.distanceKm(local, answer.partner().partnerStationId());
+            Double distance =
+                    federatedLending.distanceKm(local, answer.partner().partnerStationId());
             for (var product : answer.offers().products()) {
                 products.add(new ProductSummary(
                         answer.partner().partnerStationId(), answer.stationName(), distance, product));
@@ -552,7 +557,7 @@ public class LendingCatalogService implements FederationServer {
                     .add(summary.product().inventoryId());
         }
         var partners = asked.keySet().stream()
-                .map(uid -> lendingService.lendingPartnerOf(stationId, uid))
+                .map(uid -> federatedLending.lendingPartnerOf(stationId, uid))
                 .filter(Objects::nonNull)
                 .toList();
         Map<ProductRef, RemoteProduct> answered = new HashMap<>();
@@ -642,7 +647,7 @@ public class LendingCatalogService implements FederationServer {
         return new ProductDetail(
                 partnerStationUid,
                 FederationDisplayNames.partnerName(stationRepository, partner, "?"),
-                lendingService.distanceKm(local, partnerStationUid),
+                federatedLending.distanceKm(local, partnerStationUid),
                 product);
     }
 
@@ -734,7 +739,7 @@ public class LendingCatalogService implements FederationServer {
     }
 
     private FederationPartner lendingPartner(int stationId, UUID partnerStationUid) {
-        FederationPartner partner = lendingService.lendingPartnerOf(stationId, partnerStationUid);
+        FederationPartner partner = federatedLending.lendingPartnerOf(stationId, partnerStationUid);
         if (partner == null) throw FederationRefusal.LENDING_PARTNER_DOES_NOT_LEND.raise();
         return partner;
     }
@@ -746,7 +751,7 @@ public class LendingCatalogService implements FederationServer {
 
     private OfferedStock requireOffered(SharePolicy policy, int stationId, int inventoryId) {
         if (!policy.offersAnything()) throw FederationRefusal.LENDING_PRODUCT_NOT_OFFERED.raise();
-        return lendingService.offeredStock(stationId, policy, inventoryId, null).stream()
+        return loans.offeredStock(stationId, policy, inventoryId, null).stream()
                 .findFirst()
                 .orElseThrow(FederationRefusal.LENDING_PRODUCT_NOT_OFFERED::raise);
     }
@@ -979,7 +984,7 @@ public class LendingCatalogService implements FederationServer {
         if (inventoryId.isEmpty()) return false;
         SharePolicy policy = shareService.policyFor(stationId, partner.askingStationUid());
         if (!policy.offersAnything()) return false;
-        return lendingService.offeredStock(stationId, policy, inventoryId.get(), null).stream()
+        return loans.offeredStock(stationId, policy, inventoryId.get(), null).stream()
                 .anyMatch(stock -> shownPictureKeys(stock).contains(pictureKey));
     }
 
