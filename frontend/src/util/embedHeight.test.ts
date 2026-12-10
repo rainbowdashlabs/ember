@@ -5,7 +5,7 @@
  */
 import {describe, expect, it, vi} from 'vitest'
 import {RENTAL_EMBED_HEIGHT_MESSAGE} from '@/views/stationview/inventory/lendingrentalview/rentalSettingsDraft'
-import {embedHeightMessage, reportEmbedHeight, type EmbedFrame} from './embedHeight'
+import {embedHeightMessage, isEmbedHeightMessage, reportEmbedHeight, type EmbedFrame} from './embedHeight'
 
 function frame(heights: number[], parent: Pick<Window, 'postMessage'> | null) {
     let resize: () => void = () => undefined
@@ -47,5 +47,13 @@ describe('embedHeight', () => {
         const observe = vi.fn()
         expect(() => reportEmbedHeight({measure: () => 300, parent: null, observe})()).not.toThrow()
         expect(observe).not.toHaveBeenCalled()
+    })
+
+    it('reads only a positive height under the message type as a height', () => {
+        expect(isEmbedHeightMessage({type: RENTAL_EMBED_HEIGHT_MESSAGE, height: 400})).toBe(true)
+        for (const other of [null, 'ember-rental-height', {type: 'other', height: 400}, {type: RENTAL_EMBED_HEIGHT_MESSAGE, height: '400'},
+            {type: RENTAL_EMBED_HEIGHT_MESSAGE, height: -1}, {type: RENTAL_EMBED_HEIGHT_MESSAGE, height: Infinity}]) {
+            expect(isEmbedHeightMessage(other), JSON.stringify(other)).toBe(false)
+        }
     })
 })

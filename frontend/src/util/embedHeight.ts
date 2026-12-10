@@ -28,6 +28,17 @@ export function embedHeightMessage(height: number): EmbedHeightMessage {
 }
 
 /**
+ * Whether a message a frame sent is a height in the shape {@link embedHeightMessage} writes.
+ *
+ * @param data what arrived
+ */
+export function isEmbedHeightMessage(data: unknown): data is EmbedHeightMessage {
+    if (typeof data !== 'object' || data === null) return false
+    const {type, height} = data as Record<string, unknown>
+    return type === RENTAL_EMBED_HEIGHT_MESSAGE && typeof height === 'number' && Number.isFinite(height) && height > 0
+}
+
+/**
  * Sends the site around the frame the page's height, now and whenever it changes, so the frame grows with it.
  *
  * <p>The message goes to any origin: the site that frames the page is not known to it, since the page leaves no

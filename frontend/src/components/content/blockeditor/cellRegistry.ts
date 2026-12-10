@@ -35,6 +35,7 @@ import BlogSignupCell from './cells/BlogSignupCell.vue'
 import AudioEmbedCell from './cells/AudioEmbedCell.vue'
 import PollEmbedCell from './cells/PollEmbedCell.vue'
 import QuizTeaserCell from './cells/QuizTeaserCell.vue'
+import RentalCatalogCell from './cells/RentalCatalogCell.vue'
 import FormsCtaCell from './cells/FormsCtaCell.vue'
 import CodeBlockCell from './cells/CodeBlockCell.vue'
 import SignatureCell from './cells/SignatureCell.vue'
@@ -51,6 +52,7 @@ import CountdownEditor from './editors/CountdownEditor.vue'
 import PartnerStationsEditor from './editors/PartnerStationsEditor.vue'
 import FinanceBudgetsEditor from './editors/FinanceBudgetsEditor.vue'
 import FinancePositionsEditor from './editors/FinancePositionsEditor.vue'
+import RentalCatalogEditor from './editors/RentalCatalogEditor.vue'
 import StatsCounterEditor from './editors/StatsCounterEditor.vue'
 import TabsEditor from './editors/TabsEditor.vue'
 import AchievementsEditor from './editors/AchievementsEditor.vue'
@@ -155,6 +157,7 @@ export const LAYOUT_CELLS: Record<LayoutKindName, LayoutCell> = {
     SIGNATURE: {render: part(SignatureCell, 'content'), editor: part(SignatureEditor, 'content')},
     FILL_IN: {render: part(FillInCell), editor: part(FillInEditor)},
     FINANCE_POSITIONS: {render: part(FinancePositionsCell), editor: part(FinancePositionsEditor)},
+    RENTAL_CATALOG: {render: part(RentalCatalogCell, 'stationUid'), editor: part(RentalCatalogEditor, 'stationUid')},
 }
 
 /**
