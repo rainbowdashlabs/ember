@@ -77,8 +77,13 @@ public class EventRepository {
     private static final String EVENT_RESTRICTED_COLUMN =
             RestrictionSql.restrictedFlag(RestrictionType.EVENT_VIEW, "e.id");
 
+    /**
+     * The same lock for a statement that names the appointment table itself, such as the {@code RETURNING} of
+     * an insert. The id is qualified by the table name: unqualified, it would bind to the restriction row's own
+     * id inside the subquery.
+     */
     private static final String EVENT_RESTRICTED_COLUMN_BARE =
-            RestrictionSql.restrictedFlag(RestrictionType.EVENT_VIEW, "id");
+            RestrictionSql.restrictedFlag(RestrictionType.EVENT_VIEW, "station_event.id");
 
     /**
      * Whether the member manages the category an event is filed under, which lets them see the event

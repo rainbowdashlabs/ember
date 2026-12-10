@@ -64,6 +64,7 @@ Inventories, their kinds and their pieces carry documents from the media library
 
 ### Fixes
 
+- **New appointments read as restricted.** In some cases a newly created appointment was treated as meant for only part of the organisation, so it could not be shared with partners right away. A new appointment is now read as open to everybody unless an audience is set.
 - **Missing buttons to edit appointments.** Members allowed to create appointments, but without full access to appointments, saw no buttons to edit, cancel or delete an appointment and none to create one. The buttons now follow the permission to create appointments.
 - **No count of waiting sign-ups for those who handle them.** Members who handle sign-ups without full access to appointments saw no count of waiting sign-ups in the sidebar. The count now shows for them.
 - **Connect questions broke on phones.** Long terms of a connect question ran off the screen, and the line to the term connected last could end inside its tile. Terms now wrap, and every line ends at the border of its tile.

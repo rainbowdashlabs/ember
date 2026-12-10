@@ -64,6 +64,7 @@ Inventare, ihre Arten und ihre Stücke tragen Dokumente aus der Mediathek, etwa 
 
 ### Fehlerbehebungen
 
+- **Neue Termine galten als eingeschränkt.** In manchen Fällen galt ein neu angelegter Termin als nur für einen Teil der Organisation bestimmt und ließ sich deshalb nicht sofort mit Partnern teilen. Ein neuer Termin gilt jetzt für alle, solange keine Zielgruppe festgelegt ist.
 - **Fehlende Knöpfe zum Bearbeiten von Terminen.** Wer Termine erstellen durfte, aber keinen vollen Zugriff auf Termine hatte, sah keine Knöpfe zum Bearbeiten, Absagen oder Löschen eines Termins und keinen zum Anlegen. Die Knöpfe richten sich jetzt nach der Berechtigung „Termine erstellen“.
 - **Keine Zahl wartender Anmeldungen für Anmeldeverwalter.** Wer Anmeldungen verwaltet, aber keinen vollen Zugriff auf Termine hat, sah in der Seitenleiste keine Zahl wartender Anmeldungen. Die Zahl erscheint jetzt auch für sie.
 - **Zuordnungsfragen auf dem Handy verrutscht.** Lange Begriffe einer Zuordnungsfrage liefen über den Bildschirmrand, und die Linie zum zuletzt verbundenen Begriff konnte in dessen Kachel enden. Begriffe brechen jetzt um, und jede Linie endet am Rand ihrer Kachel.
