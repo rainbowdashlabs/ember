@@ -259,32 +259,35 @@ class BoardServiceTest extends RepositoryTestBase {
         assertEquals(1, ticketService.findChecklistItems(ticketId1).size());
     }
 
+    /**
+     * A watcher stays on a ticket through its update and move until they stop watching. The test brings its own
+     * board and ticket, so it also passes when a filter selects it on its own.
+     */
     @Test
     @Order(42)
     void watchTicketAndTriggerNotification() {
-        ticketService.watchTicket(ticketId1, member.id());
-        assertTrue(ticketService.isWatching(ticketId1, member.id()));
+        var identity = memberIdentityFactory.local(station.id(), member.id());
+        var board = boardService.createWithPreset(station.id(), "Watch Board", null, "WAT", LanePreset.SIMPLE);
+        var lanes = boardService.findLanes(board.id());
+        int openLaneId = lanes.get(0).id();
+        int workLaneId = lanes.get(1).id();
+        int watchedId = ticketService
+                .createTicket(board.id(), openLaneId, "Watched", null, null, TicketPriority.LOW, null, identity)
+                .id();
 
-        ticketService.updateTicket(
-                ticketId1,
-                "Watched update",
-                "Details",
-                null,
-                TicketPriority.HIGH,
-                null,
-                memberIdentityFactory.local(station.id(), member.id()));
-        var t = ticketService.findById(ticketId1).orElseThrow();
+        ticketService.watchTicket(watchedId, member.id());
+        assertTrue(ticketService.isWatching(watchedId, member.id()));
+
+        ticketService.updateTicket(watchedId, "Watched update", "Details", null, TicketPriority.HIGH, null, identity);
+        var t = ticketService.findById(watchedId).orElseThrow();
         assertEquals("Watched update", t.title());
 
-        var lanes = boardService.findLanes(boardId);
-        int workLaneId = lanes.get(1).id();
-        ticketService.moveTicket(
-                ticketId1, laneId, workLaneId, 0, memberIdentityFactory.local(station.id(), member.id()));
-        var moved = ticketService.findById(ticketId1).orElseThrow();
+        ticketService.moveTicket(watchedId, openLaneId, workLaneId, 0, identity);
+        var moved = ticketService.findById(watchedId).orElseThrow();
         assertEquals(workLaneId, moved.laneId());
 
-        assertTrue(ticketService.unwatchTicket(ticketId1, member.id()));
-        assertFalse(ticketService.isWatching(ticketId1, member.id()));
+        assertTrue(ticketService.unwatchTicket(watchedId, member.id()));
+        assertFalse(ticketService.isWatching(watchedId, member.id()));
     }
 
     @Test

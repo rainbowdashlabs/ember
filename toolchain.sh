@@ -182,6 +182,9 @@ Backend
                         fails any suite the pattern matches nothing in. The service tests of
                         accounts, members, appointments, documents and signing are in
                         testPeopleServices, those of finance in testFinanceServices.
+                        The pattern also matches method names, so '*Notification*' picks
+                        single methods out of a class; a class ordered with @Order usually passes
+                        only when the whole class is selected.
                         Suites: testServices, testPeopleServices, testFinanceServices,
                         testRepositories, testOther, testTracking
   be-compile            Compile main and test sources
