@@ -2962,6 +2962,9 @@ export default {
             },
             key: 'Name im Platzhalter',
             keyHelp: 'Die Vorlage nennt die Antwort als {written}. Buchstaben, Ziffern und Unterstriche.',
+            removeUnused: 'Ungenutzte Abfragen entfernen',
+            removeUnusedMessage: 'Kein Text der Vorlage setzt diese Abfragen ein. Sie werden aus der Vorlage entfernt:',
+            removeUnusedConfirm: 'Entfernen',
             required: 'Pflichtangabe',
             requiredHint: 'Ohne Antwort fehlt der Wert: Selbst-Erstellen lehnt ab, beim Erstellen erscheint ein Hinweis.',
             add: {
