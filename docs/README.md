@@ -8,6 +8,7 @@ Guides for working on Ember: how the code is organised, how the recurring kinds 
 |---|---|
 | [Getting started](getting-started/README.md) | Setup, running the app locally, end to end tests locally |
 | [Architecture](architecture/README.md) | Backend and frontend structure, one request followed end to end |
+| [Security](security/README.md) | Sessions, CSRF, rate limits, second factor, passkeys and step-up |
 | [Testing](testing/README.md) | Backend and frontend tests, end to end stories, continuous integration |
 | [Reusable helpers](helpers/README.md) | Utilities and components to use instead of writing them again |
 
