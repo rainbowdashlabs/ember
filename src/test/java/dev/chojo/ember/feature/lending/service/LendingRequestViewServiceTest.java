@@ -24,6 +24,7 @@ import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventorySize;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.members.entity.NameParts;
 import dev.chojo.ember.feature.members.entity.StationMember;
@@ -127,14 +128,100 @@ class LendingRequestViewServiceTest {
         when(lending.findRequest(2)).thenReturn(Optional.of(request(2, PARTNER, HERE, LendingStatus.LENT, null)));
         when(lending.findRequest(3)).thenReturn(Optional.of(request(3, PARTNER, STRANGER, LendingStatus.LENT, null)));
 
-        assertEquals(1, service.requireParty(1, STATION).id());
-        assertEquals(2, service.requireParty(2, STATION).id());
+        assertEquals(1, service.requireParty(1, STATION, false).id());
+        assertEquals(2, service.requireParty(2, STATION, false).id());
         assertEquals(
                 FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS,
-                refusal(() -> service.requireParty(3, STATION)));
+                refusal(() -> service.requireParty(3, STATION, true)));
         assertEquals(
                 FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS,
-                refusal(() -> service.requireParty(4, STATION)));
+                refusal(() -> service.requireParty(4, STATION, true)));
+    }
+
+    /**
+     * A loan to a member of the station is reached on the station's routes by its lending managers only;
+     * any other member is refused as though there were none, and so is another station's manager.
+     */
+    @Test
+    void aLoanToAMemberIsALendingManagersOnly() {
+        var memberLoan = new LendingRequest(
+                5,
+                null,
+                HERE,
+                LendingStatus.REQUESTED,
+                LocalDate.of(2020, 1, 1),
+                LocalDate.of(2020, 1, 2),
+                11,
+                Instant.EPOCH,
+                Instant.EPOCH,
+                null,
+                null,
+                "",
+                UUID.randomUUID(),
+                BorrowerKind.MEMBER,
+                12,
+                null,
+                "Mia",
+                null);
+        var elsewhere = new LendingRequest(
+                6,
+                null,
+                STRANGER,
+                LendingStatus.REQUESTED,
+                LocalDate.of(2020, 1, 1),
+                LocalDate.of(2020, 1, 2),
+                11,
+                Instant.EPOCH,
+                Instant.EPOCH,
+                null,
+                null,
+                "",
+                UUID.randomUUID(),
+                BorrowerKind.MEMBER,
+                13,
+                null,
+                "Max",
+                null);
+        when(lending.findRequest(5)).thenReturn(Optional.of(memberLoan));
+        when(lending.findRequest(6)).thenReturn(Optional.of(elsewhere));
+
+        assertEquals(5, service.requireParty(5, STATION, true).id());
+        assertEquals(
+                FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS,
+                refusal(() -> service.requireParty(5, STATION, false)));
+        assertEquals(
+                FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS,
+                refusal(() -> service.requireBorrower(5, STATION)));
+        assertEquals(
+                FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS,
+                refusal(() -> service.requireParty(6, STATION, true)));
+    }
+
+    @Test
+    void aMemberWhoIsNoManagerNeverListsALoanToAMember() {
+        var memberLoan = new LendingRequest(
+                7,
+                null,
+                HERE,
+                LendingStatus.REQUESTED,
+                LocalDate.of(2020, 1, 1),
+                LocalDate.of(2020, 1, 2),
+                11,
+                Instant.EPOCH,
+                Instant.EPOCH,
+                null,
+                null,
+                "",
+                UUID.randomUUID(),
+                BorrowerKind.MEMBER,
+                12,
+                null,
+                "Mia",
+                null);
+        when(lending.findRequestsByStation(STATION)).thenReturn(List.of(memberLoan));
+
+        assertEquals(1, service.requestsFor(STATION, true).size());
+        assertEquals(0, service.requestsFor(STATION, false).size());
     }
 
     /** Only the borrowing side withdraws as a borrower; the lending side's decline is a manager's. */

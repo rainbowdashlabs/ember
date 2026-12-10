@@ -167,4 +167,7 @@ export default {
     'X-153': 'Gib einen Preis zusammen damit an, wofür er gilt: pro Ausleihe, pro Tag oder pro Wochenende, es wurde nichts gespeichert',
     'X-154': 'Ein Preis kann nicht unter null liegen und die Höchstzahl pro Anfrage muss mindestens eins sein, es wurde nichts gespeichert',
     'X-155': 'Wähle als Stufe Partner-Organisationen, Mitglieder oder die Öffentlichkeit',
+    'X-160': 'Eine Ausleihe braucht mindestens eine Position, es wurde nichts gespeichert',
+    'X-161': 'Jede Position braucht mindestens ein Stück, es wurde nichts gespeichert',
+    'X-162': 'Die Person ist kein Mitglied dieser Organisation, es wurde nichts gespeichert',
 }

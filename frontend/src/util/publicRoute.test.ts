@@ -24,6 +24,9 @@ describe('isPublicRoute', () => {
         '/public/org/jugendfeuerwehr-musterstadt',
         '/public/org/jugendfeuerwehr-musterstadt/blog/first-post',
         '/public/waitlist/abc',
+        '/public/station/jugendfeuerwehr-musterstadt/rental',
+        '/public/rental/some-token',
+        '/embed/station/0b6d1f0e-8c1a-4b55-9d0e-3f1c2a4b5c6d/rental',
         '/f/token123',
         '/s/token123',
         '/forgot-password',
@@ -59,6 +62,7 @@ describe('isPublicRoute', () => {
         '/sessions',
         '/fields',
         '/publications',
+        '/embedded',
     ])('asks for a session on %s', (path) => {
         expect(isPublicRoute(path)).toBe(false)
     })

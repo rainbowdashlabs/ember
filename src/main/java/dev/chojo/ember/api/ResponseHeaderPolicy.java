@@ -14,6 +14,8 @@ import io.javalin.http.HandlerType;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
+import java.util.regex.Pattern;
+
 /**
  * The headers every response carries beside its body: browser hardening, caching and the identity
  * of the station a federation response comes from.
@@ -39,6 +41,21 @@ public class ResponseHeaderPolicy {
      * for a year.
      */
     private static final int FONT_FILE_MAX_AGE_SECONDS = 5 * 60;
+
+    /**
+     * The public rental of a station and its manage pages by token. Products and days carry counts that
+     * change with every loan, and a manage page belongs to one guest, so none of it may sit in a cache
+     * for the hour the rest of the public API is kept.
+     */
+    private static final Pattern RENTAL_PATH =
+            Pattern.compile("^" + Pattern.quote(API_PREFIX) + "/public/(station/[^/]+/)?rental(/.*)?$");
+
+    /**
+     * The availability of a station's rental. The calendar asks again on every change of a quantity,
+     * so a browser may keep an answer for a minute.
+     */
+    private static final Pattern RENTAL_AVAILABILITY_PATH =
+            Pattern.compile("^" + Pattern.quote(API_PREFIX) + "/public/station/[^/]+/rental/availability$");
 
     private final Demo demoConfig;
     private final StationRepository stationRepository;
@@ -102,6 +119,8 @@ public class ResponseHeaderPolicy {
      * changed; the budgets a station shows in public are revalidated every time too, so a station that
      * stops showing them takes them off its pages at once; a waiting-list entry behind its own link is nobody's to keep, so it is stored nowhere, and neither
      * is a shared item, a shared form or a quiz test taken by link, which change while they are open;
+     * the public rental and its manage pages are stored nowhere either, except the availability a
+     * browser may keep for a minute;
      * everything else under {@code /public/} is publicly cacheable; a picture of sample text in a font is
      * kept privately for a week, a font file for the template editor for a year where the address names
      * the version of the files and for five minutes where it does not, both per station and association
@@ -146,9 +165,14 @@ public class ResponseHeaderPolicy {
                 || path.startsWith(API_PREFIX + "/public/shared-form/")
                 || path.startsWith(API_PREFIX + "/public/quiz-link/")
                 || path.startsWith(API_PREFIX + "/public/quiz-attempt/")) {
-            ctx.header("Cache-Control", "private, no-store");
-            ctx.header("Referrer-Policy", "no-referrer");
-            ctx.header("X-Robots-Tag", "noindex");
+            keepPrivate(ctx, "private, no-store");
+            return;
+        }
+
+        if (RENTAL_PATH.matcher(path).matches()) {
+            keepPrivate(
+                    ctx,
+                    RENTAL_AVAILABILITY_PATH.matcher(path).matches() ? "private, max-age=60" : "private, no-store");
             return;
         }
 
@@ -188,6 +212,19 @@ public class ResponseHeaderPolicy {
             ctx.header("Cache-Control", "private, no-cache");
             addETag(ctx);
         }
+    }
+
+    /**
+     * Keeps an answer behind a link out of shared caches, out of search engines and out of the
+     * {@code Referer} of whatever the reader opens next.
+     *
+     * @param ctx          the response to tag
+     * @param cacheControl how long the reader's own browser may keep it
+     */
+    private static void keepPrivate(Context ctx, String cacheControl) {
+        ctx.header("Cache-Control", cacheControl);
+        ctx.header("Referrer-Policy", "no-referrer");
+        ctx.header("X-Robots-Tag", "noindex");
     }
 
     /**

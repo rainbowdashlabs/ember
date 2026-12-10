@@ -311,7 +311,8 @@ public class ItemMovementService {
      * consignment. A piece picked before the step that names it is written on the movement at once as a
      * promise, so nothing else can promise it. An actor speaking for a body above the station is recorded
      * without a member, since none of the station's people did it. A piece reported missing sets out only
-     * on a loss report: an ordinary chain would have to move a thing nobody can find.
+     * on a loss report: an ordinary chain would have to move a thing nobody can find. A piece on loan to a
+     * member or a guest sets out on nothing: the loan is where it comes back from.
      *
      * @param carriedIncoming the further arriving pieces this movement carries
      * @see #create(int, MovementPurpose, Integer, String, Integer, Integer, Integer, Integer, String, Actor, Integer)
@@ -333,6 +334,9 @@ public class ItemMovementService {
         requireThePiecesExist(outgoingItemId, pickedItemId);
         if (!lostReport && outgoingItemId != null && isMissing(outgoingItemId)) {
             throw InventoryRefusal.CUSTODY_PIECE_LOST.raise();
+        }
+        if (outgoingItemId != null && isOnLoan(outgoingItemId)) {
+            throw InventoryRefusal.CUSTODY_PIECE_SET_ASIDE_FOR_A_LOAN.raise();
         }
         requireItIsNotAlreadyOnItsWay(outgoingItemId, pickedItemId);
         carriedIncoming.forEach(this::requireFree);
@@ -1182,7 +1186,7 @@ public class ItemMovementService {
                                 ? OldPieceWhereabouts.AT_STATION
                                 : OldPieceWhereabouts.AWAY;
                     case IN_TRANSIT -> OldPieceWhereabouts.AWAY;
-                    case WITH_PARTNER, LOST -> OldPieceWhereabouts.NONE;
+                    case WITH_PARTNER, ON_LOAN, LOST -> OldPieceWhereabouts.NONE;
                 })
                 .orElse(OldPieceWhereabouts.NONE);
     }
@@ -1406,6 +1410,14 @@ public class ItemMovementService {
             custodyService.takeBack(
                     movement.outgoingItemId(), ItemCustodyService.Allowance.walking(movement.id(), false));
         }
+    }
+
+    /** Whether a piece is out on a loan to a member or a guest, which no movement may set out with. */
+    private boolean isOnLoan(int itemId) {
+        return inventoryRepository
+                .findItemById(itemId)
+                .filter(item -> item.custody() == ItemCustody.ON_LOAN)
+                .isPresent();
     }
 
     /** Whether a piece is reported missing, which no closing movement may write over. */

@@ -630,7 +630,16 @@ public enum FederationRefusal implements Refusal {
 
     /** A lending level that is not partners, members or the public. */
     LENDING_AUDIENCE_UNKNOWN(
-            155, HttpStatus.BAD_REQUEST, "Choose partner stations, members or the public as the level");
+            155, HttpStatus.BAD_REQUEST, "Choose partner stations, members or the public as the level"),
+
+    /** A loan to a member or a guest opened without anything to lend. */
+    LENDING_LOAN_WITHOUT_LINES(160, HttpStatus.BAD_REQUEST, "A loan needs at least one line, so nothing was saved"),
+    /** A line of a loan asking for no piece or fewer. */
+    LENDING_LINE_QUANTITY_TOO_SMALL(
+            161, HttpStatus.BAD_REQUEST, "Every line asks for at least one piece, so nothing was saved"),
+    /** A loan opened for somebody who is no member of the lending station. */
+    LENDING_BORROWER_NOT_A_MEMBER_HERE(
+            162, HttpStatus.BAD_REQUEST, "The borrower is no member of this station, so nothing was saved");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

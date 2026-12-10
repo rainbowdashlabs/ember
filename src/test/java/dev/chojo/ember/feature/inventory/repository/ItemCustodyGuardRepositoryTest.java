@@ -6,14 +6,17 @@
 package dev.chojo.ember.feature.inventory.repository;
 
 import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.equipment.repository.EquipmentAvailabilityRepository;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemCustody;
 import dev.chojo.ember.feature.inventory.entity.ItemMovement;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
+import dev.chojo.ember.feature.inventory.entity.LineTarget;
 import dev.chojo.ember.feature.inventory.entity.MovementPurpose;
 import dev.chojo.ember.feature.inventory.entity.StepSubject;
 import dev.chojo.ember.feature.inventory.service.ItemMovementService;
+import dev.chojo.ember.feature.lending.entity.LoanBorrower;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -269,6 +272,40 @@ class ItemCustodyGuardRepositoryTest extends RepositoryTestBase {
         for (int notFree : List.of(withMember, missing, promised, onLoan)) {
             assertFalse(offered.contains(notFree), "piece " + notFree + " is not free to hand out");
         }
+    }
+
+    /**
+     * A piece on loan to a member is away from the shelf like one lent to a partner: the station still
+     * holds it on its record and may lend it again once it is back, it counts as at hand while its loan
+     * claims it, and nobody hands it out meanwhile.
+     */
+    @Test
+    void aPieceOnLoanToAMemberIsAwayLikeOneLentToAPartner() {
+        int onLoan = piece();
+        var loan = LENDING.createBorrowerLoan(
+                station.uid(),
+                new LoanBorrower.Member(member.id(), "Gu Ard"),
+                LocalDate.now(),
+                LocalDate.now().plusDays(2),
+                member.id(),
+                "",
+                null);
+        var line = LENDING.addRequestItem(loan.id(), inventoryId, null, null, 1, null);
+        LENDING.assignItem(line.id(), onLoan);
+        LENDING.updateRequestStatus(loan.id(), LendingStatus.LENT);
+        int stockBefore =
+                new EquipmentAvailabilityRepository().stockOf(station.id(), LineTarget.inventory(inventoryId));
+        itemCustodyService.lendToBorrower(onLoan, loan.id());
+
+        assertTrue(inventoryRepo.findLendable(inventoryId).stream().anyMatch(item -> item.id() == onLoan));
+        assertEquals(
+                stockBefore,
+                new EquipmentAvailabilityRepository().stockOf(station.id(), LineTarget.inventory(inventoryId)),
+                "the loan's claim takes it out, the stock does not a second time");
+        assertFalse(inventoryRepo.findFreeToHandOut(inventoryId).stream().anyMatch(item -> item.id() == onLoan));
+        assertTrue(
+                inventoryRepo.findItemsByStation(station.id()).stream().anyMatch(item -> item.id() == onLoan),
+                "it stays on the station's record");
     }
 
     /** The inventory card counts what loans hold today by the same rule, not what is agreed for later. */

@@ -10,16 +10,23 @@ import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.api.refusal.GeneralRefusal;
+import dev.chojo.ember.feature.account.repository.AccountRepository;
+import dev.chojo.ember.feature.events.service.EventCrudService;
 import dev.chojo.ember.feature.federation.entity.LendingMessage;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.entity.LentOutItem;
 import dev.chojo.ember.feature.federation.service.FederatedLendingService;
+import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.lending.entity.BorrowerKind;
+import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.AvailableItemDetail;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.EnrichedMessage;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.LendingRequestResponse;
 import dev.chojo.ember.feature.lending.service.LoanService;
+import dev.chojo.ember.feature.members.repository.StationMemberRepository;
+import dev.chojo.ember.feature.station.repository.StationRepository;
 import io.javalin.testtools.Request;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -85,7 +92,7 @@ class LendingRoutesTest {
         views = mock(LendingRequestViewService.class);
         when(views.describe(any(LendingRequest.class), eq(STATION), anyBoolean()))
                 .thenReturn(VIEW);
-        when(views.requireParty(5, STATION)).thenReturn(REQUEST);
+        when(views.requireParty(eq(5), eq(STATION), anyBoolean())).thenReturn(REQUEST);
         when(views.requireOwner(5, STATION)).thenReturn(REQUEST);
         when(lending.findRequest(5)).thenReturn(Optional.of(REQUEST));
         harness = RouteHarness.serving(new LendingRoutes(lending, federated, views));
@@ -238,9 +245,69 @@ class LendingRoutesTest {
         verify(lending).closeRequest(5, STATION);
     }
 
+    /**
+     * A loan to a member is read by id on the station's routes by a lending manager only. Another member
+     * who may ask for gear is refused as though the loan did not exist, read, messages and close alike.
+     */
+    @Test
+    void aMemberWhoIsNoManagerNeverReachesALoanToAMember() {
+        var stations = mock(StationRepository.class);
+        when(stations.requireUid(STATION)).thenReturn(OWNER);
+        var realViews = new LendingRequestViewService(
+                lending,
+                mock(LendingRepository.class),
+                stations,
+                mock(InventoryRepository.class),
+                mock(StationMemberRepository.class),
+                mock(AccountRepository.class),
+                mock(EventCrudService.class));
+        var memberLoan = new LendingRequest(
+                7,
+                null,
+                OWNER,
+                LendingStatus.REQUESTED,
+                LocalDate.of(2030, 5, 1),
+                LocalDate.of(2030, 5, 3),
+                null,
+                Instant.EPOCH,
+                Instant.EPOCH,
+                null,
+                null,
+                "",
+                UUID.randomUUID(),
+                BorrowerKind.MEMBER,
+                12,
+                null,
+                "Mia",
+                null);
+        when(lending.findRequest(7)).thenReturn(Optional.of(memberLoan));
+        var routes = RouteHarness.serving(new LendingRoutes(lending, federated, realViews));
+        var asker = routes.as(TestSessions.member(STATION, StationPermission.INVENTORY_LENDING_REQUEST));
+        var lendingManager = routes.as(TestSessions.member(
+                STATION, StationPermission.INVENTORY_LENDING_MANAGER, StationPermission.INVENTORY_READ));
+
+        routes.run((server, client) -> {
+            assertEquals(
+                    FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS,
+                    refusalOf(client.get(PREFIX + "/lending/requests/7", asker)));
+            assertEquals(
+                    FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS,
+                    refusalOf(client.get(PREFIX + "/lending/requests/7/messages", asker)));
+            assertEquals(
+                    FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS,
+                    refusalOf(client.post(PREFIX + "/lending/requests/7/close", null, asker)));
+            assertEquals(
+                    200,
+                    client.get(PREFIX + "/lending/requests/7", lendingManager).code(),
+                    "a lending manager of the station reads it");
+        });
+        verify(lending, never()).closeRequest(anyInt(), anyInt());
+    }
+
     @Test
     void aStationThatIsNoPartyIsRefusedBeforeAnythingHappens() {
-        when(views.requireParty(6, STATION)).thenThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS.raise());
+        when(views.requireParty(eq(6), eq(STATION), anyBoolean()))
+                .thenThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS.raise());
 
         var answer = harness.request(client -> client.post(PREFIX + "/lending/requests/6/close", null, manager()));
 

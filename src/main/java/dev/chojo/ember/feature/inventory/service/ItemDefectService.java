@@ -85,11 +85,16 @@ public class ItemDefectService {
      * @param itemId    the piece
      * @param note      what was written about the damage, or {@code null}
      * @return the piece as it is now, with the swap started for it where one was
-     * @throws RefusalResponse when the piece is borrowed from a partner, lost, or the note is too long
+     * <p>A piece on loan to a member or a guest is refused: the loan's return check is where damage it
+     * comes back with is written down, once the piece is back.
+     *
+     * @throws RefusalResponse when the piece is borrowed from a partner, on loan to a member or a guest,
+     *                         lost, or the note is too long
      */
     public Marked markDamaged(int stationId, int memberId, int itemId, @Nullable String note) {
         var item = require(itemId);
         if (item.borrowed()) throw InventoryRefusal.DEFECT_ON_BORROWED_PIECE.raise();
+        if (item.custody() == ItemCustody.ON_LOAN) throw InventoryRefusal.DEFECT_ON_A_PIECE_ON_LOAN.raise();
         if (item.custody() == ItemCustody.LOST || item.lostAt() != null) {
             throw InventoryRefusal.CUSTODY_PIECE_LOST.raise();
         }

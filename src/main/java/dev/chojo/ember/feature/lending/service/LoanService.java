@@ -37,11 +37,18 @@ import dev.chojo.ember.feature.inventory.service.BorrowedGearService;
 import dev.chojo.ember.feature.inventory.service.InventorySearchService;
 import dev.chojo.ember.feature.inventory.service.ItemCustodyService;
 import dev.chojo.ember.feature.inventory.service.LineTargetService;
+import dev.chojo.ember.feature.lending.entity.BorrowerKind;
+import dev.chojo.ember.feature.lending.entity.LoanBorrower;
+import dev.chojo.ember.feature.lending.entity.LoanLine;
+import dev.chojo.ember.feature.lending.entity.LoanMessage;
+import dev.chojo.ember.feature.lending.entity.SenderKind;
 import dev.chojo.ember.feature.lending.entity.SharePolicy;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.notifications.entity.NotificationType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
+import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Provider;
 import jakarta.inject.Singleton;
@@ -67,6 +74,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.IntConsumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -92,6 +100,7 @@ public class LoanService {
     private final EquipmentAvailabilityService availability;
     private final DomainEventBus eventBus;
     private final InventorySearchService searchService;
+    private final StationMemberRepository memberRepository;
     private final Provider<LoanRelay> relay;
 
     @Inject
@@ -108,6 +117,7 @@ public class LoanService {
             EquipmentAvailabilityService availability,
             DomainEventBus eventBus,
             InventorySearchService searchService,
+            StationMemberRepository memberRepository,
             Provider<LoanRelay> relay) {
         this.repository = repository;
         this.stationRepository = stationRepository;
@@ -121,6 +131,7 @@ public class LoanService {
         this.availability = availability;
         this.eventBus = eventBus;
         this.searchService = searchService;
+        this.memberRepository = memberRepository;
         this.relay = relay;
     }
 
@@ -168,6 +179,84 @@ public class LoanService {
         LendingRequestItem added = repository.addRequestItem(requestId, inventoryId, itemId, artId, quantity, needId);
         log.info("Lending request {} now asks for {} piece(s) more", requestId, quantity);
         return added;
+    }
+
+    /**
+     * Opens a loan of the station's gear to one of its members or to a guest.
+     *
+     * <p>Such a loan stays on this instance: no partner is asked and nothing travels. It starts as
+     * requested, with the borrower's name and the price of each line copied onto it, so a later rename or
+     * change of the terms leaves it alone. Where the station itself makes the loan it is approved at once,
+     * which sets pieces aside as every approval does. Opening and approving are one transaction: a loan
+     * whose approval fails is not kept, so a caller may simply try again.
+     *
+     * @param stationId     the station that lends
+     * @param borrower      the member or guest who borrows
+     * @param dateFrom      the first day
+     * @param dateTo        the last day
+     * @param occasion      what the loan is for, or an empty text
+     * @param createdBy     the member who made the loan, or {@code null}
+     * @param lines         what is lent, each with its price
+     * @param estimateCents the non-binding price of the whole loan, or {@code null}
+     * @param approved      whether the station makes the loan itself and approves it at once
+     * @return the loan as it stands after opening
+     * @throws RefusalResponse when the last day comes before the first, there is no line, a line asks for
+     *                         no piece, a line names gear that is not the station's, or the member is not
+     *                         one of the station's
+     */
+    public LendingRequest openBorrowerLoan(
+            int stationId,
+            LoanBorrower borrower,
+            LocalDate dateFrom,
+            LocalDate dateTo,
+            String occasion,
+            @Nullable Integer createdBy,
+            List<LoanLine> lines,
+            @Nullable Integer estimateCents,
+            boolean approved) {
+        if (dateTo.isBefore(dateFrom)) throw FederationRefusal.LENDING_WINDOW_BACKWARDS.raise();
+        if (lines.isEmpty()) throw FederationRefusal.LENDING_LOAN_WITHOUT_LINES.raise();
+        if (borrower instanceof LoanBorrower.Member member && !isMemberOf(member.memberId(), stationId)) {
+            throw FederationRefusal.LENDING_BORROWER_NOT_A_MEMBER_HERE.raise();
+        }
+        for (var line : lines) {
+            if (line.quantity() < 1) throw FederationRefusal.LENDING_LINE_QUANTITY_TOO_SMALL.raise();
+            var target = lineOf(line).target();
+            if (target == null || !ownsTarget(stationId, target)) {
+                throw FederationRefusal.LENDING_LINE_NAMES_FOREIGN_GEAR.raise();
+            }
+        }
+        UUID owningUid = stationRepository.requireUid(stationId);
+        var opened = Transactions.call(() -> {
+            var loan = repository.createBorrowerLoan(
+                    owningUid, borrower, dateFrom, dateTo, createdBy, occasion, estimateCents);
+            for (var line : lines) {
+                repository.addRequestItem(
+                        loan.id(),
+                        line.inventoryId(),
+                        line.itemId(),
+                        line.artId(),
+                        line.quantity(),
+                        null,
+                        new LendingRepository.OfferedIds(line.inventoryId(), line.artId(), line.itemId()),
+                        line.price());
+            }
+            if (approved) approveRequest(loan.id(), stationId);
+            return loan;
+        });
+        log.info("Lending request {} opened for a {} of station {}", opened.id(), borrower.kind(), stationId);
+        return repository.findRequestById(opened.id()).orElse(opened);
+    }
+
+    private boolean isMemberOf(int memberId, int stationId) {
+        return memberRepository
+                .findById(memberId)
+                .filter(member -> member.stationId() == stationId)
+                .isPresent();
+    }
+
+    private static LendingRequestItem lineOf(LoanLine line) {
+        return new LendingRequestItem(0, 0, line.inventoryId(), line.itemId(), line.artId(), 0, null, "");
     }
 
     /**
@@ -500,7 +589,8 @@ public class LoanService {
      * <p>The change is made here, with its consequences for the gear, the station's own note in the
      * thread and the notice to the other station's managers, and then handed to the other station.
      * A station on this instance reads the same row and finds the change already made; a station on
-     * another instance makes it on its own copy.
+     * another instance makes it on its own copy. A loan to a member or a guest has no other station,
+     * so nothing is handed on.
      *
      * @param requestId     the request
      * @param stationId     the station moving it on
@@ -540,19 +630,23 @@ public class LoanService {
         boolean lender = before.owningStationUid().equals(actingUid);
         requireStep(before, status, actingUid);
         if (!repository.moveStatus(requestId, status)) throw FederationRefusal.LENDING_STEP_NOT_ALLOWED.raise();
-        boolean confirmed;
-        try {
-            confirmed = relay.get().confirmStep(stationId, before, status, reason, lender);
-        } catch (RuntimeException e) {
-            repository.moveStatus(before.id(), EnumSet.of(status), before.status());
-            throw e;
+        boolean confirmed = false;
+        if (before.isStationLoan()) {
+            try {
+                confirmed = relay.get().confirmStep(stationId, before, status, reason, lender);
+            } catch (RuntimeException e) {
+                repository.moveStatus(before.id(), EnumSet.of(status), before.status());
+                throw e;
+            }
         }
         var request = repository.findRequestById(requestId).orElse(before);
         var handedOver = applyConsequences(request, status);
         repository.createMessage(requestId, actingUid, null, message.apply(lender), true);
         publishStatusChange(
                 request, stationId, stationName(stationId), stationOf(request.otherParty(actingUid)), status);
-        if (!confirmed) relay.get().announceStep(stationId, request, status, reason, handedOver);
+        if (!confirmed && request.isStationLoan()) {
+            relay.get().announceStep(stationId, request, status, reason, handedOver);
+        }
         log.info("Lending request {} moved to {} by station {}", requestId, status, stationId);
         return true;
     }
@@ -618,10 +712,19 @@ public class LoanService {
      * which partner has them; a borrower on this instance gets its copies written here, and one on
      * another instance writes them itself from the pieces listed in the answer.
      *
+     * <p>On a loan to a member or a guest each piece is on loan from then on, which takes it out of every
+     * list of gear at hand until it is back. No copy is written anywhere, since the borrower keeps no
+     * inventory of their own here.
+     *
      * @return the pieces handed over, each with the position of its line
      */
     private List<RemoteLendingPiece> handOver(LendingRequest request) {
-        Integer borrower = stationHere(request.requestingStationUid());
+        UUID borrowingStation = request.requestingStationUid();
+        if (borrowingStation == null) {
+            forEachAssignedPiece(request, itemId -> custodyService.lendToBorrower(itemId, request.id()));
+            return List.of();
+        }
+        Integer borrower = stationHere(borrowingStation);
         Integer owner = stationHere(request.owningStationUid());
         var lines = repository.findItemsByRequest(request.id());
         var handedOver = new ArrayList<RemoteLendingPiece>();
@@ -643,20 +746,34 @@ public class LoanService {
     }
 
     /**
+     * Runs over every piece set aside on a loan, line by line.
+     *
+     * @param request the loan
+     * @param action  what happens to each piece, given its id
+     */
+    private void forEachAssignedPiece(LendingRequest request, IntConsumer action) {
+        for (var line : repository.findItemsByRequest(request.id())) {
+            repository.findAssignedItems(line.id()).forEach(action::accept);
+        }
+    }
+
+    /**
      * Takes the gear back: the borrowed copies of every line go, wherever they were written, and the
      * owner's pieces set aside on them are home again.
      */
     private void takeBack(LendingRequest request) {
+        if (!request.isStationLoan()) {
+            forEachAssignedPiece(request, custodyService::returnFromBorrower);
+            return;
+        }
         for (var line : repository.findItemsByRequest(request.id())) {
             borrowedGearService.handBack(line.id());
-            for (int itemId : repository.findAssignedItems(line.id())) {
-                custodyService.returnFromPartner(itemId);
-            }
         }
+        forEachAssignedPiece(request, custodyService::returnFromPartner);
     }
 
-    private int stationOf(UUID stationUid) {
-        return Objects.requireNonNullElse(stationHere(stationUid), 0);
+    private int stationOf(@Nullable UUID stationUid) {
+        return stationUid == null ? 0 : Objects.requireNonNullElse(stationHere(stationUid), 0);
     }
 
     /**
@@ -701,7 +818,7 @@ public class LoanService {
             UUID targetStationUid = r.otherParty(senderStationUid);
             eventBus.publish(new LendingMessageSent(
                     senderStationId, stationOf(targetStationUid), requestId, stationName(senderStationId), senderName));
-            relay.get().announceMessage(senderStationId, r, senderName);
+            if (r.isStationLoan()) relay.get().announceMessage(senderStationId, r, senderName);
         });
         log.info("Lending message {} sent on request {} by station {}", msg.id(), requestId, senderStationId);
         return msg;
@@ -1181,7 +1298,7 @@ public class LoanService {
         var request = repository.findRequestById(requestId).orElseThrow();
         UUID localStationUid = stationRepository.requireUid(localStationId);
         var all = new ArrayList<>(repository.findLocalMessages(requestId, localStationUid));
-        all.addAll(relay.get().partnerMessages(localStationId, request));
+        if (request.isStationLoan()) all.addAll(relay.get().partnerMessages(localStationId, request));
         all.sort(Comparator.comparing(LendingMessage::createdAt));
         return all;
     }
@@ -1198,5 +1315,57 @@ public class LoanService {
         var here = stationRepository.findHereByUid(stationUid).map(Station::name);
         if (here.isPresent()) return here.get();
         return Objects.requireNonNullElse(relay.get().partnerStationName(viewingStationId, stationUid), "Unknown");
+    }
+
+    /**
+     * Who borrows on a loan, as the viewing station shows it: the borrowing station by its name, a
+     * member or a guest by the name copied onto the loan.
+     *
+     * @param request          the loan
+     * @param viewingStationId the station asking
+     * @return the name, {@code "?"} where none is known
+     */
+    public String borrowerName(LendingRequest request, int viewingStationId) {
+        UUID station = request.requestingStationUid();
+        if (station != null) return stationName(station, viewingStationId);
+        String name = request.borrowerName();
+        return name == null || name.isBlank() ? "?" : name;
+    }
+
+    /**
+     * Writes a message on a loan to a member or a guest in the borrower's name, and lets the lending
+     * station's managers know.
+     *
+     * @param requestId the loan
+     * @param memberId  the member writing on a loan to a member, ignored on a loan to a guest
+     * @param message   what they write
+     * @return the stored message
+     * @throws RefusalResponse when there is no such loan or it is a loan to a station, whose messages are
+     *                         written by a station
+     */
+    public LoanMessage sendBorrowerMessage(int requestId, @Nullable Integer memberId, String message) {
+        var request = repository
+                .findRequestById(requestId)
+                .filter(loan -> !loan.isStationLoan())
+                .orElseThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS::raise);
+        boolean member = request.borrowerKind() == BorrowerKind.MEMBER;
+        SenderKind kind = member ? SenderKind.MEMBER : SenderKind.GUEST;
+        var stored = repository.createLoanMessage(requestId, kind, null, member ? memberId : null, message, false);
+        String senderName = borrowerName(request, 0);
+        eventBus.publish(
+                new LendingMessageSent(0, stationOf(request.owningStationUid()), requestId, senderName, senderName));
+        log.info("Lending message {} written on request {} by its {}", stored.id(), requestId, kind);
+        return stored;
+    }
+
+    /**
+     * Every message on a loan, whoever wrote it, oldest first. For a loan between stations that is only
+     * what this instance holds; {@link #getMessages} also asks the other station.
+     *
+     * @param requestId the loan
+     * @return the messages
+     */
+    public List<LoanMessage> loanMessages(int requestId) {
+        return repository.findLoanMessages(requestId);
     }
 }

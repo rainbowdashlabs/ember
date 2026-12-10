@@ -288,7 +288,8 @@ public class FederatedLendingService implements FederationServer, LoanRelay {
         var known = repository.findRequestByUid(body.uid());
         if (known.isPresent()) {
             var request = known.get();
-            if (!lendingUid.equals(request.owningStationUid())
+            if (!request.isStationLoan()
+                    || !lendingUid.equals(request.owningStationUid())
                     || !partner.askingStationUid().equals(request.requestingStationUid())) {
                 throw FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS.raise();
             }
@@ -340,12 +341,17 @@ public class FederatedLendingService implements FederationServer, LoanRelay {
      *
      * @param partner the partnership the call arrived on
      * @param uid     the request's identity between the two stations
-     * @return this instance's copy, refused alike when missing and when the two are not its parties
+     * <p>A loan to a member or a guest is no partner's business: it is refused as though it did not
+     * exist, so a partner cannot even learn that there is one.
+     *
+     * @return this instance's copy, refused alike when missing, when the two are not its parties and when
+     * it is not a loan between stations
      */
     private LendingRequest sharedRequest(ServingPartner partner, UUID uid) {
         UUID servingUid = stationRepository.requireUid(partner.servingStationId());
         return repository
                 .findRequestByUid(uid)
+                .filter(LendingRequest::isStationLoan)
                 .filter(request -> request.isParty(servingUid) && request.isParty(partner.askingStationUid()))
                 .orElseThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS::raise);
     }
@@ -416,7 +422,9 @@ public class FederatedLendingService implements FederationServer, LoanRelay {
      * @param pieces  what the lending station listed
      */
     private void receiveHandedOver(LendingRequest request, List<RemoteLendingPiece> pieces) {
-        Integer borrower = loans.stationHere(request.requestingStationUid());
+        UUID borrowingStation = request.requestingStationUid();
+        if (borrowingStation == null) return;
+        Integer borrower = loans.stationHere(borrowingStation);
         if (borrower == null || pieces.isEmpty() || loans.stationHere(request.owningStationUid()) != null) return;
         var lines = repository.findItemsByRequest(request.id());
         var byLine = new LinkedHashMap<Integer, List<BorrowedPiece>>();
@@ -586,8 +594,7 @@ public class FederatedLendingService implements FederationServer, LoanRelay {
         if (lender || status != LendingStatus.DECLINED || loans.stationHere(before.owningStationUid()) != null) {
             return false;
         }
-        UUID actingUid = stationRepository.requireUid(stationId);
-        var partner = findPartnerForStation(stationId, before.otherParty(actingUid));
+        var partner = partnerAcross(stationId, before);
         if (partner == null) return false;
         transport.deliver(
                 partner,
@@ -604,8 +611,7 @@ public class FederatedLendingService implements FederationServer, LoanRelay {
             LendingStatus status,
             @Nullable String reason,
             List<RemoteLendingPiece> handedOver) {
-        UUID actingUid = stationRepository.requireUid(stationId);
-        var partner = findPartnerForStation(stationId, request.otherParty(actingUid));
+        var partner = partnerAcross(stationId, request);
         if (partner == null) return;
         transport.notify(
                 partner,
@@ -616,11 +622,24 @@ public class FederatedLendingService implements FederationServer, LoanRelay {
     /** Lets the other station of the request know that somebody wrote on it. */
     @Override
     public void announceMessage(int senderStationId, LendingRequest request, String senderName) {
-        UUID senderUid = stationRepository.requireUid(senderStationId);
-        var partner = findPartnerForStation(senderStationId, request.otherParty(senderUid));
+        var partner = partnerAcross(senderStationId, request);
         if (partner == null) return;
         transport.notify(
                 partner, RemoteLendingRoutes.MESSAGE_NOTICE.at(request.uid()), new RemoteLendingNotice(senderName));
+    }
+
+    /**
+     * The partnership to the station on the other side of a loan between stations.
+     *
+     * @param stationId the station of the loan asking
+     * @param request   the loan
+     * @return the active partnership, or {@code null} where the loan has no other station or the two are
+     * not partners
+     */
+    private @Nullable FederationPartner partnerAcross(int stationId, LendingRequest request) {
+        if (!request.isStationLoan()) return null;
+        UUID other = request.otherParty(stationRepository.requireUid(stationId));
+        return other == null ? null : findPartnerForStation(stationId, other);
     }
 
     /** The name this station knows a partner station by, or {@code null} where it is no partner. */
@@ -637,8 +656,7 @@ public class FederatedLendingService implements FederationServer, LoanRelay {
      */
     @Override
     public List<LendingMessage> partnerMessages(int localStationId, LendingRequest request) {
-        UUID localUid = stationRepository.requireUid(localStationId);
-        var partner = findPartnerForStation(localStationId, request.otherParty(localUid));
+        var partner = partnerAcross(localStationId, request);
         if (partner == null) return List.of();
         return transport.getList(partner, RemoteLendingRoutes.GET_MESSAGES.at(request.uid()), LendingMessage.class);
     }

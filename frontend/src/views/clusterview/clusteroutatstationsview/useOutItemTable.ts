@@ -10,7 +10,7 @@ import {ColumnTypes, enumOptions, type TableColumn} from '@/components/table/tab
 import {useDataTable} from '@/composables/useDataTable'
 
 /** Where a piece that is away from the association can be, in the order they sort in. */
-const AWAY_CUSTODIES = ['AT_STATION', 'WITH_MEMBER', 'WITH_PARTNER', 'IN_TRANSIT', 'LOST'] as const
+const AWAY_CUSTODIES = ['AT_STATION', 'WITH_MEMBER', 'WITH_PARTNER', 'ON_LOAN', 'IN_TRANSIT', 'LOST'] as const
 
 /**
  * The association's pieces that are out at its stations as one table, which the screen shows a

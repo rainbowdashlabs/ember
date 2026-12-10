@@ -105,7 +105,7 @@ class LendingReturnServiceTest {
         var second = piece(8, "FuG 2");
         when(inventories.findItemById(7)).thenReturn(Optional.of(first));
         when(inventories.findItemById(8)).thenReturn(Optional.of(second));
-        when(lending.stationName(any(), anyInt())).thenReturn("Süd");
+        when(lending.borrowerName(any(), anyInt())).thenReturn("Süd");
         stationService = mock(StationService.class);
         custody = mock(ItemCustodyService.class);
         defects = mock(ItemDefectService.class);

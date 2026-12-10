@@ -107,6 +107,12 @@ import dev.chojo.ember.feature.knowledgebase.service.KbFilePictureService;
 import dev.chojo.ember.feature.knowledgebase.service.KbFileStorageService;
 import dev.chojo.ember.feature.knowledgebase.service.KbIconService;
 import dev.chojo.ember.feature.knowledgebase.service.TextCompressionPolicy;
+import dev.chojo.ember.feature.lending.entity.BorrowerKind;
+import dev.chojo.ember.feature.lending.entity.LinePrice;
+import dev.chojo.ember.feature.lending.entity.LoanBorrower;
+import dev.chojo.ember.feature.lending.entity.LoanMessage;
+import dev.chojo.ember.feature.lending.entity.PriceUnit;
+import dev.chojo.ember.feature.lending.entity.SenderKind;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.mailimport.repository.MailMailboxRepository;
 import dev.chojo.ember.feature.media.entity.MediaContent;
@@ -1687,6 +1693,91 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
         assertEquals(LendingStatus.LENT, arrivedRequest.status());
         assertEquals(partner.uid(), arrivedRequest.owningStationUid());
         assertNotNull(arrivedRequest.createdBy(), "the member who asked moved with the station");
+    }
+
+    /**
+     * A loan to one of the station's members moves with the station: it names the member as they arrived,
+     * keeps the name and the prices copied onto it, and brings the member's own messages along.
+     */
+    @Test
+    void aLoanToAMemberArrivesWithItsMember() throws Exception {
+        Station source = stationRepo.create("Source MEMBER LOAN");
+        var borrower = stationMemberRepo.create(
+                source.id(),
+                accountRepo
+                        .create("member-borrower@xfer.test", "Mia", "Member", true)
+                        .id());
+        var lending = new LendingRepository();
+        int tents = inventoryRepo
+                .create(source.id(), "Zelte", InventoryType.INTERNAL, false)
+                .id();
+        int tent = inventoryRepo.createItem(tents, "Z-1", "Zelt 1", null, null).id();
+        var loan = lending.createBorrowerLoan(
+                source.uid(),
+                new LoanBorrower.Member(borrower.id(), "Mia Member"),
+                LocalDate.now(),
+                LocalDate.now().plusDays(2),
+                borrower.id(),
+                "Zeltlager",
+                3000);
+        lending.addRequestItem(
+                loan.id(),
+                tents,
+                tent,
+                null,
+                1,
+                null,
+                new LendingRepository.OfferedIds(tents, null, tent),
+                new LinePrice(1500, PriceUnit.PER_DAY, null));
+        lending.createMessage(loan.id(), source.uid(), null, "Anfrage genehmigt", true);
+        lending.createLoanMessage(loan.id(), SenderKind.MEMBER, null, borrower.id(), "Ich hole es ab", false);
+        int tentLine = lending.findItemsByRequest(loan.id()).getFirst().id();
+        lending.assignItem(tentLine, tent);
+        lending.updateRequestStatus(loan.id(), LendingStatus.LENT);
+        itemCustodyService.lendToBorrower(tent, loan.id());
+
+        String token = rawToken(exportService.createTransferToken(source.id()));
+        var importResult = importService.startRemoteImport(baseUrl, token);
+        waitForImport(importResult.stationId());
+        int destinationId = importResult.stationId();
+        UUID destinationUid = stationRepo.requireUid(destinationId);
+
+        var arrived = lending.findRequestsByStation(destinationUid).stream()
+                .filter(request -> request.borrowerKind() == BorrowerKind.MEMBER)
+                .findFirst()
+                .orElseThrow();
+        assertNotEquals(loan.id(), arrived.id());
+        assertNull(arrived.requestingStationUid());
+        assertEquals("Mia Member", arrived.borrowerName());
+        assertEquals(3000, arrived.estimateCents());
+        Integer arrivedMember = arrived.borrowerMemberId();
+        assertNotNull(arrivedMember);
+        assertNotEquals(borrower.id(), arrivedMember);
+        assertEquals(
+                destinationId,
+                stationMemberRepo.findById(arrivedMember).orElseThrow().stationId(),
+                "the member is the one who arrived with the station");
+        assertEquals(
+                List.of(SenderKind.STATION, SenderKind.MEMBER),
+                lending.findLoanMessages(arrived.id()).stream()
+                        .map(LoanMessage::senderKind)
+                        .toList(),
+                "the member's own message comes along");
+        assertEquals(
+                arrivedMember, lending.findLoanMessages(arrived.id()).getLast().senderMemberId());
+        var arrivedTent = inventoryRepo.findItemsByStation(destinationId).stream()
+                .filter(item -> "Z-1".equals(item.internalId()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(ItemCustody.ON_LOAN, arrivedTent.custody());
+        assertEquals(
+                arrived.id(),
+                query("SELECT custody_loan_id FROM inventory_item WHERE id = :id;")
+                        .single(call().bind("id", arrivedTent.id()))
+                        .map(row -> row.getInt("custody_loan_id"))
+                        .first()
+                        .orElseThrow(),
+                "the piece names the loan as it arrived");
     }
 
     /**

@@ -2370,3 +2370,105 @@ COMMENT ON COLUMN ember_schema.lending_terms.price_unit IS 'What the price is fo
 COMMENT ON COLUMN ember_schema.lending_terms.price_note IS 'A note shown with the price, such as a deposit to bring in cash, or NULL.';
 COMMENT ON COLUMN ember_schema.lending_terms.max_per_request IS 'How many may be asked for in one request at most, or NULL for no limit.';
 COMMENT ON COLUMN ember_schema.lending_terms.position IS 'Where the gear stands in the list shown to this level, lowest first.';
+
+-- Lending: one loan model for stations, members and guests
+
+ALTER TABLE ember_schema.lending_request
+    ALTER COLUMN requesting_station_uid DROP NOT NULL,
+    ADD COLUMN borrower_kind      TEXT    NOT NULL DEFAULT 'STATION',
+    ADD COLUMN borrower_member_id INTEGER NULL REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    ADD COLUMN borrower_guest_id  INTEGER NULL,
+    ADD COLUMN borrower_name      TEXT    NULL,
+    ADD COLUMN estimate_cents     INTEGER NULL,
+    ADD CONSTRAINT lending_request_borrower_kind CHECK (borrower_kind IN ('STATION', 'MEMBER', 'GUEST')),
+    ADD CONSTRAINT lending_request_borrower CHECK (
+        CASE borrower_kind
+            WHEN 'STATION' THEN requesting_station_uid IS NOT NULL
+                AND borrower_member_id IS NULL
+                AND borrower_guest_id IS NULL
+            WHEN 'MEMBER' THEN requesting_station_uid IS NULL
+                AND borrower_guest_id IS NULL
+                AND borrower_name IS NOT NULL
+            WHEN 'GUEST' THEN requesting_station_uid IS NULL
+                AND borrower_member_id IS NULL
+                AND borrower_name IS NOT NULL
+            END),
+    ADD CONSTRAINT lending_request_estimate CHECK (estimate_cents IS NULL OR estimate_cents >= 0);
+
+CREATE INDEX idx_lending_request_borrower_member
+    ON ember_schema.lending_request (borrower_member_id)
+    WHERE borrower_member_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.lending_request.requesting_station_uid IS
+    'The station that borrows, by its uid, for a loan to a station. NULL for a loan to a member or a guest.';
+COMMENT ON COLUMN ember_schema.lending_request.borrower_kind IS
+    'Who borrows: STATION (a station, named by requesting_station_uid), MEMBER (a member of the lending station) or GUEST (somebody from outside).';
+COMMENT ON COLUMN ember_schema.lending_request.borrower_member_id IS
+    'References the member who borrows, for a loan to a member. NULL for other loans and once the member is deleted.';
+COMMENT ON COLUMN ember_schema.lending_request.borrower_guest_id IS
+    'The guest who borrows, for a loan to a guest. NULL for other loans and once the guest is deleted.';
+COMMENT ON COLUMN ember_schema.lending_request.borrower_name IS
+    'The name of the member or guest who borrows, copied when the loan was made and kept for its history. Replaced by a placeholder when the member is deleted. NULL for a loan to a station.';
+COMMENT ON COLUMN ember_schema.lending_request.estimate_cents IS
+    'The non-binding price of the whole loan in cents, worked out from the prices of its lines when it was made. NULL where no price applies.';
+
+ALTER TABLE ember_schema.lending_request_item
+    ADD COLUMN price_cents INTEGER NULL,
+    ADD COLUMN price_unit  TEXT    NULL,
+    ADD COLUMN price_note  TEXT    NULL,
+    ADD CONSTRAINT lending_request_item_price CHECK (price_cents IS NULL OR price_cents >= 0),
+    ADD CONSTRAINT lending_request_item_unit CHECK (price_unit IN ('PER_RENTAL', 'PER_DAY', 'PER_WEEKEND')),
+    ADD CONSTRAINT lending_request_item_priced CHECK ((price_cents IS NULL) = (price_unit IS NULL));
+
+COMMENT ON COLUMN ember_schema.lending_request_item.price_cents IS
+    'The price of the line in cents, copied from the terms when the loan was made, so a later change of the terms leaves it alone. NULL for no price.';
+COMMENT ON COLUMN ember_schema.lending_request_item.price_unit IS
+    'What the price is for: PER_RENTAL, PER_DAY or PER_WEEKEND. NULL exactly when there is no price.';
+COMMENT ON COLUMN ember_schema.lending_request_item.price_note IS
+    'The note shown with the price, copied with it, or NULL.';
+
+ALTER TABLE ember_schema.lending_message
+    ALTER COLUMN sender_station_uid DROP NOT NULL,
+    ADD COLUMN sender_kind TEXT NOT NULL DEFAULT 'STATION',
+    ADD CONSTRAINT lending_message_sender_kind CHECK (sender_kind IN ('STATION', 'MEMBER', 'GUEST')),
+    ADD CONSTRAINT lending_message_sender CHECK ((sender_kind = 'STATION') = (sender_station_uid IS NOT NULL));
+
+COMMENT ON COLUMN ember_schema.lending_message.sender_station_uid IS
+    'The station that wrote the message, by its uid, for a message of a station. NULL for a message of a borrowing member or guest.';
+COMMENT ON COLUMN ember_schema.lending_message.sender_kind IS
+    'Who wrote the message: STATION (one of the stations of the loan), MEMBER (the borrowing member) or GUEST (the borrowing guest).';
+
+-- Lending: pieces on loan to a member or a guest
+
+ALTER TABLE ember_schema.inventory_item
+    ADD COLUMN custody_loan_id INTEGER NULL REFERENCES ember_schema.lending_request (id) ON DELETE SET NULL,
+    DROP CONSTRAINT chk_inventory_item_custody;
+
+ALTER TABLE ember_schema.inventory_item
+    ADD CONSTRAINT chk_inventory_item_custody CHECK (
+        CASE custody
+            WHEN 'WITH_OWNER' THEN custody_station_id IS NULL AND custody_movement_id IS NULL
+                AND assigned_to IS NULL AND lost_at IS NULL
+            WHEN 'AT_STATION' THEN custody_movement_id IS NULL
+                AND assigned_to IS NULL AND lost_at IS NULL
+            WHEN 'WITH_MEMBER' THEN custody_movement_id IS NULL
+                AND lost_at IS NULL
+            WHEN 'WITH_PARTNER' THEN custody_movement_id IS NULL
+                AND assigned_to IS NULL AND lost_at IS NULL
+            WHEN 'ON_LOAN' THEN assigned_to IS NULL AND custody_movement_id IS NULL AND lost_at IS NULL
+            WHEN 'IN_TRANSIT' THEN assigned_to IS NULL AND lost_at IS NULL
+            WHEN 'LOST' THEN custody_movement_id IS NULL AND lost_at IS NOT NULL
+            ELSE FALSE
+            END
+        ),
+    ADD CONSTRAINT chk_inventory_item_custody_loan
+        CHECK (custody = 'ON_LOAN' OR custody_loan_id IS NULL);
+
+CREATE INDEX idx_inventory_item_custody_loan
+    ON ember_schema.inventory_item (custody_loan_id)
+    WHERE custody_loan_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.inventory_item.custody
+    IS 'Who has the item right now: WITH_OWNER in the owner''s own store, AT_STATION held by a station that does not own it, WITH_MEMBER held by a member, WITH_PARTNER lent to a federation partner, ON_LOAN lent to a member or a guest of the station, IN_TRANSIT between two parties, LOST missing and still on the record of whoever had it.';
+COMMENT ON COLUMN ember_schema.inventory_item.custody_loan_id
+    IS 'The loan to a member or a guest holding the item while it is ON_LOAN, null for every other custody. Null while it stands only when that loan has since been removed.';

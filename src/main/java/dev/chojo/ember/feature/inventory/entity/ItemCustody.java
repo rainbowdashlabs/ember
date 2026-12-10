@@ -38,6 +38,11 @@ public enum ItemCustody {
      */
     IN_TRANSIT,
     /**
+     * Lent to a member of the station or to a guest. The custody loan names the loan, and the custody
+     * station names the lender.
+     */
+    ON_LOAN,
+    /**
      * Missing. The lost timestamp shows when it went, and whoever had it keeps it on their record
      * until it is replaced, which is what makes it visible that they are short of it.
      */

@@ -23,6 +23,9 @@ import dev.chojo.ember.feature.inventory.entity.MovementPurpose;
 import dev.chojo.ember.feature.inventory.entity.MovementState;
 import dev.chojo.ember.feature.inventory.service.ItemMovementService;
 import dev.chojo.ember.feature.inventory.service.LeavingMemberGear;
+import dev.chojo.ember.feature.lending.entity.LoanBorrower;
+import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.service.LoanBorrowers;
 import dev.chojo.ember.feature.media.service.ImageVariants;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
 import dev.chojo.ember.feature.members.entity.StationMember;
@@ -41,6 +44,7 @@ import dev.chojo.ember.feature.storage.entity.StorageCategory;
 import dev.chojo.ember.feature.storage.entity.StorageScope;
 import dev.chojo.ember.feature.storage.service.StorageService;
 import dev.chojo.ember.repository.RepositoryTestBase;
+import dev.chojo.ember.tracking.engine.GenericGdprDeleter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -48,10 +52,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import tools.jackson.databind.node.StringNode;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class GdprDeletionServiceTest extends RepositoryTestBase {
@@ -83,7 +90,8 @@ class GdprDeletionServiceTest extends RepositoryTestBase {
                         new FinanceInvoiceRepository(),
                         memberDocumentRepo,
                         documents),
-                financeChanges());
+                financeChanges(),
+                new LoanBorrowers(new LendingRepository()));
         station = stationRepo.create("GdprStation");
         Account account = accountRepo.create("gdpr-del@test.com", "Delete", "Me");
         accountRepo.createCredential(account.id(), "hash");
@@ -131,6 +139,29 @@ class GdprDeletionServiceTest extends RepositoryTestBase {
 
         var groups = memberGroupRepo.findGroupsForMember(member.id());
         assertTrue(groups.isEmpty());
+    }
+
+    /** A loan the member borrowed stays in the station's history, without their name. */
+    @Test
+    @Order(12)
+    void aDeletedMembersLoansKeepAPlaceholderForTheirName() {
+        var acc = accountRepo.create("gdpr-del-loan@test.com", "Lena", "Leihe");
+        var borrower = stationMemberRepo.create(station.id(), acc.id());
+        var lending = new LendingRepository();
+        var loan = lending.createBorrowerLoan(
+                station.uid(),
+                new LoanBorrower.Member(borrower.id(), "Lena Leihe"),
+                LocalDate.of(2026, 12, 20),
+                LocalDate.of(2026, 12, 21),
+                null,
+                "",
+                null);
+
+        service.anonymizeMember(borrower.id());
+
+        var kept = lending.findRequestById(loan.id()).orElseThrow();
+        assertNull(kept.borrowerMemberId());
+        assertEquals(GenericGdprDeleter.ANONYMIZE_TEXT, kept.borrowerName());
     }
 
     @Test

@@ -208,7 +208,7 @@ public class LendingRoutes implements Routes {
     private void getRequest(Context ctx) {
         var session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
-        var request = views.requireParty(id, session.stationId());
+        var request = views.requireParty(id, session.stationId(), lendingManager(session));
         ctx.json(new LendingRequestDetail(
                 views.describe(request, session.stationId(), lendingManager(session)), views.describeItems(request)));
     }
@@ -239,7 +239,7 @@ public class LendingRoutes implements Routes {
         var session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
         if (session.hasPermission(StationPermission.INVENTORY_LENDING_MANAGER))
-            views.requireParty(id, session.stationId());
+            views.requireParty(id, session.stationId(), lendingManager(session));
         else views.requireBorrower(id, session.stationId());
         var body = ctx.bodyAsClass(DeclineBody.class);
         service.declineRequest(id, session.stationId(), body.reason());
@@ -306,7 +306,7 @@ public class LendingRoutes implements Routes {
     private void closeRequest(Context ctx) {
         var session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
-        views.requireParty(id, session.stationId());
+        views.requireParty(id, session.stationId(), lendingManager(session));
         service.closeRequest(id, session.stationId());
         ctx.json(views.describe(
                 service.findRequest(id).orElseThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_AFTER_CLOSING::raise),
@@ -321,7 +321,7 @@ public class LendingRoutes implements Routes {
     private void getMessages(Context ctx) {
         var session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
-        views.requireParty(id, session.stationId());
+        views.requireParty(id, session.stationId(), lendingManager(session));
         ctx.json(service.getMessages(id, session.stationId()).stream()
                 .map(message -> views.describe(message, session.stationId()))
                 .toList());
@@ -335,7 +335,7 @@ public class LendingRoutes implements Routes {
     private void sendMessage(Context ctx) {
         var session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
-        views.requireParty(id, session.stationId());
+        views.requireParty(id, session.stationId(), lendingManager(session));
         var body = ctx.bodyAsClass(MessageBody.class);
         if (body.message() == null || body.message().isBlank()) {
             throw FederationRefusal.LENDING_MESSAGE_NEEDS_TEXT.raise();

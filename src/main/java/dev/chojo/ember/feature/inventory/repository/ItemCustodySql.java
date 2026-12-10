@@ -82,7 +82,7 @@ public final class ItemCustodySql {
         return """
                 (
                     (%1$s.custody = 'WITH_OWNER' AND %1$s.owner_kind = 'STATION' AND %2$s.station_id = %3$s)
-                    OR (%1$s.custody IN ('AT_STATION', 'WITH_MEMBER', 'WITH_PARTNER', 'LOST')
+                    OR (%1$s.custody IN ('AT_STATION', 'WITH_MEMBER', 'WITH_PARTNER', 'ON_LOAN', 'LOST')
                         AND %1$s.custody_station_id = %3$s)
                     OR (%1$s.custody = 'IN_TRANSIT' AND EXISTS(
                         SELECT 1 FROM item_movement mv
@@ -217,15 +217,16 @@ public final class ItemCustodySql {
     }
 
     /**
-     * A predicate matching the items out with a partner station on one of the station's own loans, which
-     * come back when the loan is checked back. A piece with a partner for any other reason is not.
+     * A predicate matching the items out with a partner station, a member or a guest on one of the
+     * station's own loans, which come back when the loan is checked back. A piece with a partner for any
+     * other reason is not.
      *
      * @param itemAlias the alias of {@code inventory_item}, or the bare table name
      * @return the SQL predicate, needing no bind of its own
      */
     public static String lentOut(String itemAlias) {
         return """
-                (%1$s.custody = 'WITH_PARTNER' AND EXISTS (SELECT 1 \
+                (%1$s.custody IN ('WITH_PARTNER', 'ON_LOAN') AND EXISTS (SELECT 1 \
                 FROM lending_request_item_assignment out_piece \
                 JOIN lending_request_item out_line ON out_line.id = out_piece.request_item_id \
                 JOIN lending_request out_loan ON out_loan.id = out_line.request_id \

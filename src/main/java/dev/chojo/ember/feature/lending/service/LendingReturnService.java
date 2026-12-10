@@ -123,7 +123,7 @@ public class LendingReturnService implements TaskSource {
         if (!loans.markReturned(request.id(), stationId)) {
             throw FederationRefusal.LENDING_NOT_OUT.raise();
         }
-        String partner = loans.stationName(request.requestingStationUid(), stationId);
+        String partner = loans.borrowerName(request, stationId);
         for (var check : checks) {
             if (check.state() == ReturnState.DAMAGED) {
                 String note = "Beschädigt zurückgekommen aus der Ausleihe an %s (Anfrage #%d)%s"

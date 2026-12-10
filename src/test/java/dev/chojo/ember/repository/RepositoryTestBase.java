@@ -218,6 +218,7 @@ import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.service.InventoryShareService;
 import dev.chojo.ember.feature.lending.service.LendingCatalog;
+import dev.chojo.ember.feature.lending.service.LoanBorrowers;
 import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.lostandfound.repository.LostAndFoundRepository;
 import dev.chojo.ember.feature.mail.repository.EmailQueueRepository;
@@ -660,7 +661,8 @@ public abstract class RepositoryTestBase {
                         new FinanceInvoiceRepository(),
                         memberDocumentRepo,
                         documents),
-                financeChanges());
+                financeChanges(),
+                new LoanBorrowers(new LendingRepository()));
     }
 
     /**

@@ -88722,6 +88722,8 @@ export interface components {
             loanRequestId: number;
             ownerStationName: string;
         };
+        /** @enum {string} */
+        BorrowerKind: "STATION" | "MEMBER" | "GUEST";
         BreakRequest: {
             endDate?: components["schemas"]["LocalDate"];
             name?: string;
@@ -95402,7 +95404,7 @@ export interface components {
             sizeLabel: string | null;
         };
         /** @enum {string} */
-        ItemCustody: "WITH_OWNER" | "AT_STATION" | "WITH_MEMBER" | "WITH_PARTNER" | "IN_TRANSIT" | "LOST";
+        ItemCustody: "WITH_OWNER" | "AT_STATION" | "WITH_MEMBER" | "WITH_PARTNER" | "IN_TRANSIT" | "ON_LOAN" | "LOST";
         ItemDateValue: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -95876,9 +95878,17 @@ export interface components {
             senderStationUid: string;
         };
         LendingRequest: {
+            /** Format: int32 */
+            borrowerGuestId: number | null;
+            borrowerKind: components["schemas"]["BorrowerKind"];
+            /** Format: int32 */
+            borrowerMemberId: number | null;
+            borrowerName: string | null;
             createdAt: components["schemas"]["Instant"];
             /** Format: int32 */
             createdBy: number | null;
+            /** Format: int32 */
+            estimateCents: number | null;
             eventDate: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
             eventId: number | null;
@@ -95890,7 +95900,7 @@ export interface components {
             requestedDateFrom: components["schemas"]["LocalDate"];
             requestedDateTo: components["schemas"]["LocalDate"];
             /** Format: uuid */
-            requestingStationUid: string;
+            requestingStationUid: string | null;
             status: components["schemas"]["LendingStatus"];
             /** Format: uuid */
             uid: string;
@@ -104763,6 +104773,7 @@ export type BooleanConfig = components['schemas']['BooleanConfig'];
 export type BooleanValue = components['schemas']['BooleanValue'];
 export type BorrowAgainResult = components['schemas']['BorrowAgainResult'];
 export type BorrowedItemResponse = components['schemas']['BorrowedItemResponse'];
+export type BorrowerKind = components['schemas']['BorrowerKind'];
 export type BreakRequest = components['schemas']['BreakRequest'];
 export type BrowseResponse = components['schemas']['BrowseResponse'];
 export type BudgetDraft = components['schemas']['BudgetDraft'];
@@ -107008,6 +107019,12 @@ export const BookingAction = {
     MOVE: "MOVE",
 } as const;
 
+export const BorrowerKind = {
+    GUEST: "GUEST",
+    MEMBER: "MEMBER",
+    STATION: "STATION",
+} as const;
+
 export const BudgetVisibility = {
     ACCOUNT_READERS: "ACCOUNT_READERS",
     MEMBERS: "MEMBERS",
@@ -107736,6 +107753,7 @@ export const ItemCustody = {
     AT_STATION: "AT_STATION",
     IN_TRANSIT: "IN_TRANSIT",
     LOST: "LOST",
+    ON_LOAN: "ON_LOAN",
     WITH_MEMBER: "WITH_MEMBER",
     WITH_OWNER: "WITH_OWNER",
     WITH_PARTNER: "WITH_PARTNER",

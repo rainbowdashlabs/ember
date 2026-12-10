@@ -79,7 +79,7 @@ public class LendingRequestViewService {
      * @return the requests, described
      */
     public List<LendingRequestResponse> requestsFor(int stationId, boolean manager) {
-        UUID stationUid = stationRepository.resolveUid(stationId);
+        UUID stationUid = stationRepository.requireUid(stationId);
         var requests = loans.findRequestsByStation(stationId).stream()
                 .filter(r -> manager || Objects.equals(r.requestingStationUid(), stationUid))
                 .toList();
@@ -133,6 +133,12 @@ public class LendingRequestViewService {
         return viewer.names().computeIfAbsent(station, uid -> loans.stationName(uid, viewer.stationId()));
     }
 
+    /** Who borrows, by kind: the station by its name, a member or a guest by the name on the loan. */
+    private String borrowerOf(LendingRequest request, Viewer viewer) {
+        UUID station = request.requestingStationUid();
+        return station != null ? nameOf(station, viewer) : loans.borrowerName(request, viewer.stationId());
+    }
+
     private LocalDate todayAt(int stationId) {
         return StationFormat.today(stationRepository.findById(stationId).orElse(null));
     }
@@ -140,17 +146,23 @@ public class LendingRequestViewService {
     /**
      * A request either party may read and act on.
      *
+     * <p>A loan to a member or a guest has one station only, the lending one, and on the station's routes
+     * only its lending managers reach it; the borrower reads their own loan on routes of their own. Any
+     * other reader is refused as though there were no such loan.
+     *
      * @param requestId the request
      * @param stationId the station asking
+     * @param manager   whether the reader manages the station's lending
      * @return the request
-     * @throws dev.chojo.ember.api.refusal.RefusalResponse when there is none or the station is neither party
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when there is none, the station is neither party,
+     *                                                     or it is a loan to a member or a guest and the
+     *                                                     reader no lending manager of its station
      */
-    public LendingRequest requireParty(int requestId, int stationId) {
+    public LendingRequest requireParty(int requestId, int stationId, boolean manager) {
         var request = loans.findRequest(requestId)
                 .orElseThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS::raise);
-        UUID stationUid = stationRepository.resolveUid(stationId);
-        if (!Objects.equals(request.requestingStationUid(), stationUid)
-                && !Objects.equals(request.owningStationUid(), stationUid)) {
+        UUID stationUid = stationRepository.requireUid(stationId);
+        if (!request.isParty(stationUid) || (!request.isStationLoan() && !manager)) {
             throw FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS.raise();
         }
         return request;
@@ -167,8 +179,8 @@ public class LendingRequestViewService {
      *                                                     lending manager's
      */
     public LendingRequest requireBorrower(int requestId, int stationId) {
-        var request = requireParty(requestId, stationId);
-        if (Objects.equals(request.owningStationUid(), stationRepository.resolveUid(stationId))) {
+        var request = requireParty(requestId, stationId, false);
+        if (request.owningStationUid().equals(stationRepository.requireUid(stationId))) {
             throw GeneralRefusal.ROUTE_PERMISSION_MISSING.raise();
         }
         return request;
@@ -185,7 +197,7 @@ public class LendingRequestViewService {
     public LendingRequest requireOwner(int requestId, int stationId) {
         var request = loans.findRequest(requestId)
                 .orElseThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS::raise);
-        if (!Objects.equals(request.owningStationUid(), stationRepository.resolveUid(stationId))) {
+        if (!request.owningStationUid().equals(stationRepository.requireUid(stationId))) {
             throw FederationRefusal.LENDING_NOT_THE_OWNING_STATION.raise();
         }
         return request;
@@ -247,7 +259,7 @@ public class LendingRequestViewService {
     }
 
     private LendingRequestResponse describe(LendingRequest request, Viewer viewer) {
-        String requestingName = nameOf(request.requestingStationUid(), viewer);
+        String requestingName = borrowerOf(request, viewer);
         String owningName = nameOf(request.owningStationUid(), viewer);
         UUID currentStationUid = viewer.stationUid();
         boolean isOwner = Objects.equals(request.owningStationUid(), currentStationUid);
@@ -366,6 +378,13 @@ public class LendingRequestViewService {
         return lendingRepository.findLentOutByInventory(inventoryId, stationUid);
     }
 
+    /**
+     * A request as one station reads it.
+     *
+     * @param requestingStationName who borrows: the borrowing station's name, or for a loan to a member
+     *                              or a guest the name on the loan; the member is named by
+     *                              {@code request.borrowerMemberId()} for a link to them
+     */
     public record LendingRequestResponse(
             LendingRequest request,
             String requestingStationName,

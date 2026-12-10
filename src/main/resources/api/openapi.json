@@ -73312,6 +73312,10 @@
         },
         "required" : [ "item", "ownerStationName", "loanRequestId", "dueOn" ]
       },
+      "BorrowerKind" : {
+        "type" : "string",
+        "enum" : [ "STATION", "MEMBER", "GUEST" ]
+      },
       "BreakRequest" : {
         "type" : "object",
         "properties" : {
@@ -92779,7 +92783,7 @@
       },
       "ItemCustody" : {
         "type" : "string",
-        "enum" : [ "WITH_OWNER", "AT_STATION", "WITH_MEMBER", "WITH_PARTNER", "IN_TRANSIT", "LOST" ]
+        "enum" : [ "WITH_OWNER", "AT_STATION", "WITH_MEMBER", "WITH_PARTNER", "IN_TRANSIT", "ON_LOAN", "LOST" ]
       },
       "ItemDateValue" : {
         "type" : "object",
@@ -94116,7 +94120,7 @@
             "format" : "int32"
           },
           "requestingStationUid" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "uuid"
           },
           "owningStationUid" : {
@@ -94159,9 +94163,27 @@
           "uid" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "borrowerKind" : {
+            "$ref" : "#/components/schemas/BorrowerKind"
+          },
+          "borrowerMemberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "borrowerGuestId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "borrowerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "estimateCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "requestingStationUid", "owningStationUid", "status", "requestedDateFrom", "requestedDateTo", "createdBy", "createdAt", "updatedAt", "eventId", "eventDate", "occasion", "uid" ]
+        "required" : [ "id", "requestingStationUid", "owningStationUid", "status", "requestedDateFrom", "requestedDateTo", "createdBy", "createdAt", "updatedAt", "eventId", "eventDate", "occasion", "uid", "borrowerKind", "borrowerMemberId", "borrowerGuestId", "borrowerName", "estimateCents" ]
       },
       "LendingRequestDetail" : {
         "type" : "object",

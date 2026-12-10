@@ -355,7 +355,7 @@ public class LendingCartService {
         LendingRequest request = requests.findRequestById(requestId)
                 .orElseThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS::raise);
         UUID own = stationRepository.requireUid(stationId);
-        if (!request.requestingStationUid().equals(own)) {
+        if (!own.equals(request.requestingStationUid())) {
             throw FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS.raise();
         }
         if (request.status() == LendingStatus.REQUESTED) throw FederationRefusal.LENDING_NOT_BORROWED_AGAIN.raise();
