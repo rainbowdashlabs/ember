@@ -57057,6 +57057,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lending/requests/{id}/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where the invoice of a loan to a guest or a member stands, and what keeps it from being issued */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoanInvoiceView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Issues the invoice of a loan from its charges through the finances */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoanInvoiceView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/requests/{id}/invoice/sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mails the current invoice of a loan to the borrower through the finances */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoanInvoiceView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lending/requests/{id}/lent": {
         parameters: {
             query?: never;
@@ -73607,6 +73705,188 @@ export interface paths {
                 };
                 /** @description Conflict */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/rental/{token}/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The invoice of the guest's loan and what is still open of it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BorrowerInvoice"];
+                    };
+                };
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/rental/{token}/invoice/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Downloads the invoice of the guest's loan */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/rental/{token}/invoice/payment-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A payment code for what is still open of the invoice of the guest's loan */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                    };
+                };
+                /** @description Not Found */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -91172,6 +91452,15 @@ export interface components {
             loanRequestId: number;
             ownerStationName: string;
         };
+        BorrowerInvoice: {
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: int64 */
+            openCents: number;
+            payable: boolean;
+            reference: string;
+            state: components["schemas"]["ClaimState"];
+        };
         /** @enum {string} */
         BorrowerKind: "STATION" | "MEMBER" | "GUEST";
         BreakRequest: {
@@ -93532,6 +93821,10 @@ export interface components {
         DuesJoinRule: "DUE_DATE_CUTS_OFF" | "JOINING_YEAR";
         /** @enum {string} */
         DuesStatus: "OPEN" | "PAID" | "WAIVED";
+        EarlierInvoice: {
+            deleted: boolean;
+            reference: string;
+        };
         EditMessageRequest: {
             text?: string | null;
         };
@@ -97838,6 +98131,18 @@ export interface components {
         InvoiceCancelRequest: {
             cancelled?: boolean;
         };
+        InvoiceClaimState: {
+            /** Format: int64 */
+            amountCents: number;
+            cancelled: boolean;
+            /** Format: int32 */
+            invoiceId: number;
+            /** Format: int64 */
+            openCents: number;
+            /** Format: int64 */
+            paidCents: number;
+            state: components["schemas"]["ClaimState"];
+        };
         /** @enum {string} */
         InvoiceDirection: "INCOMING" | "OUTGOING";
         InvoiceDraft: {
@@ -97979,6 +98284,10 @@ export interface components {
             documentId: number;
             lastSentAt: components["schemas"]["Instant"] | null;
             reference: string;
+        };
+        IssuedInvoice: {
+            reference: string;
+            state: components["schemas"]["InvoiceClaimState"] | null;
         };
         IssuedOneTimePassword: {
             /** Format: int32 */
@@ -98790,6 +99099,13 @@ export interface components {
         };
         /** @enum {string} */
         LoanDocumentKind: "RENTAL_AGREEMENT";
+        LoanInvoiceView: {
+            canIssue: boolean;
+            canSend: boolean;
+            earlier: components["schemas"]["EarlierInvoice"][];
+            invoice: components["schemas"]["IssuedInvoice"] | null;
+            missing: components["schemas"]["Missing"][];
+        };
         LoanPiece: {
             internalId: string | null;
             /** Format: int32 */
@@ -99878,6 +100194,8 @@ export interface components {
             /** Format: int32 */
             totalKeys: number;
         };
+        /** @enum {string} */
+        Missing: "INVOICING" | "BOOKKEEPING" | "APPROVAL" | "CHARGES" | "BILLING_ADDRESS";
         MissingFonts: {
             defaultFamily: string;
             embedded: string[];
@@ -107556,6 +107874,7 @@ export type BooleanValue = components['schemas']['BooleanValue'];
 export type BorrowAgainResult = components['schemas']['BorrowAgainResult'];
 export type BorrowedGearItem = components['schemas']['BorrowedGearItem'];
 export type BorrowedItemResponse = components['schemas']['BorrowedItemResponse'];
+export type BorrowerInvoice = components['schemas']['BorrowerInvoice'];
 export type BorrowerKind = components['schemas']['BorrowerKind'];
 export type BreakRequest = components['schemas']['BreakRequest'];
 export type BrowseResponse = components['schemas']['BrowseResponse'];
@@ -107889,6 +108208,7 @@ export type DraftPreviewRequest = components['schemas']['DraftPreviewRequest'];
 export type DuesEntryAction = components['schemas']['DuesEntryAction'];
 export type DuesJoinRule = components['schemas']['DuesJoinRule'];
 export type DuesStatus = components['schemas']['DuesStatus'];
+export type EarlierInvoice = components['schemas']['EarlierInvoice'];
 export type EditMessageRequest = components['schemas']['EditMessageRequest'];
 export type EditScope = components['schemas']['EditScope'];
 export type EditScopeKind = components['schemas']['EditScopeKind'];
@@ -108405,6 +108725,7 @@ export type InviteEntry = components['schemas']['InviteEntry'];
 export type InviteRequest = components['schemas']['InviteRequest'];
 export type InvoiceAction = components['schemas']['InvoiceAction'];
 export type InvoiceCancelRequest = components['schemas']['InvoiceCancelRequest'];
+export type InvoiceClaimState = components['schemas']['InvoiceClaimState'];
 export type InvoiceDirection = components['schemas']['InvoiceDirection'];
 export type InvoiceDraft = components['schemas']['InvoiceDraft'];
 export type InvoiceFeatureMark = components['schemas']['InvoiceFeatureMark'];
@@ -108420,6 +108741,7 @@ export type InvoicingSetting = components['schemas']['InvoicingSetting'];
 export type InvoicingView = components['schemas']['InvoicingView'];
 export type Issued = components['schemas']['Issued'];
 export type IssuedDocument = components['schemas']['IssuedDocument'];
+export type IssuedInvoice = components['schemas']['IssuedInvoice'];
 export type IssuedOneTimePassword = components['schemas']['IssuedOneTimePassword'];
 export type IssueFromStockRequest = components['schemas']['IssueFromStockRequest'];
 export type IssueFromStockResponse = components['schemas']['IssueFromStockResponse'];
@@ -108529,6 +108851,7 @@ export type LoanAgreementView = components['schemas']['LoanAgreementView'];
 export type LoanCharge = components['schemas']['LoanCharge'];
 export type LoanDocument = components['schemas']['LoanDocument'];
 export type LoanDocumentKind = components['schemas']['LoanDocumentKind'];
+export type LoanInvoiceView = components['schemas']['LoanInvoiceView'];
 export type LoanPiece = components['schemas']['LoanPiece'];
 export type Local = components['schemas']['Local'];
 export type LocalBookmarkRequest = components['schemas']['LocalBookmarkRequest'];
@@ -108682,6 +109005,7 @@ export type MessagesStatus = components['schemas']['MessagesStatus'];
 export type MetricsBatch = components['schemas']['MetricsBatch'];
 export type MetricsSubject = components['schemas']['MetricsSubject'];
 export type MigrationResponse = components['schemas']['MigrationResponse'];
+export type Missing = components['schemas']['Missing'];
 export type MissingFonts = components['schemas']['MissingFonts'];
 export type MissingStepsResponse = components['schemas']['MissingStepsResponse'];
 export type MissingValue = components['schemas']['MissingValue'];
@@ -110852,6 +111176,14 @@ export const MessageEventKind = {
     CONVERSATION: "CONVERSATION",
     MESSAGE: "MESSAGE",
     READ: "READ",
+} as const;
+
+export const Missing = {
+    APPROVAL: "APPROVAL",
+    BILLING_ADDRESS: "BILLING_ADDRESS",
+    BOOKKEEPING: "BOOKKEEPING",
+    CHARGES: "CHARGES",
+    INVOICING: "INVOICING",
 } as const;
 
 export const Mode = {

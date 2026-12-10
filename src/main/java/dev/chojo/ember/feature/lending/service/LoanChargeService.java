@@ -22,7 +22,9 @@ import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.i18n.Localizer;
 import dev.chojo.ember.util.Texts;
+import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
+import jakarta.inject.Provider;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
@@ -49,17 +51,23 @@ public class LoanChargeService {
     private final LendingRepository loans;
     private final StationRepository stations;
     private final LendingInvoicingService invoicing;
+    private final Provider<LoanInvoiceService> invoices;
+    private final BorrowerLoans borrowerLoans;
 
     @Inject
     public LoanChargeService(
             LoanChargeRepository charges,
             LendingRepository loans,
             StationRepository stations,
-            LendingInvoicingService invoicing) {
+            LendingInvoicingService invoicing,
+            Provider<LoanInvoiceService> invoices,
+            BorrowerLoans borrowerLoans) {
         this.charges = charges;
         this.loans = loans;
         this.stations = stations;
         this.invoicing = invoicing;
+        this.invoices = invoices;
+        this.borrowerLoans = borrowerLoans;
     }
 
     /**
@@ -72,7 +80,7 @@ public class LoanChargeService {
      *                                                     stations
      */
     public ChargesView view(int stationId, int requestId) {
-        return viewOf(stationId, requireBorrowerLoan(stationId, requestId));
+        return viewOf(stationId, borrowerLoans.requireOwned(stationId, requestId));
     }
 
     /**
@@ -88,7 +96,7 @@ public class LoanChargeService {
      *                                                     does not charge
      */
     public ChargesView replace(int stationId, int requestId, @Nullable List<InvoicePositionDraft> drafts) {
-        var loan = requireBorrowerLoan(stationId, requestId);
+        var loan = borrowerLoans.requireOwned(stationId, requestId);
         var given = Objects.requireNonNullElse(drafts, List.<InvoicePositionDraft>of());
         List<LoanCharge> checked = given.isEmpty()
                 ? List.of()
@@ -98,7 +106,11 @@ public class LoanChargeService {
         if (!vatLiable(stationId) && checked.stream().anyMatch(charge -> charge.vatRate() != 0)) {
             throw FederationRefusal.LENDING_CHARGE_VAT_NOT_CHARGED.raise();
         }
-        charges.replace(loan.id(), checked);
+        Transactions.run(() -> {
+            loans.lockRequest(loan.id());
+            if (invoices.get().invoiced(stationId, loan.id())) throw FederationRefusal.LENDING_CHARGES_INVOICED.raise();
+            charges.replace(loan.id(), checked);
+        });
         return viewOf(stationId, loan);
     }
 
@@ -112,10 +124,15 @@ public class LoanChargeService {
      * @return the charges with the address
      */
     public ChargesView setBillingAddress(int stationId, int requestId, @Nullable String address) {
-        var loan = requireBorrowerLoan(stationId, requestId);
+        var loan = borrowerLoans.requireOwned(stationId, requestId);
         if (loan.borrowerKind() != BorrowerKind.GUEST)
             throw FederationRefusal.LENDING_BILLING_ADDRESS_GUESTS_ONLY.raise();
-        loans.setBillingAddress(loan.id(), checkedAddress(address));
+        String checked = checkedAddress(address);
+        Transactions.run(() -> {
+            loans.lockRequest(loan.id());
+            if (invoices.get().invoiced(stationId, loan.id())) throw FederationRefusal.LENDING_CHARGES_INVOICED.raise();
+            loans.setBillingAddress(loan.id(), checked);
+        });
         return viewOf(stationId, loan);
     }
 
@@ -151,7 +168,7 @@ public class LoanChargeService {
                 .limit(FinanceInvoicePositions.POSITION_LIMIT)
                 .toList();
         if (priced.isEmpty()) return;
-        int stationId = stationOf(loan);
+        int stationId = borrowerLoans.stationOf(loan);
         var station = stations.findById(stationId).orElse(null);
         var texts = LOCALIZER.get("lending", StationFormat.languageOf(station), "charge");
         int vatRate = vatLiable(stationId) ? STANDARD_VAT : 0;
@@ -198,7 +215,7 @@ public class LoanChargeService {
                 totals.grossCents(),
                 loan.estimateCents(),
                 vatLiable(stationId),
-                true,
+                !invoices.get().invoiced(stationId, loan.id()),
                 loan.borrowerKind() == BorrowerKind.GUEST,
                 loan.borrowerKind() == BorrowerKind.GUEST
                         ? loans.billingAddress(loan.id()).orElse(null)
@@ -207,21 +224,6 @@ public class LoanChargeService {
 
     private boolean vatLiable(int stationId) {
         return invoicing.holderOf(stationId).map(FinanceHolder::vatLiable).orElse(false);
-    }
-
-    private LendingRequest requireBorrowerLoan(int stationId, int requestId) {
-        var loan = loans.findRequestById(requestId)
-                .filter(found -> found.owningStationUid().equals(stations.requireUid(stationId)))
-                .orElseThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS::raise);
-        if (loan.borrowerKind() == BorrowerKind.STATION)
-            throw FederationRefusal.LENDING_CHARGES_ONLY_FOR_BORROWERS.raise();
-        return loan;
-    }
-
-    private int stationOf(LendingRequest loan) {
-        return stations.findHereByUid(loan.owningStationUid())
-                .map(station -> station.id())
-                .orElseThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS::raise);
     }
 
     /**

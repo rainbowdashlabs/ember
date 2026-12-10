@@ -358,14 +358,17 @@ import dev.chojo.ember.feature.lending.route.LendingReturnRoutes;
 import dev.chojo.ember.feature.lending.route.LendingRoutes;
 import dev.chojo.ember.feature.lending.route.LendingTermsRoutes;
 import dev.chojo.ember.feature.lending.route.LoanChargeRoutes;
+import dev.chojo.ember.feature.lending.route.LoanInvoiceRoutes;
 import dev.chojo.ember.feature.lending.route.LoanPaperworkRoutes;
 import dev.chojo.ember.feature.lending.route.MemberLoanRoutes;
 import dev.chojo.ember.feature.lending.route.OwnLendingCartRoutes;
 import dev.chojo.ember.feature.lending.route.OwnLendingRoutes;
 import dev.chojo.ember.feature.lending.route.OwnLoanRoutes;
+import dev.chojo.ember.feature.lending.route.PublicRentalInvoiceRoutes;
 import dev.chojo.ember.feature.lending.route.PublicRentalRoutes;
 import dev.chojo.ember.feature.lending.route.WitnessedLoanSigningRoutes;
 import dev.chojo.ember.feature.lending.service.LendingGuestSweeper;
+import dev.chojo.ember.feature.lending.service.LendingInvoiceLinks;
 import dev.chojo.ember.feature.lending.service.LendingReturnService;
 import dev.chojo.ember.feature.lending.service.LoanRelay;
 import dev.chojo.ember.feature.lending.service.MemberLoanOverdueService;
@@ -913,6 +916,8 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(LendingRentalRoutes.class);
         routesBinder.addBinding().to(LendingInvoicingRoutes.class);
         routesBinder.addBinding().to(LoanChargeRoutes.class);
+        routesBinder.addBinding().to(LoanInvoiceRoutes.class);
+        routesBinder.addBinding().to(PublicRentalInvoiceRoutes.class);
         routesBinder.addBinding().to(PublicRentalRoutes.class);
         routesBinder.addBinding().to(OwnLendingRoutes.class);
         routesBinder.addBinding().to(OwnLendingCartRoutes.class);
@@ -1183,7 +1188,9 @@ public class EmberModule extends AbstractModule {
         feedDetailsBinder.addBinding().to(FormFeedDetails.class);
         feedDetailsBinder.addBinding().to(ProcedureFeedDetails.class);
 
-        Multibinder.newSetBinder(binder(), InvoiceFeatureLinks.class);
+        Multibinder.newSetBinder(binder(), InvoiceFeatureLinks.class)
+                .addBinding()
+                .to(LendingInvoiceLinks.class);
 
         Multibinder<FormerMemberCheck> formerMemberChecks = Multibinder.newSetBinder(binder(), FormerMemberCheck.class);
         formerMemberChecks.addBinding().to(FinanceLeavingCheck.class);

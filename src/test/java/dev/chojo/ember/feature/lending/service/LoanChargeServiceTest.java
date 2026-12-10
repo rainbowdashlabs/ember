@@ -55,6 +55,7 @@ class LoanChargeServiceTest extends RepositoryTestBase {
     private static final LoanChargeRepository chargeRepo = new LoanChargeRepository();
     private static final LendingGuestRepository guests = new LendingGuestRepository();
     private static final LendingInvoicingService invoicing = mock(LendingInvoicingService.class);
+    private static final LoanInvoiceService invoices = mock(LoanInvoiceService.class);
     private static LoanChargeService service;
     private static Station lender;
     private static Station other;
@@ -63,7 +64,8 @@ class LoanChargeServiceTest extends RepositoryTestBase {
 
     @BeforeAll
     static void setup() {
-        service = new LoanChargeService(chargeRepo, loans, stationRepo, invoicing);
+        service = new LoanChargeService(
+                chargeRepo, loans, stationRepo, invoicing, () -> invoices, new BorrowerLoans(loans, stationRepo));
         lender = stationRepo.create("Loan Charge Lender");
         other = stationRepo.create("Loan Charge Other");
         borrowerAccount = accountRepo.create("loan-charge-borrower@test.com", "Bert", "Borrower");
@@ -73,6 +75,7 @@ class LoanChargeServiceTest extends RepositoryTestBase {
     @BeforeEach
     void noVat() {
         when(invoicing.holderOf(anyInt())).thenReturn(Optional.empty());
+        when(invoices.invoiced(anyInt(), anyInt())).thenReturn(false);
     }
 
     @AfterAll
@@ -130,6 +133,25 @@ class LoanChargeServiceTest extends RepositoryTestBase {
         assertEquals(380 + 140, view.vatCents());
         assertEquals(4520, view.grossCents());
         assertEquals(2, view.vat().size());
+    }
+
+    /** Once the loan is invoiced, its charges stay as the invoice states them. */
+    @Test
+    void anInvoicedLoanKeepsItsCharges() {
+        var loan = memberLoan(null);
+        when(invoices.invoiced(lender.id(), loan.id())).thenReturn(true);
+
+        assertFalse(service.view(lender.id(), loan.id()).editable());
+        assertRefused(
+                FederationRefusal.LENDING_CHARGES_INVOICED,
+                () -> service.replace(lender.id(), loan.id(), List.of(charge("Reinigung", 1, 100, 0))));
+        var guest = guests.saveConfirmed(lender.id(), "Ina Invoiced", "ina-invoiced@example.test", null, "[]");
+        var guestLoan = loans.createBorrowerLoan(
+                lender.uid(), new LoanBorrower.Guest(guest.id(), guest.name()), FRIDAY, SUNDAY, null, "", null);
+        when(invoices.invoiced(lender.id(), guestLoan.id())).thenReturn(true);
+        assertRefused(
+                FederationRefusal.LENDING_CHARGES_INVOICED,
+                () -> service.setBillingAddress(lender.id(), guestLoan.id(), "Weg 2"));
     }
 
     /** Charges are checked as an invoice's positions are, and an empty list removes them all. */

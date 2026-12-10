@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:4b5c8ad045212b8cffead9012943ab827a73b93b5a1bfc33c2a89fa42c9db785",
-  "generatedAt": "2026-12-10T15:45:20Z",
+  "schemaHash": "sha256:22eeb85c48ec9c624263685301c711f69f9e8c19c36d2d47d0a3c017de1f0766",
+  "generatedAt": "2026-12-10T16:22:13Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -29069,6 +29069,97 @@
         "reason": "Guests are no members and hold no account. What is kept of a guest is shown to them on their loan's page, and it is deleted there on request or after the retention period, never through a member's request"
       },
       "description": "A guest's request waiting for the guest to confirm the mail address. It becomes the guest and a requested loan when confirmed, and is deleted after 48 hours otherwise."
+    },
+    "lending_invoice": {
+      "feature": "lending",
+      "scope": "STATION",
+      "tableHash": "sha256:44843a0513763ede05f9f54b49f0c4c9245d1fca3c26e07cd96b3033af1ee8a4",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true
+        },
+        {
+          "name": "request_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the loan the invoice was issued for."
+        },
+        {
+          "name": "finance_document_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the issued finance document, NULL once the finances deleted it after its retention."
+        },
+        {
+          "name": "invoice_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the outgoing invoice, NULL once the finances deleted it after its retention."
+        },
+        {
+          "name": "reference",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The invoice number, copied so the loan names its invoice after the finances deleted it."
+        },
+        {
+          "name": "issued_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the invoice was issued."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "finance_document_id",
+          "refTable": "finance_document",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "invoice_id",
+          "refTable": "finance_invoice",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "request_id",
+          "refTable": "lending_request",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "customScope": {
+        "viaTable": "lending_request",
+        "viaColumn": "id",
+        "refColumn": "request_id",
+        "distinct": false
+      },
+      "stationTransfer": {
+        "status": "TRACKED",
+        "optionalReferences": [
+          "finance_document_id",
+          "invoice_id"
+        ],
+        "rationale": "The invoices of a loan move with it; the finance document and the invoice are remapped with the station's finances, and arrive without them where those stay behind."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "The invoice itself is the finances' record, exported and kept by them; this row only links it to the loan"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account; the invoice falls under the bookkeeping duty of the finances"
+      },
+      "description": "The invoices issued through the finances for a loan to a guest or a member, one row per issued invoice. The current one is the last that is not cancelled; whether it is paid is read from the finances, never kept here."
     },
     "lending_invoicing": {
       "feature": "lending",

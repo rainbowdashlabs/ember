@@ -2812,3 +2812,27 @@ COMMENT ON COLUMN ember_schema.lending_agreement_signature.submitter_hash IS
 COMMENT ON COLUMN ember_schema.lending_agreement_signature.witness_member_id IS
     'References the member in front of whom the borrower signed, for a witnessed signature; NULL otherwise and once that member was deleted.';
 COMMENT ON COLUMN ember_schema.lending_agreement_signature.sealed_sha256 IS 'The SHA-256 of the sealed, signed agreement, lowercase hex.';
+
+-- Lending: the invoices issued for loans
+
+CREATE TABLE ember_schema.lending_invoice
+(
+    id                  SERIAL PRIMARY KEY,
+    request_id          INTEGER     NOT NULL REFERENCES ember_schema.lending_request (id) ON DELETE CASCADE,
+    finance_document_id INTEGER     NULL REFERENCES ember_schema.finance_document (id) ON DELETE SET NULL,
+    invoice_id          INTEGER     NULL REFERENCES ember_schema.finance_invoice (id) ON DELETE SET NULL,
+    reference           TEXT        NOT NULL,
+    issued_at           TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_lending_invoice_request ON ember_schema.lending_invoice (request_id, issued_at);
+CREATE INDEX idx_lending_invoice_invoice ON ember_schema.lending_invoice (invoice_id);
+CREATE INDEX idx_lending_invoice_document ON ember_schema.lending_invoice (finance_document_id);
+
+COMMENT ON TABLE ember_schema.lending_invoice IS
+    'The invoices issued through the finances for a loan to a guest or a member, one row per issued invoice. The current one is the last that is not cancelled; whether it is paid is read from the finances, never kept here.';
+COMMENT ON COLUMN ember_schema.lending_invoice.request_id IS 'References the loan the invoice was issued for.';
+COMMENT ON COLUMN ember_schema.lending_invoice.finance_document_id IS 'References the issued finance document, NULL once the finances deleted it after its retention.';
+COMMENT ON COLUMN ember_schema.lending_invoice.invoice_id IS 'References the outgoing invoice, NULL once the finances deleted it after its retention.';
+COMMENT ON COLUMN ember_schema.lending_invoice.reference IS 'The invoice number, copied so the loan names its invoice after the finances deleted it.';
+COMMENT ON COLUMN ember_schema.lending_invoice.issued_at IS 'When the invoice was issued.';

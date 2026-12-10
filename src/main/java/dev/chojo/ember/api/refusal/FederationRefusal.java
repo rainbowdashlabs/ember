@@ -743,7 +743,9 @@ public enum FederationRefusal implements Refusal {
 
     /** Charges or a billing address asked of a loan between stations, which is never invoiced. */
     LENDING_CHARGES_ONLY_FOR_BORROWERS(
-            197, HttpStatus.CONFLICT, "Only loans to members and guests carry charges and a billing address"),
+            197,
+            HttpStatus.CONFLICT,
+            "Only loans to members and guests carry charges, a billing address and an invoice"),
 
     /** A charge with VAT where the holder issuing the station's loan invoices charges none. */
     LENDING_CHARGE_VAT_NOT_CHARGED(
@@ -763,6 +765,32 @@ public enum FederationRefusal implements Refusal {
             230,
             HttpStatus.CONFLICT,
             "Only a guest's loan keeps a billing address; a member's invoice goes to the address on their record"),
+
+    /** An invoice asked of a loan that is not approved yet. */
+    LENDING_INVOICE_NOT_YET(231, HttpStatus.CONFLICT, "A loan is invoiced once it is approved"),
+
+    /** A second invoice asked of a loan whose invoice is issued and not cancelled. */
+    LENDING_INVOICE_ISSUED(
+            232, HttpStatus.CONFLICT, "This loan is invoiced already; cancel the invoice in the finances first"),
+
+    /** An invoice asked of a loan while the station does not invoice its loans. */
+    LENDING_INVOICING_NOT_SET_UP(
+            233, HttpStatus.CONFLICT, "Choose where the invoices of loans are booked before invoicing one"),
+
+    /** An invoice asked of a loan that charges nothing. */
+    LENDING_INVOICE_WITHOUT_CHARGES(234, HttpStatus.CONFLICT, "Add the charges of the loan before invoicing it"),
+
+    /** An invoice asked of a guest's loan without a billing address. */
+    LENDING_INVOICE_WITHOUT_ADDRESS(235, HttpStatus.CONFLICT, "Add the billing address before invoicing the loan"),
+
+    /** The invoice of a loan read or sent while none is issued. */
+    LENDING_INVOICE_NONE(236, HttpStatus.NOT_FOUND, "This loan has no invoice"),
+
+    /** Charges changed after the loan's invoice was issued. */
+    LENDING_CHARGES_INVOICED(
+            237,
+            HttpStatus.CONFLICT,
+            "The loan is invoiced, so its charges and billing address stay as the invoice states them"),
 
     /** A template of an association made to draw rental agreements. */
     LENDING_AGREEMENT_TEMPLATE_OF_ASSOCIATION(

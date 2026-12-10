@@ -47076,6 +47076,82 @@
         }
       }
     },
+    "/api/v1/lending/requests/{id}/invoice" : {
+      "post" : {
+        "summary" : "Issues the invoice of a loan from its charges through the finances",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoanInvoiceView"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "get" : {
+        "summary" : "Where the invoice of a loan to a guest or a member stands, and what keeps it from being issued",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoanInvoiceView"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/lending/requests/{id}/invoice/sent" : {
+      "post" : {
+        "summary" : "Mails the current invoice of a loan to the borrower through the finances",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoanInvoiceView"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/lending/requests/{id}/lent" : {
       "post" : {
         "responses" : {
@@ -59373,6 +59449,147 @@
           "schema" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/public/rental/{token}/invoice" : {
+      "get" : {
+        "summary" : "The invoice of the guest's loan and what is still open of it",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BorrowerInvoice"
+                }
+              }
+            }
+          },
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too Many Requests",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/public/rental/{token}/invoice/file" : {
+      "get" : {
+        "summary" : "Downloads the invoice of the guest's loan",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too Many Requests",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/public/rental/{token}/invoice/payment-code" : {
+      "get" : {
+        "summary" : "A payment code for what is still open of the invoice of the guest's loan",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "image/png" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too Many Requests",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
           }
         } ]
       }
@@ -75450,6 +75667,29 @@
         },
         "required" : [ "item", "ownerStationName", "loanRequestId", "dueOn" ]
       },
+      "BorrowerInvoice" : {
+        "type" : "object",
+        "properties" : {
+          "reference" : {
+            "type" : "string"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "openCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "state" : {
+            "$ref" : "#/components/schemas/ClaimState"
+          },
+          "payable" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "reference", "amountCents", "openCents", "state", "payable" ]
+      },
       "BorrowerKind" : {
         "type" : "string",
         "enum" : [ "STATION", "MEMBER", "GUEST" ]
@@ -82495,6 +82735,18 @@
       "DuesStatus" : {
         "type" : "string",
         "enum" : [ "OPEN", "PAID", "WAIVED" ]
+      },
+      "EarlierInvoice" : {
+        "type" : "object",
+        "properties" : {
+          "reference" : {
+            "type" : "string"
+          },
+          "deleted" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "reference", "deleted" ]
       },
       "EditMessageRequest" : {
         "type" : "object",
@@ -94926,6 +95178,34 @@
           }
         }
       },
+      "InvoiceClaimState" : {
+        "type" : "object",
+        "properties" : {
+          "invoiceId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "paidCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "openCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "state" : {
+            "$ref" : "#/components/schemas/ClaimState"
+          },
+          "cancelled" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "invoiceId", "amountCents", "paidCents", "openCents", "state", "cancelled" ]
+      },
       "InvoiceDirection" : {
         "type" : "string",
         "enum" : [ "INCOMING", "OUTGOING" ]
@@ -95354,6 +95634,22 @@
           }
         },
         "required" : [ "documentId", "reference", "lastSentAt" ]
+      },
+      "IssuedInvoice" : {
+        "type" : "object",
+        "properties" : {
+          "reference" : {
+            "type" : "string"
+          },
+          "state" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InvoiceClaimState"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "reference", "state" ]
       },
       "IssuedOneTimePassword" : {
         "type" : "object",
@@ -97568,6 +97864,37 @@
       "LoanDocumentKind" : {
         "type" : "string",
         "enum" : [ "RENTAL_AGREEMENT" ]
+      },
+      "LoanInvoiceView" : {
+        "type" : "object",
+        "properties" : {
+          "invoice" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/IssuedInvoice"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "earlier" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EarlierInvoice"
+            }
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Missing"
+            }
+          },
+          "canIssue" : {
+            "type" : "boolean"
+          },
+          "canSend" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "invoice", "earlier", "missing", "canIssue", "canSend" ]
       },
       "LoanPiece" : {
         "type" : "object",
@@ -100698,6 +101025,10 @@
           }
         },
         "required" : [ "totalKeys", "copied", "skipped", "deleted", "copiedBytes" ]
+      },
+      "Missing" : {
+        "type" : "string",
+        "enum" : [ "INVOICING", "BOOKKEEPING", "APPROVAL", "CHARGES", "BILLING_ADDRESS" ]
       },
       "MissingFonts" : {
         "type" : "object",

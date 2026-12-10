@@ -1391,4 +1391,16 @@ public class LendingRepository {
                 .single(call().bind("id", requestId).bind("address", address))
                 .update();
     }
+
+    /**
+     * Locks a loan for the rest of the transaction, so changes to its charges and its invoice wait for each other.
+     *
+     * @param requestId the loan
+     */
+    public void lockRequest(int requestId) {
+        query("SELECT id FROM lending_request WHERE id = :id FOR UPDATE;")
+                .single(call().bind("id", requestId))
+                .map(row -> row.getInt("id"))
+                .first();
+    }
 }

@@ -33,6 +33,10 @@ const props = defineProps<{
   requestId: number
 }>()
 
+const emit = defineEmits<{
+  changed: []
+}>()
+
 const {t} = useI18n()
 const addressId = useId()
 
@@ -80,6 +84,7 @@ async function saveCharges() {
   actionFailure.value = null
   try {
     adopt(await charges.saveLoanCharges(props.requestId, positionRequests(filled.value, view.value.vatLiable)))
+    emit('changed')
   } catch (e) {
     actionFailure.value = describeFailure(e, t)
     throw e
@@ -90,6 +95,7 @@ async function saveAddress() {
   actionFailure.value = null
   try {
     adopt(await charges.saveBillingAddress(props.requestId, address.value))
+    emit('changed')
   } catch (e) {
     actionFailure.value = describeFailure(e, t)
     throw e
@@ -119,11 +125,11 @@ async function saveAddress() {
         </ButtonRow>
         <div v-if="view.guestLoan" class="space-y-1">
           <FieldLabel :for="addressId">{{ t('loanCharges.billingAddress') }}</FieldLabel>
-          <TextAreaInput :id="addressId" v-model="address" :rows="3" :maxlength="500" data-testid="loan-charges-address"/>
+          <TextAreaInput :id="addressId" v-model="address" :rows="3" :maxlength="500" :disabled="!view.editable" data-testid="loan-charges-address"/>
           <MutedText tag="p">{{ t('loanCharges.billingAddressHint') }}</MutedText>
         </div>
         <FailureAlert :failure="actionFailure"/>
-        <ButtonRow v-if="view.guestLoan" align="end">
+        <ButtonRow v-if="view.guestLoan && view.editable" align="end">
           <SaveButton :action="saveAddress" data-testid="loan-charges-address-save">{{ t('loanCharges.billingAddressSave') }}</SaveButton>
         </ButtonRow>
       </div>

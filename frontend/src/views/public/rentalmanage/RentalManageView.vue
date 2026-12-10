@@ -30,6 +30,7 @@ import {GuestRentalState} from '@/api/generated/schema'
 import RentalManageAgreement from './RentalManageAgreement.vue'
 import RentalManageChange from './RentalManageChange.vue'
 import RentalManageSummary from './RentalManageSummary.vue'
+import RentalManageInvoice from './RentalManageInvoice.vue'
 
 /**
  * A guest's request as the mailed link opens it, on the public page or inside a station's frame: where it stands,
@@ -111,6 +112,7 @@ function changed() {
           </ButtonRow>
         </NeutralContainer>
         <OwnLoanLines :lines="lines"/>
+        <RentalManageInvoice v-if="rental.state !== 'WAITING'" :token="token"/>
         <RentalManageChange v-if="rental.canChange && changing" :token="token" :rental="rental" @changed="changed"/>
         <RentalManageAgreement v-if="rental.state !== GuestRentalState.WAITING" :token="token"/>
         <RemoteAttachmentsCard v-if="rental.hasDocuments" :reader="documents" :title="t('inventory.documents.title')"

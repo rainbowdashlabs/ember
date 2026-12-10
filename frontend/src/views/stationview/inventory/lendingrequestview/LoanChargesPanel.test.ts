@@ -57,6 +57,7 @@ describe('LoanChargesPanel', () => {
         expect(api.saveLoanCharges).toHaveBeenCalledWith(9, [
             {text: '2 × Zelt', quantity: 3, unit: 'Tage', unitPriceCents: 3000, vatRate: 0},
         ])
+        expect(wrapper.emitted('changed')).toHaveLength(1)
     })
 
     it('starts the first charge on demand and drops a row left blank', async () => {

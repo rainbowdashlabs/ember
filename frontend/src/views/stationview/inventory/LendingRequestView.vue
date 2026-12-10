@@ -16,6 +16,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import {
   BorrowerKind,
   LendingStatus,
+  StationModule,
   StationPermission,
   type AvailableItemDetail,
   type EnrichedMessage,
@@ -31,6 +32,7 @@ import LendingRequestInfo from './lendingrequestview/LendingRequestInfo.vue'
 import LendingGuestCard from './lendingrequestview/LendingGuestCard.vue'
 import LoanChargesPanel from './lendingrequestview/LoanChargesPanel.vue'
 import LendingAgreementCard from './lendingrequestview/LendingAgreementCard.vue'
+import LoanInvoiceCard from './lendingrequestview/LoanInvoiceCard.vue'
 import LendingItemsTable from './lendingrequestview/LendingItemsTable.vue'
 import LendingActionsBar from './lendingrequestview/LendingActionsBar.vue'
 import LendingItemAssignment from './lendingrequestview/LendingItemAssignment.vue'
@@ -44,7 +46,7 @@ const routes = useInventoryRoutes()
 const {t} = useI18n()
 const route = useRoute()
 const router = useRouter()
-const {loaded, hasPermission} = useSession()
+const {loaded, hasPermission, isModuleEnabled} = useSession()
 
 const detail = ref<LendingRequestDetail | null>(null)
 const canBorrowAgain = computed(() => !!detail.value && !detail.value.request.isOwner
@@ -54,6 +56,10 @@ const canBorrowAgain = computed(() => !!detail.value && !detail.value.request.is
 const showsCharges = computed(() => !!detail.value && detail.value.request.isOwner
     && detail.value.request.request.borrowerKind !== BorrowerKind.STATION
     && hasPermission(StationPermission.INVENTORY_LENDING_MANAGER))
+/** Changes once an invoice is issued, so the charges show as fixed. */
+const chargesKey = ref(0)
+/** Changes once the charges or the billing address are saved, so the invoice shows what still keeps it back. */
+const invoiceKey = ref(0)
 const messages = ref<EnrichedMessage[]>([])
 const newMessage = ref('')
 const showDeclineModal = ref(false)
@@ -219,10 +225,13 @@ function handleClose() {
       <LendingRequestHeader :detail="detail"/>
       <LendingRequestInfo :detail="detail"/>
       <LendingGuestCard v-if="detail.guest" :guest="detail.guest"/>
-      <LoanChargesPanel v-if="showsCharges" :request-id="detail.request.request.id"/>
+      <LoanChargesPanel v-if="showsCharges" :key="`charges-${chargesKey}`" :request-id="detail.request.request.id"
+                        @changed="invoiceKey++"/>
       <LendingAgreementCard v-if="detail.guest && hasPermission(StationPermission.INVENTORY_LENDING_MANAGER)"
                             :key="detail.request.request.status" :request-id="detail.request.request.id"
                             :status="detail.request.request.status"/>
+      <LoanInvoiceCard v-if="showsCharges && isModuleEnabled(StationModule.FINANCE)" :key="`invoice-${invoiceKey}`"
+                       :request-id="detail.request.request.id" @issued="chargesKey++"/>
       <LendingItemsTable :detail="detail"/>
       <LendingActionsBar
           :detail="detail"
