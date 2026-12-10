@@ -741,6 +741,29 @@ public enum FederationRefusal implements Refusal {
     LENDING_INVOICING_CATEGORY_NOT_INCOME(
             196, HttpStatus.BAD_REQUEST, "Choose an income category of this station that is still in use"),
 
+    /** Charges or a billing address asked of a loan between stations, which is never invoiced. */
+    LENDING_CHARGES_ONLY_FOR_BORROWERS(
+            197, HttpStatus.CONFLICT, "Only loans to members and guests carry charges and a billing address"),
+
+    /** A charge with VAT where the holder issuing the station's loan invoices charges none. */
+    LENDING_CHARGE_VAT_NOT_CHARGED(
+            198,
+            HttpStatus.BAD_REQUEST,
+            "The holder issuing the invoices of loans charges no VAT, so every charge goes at 0 %"),
+
+    /** A guest's request without a billing address while the station invoices its loans. */
+    LENDING_RENTAL_BILLING_ADDRESS_MISSING(
+            199, HttpStatus.BAD_REQUEST, "Give the address the invoice goes to; this station invoices its rentals"),
+
+    /** A billing address longer than an invoice can print. */
+    LENDING_BILLING_ADDRESS_TOO_LONG(220, HttpStatus.BAD_REQUEST, "The billing address is at most 500 characters"),
+
+    /** A billing address kept on a member's loan, whose invoice goes to the address on the member's record. */
+    LENDING_BILLING_ADDRESS_GUESTS_ONLY(
+            230,
+            HttpStatus.CONFLICT,
+            "Only a guest's loan keeps a billing address; a member's invoice goes to the address on their record"),
+
     /** A template of an association made to draw rental agreements. */
     LENDING_AGREEMENT_TEMPLATE_OF_ASSOCIATION(
             200, HttpStatus.BAD_REQUEST, "Only an organisation's own template draws rental agreements"),

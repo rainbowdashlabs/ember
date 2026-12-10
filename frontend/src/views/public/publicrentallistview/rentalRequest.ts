@@ -6,8 +6,11 @@
 import type {CartView, RentalAsk} from '@/api/generated/schema'
 import {rentalTarget} from '@/api/publicRental'
 
-/** What a guest tells the station with a request: who they are, what for, the station's questions and their consent. */
-export type GuestDetails = Pick<RentalAsk, 'name' | 'mail' | 'phone' | 'occasion' | 'answers' | 'consent' | 'website'>
+/**
+ * What a guest tells the station with a request: who they are, what for, the station's questions, the billing address
+ * where the station invoices its rentals, and their consent.
+ */
+export type GuestDetails = Pick<RentalAsk, 'name' | 'mail' | 'phone' | 'occasion' | 'answers' | 'billingAddress' | 'consent' | 'website'>
 
 /**
  * The request a guest sends: their details with the list's lines as the gear they name and how many, and the list's

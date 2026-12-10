@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.LendingAudience;
+import dev.chojo.ember.feature.lending.entity.LendingInvoicing;
 import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.entity.RentalSettings;
 import dev.chojo.ember.feature.lending.entity.SenderKind;
@@ -56,6 +57,7 @@ import org.mockito.ArgumentCaptor;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
@@ -86,6 +88,7 @@ class PublicRentalServiceTest extends RepositoryTestBase {
     private static RentalSettingsRepository settings;
     private static EmailService mail;
     private static Notifier notifier;
+    private static final LendingInvoicingService invoicing = mock(LendingInvoicingService.class);
     private static Station lender;
     private static int tentKind;
     private static LocalDate today;
@@ -147,7 +150,8 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                 submitters,
                 mail,
                 notifier,
-                new RentalOpenness(settings, modules));
+                new RentalOpenness(settings, modules),
+                invoicing);
         links = new GuestRentalService(
                 requests,
                 catalog,
@@ -183,6 +187,7 @@ class PublicRentalServiceTest extends RepositoryTestBase {
     void open() {
         clearInvocations(mail, notifier);
         when(mail.canStationSend(anyInt())).thenReturn(true);
+        when(invoicing.invoicing(anyInt())).thenReturn(Optional.empty());
         settings.save(settingsWith(0, 10));
     }
 
@@ -217,6 +222,7 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                 today.plusDays(lastDay),
                 List.of(new RentalLine("art-" + tentKind, tents)),
                 Map.of(),
+                null,
                 consent,
                 website);
     }
@@ -261,6 +267,41 @@ class PublicRentalServiceTest extends RepositoryTestBase {
         verify(notifier).notify(any(), eq(NotificationType.LENDING_GUEST_REQUEST), any(), any());
         assertEquals(loan.id(), requests.confirm(token).id(), "confirming twice leads to the same loan");
         verify(notifier, times(1)).notify(any(), any(), any(), any());
+    }
+
+    /**
+     * While the station invoices its rentals, a guest gives the address the invoice goes to, and the confirmed loan
+     * carries it.
+     */
+    @Test
+    void anInvoicingStationAsksForTheBillingAddressAndTheLoanKeepsIt() {
+        when(invoicing.invoicing(anyInt())).thenReturn(Optional.of(new LendingInvoicing(lender.id(), 1, 1, 1)));
+        assertTrue(requests.terms(lender.id()).asksBillingAddress());
+        refused(
+                FederationRefusal.LENDING_RENTAL_BILLING_ADDRESS_MISSING,
+                () -> requests.request(lender.id(), ask("bill@example.test", 1, 2, 1, true, ""), "198.51.100.20"));
+
+        var withAddress = ask("bill@example.test", 1, 2, 1, true, "");
+        requests.request(
+                lender.id(),
+                new RentalAsk(
+                        withAddress.name(),
+                        withAddress.mail(),
+                        withAddress.phone(),
+                        withAddress.occasion(),
+                        withAddress.dateFrom(),
+                        withAddress.dateTo(),
+                        withAddress.lines(),
+                        withAddress.answers(),
+                        "  Erika Gast\nGartenweg 3\n12345 Beispielstadt  ",
+                        true,
+                        ""),
+                "198.51.100.20");
+        var loan = requests.confirm(mailedToken());
+
+        assertEquals(
+                "Erika Gast\nGartenweg 3\n12345 Beispielstadt",
+                new LendingRepository().billingAddress(loan.id()).orElseThrow());
     }
 
     @Test

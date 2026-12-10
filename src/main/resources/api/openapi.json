@@ -46784,6 +46784,41 @@
         }
       }
     },
+    "/api/v1/lending/requests/{id}/billing-address" : {
+      "put" : {
+        "summary" : "Writes the address the invoice of a loan to a guest or a member goes to",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChargesView"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BillingAddressChange"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lending/requests/{id}/borrow-again" : {
       "post" : {
         "summary" : "Puts the lines of an answered request back in the cart",
@@ -46808,6 +46843,65 @@
             "format" : "int32"
           }
         } ]
+      }
+    },
+    "/api/v1/lending/requests/{id}/charges" : {
+      "get" : {
+        "summary" : "What a loan to a guest or a member charges, with its totals and its billing address",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChargesView"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "put" : {
+        "summary" : "Replaces the charges of a loan to a guest or a member, in their order",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChargesView"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChargesChange"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/lending/requests/{id}/close" : {
@@ -73839,6 +73933,14 @@
         },
         "required" : [ "enabled", "url", "forwardProblems", "forwardReports", "forwardLogContext", "reviewReportPictures", "metricsEnabled", "receiving", "contactName", "contactMail" ]
       },
+      "BillingAddressChange" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
       "BindRequest" : {
         "type" : "object",
         "properties" : {
@@ -76571,6 +76673,63 @@
           }
         },
         "required" : [ "version", "body", "releasedAt", "compareUrl" ]
+      },
+      "ChargesChange" : {
+        "type" : "object",
+        "properties" : {
+          "charges" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/InvoicePositionDraft"
+            }
+          }
+        }
+      },
+      "ChargesView" : {
+        "type" : "object",
+        "properties" : {
+          "charges" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LoanCharge"
+            }
+          },
+          "vat" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VatShare"
+            }
+          },
+          "netCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "vatCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "grossCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "estimateCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "vatLiable" : {
+            "type" : "boolean"
+          },
+          "editable" : {
+            "type" : "boolean"
+          },
+          "guestLoan" : {
+            "type" : "boolean"
+          },
+          "billingAddress" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "charges", "vat", "netCents", "vatCents", "grossCents", "estimateCents", "vatLiable", "editable", "guestLoan", "billingAddress" ]
       },
       "CheckItemResult" : {
         "type" : "object",
@@ -92178,6 +92337,9 @@
           "occasion" : {
             "type" : "string"
           },
+          "billingAddress" : {
+            "type" : [ "string", "null" ]
+          },
           "lines" : {
             "type" : "array",
             "items" : {
@@ -92204,7 +92366,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "state", "stationUid", "stationSlug", "stationName", "guestName", "dateFrom", "dateTo", "occasion", "lines", "estimateCents", "canConfirm", "canChange", "canWithdraw", "hasDocuments", "canDeleteData" ]
+        "required" : [ "state", "stationUid", "stationSlug", "stationName", "guestName", "dateFrom", "dateTo", "occasion", "billingAddress", "lines", "estimateCents", "canConfirm", "canChange", "canWithdraw", "hasDocuments", "canDeleteData" ]
       },
       "HandOutRequest" : {
         "type" : "object",
@@ -96714,6 +96876,29 @@
           }
         },
         "required" : [ "keys", "next", "total" ]
+      },
+      "LoanCharge" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          },
+          "unitPriceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "vatRate" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "text", "quantity", "unit", "unitPriceCents", "vatRate" ]
       },
       "LoanDocument" : {
         "type" : "object",
@@ -106446,9 +106631,12 @@
           },
           "lastDay" : {
             "$ref" : "#/components/schemas/LocalDate"
+          },
+          "asksBillingAddress" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "termsText", "privacyLink", "questions", "noticeDays", "longestDays", "horizonMonths", "defaultMaxPerRequest", "firstDay", "lastDay" ]
+        "required" : [ "termsText", "privacyLink", "questions", "noticeDays", "longestDays", "horizonMonths", "defaultMaxPerRequest", "firstDay", "lastDay", "asksBillingAddress" ]
       },
       "PublicTheme" : {
         "type" : "object",
@@ -110148,6 +110336,9 @@
             "additionalProperties" : {
               "type" : "string"
             }
+          },
+          "billingAddress" : {
+            "type" : [ "string", "null" ]
           },
           "consent" : {
             "type" : [ "boolean", "null" ]
@@ -120268,6 +120459,24 @@
             "type" : "string"
           }
         }
+      },
+      "VatShare" : {
+        "type" : "object",
+        "properties" : {
+          "rate" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "netCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "vatCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "rate", "netCents", "vatCents" ]
       },
       "Verify2faRequest" : {
         "type" : "object",

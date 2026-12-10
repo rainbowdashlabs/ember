@@ -25,12 +25,12 @@ const i18n = createI18n({
 
 const TERMS: PublicTerms = {
     termsText: 'Bänke sauber zurückgeben.', privacyLink: 'https://ff.example/datenschutz', noticeDays: 2, longestDays: 14, horizonMonths: 12,
-    defaultMaxPerRequest: 10, firstDay: '2030-06-03', lastDay: '2031-06-01',
+    defaultMaxPerRequest: 10, firstDay: '2030-06-03', lastDay: '2031-06-01', asksBillingAddress: false,
     questions: [{id: 7, name: 'Anschrift', fieldType: FieldType.LONG_TEXT, required: true, config: {}}],
 }
 
-function form(listReady = true) {
-    return mount(RentalRequestForm, {props: {terms: TERMS, listReady, sending: false}, global: {plugins: [i18n]}})
+function form(listReady = true, terms: PublicTerms = TERMS) {
+    return mount(RentalRequestForm, {props: {terms, listReady, sending: false}, global: {plugins: [i18n]}})
 }
 
 function sendable(wrapper: ReturnType<typeof form>): boolean {
@@ -57,8 +57,21 @@ describe('RentalRequestForm', () => {
 
         await wrapper.findAllComponents(PrimaryButton).find(button => button.attributes('data-testid') === 'rental-request-send')!.trigger('click')
         expect(wrapper.emitted('send')).toEqual([[{
-            name: 'Mia', mail: 'mia@example.org', phone: '', occasion: '', answers: {7: 'Hauptstraße 1'}, consent: true, website: '',
+            name: 'Mia', mail: 'mia@example.org', phone: '', occasion: '', answers: {7: 'Hauptstraße 1'}, billingAddress: null, consent: true, website: '',
         }]])
+    })
+
+    it('asks for the billing address where the station invoices its rentals and sends it', async () => {
+        const wrapper = form(true, {...TERMS, questions: [], asksBillingAddress: true})
+        await wrapper.find('input[data-testid="rental-request-name"]').setValue('Mia')
+        await wrapper.find('input[data-testid="rental-request-mail"]').setValue('mia@example.org')
+        await wrapper.find('input[data-testid="rental-request-consent"]').setValue(true)
+        expect(sendable(wrapper)).toBe(false)
+
+        await wrapper.find('textarea[data-testid="rental-request-billing-address"]').setValue(' Mia Muster\nWeg 1 ')
+        expect(sendable(wrapper)).toBe(true)
+        await wrapper.findAllComponents(PrimaryButton).find(button => button.attributes('data-testid') === 'rental-request-send')!.trigger('click')
+        expect(wrapper.emitted('send')?.[0]?.[0]).toMatchObject({billingAddress: 'Mia Muster\nWeg 1'})
     })
 
     it('holds sending back while the list is not ready and says why', () => {

@@ -227,6 +227,7 @@ class LoanModelRepositoryTest extends RepositoryTestBase {
         var otherAccount = accountRepo.create("loan-model-gone@test.com", "Gone", "Soon");
         var leaving = stationMemberRepo.create(lender.id(), otherAccount.id());
         var loan = memberLoan(leaving);
+        lendingRepo.setBillingAddress(loan.id(), "Weg 1");
 
         assertEquals(1, lendingRepo.forgetBorrowingMember(leaving.id(), "Gelöscht"));
         stationMemberRepo.delete(leaving.id());
@@ -234,6 +235,7 @@ class LoanModelRepositoryTest extends RepositoryTestBase {
         var kept = lendingRepo.findRequestById(loan.id()).orElseThrow();
         assertNull(kept.borrowerMemberId());
         assertEquals("Gelöscht", kept.borrowerName());
+        assertTrue(lendingRepo.billingAddress(loan.id()).isEmpty());
         accountRepo.delete(otherAccount.id());
     }
 

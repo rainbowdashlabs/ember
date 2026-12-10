@@ -35,7 +35,7 @@ const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {},
 function view(overrides: Partial<GuestRentalView> = {}): GuestRentalView {
     return {
         state: 'REQUESTED', stationUid: 'uid-1', stationSlug: 'ff-nord', stationName: 'FF Nord', guestName: 'Mia',
-        dateFrom: '2030-06-12', dateTo: '2030-06-14', occasion: 'Fest', estimateCents: 15000,
+        dateFrom: '2030-06-12', dateTo: '2030-06-14', occasion: 'Fest', billingAddress: null, estimateCents: 15000,
         lines: [{target: 'art-4', name: 'Bänke', quantity: 20, priceCents: 250, priceUnit: 'PER_DAY', priceNote: null}],
         canConfirm: false, canChange: true, canWithdraw: true, hasDocuments: false, canDeleteData: false, ...overrides,
     }

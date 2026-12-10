@@ -96,6 +96,7 @@ public class PublicRentalService {
     private final EmailService mail;
     private final Notifier notifier;
     private final RentalOpenness openness;
+    private final LendingInvoicingService invoicing;
 
     @Inject
     public PublicRentalService(
@@ -112,7 +113,8 @@ public class PublicRentalService {
             SubmitterHashService submitters,
             EmailService mail,
             Notifier notifier,
-            RentalOpenness openness) {
+            RentalOpenness openness,
+            LendingInvoicingService invoicing) {
         this.catalog = catalog;
         this.rental = rental;
         this.guestLoans = guestLoans;
@@ -127,6 +129,7 @@ public class PublicRentalService {
         this.mail = mail;
         this.notifier = notifier;
         this.openness = openness;
+        this.invoicing = invoicing;
     }
 
     /**
@@ -150,6 +153,10 @@ public class PublicRentalService {
         var asked = askedRows(ask.lines());
         var rows = catalog.requireFits(stationId, asked, window);
         String answers = rental.checkedAnswers(stationId, ask.answers());
+        String billingAddress = LoanChargeService.checkedAddress(ask.billingAddress());
+        if (billingAddress == null && invoicing.invoicing(stationId).isPresent()) {
+            throw FederationRefusal.LENDING_RENTAL_BILLING_ADDRESS_MISSING.raise();
+        }
         var lines = new ArrayList<GuestLine>();
         asked.forEach(
                 (target, quantity) -> lines.add(lineOf(target, quantity, Objects.requireNonNull(rows.get(target)))));
@@ -173,7 +180,8 @@ public class PublicRentalService {
                         terms == null || terms.isBlank() ? null : Sha256.hex(terms),
                         settings.privacyLink(),
                         submitterHash(clientIp, stationId),
-                        Instant.now()),
+                        Instant.now(),
+                        billingAddress),
                 Sha256.hex(token),
                 MAX_WAITING_PER_MAIL,
                 LendingGuestSweeper.UNCONFIRMED_HOURS);
@@ -225,6 +233,7 @@ public class PublicRentalService {
                     false);
             loanRepository.setGuestToken(loan.id(), hash);
             loanRepository.setGuestConsent(loan.id(), request);
+            if (request.billingAddress() != null) loanRepository.setBillingAddress(loan.id(), request.billingAddress());
             return Optional.of(loan);
         });
         if (opened.isEmpty()) return confirmedLoan(hash);
@@ -256,7 +265,8 @@ public class PublicRentalService {
                 settings.horizonMonths(),
                 settings.defaultMaxPerRequest(),
                 days.first(),
-                days.last());
+                days.last(),
+                invoicing.invoicing(stationId).isPresent());
     }
 
     /**
@@ -397,6 +407,7 @@ public class PublicRentalService {
      * @param defaultMaxPerRequest the most of a row one request may ask for where its terms set no maximum
      * @param firstDay             the first day a guest may ask for today
      * @param lastDay              the last day a guest may ask for today
+     * @param asksBillingAddress   whether the station invoices its rentals, so the guest gives a billing address
      */
     public record PublicTerms(
             String termsText,
@@ -407,7 +418,8 @@ public class PublicRentalService {
             int horizonMonths,
             int defaultMaxPerRequest,
             LocalDate firstDay,
-            LocalDate lastDay) {}
+            LocalDate lastDay,
+            boolean asksBillingAddress) {}
 
     /**
      * One of the station's questions as a guest answers it.
@@ -455,6 +467,7 @@ public class PublicRentalService {
      * @param dateTo   the last day, or {@code null} for the first
      * @param lines    the rows and how many of each
      * @param answers  the answers to the station's questions, by question
+     * @param billingAddress the address the invoice goes to, required while the station invoices its rentals
      * @param consent  whether the guest agreed to the rental terms and the privacy notice
      * @param website  the hidden field people leave empty
      */
@@ -467,6 +480,7 @@ public class PublicRentalService {
             @Nullable LocalDate dateTo,
             @Nullable List<RentalLine> lines,
             @Nullable Map<Integer, String> answers,
+            @Nullable String billingAddress,
             @Nullable Boolean consent,
             @Nullable String website) {}
 

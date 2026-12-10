@@ -51,9 +51,9 @@ import java.util.Objects;
  * public is offered, and free on every day. A loan that is only asked for claims nothing yet, so the check sees the
  * stock a new request would.
  *
- * <p>Deleting the guest's data forgets what identifies them and what they wrote: the guest with their answers,
- * their other waiting requests, their own messages, the occasion and the link. A loan keeps only the guest's name
- * and what they agreed to, as the station's record of the loan.
+ * <p>Deleting the guest's data forgets what identifies them and what they wrote: the guest with their answers, their
+ * other waiting requests, their own messages, the occasion, the billing address and the link. A loan keeps only the
+ * guest's name and what they agreed to, as the station's record of the loan.
  */
 @Singleton
 public class GuestRentalService {
@@ -125,6 +125,7 @@ public class GuestRentalService {
                     pending.dateFrom(),
                     pending.dateTo(),
                     pending.occasion(),
+                    pending.billingAddress(),
                     lines,
                     pending.estimateCents(),
                     true,
@@ -158,6 +159,7 @@ public class GuestRentalService {
                 loan.requestedDateFrom(),
                 loan.requestedDateTo(),
                 Objects.requireNonNullElse(loan.occasion(), ""),
+                loanRepository.billingAddress(loan.id()).orElse(null),
                 lines,
                 loan.estimateCents(),
                 false,
@@ -372,6 +374,7 @@ public class GuestRentalService {
      * @param dateFrom       the first day
      * @param dateTo         the last day
      * @param occasion       what the gear is for
+     * @param billingAddress the address the invoice goes to, or {@code null}
      * @param lines          what is asked for
      * @param estimateCents  the price expected, or {@code null}
      * @param canConfirm     whether it waits for the guest's confirmation
@@ -389,6 +392,7 @@ public class GuestRentalService {
             LocalDate dateFrom,
             LocalDate dateTo,
             String occasion,
+            @Nullable String billingAddress,
             List<GuestRentalLine> lines,
             @Nullable Integer estimateCents,
             boolean canConfirm,

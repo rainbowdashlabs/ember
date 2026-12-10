@@ -56683,6 +56683,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lending/requests/{id}/billing-address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Writes the address the invoice of a loan to a guest or a member goes to */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BillingAddressChange"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChargesView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lending/requests/{id}/borrow-again": {
         parameters: {
             query?: never;
@@ -56715,6 +56757,70 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/requests/{id}/charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a loan to a guest or a member charges, with its totals and its billing address */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChargesView"];
+                    };
+                };
+            };
+        };
+        /** Replaces the charges of a loan to a guest or a member, in their order */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ChargesChange"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChargesView"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -90139,6 +90245,9 @@ export interface components {
             reviewReportPictures: boolean;
             url: string;
         };
+        BillingAddressChange: {
+            address?: string | null;
+        };
         BindingRequest: {
             /** Format: int32 */
             flowId?: number;
@@ -91063,6 +91172,25 @@ export interface components {
         };
         /** @enum {string} */
         ChangeSubject: "STATEMENT" | "STATEMENT_LINE" | "BOOKING" | "CLAIM" | "INVOICE" | "REIMBURSEMENT" | "COUNTERPARTY" | "MEMBER_BANK" | "BUDGET" | "FUND" | "ACCOUNT" | "HOLDER" | "SHARE" | "CATEGORY" | "YEAR" | "DOCUMENT";
+        ChargesChange: {
+            charges?: components["schemas"]["InvoicePositionDraft"][] | null;
+        };
+        ChargesView: {
+            billingAddress: string | null;
+            charges: components["schemas"]["LoanCharge"][];
+            editable: boolean;
+            /** Format: int32 */
+            estimateCents: number | null;
+            /** Format: int64 */
+            grossCents: number;
+            guestLoan: boolean;
+            /** Format: int64 */
+            netCents: number;
+            vat: components["schemas"]["VatShare"][];
+            /** Format: int64 */
+            vatCents: number;
+            vatLiable: boolean;
+        };
         CheckItemResult: {
             /** Format: int32 */
             inventoryId?: number | null;
@@ -96397,6 +96525,7 @@ export interface components {
         /** @enum {string} */
         GuestRentalState: "WAITING" | "REQUESTED" | "APPROVED" | "DECLINED" | "LENT" | "RETURNED" | "CLOSED";
         GuestRentalView: {
+            billingAddress: string | null;
             canChange: boolean;
             canConfirm: boolean;
             canDeleteData: boolean;
@@ -98045,6 +98174,15 @@ export interface components {
             next: string | null;
             /** Format: int32 */
             total: number;
+        };
+        LoanCharge: {
+            quantity: number;
+            text: string;
+            unit: string | null;
+            /** Format: int64 */
+            unitPriceCents: number;
+            /** Format: int32 */
+            vatRate: number;
         };
         LoanDocument: {
             /** Format: int32 */
@@ -101360,6 +101498,7 @@ export interface components {
             timezone: string;
         };
         PublicTerms: {
+            asksBillingAddress: boolean;
             /** Format: int32 */
             defaultMaxPerRequest: number;
             firstDay: components["schemas"]["LocalDate"];
@@ -102599,6 +102738,7 @@ export interface components {
             answers?: {
                 [key: string]: string;
             } | null;
+            billingAddress?: string | null;
             consent?: boolean | null;
             dateFrom?: components["schemas"]["LocalDate"] | null;
             dateTo?: components["schemas"]["LocalDate"] | null;
@@ -106103,6 +106243,14 @@ export interface components {
             fieldId?: number;
             value?: string;
         };
+        VatShare: {
+            /** Format: int64 */
+            netCents: number;
+            /** Format: int32 */
+            rate: number;
+            /** Format: int64 */
+            vatCents: number;
+        };
         Verify2faRequest: {
             factor?: string;
             preAuthToken?: string;
@@ -106736,6 +106884,7 @@ export type BeaconProblemContext = components['schemas']['BeaconProblemContext']
 export type BeaconReport = components['schemas']['BeaconReport'];
 export type BeaconSettingsRequest = components['schemas']['BeaconSettingsRequest'];
 export type BeaconStatus = components['schemas']['BeaconStatus'];
+export type BillingAddressChange = components['schemas']['BillingAddressChange'];
 export type BindingRequest = components['schemas']['BindingRequest'];
 export type BindingResponse = components['schemas']['BindingResponse'];
 export type BindRequest = components['schemas']['BindRequest'];
@@ -106863,6 +107012,8 @@ export type ChangeNotice = components['schemas']['ChangeNotice'];
 export type ChangePasswordRequest = components['schemas']['ChangePasswordRequest'];
 export type ChangePreview = components['schemas']['ChangePreview'];
 export type ChangeSubject = components['schemas']['ChangeSubject'];
+export type ChargesChange = components['schemas']['ChargesChange'];
+export type ChargesView = components['schemas']['ChargesView'];
 export type CheckItemResult = components['schemas']['CheckItemResult'];
 export type ChecklistDetailResponse = components['schemas']['ChecklistDetailResponse'];
 export type ChecklistItemRequest = components['schemas']['ChecklistItemRequest'];
@@ -107745,6 +107896,7 @@ export type LinkState = components['schemas']['LinkState'];
 export type LinkStatus = components['schemas']['LinkStatus'];
 export type LinkType = components['schemas']['LinkType'];
 export type ListKeysResponse = components['schemas']['ListKeysResponse'];
+export type LoanCharge = components['schemas']['LoanCharge'];
 export type LoanDocument = components['schemas']['LoanDocument'];
 export type LoanDocumentKind = components['schemas']['LoanDocumentKind'];
 export type LoanPiece = components['schemas']['LoanPiece'];
@@ -108869,6 +109021,7 @@ export type UserTypesResponse = components['schemas']['UserTypesResponse'];
 export type ValidationIndication = components['schemas']['ValidationIndication'];
 export type ValidationSubIndication = components['schemas']['ValidationSubIndication'];
 export type ValueEntry = components['schemas']['ValueEntry'];
+export type VatShare = components['schemas']['VatShare'];
 export type Verify2faRequest = components['schemas']['Verify2faRequest'];
 export type VerifyRequest = components['schemas']['VerifyRequest'];
 export type VersionResponse = components['schemas']['VersionResponse'];

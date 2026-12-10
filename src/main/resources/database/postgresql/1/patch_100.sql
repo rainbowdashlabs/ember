@@ -2710,3 +2710,40 @@ COMMENT ON COLUMN ember_schema.lending_request_document.request_id IS 'Reference
 COMMENT ON COLUMN ember_schema.lending_request_document.document_id IS 'References the document, of the kind the row holds.';
 COMMENT ON COLUMN ember_schema.lending_request_document.kind IS 'What the document is for the loan: RENTAL_AGREEMENT.';
 COMMENT ON COLUMN ember_schema.lending_request_document.created_at IS 'When the document was filed with the loan.';
+
+-- Lending: charges and the billing address of a loan
+
+CREATE TABLE ember_schema.lending_charge
+(
+    id               SERIAL PRIMARY KEY,
+    request_id       INTEGER        NOT NULL REFERENCES ember_schema.lending_request (id) ON DELETE CASCADE,
+    position         INTEGER        NOT NULL CHECK (position >= 1),
+    text             TEXT           NOT NULL CHECK (length(text) BETWEEN 1 AND 200),
+    quantity         NUMERIC(12, 3) NOT NULL CHECK (quantity > 0 AND quantity <= 1000000),
+    unit             TEXT CHECK (length(unit) BETWEEN 1 AND 30),
+    unit_price_cents BIGINT         NOT NULL CHECK (unit_price_cents BETWEEN 0 AND 99999999999),
+    vat_rate         SMALLINT       NOT NULL CHECK (vat_rate IN (0, 7, 19)),
+    UNIQUE (request_id, position)
+);
+
+COMMENT ON TABLE ember_schema.lending_charge IS
+    'What a loan to a guest or a member charges, in the shape of the positions of an invoice, so the loan shows what its invoice will state. Seeded from the prices copied onto the lines when the loan is approved, then edited by the lending managers until an invoice is issued.';
+COMMENT ON COLUMN ember_schema.lending_charge.request_id IS 'References the loan the charge belongs to.';
+COMMENT ON COLUMN ember_schema.lending_charge.position IS 'Its place in the list, counted from 1.';
+COMMENT ON COLUMN ember_schema.lending_charge.text IS 'What is charged, as the invoice prints it.';
+COMMENT ON COLUMN ember_schema.lending_charge.quantity IS 'How many units are charged, above zero and with at most three decimals.';
+COMMENT ON COLUMN ember_schema.lending_charge.unit IS 'What one unit is, such as Tag or Stück, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_charge.unit_price_cents IS 'The net price of one unit in euro cents.';
+COMMENT ON COLUMN ember_schema.lending_charge.vat_rate IS 'The VAT rate in percent: 0, 7 or 19. Above 0 only where the holder issuing the invoices charges VAT.';
+
+ALTER TABLE ember_schema.lending_request
+    ADD COLUMN billing_address TEXT CHECK (length(billing_address) <= 500);
+
+COMMENT ON COLUMN ember_schema.lending_request.billing_address IS
+    'The address an invoice for a loan to a guest goes to, as the guest gave it or a lending manager completed it; NULL until known. An invoice is issued only with one.';
+
+ALTER TABLE ember_schema.lending_guest_pending
+    ADD COLUMN billing_address TEXT CHECK (length(billing_address) <= 500);
+
+COMMENT ON COLUMN ember_schema.lending_guest_pending.billing_address IS
+    'The billing address the guest gave, asked while the station invoices its loans; copied onto the loan on confirmation.';

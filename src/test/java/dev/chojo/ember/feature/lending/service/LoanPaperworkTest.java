@@ -246,6 +246,16 @@ class LoanPaperworkTest extends GeneratorTestBase {
         assertEquals(List.of(), paperwork.documentsOf(lender.id(), loan.id()));
     }
 
+    /** The billing address the loan keeps is what an agreement or an invoice prints. */
+    @Test
+    void theFactsCarryTheBillingAddressTheLoanKeeps() {
+        var loan = guestLoan();
+        new LendingRepository().setBillingAddress(loan.id(), "Kegelclub Musterstadt\nAm Markt 2");
+
+        assertEquals(
+                "Kegelclub Musterstadt\nAm Markt 2", paperwork.factsOf(loan).billingAddress());
+    }
+
     /** What a loan states: the borrower as the loan keeps them, the guest's phone, the days and the lines. */
     @Test
     void theFactsOfALoanComeFromTheLoanAndItsGuest() {
@@ -255,7 +265,7 @@ class LoanPaperworkTest extends GeneratorTestBase {
 
         assertEquals("Kegelclub Musterstadt", facts.borrowerName());
         assertEquals("0171 1234", facts.phone());
-        assertNull(facts.billingAddress());
+        assertNull(facts.billingAddress(), "no address until the guest or a manager gives one");
         assertEquals(loan.requestedDateFrom(), facts.dateFrom());
         assertEquals(loan.requestedDateTo(), facts.dateTo());
         assertEquals("Sommerfest", facts.occasion());

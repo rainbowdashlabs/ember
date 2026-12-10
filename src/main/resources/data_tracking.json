@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:421f1300e3fd6da9a0fe552c044913e400aad2f95dea3ab4d79ddf39ec5a716e",
-  "generatedAt": "2026-12-10T15:14:32Z",
+  "schemaHash": "sha256:77fd04578397f040fe58c890cd1be6d60decfa786e0f71b94d24985e2c2cfb73",
+  "generatedAt": "2026-12-10T15:18:25Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -28521,6 +28521,95 @@
       },
       "description": "One thing in a list: a count of an inventory or of one of its kinds, a whole set, or one single piece. The ids are the lending station's own and are not references here, since that station may run on another instance; on a member's list it is the member's own station."
     },
+    "lending_charge": {
+      "feature": "lending",
+      "scope": "STATION",
+      "tableHash": "sha256:0ca711af48dd5b0db966a4c6650864844f56a91c9983b1fc3108aa9b891f8fa4",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true
+        },
+        {
+          "name": "request_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the loan the charge belongs to."
+        },
+        {
+          "name": "position",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Its place in the list, counted from 1."
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What is charged, as the invoice prints it."
+        },
+        {
+          "name": "quantity",
+          "type": "numeric",
+          "nullable": false,
+          "verified": true,
+          "description": "How many units are charged, above zero and with at most three decimals."
+        },
+        {
+          "name": "unit",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "What one unit is, such as Tag or Stück, or NULL for none."
+        },
+        {
+          "name": "unit_price_cents",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The net price of one unit in euro cents."
+        },
+        {
+          "name": "vat_rate",
+          "type": "int2",
+          "nullable": false,
+          "verified": true,
+          "description": "The VAT rate in percent: 0, 7 or 19. Above 0 only where the holder issuing the invoices charges VAT."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "request_id",
+          "refTable": "lending_request",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "customScope": {
+        "viaTable": "lending_request",
+        "viaColumn": "id",
+        "refColumn": "request_id",
+        "distinct": false
+      },
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "The charges of a loan move with it, as its lines do."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "What a loan costs, kept with the loan; it names no person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account; the loan it belongs to is kept"
+      },
+      "description": "What a loan to a guest or a member charges, in the shape of the positions of an invoice, so the loan shows what its invoice will state. Seeded from the prices copied onto the lines when the loan is approved, then edited by the lending managers until an invoice is issued."
+    },
     "lending_guest": {
       "feature": "lending",
       "scope": "STATION",
@@ -28618,7 +28707,7 @@
     "lending_guest_pending": {
       "feature": "lending",
       "scope": "STATION",
-      "tableHash": "sha256:0fc6a7a808f8ee76cf2d756274f1503c8e7648ef718a50829b699d349e5c2752",
+      "tableHash": "sha256:a3a06c2d32931cd44d990de62c8947f8b16012fd76456374bfc09f589ec100e5",
       "columns": [
         {
           "name": "id",
@@ -28738,6 +28827,13 @@
           "nullable": false,
           "verified": true,
           "description": "When the request was sent."
+        },
+        {
+          "name": "billing_address",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The billing address the guest gave, asked while the station invoices its loans; copied onto the loan on confirmation."
         }
       ],
       "foreignKeys": [
@@ -29154,7 +29250,7 @@
     "lending_request": {
       "feature": "lending",
       "scope": "STATION",
-      "tableHash": "sha256:9d1cafcc4d0cee74a023a4b99130c313c934abbff1daf9151c3076e3ec8101a8",
+      "tableHash": "sha256:c39d5d0113d51938b6cb663c9c935e407fb22733afd4f7a348715830de1558e3",
       "columns": [
         {
           "name": "id",
@@ -29329,6 +29425,13 @@
           "nullable": true,
           "verified": true,
           "description": "The privacy notice the guest was shown, or NULL."
+        },
+        {
+          "name": "billing_address",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The address an invoice for a loan to a guest goes to, as the guest gave it or a lending manager completed it; NULL until known. An invoice is issued only with one."
         }
       ],
       "foreignKeys": [

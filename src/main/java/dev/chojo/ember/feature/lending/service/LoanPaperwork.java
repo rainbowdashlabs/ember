@@ -100,8 +100,7 @@ public class LoanPaperwork {
                 .toList();
         return new LoanFacts(
                 Objects.requireNonNullElse(loan.borrowerName(), ""),
-                // TODO the billing address, once the loan keeps one
-                null,
+                loans.billingAddress(loan.id()).orElse(null),
                 phoneOf(loan),
                 loan.requestedDateFrom(),
                 loan.requestedDateTo(),

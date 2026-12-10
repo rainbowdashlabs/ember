@@ -14,6 +14,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import {describeFailure, type Failure} from '@/util/failure'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import {
+  BorrowerKind,
   LendingStatus,
   StationPermission,
   type AvailableItemDetail,
@@ -28,6 +29,7 @@ import {useAsyncAction} from '@/composables/useAsyncAction'
 import LendingRequestHeader from './lendingrequestview/LendingRequestHeader.vue'
 import LendingRequestInfo from './lendingrequestview/LendingRequestInfo.vue'
 import LendingGuestCard from './lendingrequestview/LendingGuestCard.vue'
+import LoanChargesPanel from './lendingrequestview/LoanChargesPanel.vue'
 import LendingItemsTable from './lendingrequestview/LendingItemsTable.vue'
 import LendingActionsBar from './lendingrequestview/LendingActionsBar.vue'
 import LendingItemAssignment from './lendingrequestview/LendingItemAssignment.vue'
@@ -47,6 +49,10 @@ const detail = ref<LendingRequestDetail | null>(null)
 const canBorrowAgain = computed(() => !!detail.value && !detail.value.request.isOwner
     && detail.value.request.request.status !== LendingStatus.REQUESTED
     && hasPermission(StationPermission.INVENTORY_LENDING_REQUEST))
+/** Loans to members and guests carry charges, which the people who manage lending keep. */
+const showsCharges = computed(() => !!detail.value && detail.value.request.isOwner
+    && detail.value.request.request.borrowerKind !== BorrowerKind.STATION
+    && hasPermission(StationPermission.INVENTORY_LENDING_MANAGER))
 const messages = ref<EnrichedMessage[]>([])
 const newMessage = ref('')
 const showDeclineModal = ref(false)
@@ -212,6 +218,7 @@ function handleClose() {
       <LendingRequestHeader :detail="detail"/>
       <LendingRequestInfo :detail="detail"/>
       <LendingGuestCard v-if="detail.guest" :guest="detail.guest"/>
+      <LoanChargesPanel v-if="showsCharges" :request-id="detail.request.request.id"/>
       <LendingItemsTable :detail="detail"/>
       <LendingActionsBar
           :detail="detail"

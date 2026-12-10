@@ -198,8 +198,6 @@ public class LendingTermsService {
      * @return the estimate in cents
      */
     public static long estimate(Resolved terms, List<EstimateLine> lines, LocalDate from, LocalDate to) {
-        long days = Math.max(1, ChronoUnit.DAYS.between(from, to) + 1);
-        long weekends = weekendsTouched(from, to);
         long total = 0;
         for (var line : lines) {
             var found = terms.of(line.inventoryId(), line.artId(), line.itemId());
@@ -207,15 +205,26 @@ public class LendingTermsService {
             Integer cents = found.get().priceCents();
             PriceUnit unit = found.get().priceUnit();
             if (cents == null || unit == null) continue;
-            long units =
-                    switch (unit) {
-                        case PER_RENTAL -> 1;
-                        case PER_DAY -> days;
-                        case PER_WEEKEND -> Math.max(1, weekends);
-                    };
-            total += cents * units * line.quantity();
+            total += cents * unitsOf(unit, from, to) * line.quantity();
         }
         return total;
+    }
+
+    /**
+     * How many times a price is charged over the days of a loan: once for the rental, for every day, or for every
+     * weekend the days touch, at least one.
+     *
+     * @param unit what the price is for
+     * @param from the first day
+     * @param to   the last day
+     * @return how many units
+     */
+    public static long unitsOf(PriceUnit unit, LocalDate from, LocalDate to) {
+        return switch (unit) {
+            case PER_RENTAL -> 1;
+            case PER_DAY -> Math.max(1, ChronoUnit.DAYS.between(from, to) + 1);
+            case PER_WEEKEND -> Math.max(1, weekendsTouched(from, to));
+        };
     }
 
     /** How many weekends the window touches: every Saturday or Sunday in it starts or continues one. */

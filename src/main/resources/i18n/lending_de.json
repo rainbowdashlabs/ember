@@ -1,0 +1,8 @@
+{
+  "charge": {
+    "PER_RENTAL": "Stück",
+    "PER_DAY": "Tage",
+    "PER_WEEKEND": "Wochenenden",
+    "times": "{quantity} × {name}"
+  }
+}

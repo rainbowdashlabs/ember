@@ -345,6 +345,7 @@ import dev.chojo.ember.feature.knowledgebase.service.KnowledgeBaseFederationServ
 import dev.chojo.ember.feature.legal.route.ConsentRoutes;
 import dev.chojo.ember.feature.lending.handler.GuestLoanMessageMailHandler;
 import dev.chojo.ember.feature.lending.handler.GuestLoanStatusMailHandler;
+import dev.chojo.ember.feature.lending.handler.LoanChargeSeedHandler;
 import dev.chojo.ember.feature.lending.route.InventoryShareRoutes;
 import dev.chojo.ember.feature.lending.route.LendingCalendarRoutes;
 import dev.chojo.ember.feature.lending.route.LendingCartRoutes;
@@ -354,6 +355,7 @@ import dev.chojo.ember.feature.lending.route.LendingRentalRoutes;
 import dev.chojo.ember.feature.lending.route.LendingReturnRoutes;
 import dev.chojo.ember.feature.lending.route.LendingRoutes;
 import dev.chojo.ember.feature.lending.route.LendingTermsRoutes;
+import dev.chojo.ember.feature.lending.route.LoanChargeRoutes;
 import dev.chojo.ember.feature.lending.route.LoanPaperworkRoutes;
 import dev.chojo.ember.feature.lending.route.MemberLoanRoutes;
 import dev.chojo.ember.feature.lending.route.OwnLendingCartRoutes;
@@ -905,6 +907,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(LoanPaperworkRoutes.class);
         routesBinder.addBinding().to(LendingRentalRoutes.class);
         routesBinder.addBinding().to(LendingInvoicingRoutes.class);
+        routesBinder.addBinding().to(LoanChargeRoutes.class);
         routesBinder.addBinding().to(PublicRentalRoutes.class);
         routesBinder.addBinding().to(OwnLendingRoutes.class);
         routesBinder.addBinding().to(OwnLendingCartRoutes.class);
@@ -1104,6 +1107,7 @@ public class EmberModule extends AbstractModule {
         eventBinder.addBinding().to(FederationGroupHostChangedHandler.class);
         eventBinder.addBinding().to(LendingStatusChangedHandler.class);
         eventBinder.addBinding().to(GuestLoanStatusMailHandler.class);
+        eventBinder.addBinding().to(LoanChargeSeedHandler.class);
         eventBinder.addBinding().to(GuestLoanMessageMailHandler.class);
         eventBinder.addBinding().to(LendingMessageSentHandler.class);
         eventBinder.addBinding().to(MentionedInCommentHandler.class);
