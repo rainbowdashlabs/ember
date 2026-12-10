@@ -2178,3 +2178,15 @@ ALTER TABLE ember_schema.finance_dues_entry
 
 COMMENT ON COLUMN ember_schema.finance_dues_entry.reported_paid_at IS
     'When the member, or somebody who looks after them, reported the dues as paid. It only takes them off the member''s list of things to do and shows the treasurer the report; the dues stay open until the payment is booked. NULL while nothing was reported.';
+
+-- A fee of an event group follows the group's sign-ups, whichever of its appointments a member chose. Fees of single
+-- appointments of the group stay fees of those appointments.
+
+ALTER TABLE ember_schema.finance_dues_plan
+    ADD COLUMN IF NOT EXISTS source_group_id INTEGER REFERENCES ember_schema.event_group (id) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS idx_finance_dues_plan_source_group
+    ON ember_schema.finance_dues_plan (source_group_id) WHERE source_group_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.finance_dues_plan.source_group_id IS
+    'References the event group whose accepted sign-ups the plan follows as a payment request, whichever of its appointments each member chose; NULL for a plan following an appointment or none. NULL again once the event group is removed; the entries stay.';

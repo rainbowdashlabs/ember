@@ -256,7 +256,7 @@ async function create() {
   wizard.finish()
   try {
     await editor.writeParts(eventId, false)
-    if (offers.fee && startDay.value) await fee.askOn(eventId, startDay.value)
+    if (offers.fee && startDay.value) await fee.askOn({eventId, eventDate: startDay.value})
     await router.push(afterCreating(eventId))
   } catch (e) {
     partlyCreated.value = eventId

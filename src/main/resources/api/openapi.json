@@ -18724,6 +18724,33 @@
         } ]
       }
     },
+    "/api/v1/event-groups/{id}/payments" : {
+      "get" : {
+        "summary" : "How far each accepted sign-up of an event group paid the group's fees, without amounts",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SignUpPayments"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/event-templates" : {
       "post" : {
         "summary" : "Create a new event template",
@@ -34676,7 +34703,7 @@
     },
     "/api/v1/finance/dues/plans/event" : {
       "post" : {
-        "summary" : "Ask a fee for one date of an appointment of those accepted there, following its sign-ups",
+        "summary" : "Ask a fee for one date of an appointment, or for an event group, of those accepted, following the sign-ups",
         "tags" : [ "Finance" ],
         "responses" : {
           "201" : {
@@ -34701,7 +34728,7 @@
         }
       },
       "get" : {
-        "summary" : "The payment requests of one date of an appointment, paid into accounts the caller reads",
+        "summary" : "The payment requests of one date of an appointment or of an event group, paid into accounts the caller reads",
         "tags" : [ "Finance" ],
         "responses" : {
           "200" : {
@@ -34721,7 +34748,6 @@
         "parameters" : [ {
           "name" : "eventId",
           "in" : "query",
-          "required" : true,
           "schema" : {
             "type" : "integer",
             "format" : "int32"
@@ -34729,16 +34755,22 @@
         }, {
           "name" : "date",
           "in" : "query",
-          "required" : true,
           "schema" : {
             "$ref" : "#/components/schemas/LocalDate"
+          }
+        }, {
+          "name" : "eventGroupId",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         } ]
       }
     },
     "/api/v1/finance/dues/plans/event/keep" : {
       "post" : {
-        "summary" : "Keep a member's fee for an appointment date owed after the organisers took them off it",
+        "summary" : "Keep a member's fee for an appointment date or event group owed after the organisers turned them down",
         "tags" : [ "Finance" ],
         "responses" : {
           "204" : {
@@ -85150,9 +85182,13 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "sourceGroupId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "fundId", "sourceEventId", "sourceEventDate", "documentId", "documentReference", "createdAt", "updatedAt", "partnerAccountId", "leftOn", "claimId", "actions", "requestedFrom", "reportedPaidAt" ]
+        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "fundId", "sourceEventId", "sourceEventDate", "documentId", "documentReference", "createdAt", "updatedAt", "partnerAccountId", "leftOn", "claimId", "actions", "requestedFrom", "reportedPaidAt", "sourceGroupId" ]
       },
       "FinanceDuesFee" : {
         "type" : "object",
@@ -85622,9 +85658,13 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "sourceGroupId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "stationId", "accountId", "fundId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "sourceEventId", "sourceEventDate", "rates", "entryCount", "openCount", "paidCount", "missingCents", "paidCents", "createdAt", "updatedAt", "partnerAccountId", "partnerCategoryId", "feeId", "overdueSentAt", "requestedFrom", "requestedSentAt" ]
+        "required" : [ "id", "stationId", "accountId", "fundId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "sourceEventId", "sourceEventDate", "rates", "entryCount", "openCount", "paidCount", "missingCents", "paidCents", "createdAt", "updatedAt", "partnerAccountId", "partnerCategoryId", "feeId", "overdueSentAt", "requestedFrom", "requestedSentAt", "sourceGroupId" ]
       },
       "FinanceDuesPlanChange" : {
         "type" : "object",
@@ -85758,7 +85798,7 @@
             "format" : "int32"
           },
           "eventId" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int32"
           },
           "eventDate" : {
@@ -85813,6 +85853,10 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "eventGroupId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -93194,11 +93238,19 @@
         "type" : "object",
         "properties" : {
           "eventId" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int32"
           },
           "date" : {
-            "$ref" : "#/components/schemas/LocalDate"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "eventGroupId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           },
           "memberId" : {
             "type" : "integer",

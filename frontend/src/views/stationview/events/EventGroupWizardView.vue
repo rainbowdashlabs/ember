@@ -53,7 +53,7 @@ import {
  *
  * <p>Every step mounts a section of the editor's own form and the group is filled and created through the
  * editor's own state. Once the group exists its appointments are created into the blocks chosen for them, the
- * required ones marked, the fee drafted on the way asked on the earliest of them, and the group's settings,
+ * required ones marked, the fee drafted on the way asked of the group's sign-ups, and the group's settings,
  * documents, share and the template's files written; then the editor opens.
  */
 const {t} = useI18n()
@@ -167,7 +167,7 @@ const partStarts = computed(() => parts.value
 
 const steps = EventGroupWizardSteps
 
-/** The station's day the earliest appointment starts on, which the group's fee hangs on. */
+/** The station's day the earliest appointment starts on, whose year the group's fee is drafted for. */
 const firstPartDay = computed(() => {
   const starts = parts.value.map(part => part.start).filter(start => start !== '').sort()
   return starts[0] ? stationDayOf(new Date(starts[0]), stationTimezone.value) : null
@@ -226,7 +226,7 @@ const shownFailure = computed(() => failure.value ?? loadFailure.value)
 
 /**
  * Creates the event group, then its settings, documents and share, then its appointments into the blocks
- * chosen for them with the required ones marked, then the fee drafted on the way on the earliest of them, then the
+ * chosen for them with the required ones marked, then the fee drafted on the way for the group's sign-ups, then the
  * template's files. Once the group exists the draft is gone, whatever happens to the rest, so the wizard never offers
  * to create it a second time. An appointment that cannot be created does not hold up the others; the ones that failed
  * are named afterwards.
@@ -255,20 +255,18 @@ async function create() {
     firstError = e
     settingsFailed = true
   }
-  let firstPart: {eventId: number; start: string} | null = null
   for (const part of parts.value) {
     try {
       const setId = setIds[part.setIndex] ?? setIds[0]!
       const createdPart = await eventGroups.createPart(eventGroupId, partCreateRequest(part, setId))
       if (part.required) await eventGroups.setPartRequired(eventGroupId, createdPart.eventId, true)
-      if (firstPart === null || part.start < firstPart.start) firstPart = {eventId: createdPart.eventId, start: part.start}
     } catch (e) {
       firstError ??= e
       failedParts.push(part.name)
     }
   }
   try {
-    if (offers.fee && firstPart) await fee.askOn(firstPart.eventId, stationDayOf(new Date(firstPart.start), stationTimezone.value))
+    if (offers.fee) await fee.askOn({eventGroupId})
   } catch (e) {
     firstError ??= e
     settingsFailed = true

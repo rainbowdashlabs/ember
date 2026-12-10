@@ -124,6 +124,10 @@ const {show: deleteOpen, requestDelete, confirm: confirmDelete, failure: deleteF
                              data-testid="finance-dues-plan-event">
               {{ t('finance.dues.event.toEvent', {date: formatDate(plan.sourceEventDate)}) }}
             </SecondaryButton>
+            <SecondaryButton v-if="plan.sourceGroupId !== null" :icon="['fas', 'calendar']"
+                             :to="{name: 'event-group', params: {eventGroupId: plan.sourceGroupId}}" data-testid="finance-dues-plan-group">
+              {{ t('finance.dues.event.toGroup') }}
+            </SecondaryButton>
             <SecondaryButton v-if="plan.feeId !== null" :icon="['fas', 'rotate']" :to="{name: 'finance-dues-fee', params: {id: plan.feeId}}"
                              data-testid="finance-dues-plan-fee">
               {{ t('finance.dues.fee.toFee') }}

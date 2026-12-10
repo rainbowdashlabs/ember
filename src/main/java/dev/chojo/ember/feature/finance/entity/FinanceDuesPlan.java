@@ -39,6 +39,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param requestedFrom the day from which a fee for an appointment is asked of its payers, or null for asked from
  *                      the start
  * @param requestedSentAt when the payers were notified that the fee is asked now, or null while they were not
+ * @param sourceGroupId the event group whose accepted sign-ups the plan follows as a payment request, or null
  */
 public record FinanceDuesPlan(
         int id,
@@ -66,7 +67,8 @@ public record FinanceDuesPlan(
         @Nullable Integer feeId,
         @Nullable Instant overdueSentAt,
         @Nullable LocalDate requestedFrom,
-        @Nullable Instant requestedSentAt) {
+        @Nullable Instant requestedSentAt,
+        @Nullable Integer sourceGroupId) {
 
     /** Reads a plan row with its totals; the rates are added with {@link #withRates}. */
     public static RowMapping<FinanceDuesPlan> map() {
@@ -96,7 +98,8 @@ public record FinanceDuesPlan(
                 row.getObject("fee_id", Integer.class),
                 row.get("overdue_sent_at", INSTANT_TIMESTAMP),
                 row.getObject("requested_from", LocalDate.class),
-                row.get("requested_sent_at", INSTANT_TIMESTAMP));
+                row.get("requested_sent_at", INSTANT_TIMESTAMP),
+                row.getObject("source_group_id", Integer.class));
     }
 
     /**
@@ -132,7 +135,17 @@ public record FinanceDuesPlan(
                 feeId,
                 overdueSentAt,
                 requestedFrom,
-                requestedSentAt);
+                requestedSentAt,
+                sourceGroupId);
+    }
+
+    /**
+     * Whether the plan is a participation fee, following the sign-ups of an appointment date or of an event group.
+     *
+     * @return true for a fee that follows sign-ups
+     */
+    public boolean followsSignUps() {
+        return sourceEventId != null || sourceGroupId != null;
     }
 
     /**

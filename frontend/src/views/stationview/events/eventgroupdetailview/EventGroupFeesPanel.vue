@@ -13,9 +13,10 @@ import EventFeePanel from '../eventdetailview/EventFeePanel.vue'
 import {feeDatesOfParts} from '../eventshared/feeDates'
 
 /**
- * The fees of an event group, one panel per part as an appointment's page shows its fee: what the reader owes for
- * the part and how many paid. The group's fee is set in its editor and hangs on its first part, so nothing is asked
- * here. Shown only while the station runs its finances; a called-off part asks nothing.
+ * The fees of an event group as an appointment's page shows its fee: first the group's own fee, which follows its
+ * sign-ups, then one panel per part for the fees of single appointments, each with what the reader owes and how many
+ * paid. Fees are set in the editors, so nothing is asked here. Shown only while the station runs its finances; a
+ * called-off part asks nothing.
  */
 const props = defineProps<{
   detail: EventGroupDetail
@@ -30,6 +31,8 @@ const parts = computed(() => isModuleEnabled(StationModule.FINANCE) ? feeDatesOf
 
 <template>
   <div v-if="parts.length > 0" class="space-y-4" data-testid="event-group-fees">
+    <EventFeePanel :event-id="0" :date="parts[0]!.date" :event-name="detail.eventGroup.details.name" :event-group-id="detail.eventGroup.id"
+                   :can-ask="false" :heading="t('finance.dues.event.groupTitle')"/>
     <EventFeePanel v-for="part in parts" :key="`${part.eventId}-${part.date}`" :event-id="part.eventId" :date="part.date" :event-name="part.name"
                    :can-ask="false" :heading="t('finance.dues.event.partTitle', {part: part.name})"/>
   </div>

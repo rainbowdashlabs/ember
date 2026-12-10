@@ -14,7 +14,7 @@ import IconButton from '@/components/button/IconButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import type {FinanceDuesPlan} from '@/api/generated/schema'
-import {listEventFees, type EventBudgetOwner} from '@/api/finance'
+import {listEventFees, listGroupFees, type EventBudgetOwner} from '@/api/finance'
 import type {DuesPlanDraft} from '@/components/finance/dues'
 import {formatCents} from '@/components/finance/money'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
@@ -32,23 +32,25 @@ import EventFeeSectionRow from './EventFeeSectionRow.vue'
  * the editor asks once the appointment exists. A series asks its fee per date on the date's page, so for one the
  * section only points there.
  *
- * <p>An event group has one fee, which hangs on its first part and follows the group's sign-ups. The fees already
- * asked on its other parts, or on the appointment a new group starts from, are listed too with the part they hang on,
- * and while any fee exists none is asked or drafted besides it, so no member owes twice.
+ * <p>An event group has one fee of its own, which follows the group's sign-ups whichever appointments a member chose;
+ * once it exists no further one is asked here. Fees of its single appointments, such as food per day, are asked in
+ * the appointment's editor and listed here too with the appointment they belong to.
  */
 const props = defineProps<{
-  /** The appointment the fee hangs on, the first part of an event group, nothing while it is not saved. */
+  /** The appointment the fee follows, nothing for an event group or while it is not saved. */
   eventId: number | null
-  /** The date of it the fee is asked on, nothing while the editor has none. */
+  /** The date of it the fee is asked on, for an event group the day it starts, whose year a new fee is for. */
   date: string | null
+  /** The event group whose fee it is, nothing for an appointment or while the group is not saved. */
+  eventGroupId?: number | null
   eventName: string
   /** The appointment or event group whose budget a new fee starts from, nothing while it is not saved. */
   owner: EventBudgetOwner | null
-  /** Whether it is an event group, which shows that its sign-ups pay once and asks one fee at most. */
+  /** Whether it is an event group, which shows that its sign-ups pay once and asks one fee of its own at most. */
   group?: boolean
   /** Whether it is a series, whose fee is asked per date on the date's page, which the section then only points to. */
   series?: boolean
-  /** Further appointment dates whose fees count as the group's, such as its other parts, each named by its part. */
+  /** Further appointment dates whose fees are listed besides, such as the parts of an event group, each named. */
   others?: readonly EventFeeDate[]
   /** What asking a fee needs, where the page already loaded it; left out, the section loads its own. */
   setup?: EventFeeSetup
@@ -67,16 +69,16 @@ const open = ref(false)
 const editing = ref<FinanceDuesPlan | null>(null)
 const editingPending = ref(false)
 
-const saved = computed(() => !props.series && props.eventId !== null && props.date !== null)
+const saved = computed(() => props.group ? props.eventGroupId != null : !props.series && props.eventId !== null && props.date !== null)
 const setup = props.setup ?? useEventFeeSetup(() => props.owner, () => true)
 const {reach, bookkeeping, partners, mayAsk, categories, choices, defaults} = setup
-const event = computed(() => ({eventId: props.eventId ?? 0, date: props.date ?? today.value, name: props.eventName}))
+const event = computed(() => ({eventId: props.eventId ?? 0, date: props.date ?? today.value, name: props.eventName, eventGroupId: props.eventGroupId}))
 const anyFee = computed(() => plans.value.length > 0 || otherPlans.value.length > 0)
 
 const {failure, reload} = useAsyncLoader(async () => {
   const others = props.series ? [] : props.others ?? []
   const [loaded, ofOthers] = await Promise.all([
-    saved.value ? listEventFees(props.eventId!, props.date!) : Promise.resolve([]),
+    ownFees(),
     Promise.all(others.map(async other => (await listEventFees(other.eventId, other.date)).map(plan => ({plan, part: other.name})))),
     props.setup ? Promise.resolve() : setup.load(),
   ])
@@ -84,10 +86,16 @@ const {failure, reload} = useAsyncLoader(async () => {
   otherPlans.value = ofOthers.flat()
 })
 
-/** Whether a further fee may be asked: never besides an event group's fee, nor while the fees could not be read. */
-const mayAskMore = computed(() => mayAsk.value && failure.value === null && !(props.group && anyFee.value))
+/** The fees asked on the appointment date or of the event group itself, none while it is not saved. */
+function ownFees(): Promise<FinanceDuesPlan[]> {
+  if (!saved.value) return Promise.resolve([])
+  return props.group ? listGroupFees(props.eventGroupId!) : listEventFees(props.eventId!, props.date!)
+}
 
-watch(() => JSON.stringify([props.eventId, props.date, props.others ?? []]), () => void reload())
+/** Whether a further fee may be asked: never besides an event group's own fee, nor while the fees could not be read. */
+const mayAskMore = computed(() => mayAsk.value && failure.value === null && !(props.group && plans.value.length > 0))
+
+watch(() => JSON.stringify([props.eventId, props.date, props.eventGroupId, props.others ?? []]), () => void reload())
 
 /** Opens the dialog on a new fee, a stored one, or the drafted one. */
 function ask(plan: FinanceDuesPlan | null, draft = false) {

@@ -178,7 +178,7 @@ const startDay = computed(() =>
 const openedDay = ref<string | null>(null)
 
 /** Whether the fee is set here: the station keeps its finances and the appointment is no part of an event group. */
-const offersFee = computed(() => isModuleEnabled(StationModule.FINANCE) && eventGroupPart.value === null)
+const offersFee = computed(() => isModuleEnabled(StationModule.FINANCE))
 
 /** Whether the appointment may join an event group: saved, one-time, in none yet, and in a station. */
 const joinsGroup = computed(() =>
@@ -222,7 +222,7 @@ async function writeEvent(choice: SaveChoice | null): Promise<number> {
   }
 
   await editor.writeParts(savedEventId, isEdit.value || createdId.value !== null)
-  if (!isEdit.value && !isRecurringEvent(form.state.eventType) && startDay.value) await fee.askOn(savedEventId, startDay.value)
+  if (!isEdit.value && !isRecurringEvent(form.state.eventType) && startDay.value) await fee.askOn({eventId: savedEventId, eventDate: startDay.value})
   if (scoped) await tellLater(savedEventId, choice.notice)
   return savedEventId
 }

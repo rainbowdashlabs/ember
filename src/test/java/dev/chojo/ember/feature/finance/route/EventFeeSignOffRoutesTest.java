@@ -11,6 +11,7 @@ import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.feature.events.route.EventAuthorityStub;
 import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.events.service.EventCrudService;
+import dev.chojo.ember.feature.events.service.EventGroupService;
 import dev.chojo.ember.feature.finance.service.EventDuesService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,7 +51,8 @@ class EventFeeSignOffRoutesTest {
     }
 
     private RouteHarness serving(EventAuthority authority) {
-        return RouteHarness.serving(new EventFeeSignOffRoutes(eventDues, crudService, authority));
+        return RouteHarness.serving(
+                new EventFeeSignOffRoutes(eventDues, crudService, authority, mock(EventGroupService.class)));
     }
 
     @Test

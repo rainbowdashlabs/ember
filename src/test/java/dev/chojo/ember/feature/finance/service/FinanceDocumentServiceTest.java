@@ -1685,7 +1685,9 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         eventRepo,
                         eventRegistrationRepo,
                         stationMemberRepo,
-                        occurrenceCalendar)
+                        occurrenceCalendar,
+                        new dev.chojo.ember.feature.events.repository.EventGroupRepository(),
+                        new dev.chojo.ember.feature.events.repository.EventGroupRegistrationRepository())
                 .createFor(
                         stationSession(keeper, StationPermission.EVENT_EDIT),
                         FinanceDuesService.DuesTarget.own(giro.id()),

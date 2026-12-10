@@ -13,6 +13,7 @@ import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.events.route.EventAuthorityStub;
 import dev.chojo.ember.feature.events.route.EventVisibility;
+import dev.chojo.ember.feature.events.service.EventGroupService;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDocument;
@@ -60,7 +61,13 @@ class FinanceDuesRoutesTest {
 
     private final PartnerSignUpBillingService partnerBilling = mock(PartnerSignUpBillingService.class);
     private final RouteHarness harness = RouteHarness.serving(new FinanceDuesRoutes(
-            dues, guards, eventDues, partnerBilling, visibility(), EventAuthorityStub.managing(MANAGED_CATEGORY)));
+            dues,
+            guards,
+            eventDues,
+            partnerBilling,
+            visibility(),
+            EventAuthorityStub.managing(MANAGED_CATEGORY),
+            mock(EventGroupService.class)));
 
     /** Event 4 is in the category the caller manages, the other event in one they do not. */
     private static EventVisibility visibility() {
@@ -101,7 +108,13 @@ class FinanceDuesRoutesTest {
     @Test
     void aPlainMemberReadsNoPayments() {
         var plain = RouteHarness.serving(new FinanceDuesRoutes(
-                dues, guards, eventDues, partnerBilling, visibility(), EventAuthorityStub.none()));
+                dues,
+                guards,
+                eventDues,
+                partnerBilling,
+                visibility(),
+                EventAuthorityStub.none(),
+                mock(EventGroupService.class)));
 
         var response = plain.request(client -> client.get(
                 PREFIX + "/events/4/dates/2047-09-20/payments",
@@ -301,6 +314,7 @@ class FinanceDuesRoutesTest {
                         null,
                         null,
                         null,
+                        null,
                         null));
         var session = harness.as(TestSessions.member(STATION));
 
@@ -355,6 +369,7 @@ class FinanceDuesRoutesTest {
                 null,
                 1,
                 List.of(),
+                null,
                 null,
                 null);
     }

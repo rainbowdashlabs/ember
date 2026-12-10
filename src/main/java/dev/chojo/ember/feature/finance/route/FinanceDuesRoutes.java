@@ -8,9 +8,11 @@ package dev.chojo.ember.feature.finance.route;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.events.route.EventVisibility;
 import dev.chojo.ember.feature.events.service.EventAuthority;
+import dev.chojo.ember.feature.events.service.EventGroupService;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceDocument;
@@ -65,6 +67,7 @@ public class FinanceDuesRoutes implements Routes {
     private final PartnerSignUpBillingService partnerBilling;
     private final EventVisibility visibility;
     private final EventAuthority authority;
+    private final EventGroupService groups;
 
     @Inject
     public FinanceDuesRoutes(
@@ -73,7 +76,9 @@ public class FinanceDuesRoutes implements Routes {
             EventDuesService eventDues,
             PartnerSignUpBillingService partnerBilling,
             EventVisibility visibility,
-            EventAuthority authority) {
+            EventAuthority authority,
+            EventGroupService groups) {
+        this.groups = groups;
         this.dues = dues;
         this.guards = guards;
         this.eventDues = eventDues;
@@ -92,6 +97,13 @@ public class FinanceDuesRoutes implements Routes {
         routes.get(
                 prefix + "/events/{id}/dates/{date}/payments",
                 this::paymentsOfSignUps,
+                StationPermission.USER,
+                StationPermission.EVENT_REGISTRATION,
+                StationModule.EVENTS,
+                StationModule.FINANCE);
+        routes.get(
+                prefix + "/event-groups/{id}/payments",
+                this::paymentsOfGroupSignUps,
                 StationPermission.USER,
                 StationPermission.EVENT_REGISTRATION,
                 StationModule.EVENTS,
@@ -171,20 +183,30 @@ public class FinanceDuesRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/finance/dues/plans/event",
             methods = HttpMethod.POST,
-            summary = "Ask a fee for one date of an appointment of those accepted there, following its sign-ups",
+            summary =
+                    "Ask a fee for one date of an appointment, or for an event group, of those accepted, following the sign-ups",
             tags = {"Finance"},
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = FinanceEventDuesRequest.class)),
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceDuesPlan.class)))
     private void createForEvent(Context ctx) {
         var request = ctx.bodyAsClass(FinanceEventDuesRequest.class);
+        var target = FinanceDuesService.DuesTarget.of(request.accountId(), request.partnerAccountId());
+        Integer groupId = request.eventGroupId();
+        if (groupId != null) {
+            ctx.status(HttpStatus.CREATED)
+                    .json(eventDues.createForGroup(
+                            StationSession.from(ctx), target, request.draft(), groupId, request.requestedFrom()));
+            return;
+        }
         LocalDate eventDate = request.eventDate();
-        if (eventDate == null) throw FinanceRefusal.DUES_EVENT_DATE_INVALID.raise();
+        Integer eventId = request.eventId();
+        if (eventDate == null || eventId == null) throw FinanceRefusal.DUES_EVENT_DATE_INVALID.raise();
         ctx.status(HttpStatus.CREATED)
                 .json(eventDues.createFor(
                         StationSession.from(ctx),
-                        FinanceDuesService.DuesTarget.of(request.accountId(), request.partnerAccountId()),
+                        target,
                         request.draft(),
-                        request.eventId(),
+                        eventId,
                         eventDate,
                         request.requestedFrom()));
     }
@@ -208,6 +230,20 @@ public class FinanceDuesRoutes implements Routes {
         int eventId = event.id();
         ctx.json(new SignUpPayments(
                 eventDues.paymentsOf(stationId, eventId, date), partnerBilling.paymentsOf(stationId, eventId, date)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/event-groups/{id}/payments",
+            methods = HttpMethod.GET,
+            summary = "How far each accepted sign-up of an event group paid the group's fees, without amounts",
+            tags = {"Finance"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = SignUpPayments.class)))
+    private void paymentsOfGroupSignUps(Context ctx) {
+        var session = StationSession.from(ctx);
+        var group = groups.requireEventGroup(session.stationId(), pathInt(ctx, "id"));
+        if (!authority.mayHandleGroupSignUps(session, group)) throw EventRefusal.EVENTS_NOT_YOURS_TO_RUN.raise();
+        ctx.json(new SignUpPayments(eventDues.groupPaymentsOf(session.stationId(), group.id()), List.of()));
     }
 
     @OpenApi(
@@ -260,14 +296,24 @@ public class FinanceDuesRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/finance/dues/plans/event",
             methods = HttpMethod.GET,
-            summary = "The payment requests of one date of an appointment, paid into accounts the caller reads",
+            summary =
+                    "The payment requests of one date of an appointment or of an event group, paid into accounts the caller reads",
             tags = {"Finance"},
             queryParams = {
-                @OpenApiParam(name = "eventId", type = Integer.class, required = true),
-                @OpenApiParam(name = "date", type = LocalDate.class, required = true, description = "An ISO date")
+                @OpenApiParam(name = "eventId", type = Integer.class, description = "Left out for an event group"),
+                @OpenApiParam(
+                        name = "date",
+                        type = LocalDate.class,
+                        description = "An ISO date, left out for an event group"),
+                @OpenApiParam(name = "eventGroupId", type = Integer.class, description = "The event group instead")
             },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceDuesPlan[].class)))
     private void plansForEvent(Context ctx) {
+        if (ctx.queryParam("eventGroupId") != null) {
+            int groupId = ctx.queryParamAsClass("eventGroupId", Integer.class).get();
+            ctx.json(dues.plansFollowingGroup(StationSession.from(ctx), groupId));
+            return;
+        }
         int eventId = ctx.queryParamAsClass("eventId", Integer.class).get();
         LocalDate date;
         try {
@@ -553,8 +599,8 @@ public class FinanceDuesRoutes implements Routes {
      *
      * @param accountId    the own account the fee is paid into, one the caller keeps the books of; left out where
      *                     it is collected on a partner's account
-     * @param eventId      the appointment
-     * @param eventDate    the date of it whose accepted sign-ups owe the fee
+     * @param eventId      the appointment, left out for an event group's fee
+     * @param eventDate    the date of it whose accepted sign-ups owe the fee, left out for an event group's fee
      * @param categoryId   the category of income the payments are booked on
      * @param name         what the request is called
      * @param year         the year the fee is for
@@ -567,10 +613,11 @@ public class FinanceDuesRoutes implements Routes {
      *                         knows it
      * @param requestedFrom    the day from which the fee is asked of its payers, not after its due date; at once when
      *                         left out
+     * @param eventGroupId     the event group whose accepted sign-ups owe the fee instead of an appointment date
      */
     public record FinanceEventDuesRequest(
             @Nullable Integer accountId,
-            int eventId,
+            @Nullable Integer eventId,
             @Nullable LocalDate eventDate,
             @Nullable Integer categoryId,
             @Nullable String name,
@@ -581,7 +628,8 @@ public class FinanceDuesRoutes implements Routes {
             @Nullable Boolean membersRaise,
             @Nullable Integer fundId,
             @Nullable Integer partnerAccountId,
-            @Nullable LocalDate requestedFrom) {
+            @Nullable LocalDate requestedFrom,
+            @Nullable Integer eventGroupId) {
         DuesPlanDraft draft() {
             return new DuesPlanDraft(
                     categoryId, name, year, amountCents, dueOn, rates, Boolean.TRUE.equals(membersRaise), fundId);

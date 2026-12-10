@@ -71,7 +71,7 @@ public class FinanceDuesRepository {
             SELECT
                 p.id, p.station_id, p.account_id, p.fund_id, p.category_id, p.name, p.year, p.amount_cents, p.due_on, p.members_raise,
                 p.source_event_id, p.source_event_date,
-                p.partner_account_id, p.partner_category_id, p.fee_id, p.overdue_sent_at, p.requested_from, p.requested_sent_at,
+                p.partner_account_id, p.partner_category_id, p.fee_id, p.overdue_sent_at, p.requested_from, p.requested_sent_at, p.source_group_id,
                 p.created_at, p.updated_at,
                 count(e.id) AS entry_count,
                 count(e.id) FILTER (WHERE NOT e.waived AND e.paid < e.amount_cents) AS open_count,
@@ -91,7 +91,7 @@ public class FinanceDuesRepository {
                 e.amount_set, e.left_on, e.reported_paid_at,
                 e.document_id, e.document_reference, e.created_at, e.updated_at,
                 p.station_id, p.name AS plan_name, p.year, p.due_on, e.account_id, e.fund_id, p.source_event_id, p.source_event_date,
-                p.requested_from,
+                p.requested_from, p.source_group_id,
                 e.partner_account_id, e.claim_id,
                 %s AS paid_cents
             FROM
@@ -723,6 +723,52 @@ public class FinanceDuesRepository {
                 WHERE id = :id;""")
                 .single(call().bind("id", planId).bind("event_id", eventId).bind("event_date", date))
                 .update();
+    }
+
+    /**
+     * Ties a plan to an event group whose accepted sign-ups it follows.
+     *
+     * @param planId  the plan
+     * @param groupId the event group
+     */
+    public void setGroupSource(int planId, int groupId) {
+        query("""
+                UPDATE finance_dues_plan
+                SET source_group_id = :group_id, updated_at = now()
+                WHERE id = :id;""").single(call().bind("id", planId).bind("group_id", groupId)).update();
+    }
+
+    /**
+     * The plans that follow the sign-ups of an event group.
+     *
+     * @param groupId the event group
+     * @return the plans with their rates
+     */
+    public List<FinanceDuesPlan> findFollowingGroup(int groupId) {
+        return withRates(query(PLAN_SELECT + """
+
+                WHERE p.source_group_id = :group_id
+                GROUP BY p.id
+                ORDER BY p.id;""")
+                .single(call().bind("group_id", groupId))
+                .map(FinanceDuesPlan.map())
+                .all());
+    }
+
+    /**
+     * The entries of every plan that follows the sign-ups of an event group, read at once.
+     *
+     * @param groupId the event group
+     * @return the entries
+     */
+    public List<FinanceDuesEntry> findEntriesFollowingGroup(int groupId) {
+        return query(ENTRY_SELECT + """
+
+                WHERE p.source_group_id = :group_id
+                ORDER BY e.id;""")
+                .single(call().bind("group_id", groupId))
+                .map(FinanceDuesEntry.map())
+                .all();
     }
 
     /**

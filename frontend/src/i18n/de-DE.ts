@@ -3665,7 +3665,10 @@ export default {
                 requestedFromHelp: 'Leer verlangt den Beitrag sofort. Mit einem Tag sehen die Zahlenden den Beitrag vorher schon, bezahlen ihn aber erst ab diesem Tag. Dann bekommen sie eine Benachrichtigung.',
                 notRequested: 'Noch nicht verlangt, ab {date}',
                 pendingGroup: 'Wird mit der Terminreihe angelegt.',
-                groupHint: 'Wer sich für die Terminreihe anmeldet, zahlt den Beitrag einmal. Er hängt am ersten Termin der Terminreihe.',
+                groupHint: 'Wessen Anmeldung zur Terminreihe zugesagt ist, zahlt den Beitrag einmal, egal welche Termine gewählt sind. Beiträge einzelner Termine, etwa Verpflegung pro Tag, legst du im Termin fest.',
+                groupTitle: 'Teilnahmebeitrag der Terminreihe',
+                groupPayers: 'Es zahlen alle, deren Anmeldung zur Terminreihe zugesagt ist, auch wer später noch zusagt.',
+                toGroup: 'Zur Terminreihe',
                 seriesHint: 'Bei einem wiederkehrenden Termin verlangst du den Beitrag auf der Seite des jeweiligen Datums.',
             },
             signUp: {

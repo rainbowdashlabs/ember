@@ -267,6 +267,21 @@ public class FinanceDuesService {
     }
 
     /**
+     * The fees following the sign-ups of an event group of the caller's station, paid into accounts the caller reads.
+     *
+     * @param session the caller
+     * @param groupId the event group
+     * @return the plans
+     */
+    public List<FinanceDuesPlan> plansFollowingGroup(StationSession session, int groupId) {
+        var reach = reachOf(session);
+        return dues.findFollowingGroup(groupId).stream()
+                .filter(plan -> plan.stationId() == session.stationId())
+                .filter(reach::reads)
+                .toList();
+    }
+
+    /**
      * Whether the caller reads a plan of their station: one paid into an account or fund they read, or collected on a
      * partner's account this station names them for.
      *
@@ -579,7 +594,11 @@ public class FinanceDuesService {
         dues.setMembersRaise(id, origin.membersRaise());
         var source = origin.source();
         if (source != null) {
-            dues.setSource(id, source.eventId(), source.date());
+            Integer groupId = source.groupId();
+            Integer eventId = source.eventId();
+            LocalDate date = source.date();
+            if (groupId != null) dues.setGroupSource(id, groupId);
+            else if (eventId != null && date != null) dues.setSource(id, eventId, date);
             dues.setRequestedFrom(id, source.requestedFrom());
             if (source.requestedFrom() != null && asked(source.requestedFrom())) dues.claimRequestedNotice(id);
         }
@@ -619,7 +638,7 @@ public class FinanceDuesService {
      */
     public FinanceDuesPlan update(
             StationSession session, FinanceDuesPlan plan, DuesPlanDraft draft, @Nullable LocalDate requestedFrom) {
-        if (plan.sourceEventId() == null) return update(session, plan, draft);
+        if (!plan.followsSignUps()) return update(session, plan, draft);
         EventDuesService.requireRequestedBeforeDue(requestedFrom, draft.dueOn());
         boolean notified = asked(plan);
         boolean later = requestedFrom != null && !asked(requestedFrom);
@@ -927,14 +946,30 @@ public class FinanceDuesService {
     }
 
     /**
-     * The appointment and date a plan follows.
+     * The sign-ups a fee follows: those of one date of an appointment, or those of an event group whichever of its
+     * appointments each member chose.
      *
-     * @param eventId       the appointment
-     * @param date          its date
+     * @param eventId       the appointment, null for an event group's fee
+     * @param date          its date, null for an event group's fee
+     * @param groupId       the event group, null for an appointment's fee
      * @param requestedFrom the day from which the fee is asked of its payers, null for asked from the start
      */
     record EventSource(
-            int eventId, LocalDate date, @Nullable LocalDate requestedFrom) {}
+            @Nullable Integer eventId,
+            @Nullable LocalDate date,
+            @Nullable Integer groupId,
+            @Nullable LocalDate requestedFrom) {
+
+        /** The sign-ups of one date of an appointment. */
+        static EventSource ofDate(int eventId, LocalDate date, @Nullable LocalDate requestedFrom) {
+            return new EventSource(eventId, date, null, requestedFrom);
+        }
+
+        /** The sign-ups of an event group. */
+        static EventSource ofGroup(int groupId, @Nullable LocalDate requestedFrom) {
+            return new EventSource(null, null, groupId, requestedFrom);
+        }
+    }
 
     /**
      * Sets by hand what a member owes, on open dues and never below what was paid on them. A later change of the

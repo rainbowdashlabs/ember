@@ -5,7 +5,7 @@
  */
 import {ref} from 'vue'
 import {createEventFee} from '@/api/finance'
-import {eventFeeRequest, type DuesPlanDraft} from '@/components/finance/dues'
+import {eventFeeRequest, type DuesPlanDraft, type FeeAnchor} from '@/components/finance/dues'
 
 /**
  * A fee drafted in the editor of an appointment or event group before it is saved, asked once it exists. Asked once,
@@ -17,12 +17,11 @@ export function usePendingEventFee() {
     /**
      * Asks the drafted fee, if there is one.
      *
-     * @param eventId the appointment the fee hangs on, the first part of an event group
-     * @param date    the date of it the fee is asked on
+     * @param anchor the appointment date or event group whose sign-ups it follows
      */
-    async function askOn(eventId: number, date: string): Promise<void> {
+    async function askOn(anchor: FeeAnchor): Promise<void> {
         if (pending.value === null) return
-        await createEventFee(eventFeeRequest(pending.value, eventId, date))
+        await createEventFee(eventFeeRequest(pending.value, anchor))
         pending.value = null
     }
 

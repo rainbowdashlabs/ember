@@ -25,7 +25,7 @@ public enum DuesKind {
      */
     public static DuesKind of(FinanceDuesPlan plan) {
         if (plan.feeId() != null) return MEMBERSHIP_FEE;
-        if (plan.sourceEventId() != null) return PARTICIPATION_FEE;
+        if (plan.followsSignUps()) return PARTICIPATION_FEE;
         return COLLECTION;
     }
 

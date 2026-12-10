@@ -490,6 +490,23 @@ export async function listEventFees(eventId: number, date: string): Promise<Fina
     return res.data
 }
 
+/** The fees following the sign-ups of an event group, paid into accounts the reader reads. */
+export async function listGroupFees(eventGroupId: number): Promise<FinanceDuesPlan[]> {
+    const res = await client.get<FinanceDuesPlan[]>('/finance/dues/plans/event', {params: {eventGroupId}})
+    return res.data
+}
+
+/** How far each accepted sign-up of an event group paid the group's fees, without amounts. */
+export async function listGroupSignUpPayments(eventGroupId: number): Promise<SignUpPayments> {
+    const res = await client.get<SignUpPayments>(`/event-groups/${eventGroupId}/payments`)
+    return res.data
+}
+
+/** Keeps a member's fees of an event group owed after their group sign-up was turned down. */
+export async function keepGroupFee(eventGroupId: number, memberId: number): Promise<void> {
+    await client.post('/finance/dues/plans/event/keep', {eventGroupId, memberId})
+}
+
 /** Where the budget of an appointment or of an event group is read and chosen. */
 export type EventBudgetOwner = {kind: 'event' | 'group'; id: number}
 

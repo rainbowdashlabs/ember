@@ -166,12 +166,12 @@ describe('EventFeeSection', () => {
 describe('usePendingEventFee', () => {
     it('asks the draft once on the appointment and lets it go', async () => {
         const fee = usePendingEventFee()
-        await fee.askOn(17, '2027-07-10')
+        await fee.askOn({eventId: 17, eventDate: '2027-07-10'})
         expect(api.createEventFee).not.toHaveBeenCalled()
 
         fee.pending.value = {accountId: 3, categoryId: 5, name: 'Zeltlager', year: 2027, amountCents: 4000, dueOn: '2027-07-01', rates: [],
             payers: emptyRestriction(), membersRaise: false, fundId: null, partnerAccountId: null, requestedFrom: ''}
-        await fee.askOn(17, '2027-07-10')
+        await fee.askOn({eventId: 17, eventDate: '2027-07-10'})
 
         expect(api.createEventFee).toHaveBeenCalledWith(expect.objectContaining({eventId: 17, eventDate: '2027-07-10', accountId: 3, amountCents: 4000}))
         expect(fee.pending.value).toBeNull()

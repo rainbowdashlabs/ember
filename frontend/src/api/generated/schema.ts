@@ -23852,6 +23852,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/event-groups/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How far each accepted sign-up of an event group paid the group's fees, without amounts */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SignUpPayments"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/event-templates": {
         parameters: {
             query?: never;
@@ -42045,12 +42083,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The payment requests of one date of an appointment, paid into accounts the caller reads */
+        /** The payment requests of one date of an appointment or of an event group, paid into accounts the caller reads */
         get: {
             parameters: {
-                query: {
-                    date: components["schemas"]["LocalDate"];
-                    eventId: number;
+                query?: {
+                    date?: components["schemas"]["LocalDate"];
+                    eventGroupId?: number;
+                    eventId?: number;
                 };
                 header?: never;
                 path?: never;
@@ -42070,7 +42109,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Ask a fee for one date of an appointment of those accepted there, following its sign-ups */
+        /** Ask a fee for one date of an appointment, or for an event group, of those accepted, following the sign-ups */
         post: {
             parameters: {
                 query?: never;
@@ -42110,7 +42149,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Keep a member's fee for an appointment date owed after the organisers took them off it */
+        /** Keep a member's fee for an appointment date or event group owed after the organisers turned them down */
         post: {
             parameters: {
                 query?: never;
@@ -92500,6 +92539,8 @@ export interface components {
             sourceEventDate: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
             sourceEventId: number | null;
+            /** Format: int32 */
+            sourceGroupId: number | null;
             /** Format: uuid */
             stationId: string;
             status: components["schemas"]["DuesStatus"];
@@ -92679,6 +92720,8 @@ export interface components {
             sourceEventDate: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
             sourceEventId: number | null;
+            /** Format: int32 */
+            sourceGroupId: number | null;
             /** Format: uuid */
             stationId: string;
             updatedAt: components["schemas"]["Instant"];
@@ -92738,7 +92781,9 @@ export interface components {
             dueOn?: components["schemas"]["LocalDate"] | null;
             eventDate?: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
-            eventId?: number;
+            eventGroupId?: number | null;
+            /** Format: int32 */
+            eventId?: number | null;
             /** Format: int32 */
             fundId?: number | null;
             membersRaise?: boolean | null;
@@ -95327,9 +95372,11 @@ export interface components {
             version: number;
         };
         KeepFeeRequest: {
-            date?: components["schemas"]["LocalDate"];
+            date?: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
-            eventId?: number;
+            eventGroupId?: number | null;
+            /** Format: int32 */
+            eventId?: number | null;
             /** Format: int32 */
             memberId?: number;
         };

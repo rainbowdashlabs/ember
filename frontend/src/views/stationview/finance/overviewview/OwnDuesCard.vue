@@ -28,11 +28,14 @@ import HintIcon from '@/components/typography/HintIcon.vue'
  * the members in their care: what each asks of them, what they paid, and for open dues where to pay
  * them, with a payment code their banking app scans, filled with what is left. Where a plan lets members choose,
  * the member sets what they pay, at least what the plan asks of them. Dues with an invoice offer it to download. On an
- * appointment's page, only the fees asked for that date are shown, and nothing when there are none.
+ * appointment's page, only the fees asked for that date are shown, on an event group's page only the group's own,
+ * and nothing when there are none.
  */
 const props = defineProps<{
   /** The appointment date whose fees alone are shown. */
   forEvent?: {eventId: number; date: string}
+  /** The event group whose own fees alone are shown. */
+  forGroup?: number
 }>()
 
 const {t} = useI18n()
@@ -48,7 +51,10 @@ const amountOpen = ref(false)
 const {loading, failure, reload} = useAsyncLoader(async () => {
   const own = await listOwnDues()
   const event = props.forEvent
-  dues.value = event ? own.filter(item => item.entry.sourceEventId === event.eventId && item.entry.sourceEventDate === event.date) : own
+  const group = props.forGroup
+  if (event) dues.value = own.filter(item => item.entry.sourceEventId === event.eventId && item.entry.sourceEventDate === event.date)
+  else if (group !== undefined) dues.value = own.filter(item => item.entry.sourceGroupId === group)
+  else dues.value = own
 })
 
 function setAmount(own: FinanceOwnDues) {
@@ -67,9 +73,9 @@ function pay(own: FinanceOwnDues) {
 </script>
 
 <template>
-  <NeutralContainer v-if="!forEvent || dues.length > 0" class="space-y-3" data-testid="finance-own-dues">
+  <NeutralContainer v-if="(!forEvent && forGroup === undefined) || dues.length > 0" class="space-y-3" data-testid="finance-own-dues">
     <div class="flex items-center gap-1">
-      <SubHeader>{{ forEvent ? t('finance.dues.event.ownTitle') : t('finance.dues.ownTitle') }}</SubHeader>
+      <SubHeader>{{ forEvent || forGroup !== undefined ? t('finance.dues.event.ownTitle') : t('finance.dues.ownTitle') }}</SubHeader>
       <HintIcon :text="t('finance.dues.ownHint')"/>
     </div>
     <AsyncSection :loading="loading" :failure="failure" :empty="dues.length === 0" :empty-message="t('finance.dues.ownEmpty')" spinner-size="md">

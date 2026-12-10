@@ -937,7 +937,9 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 eventRepo,
                 eventRegistrationRepo,
                 stationMemberRepo,
-                occurrenceCalendar);
+                occurrenceCalendar,
+                new dev.chojo.ember.feature.events.repository.EventGroupRepository(),
+                new dev.chojo.ember.feature.events.repository.EventGroupRegistrationRepository());
         var signUps = newEventServices(new DomainEventBus(Set.of(new EventDuesAnswerHandler(() -> eventDues))))
                 .registration();
         var date = LocalDate.of(2046, 7, 10);
@@ -1064,7 +1066,9 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 eventRepo,
                 eventRegistrationRepo,
                 stationMemberRepo,
-                occurrenceCalendar);
+                occurrenceCalendar,
+                new dev.chojo.ember.feature.events.repository.EventGroupRepository(),
+                new dev.chojo.ember.feature.events.repository.EventGroupRegistrationRepository());
         var date = LocalDate.of(2047, 9, 18);
         var start = date.atTime(10, 0).atZone(ZoneId.of("Europe/Berlin")).toInstant();
         var trip = eventRepo.create(
@@ -1121,7 +1125,9 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 eventRepo,
                 eventRegistrationRepo,
                 stationMemberRepo,
-                occurrenceCalendar);
+                occurrenceCalendar,
+                new dev.chojo.ember.feature.events.repository.EventGroupRepository(),
+                new dev.chojo.ember.feature.events.repository.EventGroupRegistrationRepository());
         var date = LocalDate.of(2048, 5, 20);
         var start = date.atTime(10, 0).atZone(ZoneId.of("Europe/Berlin")).toInstant();
         var course = eventRepo.create(
@@ -1184,7 +1190,9 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 eventRepo,
                 eventRegistrationRepo,
                 stationMemberRepo,
-                occurrenceCalendar);
+                occurrenceCalendar,
+                new dev.chojo.ember.feature.events.repository.EventGroupRepository(),
+                new dev.chojo.ember.feature.events.repository.EventGroupRegistrationRepository());
         var date = LocalDate.of(2049, 6, 10);
         var start = date.atTime(10, 0).atZone(ZoneId.of("Europe/Berlin")).toInstant();
         var camp = eventRepo.create(
@@ -1257,7 +1265,9 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 eventRepo,
                 eventRegistrationRepo,
                 stationMemberRepo,
-                occurrenceCalendar);
+                occurrenceCalendar,
+                new dev.chojo.ember.feature.events.repository.EventGroupRepository(),
+                new dev.chojo.ember.feature.events.repository.EventGroupRegistrationRepository());
         var date = LocalDate.of(2050, 6, 10);
         var start = date.atTime(10, 0).atZone(ZoneId.of("Europe/Berlin")).toInstant();
         var trip = eventRepo.create(
@@ -1365,7 +1375,9 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
                 eventRepo,
                 eventRegistrationRepo,
                 stationMemberRepo,
-                occurrenceCalendar);
+                occurrenceCalendar,
+                new dev.chojo.ember.feature.events.repository.EventGroupRepository(),
+                new dev.chojo.ember.feature.events.repository.EventGroupRegistrationRepository());
         var date = LocalDate.of(2047, 8, 14);
         var course = oneTimeEvent("Lehrgang", date);
         var withdrawn = stationMemberRepo.create(

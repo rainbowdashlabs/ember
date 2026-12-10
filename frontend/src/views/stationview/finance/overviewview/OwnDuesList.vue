@@ -50,6 +50,9 @@ function notAsked(own: FinanceOwnDues): boolean {
           <NuxtLink v-if="own.entry.sourceEventId !== null && own.entry.sourceEventDate !== null" class="font-medium"
                     :to="{name: 'event-detail-date', params: {id: own.entry.sourceEventId, date: own.entry.sourceEventDate}}"
                     :data-testid="`finance-own-dues-event-${own.entry.id}`">{{ own.entry.planName }}</NuxtLink>
+          <NuxtLink v-else-if="own.entry.sourceGroupId !== null" class="font-medium"
+                    :to="{name: 'event-group', params: {eventGroupId: own.entry.sourceGroupId}}"
+                    :data-testid="`finance-own-dues-group-${own.entry.id}`">{{ own.entry.planName }}</NuxtLink>
           <span v-else class="font-medium">{{ own.entry.planName }}</span>
           <InfoBadge v-if="own.ward" :data-testid="`finance-own-dues-ward-${own.entry.id}`">{{ own.entry.memberName }}</InfoBadge>
           <InfoBadge v-if="notAsked(own)" :data-testid="`finance-own-dues-not-asked-${own.entry.id}`">

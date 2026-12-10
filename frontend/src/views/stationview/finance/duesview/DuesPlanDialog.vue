@@ -52,7 +52,7 @@ const props = defineProps<{
   choices: AudienceChoices
   today: string
   /** The appointment date a new plan asks a fee for, whose sign-ups pay it. */
-  event?: {eventId: number; date: string; name: string}
+  event?: {eventId: number; date: string; name: string; eventGroupId?: number | null}
   /** Where a new plan starts, such as the account, fund and category of the budget its appointment spends. */
   defaults?: Partial<DuesTargetDraft>
   /**
@@ -71,7 +71,7 @@ const partnerChoices = computed(() => props.partners ?? [])
 const problem = computed(() => duesPlanProblem(draft.value))
 const period = computed(() => props.plan !== null && props.plan.feeId !== null)
 /** Whether the plan asks a fee for an appointment, which may be asked from a day on. */
-const forEvent = computed(() => props.plan ? props.plan.sourceEventId !== null : !!props.event)
+const forEvent = computed(() => props.plan ? props.plan.sourceEventId !== null || props.plan.sourceGroupId !== null : !!props.event)
 
 
 const {running, failure, run: save} = useDialogForm(open, reset, async (): Promise<FinanceDuesPlan | null> => {
@@ -85,7 +85,8 @@ const {running, failure, run: save} = useDialogForm(open, reset, async (): Promi
 function createNew(): Promise<FinanceDuesPlan> {
   const event = props.event
   if (!event) return createDuesPlan(duesPlanRequest(draft.value))
-  return createEventFee(eventFeeRequest(draft.value, event.eventId, event.date))
+  const groupId = event.eventGroupId
+  return createEventFee(eventFeeRequest(draft.value, groupId != null ? {eventGroupId: groupId} : {eventId: event.eventId, eventDate: event.date}))
 }
 
 /**
@@ -137,7 +138,7 @@ function reset() {
     <ToggleSetting v-model="draft.membersRaise" :label="t('finance.dues.membersRaise')" :hint="t('finance.dues.membersRaiseHint')"
                    data-testid="finance-dues-plan-members-raise"/>
     <Alert v-if="!plan && event" variant="info" data-testid="finance-dues-plan-event-payers">
-      {{ t('finance.dues.event.payers', {date: formatDate(event.date)}) }}
+      {{ event.eventGroupId != null ? t('finance.dues.event.groupPayers') : t('finance.dues.event.payers', {date: formatDate(event.date)}) }}
     </Alert>
     <LabelledField v-else-if="!plan" help-as-hint :label="t('finance.dues.payers')" :help="t('finance.dues.payersHelp')" hint>
       <RestrictionPicker v-model="draft.payers" :groups="choices.groups" :tags="choices.tags" :members="choices.members"

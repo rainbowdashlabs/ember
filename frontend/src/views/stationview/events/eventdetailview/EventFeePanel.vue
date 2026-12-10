@@ -8,7 +8,7 @@ import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRouter} from 'vue-router'
 import type {EventBudget, FinanceDuesPlan} from '@/api/generated/schema'
-import {listEventFees} from '@/api/finance'
+import {listEventFees, listGroupFees} from '@/api/finance'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
@@ -42,6 +42,8 @@ const props = defineProps<{
    * one-off appointment and an event group ask theirs in their editor.
    */
   canAsk: boolean
+  /** The event group whose own fees the panel shows instead of the appointment date's. */
+  eventGroupId?: number
   /** The heading of the panel, the fee's own where left out, such as the part of an event group it belongs to. */
   heading?: string
   /**
@@ -63,7 +65,8 @@ const {reach, bookkeeping, partners, mayAsk, categories, choices, defaults} = se
 const event = computed(() => ({eventId: props.eventId, date: props.date, name: props.eventName}))
 
 const {failure, reload} = useAsyncLoader(async () => {
-  const [loadedPlans] = await Promise.all([listEventFees(props.eventId, props.date), setup.load()])
+  const fees = props.eventGroupId === undefined ? listEventFees(props.eventId, props.date) : listGroupFees(props.eventGroupId)
+  const [loadedPlans] = await Promise.all([fees, setup.load()])
   plans.value = loadedPlans
 })
 
@@ -76,7 +79,7 @@ async function asked(plan: FinanceDuesPlan) {
 <template>
   <div class="space-y-6">
     <FailureAlert :failure="failure"/>
-    <OwnDuesCard :for-event="{eventId, date}"/>
+    <OwnDuesCard :for-event="eventGroupId === undefined ? {eventId, date} : undefined" :for-group="eventGroupId"/>
     <NeutralContainer v-if="plans.length > 0 || mayAsk" class="space-y-3" data-testid="event-fee-panel">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <SubHeader>{{ heading ?? t('finance.dues.event.title') }}</SubHeader>
@@ -100,9 +103,9 @@ async function asked(plan: FinanceDuesPlan) {
           <MutedText tag="p" size="sm">{{ t('finance.dues.event.paidCount', {paid: plan.paidCount, total: plan.paidCount + plan.openCount}) }}</MutedText>
         </li>
       </ul>
-      <MutedText tag="p" size="sm">{{ t('finance.dues.event.hint') }}</MutedText>
+      <MutedText tag="p" size="sm">{{ eventGroupId === undefined ? t('finance.dues.event.hint') : t('finance.dues.event.groupHint') }}</MutedText>
     </NeutralContainer>
-    <PartnerBillingsPanel :event-id="eventId" :date="date" :plans="plans"/>
+    <PartnerBillingsPanel v-if="eventGroupId === undefined" :event-id="eventId" :date="date" :plans="plans"/>
     <DuesPlanDialog v-if="mayAsk" v-model="asking" :reach="reach" :plan="null" :accounts="bookkeeping" :partners="partners" :categories="categories" :choices="choices"
                     :today="today" :event="event" :defaults="defaults" :on-saved="asked"/>
   </div>

@@ -49,6 +49,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  *                      it the payer sees the fee without the way to pay it
  * @param reportedPaidAt when the member reported the dues as paid, null while nothing was reported; the dues stay
  *                       open until the payment is booked
+ * @param sourceGroupId  the event group whose sign-ups the plan follows, or null
  */
 public record FinanceDuesEntry(
         int id,
@@ -80,7 +81,8 @@ public record FinanceDuesEntry(
         int claimId,
         List<DuesEntryAction> actions,
         @Nullable LocalDate requestedFrom,
-        @Nullable Instant reportedPaidAt) {
+        @Nullable Instant reportedPaidAt,
+        @Nullable Integer sourceGroupId) {
 
     /** Reads an entry row joined with its plan and the sum of its payments. */
     public static RowMapping<FinanceDuesEntry> map() {
@@ -117,7 +119,8 @@ public record FinanceDuesEntry(
                     row.getInt("claim_id"),
                     List.of(),
                     row.getObject("requested_from", LocalDate.class),
-                    row.get("reported_paid_at", INSTANT_TIMESTAMP));
+                    row.get("reported_paid_at", INSTANT_TIMESTAMP),
+                    row.getObject("source_group_id", Integer.class));
         };
     }
 
@@ -171,7 +174,8 @@ public record FinanceDuesEntry(
                 claimId,
                 allowed,
                 requestedFrom,
-                reportedPaidAt);
+                reportedPaidAt,
+                sourceGroupId);
     }
 
     /**

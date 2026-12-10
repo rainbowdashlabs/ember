@@ -4920,7 +4920,7 @@ volumes:
         },
         eventGroupEdit: {
             feeTitle: 'Teilnahmebeitrag',
-            feeText: 'Im Abschnitt „Teilnahmebeitrag“ verlangst du einen Teilnahmebeitrag, wenn du die Bücher eines Kontos führst und die Terminreihe schon einen Termin hat. Er hängt am ersten Termin, und wer sich für die Terminreihe anmeldet, zahlt ihn einmal. Hier änderst du ihn später auch.',
+            feeText: 'Im Abschnitt „Teilnahmebeitrag“ verlangst du einen Teilnahmebeitrag der Terminreihe, wenn du die Bücher eines Kontos führst. Wessen Anmeldung zur Terminreihe zugesagt ist, zahlt ihn einmal, egal welche Termine gewählt sind. Hängt etwas an den einzelnen Tagen, etwa Verpflegung, legst du im jeweiligen Termin einen eigenen Beitrag fest; den zahlt nur, wer für diesen Termin zugesagt ist. Hier änderst du die Beiträge später auch.',
             title: 'Terminreihe bearbeiten',
             subtitle: 'Anmeldung, Blöcke, wer sich anmelden darf und Termine festlegen.',
             whatIs: 'Was stelle ich ein?',

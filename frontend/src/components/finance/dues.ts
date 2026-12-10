@@ -216,15 +216,18 @@ export function duesPlanChange(draft: DuesPlanDraft): FinanceDuesPlanChange {
     }
 }
 
+/** The sign-ups a fee follows: those of one date of an appointment, or those of an event group. */
+export type FeeAnchor = {eventId: number; eventDate: string} | {eventGroupId: number}
+
 /**
- * The request asking a fee on an appointment date from a drafted plan, whose payers are whoever is signed up for it.
+ * The request asking a fee from a drafted plan, whose payers are whoever is accepted on the appointment date or in the
+ * event group it follows.
  *
- * @param draft     the plan as the dialog drafted it
- * @param eventId   the appointment
- * @param eventDate the date of it the fee is asked on
+ * @param draft  the plan as the dialog drafted it
+ * @param anchor the sign-ups it follows
  */
-export function eventFeeRequest(draft: DuesPlanDraft, eventId: number, eventDate: string): FinanceEventDuesRequest {
-    return {...duesPlanChange(draft), ...duesTargetOf(draft), eventId, eventDate}
+export function eventFeeRequest(draft: DuesPlanDraft, anchor: FeeAnchor): FinanceEventDuesRequest {
+    return {...duesPlanChange(draft), ...duesTargetOf(draft), ...anchor}
 }
 
 /**
