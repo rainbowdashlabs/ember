@@ -25,6 +25,7 @@ Each guide lists every place a change touches, with one real example from the co
 | [Permissions](guides/permissions.md) | Station and association permissions: hierarchy, seed row, gating, labels |
 | [Modules](guides/modules.md) | Station modules and their parts: switches, gating, what turns off with it |
 | [Attachments](guides/attachments.md) | Files from the media library hung on an entry: table, registry, rights, federation, shared frontend parts |
+| [Files and images](guides/files-and-images.md) | Storage scopes and categories, quotas, the media library, picture sizes, serving uploads safely, `AuthImage` and downloads |
 
 ## Ground rules
 
