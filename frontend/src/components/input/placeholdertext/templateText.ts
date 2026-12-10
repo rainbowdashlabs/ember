@@ -14,7 +14,7 @@ import type {ChipLabels} from './placeholderLabelsContext'
  * written as, so a text nobody changed is written back exactly as it came. A placeholder the catalogue has no
  * label for, or a function with such a key, is drawn as a chip of its own colour. Backspace before a chip and
  * delete after one take it out whole, whatever the browser would do with the cursor beside it. As plain text a
- * chip reads as it is written.
+ * chip reads as it is written, and hovered it shows that text.
  */
 export const TemplateTextChip = PlaceholderChip.extend({
     addAttributes() {
@@ -46,6 +46,7 @@ export const TemplateTextChip = PlaceholderChip.extend({
         return ['span', mergeAttributes(HTMLAttributes, {
             class: unknown ? 'placeholder-chip placeholder-chip--unknown' : 'placeholder-chip',
             'data-unknown': unknown ? 'true' : null,
+            title: chipText(node.attrs as ChipAttrs),
         }), node.attrs.label || node.attrs.key]
     },
 })

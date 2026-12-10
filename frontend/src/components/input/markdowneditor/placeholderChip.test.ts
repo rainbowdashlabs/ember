@@ -5,8 +5,10 @@
  */
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
+import {Editor} from '@tiptap/vue-3'
+import StarterKit from '@tiptap/starter-kit'
 import {createMarkdownTurndown} from './markdownTurndown'
-import {labelledText, placeholderContent, placeholderTokens} from './placeholderChip'
+import {PlaceholderChip, labelledText, placeholderContent, placeholderTokens} from './placeholderChip'
 
 const labels = new Map([
     ['member.firstName', 'Vorname'],
@@ -75,5 +77,18 @@ describe('placeholder chips', () => {
         expect(html).toBe('Mit <span class="placeholder-chip" data-placeholder="join(&quot; \\&quot;&quot;, a.b, c.d)">verbunden</span> und '
             + '<span class="placeholder-chip" data-placeholder="coalesce(a_b, c)">coalesce(a_b, c)</span>.')
         expect(turndown.turndown(`<p>${html}</p>`)).toBe(String.raw`Mit {{join(" \"", a.b, c.d)}} und {{coalesce(a_b, c)}}.`)
+    })
+
+    it('show how they are written when hovered, which is not read back', () => {
+        const tokens = placeholderTokens(labels)
+        const editor = new Editor({extensions: [StarterKit, PlaceholderChip], content: tokens.prepare('Hallo {{member.firstName}}!')})
+        const turndown = createMarkdownTurndown()
+        tokens.extendTurndown(turndown)
+
+        const html = editor.getHTML()
+
+        expect(html).toContain('title="{{member.firstName}}"')
+        expect(turndown.turndown(html)).toBe('Hallo {{member.firstName}}!')
+        editor.destroy()
     })
 })

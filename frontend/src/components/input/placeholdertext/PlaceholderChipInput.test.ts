@@ -61,6 +61,13 @@ describe('PlaceholderChipInput', () => {
         expect(shown.map(chip => chip.classes().includes('placeholder-chip--unknown'))).toEqual([false, true, true])
     })
 
+    it('shows how each placeholder is written when it is hovered', async () => {
+        const {input} = await mountInput('{{ member.firstName }} {{coalesce(member.lastName,member.firstName)}}')
+
+        expect(input.findAll('.placeholder-chip').map(chip => chip.attributes('title')))
+            .toEqual(['{{ member.firstName }}', '{{coalesce(member.lastName,member.firstName)}}'])
+    })
+
     it('marks nothing unknown while no catalogue is read', async () => {
         const {input} = await mountInput('{{member.firstName}}', {labelled: false})
 

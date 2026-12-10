@@ -18,7 +18,7 @@ export type PlaceholderLabels = Pick<ReadonlyMap<string, string>, 'get'>
  *
  * <p>It is one atom: the cursor steps over it and a backspace takes it out whole, so nobody ends up
  * with half a key in the text. The chip carries the key and the label it was drawn with; the label is
- * only for the eye, the key is what is stored.
+ * only for the eye, the key is what is stored. Hovered, a chip shows how it is written, which nothing reads back.
  */
 export const PlaceholderChip = Node.create({
     name: 'placeholderChip',
@@ -47,7 +47,8 @@ export const PlaceholderChip = Node.create({
     },
 
     renderHTML({node, HTMLAttributes}) {
-        return ['span', mergeAttributes(HTMLAttributes, {class: 'placeholder-chip'}), node.attrs.label || node.attrs.key]
+        return ['span', mergeAttributes(HTMLAttributes, {class: 'placeholder-chip', title: `{{${String(node.attrs.key)}}}`}),
+            node.attrs.label || node.attrs.key]
     },
 })
 

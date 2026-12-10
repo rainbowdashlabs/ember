@@ -2136,8 +2136,8 @@ volumes:
             subtitle: 'Briefe und PDFs, aus denen Ember Dokumente für Mitglieder erstellt',
             whatIs: 'Wofür Vorlagen da sind',
             whatIsText: 'Eine Vorlage ist ein Brief mit Briefkopf und Text, in dem Platzhalter für die Daten eines '
-                + 'Mitglieds stehen: Name, Geburtsdatum, Mitglied seit, Profilfelder, Erziehungsberechtigte und die '
-                + 'Wache. Daraus erstellt Ember für ein Mitglied ein fertiges PDF, zum Beispiel eine '
+                + 'Mitglieds stehen: Name, Geburtsdatum, Mitglied seit, E-Mail-Adresse, Profilfelder, '
+                + 'Erziehungsberechtigte und die Wache. Daraus erstellt Ember für ein Mitglied ein fertiges PDF, zum Beispiel eine '
                 + 'Teilnahmebescheinigung.',
             whatIsPdfText: 'Eine PDF-Vorlage ist ein fertiges Formular, etwa eine Einverständniserklärung. Du lädst '
                 + 'es als PDF hoch und setzt Felder auf seine Seiten. Ember füllt sie für jedes Mitglied aus, das '
@@ -2371,7 +2371,7 @@ volumes:
             issuerTitle: 'Ausstellende Person',
             issuerText: 'Unter Allgemein wählst du, wer die Dokumente der Vorlage ausstellt: ein aktuelles Mitglied '
                 + 'der Wache und seine Funktion, etwa „Jugendfeuerwehrwartin". Die Platzhalter „Ausstellende Person: '
-                + 'Name" und „Ausstellende Person: Funktion" stehen im eigenen Bereich Ausstellende Person. Sie füllen '
+                + 'Vor- und Nachname" und „Ausstellende Person: Funktion" stehen im eigenen Bereich Ausstellende Person. Sie füllen '
                 + 'sich in jedem Dokument der Vorlage mit dem amtlichen Namen und der Funktion, auch in selbst '
                 + 'erstellten. Die Unterschriftszeile der ausstellenden Person gehört ebenfalls dieser Person.',
             issuerMissingText: 'Ist niemand gewählt, oder ist die gewählte Person kein Mitglied der Wache mehr, '
@@ -2408,7 +2408,10 @@ volumes:
                 + 'etwa Mitglied, Pronomen oder Wache. Wähle einen Bereich und klicke dich weiter, zum Beispiel '
                 + 'Mitglied › Profil › Medizinisches › Allergien, oder suche direkt nach einem Feld. Ein Klick setzt '
                 + 'das Feld an der Stelle des Cursors ein. Im Text erscheint es als farbiges Feld mit seinem Namen. '
-                + 'Bei Titel, Dateiname und PDF-Feldern öffnet „Platzhalter einfügen" dieselbe Auswahl. Über '
+                + 'Titel, Dateiname, PDF-Felder, Formularfelder, Vorschläge und Erklärungen zeigen Platzhalter '
+                + 'ebenso als farbige Felder, dort öffnet „Platzhalter einfügen" dieselbe Auswahl. Mit der '
+                + 'Rücktaste verschwindet ein Feld als Ganzes. Ein Platzhalter, den die Vorlage nicht kennt, ist als '
+                + 'Warnung gefärbt. Über '
                 + '„Sichtbarkeit" im Menü eines Bausteins erscheint er nur für '
                 + 'bestimmte Gruppen, Mitgliedsarten oder Tags. Für andere Mitglieder fällt er weg, und eine Zeile '
                 + 'ohne Inhalt verschwindet ganz. Einen anderen Text für die übrigen Mitglieder schreibst du in einen '
@@ -2416,7 +2419,11 @@ volumes:
                 + 'ob ein Baustein nur mit oder nur ohne zweite erziehungsberechtigte Person erscheint, etwa für '
                 + '„beide Erziehungsberechtigte".',
             placeholdersText: 'Beim Erstellen füllt Ember jedes Feld mit den Daten des Mitglieds, so wie sie gerade '
-                + 'eingetragen sind. Namen sind immer die amtlichen Namen, nur der Rufname ist eine Ausnahme.',
+                + 'eingetragen sind. Namen sind immer die amtlichen Namen, nur der Rufname ist eine Ausnahme. Die '
+                + 'E-Mail-Adresse ist die des Kontos, ohne Konto oder ohne erreichbare Adresse fehlt sie.',
+            placeholderNamesText: 'Tragen zwei Felder denselben Namen, etwa ein Profilfeld der Wache und eines des '
+                + 'Verbands, steht in Klammern dahinter, woher sie kommen, zum Beispiel „Dienstgrad (Profil des '
+                + 'Verbands)". Eine Abfrage braucht deshalb einen Namen, den kein anderes Feld der Vorlage trägt.',
             fontText: 'Einzelne Wörter druckst du in einer anderen Schrift. Markiere sie und wähle im Menü des '
                 + 'Editors unter „Schriftart" eine Schrift. Zur Auswahl stehen alle Schriften der Wache, ihres '
                 + 'Verbands und der Instanz und die mitgelieferten, jede mit einer Zeile Beispieltext. Im Editor '
@@ -2431,6 +2438,18 @@ volumes:
                 + 'eckigen Klammern wie [Vorname Nachname] oder [Geburtsdatum] werden zu Platzhaltern, alles andere '
                 + 'bleibt Text. Der Text landet als ein Baustein im Brief, ein Bild auf eigener Zeile als eigener '
                 + 'Bildbaustein. Kopf- und Fußzeile richtest du danach selbst ein.',
+            functionsTitle: 'Erstes von und verbunden mit',
+            functionsText: 'Zwei Funktionen fassen mehrere Platzhalter zusammen. Sie stehen in doppelten '
+                + 'geschweiften Klammern, mit den Schlüsseln der Felder. Den Schlüssel eines Felds siehst du, wenn '
+                + 'du in der Auswahl oder im Text mit der Maus darauf zeigst. '
+                + "{'{{'}coalesce(guardian1.fullName, guardian2.fullName){'}}'} setzt den ersten Wert ein, der "
+                + "vorhanden ist. {'{{'}join(\", \", member.firstName, member.lastName){'}}'} verbindet alle "
+                + 'vorhandenen Werte mit dem Trennzeichen in Anführungszeichen, ohne ein überzähliges Trennzeichen. '
+                + 'Im Editor erscheint jede Funktion als ein Feld, etwa „erstes von: …" oder „verbunden mit „, “: …".',
+            functionsMissingText: 'Eine Funktion gilt als fehlend, wenn sie nichts einsetzt und mindestens einer '
+                + 'ihrer Werte fehlt. Setzt sie etwas ein, fehlt nichts. Jeder Schlüssel darf ein Datumsformat '
+                + "tragen, bei einem Termin etwa {'{{'}join(\" bis \", event.start{'|'}long, event.end{'|'}long){'}}'}. Ein "
+                + 'eigenes Format mit Komma geht nur außerhalb einer Funktion.',
             datesTitle: 'Datumsformate',
             datesText: 'Wählst du ein Datum aus, etwa Geburtsdatum, Mitglied seit, das heutige Datum oder ein '
                 + 'Datumsfeld im Profil, fragt die Auswahl zum Schluss nach dem Format. Jedes Format zeigt ein '
@@ -2498,6 +2517,12 @@ volumes:
             pdfText: 'Eine PDF-Vorlage füllt ein hochgeladenes Formular aus. Speichere die Vorlage, lade das PDF hoch '
                 + 'und setze Felder auf seine Seiten: ein Textfeld schreibt Text mit Platzhaltern, ein Ankreuzfeld setzt '
                 + 'ein Kreuz, wenn sein Wert Ja ist, und ein Unterschriftsfeld bleibt leer zum Unterschreiben.',
+            pdfCheckText: 'Unter „Angekreuzt, wenn" lässt sich bei einem Ankreuzfeld ein Wert unter „gleich" '
+                + 'eintragen. Dann kreuzt es nur an, wenn sein Text genau diesen Wert ergibt, Groß- und '
+                + 'Kleinschreibung zählen nicht. So kreuzen drei Felder für weiblich, männlich und divers genau eines '
+                + 'an. Steht im Text nur ein Platzhalter einer Auswahl, also eine Auswahl-Abfrage oder ein Auswahlfeld '
+                + 'im Profil, oder das Geschlecht, stehen seine Werte zur Wahl. Die Ankreuzfelder eines hochgeladenen '
+                + 'Formulars haben dasselbe „gleich“.',
             pdfFieldsText: 'Ziehe ein Feld an seine Stelle und an der Ecke auf die richtige Größe. Mit den '
                 + 'Pfeiltasten verschiebst du es genauer. Ein Text, der nicht passt, wird kleiner oder bricht in weitere '
                 + 'Zeilen um. Mit „Größe beibehalten" bleibt er so groß und läuft über das Feld hinaus weiter. '
@@ -2525,6 +2550,9 @@ volumes:
                 + 'einem Format wie Postleitzahl, eine Zahl zwischen zwei Grenzen oder nur ganz. Eine Auswahl bietet '
                 + 'genau ihre Einträge an. Eine Antwort außerhalb der Grenzen nimmt Ember nicht an. Liegt ein '
                 + 'Vorschlag außerhalb, gilt er als nicht beantwortet.',
+            questionsUnusedText: 'Kommt eine Abfrage in keinem Text der Vorlage mehr vor, erscheint „Ungenutzte '
+                + 'Abfragen entfernen". Nach einer Rückfrage mit der Liste dieser Abfragen verschwinden sie aus der '
+                + 'Vorlage. Endgültig entfernt sind sie erst, wenn du die Vorlage speicherst.',
             wordFormTitle: 'Word-Formular importieren',
             wordFormText: 'Hast du ein Formular als Word-Datei mit Feldern zum Ausfüllen, wähle in der Liste der '
                 + 'Vorlagen „Aus Word-Formular erstellen". Ember macht daraus eine PDF-Vorlage mit demselben Aussehen '

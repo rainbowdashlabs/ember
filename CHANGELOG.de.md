@@ -13,6 +13,7 @@ Organisationen schließen sich zu Föderationsgruppen zusammen und teilen mit de
 ### Verbesserungen
 
 - **Quizkataloge und Prüfprotokolle für ausgewählte Partner.** Ein Quizkatalog oder ein Prüfprotokoll wird mit allen Partnern, mit ausgewählten Partnern oder mit Föderationsgruppen geteilt, statt nur ein- oder ausgeschaltet zu werden.
+- **Platzhalter, Ankreuzfelder und Abfragen in Dokumentvorlagen.** Platzhalter erscheinen in allen Texten einer Vorlage mit ihrem Namen, auch in Titel, Dateiname, PDF-Feldern und Formularfeldern. Zwei Funktionen fassen Platzhalter zusammen: Die eine setzt den ersten vorhandenen Wert ein, die andere verbindet alle vorhandenen Werte mit einem Trennzeichen. Ein Ankreuzfeld kreuzt auf Wunsch nur bei einem bestimmten Wert an, so kreuzen drei Felder für weiblich, männlich und divers genau eines an. Die E-Mail-Adresse des Mitglieds steht als Platzhalter bereit. Abfragen, die kein Text mehr nutzt, lassen sich in einem Schritt entfernen. Gleichnamige Platzhalter zeigen, woher sie stammen, und jeder volle Name heißt „Vor- und Nachname“.
 
 ### Fehlerbehebungen
 

@@ -13,6 +13,7 @@ Organisations join federation groups and share with the whole group instead of w
 ### Improvements
 
 - **Quiz catalogs and test protocols for chosen partners.** A quiz catalog or a test protocol is shared with every partner, with chosen partners or with federation groups, instead of being only switched on or off.
+- **Placeholders, check boxes and questions in document templates.** Placeholders show as labelled chips in every text of a template, including titles, file names, PDF fields and form fields. Two functions combine placeholders: one prints the first value that is present, the other joins all present values with a separator. A check box can tick only when its text equals one value, so three boxes for female, male and diverse tick exactly one. The member's email address is available as a placeholder. Questions no text uses any more can be removed in one step. Placeholders that share a name show where they come from, and every full name reads "First and last name".
 
 ### Fixes
 
