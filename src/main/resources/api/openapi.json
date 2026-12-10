@@ -83564,6 +83564,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "secondsPerQuestion" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "question" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/QuizQuestionView"
@@ -83600,7 +83604,7 @@
             } ]
           }
         },
-        "required" : [ "version", "phase", "index", "count", "question", "order", "deadline", "remainingMillis", "answered", "result" ]
+        "required" : [ "version", "phase", "index", "count", "secondsPerQuestion", "question", "order", "deadline", "remainingMillis", "answered", "result" ]
       },
       "LiveQuizResult" : {
         "type" : "object",

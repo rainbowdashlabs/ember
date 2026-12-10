@@ -89,6 +89,7 @@ public class LiveQuizViews {
                 now.phase(),
                 now.index(),
                 now.count(),
+                session.secondsPerQuestion(),
                 question == null ? null : sanitizer.sanitize(question),
                 orderOf(session, now),
                 now.deadline(),
@@ -226,6 +227,7 @@ public class LiveQuizViews {
      * @param phase    where it stands
      * @param index    the position of the current question, -1 in the lobby
      * @param count    how many questions it asks
+     * @param secondsPerQuestion how long each question stays open
      * @param question the current question without its solution, null in the lobby
      * @param order    the order its answers are shown in, null in the lobby
      * @param deadline when the open question closes, null unless one is open
@@ -238,6 +240,7 @@ public class LiveQuizViews {
             LiveQuizSession.LiveQuizPhase phase,
             int index,
             int count,
+            int secondsPerQuestion,
             @Nullable QuizQuestionView question,
             QuizAttemptOrder.@Nullable QuestionOrder order,
             @Nullable Instant deadline,

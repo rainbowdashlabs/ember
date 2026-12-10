@@ -36,7 +36,7 @@ const tiles = computed(() => liveTiles(
 
 <template>
   <div class="flex flex-col gap-6" data-testid="live-question">
-    <MutedText size="base" class="text-xl">{{ t('quiz.live.host.questionOf', { number: state.index + 1, count: state.count }) }}</MutedText>
+    <MutedText size="base" class="text-xl">{{ t('quiz.live.questionOf', { number: state.index + 1, count: state.count }) }}</MutedText>
     <PageHeader>{{ question.title }}</PageHeader>
     <p v-if="question.description" class="text-2xl whitespace-pre-line">{{ question.description }}</p>
     <AuthImage v-if="question.imageUrl" :src="questionImageUrl(question.id, 1024)" :alt="question.title"

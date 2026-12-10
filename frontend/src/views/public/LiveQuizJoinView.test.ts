@@ -23,6 +23,7 @@ vi.mock('@/api/storage', () => ({
     setItem: (key: string, value: string) => storage.values.set(key, value),
 }))
 vi.mock('./SharedLinkShell.vue', () => ({default: {template: '<div><slot/></div>'}}))
+vi.mock('./livequizjoinview/LiveQuizPhone.vue', () => ({default: {props: ['name'], template: '<div data-testid="live-join-waiting">{{ name }}</div>'}}))
 
 const NAMES = {
     title: 'Knoten',

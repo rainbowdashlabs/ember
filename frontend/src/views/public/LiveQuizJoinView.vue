@@ -20,7 +20,7 @@ import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import SearchInput from '@/components/input/text/SearchInput.vue'
-import SuccessContainer from '@/components/container/SuccessContainer.vue'
+import LiveQuizPhone from './livequizjoinview/LiveQuizPhone.vue'
 import * as publicLiveQuiz from '@/api/publicLiveQuiz'
 import type { LiveQuizJoinView as JoinView, LiveQuizParticipantView } from '@/api/generated/schema'
 import { useAsyncAction } from '@/composables/useAsyncAction'
@@ -28,7 +28,7 @@ import { heldLiveToken, storeLiveToken } from './liveQuizTokens'
 
 /**
  * A live quiz joined on one's own phone, without a login: the station's members to pick from, a question whether
- * the name picked is really one's own, then the waiting screen. The phone keeps its participant token for the code,
+ * the name picked is really one's own, then the quiz itself. The phone keeps its participant token for the code,
  * so reloading the page rejoins instead of asking for the name again.
  */
 const { t } = useI18n()
@@ -38,6 +38,7 @@ const code = computed(() => String(route.params.code).trim().toUpperCase())
 
 const join = ref<JoinView | null>(null)
 const participant = ref<LiveQuizParticipantView | null>(null)
+const token = ref<string | null>(null)
 const picked = ref<{memberId: number; name: string} | null>(null)
 const filter = ref('')
 
@@ -64,9 +65,10 @@ const { running: joining, failure: joinFailure, run: confirmJoin } = useAsyncAct
   }
 })
 
-const { running: rejoining, failure: rejoinFailure, run: rejoin } = useAsyncAction(async (token: string) => {
+const { running: rejoining, failure: rejoinFailure, run: rejoin } = useAsyncAction(async (held: string) => {
   try {
-    participant.value = await publicLiveQuiz.getLiveQuizParticipant(code.value, token)
+    participant.value = await publicLiveQuiz.getLiveQuizParticipant(code.value, held)
+    token.value = held
   } catch (e) {
     if (statusOf(e) !== 404) throw e
     storeLiveToken(code.value, null)
@@ -97,13 +99,7 @@ onMounted(resume)
     <div class="space-y-6 max-w-3xl mx-auto" data-testid="live-join-page">
       <SectionHeader v-if="participant || join">{{ participant?.title ?? join?.title }}</SectionHeader>
 
-      <SuccessContainer v-if="participant">
-        <div class="text-center space-y-2 py-4" data-testid="live-join-waiting">
-          <font-awesome-icon :icon="['fas', 'check-circle']" class="text-4xl text-success" />
-          <SubHeader>{{ t('quiz.live.join.joinedAs', { name: participant.name }) }}</SubHeader>
-          <p class="text-sm text-(--text-muted)">{{ t('quiz.live.join.waiting') }}</p>
-        </div>
-      </SuccessContainer>
+      <LiveQuizPhone v-if="participant && token" :code="code" :token="token" :name="participant.name" :initial="participant.state" />
 
       <template v-else-if="rejoinFailure">
         <FailureAlert :failure="rejoinFailure"/>

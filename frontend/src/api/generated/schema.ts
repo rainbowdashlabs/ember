@@ -86699,6 +86699,8 @@ export interface components {
             /** Format: int64 */
             remainingMillis: number | null;
             result: components["schemas"]["LiveQuizResult"] | null;
+            /** Format: int32 */
+            secondsPerQuestion: number;
             /** Format: int64 */
             version: number;
         };

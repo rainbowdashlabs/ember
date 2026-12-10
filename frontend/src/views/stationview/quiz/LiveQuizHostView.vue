@@ -68,7 +68,7 @@ onMounted(() => void load())
 <template>
   <main class="min-h-screen bg-bg-light dark:bg-bg-dark text-(--text) p-6 sm:p-10 flex flex-col gap-6" data-testid="live-host-page">
     <Alert v-if="gone" variant="info" data-testid="live-host-gone">
-      <p>{{ t('quiz.live.host.gone') }}</p>
+      <p>{{ t('quiz.live.ended') }}</p>
       <SecondaryButton @click="router.push({ name: 'quiz-catalogs' })">{{ t('quiz.live.host.toCatalogs') }}</SecondaryButton>
     </Alert>
     <Alert v-else-if="refused" variant="error" data-testid="live-host-refused">{{ t('quiz.live.host.refused') }}</Alert>
