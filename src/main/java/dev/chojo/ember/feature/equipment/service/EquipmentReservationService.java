@@ -122,7 +122,8 @@ public class EquipmentReservationService {
      * Sets own gear aside for one date of an appointment, all of it or nothing: one offer, or every part of a
      * set. Each part is a number of a kind or of an inventory, or chosen pieces of one inventory, and may name
      * the line of the appointment it answers, a substitute of another kind included. A number out of an
-     * inventory of different things is set aside as that many of its free single pieces.
+     * inventory of different things is set aside as that many of its free single pieces. The reservations of one
+     * station are checked and written one after another, so two at once never take the same free pieces.
      *
      * @param event the appointment, the station's own
      * @param date  the date
@@ -139,8 +140,8 @@ public class EquipmentReservationService {
         for (var part : parts) windows.add(windowOf(event, date, lineOf(event, part.needId()), zone));
         Predicate<EquipmentClaim> aside = EquipmentAvailabilityService.linesOf(event.id(), date);
         LocalDate eventDate = event.isRecurring() ? date : null;
-        // TODO hold a lock on the station between checking what is free and writing the blocks
         var written = Transactions.call(() -> {
+            availability.lockReservations(event.stationId());
             var reservations = new ArrayList<Reservation>();
             for (int index = 0; index < parts.size(); index++) {
                 var part = parts.get(index);

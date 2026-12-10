@@ -32,6 +32,21 @@ import static de.chojo.sadu.queries.api.query.Query.query;
 public class EquipmentAvailabilityRepository {
 
     /**
+     * Holds the station's reservations of its own gear to one writer at a time, until the running transaction ends.
+     * Whoever comes second waits here and then reads what the first one wrote, so two reservations never count the
+     * same free pieces. Outside a transaction the lock would end with the statement, so call it inside one, before
+     * reading what is free.
+     *
+     * @param stationId the station whose own gear is set aside
+     */
+    public void lockReservations(int stationId) {
+        query("SELECT pg_advisory_xact_lock(hashtext(:key));")
+                .single(call().bind("key", "equipment_reservation:" + stationId))
+                .map(row -> Boolean.TRUE)
+                .first();
+    }
+
+    /**
      * How many pieces of one target a station could put its hands on.
      *
      * <p>The predicate is {@link ItemCustodySql#atHand(String, String)} rather than free stock: radios
