@@ -7,13 +7,14 @@ Guides for working on Ember: how the code is organised, how the recurring kinds 
 | Section | Covers |
 |---|---|
 | [Getting started](getting-started/README.md) | Setup, running the app locally, end to end tests locally |
-| [Architecture](architecture/README.md) | Backend and frontend structure, one request followed end to end |
+| [Architecture](architecture/README.md) | Backend and frontend structure, one request followed end to end, federation groups, associations |
+| [Security](security/README.md) | Sessions, CSRF, rate limits, second factor, passkeys, step-up, passwords, signed requests between instances |
 | [Testing](testing/README.md) | Backend and frontend tests, end to end stories, continuous integration |
 | [Reusable helpers](helpers/README.md) | Utilities and components to use instead of writing them again |
 
 ## Guides
 
-Each guide lists every place a change touches, with one real example from the code.
+Each guide lists every place a change touches, with one real example from the code. The last three cover the texts that come with a change: changelog, help articles and the writing rules.
 
 | Guide | Covers |
 |---|---|
@@ -24,6 +25,18 @@ Each guide lists every place a change touches, with one real example from the co
 | [Permissions](guides/permissions.md) | Station and association permissions: hierarchy, seed row, gating, labels |
 | [Modules](guides/modules.md) | Station modules and their parts: switches, gating, what turns off with it |
 | [Attachments](guides/attachments.md) | Files from the media library hung on an entry: table, registry, rights, federation, shared frontend parts |
+| [Files and images](guides/files-and-images.md) | Storage scopes and categories, quotas, the media library, picture sizes, serving uploads safely, `AuthImage` and downloads |
+| [Sharing with partners](guides/sharing.md) | Contract surfaces and versions, the transport, share targets with partners and federation groups, the reach rule, group badges and filter |
+| [Audience restrictions](guides/restrictions.md) | Limiting an entry to part of a station: tables, modes, the SQL predicates, the editor |
+| [Generated files](guides/generated-files.md) | Every committed file a tool writes: what writes it, when to run it, what checks it, merge conflicts |
+| [Demo data](guides/demo-data.md) | Seed bands, adding a seeder, partner stations on one instance, what the public demo does differently |
+| [Background jobs](guides/background-jobs.md) | Periodic and deferred work through the task scheduler, shutdown flushes, testing with a fixed clock |
+| [Station moves](guides/station-moves.md) | Moving a station to another instance: what the data tracking decides, the extras that travel, known limits |
+| [Outgoing channels](guides/outgoing.md) | Calls to user-supplied addresses, mail and mail import, web push, change notices to partners, AI providers |
+| [Releases](guides/releases.md) | Release branches, release sync, publishing by label, what follows a release |
+| [Writing the changelog](guides/changelog.md) | Audience, sections, the shape and voice of an entry, words that do not belong, the German twin |
+| [Writing a help article](guides/help-center.md) | One article per screen, real components with sample data, where the parts go, the voice |
+| [Writing rules](guides/writing.md) | No em dash, things do not speak, English sources, doc comments only, German wording |
 
 ## Ground rules
 
