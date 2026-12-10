@@ -32,7 +32,7 @@ const {t} = useI18n()
 const router = useRouter()
 
 function ticketPage(ticket: TicketSummary): string {
-  return `/station/boards/${props.shortKey}/tickets/${ticket.ticketNumber}`
+  return `/org/boards/${props.shortKey}/tickets/${ticket.ticketNumber}`
 }
 
 function open(ticket: TicketSummary) {

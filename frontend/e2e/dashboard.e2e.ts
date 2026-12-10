@@ -8,14 +8,14 @@ import {sidebarEntry} from './fixtures/sidebar'
 
 test.describe('Dashboard', () => {
     test('the dashboard shows a member their day', async ({memberPage: page}) => {
-        await page.goto('/station/dashboard/overview')
+        await page.goto('/org/dashboard/overview')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
         await expect(sidebarEntry(page, 'Übersicht')).toBeVisible()
     })
 
     test('the station statistics render', async ({managerPage: page}) => {
-        await page.goto('/station/monitoring/statistics')
+        await page.goto('/org/monitoring/statistics')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
         await expect(page.getByText('Statistiken').first()).toBeVisible()
@@ -46,7 +46,7 @@ test.describe('Dashboard', () => {
             expect(created.ok(), `the organiser made an event (${await created.text()})`).toBeTruthy()
             const eventId = (await created.json()).id
 
-            await memberPage.goto('/station/dashboard/overview')
+            await memberPage.goto('/org/dashboard/overview')
             const row = memberPage.getByTestId('awaiting-answer').filter({hasText: name})
             await expect(row).toHaveCount(1, {timeout: 15000})
 
@@ -102,14 +102,14 @@ test.describe('Dashboard', () => {
                 written.push((await comment.json()).id)
             }
 
-            await memberPage.goto('/station/dashboard/overview')
+            await memberPage.goto('/org/dashboard/overview')
             const mentions = memberPage.getByTestId('notification-entry')
                 .filter({hasText: title})
                 .filter({hasText: 'erwähnt'})
             await expect(mentions).toHaveCount(3, {timeout: 15000})
 
             await mentions.first().click()
-            await memberPage.waitForURL(new RegExp(`/station/news/${newsId}\\?.*comment=\\d+`))
+            await memberPage.waitForURL(new RegExp(`/org/news/${newsId}\\?.*comment=\\d+`))
             const opened = Number(new URL(memberPage.url()).searchParams.get('comment'))
             expect(written, 'the notice named one of the comments written').toContain(opened)
             await expect(memberPage.locator(`#comment-${opened}`)).toHaveClass(/bg-primary/)
@@ -119,11 +119,11 @@ test.describe('Dashboard', () => {
                 {headers: managerHeaders})
             expect(deleted.ok(), `the organiser removed a comment (${await deleted.text()})`).toBeTruthy()
 
-            await memberPage.goto('/station/dashboard/overview')
+            await memberPage.goto('/org/dashboard/overview')
             await expect(mentions).toHaveCount(1, {timeout: 15000})
 
             await mentions.first().click()
-            await memberPage.waitForURL(new RegExp(`/station/news/${newsId}\\?.*comment=${kept}`))
+            await memberPage.waitForURL(new RegExp(`/org/news/${newsId}\\?.*comment=${kept}`))
 
             await managerPage.request.delete(`/api/v1/news/${newsId}`, {headers: managerHeaders})
         })

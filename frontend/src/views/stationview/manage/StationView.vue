@@ -27,7 +27,7 @@ const {hasPermission, loaded} = useSession()
 const router = useRouter()
 watch(loaded, (isLoaded) => {
   if (isLoaded && !hasPermission(StationPermission.STATION_GENERAL)) {
-    router.replace('/station/dashboard/overview')
+    router.replace('/org/dashboard/overview')
   }
 }, {immediate: true})
 
@@ -79,7 +79,7 @@ const {loading, failure} = useAsyncLoader(async () => {
 })
 
 function loadLogoBlob() {
-  return loadLogoImage('logo', '/station/manage/logo?size=256')
+  return loadLogoImage('logo', '/org/manage/logo?size=256')
 }
 
 async function saveName() {

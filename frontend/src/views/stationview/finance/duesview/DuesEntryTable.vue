@@ -63,7 +63,7 @@ const emitters: Record<DuesMenuAction, (row: FinanceDuesEntry) => void> = {
 <template>
   <RecordTable :table="table" test-id="finance-dues-entries" row-test-id="finance-dues-entry-row">
     <template #cell-plan="{row}">
-      <AppLink :href="`/station/finance/dues/${row.planId}`">{{ row.planName }}</AppLink>
+      <AppLink :href="`/org/finance/dues/${row.planId}`">{{ row.planName }}</AppLink>
     </template>
     <template #cell-status="{row}">
       <span class="inline-flex flex-wrap items-center gap-1">

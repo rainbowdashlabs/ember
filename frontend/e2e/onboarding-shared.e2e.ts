@@ -12,7 +12,7 @@ import {test, expect, apiHeaders} from './fixtures/auth'
  */
 test.describe('Onboarding on the shared levels', () => {
     test('a station manager is offered what the station still needs', async ({managerPage: page}) => {
-        await page.goto('/station/dashboard/overview')
+        await page.goto('/org/dashboard/overview')
 
         await expect(page.getByText('Eure Wache einrichten').first()).toBeVisible()
     })
@@ -35,7 +35,7 @@ test.describe('Onboarding on the shared levels', () => {
                 }
             }
             await expect(async () => {
-                await page.goto('/station/dashboard/overview')
+                await page.goto('/org/dashboard/overview')
                 await expect(page.getByText('Eure Wache einrichten').first()).toBeVisible()
                 const station = await readyOf('station')
                 const member = await readyOf('member')

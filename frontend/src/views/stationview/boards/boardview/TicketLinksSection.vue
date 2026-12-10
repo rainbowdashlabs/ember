@@ -62,9 +62,9 @@ const { t } = useI18n()
 
 function ticketPath(ticketNumber: number): string {
     if (props.partnerUid) {
-        return `/station/federation/boards/${props.partnerUid}/${props.boardKey}/tickets/${ticketNumber}`
+        return `/org/federation/boards/${props.partnerUid}/${props.boardKey}/tickets/${ticketNumber}`
     }
-    return `/station/boards/${props.boardKey}/tickets/${ticketNumber}`
+    return `/org/boards/${props.boardKey}/tickets/${ticketNumber}`
 }
 
 const api = useBoardApi()

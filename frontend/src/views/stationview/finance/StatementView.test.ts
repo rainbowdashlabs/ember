@@ -195,7 +195,7 @@ describe('StatementView', () => {
         expect(wrapper.find('[data-testid="finance-statement-done"]').exists()).toBe(true)
         expect(wrapper.find('[data-testid="finance-statement-confirm"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-statement-discard"]').exists()).toBe(false)
-        expect(wrapper.get('[data-testid="finance-statement-to-account"]').attributes('href')).toBe('/station/finance/accounts/1')
+        expect(wrapper.get('[data-testid="finance-statement-to-account"]').attributes('href')).toBe('/org/finance/accounts/1')
         expect(wrapper.get('[data-testid="finance-statement-known"]').text()).toContain('4')
     })
 
@@ -209,10 +209,10 @@ describe('StatementView', () => {
             {...paidInvoice, line: {...paidInvoice.line, bookingId: 63}, bookingYear: 2026, claimId: 5, invoiceId: 77},
         ], StatementStatus.DONE, 0))
 
-        expect(wrapper.get('[data-testid="finance-statement-booking-1"]').attributes('href')).toBe('/station/finance/accounts/1?year=2026&booking=61')
+        expect(wrapper.get('[data-testid="finance-statement-booking-1"]').attributes('href')).toBe('/org/finance/accounts/1?year=2026&booking=61')
         expect(wrapper.find('[data-testid="finance-statement-owner-1"]').exists()).toBe(false)
-        expect(wrapper.get('[data-testid="finance-statement-owner-2"]').attributes('href')).toBe('/station/finance/dues/4')
-        expect(wrapper.get('[data-testid="finance-statement-owner-3"]').attributes('href')).toBe('/station/finance/invoices/77')
+        expect(wrapper.get('[data-testid="finance-statement-owner-2"]').attributes('href')).toBe('/org/finance/dues/4')
+        expect(wrapper.get('[data-testid="finance-statement-owner-3"]').attributes('href')).toBe('/org/finance/invoices/77')
     })
 
     it('undoes the match of any confirmed line after a question that shows what goes with it', async () => {

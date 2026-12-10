@@ -22,6 +22,6 @@ const {t} = useI18n()
 <template>
   <div class="space-y-4 max-w-3xl" data-testid="signing-unavailable">
     <FailureAlert :failure="failure"/>
-    <AppLink href="/station/requirements" :icon="['fas', 'clipboard-check']">{{ t('signing.done.toRequirements') }}</AppLink>
+    <AppLink href="/org/requirements" :icon="['fas', 'clipboard-check']">{{ t('signing.done.toRequirements') }}</AppLink>
   </div>
 </template>

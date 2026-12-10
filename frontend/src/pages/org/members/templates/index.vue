@@ -11,7 +11,7 @@
 definePageMeta({
   layout: 'station',
   name: 'member-document-templates-legacy',
-  redirect: '/station/documents/templates',
+  redirect: '/org/documents/templates',
 })
 </script>
 

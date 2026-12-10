@@ -63,10 +63,10 @@ export function targetNameIn(reach: FinanceReachView, target: DuesTargetRef): st
  */
 export function targetHrefIn(reach: FinanceReachView, target: DuesTargetRef): string | undefined {
     if (target.accountId !== null) {
-        return readsOn(reach, target.accountId, target.fundId) ? `/station/finance/accounts/${target.accountId}` : undefined
+        return readsOn(reach, target.accountId, target.fundId) ? `/org/finance/accounts/${target.accountId}` : undefined
     }
     const partner = (reach.partners ?? []).find(entry => entry.id === target.partnerAccountId)
-    return partner ? `/station/finance/partners/${partner.stationUid}/accounts/${partner.accountUid}` : undefined
+    return partner ? `/org/finance/partners/${partner.stationUid}/accounts/${partner.accountUid}` : undefined
 }
 
 /**

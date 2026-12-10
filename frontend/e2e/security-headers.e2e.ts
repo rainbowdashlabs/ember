@@ -78,9 +78,9 @@ test.describe('Security headers', () => {
     test('the station pages raise no violation under the policy', async ({managerPage: page}) => {
         const violations = cspViolations(page)
 
-        await page.goto('/station/dashboard/overview')
-        await page.goto('/station/media')
-        await page.goto('/station/knowledge')
+        await page.goto('/org/dashboard/overview')
+        await page.goto('/org/media')
+        await page.goto('/org/knowledge')
         await page.waitForLoadState('networkidle')
 
         expect(violations, violations.join('\n')).toEqual([])

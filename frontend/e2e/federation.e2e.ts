@@ -34,12 +34,12 @@ test.describe('Federation', () => {
      */
     test('two stations each carry the other as a partner', async ({managerPage, partnerManagerPage}) => {
 
-        await managerPage.goto('/station/federate')
+        await managerPage.goto('/org/federate')
         await expect(managerPage.getByTestId('app-shell')).toBeVisible()
         const partners = managerPage.locator('main').getByText(/JF |FF |Jugendfeuerwehr/)
         await expect(partners.first()).toBeVisible({timeout: 45_000})
 
-        await partnerManagerPage.goto('/station/federate')
+        await partnerManagerPage.goto('/org/federate')
         await expect(partnerManagerPage.getByTestId('app-shell')).toBeVisible()
         await expect(partnerManagerPage.locator('main').getByText(/Musterstadt/).first())
             .toBeVisible({timeout: 45_000})
@@ -47,27 +47,27 @@ test.describe('Federation', () => {
 
     /** What a partner shares reaches the other station's own knowledge base. */
     test('the knowledge base shows what partner stations share', async ({managerPage: page}) => {
-        await page.goto('/station/knowledge')
+        await page.goto('/org/knowledge')
 
         await expect(page.getByPlaceholder('Suchen...')).toBeVisible()
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
 
     test('the partner stations are reachable', async ({managerPage: page}) => {
-        await page.goto('/station/federate')
+        await page.goto('/org/federate')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
-        expect(page.url()).toContain('/station/federate')
+        expect(page.url()).toContain('/org/federate')
     })
 
     test('what the station shares is configurable', async ({managerPage: page}) => {
-        await page.goto('/station/federate/settings')
+        await page.goto('/org/federate/settings')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
 
     test('the boards partner stations share are reachable', async ({managerPage: page}) => {
-        await page.goto('/station/federation/boards')
+        await page.goto('/org/federation/boards')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
@@ -82,7 +82,7 @@ test.describe('Federation', () => {
      */
     test('the security question opens in front of the dialog that raised it', async ({managerPage: page}) => {
         await stopAnsweringStepUpPrompts(page)
-        await page.goto('/station/federate')
+        await page.goto('/org/federate')
         await page.getByRole('button', {name: /Partner hinzufügen/}).click()
 
         const addPartner = page.getByRole('dialog').filter({hasText: 'Einladung erstellen'})
@@ -99,7 +99,7 @@ test.describe('Federation', () => {
     })
 
     test('a member does not configure what the station shares', async ({memberPage: page}) => {
-        await page.goto('/station/federate/settings')
+        await page.goto('/org/federate/settings')
 
         await expect(page.getByRole('button', {name: /Speichern/})).toHaveCount(0)
     })

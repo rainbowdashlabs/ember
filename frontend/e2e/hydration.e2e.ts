@@ -21,7 +21,7 @@ const PAGES: [string, string][] = [
     ['the login page', '/login'],
     ['the station directory', '/discovery'],
     ['a public station', '/public/station/jugendfeuerwehr-musterstadt'],
-    ['a help page', '/helpcenter/station/basics'],
+    ['a help page', '/helpcenter/org/basics'],
     ['the pitch deck', '/pitch'],
     ['the document check', '/verify'],
 ]

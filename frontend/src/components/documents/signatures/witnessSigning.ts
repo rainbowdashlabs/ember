@@ -12,5 +12,5 @@
  * @param fieldId the open field to sign
  */
 export function witnessSigningHref(fieldId: number): string {
-    return `/station/signing/witness?field=${fieldId}`
+    return `/org/signing/witness?field=${fieldId}`
 }

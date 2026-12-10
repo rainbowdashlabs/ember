@@ -232,7 +232,7 @@ test.describe('Item movements', () => {
             expect(notTheirs.every((s: {actionable: boolean}) => !s.actionable),
                 'and nothing that is not theirs offers a button').toBeTruthy()
 
-            await theirs.goto('/station/profile/inventory')
+            await theirs.goto('/org/profile/inventory')
             await expect(theirs.getByTestId('app-shell')).toBeVisible()
             await theirs.context().close()
         })

@@ -15,11 +15,11 @@ test.describe('Creating an appointment with the wizard', () => {
      */
     test('an appointment is created with a meeting point and a sign-up with places', async ({managerPage: page}) => {
         const name = unique('Wizardübung')
-        await page.goto('/station/events')
+        await page.goto('/org/events')
         await page.getByTestId('events-create').click()
         await page.getByTestId('create-option-event').click()
         await page.getByTestId('create-way-wizard').click()
-        await expect(page).toHaveURL(/\/station\/events\/wizard/)
+        await expect(page).toHaveURL(/\/org\/events\/wizard/)
 
         const next = () => page.getByTestId('wizard-next').click()
         const title = page.getByTestId('wizard-step-title')
@@ -59,7 +59,7 @@ test.describe('Creating an appointment with the wizard', () => {
         await expect(page.getByTestId('wizard-summary-what')).toContainText(name)
         await page.getByTestId('wizard-finish').click()
 
-        await expect(page).toHaveURL(/\/station\/events\/\d+\/edit/)
+        await expect(page).toHaveURL(/\/org\/events\/\d+\/edit/)
         await expect(page.getByTestId('wizard-created-notice')).toBeVisible()
 
         const id = Number(/events\/(\d+)\/edit/.exec(page.url())?.[1])

@@ -418,7 +418,7 @@ test.describe('Problem reports', () => {
     test('a reported problem reaches the operator and is acknowledged', async ({memberPage, adminPage}) => {
         const complaint = unique('Meldung aus dem Test')
 
-        await memberPage.goto('/station/dashboard/overview')
+        await memberPage.goto('/org/dashboard/overview')
         await memberPage.getByTestId('report-problem').click()
         await memberPage.getByPlaceholder('Ich wollte').fill(complaint)
         await memberPage.getByRole('button', {name: 'Meldung absenden'}).click()

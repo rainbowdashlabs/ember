@@ -21,7 +21,7 @@ const {hasPermission, loaded} = useSession()
 const router = useRouter()
 watch(loaded, (isLoaded) => {
   if (isLoaded && !hasPermission(StationPermission.STATION_IMPORT_EXPORT)) {
-    router.replace('/station/dashboard/overview')
+    router.replace('/org/dashboard/overview')
   }
 }, {immediate: true})
 

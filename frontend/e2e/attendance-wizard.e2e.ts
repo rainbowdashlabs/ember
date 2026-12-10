@@ -21,9 +21,9 @@ test.describe('Creating an attendance template with the wizard', () => {
      */
     test('a template is created with its member types, two fields and a time rule', async ({managerPage: page}) => {
         const name = `Wizarddienst ${Date.now()}`
-        await page.goto('/station/attendance/config')
+        await page.goto('/org/attendance/config')
         await page.getByTestId('attendance-template-wizard').click()
-        await expect(page).toHaveURL(/\/station\/attendance\/config\/wizard/)
+        await expect(page).toHaveURL(/\/org\/attendance\/config\/wizard/)
 
         const next = () => page.getByTestId('wizard-next').click()
         const title = page.getByTestId('wizard-step-title')
@@ -52,7 +52,7 @@ test.describe('Creating an attendance template with the wizard', () => {
         await expect(page.getByTestId('wizard-summary-fields')).toContainText('Thema, Leitung')
         await page.getByTestId('wizard-finish').click()
 
-        await expect(page).toHaveURL(/\/station\/attendance\/config\/edit\/\d+/)
+        await expect(page).toHaveURL(/\/org\/attendance\/config\/edit\/\d+/)
         await expect(page.getByTestId('wizard-created-notice')).toBeVisible()
         await expect(page).not.toHaveURL(/created=1/)
 

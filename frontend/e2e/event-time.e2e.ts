@@ -36,13 +36,13 @@ test.describe('The time of an appointment', () => {
             const name = `Uhrzeitprobe ${test.info().workerIndex}-${Date.now()}`
             const eventId = await makeAppointment(page, headers, name, start)
 
-            await page.goto('/station/events/upcoming')
+            await page.goto('/org/events/upcoming')
             await page.getByPlaceholder('Titel, Beschreibung oder Feldinhalt...').fill(name)
             const row = page.locator(`[data-testid="upcoming-event"][data-event="${eventId}"]`).first()
             await expect(row).toBeVisible()
             const onTheList = await row.getByTestId('upcoming-event-when').innerText()
 
-            await page.goto(`/station/events/${eventId}`)
+            await page.goto(`/org/events/${eventId}`)
             const onThePage = await page.getByTestId('event-start').innerText()
 
             expect(onTheList, 'the list says the time it was given').toContain('19:30')
@@ -64,7 +64,7 @@ test.describe('The time of an appointment', () => {
             const name = `Mitternachtsprobe ${test.info().workerIndex}-${Date.now()}`
             const eventId = await makeAppointment(page, headers, name, start)
 
-            await page.goto(`/station/events/${eventId}`)
+            await page.goto(`/org/events/${eventId}`)
             const shown = await page.getByTestId('event-start').innerText()
 
             const expected = start.toLocaleDateString('de-DE',
@@ -95,7 +95,7 @@ test.describe('The time of an appointment', () => {
         })
         expect(refused.status(), await refused.text()).toBe(400)
 
-        await page.goto('/station/events/new')
+        await page.goto('/org/events/new')
         const times = momentFields(page)
         const day = stationDayAhead(7)
         await fillMoment(times.first(), `${day}T18:00`)

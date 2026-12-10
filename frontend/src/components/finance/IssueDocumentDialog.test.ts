@@ -52,7 +52,7 @@ describe('the template of an issued document', () => {
 
         const hint = wrapper.get('[data-testid="finance-document-no-template"]')
         expect(hint.text()).toContain('Für Zuwendungsbestätigungen ist noch keine Vorlage in Gebrauch')
-        expect(hint.get('a').attributes('href')).toBe('/station/documents/templates')
+        expect(hint.get('a').attributes('href')).toBe('/org/documents/templates')
         expect(wrapper.get('[data-testid="finance-document-issue"]').attributes('disabled')).toBeDefined()
     })
 

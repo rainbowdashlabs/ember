@@ -31,7 +31,7 @@ const {t} = useI18n()
 <template>
   <RecordTable :table="table" :plain="plain" test-id="finance-accounts" row-test-id="finance-account-row">
     <template #cell-name="{row}">
-      <AppLink :href="`/station/finance/accounts/${row.account.id}`" class="font-medium" :data-testid="`finance-account-link-${row.account.id}`">
+      <AppLink :href="`/org/finance/accounts/${row.account.id}`" class="font-medium" :data-testid="`finance-account-link-${row.account.id}`">
         {{ row.account.name }}
       </AppLink>
     </template>

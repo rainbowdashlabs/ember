@@ -71,7 +71,7 @@ test.describe('Cluster stations', () => {
      * offers nothing that would leave it.
      */
     test('a station owner cannot leave on their own', async ({clusterStationManagerPage: page}) => {
-        await page.goto('/station/manage/cluster')
+        await page.goto('/org/manage/cluster')
         await expect(page.getByTestId('app-shell')).toBeVisible()
 
         const cluster = await theSeededCluster(page).catch(() => null)

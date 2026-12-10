@@ -6,7 +6,7 @@
 import type {LocationQuery, RouteLocationNormalizedLoaded, RouteLocationRaw, Router} from 'vue-router'
 
 /** Whether a path is the area at `root` or one of its pages. */
-export function isInArea(path: string, root: '/station' | '/cluster'): boolean {
+export function isInArea(path: string, root: '/org' | '/cluster'): boolean {
     return path === root || path.startsWith(`${root}/`)
 }
 
@@ -29,7 +29,7 @@ export function placeQuery(
     stationId: string | null,
     clusterId: string | null,
 ): LocationQuery | null {
-    if (isInArea(path, '/station') && stationId && query.station === undefined) return {...query, station: stationId}
+    if (isInArea(path, '/org') && stationId && query.station === undefined) return {...query, station: stationId}
     if (isInArea(path, '/cluster') && clusterId && query.cluster === undefined) return {...query, cluster: clusterId}
     return null
 }

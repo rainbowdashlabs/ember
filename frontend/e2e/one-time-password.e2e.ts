@@ -43,7 +43,7 @@ test.describe('One-time passwords', () => {
         const page = await pageAsThrowaway(browser, request, [], (await cast()).administrator)
         const surname = unique('Einmal')
 
-        await page.goto('/station/members/create')
+        await page.goto('/org/members/create')
         await expect(page.getByTestId('app-shell')).toBeVisible()
         await page.getByRole('button', {name: 'Weiter'}).first().click()
 

@@ -35,7 +35,7 @@ export async function createMember(page: Page): Promise<string> {
 export async function createIdentifiedMember(page: Page): Promise<{surname: string; id: number}> {
     const surname = unique('Story')
 
-    await page.goto('/station/members/create')
+    await page.goto('/org/members/create')
     await expect(page.getByTestId('app-shell')).toBeVisible()
 
     await page.getByRole('button', {name: 'Weiter'}).first().click()

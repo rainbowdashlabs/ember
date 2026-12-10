@@ -36,8 +36,8 @@ export function loadPartyFinance(party: FinancePartyRef): Promise<FinancePartyPa
  * @param counterpartyId the address book entry, or null
  */
 export function partyFinanceHref(memberId: number | null | undefined, counterpartyId?: number | null): string | null {
-    if (memberId !== null && memberId !== undefined) return `/station/finance/members/${memberId}`
-    if (counterpartyId !== null && counterpartyId !== undefined) return `/station/finance/address-book/${counterpartyId}`
+    if (memberId !== null && memberId !== undefined) return `/org/finance/members/${memberId}`
+    if (counterpartyId !== null && counterpartyId !== undefined) return `/org/finance/address-book/${counterpartyId}`
     return null
 }
 

@@ -41,7 +41,7 @@ async function openEventWithRegistration(page: Page) {
     const [next]: {date: string, event: {id: number}}[] = await coming.json()
     expect(next, 'the seeded station has a coming appointment that takes sign-ups').toBeTruthy()
 
-    await page.goto(`/station/events/${next!.event.id}/${next!.date}`)
+    await page.goto(`/org/events/${next!.event.id}/${next!.date}`)
 }
 
 /**
@@ -98,7 +98,7 @@ async function signOff(page: Page, button: ReturnType<Page['getByTestId']>) {
 
 test.describe('Events', () => {
     test('the planner is reachable and offers a new event', async ({managerPage: page}) => {
-        await page.goto('/station/events')
+        await page.goto('/org/events')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
         await page.getByTestId('events-create').click()
@@ -112,7 +112,7 @@ test.describe('Events', () => {
      * reader runs, and a member runs none.
      */
     test('a member opens the page that manages appointments and finds none to run', async ({memberPage: page}) => {
-        await page.goto('/station/events')
+        await page.goto('/org/events')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
         await expect(page.getByText(EMPTY_EVENTS)).toBeVisible()
@@ -128,7 +128,7 @@ test.describe('Events', () => {
         const first = `Erster Gedanke ${Date.now()}`
         const second = `Zweiter Gedanke ${Date.now()}`
         try {
-            await page.goto(`/station/events/${appointment.id}/${appointment.dateAfterWeeks(0)}`)
+            await page.goto(`/org/events/${appointment.id}/${appointment.dateAfterWeeks(0)}`)
             await page.locator('[contenteditable="true"]').last().click()
             await page.keyboard.type(first)
             await page.getByRole('button', {name: 'Absenden'}).click()
@@ -157,7 +157,7 @@ test.describe('Events', () => {
      * tomorrow's drill and made the whole list read as unsorted.
      */
     test('the upcoming list reads from the nearest date to the furthest', async ({memberPage: page}) => {
-        await page.goto('/station/events/upcoming')
+        await page.goto('/org/events/upcoming')
 
         const rows = page.getByTestId('upcoming-event')
         await expect(rows.first()).toBeVisible()
@@ -187,7 +187,7 @@ test.describe('Events', () => {
         const monthly = appointments.find(appointment => appointment.eventType === 'MONTHLY_FIRST')
         expect(monthly, 'the seeded station has an appointment repeating monthly').toBeTruthy()
 
-        await page.goto(`/station/events/${monthly!.id}`)
+        await page.goto(`/org/events/${monthly!.id}`)
 
         const shown = page.getByTestId('page-subtitle')
         const date = /(\d{2})\.\d{2}\.\d{4}/
@@ -223,7 +223,7 @@ test.describe('Events', () => {
         const appointment = await weeklyAppointment(managerPage, `Hin und zurück ${test.info().workerIndex}-${Date.now()}`)
 
         try {
-            await page.goto(`/station/events/${appointment.id}/${appointment.dateAfterWeeks(1)}`)
+            await page.goto(`/org/events/${appointment.id}/${appointment.dateAfterWeeks(1)}`)
             await page.getByRole('tab', {name: 'Anmeldungen'}).click()
 
             const myAnswer = page.locator('[data-testid^="my-answer-"]').first()
@@ -269,7 +269,7 @@ test.describe('Events', () => {
         const eventId = (await created.json()).id
 
         try {
-            await memberPage.goto(`/station/events/${eventId}`)
+            await memberPage.goto(`/org/events/${eventId}`)
             await memberPage.getByRole('tab', {name: 'Anmeldungen'}).click()
 
             const myAnswer = memberPage.locator('[data-testid^="my-answer-"]').first()
@@ -319,7 +319,7 @@ test.describe('Events', () => {
             }
             expect(await awaiting(), 'the appointment waits for an answer').toBe(true)
 
-            await memberPage.goto(`/station/events/${eventId}`)
+            await memberPage.goto(`/org/events/${eventId}`)
             await memberPage.getByTestId('decline-registration').first().click()
 
             await expect(memberPage.getByTestId('registration-status').first()).toHaveText('Abgemeldet', {timeout: 15000})
@@ -357,7 +357,7 @@ test.describe('Events', () => {
             expect(created.ok(), `the organiser made an event (${await created.text()})`).toBeTruthy()
             const eventId = (await created.json()).id
 
-            await memberPage.goto(`/station/events/${eventId}`)
+            await memberPage.goto(`/org/events/${eventId}`)
             await memberPage.getByRole('tab', {name: 'Anmeldungen'}).click()
 
             const myAnswer = memberPage.locator('[data-testid^="my-answer-"]').first()
@@ -415,7 +415,7 @@ test.describe('Events', () => {
                     `/api/v1/events/registrations/${(await registered.json()).id}`, {headers: memberHeaders})
                 expect(withdrawn.ok(), `the member gave the place back (${await withdrawn.text()})`).toBeTruthy()
 
-                await managerPage.goto(`/station/events/${eventId}`)
+                await managerPage.goto(`/org/events/${eventId}`)
                 await managerPage.getByRole('tab', {name: 'Anmeldungen'}).click()
                 await pickMemberByName(managerPage.getByTestId('manual-register'), readerName)
 
@@ -450,11 +450,11 @@ test.describe('Events', () => {
 
                 const myAnswer = memberPage.locator('[data-testid^="my-answer-"]').first()
 
-                await memberPage.goto(`/station/events/${appointment.id}/${signedUpFor}`)
+                await memberPage.goto(`/org/events/${appointment.id}/${signedUpFor}`)
                 await memberPage.getByRole('tab', {name: 'Anmeldungen'}).click()
                 await expect(myAnswer, 'the date signed up for holds the place').toHaveText('Bestätigt', {timeout: 15000})
 
-                await memberPage.goto(`/station/events/${appointment.id}/${weekAfter}`)
+                await memberPage.goto(`/org/events/${appointment.id}/${weekAfter}`)
                 await memberPage.getByRole('tab', {name: 'Anmeldungen'}).click()
                 await expect(myAnswer, 'the week after is still open').toHaveText('Noch keine Antwort', {timeout: 15000})
             } finally {
@@ -595,7 +595,7 @@ test.describe('Events', () => {
             })
             expect(closed.ok(), `registration closed (${await closed.text()})`).toBeTruthy()
 
-            await memberPage.goto(`/station/events/${eventId}`)
+            await memberPage.goto(`/org/events/${eventId}`)
             const block = memberPage.getByTestId('your-answer')
             await expect(block, 'the block stands, because an answer of theirs is on it').toBeVisible()
             await expect(block.getByText('Antwort erforderlich').first()).toBeVisible()
@@ -611,7 +611,7 @@ test.describe('Events', () => {
         })
 
     test('the registration overview lists across events', async ({managerPage: page}) => {
-        await page.goto('/station/events/registrations')
+        await page.goto('/org/events/registrations')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
         await expect(page.getByText('Anmeldungen').first()).toBeVisible()
@@ -631,7 +631,7 @@ test.describe('Events', () => {
         const question = 'Wer kommt mit?'
         const answer = `Antwort-${Date.now()}`
 
-        await managerPage.goto('/station/events/new')
+        await managerPage.goto('/org/events/new')
         await managerPage.getByPlaceholder('Name des Termins').fill(event)
 
         const times = momentFields(managerPage)
@@ -649,12 +649,12 @@ test.describe('Events', () => {
 
         await managerPage.getByRole('button', {name: /Speichern|Erstellen/}).last().click()
 
-        await managerPage.waitForURL(/\/station\/events(\?[^#]*)?$/)
+        await managerPage.waitForURL(/\/org\/events(\?[^#]*)?$/)
         await managerPage.getByText(event).first().click()
-        await managerPage.waitForURL(/\/station\/events\/(\d+)/)
+        await managerPage.waitForURL(/\/org\/events\/(\d+)/)
         const id = managerPage.url().match(/events\/(\d+)/)?.[1]
 
-        await memberPage.goto(`/station/events/${id}`)
+        await memberPage.goto(`/org/events/${id}`)
         await memberPage.getByRole('tab', {name: 'Anmeldungen'}).click()
         await memberPage.getByRole('button', {name: 'Anmelden'}).first().click()
 
@@ -662,7 +662,7 @@ test.describe('Events', () => {
         await memberPage.getByRole('textbox').first().fill(answer)
         await memberPage.getByRole('button', {name: /Anmelden|Absenden|Speichern/}).last().click()
 
-        await managerPage.goto(`/station/events/${id}`)
+        await managerPage.goto(`/org/events/${id}`)
         await managerPage.getByRole('tab', {name: 'Anmeldungen'}).click()
         await expect(managerPage.getByText(answer).first()).toBeVisible()
     })
@@ -674,7 +674,7 @@ test.describe('Events', () => {
     test('a repeating appointment is given an end', async ({managerPage: page}) => {
         const name = `Lehrgang-${Date.now()}`
 
-        await page.goto('/station/events/new')
+        await page.goto('/org/events/new')
         await page.getByPlaceholder('Name des Termins').fill(name)
 
         const times = momentFields(page)
@@ -688,10 +688,10 @@ test.describe('Events', () => {
 
         await page.getByRole('button', {name: /Speichern|Erstellen/}).last().click()
 
-        await page.waitForURL(/\/station\/events/)
-        await page.goto(`/station/events?search=${encodeURIComponent(name)}`)
+        await page.waitForURL(/\/org\/events/)
+        await page.goto(`/org/events?search=${encodeURIComponent(name)}`)
         await page.getByTestId('event-entry').filter({hasText: name}).first().click()
-        await page.waitForURL(/\/station\/events\/\d+/)
+        await page.waitForURL(/\/org\/events\/\d+/)
 
         await expect(page.getByTestId('event-repeat-end')).toHaveText(/8 Mal/)
     })
@@ -705,7 +705,7 @@ test.describe('Events', () => {
     test('a run of events is created in one go', async ({managerPage: page}) => {
         const name = `Serie-${Date.now()}`
 
-        await page.goto('/station/events/batch')
+        await page.goto('/org/events/batch')
         await page.getByRole('textbox').first().fill(name)
         await page.getByRole('button', {name: 'Weiter'}).click()
 
@@ -718,7 +718,7 @@ test.describe('Events', () => {
 
         await page.getByRole('button', {name: 'Termine erstellen'}).click()
 
-        await page.goto(`/station/events?search=${encodeURIComponent(name)}`)
+        await page.goto(`/org/events?search=${encodeURIComponent(name)}`)
         await expect(page.getByText(name).first()).toBeVisible()
     })
 
@@ -747,7 +747,7 @@ test.describe('Events', () => {
             })
             expect(asked.ok(), `the template asks a question (${await asked.text()})`).toBeTruthy()
 
-            await page.goto('/station/events/batch')
+            await page.goto('/org/events/batch')
             await page.locator('select').filter({has: page.locator('option', {hasText: title})}).first()
                 .selectOption({label: title})
             await expect(page.getByTestId('batch-template-carried')).toContainText('Fragen zur Anmeldung: 1')
@@ -785,7 +785,7 @@ test.describe('Events', () => {
     test('a category is created and survives a reload', async ({managerPage: page}) => {
         const name = `Kategorie ${Date.now()}`
 
-        await page.goto('/station/events/categories')
+        await page.goto('/org/events/categories')
         await page.getByRole('button', {name: 'Kategorie erstellen'}).click()
         await page.getByPlaceholder('z.B. Übungen').fill(name)
         await page.getByRole('button', {name: 'Speichern'}).click()
@@ -802,7 +802,7 @@ test.describe('Events', () => {
      * all: without the badge the reader would have lost what the headings used to show.
      */
     test('the planner reads by date and every row wears its category', async ({managerPage: page}) => {
-        await page.goto('/station/events')
+        await page.goto('/org/events')
 
         await expect(page.getByTestId('event-entry').first()).toBeVisible()
         await expect(page.getByTestId('event-entry-category').first()).toBeVisible()
@@ -813,7 +813,7 @@ test.describe('Events', () => {
      * past open, copy what they are looking at and come back to it.
      */
     test('the past appointments are a tab of their own', async ({managerPage: page}) => {
-        await page.goto('/station/events')
+        await page.goto('/org/events')
 
         await page.getByRole('tab', {name: 'Vergangen'}).click()
         await expect(page).toHaveURL(/tab=past/)

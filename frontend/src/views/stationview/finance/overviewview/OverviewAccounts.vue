@@ -39,11 +39,11 @@ interface AccountCard {
 }
 
 const cards = computed<AccountCard[]>(() => [
-  ...props.accounts.map(account => ({key: `own-${account.id}`, testId: `finance-overview-account-${account.id}`, href: `/station/finance/accounts/${account.id}`, account, stationName: null})),
+  ...props.accounts.map(account => ({key: `own-${account.id}`, testId: `finance-overview-account-${account.id}`, href: `/org/finance/accounts/${account.id}`, account, stationName: null})),
   ...props.shared.map(shared => ({
     key: `shared-${shared.accountUid}`,
     testId: `finance-overview-shared-${shared.accountUid}`,
-    href: `/station/finance/partners/${shared.stationUid}/accounts/${shared.accountUid}`,
+    href: `/org/finance/partners/${shared.stationUid}/accounts/${shared.accountUid}`,
     account: shared.account,
     stationName: shared.stationName,
   })),

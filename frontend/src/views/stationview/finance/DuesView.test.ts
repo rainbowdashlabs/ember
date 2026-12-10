@@ -124,7 +124,7 @@ describe('DuesView', () => {
         expect(fees.text()).toContain('Mitgliedsbeitrag')
         expect(fees.text()).toContain('2026')
         expect(fees.text()).toContain('Archiviert')
-        expect(fees.find('a[href="/station/finance/dues/fees/3"]').exists()).toBe(true)
+        expect(fees.find('a[href="/org/finance/dues/fees/3"]').exists()).toBe(true)
         const plans = wrapper.get('[data-testid="finance-dues-plans"]').text()
         expect(plans).toContain('Zeltlager 2026')
         expect(plans).not.toContain('Mitgliedsbeitrag 2026')

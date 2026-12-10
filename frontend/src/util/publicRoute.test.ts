@@ -19,7 +19,7 @@ describe('isPublicRoute', () => {
         '/pitch',
         '/verify',
         '/helpcenter',
-        '/helpcenter/station/events',
+        '/helpcenter/org/events',
         '/discovery',
         '/public/station/jugendfeuerwehr-musterstadt',
         '/public/station/jugendfeuerwehr-musterstadt/blog/first-post',
@@ -44,8 +44,8 @@ describe('isPublicRoute', () => {
     })
 
     it.each([
-        '/station/dashboard/overview',
-        '/station',
+        '/org/dashboard/overview',
+        '/org',
         '/admin/stations',
         '/cluster',
         '/cluster/members',

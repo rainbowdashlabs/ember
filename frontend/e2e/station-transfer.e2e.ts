@@ -12,14 +12,14 @@ import {test, expect} from './fixtures/auth'
  */
 test.describe('Station transfer', () => {
     test('the transfer page is reachable', async ({managerPage: page}) => {
-        await page.goto('/station/moved')
+        await page.goto('/org/moved')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
-        expect(page.url()).toContain('/station/moved')
+        expect(page.url()).toContain('/org/moved')
     })
 
     test('a member does not move the station', async ({memberPage: page}) => {
-        await page.goto('/station/moved')
+        await page.goto('/org/moved')
 
         await expect(page.getByRole('button', {name: /Übertragen|Starten/})).toHaveCount(0)
     })

@@ -42,7 +42,7 @@ async function visit(page: Page, mod: ModuleEntry): Promise<void> {
     if (mod.at === OVERVIEW) await allSections(page)
 }
 
-const OVERVIEW = '/station/dashboard/overview'
+const OVERVIEW = '/org/dashboard/overview'
 
 const MODULES: ModuleEntry[] = [
     {key: 'INVENTORY', name: 'inventory', entries: ['Inventar'], at: OVERVIEW},
@@ -55,18 +55,18 @@ const MODULES: ModuleEntry[] = [
     {key: 'BOARDS', name: 'boards', entries: ['Boards'], at: OVERVIEW},
     {key: 'PROCEDURES', name: 'procedures', entries: ['Abläufe'], at: OVERVIEW},
     {key: 'FINANCE', name: 'finance', entries: ['Finanzen'], at: OVERVIEW},
-    {key: 'WAITING_LIST', name: 'waiting lists', entries: ['Wartelisten'], at: '/station/members/list'},
+    {key: 'WAITING_LIST', name: 'waiting lists', entries: ['Wartelisten'], at: '/org/members/list'},
     {
         key: 'QUIZ',
         name: 'quiz',
         entries: ['Fragenkataloge', 'Tests', 'Training'],
-        at: '/station/quiz/tests',
+        at: '/org/quiz/tests',
     },
     {
         key: 'TEST_PROTOCOL',
         name: 'test protocols',
         entries: ['Prüfungsbögen', 'Prüfungsläufe'],
-        at: '/station/protocols',
+        at: '/org/protocols',
     },
 ]
 
@@ -75,7 +75,7 @@ const MODULES: ModuleEntry[] = [
  * it is bound to what came back from the server, not to what was clicked.
  */
 async function setModule(page: Page, key: string, enabled: boolean): Promise<void> {
-    await page.goto('/station/manage/modules')
+    await page.goto('/org/manage/modules')
 
     const row = page.locator(`[data-testid="module-toggle"][data-module="${key}"]`)
     const toggle = row.getByRole('switch')
@@ -112,24 +112,24 @@ test.describe('Station modules', () => {
      * something it switched off.
      */
     test('the shared quiz group is named after the modules the station keeps', async ({partnerManagerPage: page}) => {
-        await page.goto('/station/quiz/tests')
+        await page.goto('/org/quiz/tests')
         await allSections(page)
         await expect(sidebarEntry(page, 'Quiz & Prüfungen')).toBeVisible()
 
         await setModule(page, 'TEST_PROTOCOL', false)
-        await page.goto('/station/quiz/tests')
+        await page.goto('/org/quiz/tests')
         await allSections(page)
         await expect(sidebarEntry(page, 'Quiz')).toBeVisible()
         await expect(sidebarEntry(page, 'Quiz & Prüfungen')).toHaveCount(0)
 
         await setModule(page, 'TEST_PROTOCOL', true)
         await setModule(page, 'QUIZ', false)
-        await page.goto('/station/protocols')
+        await page.goto('/org/protocols')
         await allSections(page)
         await expect(sidebarEntry(page, 'Prüfungen')).toBeVisible()
 
         await setModule(page, 'QUIZ', true)
-        await page.goto('/station/quiz/tests')
+        await page.goto('/org/quiz/tests')
         await allSections(page)
         await expect(sidebarEntry(page, 'Quiz & Prüfungen')).toBeVisible()
     })
@@ -155,7 +155,7 @@ test.describe('Station modules', () => {
             })
             expect(created.ok(), `the manager made an appointment (${await created.text()})`).toBeTruthy()
             const eventId = (await created.json()).id
-            const detail = `/station/events/${eventId}/${stationDay(new Date(start))}`
+            const detail = `/org/events/${eventId}/${stationDay(new Date(start))}`
 
             await page.goto(detail)
             await expect(page.getByRole('tab', {name: 'Ausrüstung'})).toBeVisible()
@@ -175,12 +175,12 @@ test.describe('Station modules', () => {
      * finance setup, which opens with the checklist of what is still to do; switched off, the link goes with it.
      */
     test('finance links to its setup and checklist while it is on', async ({partnerManagerPage: page}) => {
-        await page.goto('/station/manage/modules')
+        await page.goto('/org/manage/modules')
         const link = page.getByTestId('module-finance-setup')
         await expect(link).toBeVisible()
 
         await link.click()
-        await expect(page).toHaveURL(/\/station\/finance\/setup/)
+        await expect(page).toHaveURL(/\/org\/finance\/setup/)
         await expect(page.getByTestId('finance-setup-checklist')).toBeVisible()
 
         await setModule(page, 'FINANCE', false)

@@ -281,7 +281,7 @@ public class SessionInfoService {
      * @param disabledModules   set of modules disabled for the current station
      * @param setupCompletedAt  timestamp at which the station setup wizard was finished, or
      *                          {@code null} while the wizard still applies. Drives the first-login
-     *                          redirect to {@code /station/setup} for administrators
+     *                          redirect to {@code /org/setup} for administrators
      * @param ownStationPermissions what the caller may do at the station their association owns, where its
      *                          knowledge base, news and calendar are kept. Those screens are the station's
      *                          own, so they ask what the reader may do at a station, and while one of them

@@ -45,7 +45,7 @@ const {t} = useI18n()
       </span>
     </template>
     <template #cell-payee="{row}">
-      <AppLink :href="`/station/finance/invoices/${row.invoice.id}`" class="font-medium">{{ row.invoice.counterpartyName || row.title }}</AppLink>
+      <AppLink :href="`/org/finance/invoices/${row.invoice.id}`" class="font-medium">{{ row.invoice.counterpartyName || row.title }}</AppLink>
     </template>
     <template #cell-origin="{row}">
       <span :data-testid="`finance-invoice-origin-${row.invoice.id}`"><InvoiceOriginBadge :origin="row.origin"/></span>

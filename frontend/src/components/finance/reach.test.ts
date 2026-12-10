@@ -42,11 +42,11 @@ describe('reach', () => {
         const partners = [{id: 11, name: 'Girokonto', stationName: 'Förderverein', stationUid: 'st-2', accountUid: 'acc-9', access: AccountAccess.VIEWER}]
         const reach = {...REACH, partners}
 
-        expect(targetHrefIn(reach, {accountId: 1, fundId: null, partnerAccountId: null})).toBe('/station/finance/accounts/1')
-        expect(targetHrefIn(reach, {accountId: 2, fundId: 9, partnerAccountId: null})).toBe('/station/finance/accounts/2')
+        expect(targetHrefIn(reach, {accountId: 1, fundId: null, partnerAccountId: null})).toBe('/org/finance/accounts/1')
+        expect(targetHrefIn(reach, {accountId: 2, fundId: 9, partnerAccountId: null})).toBe('/org/finance/accounts/2')
         expect(targetHrefIn(reach, {accountId: 2, fundId: 10, partnerAccountId: null})).toBeUndefined()
         expect(targetHrefIn(reach, {accountId: 3, fundId: null, partnerAccountId: null})).toBeUndefined()
-        expect(targetHrefIn(reach, {accountId: null, fundId: null, partnerAccountId: 11})).toBe('/station/finance/partners/st-2/accounts/acc-9')
+        expect(targetHrefIn(reach, {accountId: null, fundId: null, partnerAccountId: 11})).toBe('/org/finance/partners/st-2/accounts/acc-9')
         expect(targetHrefIn(reach, {accountId: null, fundId: null, partnerAccountId: 12})).toBeUndefined()
     })
 })

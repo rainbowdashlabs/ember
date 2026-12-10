@@ -193,7 +193,7 @@ describe('EventWizardView', () => {
     })
 
     it('goes back where it was sent from, such as the next setup step', async () => {
-        calls.query = {returnTo: '/station/setup/kb-seed'}
+        calls.query = {returnTo: '/org/setup/kb-seed'}
         const wrapper = mountView()
         await flushPromises()
         await fillWhat(wrapper)
@@ -202,7 +202,7 @@ describe('EventWizardView', () => {
         await wrapper.get('[data-testid="wizard-finish"]').trigger('click')
         await flushPromises()
 
-        expect(calls.push).toHaveBeenCalledWith('/station/setup/kb-seed')
+        expect(calls.push).toHaveBeenCalledWith('/org/setup/kb-seed')
     })
 
     it('shows what failed once the appointment exists and leads to its editor', async () => {

@@ -62,7 +62,7 @@ describe('where somebody who is already signed in goes from the landing page', (
     })
 
     it('follows what the membership says while nothing is remembered', async () => {
-        expect(await decideReturnLanding()).toEqual({path: '/station/requirements', stationId: STATION})
+        expect(await decideReturnLanding()).toEqual({path: '/org/requirements', stationId: STATION})
     })
 
     it('returns to the administration area even where a station would have been the answer', async () => {
@@ -77,7 +77,7 @@ describe('where somebody who is already signed in goes from the landing page', (
         remembered({area: 'station', account: 'anna', stationId: OTHER_STATION})
 
         expect(await decideReturnLanding())
-            .toEqual({path: '/station/dashboard/overview', stationId: OTHER_STATION})
+            .toEqual({path: '/org/dashboard/overview', stationId: OTHER_STATION})
     })
 
     it('returns to the remembered association', async () => {
@@ -96,13 +96,13 @@ describe('where somebody who is already signed in goes from the landing page', (
         it('falls back where the station is gone', async () => {
             remembered({area: 'station', account: 'anna', stationId: OTHER_STATION})
 
-            expect(await decideReturnLanding()).toEqual({path: '/station/requirements', stationId: STATION})
+            expect(await decideReturnLanding()).toEqual({path: '/org/requirements', stationId: STATION})
         })
 
         it('falls back where the administration right was taken away', async () => {
             remembered({area: 'admin', account: 'anna'})
 
-            expect(await decideReturnLanding()).toEqual({path: '/station/requirements', stationId: STATION})
+            expect(await decideReturnLanding()).toEqual({path: '/org/requirements', stationId: STATION})
         })
 
         it('falls back where the last association was left', async () => {

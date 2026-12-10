@@ -50,7 +50,7 @@ test.describe('Across stations', () => {
  */
 test.describe('A station per tab', () => {
     test('a tab keeps its station while another tab moves to a different one', async ({managerPage: first}) => {
-        await first.goto('/station/members/list')
+        await first.goto('/org/members/list')
         await expect(first.getByTestId('app-shell')).toBeVisible()
         const own = await stationOf(first)
         const other = (await stationsOf(first)).find(station => station !== own)
@@ -59,7 +59,7 @@ test.describe('A station per tab', () => {
         await expect(first).toHaveURL(new RegExp(`station=${own}`))
 
         const second = await anotherTab(first)
-        await second.goto(`/station/dashboard/overview?station=${other}`)
+        await second.goto(`/org/dashboard/overview?station=${other}`)
         await expect(second.getByTestId('app-shell')).toBeVisible()
         expect(await stationOf(second)).toBe(other)
 
@@ -68,19 +68,19 @@ test.describe('A station per tab', () => {
         await first.getByTestId('member-row').first().getByRole('link', {name: 'Details'}).click()
 
         expect((await asked).headers()['x-station-id'], 'the first tab still asks for its own station').toBe(own)
-        await expect(first).toHaveURL(new RegExp(`/station/members/detail/\\d+\\?.*station=${own}`))
+        await expect(first).toHaveURL(new RegExp(`/org/members/detail/\\d+\\?.*station=${own}`))
         expect(await stationOf(first)).toBe(own)
     })
 
     test('a link opened in a new tab opens the station it was found in', async ({managerPage: first}) => {
-        await first.goto('/station/members/list')
+        await first.goto('/org/members/list')
         await expect(first.getByTestId('app-shell')).toBeVisible()
         const own = await stationOf(first)
         const other = (await stationsOf(first)).find(station => station !== own)
         test.skip(!own || !other, 'the account needs two stations')
 
         const second = await anotherTab(first)
-        await second.goto(`/station/dashboard/overview?station=${other}`)
+        await second.goto(`/org/dashboard/overview?station=${other}`)
         await expect(second.getByTestId('app-shell')).toBeVisible()
 
         const href = await sidebarEntry(first, 'Mitgliederliste').first().getAttribute('href')
@@ -94,14 +94,14 @@ test.describe('A station per tab', () => {
 
     /** The worst of the old mix-up: an appointment written in one tab was saved in the other tab's station. */
     test('an appointment saved in a tab lands in the station of that tab', async ({managerPage: first}) => {
-        await first.goto('/station/events/new')
+        await first.goto('/org/events/new')
         await expect(first.getByPlaceholder('Name des Termins')).toBeVisible()
         const own = await stationOf(first)
         const other = (await stationsOf(first)).find(station => station !== own)
         test.skip(!own || !other, 'the account needs two stations')
 
         const second = await anotherTab(first)
-        await second.goto(`/station/dashboard/overview?station=${other}`)
+        await second.goto(`/org/dashboard/overview?station=${other}`)
         await expect(second.getByTestId('app-shell')).toBeVisible()
 
         const name = unique('Tab-Termin')
@@ -119,10 +119,10 @@ test.describe('A station per tab', () => {
             .toBe(own)
         await first.waitForURL(url => !url.pathname.endsWith('/events/new'))
 
-        await first.goto(`/station/events?search=${encodeURIComponent(name)}`)
+        await first.goto(`/org/events?search=${encodeURIComponent(name)}`)
         await first.getByTestId('event-entry').filter({hasText: name}).first().click()
-        await first.waitForURL(/\/station\/events\/\d+/)
-        const id = Number(/\/station\/events\/(\d+)/.exec(first.url())?.[1])
+        await first.waitForURL(/\/org\/events\/\d+/)
+        const id = Number(/\/org\/events\/(\d+)/.exec(first.url())?.[1])
 
         const headers = await apiHeaders(first)
         expect((await first.request.get(`/api/v1/events/${id}`, {headers})).ok()).toBeTruthy()

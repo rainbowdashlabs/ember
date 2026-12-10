@@ -25,8 +25,8 @@ const {counts} = useSidebarCounts()
 const {stationTimezone} = useSession()
 
 const todos = computed(() => [
-  {key: 'invoices', count: counts.value.financeInvoices, to: '/station/finance/invoices', label: t('dashboard.finance.invoices')},
-  {key: 'reimbursements', count: counts.value.financeReimbursements, to: '/station/finance/reimbursements', label: t('dashboard.finance.reimbursements')},
+  {key: 'invoices', count: counts.value.financeInvoices, to: '/org/finance/invoices', label: t('dashboard.finance.invoices')},
+  {key: 'reimbursements', count: counts.value.financeReimbursements, to: '/org/finance/reimbursements', label: t('dashboard.finance.reimbursements')},
 ].filter(todo => todo.count > 0))
 </script>
 

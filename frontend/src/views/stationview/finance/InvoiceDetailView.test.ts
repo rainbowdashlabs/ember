@@ -110,7 +110,7 @@ beforeEach(() => {
 
 describe('the invoice page', () => {
     it('goes back to the page it was opened from, and to the invoices where it was the first page', async () => {
-        window.history.replaceState({back: '/station/finance/accounts/5'}, '')
+        window.history.replaceState({back: '/org/finance/accounts/5'}, '')
         const opened = await page(createInvoiceView({id: 7, status: InvoiceStatus.OPEN}), AccountAccess.VIEWER)
         await opened.get('[data-testid="finance-invoice-back"]').trigger('click')
         expect(routing.router.back).toHaveBeenCalledOnce()
@@ -120,7 +120,7 @@ describe('the invoice page', () => {
         window.history.replaceState({}, '')
         const first = await page(createInvoiceView({id: 7, status: InvoiceStatus.OPEN}), AccountAccess.VIEWER)
         await first.get('[data-testid="finance-invoice-back"]').trigger('click')
-        expect(routing.router.push).toHaveBeenCalledWith('/station/finance/invoices')
+        expect(routing.router.push).toHaveBeenCalledWith('/org/finance/invoices')
     })
 
     it('goes back to the partner\'s invoices where a partner\'s invoice was the first page', async () => {
@@ -128,7 +128,7 @@ describe('the invoice page', () => {
         const first = await page(createInvoiceView({id: 7, status: InvoiceStatus.OPEN}), AccountAccess.VIEWER)
         await first.get('[data-testid="finance-invoice-back"]').trigger('click')
         expect(routing.router.back).not.toHaveBeenCalled()
-        expect(routing.router.push).toHaveBeenCalledWith('/station/finance/partners/st-2/accounts/acc-9')
+        expect(routing.router.push).toHaveBeenCalledWith('/org/finance/partners/st-2/accounts/acc-9')
     })
 
     it('shows what was read from the e-invoice, and which values somebody changed since', async () => {

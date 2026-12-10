@@ -34,8 +34,8 @@ function eventPages() {
     return createRouter({
         history: createMemoryHistory(),
         routes: [
-            {name: 'event-detail', path: '/station/events/:id', component: {render: () => null}},
-            {name: 'event-detail-date', path: '/station/events/:id/:date', component: {render: () => null}},
+            {name: 'event-detail', path: '/org/events/:id', component: {render: () => null}},
+            {name: 'event-detail-date', path: '/org/events/:id/:date', component: {render: () => null}},
         ],
     })
 }
@@ -66,7 +66,7 @@ describe('FeaturedEventCell', () => {
         expect(findEmbeddedEvent).toHaveBeenCalledWith('station-a', 'e-1', 'PUBLIC')
         expect(view.text()).toContain('Dienstag, 13.10.2026, 18:00 bis 20:00')
         expect(view.text()).toContain('Knoten und Stiche')
-        expect(view.find('a').attributes('href')).toBe('/station/events/42/2026-10-13')
+        expect(view.find('a').attributes('href')).toBe('/org/events/42/2026-10-13')
     })
 
     it('links an outside reader to the public calendar and prefers the block\'s own text', async () => {

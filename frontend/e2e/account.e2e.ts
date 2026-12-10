@@ -138,7 +138,7 @@ test.describe('Account & session', () => {
         await page.goto('/login')
         await page.evaluate(() => window.localStorage.clear())
 
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
 
         await expect(page).toHaveURL(/\/login/)
     })
@@ -172,14 +172,14 @@ test.describe('Account & session', () => {
             && candidate.email.endsWith('.nord.local'))
         const page = await pageAsThrowaway(browser, request, [member.email], loner)
 
-        await page.goto('/station/dashboard/overview')
+        await page.goto('/org/dashboard/overview')
         await expect(page.getByTestId('app-shell')).toBeVisible()
 
         await page.getByTestId('account-menu').click()
         await page.getByRole('banner').getByRole('button', {name: 'Abmelden'}).click()
 
         await page.waitForURL(/\/login/)
-        await page.goto('/station/dashboard/overview')
+        await page.goto('/org/dashboard/overview')
         await page.waitForURL(/\/login/)
     })
 
@@ -196,18 +196,18 @@ test.describe('Account & session', () => {
         })
 
         test('leads back to the area last worked in', async ({managerPage: page}) => {
-            await page.goto('/station/members/list')
+            await page.goto('/org/members/list')
             await expect(page.getByTestId('app-shell')).toBeVisible()
             await expect(sidebarEntry(page, 'Mitgliederliste')).toBeVisible()
 
             await page.goto('/')
 
-            await expect(page).toHaveURL(/\/station\/dashboard\/overview/)
+            await expect(page).toHaveURL(/\/org\/dashboard\/overview/)
             await expect(page.getByTestId('app-shell')).toBeVisible()
         })
 
         test('stands where it is when it is asked for by name', async ({managerPage: page}) => {
-            await page.goto('/station/members/list')
+            await page.goto('/org/members/list')
             await expect(page.getByTestId('app-shell')).toBeVisible()
             await expect(sidebarEntry(page, 'Mitgliederliste')).toBeVisible()
 

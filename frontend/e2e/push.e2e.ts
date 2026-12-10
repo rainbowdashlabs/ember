@@ -51,7 +51,7 @@ test.describe('Push notifications', () => {
     })
 
     test('a device is switched on, tested, listed among the sign-ins and removed again', async ({memberPage: page}) => {
-        await page.goto('/station/profile/settings/notifications')
+        await page.goto('/org/profile/settings/notifications')
 
         const card = page.getByTestId('push-device-card')
         await expect(card).toBeVisible()
@@ -68,7 +68,7 @@ test.describe('Push notifications', () => {
         await page.goto('/account/sessions')
         await expect(page.getByTestId('session-push-badge'), 'the sign-in says it receives pushes').toHaveCount(1)
 
-        await page.goto('/station/profile/settings/notifications')
+        await page.goto('/org/profile/settings/notifications')
         await page.getByTestId('push-device-card').getByTestId('push-remove').click()
         await expect(page.getByTestId('push-device')).toHaveCount(0)
         await expect(page.getByTestId('push-enable'), 'it can be switched on again').toBeVisible()

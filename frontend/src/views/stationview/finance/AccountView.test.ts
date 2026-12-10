@@ -416,7 +416,7 @@ describe('the account page', () => {
         ledger.bookings.mockResolvedValue([...LINES, createBookingLine({id: 12, number: 3, amountCents: -4000, categoryId: 2}, {invoiceId: 44})])
         const wrapper = await page(AccountAccess.BOOKKEEPER)
 
-        expect(wrapper.get('[data-testid="finance-booking-invoice-12"]').html()).toContain('/station/finance/invoices/44')
+        expect(wrapper.get('[data-testid="finance-booking-invoice-12"]').html()).toContain('/org/finance/invoices/44')
         expect(wrapper.find('[data-testid="finance-booking-edit-12"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-booking-menu-12-trigger"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="finance-booking-edit-10"]').exists()).toBe(true)
@@ -433,7 +433,7 @@ describe('the account page', () => {
         ])
         const wrapper = await page(AccountAccess.BOOKKEEPER)
 
-        expect(wrapper.get('[data-testid="finance-booking-dues-15"]').html()).toContain('/station/finance/dues/4')
+        expect(wrapper.get('[data-testid="finance-booking-dues-15"]').html()).toContain('/org/finance/dues/4')
         expect(wrapper.find('[data-testid="finance-booking-receipt-15"]').exists()).toBe(true)
         expect(wrapper.find('[data-testid="finance-booking-edit-15"]').exists()).toBe(false)
         expect(wrapper.get('[data-testid="finance-booking-claim-16"]').text()).toBe('Bezahlt einen offenen Posten')
@@ -447,7 +447,7 @@ describe('the account page', () => {
         await flushPromises()
 
         expect(wrapper.get('[data-testid="finance-booking-from-statement"]').text()).toContain('Kontoauszug')
-        expect(wrapper.get('[data-testid="finance-booking-statement-link"]').attributes('href')).toBe('/station/finance/statements/8#statement-line-81')
+        expect(wrapper.get('[data-testid="finance-booking-statement-link"]').attributes('href')).toBe('/org/finance/statements/8#statement-line-81')
         expect(wrapper.get('[data-testid="finance-booking-day"]').attributes('disabled')).toBeDefined()
         expect(wrapper.get('[data-testid="finance-booking-amount"]').attributes('disabled')).toBeDefined()
         expect(wrapper.get('[data-testid="finance-booking-category"]').attributes('disabled')).toBeUndefined()
@@ -463,7 +463,7 @@ describe('the account page', () => {
         await wrapper.get('[data-testid="finance-booking-statement-17-trigger"]').trigger('click')
         await flushPromises()
         const link = document.querySelector('[data-testid="finance-booking-statement-link-17"]')
-        expect(link?.getAttribute('href')).toBe('/station/finance/statements/8#statement-line-81')
+        expect(link?.getAttribute('href')).toBe('/org/finance/statements/8#statement-line-81')
         expect(link?.textContent).toContain('Kontoauszug vom 02.03.2026')
         expect(wrapper.get('#booking-17').element.closest('[class*="ring-primary"]')).not.toBeNull()
     })

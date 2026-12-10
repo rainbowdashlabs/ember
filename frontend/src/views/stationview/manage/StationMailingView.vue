@@ -44,7 +44,7 @@ const ownAddress = computed(() => sessionInfo.value?.account?.email ?? '')
 const router = useRouter()
 watch(loaded, (isLoaded) => {
   if (isLoaded && !hasPermission(StationPermission.STATION_MAIL)) {
-    router.replace('/station/dashboard/overview')
+    router.replace('/org/dashboard/overview')
   }
 }, {immediate: true})
 

@@ -120,7 +120,7 @@ describe('SignatureRequestPanel', () => {
 
         expect(fieldRow(view, 0).find('[data-testid="signature-field-witness"]').exists()).toBe(false)
         expect(fieldRow(view, 1).get('[data-testid="signature-field-witness"]').attributes('href'))
-            .toBe('/station/signing/witness?field=41')
+            .toBe('/org/signing/witness?field=41')
     })
 
     it('shows each field with its act and names the one nobody can sign', async () => {

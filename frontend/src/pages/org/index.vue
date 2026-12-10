@@ -9,7 +9,7 @@ definePageMeta({
 })
 
 if (import.meta.client) {
-  navigateTo('/station/dashboard/overview', {replace: true})
+  navigateTo('/org/dashboard/overview', {replace: true})
 }
 </script>
 

@@ -71,10 +71,10 @@ describe('the finance panel of a party', () => {
 
         expect(api.getMemberFinance).toHaveBeenCalledWith(7)
         expect(wrapper.get('[data-testid="finance-party-claims-sums"]').text().replace(/\s+/g, ' ')).toContain('Offen: 1, zusammen 40,00')
-        expect(wrapper.get('[data-testid="finance-party-claim-1"]').html()).toContain('/station/finance/dues/3')
-        expect(wrapper.get('[data-testid="finance-party-claim-2"]').html()).toContain('/station/finance/invoices/44')
+        expect(wrapper.get('[data-testid="finance-party-claim-1"]').html()).toContain('/org/finance/dues/3')
+        expect(wrapper.get('[data-testid="finance-party-claim-2"]').html()).toContain('/org/finance/invoices/44')
         expect(wrapper.get('[data-testid="finance-party-reimbursement-3"]').text()).toContain('Schläuche')
-        expect(wrapper.get('[data-testid="finance-party-booking-8"]').html()).toContain('/station/finance/accounts/1?year=2026&amp;booking=8')
+        expect(wrapper.get('[data-testid="finance-party-booking-8"]').html()).toContain('/org/finance/accounts/1?year=2026&amp;booking=8')
         expect(wrapper.find('[data-testid="finance-party-documents"]').exists()).toBe(false)
         expect(api.getMemberBank).not.toHaveBeenCalled()
 

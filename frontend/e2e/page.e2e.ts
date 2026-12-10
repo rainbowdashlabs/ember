@@ -16,7 +16,7 @@ test.describe('Pages', () => {
     test('a page is created as a draft and published', async ({managerPage: page}) => {
         const title = unique('Seite')
 
-        await page.goto('/station/pages')
+        await page.goto('/org/pages')
         await page.getByRole('button', {name: 'Seite erstellen'}).click()
 
         await page.getByRole('textbox').first().fill(title)
@@ -37,10 +37,10 @@ test.describe('Pages', () => {
     })
 
     test('the public pages of the station are reachable', async ({managerPage: page}) => {
-        await page.goto('/station/pages')
+        await page.goto('/org/pages')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
-        expect(page.url()).toContain('/station/pages')
+        expect(page.url()).toContain('/org/pages')
     })
 
     /**
@@ -74,7 +74,7 @@ test.describe('Pages', () => {
      * the library is tested, in `media.e2e.ts`.
      */
     test('the files behind the public pages are reachable', async ({managerPage: page}) => {
-        await page.goto('/station/media')
+        await page.goto('/org/media')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })

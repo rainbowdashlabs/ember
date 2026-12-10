@@ -219,7 +219,7 @@ const {running: submitting, failure: submitFailure, run: runSubmit} = useAsyncAc
     }
 
     await Promise.all(ops)
-    await router.push(`/station/boards/${boardKey.value}/tickets/${ticketNumber}`)
+    await router.push(`/org/boards/${boardKey.value}/tickets/${ticketNumber}`)
 })
 
 /**
@@ -245,7 +245,7 @@ function handleSubmit() {
 }
 
 function goBack() {
-    if (board.value) router.push(`/station/boards/${board.value.shortKey}`)
+    if (board.value) router.push(`/org/boards/${board.value.shortKey}`)
 }
 
 /**
@@ -309,7 +309,7 @@ const pageSubtitle = computed(() => board.value?.name || t('pages.ticket-create.
                     :failure="shownFailure"
                     :validation-error="validationError"
                     :submitting="submitting"
-                    :cancel-to="`/station/boards/${board.shortKey}`"
+                    :cancel-to="`/org/boards/${board.shortKey}`"
                     @toggle-label="toggleLabel"
                     @create-label="createAndSelectLabel"
                     @cancel="goBack"

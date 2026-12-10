@@ -663,7 +663,7 @@ class NotificationFeedGoldenTest {
         feed.setTitle("Benachrichtigungen");
         feed.setDescription("Alles, was passiert ist");
         feed.setLanguage("de");
-        feed.setLink(BASE_URL + "/station/dashboard/overview?station=" + STATION_UID);
+        feed.setLink(BASE_URL + "/org/dashboard/overview?station=" + STATION_UID);
         if ("atom_1.0".equals(feedType)) feed.setUri("urn:ember:notifications:1");
         feed.setEntries(everyKind().stream().map(n -> renderer.render(n, ctx)).toList());
         return new SyndFeedOutput().outputString(feed);

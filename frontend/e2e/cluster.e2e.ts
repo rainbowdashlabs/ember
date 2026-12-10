@@ -63,7 +63,7 @@ test.describe('Cluster', () => {
      * membership in the association is only written by somebody who already acts for it.
      */
     test('an account in no cluster is offered none', async ({memberPage: page, browser, request}) => {
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
         await expect(page.getByTestId('app-shell')).toBeVisible()
 
         await expect(page.getByRole('button', {name: 'Verband'})).toHaveCount(0)
@@ -81,7 +81,7 @@ test.describe('Cluster', () => {
         const theirs = await running.request.get('/api/v1/clusters', {headers}).then(r => r.json())
         expect(theirs, 'somebody who runs a member station is not thereby in the association').toEqual([])
 
-        await running.goto('/station/members/list')
+        await running.goto('/org/members/list')
         await expect(running.getByTestId('app-shell')).toBeVisible()
         await expect(running.getByRole('button', {name: 'Verband'})).toHaveCount(0)
         await running.context().close()

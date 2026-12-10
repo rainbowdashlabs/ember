@@ -532,7 +532,7 @@ public class NotificationText {
 
     /**
      * Appends {@code station=<uid>} or {@code cluster=<uid>} to {@code url} when the home's identity
-     * is known and the URL points into the home's own area. A link into another area is left
+     * is known and the URL points into the home's own area ({@code /org} or {@code /cluster}). A link into another area is left
      * untouched, so a station's mail never names a station on an association's page.
      */
     private static String withHome(String url, LinkHome home) {
@@ -540,12 +540,13 @@ public class NotificationText {
         if (uid == null) return url;
         int pathStart = url.indexOf("/", url.indexOf("://") + 3);
         String path = pathStart < 0 ? "" : url.substring(pathStart);
-        String area = home.kind() == DigestGroup.Kind.STATION ? "station" : "cluster";
+        boolean station = home.kind() == DigestGroup.Kind.STATION;
+        String area = station ? "org" : "cluster";
         if (!path.equals("/" + area) && !path.startsWith("/" + area + "/") && !path.startsWith("/" + area + "?")) {
             return url;
         }
         char separator = url.contains("?") ? '&' : '?';
-        return url + separator + area + "=" + uid;
+        return url + separator + (station ? "station" : "cluster") + "=" + uid;
     }
 
     /**

@@ -25,7 +25,7 @@ const {t} = useI18n()
 <template>
   <OverviewList :title="t('finance.overview.invoices')" test-id="finance-overview-invoices"
                 :summary="t('finance.overview.invoiceSums', {count: invoices.count, payable: formatCents(invoices.payableCents), receivable: formatCents(invoices.receivableCents)})"
-                :items="invoices.next" :item-key="invoice => invoice.id" :href="invoice => `/station/finance/invoices/${invoice.id}`"
+                :items="invoices.next" :item-key="invoice => invoice.id" :href="invoice => `/org/finance/invoices/${invoice.id}`"
                 :row-test-id="invoice => `finance-overview-invoice-${invoice.id}`">
     <template #title="{item}">{{ item.counterpartyName || t('finance.overview.invoiceUnnamed') }}</template>
     <template #subline="{item}">

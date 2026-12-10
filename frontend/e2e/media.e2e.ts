@@ -21,7 +21,7 @@ test.describe('Media library', () => {
      * and looks for the station's files.
      */
     test('the station library holds the station files', async ({managerPage: page}) => {
-        await page.goto('/station/media')
+        await page.goto('/org/media')
         await expect(page.getByTestId('app-shell')).toBeVisible()
 
         await expect(page.getByTestId('media-file').filter({hasText: SEEDED_FILE})).toBeVisible()
@@ -34,9 +34,9 @@ test.describe('Media library', () => {
      * text, addressed by the hash of its bytes.
      */
     test('a picture is inserted into a text body from the library', async ({managerPage: page}) => {
-        await page.goto('/station/news')
+        await page.goto('/org/news')
         await page.getByRole('button', {name: 'Neuigkeit erstellen'}).click()
-        await page.waitForURL(/\/station\/news\/create/)
+        await page.waitForURL(/\/org\/news\/create/)
 
         const body = page.locator('[contenteditable="true"]').first()
         await body.click()
@@ -55,12 +55,12 @@ test.describe('Media library', () => {
      * on the way out fails here rather than in front of the author.
      */
     test('a picture inserted into an article survives being rendered', async ({managerPage: page}) => {
-        await page.goto('/station/knowledge')
+        await page.goto('/org/knowledge')
         await page.getByRole('button', {name: 'Neu'}).click()
         await page.getByRole('button', {name: 'Artikel', exact: true}).last().click()
         await page.getByPlaceholder('Dateiname').fill(unique('Bildartikel'))
         await page.getByRole('button', {name: 'Neue Datei'}).click()
-        await page.waitForURL(/\/station\/knowledge\/file\/\d+/)
+        await page.waitForURL(/\/org\/knowledge\/file\/\d+/)
         const fileUrl = page.url()
 
         await page.getByRole('button', {name: 'Bearbeiten', exact: true}).first().click()

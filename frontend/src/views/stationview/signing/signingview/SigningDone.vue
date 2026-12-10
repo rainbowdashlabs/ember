@@ -32,8 +32,8 @@ onMounted(() => document.getElementById(headingId)?.focus())
       {{ signed === 1 ? t('signing.done.oneSigned') : t('signing.done.signed', {count: signed}) }}
     </p>
     <div class="flex flex-wrap gap-x-6 gap-y-2">
-      <AppLink href="/station/documents" :icon="['fas', 'file-lines']">{{ t('signing.done.toDocuments') }}</AppLink>
-      <AppLink href="/station/requirements" :icon="['fas', 'clipboard-check']">{{ t('signing.done.toRequirements') }}</AppLink>
+      <AppLink href="/org/documents" :icon="['fas', 'file-lines']">{{ t('signing.done.toDocuments') }}</AppLink>
+      <AppLink href="/org/requirements" :icon="['fas', 'clipboard-check']">{{ t('signing.done.toRequirements') }}</AppLink>
     </div>
   </SuccessContainer>
 </template>

@@ -20,9 +20,9 @@ const SEEDED_FILE = 'fahrzeug.png'
  * The list is the only place an entry can be opened from, so the walk goes through it.
  */
 async function writeArticle(page: Page, title: string, body: string): Promise<string> {
-    await page.goto('/station/news')
+    await page.goto('/org/news')
     await page.getByRole('button', {name: 'Neuigkeit erstellen'}).click()
-    await page.waitForURL(/\/station\/news\/create/)
+    await page.waitForURL(/\/org\/news\/create/)
 
     await page.getByPlaceholder('Titel der Neuigkeit').fill(title)
     const editor = page.locator('[contenteditable="true"]').first()
@@ -30,9 +30,9 @@ async function writeArticle(page: Page, title: string, body: string): Promise<st
     await page.keyboard.type(body)
     await page.getByRole('button', {name: /Speichern|Veröffentlichen|Erstellen/}).last().click()
 
-    await page.goto('/station/news')
+    await page.goto('/org/news')
     await page.getByText(title).first().click()
-    await page.waitForURL(/\/station\/news\/\d+/)
+    await page.waitForURL(/\/org\/news\/\d+/)
     const detailUrl = page.url()
     await page.goto(below(detailUrl, 'edit'))
     return detailUrl
@@ -42,9 +42,9 @@ test.describe('News', () => {
     test('an article is written and appears in the list', async ({managerPage: page}) => {
         const article = unique('Neuigkeit')
 
-        await page.goto('/station/news')
+        await page.goto('/org/news')
         await page.getByRole('button', {name: 'Neuigkeit erstellen'}).click()
-        await page.waitForURL(/\/station\/news\/create/)
+        await page.waitForURL(/\/org\/news\/create/)
 
         await page.getByPlaceholder('Titel der Neuigkeit').fill(article)
         const body = page.locator('[contenteditable="true"]').first()
@@ -53,7 +53,7 @@ test.describe('News', () => {
 
         await page.getByRole('button', {name: /Speichern|Veröffentlichen|Erstellen/}).last().click()
 
-        await page.goto('/station/news')
+        await page.goto('/org/news')
         await expect(page.getByText(article).first()).toBeVisible()
     })
 
@@ -65,9 +65,9 @@ test.describe('News', () => {
     test('an article marked for the blog appears publicly', async ({managerPage: page}) => {
         const article = unique('Blogbeitrag')
 
-        await page.goto('/station/news')
+        await page.goto('/org/news')
         await page.getByRole('button', {name: 'Neuigkeit erstellen'}).click()
-        await page.waitForURL(/\/station\/news\/create/)
+        await page.waitForURL(/\/org\/news\/create/)
 
         await page.getByPlaceholder('Titel der Neuigkeit').fill(article)
         const body = page.locator('[contenteditable="true"]').first()
@@ -75,9 +75,9 @@ test.describe('News', () => {
         await page.keyboard.type('Für alle sichtbar.')
         await page.getByRole('button', {name: /Speichern|Veröffentlichen|Erstellen/}).last().click()
 
-        await page.goto('/station/news')
+        await page.goto('/org/news')
         await page.getByText(article).first().click()
-        await page.waitForURL(/\/station\/news\/\d+/)
+        await page.waitForURL(/\/org\/news\/\d+/)
 
         const editUrl = below(page.url(), 'edit')
         await page.goto(editUrl)
@@ -96,24 +96,24 @@ test.describe('News', () => {
         const article = unique('Neuigkeit')
         const renamed = unique('Umbenannt')
 
-        await page.goto('/station/news')
+        await page.goto('/org/news')
         await page.getByRole('button', {name: 'Neuigkeit erstellen'}).click()
-        await page.waitForURL(/\/station\/news\/create/)
+        await page.waitForURL(/\/org\/news\/create/)
         await page.getByPlaceholder('Titel der Neuigkeit').fill(article)
         const body = page.locator('[contenteditable="true"]').first()
         await body.click()
         await page.keyboard.type('Von der Story geschrieben.')
         await page.getByRole('button', {name: /Speichern|Veröffentlichen|Erstellen/}).last().click()
 
-        await page.goto('/station/news')
+        await page.goto('/org/news')
         await page.getByText(article).first().click()
-        await page.waitForURL(/\/station\/news\/\d+/)
+        await page.waitForURL(/\/org\/news\/\d+/)
 
         await page.goto(below(page.url(), 'edit'))
         await page.getByPlaceholder('Titel der Neuigkeit').fill(renamed)
         await page.getByRole('button', {name: /Speichern/}).last().click()
 
-        await page.goto('/station/news')
+        await page.goto('/org/news')
         await expect(page.getByText(renamed).first()).toBeVisible()
         await expect(page.getByText(article)).toHaveCount(0)
     })
@@ -135,7 +135,7 @@ test.describe('News', () => {
         await expect(page.getByText(SEEDED_FILE).first()).toBeVisible()
         await page.getByRole('button', {name: /Speichern/}).last().click()
 
-        await page.waitForURL(/\/station\/news(\?[^#]*)?$/)
+        await page.waitForURL(/\/org\/news(\?[^#]*)?$/)
 
         await page.goto(detailUrl)
         const download = page.getByRole('link', {name: new RegExp(SEEDED_FILE)})
@@ -174,9 +174,9 @@ test.describe('News', () => {
         const article = unique('Langbericht')
         const written = 'Vor dem Speichern geschrieben.'
 
-        await page.goto('/station/news')
+        await page.goto('/org/news')
         await page.getByRole('button', {name: 'Neuigkeit erstellen'}).click()
-        await page.waitForURL(/\/station\/news\/create/)
+        await page.waitForURL(/\/org\/news\/create/)
 
         await page.getByPlaceholder('Titel der Neuigkeit').fill(article)
         const body = page.locator('[contenteditable="true"]').first()
@@ -187,10 +187,10 @@ test.describe('News', () => {
         await expect(page.getByText(written).first()).toBeVisible()
 
         await page.getByRole('button', {name: /Speichern|Veröffentlichen|Erstellen/}).last().click()
-        await page.waitForURL(/\/station\/news(\?[^#]*)?$/)
+        await page.waitForURL(/\/org\/news(\?[^#]*)?$/)
 
         await page.getByText(article).first().click()
-        await page.waitForURL(/\/station\/news\/\d+/)
+        await page.waitForURL(/\/org\/news\/\d+/)
         await expect(page.getByText(written).first()).toBeVisible()
 
         await page.goto(below(page.url(), 'edit'))
@@ -210,26 +210,26 @@ test.describe('News', () => {
         async ({managerPage: page}) => {
             const article = unique('Aufbau')
 
-            await page.goto('/station/news')
+            await page.goto('/org/news')
             await page.getByRole('button', {name: 'Neuigkeit erstellen'}).click()
-            await page.waitForURL(/\/station\/news\/create/)
+            await page.waitForURL(/\/org\/news\/create/)
 
             await page.getByPlaceholder('Titel der Neuigkeit').fill(article)
             await page.getByRole('button', {name: 'Mit dem Seiten-Editor schreiben'}).click()
             await page.getByRole('button', {name: /Speichern|Veröffentlichen|Erstellen/}).last().click()
 
-            await page.waitForURL(/\/station\/news(\?[^#]*)?$/)
+            await page.waitForURL(/\/org\/news(\?[^#]*)?$/)
             await expect(page.getByText(article).first()).toBeVisible()
 
             await page.getByText(article).first().click()
-            await page.waitForURL(/\/station\/news\/\d+/)
+            await page.waitForURL(/\/org\/news\/\d+/)
             await page.goto(below(page.url(), 'edit'))
             await expect(page.getByRole('button', {name: 'Mit dem Seiten-Editor schreiben'}), 'created as a block entry')
                 .toHaveCount(0)
         })
 
     test('a member reads the news of their station', async ({memberPage: page}) => {
-        await page.goto('/station/news')
+        await page.goto('/org/news')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
@@ -251,7 +251,7 @@ test.describe('News', () => {
             expect(written.ok(), `the member wrote a comment (${await written.text()})`).toBeTruthy()
             const commentId = (await written.json()).id
 
-            await managerPage.goto(`/station/news/${newsId}`)
+            await managerPage.goto(`/org/news/${newsId}`)
             const comment = managerPage.locator(`#comment-${commentId}`)
             await expect(comment).toContainText(words)
             await expect(comment.getByRole('button', {name: 'Bearbeiten', exact: true})).toHaveCount(0)
@@ -276,7 +276,7 @@ test.describe('News', () => {
         })
         expect(changed.ok(), `the organiser changed the comment (${await changed.text()})`).toBeTruthy()
 
-        await managerPage.goto(`/station/news/${newsId}`)
+        await managerPage.goto(`/org/news/${newsId}`)
         const comment = managerPage.locator(`#comment-${commentId}`)
         await expect(comment).toContainText('Zweiter Gedanke')
         await expect(comment).toContainText('bearbeitet')
@@ -302,9 +302,9 @@ test.describe('News', () => {
 
                 expect(await newsNotice(memberPage, removedId), 'the station hears about the entry').toBeTruthy()
 
-                await memberPage.goto('/station/dashboard/overview')
+                await memberPage.goto('/org/dashboard/overview')
                 await memberPage.getByTestId('notification-entry').filter({hasText: removed}).click()
-                await memberPage.waitForURL(new RegExp(`/station/news/${removedId}(\\?[^#]*)?$`))
+                await memberPage.waitForURL(new RegExp(`/org/news/${removedId}(\\?[^#]*)?$`))
 
                 await managerPage.request.delete(`/api/v1/news/${removedId}`, {
                     headers: await apiHeaders(managerPage),

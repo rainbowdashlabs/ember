@@ -299,7 +299,7 @@ public class PersonalFeedService {
                 render.locale(), "feed", "title", Map.of("stationName", station.name())));
         feed.setDescription(notificationText.resolveLocalized(render.locale(), "feed", "description", null));
         feed.setLanguage(render.locale());
-        feed.setLink(render.baseUrl() + "/station/dashboard/overview?station=" + station.uid());
+        feed.setLink(render.baseUrl() + "/org/dashboard/overview?station=" + station.uid());
         if (format == FeedFormat.ATOM) {
             feed.setUri("urn:ember:notifications:" + member.id());
         }

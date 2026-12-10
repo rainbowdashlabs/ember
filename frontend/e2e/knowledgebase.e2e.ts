@@ -38,7 +38,7 @@ async function createFileInFolder(page: Page): Promise<{folder: string; file: st
     const folder = unique('Ordner')
     const file = unique('Datei')
 
-    await page.goto('/station/knowledge')
+    await page.goto('/org/knowledge')
     await createFolder(page, folder)
     await openFolder(page, folder)
     await createMarkdownFile(page, file)
@@ -90,7 +90,7 @@ async function createMarkdownFile(page: Page, name: string) {
     await page.getByRole('button', {name: 'Artikel', exact: true}).last().click()
     await page.getByPlaceholder('Dateiname').fill(name)
     await page.getByRole('button', {name: 'Neue Datei'}).last().click()
-    await page.waitForURL(/\/station\/knowledge\/file\/\d+/)
+    await page.waitForURL(/\/org\/knowledge\/file\/\d+/)
 }
 
 /**
@@ -175,7 +175,7 @@ test.describe('Knowledge base', () => {
         const folder = unique('Ordner')
         const file = unique('Datei')
 
-        await page.goto('/station/knowledge')
+        await page.goto('/org/knowledge')
         await page.getByRole('button', {name: 'Neu'}).click()
         await page.getByText('Neuer Ordner').last().click()
         await page.getByPlaceholder('Ordnername').fill(folder)
@@ -189,7 +189,7 @@ test.describe('Knowledge base', () => {
         await page.getByPlaceholder('Dateiname').fill(file)
         await page.getByRole('button', {name: 'Neue Datei'}).click()
 
-        await page.waitForURL(/\/station\/knowledge\/file\/\d+/)
+        await page.waitForURL(/\/org\/knowledge\/file\/\d+/)
         await expect(page.getByText(file).first()).toBeVisible()
 
         await page.goBack()
@@ -227,7 +227,7 @@ test.describe('Knowledge base', () => {
 
         await openFileActions(page)
         await page.getByRole('button', {name: 'Versionen'}).click()
-        await page.waitForURL(/\/station\/knowledge\/file\/\d+\/versions/)
+        await page.waitForURL(/\/org\/knowledge\/file\/\d+\/versions/)
 
         await page.locator('[data-testid="kb-version"][data-version="2"]')
             .getByRole('button', {name: 'Zurücksetzen'}).click()
@@ -299,7 +299,7 @@ test.describe('Knowledge base', () => {
 
             await openFileActions(page)
             await page.getByRole('button', {name: 'Versionen'}).click()
-            await page.waitForURL(/\/station\/knowledge\/file\/\d+\/versions/)
+            await page.waitForURL(/\/org\/knowledge\/file\/\d+\/versions/)
             await expect(page.getByTestId('kb-version').first()).toBeVisible()
             await expect(page.getByRole('button', {name: 'Zurücksetzen'})).toHaveCount(0)
         })
@@ -332,7 +332,7 @@ test.describe('Knowledge base', () => {
      * is offered that would be refused.
      */
     test('a member sees the knowledge base without the actions of an editor', async ({memberPage: page}) => {
-        await page.goto('/station/knowledge')
+        await page.goto('/org/knowledge')
 
         await expect(page.getByPlaceholder('Suchen...')).toBeVisible()
         await expect(page.getByRole('button', {name: 'Neu'})).toHaveCount(0)
@@ -350,7 +350,7 @@ test.describe('Knowledge base', () => {
             const middle = unique('Mitte')
             const moved = unique('Unten')
 
-            await page.goto('/station/knowledge')
+            await page.goto('/org/knowledge')
             await createFolder(page, top)
             await openFolder(page, top)
             await createFolder(page, middle)
@@ -364,7 +364,7 @@ test.describe('Knowledge base', () => {
             await page.goto(middleUrl)
             await moveEntry(page, moved, null)
 
-            await page.goto('/station/knowledge')
+            await page.goto('/org/knowledge')
             await expect(page.getByText(moved)).toBeVisible()
             await openFolder(page, moved)
             const trail = page.getByTestId('kb-breadcrumb')
@@ -387,7 +387,7 @@ test.describe('Knowledge base', () => {
             const target = unique('Ziel')
             const clashing = unique('Doppelt')
 
-            await page.goto('/station/knowledge')
+            await page.goto('/org/knowledge')
             await createFolder(page, parent)
             const parentUrl = await openFolder(page, parent)
             await createFolder(page, target)
@@ -429,7 +429,7 @@ test.describe('Knowledge base', () => {
         const source = unique('Quelle')
         const target = unique('Verweisziel')
 
-        await page.goto('/station/knowledge')
+        await page.goto('/org/knowledge')
         await createFolder(page, folder)
         const folderUrl = await openFolder(page, folder)
         await createMarkdownFile(page, target)
@@ -495,14 +495,14 @@ test.describe('Knowledge base', () => {
             )
             expect(restricted.ok(), `the folder was restricted (${await restricted.text()})`).toBeTruthy()
 
-            await memberPage.goto('/station/knowledge')
+            await memberPage.goto('/org/knowledge')
             await memberPage.getByPlaceholder('Suchen...').fill(word)
             await expect(memberPage.getByText(openName)).toBeVisible()
             await expect(memberPage.getByText(closedName)).toHaveCount(0)
 
             const reader = await teamReaderAt(request, headers['X-Station-Id'])
             const readerPage = await pageAsThrowaway(browser, request, [], reader)
-            await readerPage.goto('/station/knowledge')
+            await readerPage.goto('/org/knowledge')
             await readerPage.getByPlaceholder('Suchen...').fill(word)
             await expect(readerPage.getByText(openName)).toBeVisible()
             await expect(readerPage.getByText(closedName)).toBeVisible()
@@ -525,20 +525,20 @@ test.describe('Knowledge base', () => {
             const article = unique('Zurueckgeholt')
             const pointing = unique('Zeiger')
 
-            await page.goto('/station/knowledge')
+            await page.goto('/org/knowledge')
             await createFolder(page, folder)
             const folderUrl = await openFolder(page, folder)
             await createMarkdownFile(page, article)
             const articleUrl = page.url()
 
-            await page.goto('/station/knowledge')
+            await page.goto('/org/knowledge')
             await createMarkdownFile(page, pointing)
             await page.getByTestId('kb-add-related').click()
             await page.getByPlaceholder('Datei suchen...').fill('Zurueckgeholt')
             await page.getByRole('button', {name: article}).click()
             await expect(page.getByRole('link', {name: article})).toBeVisible()
 
-            await page.goto('/station/knowledge')
+            await page.goto('/org/knowledge')
             await page.getByTestId('kb-item').filter({hasText: folder})
                 .getByTestId('actions-menu-trigger').click()
             await page.getByRole('button', {name: 'Ordner löschen', exact: true}).click()
@@ -569,7 +569,7 @@ test.describe('Knowledge base', () => {
         const branch = unique('Zweig')
         const loose = unique('Einzeln')
 
-        await page.goto('/station/knowledge')
+        await page.goto('/org/knowledge')
         await createFolder(page, parent)
         const parentUrl = await openFolder(page, parent)
         await createFolder(page, branch)

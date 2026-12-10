@@ -45,7 +45,7 @@ test.describe('Inventory documents', () => {
         const collection = await theSeededCollection(page)
         const {kindId, pieceId} = await aKindWithAPiece(page, collection.id)
 
-        await page.goto(`/station/inventory/edit/${collection.id}`)
+        await page.goto(`/org/inventory/edit/${collection.id}`)
         await page.getByTestId(`art-toggle-${kindId}`).click()
         const panel = page.getByTestId(`art-panel-${kindId}`)
         await expect(panel).toBeVisible()
@@ -60,7 +60,7 @@ test.describe('Inventory documents', () => {
         const documentId = (await attached.json()).id as number
 
         try {
-            await page.goto(`/station/inventory/item/${pieceId}`)
+            await page.goto(`/org/inventory/item/${pieceId}`)
             const row = page.locator(`[data-testid="attachment-row"][data-attachment="${documentId}"]`)
             await expect(row).toBeVisible()
             await expect(row.getByTestId('attachment-source-badge')).toHaveText('Art')

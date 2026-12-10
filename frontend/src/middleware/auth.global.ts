@@ -32,7 +32,7 @@ const IDLE_LIMIT_MS = 3600000
  * for ever: out-of-date consent and the requirements once sent each other back and forth until the
  * tab hung.
  */
-const IDLE_EXEMPT: ReadonlySet<string> = new Set(['/station/requirements', '/reconsent'])
+const IDLE_EXEMPT: ReadonlySet<string> = new Set(['/org/requirements', '/reconsent'])
 
 /**
  * Signs in as somebody else because a link asked for it, which only a demo or a development instance
@@ -106,7 +106,7 @@ function reloadAt(to: RouteLocationNormalized) {
 async function placeCluster(to: RouteLocationNormalized) {
     const {loaded, load, hasClusters, clusterList, setActiveCluster} = useCluster()
     if (!loaded.value) await load()
-    if (!hasClusters.value) return navigateTo('/station/dashboard/overview')
+    if (!hasClusters.value) return navigateTo('/org/dashboard/overview')
     const queryCluster = typeof to.query.cluster === 'string' ? to.query.cluster : null
     if (queryCluster && clusterList.value.some(cluster => cluster.uid === queryCluster)) {
         if (queryCluster === tabClusterId()) return undefined
@@ -203,7 +203,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     if (to.path === '/admin' || to.path.startsWith('/admin/')) {
         const {loaded, load, isAdmin} = useSession()
         if (!loaded.value) await load()
-        if (!isAdmin()) return navigateTo('/station/dashboard/overview')
+        if (!isAdmin()) return navigateTo('/org/dashboard/overview')
     }
 
     if (isInArea(to.path, '/cluster')) {
@@ -211,7 +211,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
         if (placed !== undefined) return placed
     }
 
-    if (isInArea(to.path, '/station')) {
+    if (isInArea(to.path, '/org')) {
         const placed = await placeStation(to)
         if (placed !== undefined) return placed
     }
@@ -227,7 +227,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     const lastActivity = localStorage.getItem('ember_last_activity')
     const now = Date.now()
     if (lastActivity && now - Number(lastActivity) > IDLE_LIMIT_MS && !IDLE_EXEMPT.has(to.path)) {
-        return navigateTo({path: '/station/requirements', query: {redirect: to.fullPath}})
+        return navigateTo({path: '/org/requirements', query: {redirect: to.fullPath}})
     }
     localStorage.setItem('ember_last_activity', String(now))
 })

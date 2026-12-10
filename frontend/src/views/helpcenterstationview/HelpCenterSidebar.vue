@@ -77,191 +77,191 @@ function highlightSnippet(result: (typeof searchResults.value)[number]): string 
 
   <template v-else>
     <SidebarGroup :icon="['fas', 'book']" :label="t('helpCenter.basics.sidebar')"
-                  to="/helpcenter/station/basics" name="help-welcome" @navigate="close">
+                  to="/helpcenter/org/basics" name="help-welcome" @navigate="close">
       <SidebarLink :icon="['fas', 'circle-info']" name="help-basics-overview"
-                   to="/helpcenter/station/basics/overview" @navigate="close">
+                   to="/helpcenter/org/basics/overview" @navigate="close">
         {{ t('helpCenter.basics.sidebarOverview') }}
       </SidebarLink>
       <SidebarLink :icon="['fas', 'play']" name="help-basics-videos"
-                   to="/helpcenter/station/basics/videos" @navigate="close">
+                   to="/helpcenter/org/basics/videos" @navigate="close">
         {{ t('helpCenter.basics.sidebarVideos') }}
       </SidebarLink>
       <SidebarLink :icon="['fas', 'shield']" name="help-basics-permissions"
-                   to="/helpcenter/station/basics/permissions" @navigate="close">
+                   to="/helpcenter/org/basics/permissions" @navigate="close">
         {{ t('helpCenter.basics.sidebarPermissions') }}
       </SidebarLink>
       <SidebarLink :icon="['fas', 'puzzle-piece']" name="help-basics-modules"
-                   to="/helpcenter/station/basics/modules" @navigate="close">
+                   to="/helpcenter/org/basics/modules" @navigate="close">
         {{ t('helpCenter.basics.sidebarModules') }}
       </SidebarLink>
       <SidebarExpandableLink :icon="['fas', 'server']" name="help-basics-hosting"
-                             to="/helpcenter/station/basics/hosting"
-                             prefix="/helpcenter/station/basics/hosting" @navigate="close">
+                             to="/helpcenter/org/basics/hosting"
+                             prefix="/helpcenter/org/basics/hosting" @navigate="close">
         <template #label>{{ t('helpCenter.basics.sidebarHosting') }}</template>
         <SidebarLink :icon="['fas', 'sliders']" name="help-basics-hosting-configuration"
-                     to="/helpcenter/station/basics/hosting/configuration" @navigate="close">
+                     to="/helpcenter/org/basics/hosting/configuration" @navigate="close">
           {{ t('helpCenter.basics.sidebarHostingConfiguration') }}
         </SidebarLink>
       </SidebarExpandableLink>
       <SidebarLink :icon="['fas', 'arrow-right-arrow-left']" name="help-basics-federation"
-                   to="/helpcenter/station/basics/federation" @navigate="close">
+                   to="/helpcenter/org/basics/federation" @navigate="close">
         {{ t('helpCenter.basics.sidebarFederation') }}
       </SidebarLink>
       <SidebarLink :icon="['fas', 'file-signature']" name="help-basics-seals"
-                   to="/helpcenter/station/basics/seals" @navigate="close">
+                   to="/helpcenter/org/basics/seals" @navigate="close">
         {{ t('helpCenter.basics.sidebarSeals') }}
       </SidebarLink>
       <SidebarLink :icon="['fas', 'signature']" name="help-basics-signature"
-                   to="/helpcenter/station/basics/signature" @navigate="close">
+                   to="/helpcenter/org/basics/signature" @navigate="close">
         {{ t('helpCenter.basics.sidebarSignature') }}
       </SidebarLink>
       <SidebarLink :icon="['fas', 'link']" name="help-basics-account-links"
-                   to="/helpcenter/station/basics/account-links" @navigate="close">
+                   to="/helpcenter/org/basics/account-links" @navigate="close">
         {{ t('helpCenter.basics.sidebarAccountLinks') }}
       </SidebarLink>
       <SidebarLink :icon="['fas', 'comments']" name="help-basics-messages"
-                   to="/helpcenter/station/basics/messages" @navigate="close">
+                   to="/helpcenter/org/basics/messages" @navigate="close">
         {{ t('helpCenter.basics.sidebarMessages') }}
       </SidebarLink>
     </SidebarGroup>
 
-    <SidebarGroup :icon="['fas', 'rocket']" :label="t('setup.headerTitle')" prefix="/helpcenter/station/setup"
-                  to="/helpcenter/station/setup" name="help-setup-module-overview" @navigate="close">
+    <SidebarGroup :icon="['fas', 'rocket']" :label="t('setup.headerTitle')" prefix="/helpcenter/org/setup"
+                  to="/helpcenter/org/setup" name="help-setup-module-overview" @navigate="close">
       <SidebarLink v-for="step in STEP_ORDER" :key="step" :icon="['fas', 'circle-dot']"
-                   :name="`help-station-setup-${step}`" :to="`/helpcenter/station/setup/${step}`" @navigate="close">
+                   :name="`help-station-setup-${step}`" :to="`/helpcenter/org/setup/${step}`" @navigate="close">
         {{ t(`setup.steps.${step}.label`) }}
       </SidebarLink>
     </SidebarGroup>
 
     <SidebarGroup :icon="['fas', 'gauge']" :label="t('sidebar.dashboard')"
-                  to="/helpcenter/station/dashboard" name="help-dashboard-module-overview" @navigate="close">
+                  to="/helpcenter/org/dashboard" name="help-dashboard-module-overview" @navigate="close">
       <SidebarLink :icon="['fas', 'house']" name="help-dashboard-overview"
-                   to="/helpcenter/station/dashboard/overview" @navigate="close">
+                   to="/helpcenter/org/dashboard/overview" @navigate="close">
         {{ t('sidebar.overview') }}
       </SidebarLink>
     </SidebarGroup>
 
     <SidebarGroup :icon="['fas', 'clipboard-check']" :label="t('sidebar.requirements')"
-                  to="/helpcenter/station/requirements" name="help-station-requirements" @navigate="close">
+                  to="/helpcenter/org/requirements" name="help-station-requirements" @navigate="close">
       <SidebarLink :icon="['fas', 'file-signature']" name="help-station-signing-all"
-                   to="/helpcenter/station/signing" @navigate="close">
+                   to="/helpcenter/org/signing" @navigate="close">
         {{ t('helpCenter.signing.title') }}
       </SidebarLink>
       <SidebarLink :icon="['fas', 'signature']" name="help-station-signing-witness"
-                   to="/helpcenter/station/signing/witness" @navigate="close">
+                   to="/helpcenter/org/signing/witness" @navigate="close">
         {{ t('helpCenter.witnessSigning.title') }}
       </SidebarLink>
     </SidebarGroup>
 
     <SidebarGroup :icon="['fas', 'newspaper']" :label="t('sidebar.news')"
-                  to="/helpcenter/station/news" name="help-news-module-overview" @navigate="close">
-      <SidebarLink :icon="['fas', 'pen']" name="help-news-create" to="/helpcenter/station/news/create" @navigate="close">
+                  to="/helpcenter/org/news" name="help-news-module-overview" @navigate="close">
+      <SidebarLink :icon="['fas', 'pen']" name="help-news-create" to="/helpcenter/org/news/create" @navigate="close">
         {{ t('sidebar.newsEdit') }}
       </SidebarLink>
-      <SidebarLink :icon="['fas', 'eye']" name="help-news-detail" to="/helpcenter/station/news/0" @navigate="close">
+      <SidebarLink :icon="['fas', 'eye']" name="help-news-detail" to="/helpcenter/org/news/0" @navigate="close">
         {{ t('helpCenter.newsDetail.title') }}
       </SidebarLink>
       <SidebarLink :icon="['fas', 'share-nodes']" name="help-federated-news-detail"
-                   to="/helpcenter/station/federation/news/0/1" @navigate="close">
+                   to="/helpcenter/org/federation/news/0/1" @navigate="close">
         {{ t('helpCenter.federatedNewsDetail.title') }}
       </SidebarLink>
     </SidebarGroup>
 
     <SidebarGroup :icon="['fas', 'flag']" :label="t('sidebar.messageReports')"
-                  to="/helpcenter/station/messages/reports" name="help-message-reports" @navigate="close"/>
+                  to="/helpcenter/org/messages/reports" name="help-message-reports" @navigate="close"/>
 
     <SidebarGroup :icon="['fas', 'user']" :label="t('sidebar.profile')"
-                  to="/helpcenter/station/profile" name="help-profile-module-overview" @navigate="close">
+                  to="/helpcenter/org/profile" name="help-profile-module-overview" @navigate="close">
       <SidebarLink :icon="['fas', 'calendar-days']" name="help-profile-absences"
-                   to="/helpcenter/station/profile/absences" @navigate="close">
+                   to="/helpcenter/org/profile/absences" @navigate="close">
         {{ t('sidebar.absences') }}
       </SidebarLink>
       <SidebarLink :icon="['fas', 'users']" name="help-profile-managed"
-                   to="/helpcenter/station/profile/managed" @navigate="close">
+                   to="/helpcenter/org/profile/managed" @navigate="close">
         {{ t('sidebar.managedProfiles') }}
       </SidebarLink>
       <SidebarLink :icon="['fas', 'comments']" name="help-messages"
-                   to="/helpcenter/station/messages" @navigate="close">
+                   to="/helpcenter/org/messages" @navigate="close">
         {{ t('helpCenter.messages.title') }}
       </SidebarLink>
       <SidebarLink :icon="['fas', 'boxes-stacked']" name="help-profile-inventory"
-                   to="/helpcenter/station/profile/inventory" @navigate="close">
+                   to="/helpcenter/org/profile/inventory" @navigate="close">
         {{ t('sidebar.myInventory') }}
       </SidebarLink>
       <SidebarExpandableLink :icon="['fas', 'gear']" name="help-profile-settings"
-                             to="/helpcenter/station/profile/settings" prefix="/helpcenter/station/profile/settings" @navigate="close">
+                             to="/helpcenter/org/profile/settings" prefix="/helpcenter/org/profile/settings" @navigate="close">
         <template #label>{{ t('sidebar.settings') }}</template>
         <SidebarLink :icon="['fas', 'palette']" name="help-profile-theming"
-                     to="/helpcenter/station/profile/settings/theming" @navigate="close">
+                     to="/helpcenter/org/profile/settings/theming" @navigate="close">
           {{ t('sidebar.theming') }}
         </SidebarLink>
         <SidebarLink :icon="['fas', 'desktop']" name="help-profile-sessions"
-                     to="/helpcenter/station/profile/settings/sessions" @navigate="close">
+                     to="/helpcenter/org/profile/settings/sessions" @navigate="close">
           {{ t('sidebar.sessions') }}
         </SidebarLink>
         <SidebarLink :icon="['fas', 'bell']" name="help-profile-notifications"
-                     to="/helpcenter/station/profile/settings/notifications" @navigate="close">
+                     to="/helpcenter/org/profile/settings/notifications" @navigate="close">
           {{ t('sidebar.notifications') }}
         </SidebarLink>
         <SidebarLink :icon="['fas', 'shield']" name="help-profile-security"
-                     to="/helpcenter/station/profile/settings/security" @navigate="close">
+                     to="/helpcenter/org/profile/settings/security" @navigate="close">
           {{ t('sidebar.security') }}
         </SidebarLink>
       </SidebarExpandableLink>
       <SidebarLink :icon="['fas', 'palette']" name="help-profile-theme"
-                   to="/helpcenter/station/profile/theme" @navigate="close">
+                   to="/helpcenter/org/profile/theme" @navigate="close">
         {{ t('helpCenter.themeUser.sidebarLabel') }}
       </SidebarLink>
     </SidebarGroup>
 
     <SidebarGroup :icon="['fas', 'gears']" :label="t('sidebar.station')"
-                  to="/helpcenter/station/manage" name="help-manage-module-overview" @navigate="close">
+                  to="/helpcenter/org/manage" name="help-manage-module-overview" @navigate="close">
       <SidebarLink :icon="['fas', 'palette']" name="help-station-theme-manage"
-                   to="/helpcenter/station/manage/theme" @navigate="close">
+                   to="/helpcenter/org/manage/theme" @navigate="close">
         {{ t('helpCenter.themeManage.sidebarLabel') }}
       </SidebarLink>
       <SidebarLink :icon="['fas', 'sitemap']" name="help-station-manage-cluster"
-                   to="/helpcenter/station/manage/cluster" @navigate="close">
+                   to="/helpcenter/org/manage/cluster" @navigate="close">
         {{ t('sidebar.stationCluster') }}
       </SidebarLink>
       <SidebarLink :icon="['fas', 'comments']" name="help-station-chats"
-                   to="/helpcenter/station/manage/chats" @navigate="close">
+                   to="/helpcenter/org/manage/chats" @navigate="close">
         {{ t('sidebar.stationChats') }}
       </SidebarLink>
       <SidebarExpandableLink :icon="['fas', 'arrow-right-arrow-left']" name="help-station-federation"
-                             to="/helpcenter/station/federate" @navigate="close">
+                             to="/helpcenter/org/federate" @navigate="close">
         <template #label>{{ t('helpCenter.federation.sidebarLabel') }}</template>
         <SidebarLink :icon="['fas', 'sliders']" name="help-station-federation-partner"
-                     to="/helpcenter/station/federate/0" @navigate="close">
+                     to="/helpcenter/org/federate/0" @navigate="close">
           {{ t('helpCenter.federationPartner.sidebarLabel') }}
         </SidebarLink>
         <SidebarLink :icon="['fas', 'people-group']" name="help-station-federation-groups"
-                     to="/helpcenter/station/federate/groups" @navigate="close">
+                     to="/helpcenter/org/federate/groups" @navigate="close">
           {{ t('helpCenter.federationGroups.sidebarLabel') }}
         </SidebarLink>
         <SidebarLink :icon="['fas', 'people-group']" name="help-station-federation-group"
-                     to="/helpcenter/station/federate/groups/0" @navigate="close">
+                     to="/helpcenter/org/federate/groups/0" @navigate="close">
           {{ t('helpCenter.federationGroup.sidebarLabel') }}
         </SidebarLink>
       </SidebarExpandableLink>
     </SidebarGroup>
 
     <SidebarGroup :icon="['fas', 'chart-line']" :label="t('sidebar.monitoring')"
-                  to="/helpcenter/station/monitoring/traffic" name="help-station-traffic" @navigate="close">
+                  to="/helpcenter/org/monitoring/traffic" name="help-station-traffic" @navigate="close">
       <SidebarLink :icon="['fas', 'chart-pie']" name="help-station-insights"
-                   to="/helpcenter/station/monitoring/insights" @navigate="close">
+                   to="/helpcenter/org/monitoring/insights" @navigate="close">
         {{ t('sidebar.stationInsights') }}
       </SidebarLink>
       <SidebarLink :icon="['fas', 'rss']" name="help-station-feeds"
-                   to="/helpcenter/station/monitoring/feeds" @navigate="close">
+                   to="/helpcenter/org/monitoring/feeds" @navigate="close">
         {{ t('sidebar.stationFeeds') }}
       </SidebarLink>
       <SidebarLink :icon="['fas', 'hard-drive']" name="help-station-storage"
-                   to="/helpcenter/station/monitoring/storage" @navigate="close">
+                   to="/helpcenter/org/monitoring/storage" @navigate="close">
         {{ t('sidebar.storage') }}
       </SidebarLink>
       <SidebarLink :icon="['fas', 'chart-line']" name="help-station-statistics"
-                   to="/helpcenter/station/monitoring/statistics" @navigate="close">
+                   to="/helpcenter/org/monitoring/statistics" @navigate="close">
         {{ t('sidebar.statistics') }}
       </SidebarLink>
     </SidebarGroup>

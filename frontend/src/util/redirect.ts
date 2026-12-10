@@ -16,5 +16,5 @@
 export function usableRedirect(target: string | null | undefined): target is string {
     if (!target) return false
     if (!target.startsWith('/') || target.startsWith('//')) return false
-    return !target.startsWith('/cross-station') && !target.startsWith('/station/requirements')
+    return !target.startsWith('/cross-station') && !target.startsWith('/org/requirements')
 }

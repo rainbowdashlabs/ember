@@ -36,7 +36,7 @@ function usageOf(budget: FinanceOverviewBudget) {
   <section class="space-y-2" data-testid="finance-overview-budgets">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <SubHeader>{{ t('finance.overview.budgets') }}</SubHeader>
-      <AppLink href="/station/finance/budgets" :icon="['fas', 'arrow-right']">{{ t('finance.overview.toBudgets') }}</AppLink>
+      <AppLink href="/org/finance/budgets" :icon="['fas', 'arrow-right']">{{ t('finance.overview.toBudgets') }}</AppLink>
     </div>
     <div class="grid gap-3 sm:grid-cols-2">
       <NeutralContainer v-for="budget in budgets" :key="budget.id" class="space-y-1" :data-testid="`finance-overview-budget-${budget.id}`">

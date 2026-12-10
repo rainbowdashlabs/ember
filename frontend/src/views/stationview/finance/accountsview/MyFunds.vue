@@ -33,7 +33,7 @@ useAsyncLoader(async () => {
     <ul class="divide-y divide-(--border)">
       <li v-for="entry in funds" :key="entry.fund.id" class="flex flex-wrap items-center justify-between gap-2 py-2">
         <span class="flex flex-col">
-          <AppLink :href="`/station/finance/accounts/${entry.account.id}?fund=${entry.fund.id}`" class="font-medium"
+          <AppLink :href="`/org/finance/accounts/${entry.account.id}?fund=${entry.fund.id}`" class="font-medium"
                    :data-testid="`finance-my-fund-${entry.fund.id}`">
             {{ entry.fund.name }}
           </AppLink>

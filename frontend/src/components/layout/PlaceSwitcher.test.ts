@@ -20,7 +20,7 @@ vi.mock('@/composables/useSidebarCollapse', () => ({useSidebarCollapse: () => ({
 
 vi.mock('@/composables/useBreakpoint', () => ({useBreakpoint: () => ({isDesktop: ref(true)})}))
 
-vi.mock('vue-router', () => ({useRoute: () => ({path: '/station/news'})}))
+vi.mock('vue-router', () => ({useRoute: () => ({path: '/org/news'})}))
 
 vi.mock('@/api/session', () => ({
     getCrossStationDashboard: vi.fn(async () => ({

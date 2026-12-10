@@ -539,7 +539,7 @@ test.describe('Federation requests between instances', () => {
             await expect(shownCode).toBeVisible()
             const inviteCode = must(await shownCode.textContent(), 'the pairing code the page shows').trim()
 
-            await page.goto('/station/federate')
+            await page.goto('/org/federate')
             await page.getByRole('button', {name: 'Partner hinzufügen'}).click()
             await page.getByPlaceholder('Einladungscode einfügen...').fill(inviteCode)
             await page.getByRole('button', {name: 'Verbinden', exact: true}).click()
@@ -644,7 +644,7 @@ test.describe('Lending between instances', () => {
             const shelf = unique('Setregal')
             const {setId, setName, kind, piece} = await offeredSet(lender, shelf)
 
-            await page.goto(`/station/inventory/lending/catalog?q=${encodeURIComponent(shelf)}`)
+            await page.goto(`/org/inventory/lending/catalog?q=${encodeURIComponent(shelf)}`)
             const tile = page.getByTestId('lending-product-tile').filter({hasText: setName})
             await expect(tile).toContainText(`Set aus ${shelf}`)
             await expect(tile).toContainText('1 Set frei')
@@ -656,7 +656,7 @@ test.describe('Lending between instances', () => {
             await row.getByTestId('lending-cart-add').click()
             await expect(row.getByTestId('lending-row-in-cart')).toBeVisible()
 
-            await page.goto('/station/inventory/lending/cart')
+            await page.goto('/org/inventory/lending/cart')
             const line = page.getByTestId('lending-cart-line').filter({hasText: setName})
             await expect(line.getByTestId('lending-cart-set-line')).toBeVisible()
             await page.getByTestId('lending-cart-from').fill(stationDay(new Date(Date.now() + 70 * 86_400_000)))

@@ -171,10 +171,10 @@ class NotificationTextTest {
                 NotificationLinks.runningOut(17));
 
         assertEquals(
-                BASE + "/station/members/list?field=17&state=expiring%2Cexpired",
+                BASE + "/org/members/list?field=17&state=expiring%2Cexpired",
                 text.resolveNotificationUrl(BASE, LinkHome.station(null), data));
         assertEquals(
-                BASE + "/station/profile/managed?member=4",
+                BASE + "/org/profile/managed?member=4",
                 text.resolveNotificationUrl(
                         BASE,
                         LinkHome.station(null),
@@ -214,10 +214,10 @@ class NotificationTextTest {
     @Test
     void theReadMarkerJoinsWhateverQueryTheAddressAlreadyCarries() {
         assertEquals(
-                BASE + "/station/events/42?read=7", NotificationText.withReadMarker(BASE + "/station/events/42", 7));
+                BASE + "/org/events/42?read=7", NotificationText.withReadMarker(BASE + "/org/events/42", 7));
         assertEquals(
-                BASE + "/station/news/3?comment=5&read=7",
-                NotificationText.withReadMarker(BASE + "/station/news/3?comment=5", 7));
+                BASE + "/org/news/3?comment=5&read=7",
+                NotificationText.withReadMarker(BASE + "/org/news/3?comment=5", 7));
     }
 
     @Test
@@ -229,17 +229,17 @@ class NotificationTextTest {
                 new NotificationParams.MemberAddedToGroup("Alpha", null),
                 new NotificationData.NotificationLink("bogus-route"));
         assertEquals(
-                BASE + "/station/dashboard/overview",
+                BASE + "/org/dashboard/overview",
                 text.resolveNotificationUrl(BASE, LinkHome.station(null), unknown));
 
         var known = NotificationData.of(
                 new NotificationParams.NewEvent("Probe", ""),
                 new NotificationData.NotificationLink("event-detail", Map.of("id", 42)));
-        assertEquals(BASE + "/station/events/42", text.resolveNotificationUrl(BASE, LinkHome.station(null), known));
+        assertEquals(BASE + "/org/events/42", text.resolveNotificationUrl(BASE, LinkHome.station(null), known));
 
         var stationUid = UUID.fromString("00000000-0000-0000-0000-000000000042");
         assertEquals(
-                BASE + "/station/events/42?station=" + stationUid,
+                BASE + "/org/events/42?station=" + stationUid,
                 text.resolveNotificationUrl(BASE, LinkHome.station(stationUid), known));
 
         var cluster = NotificationData.of(
@@ -289,7 +289,7 @@ class NotificationTextTest {
                 text.resolveNotificationUrl(
                         BASE, home, NotificationData.of(params, new NotificationData.NotificationLink("bogus-route"))));
         assertEquals(
-                BASE + "/station/news/7",
+                BASE + "/org/news/7",
                 text.resolveNotificationUrl(BASE, home, NotificationData.of(params, NotificationLinks.news(7))),
                 "a station page is not given the association's identity");
     }
@@ -299,7 +299,7 @@ class NotificationTextTest {
     void theStartPageIsTheAreasOwn() {
         var uid = UUID.fromString("00000000-0000-0000-0000-000000000042");
         assertEquals(
-                BASE + "/station/dashboard/overview?station=" + uid,
+                BASE + "/org/dashboard/overview?station=" + uid,
                 NotificationText.landingUrl(BASE, LinkHome.station(uid)));
         assertEquals(BASE + "/cluster?cluster=" + uid, NotificationText.landingUrl(BASE, LinkHome.cluster(uid)));
         assertEquals(BASE + "/cluster", NotificationText.landingUrl(BASE, LinkHome.cluster(null)));
@@ -310,7 +310,7 @@ class NotificationTextTest {
     void thePreferencesAreTheAreasOwn() {
         var uid = UUID.fromString("00000000-0000-0000-0000-000000000042");
         assertEquals(
-                BASE + "/station/profile/settings/notifications?station=" + uid,
+                BASE + "/org/profile/settings/notifications?station=" + uid,
                 NotificationText.preferencesUrl(BASE, LinkHome.station(uid)));
         assertEquals(
                 BASE + "/cluster/notifications?cluster=" + uid,
@@ -329,7 +329,7 @@ class NotificationTextTest {
         var stationUid = UUID.fromString("00000000-0000-0000-0000-000000000042");
 
         assertEquals(
-                BASE + "/station/news/7?comment=42&station=" + stationUid,
+                BASE + "/org/news/7?comment=42&station=" + stationUid,
                 text.resolveNotificationUrl(BASE, LinkHome.station(stationUid), data));
     }
 
@@ -342,7 +342,7 @@ class NotificationTextTest {
 
         String url = text.resolveNotificationUrl(BASE, LinkHome.station(null), data);
 
-        assertEquals(BASE + "/station/boards/DEV/tickets/42?comment=601", url);
+        assertEquals(BASE + "/org/boards/DEV/tickets/42?comment=601", url);
         assertFalse(url.contains("{"), "no part of the route was left unfilled");
     }
 

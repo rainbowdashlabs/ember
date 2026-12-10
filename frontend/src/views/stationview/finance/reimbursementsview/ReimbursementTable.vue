@@ -95,7 +95,7 @@ function hasMenu(row: FinanceReimbursement): boolean {
                       :data-testid="`finance-reimbursement-pay-${row.id}`" @click="emit('pay', row)"/>
         </template>
         <ActionsMenu v-if="hasMenu(row)" :label="t('finance.reimbursements.menu')" :test-id="`finance-reimbursement-menu-${row.id}`">
-          <DropdownMenuItem v-if="row.invoiceId !== null" :icon="['fas', 'paperclip']" :to="`/station/finance/invoices/${row.invoiceId}`"
+          <DropdownMenuItem v-if="row.invoiceId !== null" :icon="['fas', 'paperclip']" :to="`/org/finance/invoices/${row.invoiceId}`"
                             :data-testid="`finance-reimbursement-invoice-${row.id}`">
             {{ t('finance.reimbursements.receiptLink') }}
           </DropdownMenuItem>

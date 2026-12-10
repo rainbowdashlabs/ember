@@ -15,7 +15,7 @@ import {unique} from './fixtures/unique'
 async function createSheet(page: Page): Promise<string> {
     const sheet = unique('Pruefungsbogen')
 
-    await page.goto('/station/protocols')
+    await page.goto('/org/protocols')
     await page.getByRole('button', {name: 'Neuer Prüfungsbogen'}).click()
     await page.getByRole('textbox').first().fill(sheet)
     await page.getByRole('button', {name: 'Neuer Prüfungsbogen'}).last().click()
@@ -33,7 +33,7 @@ async function createSheet(page: Page): Promise<string> {
 async function startRun(page: Page, sheet: string): Promise<string> {
     const run = unique('Lauf')
 
-    await page.goto('/station/protocols/runs')
+    await page.goto('/org/protocols/runs')
     await page.getByRole('button', {name: 'Neuer Prüfungslauf'}).click()
     await page.getByRole('combobox').first().selectOption({label: sheet})
     await page.getByPlaceholder('Name des Laufs').fill(run)
@@ -43,7 +43,7 @@ async function startRun(page: Page, sheet: string): Promise<string> {
     await page.keyboard.press('Escape')
 
     await page.getByRole('button', {name: 'Neuer Prüfungslauf'}).last().click()
-    await page.waitForURL(/\/station\/protocols\/runs\/\d+\/plan(\?[^#]*)?$/)
+    await page.waitForURL(/\/org\/protocols\/runs\/\d+\/plan(\?[^#]*)?$/)
     return run
 }
 
@@ -55,7 +55,7 @@ async function createRun(page: Page, sheet: string): Promise<string> {
     const run = await startRun(page, sheet)
 
     await page.getByRole('button', {name: 'Ohne Prüfer weiter'}).click()
-    await page.waitForURL(/\/station\/protocols\/runs\/\d+(\?[^#]*)?$/)
+    await page.waitForURL(/\/org\/protocols\/runs\/\d+(\?[^#]*)?$/)
     await expect(page.getByText(run).first()).toBeVisible()
     return run
 }
@@ -76,7 +76,7 @@ test.describe('Protocols', () => {
 
         await expect(page.getByRole('button', {name: 'Wie beim letzten Mal'})).toBeVisible()
         await page.getByRole('button', {name: 'Speichern'}).click()
-        await page.waitForURL(/\/station\/protocols\/runs\/\d+(\?[^#]*)?$/)
+        await page.waitForURL(/\/org\/protocols\/runs\/\d+(\?[^#]*)?$/)
         await expect(page.getByRole('button', {name: 'Prüfer planen'})).toBeVisible()
     })
 
@@ -100,7 +100,7 @@ test.describe('Protocols', () => {
         await page.keyboard.press('Escape')
 
         await page.getByRole('button', {name: 'Speichern'}).click()
-        await page.waitForURL(/\/station\/protocols\/runs\/\d+(\?[^#]*)?$/)
+        await page.waitForURL(/\/org\/protocols\/runs\/\d+(\?[^#]*)?$/)
         await expect(page.getByRole('button', {name: 'Prüfen'}).first()).toBeVisible()
     })
 
@@ -128,14 +128,14 @@ test.describe('Protocols', () => {
     })
 
     test('the protocol list offers a new test sheet to whoever runs them', async ({managerPage: page}) => {
-        await page.goto('/station/protocols')
+        await page.goto('/org/protocols')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
         await expect(page.getByRole('button', {name: 'Neuer Prüfungsbogen'})).toBeVisible()
     })
 
     test('a member is not offered a new test sheet', async ({memberPage: page}) => {
-        await page.goto('/station/protocols')
+        await page.goto('/org/protocols')
 
         await expect(page.getByRole('button', {name: 'Neuer Prüfungsbogen'})).toHaveCount(0)
     })
