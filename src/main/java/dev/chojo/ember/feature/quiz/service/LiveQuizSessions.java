@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * The live quizzes running on this instance, found by the id the projector uses or the code phones join with.
@@ -54,13 +55,19 @@ public class LiveQuizSessions implements TaskSource {
     public LiveQuizSession open(LiveQuizSession.Setup setup) {
         while (true) {
             var code = RandomTokens.readableCode(CODE_LENGTH);
-            var session = new LiveQuizSession(UUID.randomUUID(), code, setup, clock.instant());
+            var session = new LiveQuizSession(
+                    UUID.randomUUID(), code, setup, ThreadLocalRandom.current().nextLong(), clock.instant());
             if (byCode.putIfAbsent(code, session) == null) {
                 byId.put(session.id(), session);
                 log.info("Opened live quiz {} at station {}", session.id(), setup.stationId());
                 return session;
             }
         }
+    }
+
+    /** Whether a session with this id still runs, without counting the question as a use. */
+    public boolean isOpen(UUID id) {
+        return byId.containsKey(id);
     }
 
     /** The running session with this id, touched as used. */

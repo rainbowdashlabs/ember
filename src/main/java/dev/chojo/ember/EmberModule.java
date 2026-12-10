@@ -405,6 +405,7 @@ import dev.chojo.ember.feature.quiz.route.QuizTestLinkRoutes;
 import dev.chojo.ember.feature.quiz.route.QuizTestRoutes;
 import dev.chojo.ember.feature.quiz.route.RemoteQuizRoutes;
 import dev.chojo.ember.feature.quiz.service.LiveQuizSessions;
+import dev.chojo.ember.feature.quiz.service.LiveQuizSignals;
 import dev.chojo.ember.feature.quiz.service.QuizFederationService;
 import dev.chojo.ember.feature.quiz.service.QuizImportStaging;
 import dev.chojo.ember.feature.quiz.service.QuizPictureFederationService;
@@ -1096,6 +1097,7 @@ public class EmberModule extends AbstractModule {
         taskSources.addBinding().to(AccountLinkSweeper.class);
         taskSources.addBinding().to(MessageSignals.class);
         taskSources.addBinding().to(LiveQuizSessions.class);
+        taskSources.addBinding().to(LiveQuizSignals.class);
         taskSources.addBinding().to(StationChatMembership.class);
         taskSources.addBinding().to(MessageDigestMail.class);
 

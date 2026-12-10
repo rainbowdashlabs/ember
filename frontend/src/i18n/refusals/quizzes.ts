@@ -153,4 +153,5 @@ export default {
     'Q-128': 'Dieses Gerät ist dem Live-Quiz nicht beigetreten.',
     'Q-129': 'Keine der gewählten Fragen lässt sich von selbst bewerten, deshalb wurde nichts gestartet.',
     'Q-130': 'Eine Frage läuft 5 bis 300 Sekunden, deshalb wurde nichts gestartet.',
+    'Q-131': 'Diese Frage ist schon geschlossen oder wurde auf diesem Gerät schon beantwortet.',
 }

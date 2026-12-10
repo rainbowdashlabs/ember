@@ -63087,6 +63087,222 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/live/{code}/participant/{token}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer the open question of a running live quiz from this device */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["LiveQuizAnswerRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PhoneState"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/live/{code}/participant/{token}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream what this device shows of a running live quiz as server-sent events */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PhoneState"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/live/{code}/participant/{token}/pictures/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A further picture of the current question of a running live quiz */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                    key: string;
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/*": string;
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/live/{code}/participant/{token}/questions/{id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The picture of the current question of a running live quiz */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                    id: number;
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/*": string;
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/logo-fragment/{name}": {
         parameters: {
             query?: never;
@@ -67416,6 +67632,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/live/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream what the projector shows of a live quiz as server-sent events */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HostState"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/live/{id}/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open the next question of a live quiz, or end it with the final ranking after the last one */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HostState"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/live/{id}/qr": {
         parameters: {
             query?: never;
@@ -67448,6 +67740,44 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/live/{id}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close the open question of a live quiz before its time is up */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HostState"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -84957,6 +85287,25 @@ export interface components {
             /** Format: int64 */
             rosterVersion?: number;
         };
+        HostState: {
+            /** Format: int32 */
+            answered: number;
+            /** Format: int32 */
+            count: number;
+            deadline: components["schemas"]["Instant"] | null;
+            /** Format: int32 */
+            index: number;
+            order: components["schemas"]["QuestionOrder"] | null;
+            participants: components["schemas"]["Participant"][];
+            phase: components["schemas"]["Phase"];
+            question: components["schemas"]["QuizQuestion"] | null;
+            ranking: components["schemas"]["Standing"][];
+            reveal: components["schemas"]["Reveal"] | null;
+            /** Format: int32 */
+            secondsPerQuestion: number;
+            /** Format: int64 */
+            version: number;
+        };
         HourlyStats: {
             avgDurationMs: number;
             /** Format: int64 */
@@ -86293,18 +86642,23 @@ export interface components {
             /** Format: int32 */
             total: number;
         };
+        LiveQuizAnswerRequest: {
+            answer?: string | null;
+            /** Format: int32 */
+            questionId?: number | null;
+        };
         LiveQuizHostView: {
             code: string;
             /** Format: uuid */
             id: string;
             joinAddress: string;
             joinUrl: string;
-            participants: components["schemas"]["Participant"][];
             /** Format: int32 */
             questionCount: number;
             /** Format: int32 */
             secondsPerQuestion: number;
             speedCounts: boolean;
+            state: components["schemas"]["HostState"];
             title: string;
         };
         LiveQuizJoined: {
@@ -86320,6 +86674,7 @@ export interface components {
         };
         LiveQuizParticipantView: {
             name: string;
+            state: components["schemas"]["PhoneState"];
             title: string;
         };
         LiveQuizStartRequest: {
@@ -88575,6 +88930,22 @@ export interface components {
         };
         PermissionsByMember: {
             [key: string]: components["schemas"]["Permission"][];
+        };
+        /** @enum {string} */
+        Phase: "LOBBY" | "QUESTION" | "REVEAL" | "FINISHED";
+        PhoneState: {
+            answered: boolean;
+            /** Format: int32 */
+            count: number;
+            deadline: components["schemas"]["Instant"] | null;
+            /** Format: int32 */
+            index: number;
+            order: components["schemas"]["QuestionOrder"] | null;
+            phase: components["schemas"]["Phase"];
+            question: components["schemas"]["QuizQuestionView"] | null;
+            result: components["schemas"]["Result"] | null;
+            /** Format: int64 */
+            version: number;
         };
         PickerEvent: {
             categoryName: string | null;
@@ -90919,6 +91290,17 @@ export interface components {
         };
         /** @enum {string} */
         RestrictionType: "EVENT" | "EVENT_VIEW" | "EVENT_TEMPLATE" | "EVENT_TEMPLATE_VIEW" | "EVENT_GROUP" | "EVENT_GROUP_VIEW" | "QUIZ_TEST" | "FORM" | "NEWS" | "KB_FOLDER" | "KB_FILE" | "DOCUMENT_TEMPLATE" | "DOCUMENT_TEMPLATE_STATION_USE" | "WITNESS_REACH" | "ATTENDANCE_TEMPLATE_TIME_RULE" | "ATTENDANCE_SESSION_TIME_RULE" | "PROCEDURE" | "PROCEDURE_TEMPLATE" | "STATION_CHAT" | "EVENT_CATEGORY";
+        Result: {
+            /** Format: int32 */
+            gained: number;
+            /** Format: int32 */
+            of: number;
+            /** Format: int32 */
+            place: number;
+            share: number | null;
+            /** Format: int32 */
+            total: number;
+        };
         ResultFieldCondition: {
             /** Format: int32 */
             fieldId?: number;
@@ -90954,6 +91336,17 @@ export interface components {
         };
         /** @enum {string} */
         ReturnState: "OK" | "DAMAGED" | "MISSING";
+        Reveal: {
+            choices: number[];
+            /** Format: int32 */
+            partly: number;
+            /** Format: int32 */
+            right: number;
+            /** Format: int32 */
+            silent: number;
+            /** Format: int32 */
+            wrong: number;
+        };
         /** @enum {string} */
         RevocationReason: "KEY_COMPROMISE" | "SUPERSEDED" | "CESSATION_OF_OPERATION";
         /** @enum {string} */
@@ -92376,6 +92769,17 @@ export interface components {
             pictures: string[];
             /** Format: uuid */
             stagingId: string | null;
+        };
+        Standing: {
+            /** Format: int32 */
+            gained: number;
+            /** Format: int32 */
+            memberId: number;
+            name: string;
+            /** Format: int32 */
+            place: number;
+            /** Format: int32 */
+            total: number;
         };
         StartConversationRequest: {
             kind?: components["schemas"]["ConversationKind"];
@@ -95196,6 +95600,7 @@ export type HibpConfigResponse = components['schemas']['HibpConfigResponse'];
 export type HiddenCategories = components['schemas']['HiddenCategories'];
 export type HistoryResponse = components['schemas']['HistoryResponse'];
 export type HostedGroupState = components['schemas']['HostedGroupState'];
+export type HostState = components['schemas']['HostState'];
 export type HourlyStats = components['schemas']['HourlyStats'];
 export type HourlyTotal = components['schemas']['HourlyTotal'];
 export type HourlyTrafficResponse = components['schemas']['HourlyTrafficResponse'];
@@ -95366,6 +95771,7 @@ export type LinkState = components['schemas']['LinkState'];
 export type LinkStatus = components['schemas']['LinkStatus'];
 export type LinkType = components['schemas']['LinkType'];
 export type ListKeysResponse = components['schemas']['ListKeysResponse'];
+export type LiveQuizAnswerRequest = components['schemas']['LiveQuizAnswerRequest'];
 export type LiveQuizHostView = components['schemas']['LiveQuizHostView'];
 export type LiveQuizJoined = components['schemas']['LiveQuizJoined'];
 export type LiveQuizJoinRequest = components['schemas']['LiveQuizJoinRequest'];
@@ -95692,6 +96098,8 @@ export type PeopleFigures = components['schemas']['PeopleFigures'];
 export type Permission = components['schemas']['Permission'];
 export type PermissionNode = components['schemas']['PermissionNode'];
 export type PermissionsByMember = components['schemas']['PermissionsByMember'];
+export type Phase = components['schemas']['Phase'];
+export type PhoneState = components['schemas']['PhoneState'];
 export type PickerEvent = components['schemas']['PickerEvent'];
 export type PickerPage = components['schemas']['PickerPage'];
 export type PictureResponse = components['schemas']['PictureResponse'];
@@ -96005,12 +96413,14 @@ export type RestrictionRequest = components['schemas']['RestrictionRequest'];
 export type RestrictionResponse = components['schemas']['RestrictionResponse'];
 export type RestrictionSelection = components['schemas']['RestrictionSelection'];
 export type RestrictionType = components['schemas']['RestrictionType'];
+export type Result = components['schemas']['Result'];
 export type ResultFieldCondition = components['schemas']['ResultFieldCondition'];
 export type ResultFilter = components['schemas']['ResultFilter'];
 export type ResultGrouping = components['schemas']['ResultGrouping'];
 export type ReturnCheckBody = components['schemas']['ReturnCheckBody'];
 export type ReturnEverythingRequest = components['schemas']['ReturnEverythingRequest'];
 export type ReturnState = components['schemas']['ReturnState'];
+export type Reveal = components['schemas']['Reveal'];
 export type RevocationReason = components['schemas']['RevocationReason'];
 export type RevocationStatus = components['schemas']['RevocationStatus'];
 export type RichMember = components['schemas']['RichMember'];
@@ -96207,6 +96617,7 @@ export type SourceOccurrenceRequest = components['schemas']['SourceOccurrenceReq
 export type SourceOccurrenceResponse = components['schemas']['SourceOccurrenceResponse'];
 export type SpacerConfig = components['schemas']['SpacerConfig'];
 export type StagedCatalog = components['schemas']['StagedCatalog'];
+export type Standing = components['schemas']['Standing'];
 export type StartConversationRequest = components['schemas']['StartConversationRequest'];
 export type StationAiProvider = components['schemas']['StationAiProvider'];
 export type StationApplication = components['schemas']['StationApplication'];
@@ -97604,6 +98015,13 @@ export const PeerSource = {
     BOOTSTRAP: "BOOTSTRAP",
     GOSSIP: "GOSSIP",
     MANUAL: "MANUAL",
+} as const;
+
+export const Phase = {
+    FINISHED: "FINISHED",
+    LOBBY: "LOBBY",
+    QUESTION: "QUESTION",
+    REVEAL: "REVEAL",
 } as const;
 
 export const PlaceholderCategory = {

@@ -10,27 +10,39 @@ import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
+import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.feature.station.service.ModuleAvailability;
+import dev.chojo.ember.lifecycle.TaskScheduler;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
+import org.mockito.ArgumentCaptor;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -39,6 +51,9 @@ import static org.mockito.Mockito.when;
  */
 class LiveQuizServiceTest extends RepositoryTestBase {
     private static final ModuleAvailability modules = mock(ModuleAvailability.class);
+    private static final TaskScheduler scheduler = mock(TaskScheduler.class);
+    private static final MutableClock clock = new MutableClock();
+    private static final LiveQuizViews views = new LiveQuizViews(new QuizQuestionSanitizer());
     private static LiveQuizService live;
     private static Station station;
     private static Station otherStation;
@@ -56,12 +71,17 @@ class LiveQuizServiceTest extends RepositoryTestBase {
 
     @BeforeAll
     static void setup() {
+        var sessions = new LiveQuizSessions(clock);
         live = new LiveQuizService(
-                new LiveQuizSessions(),
+                sessions,
                 new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo),
                 stationMemberRepo,
                 new PublicMemberNames(memberNameResolver),
-                modules);
+                modules,
+                new LiveQuizSignals(sessions, views),
+                new QuizAnswerGrader(),
+                scheduler,
+                clock);
         station = stationRepo.create("LiveQuizStation");
         otherStation = stationRepo.create("LiveQuizOtherStation");
         accounts = List.of(
@@ -216,5 +236,130 @@ class LiveQuizServiceTest extends RepositoryTestBase {
         refused(QuizRefusal.QUIZ_LIVE_NOT_HERE, () -> live.joinable(session.code()));
         assertNotEquals(
                 session.code(), live.start(catalog, null, null, 30, false).code());
+    }
+
+    private LiveQuizSession twoQuestionsForTwo(boolean speedCounts) {
+        var session = live.start(catalog, null, List.of(trueFalse, multipleChoice), 20, speedCounts);
+        live.join(session, maier.id());
+        live.join(session, mueller.id());
+        return session;
+    }
+
+    private static LiveQuizSession.Participant as(StationMember member) {
+        return new LiveQuizSession.Participant(member.id(), "");
+    }
+
+    @Test
+    void theHostGoesOnQuestionByQuestionAndFinishesAfterTheLast() {
+        var session = twoQuestionsForTwo(false);
+        assertEquals(LiveQuizSession.Phase.LOBBY, session.snapshot().phase());
+
+        live.goOn(station.id(), session.id());
+        assertEquals(LiveQuizSession.Phase.QUESTION, session.snapshot().phase());
+        assertEquals(trueFalse, session.snapshot().question().id());
+        live.goOn(station.id(), session.id());
+        assertEquals(0, session.snapshot().index());
+
+        live.reveal(station.id(), session.id());
+        assertEquals(LiveQuizSession.Phase.REVEAL, session.snapshot().phase());
+        live.goOn(station.id(), session.id());
+        assertEquals(multipleChoice, session.snapshot().question().id());
+        live.reveal(station.id(), session.id());
+        live.goOn(station.id(), session.id());
+
+        assertEquals(LiveQuizSession.Phase.FINISHED, session.snapshot().phase());
+    }
+
+    @Test
+    void anAnswerScoresByWhatIsRightAndHowFastAndEverybodyAnsweringRevealsIt() {
+        var session = twoQuestionsForTwo(true);
+        live.goOn(station.id(), session.id());
+        clock.advance(Duration.ofSeconds(10));
+
+        live.answer(session, as(maier), trueFalse, "{\"value\":true}");
+        assertEquals(LiveQuizSession.Phase.QUESTION, session.snapshot().phase());
+        live.answer(session, as(mueller), trueFalse, "{\"value\":false}");
+
+        var now = session.snapshot();
+        assertEquals(LiveQuizSession.Phase.REVEAL, now.phase());
+        assertEquals(maier.id(), now.ranking().getFirst().memberId());
+        assertEquals(1250, now.ranking().getFirst().total());
+        assertEquals(1250, now.ranking().getFirst().gained());
+        assertEquals(0, now.ranking().get(1).total());
+        assertEquals(2, now.ranking().get(1).place());
+        assertEquals(List.of(1, 1), views.host(session).reveal().choices());
+        var phone = views.phone(session, mueller.id());
+        assertEquals(0.0, phone.result().share());
+        assertEquals(2, phone.result().place());
+    }
+
+    @Test
+    void anAnswerIsTakenOnlyOnceAndOnlyForTheOpenQuestion() {
+        var session = twoQuestionsForTwo(false);
+        refused(QuizRefusal.QUIZ_LIVE_ANSWER_NOT_TAKEN, () -> live.answer(session, as(maier), trueFalse, "{}"));
+        live.goOn(station.id(), session.id());
+
+        live.answer(session, as(maier), trueFalse, "{\"value\":true}");
+
+        refused(QuizRefusal.QUIZ_LIVE_ANSWER_NOT_TAKEN, () -> live.answer(session, as(maier), trueFalse, "{}"));
+        refused(QuizRefusal.QUIZ_LIVE_ANSWER_NOT_TAKEN, () -> live.answer(session, as(mueller), multipleChoice, "{}"));
+        assertTrue(views.phone(session, maier.id()).answered());
+        assertEquals(1, views.host(session).answered());
+    }
+
+    @Test
+    void theTimerClosesOnlyTheRoundItWasSetFor() {
+        var session = twoQuestionsForTwo(false);
+        var timers = ArgumentCaptor.forClass(Runnable.class);
+        live.goOn(station.id(), session.id());
+        live.reveal(station.id(), session.id());
+        live.goOn(station.id(), session.id());
+        verify(scheduler, atLeast(2)).later(eq("live-quiz-close"), eq(Duration.ofSeconds(20)), timers.capture());
+        var all = timers.getAllValues();
+
+        all.get(all.size() - 2).run();
+        assertEquals(LiveQuizSession.Phase.QUESTION, session.snapshot().phase());
+        all.getLast().run();
+
+        assertEquals(LiveQuizSession.Phase.REVEAL, session.snapshot().phase());
+        assertEquals(1, session.snapshot().index());
+    }
+
+    @Test
+    void aPhoneSeesTheOpenQuestionWithoutItsSolution() {
+        var session = twoQuestionsForTwo(false);
+        live.goOn(station.id(), session.id());
+        live.reveal(station.id(), session.id());
+        live.goOn(station.id(), session.id());
+
+        var phone = views.phone(session, maier.id());
+
+        assertEquals(multipleChoice, phone.question().id());
+        assertTrue(phone.order().indices().containsAll(List.of(0, 1)));
+        assertNull(phone.result());
+        assertTrue(views.host(session).question().config() instanceof QuestionConfig.MultipleChoice);
+    }
+
+    private static final class MutableClock extends Clock {
+        private Instant now = Instant.parse("2026-12-09T18:00:00Z");
+
+        @Override
+        public ZoneOffset getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+
+        void advance(Duration duration) {
+            now = now.plus(duration);
+        }
     }
 }

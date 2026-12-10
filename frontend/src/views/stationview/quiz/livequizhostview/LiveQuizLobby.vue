@@ -38,10 +38,10 @@ const { t } = useI18n()
       </div>
     </div>
     <div class="flex flex-col gap-3">
-      <SubHeader>{{ t('quiz.live.host.joined', { count: session.participants.length }) }}</SubHeader>
-      <MutedText v-if="session.participants.length === 0">{{ t('quiz.live.host.nobody') }}</MutedText>
+      <SubHeader>{{ t('quiz.live.host.joined', { count: session.state.participants.length }) }}</SubHeader>
+      <MutedText v-if="session.state.participants.length === 0">{{ t('quiz.live.host.nobody') }}</MutedText>
       <ul class="flex flex-wrap gap-2" data-testid="live-lobby-names">
-        <li v-for="participant in session.participants" :key="participant.memberId"
+        <li v-for="participant in session.state.participants" :key="participant.memberId"
             class="px-4 py-2 rounded-full bg-primary/15 text-xl font-medium">{{ participant.name }}</li>
       </ul>
     </div>

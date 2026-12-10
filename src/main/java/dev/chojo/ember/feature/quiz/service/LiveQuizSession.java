@@ -5,8 +5,13 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
+import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import org.jspecify.annotations.Nullable;
+
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -20,8 +25,19 @@ import java.util.UUID;
  *
  * <p>A participant is known by the hash of the token their phone keeps, never by the token itself. Every member
  * joins once; a second phone picking the same name is refused.
+ *
+ * <p>The quiz runs through its {@link Phase phases}: the lobby, then per question the question while it is open and
+ * its reveal, and at the end the finish. Each question asked opens a round; the timer that closes it names the round,
+ * so a timer that fires after the host revealed by hand, or after the next question opened, changes nothing.
+ *
+ * <p>Points: the share of an answer that is right times {@value #FULL_POINTS}, and where speed counts a bonus of up
+ * to half of that, falling evenly from the moment the question opened to the moment it closes. A question's points
+ * reach the totals when it is revealed.
  */
 public final class LiveQuizSession {
+    static final int FULL_POINTS = 1000;
+    private static final double SPEED_SHARE = 0.5;
+
     private final UUID id;
     private final String code;
     private final int stationId;
@@ -32,10 +48,21 @@ public final class LiveQuizSession {
     private final boolean speedCounts;
     private final Map<String, Participant> participantsByToken = new LinkedHashMap<>();
     private final Map<Integer, String> tokenByMember = new HashMap<>();
+    private final Map<Integer, Answer> answers = new HashMap<>();
+    private final Map<Integer, Integer> totals = new HashMap<>();
     private Instant touchedAt;
+    private Phase phase = Phase.LOBBY;
+    private int index = -1;
+    private int round;
+    private long version;
+    private @Nullable Instant openedAt;
+    private @Nullable QuizQuestion question;
 
-    LiveQuizSession(UUID id, String code, Setup setup, Instant now) {
+    private final long seed;
+
+    LiveQuizSession(UUID id, String code, Setup setup, long seed, Instant now) {
         this.id = id;
+        this.seed = seed;
         this.code = code;
         this.stationId = setup.stationId();
         this.catalogId = setup.catalogId();
@@ -48,6 +75,11 @@ public final class LiveQuizSession {
 
     public UUID id() {
         return id;
+    }
+
+    /** The seed the answers of every question are shuffled with, the same for the projector and every phone. */
+    public long seed() {
+        return seed;
     }
 
     public String code() {
@@ -97,6 +129,7 @@ public final class LiveQuizSession {
         if (tokenByMember.containsKey(memberId)) return false;
         tokenByMember.put(memberId, tokenHash);
         participantsByToken.put(tokenHash, new Participant(memberId, name));
+        version++;
         return true;
     }
 
@@ -113,6 +146,117 @@ public final class LiveQuizSession {
     /** Everybody who joined, in the order they did. */
     public synchronized List<Participant> participants() {
         return new ArrayList<>(participantsByToken.values());
+    }
+
+    /** Whether the host can go on: from the lobby to the first question, or from a reveal to the next one. */
+    synchronized boolean canGoOn() {
+        return phase == Phase.LOBBY || phase == Phase.REVEAL;
+    }
+
+    /** The position of the question after the current one, which is the count of questions once all are asked. */
+    synchronized int nextIndex() {
+        return index + 1;
+    }
+
+    /**
+     * Opens the question at the position given, for everybody at once.
+     *
+     * @return the round the question opens, which the timer closing it names
+     */
+    synchronized int ask(int position, QuizQuestion asked, Instant now) {
+        phase = Phase.QUESTION;
+        index = position;
+        question = asked;
+        openedAt = now;
+        answers.clear();
+        version++;
+        return ++round;
+    }
+
+    /**
+     * Takes a participant's answer to the open question, scored by the grader's share of it. The answer of the last
+     * participant to answer closes the question at once, under the same lock, so it only ever closes its own round.
+     *
+     * @return false where no question is open, it is another question, or the member answered it already
+     */
+    synchronized boolean answer(int memberId, int questionId, String answerJson, double share, Instant now) {
+        if (phase != Phase.QUESTION || question == null || question.id() != questionId) return false;
+        if (answers.containsKey(memberId)) return false;
+        var clamped = Math.max(0, Math.min(1, share));
+        answers.put(memberId, new Answer(answerJson, clamped, pointsFor(clamped, now)));
+        version++;
+        if (answers.size() >= participantsByToken.size()) reveal(round);
+        return true;
+    }
+
+    private int pointsFor(double share, Instant now) {
+        var points = share * FULL_POINTS;
+        if (speedCounts) {
+            var elapsed = Duration.between(openedAt, now).toMillis();
+            var left = Math.max(0, 1 - (double) elapsed / (secondsPerQuestion * 1000L));
+            points += share * FULL_POINTS * SPEED_SHARE * left;
+        }
+        return (int) Math.round(points);
+    }
+
+    /**
+     * Closes the open question and adds its points to the totals.
+     *
+     * @param closing the round to close, or null for whichever is open
+     * @return false where no question is open or another round is open than the one named
+     */
+    synchronized boolean reveal(Integer closing) {
+        if (phase != Phase.QUESTION || (closing != null && closing != round)) return false;
+        phase = Phase.REVEAL;
+        answers.forEach((memberId, answer) -> totals.merge(memberId, answer.points(), Integer::sum));
+        version++;
+        return true;
+    }
+
+    /** Ends the quiz after its last question, which shows the final ranking. */
+    synchronized void finish() {
+        phase = Phase.FINISHED;
+        version++;
+    }
+
+    /** Everything the views show of the session at this moment, read under one lock. */
+    public synchronized Snapshot snapshot() {
+        var deadline = openedAt == null ? null : openedAt.plusSeconds(secondsPerQuestion);
+        return new Snapshot(
+                version,
+                phase,
+                index,
+                questionIds.size(),
+                question,
+                phase == Phase.QUESTION ? deadline : null,
+                participants(),
+                Map.copyOf(answers),
+                ranking());
+    }
+
+    private List<Standing> ranking() {
+        var ordered = participantsByToken.values().stream()
+                .map(participant -> new Standing(
+                        participant.memberId(),
+                        participant.name(),
+                        totals.getOrDefault(participant.memberId(), 0),
+                        phase == Phase.REVEAL || phase == Phase.FINISHED
+                                ? Optional.ofNullable(answers.get(participant.memberId()))
+                                        .map(Answer::points)
+                                        .orElse(0)
+                                : 0,
+                        0))
+                .sorted(Comparator.comparingInt(Standing::total).reversed().thenComparing(Standing::name))
+                .toList();
+        var ranked = new ArrayList<Standing>();
+        for (int i = 0; i < ordered.size(); i++) {
+            var standing = ordered.get(i);
+            var place = i > 0 && ordered.get(i - 1).total() == standing.total()
+                    ? ranked.get(i - 1).place()
+                    : i + 1;
+            ranked.add(new Standing(standing.memberId(), standing.name(), standing.total(), standing.gained(), place));
+        }
+        return ranked;
     }
 
     /**
@@ -140,4 +284,61 @@ public final class LiveQuizSession {
      * @param name     their name as the join page shows it
      */
     public record Participant(int memberId, String name) {}
+
+    /** Where a live quiz stands. */
+    public enum Phase {
+        /** Waiting for people to join. */
+        LOBBY,
+        /** A question is open for answers. */
+        QUESTION,
+        /** The answer of the last question is shown with the points it gave. */
+        REVEAL,
+        /** Every question was asked; the final ranking is shown. */
+        FINISHED
+    }
+
+    /**
+     * One participant's answer to the open question.
+     *
+     * @param answerJson what they answered, as the grader reads it
+     * @param share      the part of it that is right, from 0 to 1
+     * @param points     the points it gives, speed included
+     */
+    public record Answer(String answerJson, double share, int points) {}
+
+    /**
+     * A participant's place in the ranking.
+     *
+     * @param memberId the member
+     * @param name     their shown name
+     * @param total    their points so far
+     * @param gained   the points the last revealed question gave them, which the final ranking keeps; zero while
+     *                 a question is open or before the first reveal
+     * @param place    their place, shared with whoever has as many points
+     */
+    public record Standing(int memberId, String name, int total, int gained, int place) {}
+
+    /**
+     * The session at one moment.
+     *
+     * @param version      rises with every change, so an older snapshot is distinguished from a newer one
+     * @param phase        where it stands
+     * @param index        the position of the current question, -1 in the lobby
+     * @param count        how many questions it asks
+     * @param question     the current question in full, null in the lobby
+     * @param deadline     when the open question closes, null unless one is open
+     * @param participants everybody who joined, in the order they did
+     * @param answers      the answers to the current question by member
+     * @param ranking      everybody by points, highest first
+     */
+    public record Snapshot(
+            long version,
+            Phase phase,
+            int index,
+            int count,
+            @Nullable QuizQuestion question,
+            @Nullable Instant deadline,
+            List<Participant> participants,
+            Map<Integer, Answer> answers,
+            List<Standing> ranking) {}
 }

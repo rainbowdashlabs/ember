@@ -70,6 +70,16 @@ class QuizAnswerGraderTest {
     }
 
     @Test
+    void aRightAnswerPickedTwiceCountsOnce() {
+        var q = question(
+                QuizQuestionType.MULTIPLE_CHOICE,
+                "{\"options\":[{\"text\":\"A\",\"correct\":true},{\"text\":\"B\",\"correct\":true}],"
+                        + "\"pointsPerCorrect\":1.0}",
+                2);
+        assertEquals(1, grader.autoGrade(q, "{\"selected\":[0,0]}"));
+    }
+
+    @Test
     void multipleChoiceWithoutOptionsOrSelectionScoresZero() {
         assertEquals(0, grader.autoGrade(question(QuizQuestionType.MULTIPLE_CHOICE, "[]", 3), "{\"selected\":[0]}"));
         assertEquals(

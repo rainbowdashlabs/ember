@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
+import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -19,6 +20,8 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /** Running live quizzes are found by id and by code, and dropped once nobody touched them for an hour. */
 class LiveQuizSessionsTest {
@@ -114,5 +117,24 @@ class LiveQuizSessionsTest {
         void advance(Duration duration) {
             now = now.plus(duration);
         }
+    }
+
+    @Test
+    void pointsFollowTheShareAndShrinkWithTimeWhereSpeedCounts() {
+        var fast = sessions.open(new LiveQuizSession.Setup(3, 4, "Knoten", List.of(7), 30, true));
+        fast.join(5, "Lena M.", "a");
+        fast.join(6, "Tom W.", "b");
+        var question = mock(QuizQuestion.class);
+        when(question.id()).thenReturn(7);
+        fast.ask(0, question, clock.instant());
+        clock.advance(Duration.ofSeconds(15));
+
+        fast.answer(5, 7, "{}", 1, clock.instant());
+        fast.answer(6, 7, "{}", 0.5, clock.instant());
+        fast.reveal(null);
+
+        var ranking = fast.snapshot().ranking();
+        assertEquals(1250, ranking.getFirst().total());
+        assertEquals(625, ranking.get(1).total());
     }
 }

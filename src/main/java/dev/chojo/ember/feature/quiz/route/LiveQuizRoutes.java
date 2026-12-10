@@ -7,15 +7,19 @@ package dev.chojo.ember.feature.quiz.route;
 
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.auth.SessionUse;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.quiz.service.LiveQuizService;
 import dev.chojo.ember.feature.quiz.service.LiveQuizSession;
+import dev.chojo.ember.feature.quiz.service.LiveQuizSignals;
+import dev.chojo.ember.feature.quiz.service.LiveQuizViews;
 import dev.chojo.ember.feature.quiz.service.QuizRouteGuards;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.util.QrCodes;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
+import io.javalin.http.sse.SseHandler;
 import io.javalin.openapi.HttpMethod;
 import io.javalin.openapi.OpenApi;
 import io.javalin.openapi.OpenApiContent;
@@ -34,7 +38,8 @@ import static dev.chojo.ember.api.RouteSupport.pathUuid;
 
 /**
  * A live quiz as its host runs it: start it from a catalog of the station, show its code and QR code on the
- * projector with who joined, and end it. Any member allowed to host reaches every session of the station.
+ * projector with who joined, go on question by question, reveal a question early, follow it as server-sent events,
+ * and end it. Any member allowed to host reaches every session of the station.
  */
 @Singleton
 public class LiveQuizRoutes implements Routes {
@@ -42,12 +47,17 @@ public class LiveQuizRoutes implements Routes {
     private static final int DEFAULT_SECONDS = 30;
 
     private final LiveQuizService live;
+    private final LiveQuizViews views;
+    private final LiveQuizSignals signals;
     private final QuizRouteGuards guards;
     private final Api apiConfig;
 
     @Inject
-    public LiveQuizRoutes(LiveQuizService live, QuizRouteGuards guards, Api apiConfig) {
+    public LiveQuizRoutes(
+            LiveQuizService live, LiveQuizViews views, LiveQuizSignals signals, QuizRouteGuards guards, Api apiConfig) {
         this.live = live;
+        this.views = views;
+        this.signals = signals;
         this.guards = guards;
         this.apiConfig = apiConfig;
     }
@@ -58,6 +68,63 @@ public class LiveQuizRoutes implements Routes {
         routes.get(prefix + "/quiz/live/{id}", this::get, StationPermission.QUIZ_LIVE_HOST, StationModule.QUIZ);
         routes.get(prefix + "/quiz/live/{id}/qr", this::getQr, StationPermission.QUIZ_LIVE_HOST, StationModule.QUIZ);
         routes.delete(prefix + "/quiz/live/{id}", this::end, StationPermission.QUIZ_LIVE_HOST, StationModule.QUIZ);
+        routes.post(prefix + "/quiz/live/{id}/next", this::goOn, StationPermission.QUIZ_LIVE_HOST, StationModule.QUIZ);
+        routes.post(
+                prefix + "/quiz/live/{id}/reveal", this::reveal, StationPermission.QUIZ_LIVE_HOST, StationModule.QUIZ);
+        routes.get(
+                prefix + "/quiz/live/{id}/events",
+                this::events,
+                StationPermission.QUIZ_LIVE_HOST,
+                StationModule.QUIZ,
+                SessionUse.PASSIVE);
+    }
+
+    @OpenApi(
+            path = "/api/v1/quiz/live/{id}/next",
+            methods = HttpMethod.POST,
+            summary = "Open the next question of a live quiz, or end it with the final ranking after the last one",
+            tags = {"Live Quiz"},
+            pathParams = @OpenApiParam(name = "id", type = UUID.class, required = true),
+            responses =
+                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = LiveQuizViews.HostState.class)))
+    private void goOn(Context ctx) {
+        int stationId = StationSession.from(ctx).stationId();
+        var id = pathUuid(ctx, "id");
+        live.goOn(stationId, id);
+        ctx.json(views.host(live.hosted(stationId, id)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/quiz/live/{id}/reveal",
+            methods = HttpMethod.POST,
+            summary = "Close the open question of a live quiz before its time is up",
+            tags = {"Live Quiz"},
+            pathParams = @OpenApiParam(name = "id", type = UUID.class, required = true),
+            responses =
+                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = LiveQuizViews.HostState.class)))
+    private void reveal(Context ctx) {
+        int stationId = StationSession.from(ctx).stationId();
+        var id = pathUuid(ctx, "id");
+        live.reveal(stationId, id);
+        ctx.json(views.host(live.hosted(stationId, id)));
+    }
+
+    @OpenApi(
+            path = "/api/v1/quiz/live/{id}/events",
+            methods = HttpMethod.GET,
+            summary = "Stream what the projector shows of a live quiz as server-sent events",
+            description = "Sends `state` once open and on every change, `ping` every 20 seconds, and `ended` once the"
+                    + " quiz is over.",
+            tags = {"Live Quiz"},
+            pathParams = @OpenApiParam(name = "id", type = UUID.class, required = true),
+            responses =
+                    @OpenApiResponse(
+                            status = "200",
+                            content =
+                                    @OpenApiContent(from = LiveQuizViews.HostState.class, type = "text/event-stream")))
+    private void events(Context ctx) {
+        var session = live.hosted(StationSession.from(ctx).stationId(), pathUuid(ctx, "id"));
+        new SseHandler(0, client -> SseLiveQuizStream.attach(signals, session, null, client)).handle(ctx);
     }
 
     @OpenApi(
@@ -127,7 +194,7 @@ public class LiveQuizRoutes implements Routes {
                 session.questionIds().size(),
                 session.secondsPerQuestion(),
                 session.speedCounts(),
-                session.participants());
+                views.host(session));
     }
 
     private String joinUrlOf(LiveQuizSession session) {
@@ -161,7 +228,7 @@ public class LiveQuizRoutes implements Routes {
      * @param questionCount      how many questions it asks
      * @param secondsPerQuestion how long each question stays open
      * @param speedCounts        whether answering fast earns more
-     * @param participants       everybody who joined, in the order they did
+     * @param state              what the projector shows at this moment
      */
     public record LiveQuizHostView(
             UUID id,
@@ -172,5 +239,5 @@ public class LiveQuizRoutes implements Routes {
             int questionCount,
             int secondsPerQuestion,
             boolean speedCounts,
-            List<LiveQuizSession.Participant> participants) {}
+            LiveQuizViews.HostState state) {}
 }

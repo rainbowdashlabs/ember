@@ -14,11 +14,17 @@ import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.conf.file.elements.Network;
 import dev.chojo.ember.feature.form.service.SubmitterHashService;
+import dev.chojo.ember.feature.media.entity.MediaContent;
 import dev.chojo.ember.feature.quiz.service.LiveQuizRateLimiter;
 import dev.chojo.ember.feature.quiz.service.LiveQuizService;
 import dev.chojo.ember.feature.quiz.service.LiveQuizSession;
+import dev.chojo.ember.feature.quiz.service.LiveQuizSignals;
+import dev.chojo.ember.feature.quiz.service.LiveQuizViews;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionImageService;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionPictureService;
 import dev.chojo.ember.util.ClientIp;
 import io.javalin.http.Context;
+import io.javalin.http.sse.SseHandler;
 import io.javalin.openapi.HttpMethod;
 import io.javalin.openapi.OpenApi;
 import io.javalin.openapi.OpenApiContent;
@@ -31,10 +37,15 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Optional;
+
+import static dev.chojo.ember.api.RouteSupport.pathInt;
+import static dev.chojo.ember.api.RouteSupport.pathUuid;
 
 /**
  * A live quiz as phones join it, without a login. The code shown on the projector opens the list of the station's
- * members, and picking a name hands the phone a token of its own, which it takes part with from then on.
+ * members, and picking a name hands the phone a token of its own, which it takes part with from then on: it follows
+ * the quiz as server-sent events, answers the open question once and loads only that question's pictures.
  *
  * <p>Opening a code and picking a name are limited per network address, everything after per participant.
  */
@@ -43,14 +54,29 @@ public class PublicLiveQuizRoutes implements Routes {
     private static final int ADDRESS_SALT = 0;
 
     private final LiveQuizService live;
+    private final LiveQuizViews views;
+    private final LiveQuizSignals signals;
+    private final QuizQuestionImageService images;
+    private final QuizQuestionPictureService pictures;
     private final LiveQuizRateLimiter rateLimiter;
     private final SubmitterHashService hashService;
     private final Network network;
 
     @Inject
     public PublicLiveQuizRoutes(
-            LiveQuizService live, LiveQuizRateLimiter rateLimiter, SubmitterHashService hashService, Network network) {
+            LiveQuizService live,
+            LiveQuizViews views,
+            LiveQuizSignals signals,
+            QuizQuestionImageService images,
+            QuizQuestionPictureService pictures,
+            LiveQuizRateLimiter rateLimiter,
+            SubmitterHashService hashService,
+            Network network) {
         this.live = live;
+        this.views = views;
+        this.signals = signals;
+        this.images = images;
+        this.pictures = pictures;
         this.rateLimiter = rateLimiter;
         this.hashService = hashService;
         this.network = network;
@@ -61,6 +87,10 @@ public class PublicLiveQuizRoutes implements Routes {
         routes.get(prefix + "/public/live/{code}", this::getJoinPage);
         routes.post(prefix + "/public/live/{code}/join", this::join);
         routes.get(prefix + "/public/live/{code}/participant/{token}", this::getParticipant);
+        routes.get(prefix + "/public/live/{code}/participant/{token}/events", this::events);
+        routes.post(prefix + "/public/live/{code}/participant/{token}/answer", this::answer);
+        routes.get(prefix + "/public/live/{code}/participant/{token}/questions/{id}/image", this::getQuestionImage);
+        routes.get(prefix + "/public/live/{code}/participant/{token}/pictures/{key}", this::getPicture);
     }
 
     @OpenApi(
@@ -122,7 +152,122 @@ public class PublicLiveQuizRoutes implements Routes {
     private void getParticipant(Context ctx) {
         var held = heldParticipant(ctx);
         ctx.json(new LiveQuizParticipantView(
-                held.session().title(), held.participant().name()));
+                held.session().title(),
+                held.participant().name(),
+                views.phone(held.session(), held.participant().memberId())));
+    }
+
+    @OpenApi(
+            path = "/api/v1/public/live/{code}/participant/{token}/events",
+            methods = HttpMethod.GET,
+            summary = "Stream what this device shows of a running live quiz as server-sent events",
+            description = "Sends `state` once open and on every change, `ping` every 20 seconds, and `ended` once the"
+                    + " quiz is over.",
+            tags = {"Public Live Quiz"},
+            pathParams = {
+                @OpenApiParam(name = "code", type = String.class, required = true),
+                @OpenApiParam(name = "token", type = String.class, required = true)
+            },
+            responses = {
+                @OpenApiResponse(
+                        status = "200",
+                        content = @OpenApiContent(from = LiveQuizViews.PhoneState.class, type = "text/event-stream")),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    @StationFree("the participant token is the authorisation, and the stream carries only that participant's view")
+    private void events(Context ctx) {
+        var held = heldParticipant(ctx);
+        int memberId = held.participant().memberId();
+        new SseHandler(0, client -> SseLiveQuizStream.attach(signals, held.session(), memberId, client)).handle(ctx);
+    }
+
+    @OpenApi(
+            path = "/api/v1/public/live/{code}/participant/{token}/answer",
+            methods = HttpMethod.POST,
+            summary = "Answer the open question of a running live quiz from this device",
+            tags = {"Public Live Quiz"},
+            pathParams = {
+                @OpenApiParam(name = "code", type = String.class, required = true),
+                @OpenApiParam(name = "token", type = String.class, required = true)
+            },
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = LiveQuizAnswerRequest.class)),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = LiveQuizViews.PhoneState.class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "429", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    @StationFree("the participant token is the authorisation, and only the open question takes one answer per device")
+    private void answer(Context ctx) {
+        var held = heldParticipant(ctx);
+        var request = ctx.bodyAsClass(LiveQuizAnswerRequest.class);
+        if (request.questionId() == null || request.answer() == null) {
+            throw QuizRefusal.QUIZ_LIVE_ANSWER_NOT_TAKEN.raise();
+        }
+        live.answer(held.session(), held.participant(), request.questionId(), request.answer());
+        ctx.json(views.phone(held.session(), held.participant().memberId()));
+    }
+
+    @OpenApi(
+            path = "/api/v1/public/live/{code}/participant/{token}/questions/{id}/image",
+            methods = HttpMethod.GET,
+            summary = "The picture of the current question of a running live quiz",
+            tags = {"Public Live Quiz"},
+            pathParams = {
+                @OpenApiParam(name = "code", type = String.class, required = true),
+                @OpenApiParam(name = "token", type = String.class, required = true),
+                @OpenApiParam(name = "id", type = Integer.class, required = true)
+            },
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(type = "image/*")),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    @StationFree("the participant token is the authorisation, and only the picture of the current question is served")
+    private void getQuestionImage(Context ctx) {
+        var held = heldParticipant(ctx);
+        int questionId = pathInt(ctx, "id");
+        if (!isCurrent(held.session(), questionId)) throw QuizRefusal.QUIZ_QUESTION_PICTURE_NOT_HERE.raise();
+        int size = ctx.queryParamAsClass("size", Integer.class).getOrDefault(0);
+        serve(
+                ctx,
+                images.read(held.session().stationId(), questionId, size),
+                QuizRefusal.QUIZ_QUESTION_PICTURE_NOT_HERE);
+    }
+
+    @OpenApi(
+            path = "/api/v1/public/live/{code}/participant/{token}/pictures/{key}",
+            methods = HttpMethod.GET,
+            summary = "A further picture of the current question of a running live quiz",
+            tags = {"Public Live Quiz"},
+            pathParams = {
+                @OpenApiParam(name = "code", type = String.class, required = true),
+                @OpenApiParam(name = "token", type = String.class, required = true),
+                @OpenApiParam(name = "key", type = String.class, required = true)
+            },
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(type = "image/*")),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    @StationFree("the participant token is the authorisation, and only pictures of the current question are served")
+    private void getPicture(Context ctx) {
+        var held = heldParticipant(ctx);
+        int stationId = held.session().stationId();
+        var picture = pictures.findInStation(pathUuid(ctx, "key"), stationId)
+                .filter(found -> isCurrent(held.session(), found.questionId()))
+                .orElseThrow(QuizRefusal.QUIZ_PICTURE_NOT_HERE::raise);
+        int size = ctx.queryParamAsClass("size", Integer.class).getOrDefault(0);
+        serve(ctx, pictures.read(stationId, picture.key(), size), QuizRefusal.QUIZ_PICTURE_NOT_HERE);
+    }
+
+    private static boolean isCurrent(LiveQuizSession session, int questionId) {
+        var question = session.snapshot().question();
+        return question != null && question.id() == questionId;
+    }
+
+    private static void serve(Context ctx, Optional<MediaContent> image, QuizRefusal missing) {
+        var found = image.orElseThrow(missing::raise);
+        ctx.contentType(found.contentType());
+        ctx.result(found.data());
     }
 
     /**
@@ -172,6 +317,16 @@ public class PublicLiveQuizRoutes implements Routes {
      *
      * @param title the catalog's name
      * @param name  the participant's name as the join page shows it
+     * @param state what the phone shows at this moment
      */
-    public record LiveQuizParticipantView(String title, String name) {}
+    public record LiveQuizParticipantView(String title, String name, LiveQuizViews.PhoneState state) {}
+
+    /**
+     * An answer to the open question.
+     *
+     * @param questionId the question answered, which has to be the open one
+     * @param answer     the answer in the shape its type prescribes, as JSON text
+     */
+    public record LiveQuizAnswerRequest(
+            @Nullable Integer questionId, @Nullable String answer) {}
 }

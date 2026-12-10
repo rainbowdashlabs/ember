@@ -480,7 +480,11 @@ public enum QuizRefusal implements Refusal {
 
     /** A live quiz whose time per question lies outside the range it takes. */
     QUIZ_LIVE_SECONDS_OUT_OF_RANGE(
-            130, HttpStatus.BAD_REQUEST, "A question runs for 5 to 300 seconds, so nothing was started");
+            130, HttpStatus.BAD_REQUEST, "A question runs for 5 to 300 seconds, so nothing was started"),
+
+    /** An answer to a live quiz question that is not open any more, or that this phone answered already. */
+    QUIZ_LIVE_ANSWER_NOT_TAKEN(
+            131, HttpStatus.CONFLICT, "This question is closed or was answered on this device already");
 
     private final Definition definition;
 

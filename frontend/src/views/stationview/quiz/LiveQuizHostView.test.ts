@@ -19,7 +19,7 @@ vi.mock('@/components/display/AuthImage.vue', () => ({default: {template: '<img/
 const SESSION = {
     id: 'session-1', code: 'ABC234', joinUrl: 'https://ember.test/live/ABC234', joinAddress: 'https://ember.test/live',
     title: 'Knoten', questionCount: 2, secondsPerQuestion: 30, speedCounts: false,
-    participants: [{memberId: 7, name: 'Lena M.'}],
+    state: {participants: [{memberId: 7, name: 'Lena M.'}]},
 }
 
 /** The projector shows the code and who joined, asks again every few seconds and stops once the quiz is gone. */

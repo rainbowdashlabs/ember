@@ -14,6 +14,11 @@ import dev.chojo.ember.feature.quiz.service.LiveQuizRateLimiter;
 import dev.chojo.ember.feature.quiz.service.LiveQuizService;
 import dev.chojo.ember.feature.quiz.service.LiveQuizSession;
 import dev.chojo.ember.feature.quiz.service.LiveQuizSessions;
+import dev.chojo.ember.feature.quiz.service.LiveQuizSignals;
+import dev.chojo.ember.feature.quiz.service.LiveQuizViews;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionImageService;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionPictureService;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionSanitizer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -31,6 +36,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /** Phones join a live quiz without a session: the code shows the names and a picked name hands back a token. */
@@ -39,8 +45,17 @@ class PublicLiveQuizRoutesTest {
 
     private final LiveQuizService live = mock(LiveQuizService.class);
     private final SubmitterHashService hashes = mock(SubmitterHashService.class);
+    private final LiveQuizViews views = new LiveQuizViews(new QuizQuestionSanitizer());
+    private final QuizQuestionImageService images = mock(QuizQuestionImageService.class);
     private final RouteHarness harness = RouteHarness.serving(new PublicLiveQuizRoutes(
-            live, new LiveQuizRateLimiter(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), false), hashes, new Network()));
+            live,
+            views,
+            new LiveQuizSignals(new LiveQuizSessions(), views),
+            images,
+            mock(QuizQuestionPictureService.class),
+            new LiveQuizRateLimiter(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), false),
+            hashes,
+            new Network()));
     private final LiveQuizSession session =
             new LiveQuizSessions().open(new LiveQuizSession.Setup(3, 4, "Knoten", List.of(7), 30, false));
 
@@ -105,6 +120,27 @@ class PublicLiveQuizRoutesTest {
             }
             assertEquals(GeneralRefusal.REQUESTS_TOO_OFTEN, refusalOf(client.get(base + TOKEN)));
         });
+    }
+
+    @Test
+    void aJoinedPhoneAnswersAndSeesItsStateButNoPictureOfAnotherQuestion() {
+        var participant = new LiveQuizSession.Participant(7, "Lena M.");
+        when(live.participant(session, TOKEN)).thenReturn(participant);
+        var base = PREFIX + "/public/live/" + session.code() + "/participant/" + TOKEN;
+
+        harness.run((server, client) -> {
+            assertEquals(
+                    "LOBBY", json(client.get(base)).get("state").get("phase").asString());
+            assertEquals(
+                    200,
+                    client.post(base + "/answer", body("{\"questionId\":7,\"answer\":\"{}\"}"))
+                            .code());
+            assertEquals(QuizRefusal.QUIZ_LIVE_ANSWER_NOT_TAKEN, refusalOf(client.post(base + "/answer", body("{}"))));
+            assertEquals(
+                    QuizRefusal.QUIZ_QUESTION_PICTURE_NOT_HERE, refusalOf(client.get(base + "/questions/7/image")));
+        });
+
+        verify(live).answer(session, participant, 7, "{}");
     }
 
     @Test

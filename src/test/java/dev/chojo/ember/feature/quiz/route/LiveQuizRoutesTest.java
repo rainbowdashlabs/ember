@@ -15,6 +15,9 @@ import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.service.LiveQuizService;
 import dev.chojo.ember.feature.quiz.service.LiveQuizSession;
 import dev.chojo.ember.feature.quiz.service.LiveQuizSessions;
+import dev.chojo.ember.feature.quiz.service.LiveQuizSignals;
+import dev.chojo.ember.feature.quiz.service.LiveQuizViews;
+import dev.chojo.ember.feature.quiz.service.QuizQuestionSanitizer;
 import dev.chojo.ember.feature.quiz.service.QuizRouteGuards;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,7 +48,9 @@ class LiveQuizRoutesTest {
     private final LiveQuizService live = mock(LiveQuizService.class);
     private final QuizRouteGuards guards = mock(QuizRouteGuards.class);
     private final Api api = mock(Api.class);
-    private final RouteHarness harness = RouteHarness.serving(new LiveQuizRoutes(live, guards, api));
+    private final LiveQuizViews views = new LiveQuizViews(new QuizQuestionSanitizer());
+    private final RouteHarness harness = RouteHarness.serving(
+            new LiveQuizRoutes(live, views, new LiveQuizSignals(new LiveQuizSessions(), views), guards, api));
     private final QuizCatalog catalog = new QuizCatalog(
             4, STATION, "Knoten", "", false, false, CatalogMetadata.none(), null, Instant.EPOCH, Instant.EPOCH);
     private final LiveQuizSession session =
@@ -87,8 +92,12 @@ class LiveQuizRoutesTest {
         harness.run((server, client) -> {
             var host = harness.as(TestSessions.member(STATION, StationPermission.QUIZ_LIVE_HOST));
             var view = json(client.get(PREFIX + "/quiz/live/" + session.id(), host));
-            assertEquals("Lena M.", view.get("participants").get(0).get("name").asString());
-            assertEquals(5, view.get("participants").get(0).get("memberId").asInt());
+            assertEquals(
+                    "Lena M.",
+                    view.get("state").get("participants").get(0).get("name").asString());
+            assertEquals(
+                    5,
+                    view.get("state").get("participants").get(0).get("memberId").asInt());
             assertEquals("https://ember.test/live", view.get("joinAddress").asString());
             var qr = client.get(PREFIX + "/quiz/live/" + session.id() + "/qr", host);
             assertTrue(RouteHarness.header(qr, "Content-Type").startsWith("image/png"));
@@ -126,6 +135,29 @@ class LiveQuizRoutesTest {
                     QuizRefusal.QUIZ_LIVE_NO_QUESTIONS,
                     refusalOf(client.post(PREFIX + "/quiz/live", body("{\"catalogId\":4,\"questionIds\":[1]}"), host)));
         });
+    }
+
+    @Test
+    void aHostGoesOnAndRevealsAndIsAnsweredWithWhatTheProjectorShows() {
+        harness.run((server, client) -> {
+            var host = harness.as(TestSessions.member(STATION, StationPermission.QUIZ_LIVE_HOST));
+            var next = json(client.post(PREFIX + "/quiz/live/" + session.id() + "/next", body("{}"), host));
+            assertEquals("LOBBY", next.get("phase").asString());
+            assertEquals(2, next.get("count").asInt());
+            assertEquals(
+                    200,
+                    client.post(PREFIX + "/quiz/live/" + session.id() + "/reveal", body("{}"), host)
+                            .code());
+            assertEquals(
+                    "LOBBY",
+                    json(client.get(PREFIX + "/quiz/live/" + session.id(), host))
+                            .get("state")
+                            .get("phase")
+                            .asString());
+        });
+
+        verify(live).goOn(STATION, session.id());
+        verify(live).reveal(STATION, session.id());
     }
 
     @Test

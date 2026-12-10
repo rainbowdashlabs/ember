@@ -70,10 +70,12 @@ public class QuizAnswerGrader {
 
         double pointsPerCorrect =
                 config.has("pointsPerCorrect") ? config.get("pointsPerCorrect").asDouble() : 1;
+        var picked = new HashSet<Integer>();
+        for (var s : selected) picked.add(s.asInt());
         int correct = 0;
         int wrong = 0;
-        for (var s : selected) {
-            if (correctSet.contains(s.asInt())) correct++;
+        for (int s : picked) {
+            if (correctSet.contains(s)) correct++;
             else wrong++;
         }
 

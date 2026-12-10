@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.feature.station.service.ModuleAvailability;
+import dev.chojo.ember.lifecycle.TaskScheduler;
 import dev.chojo.ember.util.RandomTokens;
 import dev.chojo.ember.util.Sha256;
 import jakarta.inject.Inject;
@@ -20,6 +21,8 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -31,6 +34,9 @@ import java.util.UUID;
  * Live quizzes for training evenings: a trainer starts one from a catalog and shows it on a projector, members join
  * on their phones with its code and pick their name among the station's members.
  *
+ * <p>The host goes on question by question; each question closes when its time is up, when the host reveals it or
+ * once everybody answered, and every change reaches the projector and the phones through {@link LiveQuizSignals}.
+ *
  * <p>Joining needs no login. The code is what admits a phone, and picking a name hands it a token of its own; only
  * the token's hash is kept. Questions the grader cannot score on its own are left out when a session starts.
  */
@@ -39,6 +45,7 @@ public class LiveQuizService {
     static final int MIN_SECONDS = 5;
     static final int MAX_SECONDS = 300;
     private static final int TOKEN_BYTES = 32;
+    private static final int MAX_ANSWER_LENGTH = 20_000;
     private static final Logger log = LoggerFactory.getLogger(LiveQuizService.class);
 
     private final LiveQuizSessions sessions;
@@ -46,6 +53,10 @@ public class LiveQuizService {
     private final StationMemberRepository memberRepository;
     private final PublicMemberNames publicNames;
     private final ModuleAvailability modules;
+    private final LiveQuizSignals signals;
+    private final QuizAnswerGrader grader;
+    private final TaskScheduler scheduler;
+    private final Clock clock;
 
     @Inject
     public LiveQuizService(
@@ -53,12 +64,41 @@ public class LiveQuizService {
             QuizQuestionService questions,
             StationMemberRepository memberRepository,
             PublicMemberNames publicNames,
-            ModuleAvailability modules) {
+            ModuleAvailability modules,
+            LiveQuizSignals signals,
+            QuizAnswerGrader grader,
+            TaskScheduler scheduler) {
+        this(
+                sessions,
+                questions,
+                memberRepository,
+                publicNames,
+                modules,
+                signals,
+                grader,
+                scheduler,
+                Clock.systemUTC());
+    }
+
+    public LiveQuizService(
+            LiveQuizSessions sessions,
+            QuizQuestionService questions,
+            StationMemberRepository memberRepository,
+            PublicMemberNames publicNames,
+            ModuleAvailability modules,
+            LiveQuizSignals signals,
+            QuizAnswerGrader grader,
+            TaskScheduler scheduler,
+            Clock clock) {
         this.sessions = sessions;
         this.questions = questions;
         this.memberRepository = memberRepository;
         this.publicNames = publicNames;
         this.modules = modules;
+        this.signals = signals;
+        this.grader = grader;
+        this.scheduler = scheduler;
+        this.clock = clock;
     }
 
     /**
@@ -109,6 +149,71 @@ public class LiveQuizService {
     /** Ends a session of the station; phones holding its code are turned away from then on. */
     public void end(int stationId, UUID sessionId) {
         sessions.close(hosted(stationId, sessionId));
+        signals.ended(sessionId);
+    }
+
+    /**
+     * Goes on from the lobby or a reveal: opens the next question for everybody and sets the timer that closes it,
+     * or ends with the final ranking after the last one. In any other phase it changes nothing. A question deleted
+     * from the catalog since the start is passed over.
+     */
+    public void goOn(int stationId, UUID sessionId) {
+        var session = hosted(stationId, sessionId);
+        synchronized (session) {
+            if (!session.canGoOn()) return;
+            var position = session.nextIndex();
+            while (position < session.questionIds().size()) {
+                var question = questions.findQuestion(session.questionIds().get(position));
+                if (question.isPresent()) {
+                    int round = session.ask(position, question.get(), clock.instant());
+                    scheduler.later(
+                            "live-quiz-close",
+                            Duration.ofSeconds(session.secondsPerQuestion()),
+                            () -> close(session, round));
+                    break;
+                }
+                position++;
+            }
+            if (position >= session.questionIds().size()) session.finish();
+        }
+        signals.publish(session);
+    }
+
+    /** Closes the open question before its time is up, as the host asks to. */
+    public void reveal(int stationId, UUID sessionId) {
+        var session = hosted(stationId, sessionId);
+        if (session.reveal(null)) signals.publish(session);
+    }
+
+    /** Closes the round the timer was set for, unless it was closed already or another round is open. */
+    void close(LiveQuizSession session, int round) {
+        if (session.reveal(round)) signals.publish(session);
+    }
+
+    /**
+     * Takes a participant's answer to the open question. The grader scores it at once; once everybody answered, the
+     * question closes without waiting for the timer.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the question is not open or was answered already
+     */
+    public void answer(
+            LiveQuizSession session, LiveQuizSession.Participant participant, int questionId, String answer) {
+        var question = session.snapshot().question();
+        if (question == null || question.id() != questionId || answer.length() > MAX_ANSWER_LENGTH) {
+            throw QuizRefusal.QUIZ_LIVE_ANSWER_NOT_TAKEN.raise();
+        }
+        var share = shareOf(question, answer);
+        if (!session.answer(participant.memberId(), questionId, answer, share, clock.instant())) {
+            throw QuizRefusal.QUIZ_LIVE_ANSWER_NOT_TAKEN.raise();
+        }
+        signals.publish(session);
+    }
+
+    /** The part of an answer that is right, from 0 to 1; an answer the grader cannot score counts nothing. */
+    private double shareOf(QuizQuestion question, String answer) {
+        double points = grader.autoGrade(question, answer);
+        if (points <= 0 || question.points() <= 0) return 0;
+        return points / question.points();
     }
 
     /**
@@ -154,6 +259,7 @@ public class LiveQuizService {
         var token = RandomTokens.urlSafe(TOKEN_BYTES);
         if (!session.join(memberId, name, Sha256.hex(token))) throw QuizRefusal.QUIZ_LIVE_NAME_TAKEN.raise();
         log.info("Member {} joined live quiz {}", memberId, session.id());
+        signals.publish(session);
         return token;
     }
 
