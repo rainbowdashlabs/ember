@@ -25,6 +25,7 @@ import {acceptStorage, StorageNecessity} from '@/api/storage'
 
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 vi.mock('@/composables/useBreakpoint', () => ({useBreakpoint: () => ({isMobile: ref(false)})}))
+vi.mock('@/composables/useSession', () => ({useSession: () => ({hasPermission: () => true})}))
 const api = vi.hoisted(() => ({
     deleteQuestion: vi.fn(),
     updateQuestion: vi.fn(),

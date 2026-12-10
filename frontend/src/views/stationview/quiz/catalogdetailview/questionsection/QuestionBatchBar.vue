@@ -4,7 +4,10 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { StationPermission } from '@/api/generated/schema'
+import { useSession } from '@/composables/useSession'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
@@ -14,7 +17,8 @@ import MutedText from '@/components/typography/MutedText.vue'
 
 /**
  * The bar over a selection of questions. Selecting and unselecting stay in sight, since they show
- * what the bar acts on; the actions are a row, with setting the points the one it is opened for.
+ * what the bar acts on; the actions are a row, with setting the points the one it is opened for. Starting a live
+ * quiz from the selection is offered to whoever may host one.
  */
 defineProps<{
   selectedCount: number
@@ -26,9 +30,12 @@ const emit = defineEmits<{
   selectAll: []
   deselectAll: []
   action: [action: string]
+  startLive: []
 }>()
 
 const { t } = useI18n()
+const { hasPermission } = useSession()
+const canHostLive = computed(() => hasPermission(StationPermission.QUIZ_LIVE_HOST))
 </script>
 
 <template>
@@ -48,6 +55,9 @@ const { t } = useI18n()
       </DropdownMenuItem>
       <DropdownMenuItem :icon="['fas', 'tag']" @click="emit('action', 'setCategory')">
         {{ t('quiz.batch.setCategory') }}
+      </DropdownMenuItem>
+      <DropdownMenuItem v-if="canHostLive" :icon="['fas', 'tower-broadcast']" data-testid="question-batch-live" @click="emit('startLive')">
+        {{ t('quiz.live.start.fromSelection') }}
       </DropdownMenuItem>
       <DropdownMenuItem :icon="['fas', 'arrow-right-arrow-left']" data-testid="question-batch-move" @click="emit('action', 'move')">
         {{ t('quiz.batch.move') }}

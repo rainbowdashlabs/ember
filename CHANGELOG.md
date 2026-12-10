@@ -2,12 +2,13 @@
 
 ## v26.29.0
 
-Organisations join federation groups and share with the whole group instead of with each partner one by one.
+Organisations join federation groups and share with the whole group instead of with each partner one by one. A quiz catalog can be played live on a projector, with everybody answering on their own phone.
 
 ### New Features
 
 - **Federation groups.** An organisation joins a federation group instead of federating with each member one by one, and joining makes it a partner of every member. Groups are found on the discovery page or reached with a group code, and they admit organisations on request or with an invite. Managing organisations accept and decline requests, remove members, appoint further managers and can hand the group over to another managing organisation, also one on another instance. Each organisation can pause a partnership made by the group, switch its features and keep single members out of its partnerships. Leaving a group ends the partnerships only the group made, and an organisation moving to another instance takes its groups along.
 - **Sharing with a federation group.** Appointments, appointment templates, event groups, news, wiki entries, lending offers, quiz catalogs, test protocols and boards can be shared with a federation group as well as with single partners. Such a share reaches the group's members as they are: an organisation that joins later sees it, and one that leaves no longer does. The partner views mark what arrived through a group and can be filtered by group. In lending, a rule for a single partner comes before the rule for its group, so one piece can be held back from one member. Board access granted through several groups adds up for each person.
+- **Live quiz for training evenings.** A live quiz starts from a quiz catalog with all its questions, one category or a selection, a time per question and the choice whether answering fast earns more. The projector shows a code and a QR code, and members join on their phones without signing in by picking their name. Each question appears on the projector with a countdown and is answered on the phones, multiple choice and true or false as large coloured tiles. After each question the projector shows the right answer, how many picked each answer, the explanation and the top five, while each phone shows its own points and place. The quiz ends on a podium with the full ranking, and every answer counts in the members' quiz training and in the question statistics. Running one needs the new permission "Lead live quiz", which comes with configuring tests.
 
 ### Improvements
 

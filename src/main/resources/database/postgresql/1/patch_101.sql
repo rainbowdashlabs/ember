@@ -415,3 +415,9 @@ COMMENT ON COLUMN ember_schema.federation_board_share_target_group.share_id IS '
 COMMENT ON COLUMN ember_schema.federation_board_share_target_group.group_id IS 'A federation group the station is a member of.';
 COMMENT ON COLUMN ember_schema.federation_board_share_target_group.share_mode IS 'READ_ONLY lets the members of the group read the board, FULL also lets them work on its tickets.';
 COMMENT ON COLUMN ember_schema.federation_board_share_target_group.required_user_type IS 'The user type a member of a group station needs to see the board. MEMBER admits everybody.';
+
+-- Hosting a live quiz on a projector is its own permission, so youth leaders can run one without test rights.
+
+INSERT INTO ember_schema.station_permission (name)
+VALUES ('QUIZ_LIVE_HOST')
+ON CONFLICT (name) DO NOTHING;
