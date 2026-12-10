@@ -108,12 +108,12 @@ test.describe('A station inside an association and one outside it', () => {
     }) => {
         await inside.goto('/org/manage/cluster')
         await expect(inside.getByTestId('app-shell')).toBeVisible()
-        await expect(inside.getByText('Diese Wache gehört zu diesem Verband.', {exact: false})).toBeVisible()
+        await expect(inside.getByText('Diese Organisation gehört zu diesem Verband.', {exact: false})).toBeVisible()
         await expect(inside.getByRole('button', {name: 'Beitritt beantragen'})).toHaveCount(0)
 
         await outside.goto('/org/manage/cluster')
         await expect(outside.getByTestId('app-shell')).toBeVisible()
         await expect(outside.getByText('Einem Verband beitreten')).toBeVisible()
-        await expect(outside.getByText('Diese Wache gehört zu diesem Verband.', {exact: false})).toHaveCount(0)
+        await expect(outside.getByText('Diese Organisation gehört zu diesem Verband.', {exact: false})).toHaveCount(0)
     })
 })

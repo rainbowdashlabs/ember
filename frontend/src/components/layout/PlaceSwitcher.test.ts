@@ -123,7 +123,7 @@ describe('PlaceSwitcher', () => {
 
         await switcher.find('[data-testid="place-switcher"]').trigger('click')
 
-        expect(inMenu('[data-testid="place-menu"]')).toContain('Alle Wachen')
+        expect(inMenu('[data-testid="place-menu"]')).toContain('Alle Organisationen')
         switcher.unmount()
     })
 

@@ -94,7 +94,7 @@ describe('AdminStationsView', () => {
         const view = await page()
 
         expect(view.findAll('[data-testid="station-tile"]')).toHaveLength(0)
-        expect(view.find('[data-testid="stations-empty-filter"]').text()).toBe('Keine Wache passt zu diesem Filter.')
+        expect(view.find('[data-testid="stations-empty-filter"]').text()).toBe('Keine Organisation passt zu diesem Filter.')
     })
 
     it('says nothing of the sort while every station is shown', async () => {

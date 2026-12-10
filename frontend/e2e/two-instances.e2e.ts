@@ -234,7 +234,7 @@ test.describe('Two instances', () => {
             await page.goto(`/discovery?q=${encodeURIComponent(name)}`)
             await expect(page.getByText(name, {exact: true})).toBeVisible()
             await expect(page.getByText(`Instanz: ${host}`)).toBeVisible()
-            await expect(page.getByRole('link', {name: `Zur Wache ${name} auf ${host}`})).toHaveCount(0)
+            await expect(page.getByRole('link', {name: `Zur Organisation ${name} auf ${host}`})).toHaveCount(0)
         } finally {
             await visitor.dispose()
         }

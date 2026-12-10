@@ -511,7 +511,7 @@ class SigningStateSealerTest extends RepositoryTestBase {
         assertTrue(copy.body().contains("org=" + station.uid()));
         assertTrue(copy.body().contains("document=" + documentOf(request).id()), "the document and its record");
         assertTrue(copy.body().contains("record=1"), copy.body());
-        assertTrue(copy.body().contains("weil die Wache diese Art Dokument nicht per E-Mail verschickt"));
+        assertTrue(copy.body().contains("weil die Organisation diese Art Dokument nicht per E-Mail verschickt"));
         assertEquals(List.of(), emailQueueRepo.attachmentsOf(copy.id()));
 
         sign(request, manager, "issuer");

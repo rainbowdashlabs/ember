@@ -14,8 +14,8 @@ const OPENING: PitchTrack[] = [
             heading: 'Eure Gruppe.',
             headingAccent: 'Ein Werkzeug.',
             lead: 'Termine, Mitglieder, Anwesenheit, Ausbildung, Neuigkeiten und Webseite: '
-                + 'kostenlos, quelloffen, selbst gehostet. Allein oder gemeinsam mit den Nachbarwachen.',
-            pills: ['Open Source', 'Selbst gehostet', 'Datenauskunft eingebaut', 'Eine Instanz für alle Wachen'],
+                + 'kostenlos, quelloffen, selbst gehostet. Allein oder gemeinsam mit den Nachbarorganisationen.',
+            pills: ['Open Source', 'Selbst gehostet', 'Datenauskunft eingebaut', 'Eine Instanz für alle Organisationen'],
         },
         details: [
             {
@@ -83,7 +83,7 @@ const OPENING: PitchTrack[] = [
                 {icon: 'check', title: 'Keine Lizenzkosten', body: 'Keine Nutzergebühren und keine Staffelpreise. Auch keine Testphase, die ausläuft.', accent: 'success'},
                 {icon: 'check', title: 'Daten bleiben bei euch', body: 'Auf eurem Server, in eurer Hand, kein zentraler Dienst dazwischen.', accent: 'success'},
                 {icon: 'check', title: 'Quelloffen', body: 'Der Quellcode ist einsehbar. Keine versteckte Logik, keine Abhängigkeit von einem Anbieter.', accent: 'success'},
-                {icon: 'check', title: 'Mehrere Wachen unter einem Dach', body: 'Eine Installation trägt beliebig viele Wachen, streng voneinander getrennt.', accent: 'success'},
+                {icon: 'check', title: 'Mehrere Organisationen unter einem Dach', body: 'Eine Installation trägt beliebig viele Organisationen, streng voneinander getrennt.', accent: 'success'},
             ],
         },
         details: [
@@ -92,7 +92,7 @@ const OPENING: PitchTrack[] = [
                 chip: 'Der Einstieg',
                 heading: 'Was nach dem Anmelden dasteht',
                 lead: 'Die Übersicht ist die Startseite jedes Mitglieds: Kacheln für das, was es betrifft, '
-                    + 'und nur für die Module, die die Wache nutzt.',
+                    + 'und nur für die Module, die die Organisation nutzt.',
                 screens: [
                     {
                         title: 'Übersicht', subtitle: 'Was heute ansteht',
@@ -158,9 +158,9 @@ const OPENING: PitchTrack[] = [
                 {icon: 'list-check', title: 'Abläufe', body: 'Vorlagen mit Schritten und Abhängigkeiten.', accent: 'success'},
                 {icon: 'file-lines', title: 'Öffentliche Seiten', body: 'Die Website aus Bausteinen, ohne zweites System.', accent: 'error'},
                 {icon: 'bell', title: 'Benachrichtigungen', body: 'App, E-Mail und Feed, je Art einzeln.'},
-                {icon: 'arrow-right-arrow-left', title: 'Föderation', body: 'Teilen mit Partnerwachen, Umziehen mit einem Code.', accent: 'primary'},
+                {icon: 'arrow-right-arrow-left', title: 'Föderation', body: 'Teilen mit Partnerorganisationen, Umziehen mit einem Code.', accent: 'primary'},
             ],
-            note: 'Jede Wache schaltet frei, was sie braucht; abgeschaltete Module tauchen nirgends auf. '
+            note: 'Jede Organisation schaltet frei, was sie braucht; abgeschaltete Module tauchen nirgends auf. '
                 + 'Die nächsten Folien gehen sie der Reihe nach durch, mit Pfeil nach unten in die Tiefe.',
         },
         details: [],
@@ -177,14 +177,14 @@ const FEDERATION: PitchTrack[] = [
             kind: 'cards', id: 'federation', accent: 'info', tone: 'accent', chip: 'Macht mit',
             heading: 'Eine Instanz',
             headingAccent: 'für uns alle.',
-            lead: 'Statt dass jede Wache ihre eigene Installation betreibt: eine gemeinsame Instanz für '
-                + 'Nachbarwachen, Kreis und Dachverband. Geteilte Infrastruktur, geteilte Kosten, '
+            lead: 'Statt dass jede Organisation ihre eigene Installation betreibt: eine gemeinsame Instanz für '
+                + 'Nachbarorganisationen, Kreis und Dachverband. Geteilte Infrastruktur, geteilte Kosten, '
                 + 'keine geteilten Daten.',
             columns: 2,
             cards: [
-                {icon: 'house', title: 'Autonom', body: 'Jede Wache verwaltet sich selbst, eigene Rollen, eigene Farben, eigene Webseite.', accent: 'success'},
+                {icon: 'house', title: 'Autonom', body: 'Jede Organisation verwaltet sich selbst, eigene Rollen, eigene Farben, eigene Webseite.', accent: 'success'},
                 {icon: 'link', title: 'Verbunden', body: 'Termine, Neuigkeiten, Wiki und Prüfungsbögen einzeln teilen oder privat halten.', accent: 'success'},
-                {icon: 'chart-line', title: 'Überblick', body: 'Der Kreis sieht die Zahlen über alle Wachen, ohne in ihre Daten zu greifen.', accent: 'success'},
+                {icon: 'chart-line', title: 'Überblick', body: 'Der Kreis sieht die Zahlen über alle Organisationen, ohne in ihre Daten zu greifen.', accent: 'success'},
                 {icon: 'gears', title: 'Ein Betrieb', body: 'Ein Server, ein Update, ein Ansprechpartner, statt zwanzig Tabelleninseln.', accent: 'success'},
             ],
         },
@@ -193,11 +193,11 @@ const FEDERATION: PitchTrack[] = [
                 kind: 'showcase', id: 'federation-detail', accent: 'info',
                 chip: 'So sieht es aus',
                 heading: 'Jede Freigabe einzeln, in beide Richtungen',
-                lead: 'Zwei Wachen verbinden sich über einen Code. Danach entscheidet jede für sich, was sie '
+                lead: 'Zwei Organisationen verbinden sich über einen Code. Danach entscheidet jede für sich, was sie '
                     + 'empfängt und was sie sendet, je Funktion, nicht pauschal.',
                 screens: [
                     {
-                        title: 'Föderation', subtitle: 'Partnerwachen',
+                        title: 'Föderation', subtitle: 'Partnerorganisationen',
                         actions: ['Partner hinzufügen'],
                         section: 'Verbunden',
                         rows: [
@@ -248,15 +248,15 @@ const FEDERATION: PitchTrack[] = [
                 chip: 'Kein Einbahnstraßen-Vertrag',
                 heading: 'Umziehen mit einem Code',
                 lead: 'Wer die Instanz wechseln will, vom Verband zum eigenen Server oder umgekehrt, nimmt '
-                    + 'seine Wache mit. Ein Code auf der einen Seite, derselbe Code auf der anderen.',
+                    + 'seine Organisation mit. Ein Code auf der einen Seite, derselbe Code auf der anderen.',
                 screens: [
                     {
-                        title: 'Wache übertragen', subtitle: 'Transfer und Import',
+                        title: 'Organisation übertragen', subtitle: 'Transfer und Import',
                         transfer: {},
                         footer: 'Der Transfer-Code enthält die Quelladresse und gilt 24 Stunden.',
                     },
                     {
-                        title: 'Wache übertragen', subtitle: 'Import läuft',
+                        title: 'Organisation übertragen', subtitle: 'Import läuft',
                         transfer: {
                             progress: {
                                 stationName: 'Musterstadt',
@@ -298,7 +298,7 @@ const CLOSING: PitchTrack[] = [
             ],
             metrics: [
                 {value: '0 €', label: 'Lizenzkosten', accent: 'success'},
-                {value: '∞', label: 'Wachen pro Instanz', accent: 'primary'},
+                {value: '∞', label: 'Organisationen pro Instanz', accent: 'primary'},
                 {value: 'DE', label: 'Komplett auf Deutsch', accent: 'secondary'},
                 {value: 'EU', label: 'Hosting in der EU möglich', accent: 'error'},
             ],
@@ -323,7 +323,7 @@ const CLOSING: PitchTrack[] = [
                     },
                 ],
                 points: [
-                    'Zwei-Faktor per App oder Sicherheitsschlüssel, auf Wunsch für die ganze Wache erzwungen',
+                    'Zwei-Faktor per App oder Sicherheitsschlüssel, auf Wunsch für die ganze Organisation erzwungen',
                     'Neue Passwörter werden gegen bekannte Datenlecks geprüft',
                     'Ändert sich ein Rechtstext, wird erneut zugestimmt, mit Protokoll',
                 ],
@@ -356,10 +356,10 @@ const CLOSING: PitchTrack[] = [
                 {
                     title: 'Für Dachverbände',
                     items: [
-                        'Eine Installation für beliebig viele Wachen',
+                        'Eine Installation für beliebig viele Organisationen',
                         'Gemeinsames Wiki, Quiz und Prüfungsbögen',
                         'Verbundtermine einmal anlegen, überall sichtbar',
-                        'Jede Wache bleibt Herrin ihrer Daten',
+                        'Jede Organisation bleibt Herrin ihrer Daten',
                     ],
                 },
                 {
@@ -381,10 +381,10 @@ const CLOSING: PitchTrack[] = [
                 lead: 'Aufsetzen, laufen lassen, gelegentlich hinsehen.',
                 screens: [
                     {
-                        title: 'Speicher-Übersicht', subtitle: 'Nutzung und Kontingente aller Wachen',
+                        title: 'Speicher-Übersicht', subtitle: 'Nutzung und Kontingente aller Organisationen',
                         station: 'Instanz-Verwaltung',
                         table: {
-                            columns: ['Wache', 'Belegt', 'Kontingent', 'Status'],
+                            columns: ['Organisation', 'Belegt', 'Kontingent', 'Status'],
                             rows: [
                                 [{text: 'Musterstadt', strong: true}, {text: '1,9 GB'}, {text: '5 GB'},
                                     {text: '38 %', badge: 'success'}],
@@ -434,8 +434,8 @@ const CLOSING: PitchTrack[] = [
                         'Neuigkeiten, Wiki, Quiz & Prüfungsbögen',
                         'Inventar, Inventur & Fundsachen',
                         'Boards, Abläufe & Checklisten',
-                        'Föderation zwischen Wachen und Instanzen',
-                        'Umzug einer ganzen Wache mit einem Code',
+                        'Föderation zwischen Organisationen und Instanzen',
+                        'Umzug einer ganzen Organisation mit einem Code',
                         'Zwei-Faktor, Sitzungen & Rechtstexte',
                     ],
                 },
@@ -450,7 +450,7 @@ const CLOSING: PitchTrack[] = [
                 {
                     label: 'Als Nächstes', accent: 'primary',
                     items: [],
-                    note: 'Cluster-Verwaltung: mehrere Wachen unter einem Dach bequem verwalten. '
+                    note: 'Cluster-Verwaltung: mehrere Organisationen unter einem Dach bequem verwalten. '
                         + 'Gedacht für Kreise und Dachverbände mit einer geteilten Instanz.',
                 },
             ],
@@ -461,14 +461,14 @@ const CLOSING: PitchTrack[] = [
     {
         overview: {
             kind: 'cover', id: 'cta', accent: 'primary', tone: 'accent',
-            heading: 'Eine Instanz. Alle Wachen.',
+            heading: 'Eine Instanz. Alle Organisationen.',
             headingAccent: 'Gemeinsam.',
-            lead: 'Wir betreiben Ember bereits. Schließt euch an: Nachbarwachen, Kreis- und '
-                + 'Dachverband, Verwaltung. Geteilte Infrastruktur, autonome Wachen.',
+            lead: 'Wir betreiben Ember bereits. Schließt euch an: Nachbarorganisationen, Kreis- und '
+                + 'Dachverband, Verwaltung. Geteilte Infrastruktur, autonome Organisationen.',
             pills: [],
             cards: [
-                {label: '01', title: 'Nachbarwachen', body: 'Eigene Wache anlegen, wir kümmern uns um Server und Updates.', accent: 'primary'},
-                {label: '02', title: 'Dachverband', body: 'Zahlen über alle Wachen, gemeinsames Wiki, ein Ansprechpartner.', accent: 'error'},
+                {label: '01', title: 'Nachbarorganisationen', body: 'Eigene Organisation anlegen, wir kümmern uns um Server und Updates.', accent: 'primary'},
+                {label: '02', title: 'Dachverband', body: 'Zahlen über alle Organisationen, gemeinsames Wiki, ein Ansprechpartner.', accent: 'error'},
                 {label: '03', title: 'Verwaltung', body: 'Keine Lizenzkosten, DSGVO-konform, Daten bleiben in der Region.', accent: 'secondary'},
             ],
         },

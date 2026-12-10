@@ -60,7 +60,7 @@ describe('field editor lending switch', () => {
         const wrapper = mount(FieldDraftMetaForm, {props: {draft: draft('TEXT')}})
 
         expect(wrapper.find('[data-testid="field-shared-in-lending"]').exists()).toBe(true)
-        expect(wrapper.text()).toContain('Partnerwachen')
+        expect(wrapper.text()).toContain('Partnerorganisationen')
     })
 
     it('offers no switch for a field naming members', () => {

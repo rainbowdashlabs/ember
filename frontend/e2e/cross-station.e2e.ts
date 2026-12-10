@@ -31,13 +31,13 @@ test.describe('Across stations', () => {
         await page.goto('/cross-org')
 
         await expect(page.getByRole('heading', {name: 'Übersicht'})).toBeVisible()
-        await expect(page.getByText('Alle Wachen auf einen Blick')).toBeVisible()
+        await expect(page.getByText('Alle Organisationen auf einen Blick')).toBeVisible()
     })
 
     test('the station picker lists what a member belongs to', async ({memberPage: page}) => {
         await page.goto('/org-select')
 
-        await expect(page.getByText(/Wache/).first()).toBeVisible()
+        await expect(page.getByText(/Organisation/).first()).toBeVisible()
     })
 })
 

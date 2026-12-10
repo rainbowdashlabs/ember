@@ -288,7 +288,7 @@ class SignatureRequestServiceTest extends RepositoryTestBase {
                         + " Eigenschaft zu.",
                 german.of(new SignatureFieldName("anyGuardian", FieldRole.ANY_GUARDIAN, 0)));
         assertEquals(
-                "Ich stelle dieses Dokument für die Wache aus.",
+                "Ich stelle dieses Dokument für die Organisation aus.",
                 german.of(new SignatureFieldName("issuer", FieldRole.ISSUER, 0)));
         assertEquals(
                 "I issue this document on behalf of the station.",

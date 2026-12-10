@@ -3,7 +3,6 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-
 /** Old address roots and the roots that replaced them, longest first so a nested root wins. */
 const RENAMED_ROOTS: ReadonlyArray<readonly [string, string]> = [
     ['/helpcenter/station', '/helpcenter/org'],

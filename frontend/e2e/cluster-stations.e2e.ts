@@ -75,7 +75,7 @@ test.describe('Cluster stations', () => {
         await expect(page.getByTestId('app-shell')).toBeVisible()
 
         const cluster = await theSeededCluster(page).catch(() => null)
-        await expect(page.getByText('Diese Wache gehört zu diesem Verband.', {exact: false})).toBeVisible()
+        await expect(page.getByText('Diese Organisation gehört zu diesem Verband.', {exact: false})).toBeVisible()
         await expect(page.getByRole('button', {name: 'Verlassen'})).toHaveCount(0)
         await expect(page.getByRole('button', {name: 'Austreten'})).toHaveCount(0)
         if (cluster) await expect(page.getByText(cluster.name).first()).toBeVisible()

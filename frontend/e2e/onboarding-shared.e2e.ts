@@ -14,7 +14,7 @@ test.describe('Onboarding on the shared levels', () => {
     test('a station manager is offered what the station still needs', async ({managerPage: page}) => {
         await page.goto('/org/dashboard/overview')
 
-        await expect(page.getByText('Eure Wache einrichten').first()).toBeVisible()
+        await expect(page.getByText('Eure Organisation einrichten').first()).toBeVisible()
     })
 
     /**
@@ -36,7 +36,7 @@ test.describe('Onboarding on the shared levels', () => {
             }
             await expect(async () => {
                 await page.goto('/org/dashboard/overview')
-                await expect(page.getByText('Eure Wache einrichten').first()).toBeVisible()
+                await expect(page.getByText('Eure Organisation einrichten').first()).toBeVisible()
                 const station = await readyOf('station')
                 const member = await readyOf('member')
                 const expected = [...station.ready, ...member.ready].slice(0, 3)

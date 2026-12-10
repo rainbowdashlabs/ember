@@ -49,11 +49,11 @@ public enum BuiltInPlaceholder {
     GUARDIAN2_FULL_NAME("guardian2.fullName", PlaceholderCategory.GUARDIAN2, "Name", "Name"),
     GUARDIAN2_FIRST_NAME("guardian2.firstName", PlaceholderCategory.GUARDIAN2, "Vorname", "First name"),
     GUARDIAN2_LAST_NAME("guardian2.lastName", PlaceholderCategory.GUARDIAN2, "Nachname", "Last name"),
-    STATION_NAME("station.name", PlaceholderCategory.STATION, "Name der Wache", "Station name"),
-    STATION_ADDRESS("station.address", PlaceholderCategory.STATION, "Straße der Wache", "Station street"),
+    STATION_NAME("station.name", PlaceholderCategory.STATION, "Name der Organisation", "Station name"),
+    STATION_ADDRESS("station.address", PlaceholderCategory.STATION, "Straße der Organisation", "Station street"),
     STATION_POSTAL_CODE(
-            "station.postalCode", PlaceholderCategory.STATION, "Postleitzahl der Wache", "Station postal code"),
-    STATION_CITY("station.city", PlaceholderCategory.STATION, "Ort der Wache", "Station city"),
+            "station.postalCode", PlaceholderCategory.STATION, "Postleitzahl der Organisation", "Station postal code"),
+    STATION_CITY("station.city", PlaceholderCategory.STATION, "Ort der Organisation", "Station city"),
     ASSOCIATION_NAME("association.name", PlaceholderCategory.ASSOCIATION, "Name des Verbands", "Association name"),
     ASSOCIATION_ADDRESS(
             "association.address", PlaceholderCategory.ASSOCIATION, "Anschrift des Verbands", "Association address"),

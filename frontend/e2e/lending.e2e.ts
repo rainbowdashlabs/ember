@@ -246,7 +246,7 @@ test.describe('Lending offer', () => {
         await managerPage.getByTestId('lending-share-grant').selectOption('GRANT')
         await managerPage.getByTestId('lending-share-scope').selectOption('ALL_PARTNERS')
         await managerPage.getByTestId('lending-share-save').click()
-        await expect(managerPage.getByTestId('lending-share-state')).toHaveText('Allen Partnerwachen angeboten')
+        await expect(managerPage.getByTestId('lending-share-state')).toHaveText('Allen Partnerorganisationen angeboten')
 
         await expect(async () => {
             const offered = await browse(borrowerPage.request, borrowerHeaders)
@@ -304,7 +304,7 @@ test.describe('Lending offer', () => {
         await page.getByTestId('lending-share-grant').selectOption('GRANT')
         await page.getByTestId('lending-share-scope').selectOption('ALL_PARTNERS')
         await page.getByTestId('lending-share-save').click()
-        await expect(card.getByTestId('inventory-badge-share')).toHaveText('Allen Partnerwachen angeboten')
+        await expect(card.getByTestId('inventory-badge-share')).toHaveText('Allen Partnerorganisationen angeboten')
 
         await card.getByTestId('lending-share-button').click()
         await expect(page.getByTestId('lending-share-modal')).toBeVisible()

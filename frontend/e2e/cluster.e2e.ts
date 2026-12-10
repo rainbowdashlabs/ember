@@ -235,7 +235,7 @@ test.describe('Cluster', () => {
         await enterCluster(page)
 
         for (const [route, label] of [
-            ['/cluster/applications', 'Wachen'],
+            ['/cluster/applications', 'Organisationen'],
             ['/cluster/modules', 'Vorgaben'],
             ['/cluster/knowledge', 'Wiki'],
         ] as const) {

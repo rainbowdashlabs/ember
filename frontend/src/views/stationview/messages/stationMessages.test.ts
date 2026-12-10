@@ -71,7 +71,7 @@ describe('a station chat in the managers\' list', () => {
     const wrapper = card(chat({audience: audience({groupIds: [], tagIds: [], mode: 'AND'})}))
 
     expect(wrapper.get('[data-testid="station-chat-audience-chat"]').text())
-      .toContain('Für: die ganze Wache ohne Mitglieder auf Probe')
+      .toContain('Für: die ganze Organisation ohne Mitglieder auf Probe')
   })
 
   it('hands itself over for editing', async () => {

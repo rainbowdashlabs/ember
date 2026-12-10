@@ -54,7 +54,7 @@ describe('InvitePersonSearch', () => {
         const wrapper = mount(InvitePersonSearch, {props: {found: null}})
 
         await typed(wrapper, 'anna')
-        expect(wrapper.text()).toContain('Wache Nord')
+        expect(wrapper.text()).toContain('Organisation Nord')
         await wrapper.get('[data-testid="invite-candidate"] button').trigger('click')
 
         expect(wrapper.emitted('update:found')?.at(-1)).toEqual([candidate('Anna')])
@@ -73,7 +73,7 @@ describe('InvitePersonSearch', () => {
         const rows = wrapper.findAll('[data-testid="invite-candidate"]')
         expect(rows).toHaveLength(3)
         for (const row of rows) expect(row.get('button').attributes('disabled')).toBeDefined()
-        expect(wrapper.text()).toContain('Schon an dieser Wache')
+        expect(wrapper.text()).toContain('Schon in dieser Organisation')
         expect(wrapper.text()).toContain('Schon gefragt')
         expect(wrapper.text()).toContain('Hat vor Kurzem abgelehnt')
     })

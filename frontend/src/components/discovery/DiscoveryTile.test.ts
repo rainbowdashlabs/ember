@@ -68,7 +68,7 @@ describe('DiscoveryTile', () => {
     it('names each offer as a chip and the address the station published', () => {
         const text = visibleText(local)
 
-        for (const label of ['Warteliste offen', 'Wiki', 'Kalender', 'Blog', 'Zur Wache', 'Hauptstraße 1, Musterstadt']) {
+        for (const label of ['Warteliste offen', 'Wiki', 'Kalender', 'Blog', 'Zur Organisation', 'Hauptstraße 1, Musterstadt']) {
             expect(text).toContain(label)
         }
     })
@@ -120,9 +120,9 @@ describe('DiscoveryTile', () => {
         it('marks the reader\'s own station as theirs from the entry alone', () => {
             const own = tile({...local, isOwnStation: true, canRequest: false, canInvite: false})
 
-            expect(own.text()).toContain('Meine Wache')
+            expect(own.text()).toContain('Meine Organisation')
             expect(own.text()).not.toContain('Verbinden')
-            expect(tile(local).text()).not.toContain('Meine Wache')
+            expect(tile(local).text()).not.toContain('Meine Organisation')
         })
 
         it('marks a partner as connected', () => {

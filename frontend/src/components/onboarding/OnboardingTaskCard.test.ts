@@ -108,7 +108,7 @@ describe('OnboardingTaskCard', () => {
             task({id: 'member.bookmark', key: 'member.bookmark', state: 'SKIPPED', elsewhere: true}),
         ])
 
-        expect(wrapper.find('[data-testid="onboarding-task-elsewhere"]').text()).toBe('auf einer anderen Wache')
+        expect(wrapper.find('[data-testid="onboarding-task-elsewhere"]').text()).toBe('in einer anderen Organisation')
     })
 
     it('shows three tasks at most and counts the rest', async () => {

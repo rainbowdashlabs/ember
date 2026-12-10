@@ -857,7 +857,8 @@ class DocumentTemplateServiceTest extends RepositoryTestBase {
                 List.of("Pronomen", "Wessen (sein / ihr)", "Am Satzanfang", "Seinen / Ihren / Vornamens"),
                 placeholder("pronoun.possessive.start.en").path());
         assertEquals(
-                List.of("Wache", "Name der Wache"), placeholder("station.name").path());
+                List.of("Organisation", "Name der Organisation"),
+                placeholder("station.name").path());
 
         var categories = service.catalogue(owner).placeholders().stream()
                 .map(Placeholder::category)

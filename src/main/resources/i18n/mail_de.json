@@ -11,7 +11,7 @@
     "managed-login-granted": "Du kannst dich jetzt bei {stationName} anmelden",
     "managed-login-revoked": "Du kannst dich nicht mehr bei {stationName} anmelden",
     "reset-password": "Passwort zurücksetzen",
-    "station-delete": "Wachen-Löschung bestätigen",
+    "station-delete": "Löschung der Organisation bestätigen",
     "application-verify": "Bestätige deinen Antrag für {stationName}",
     "application-accepted": "Dein Antrag für {stationName} wurde angenommen",
     "application-denied": "Dein Antrag für {stationName}",

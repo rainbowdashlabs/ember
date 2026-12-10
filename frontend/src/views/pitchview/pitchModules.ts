@@ -184,7 +184,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                 'Profilfelder legt ihr selbst fest: je Rolle, je Gruppe oder gar nicht',
                 'Sorgeberechtigte verwalten das Profil ihres Kindes mit eigenem Zugang',
                 'Änderungen an heiklen Feldern gehen erst nach Bestätigung durch',
-                'Ausgetretene werden archiviert; die Historie der Wache bleibt lesbar',
+                'Ausgetretene werden archiviert; die Historie der Organisation bleibt lesbar',
             ],
             screen: {
                 title: 'Mitglieder', subtitle: '34 aktiv · 6 ehemalig',
@@ -256,7 +256,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
             {
                 kind: 'showcase', id: 'members-fields', accent: 'secondary', tone: 'accent',
                 chip: 'Mitglieder im Detail',
-                heading: 'Welche Felder es gibt, entscheidet die Wache',
+                heading: 'Welche Felder es gibt, entscheidet die Organisation',
                 lead: 'Kein festes Formular: ihr legt an, was ihr braucht, und bestimmt, wer es sehen und ändern darf.',
                 screens: [
                     {
@@ -275,7 +275,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                                     {text: '-', muted: true}, {text: 'aus Geburtsdatum', badge: 'success'}],
                             ],
                         },
-                        footer: 'Den Feldtyp Geburtsdatum gibt es genau einmal je Wache, daran hängt das berechnete Alter.',
+                        footer: 'Den Feldtyp Geburtsdatum gibt es genau einmal je Organisation, daran hängt das berechnete Alter.',
                     },
                 ],
                 points: [
@@ -288,7 +288,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                 kind: 'showcase', id: 'members-changes', accent: 'secondary', tone: 'accent',
                 chip: 'Mitglieder im Detail',
                 heading: 'Wer hat was geändert?',
-                lead: 'Ein Mitglied pflegt seine Daten selbst. Was die Wache wissen muss, wird ihr vorgelegt.',
+                lead: 'Ein Mitglied pflegt seine Daten selbst. Was die Organisation wissen muss, wird ihr vorgelegt.',
                 screens: [
                     {
                         title: 'Mitglieder', subtitle: 'Offene Änderungen · 3',
@@ -472,13 +472,13 @@ export const MODULE_TRACKS: PitchTrack[] = [
                 'Word, OpenDocument, RTF, HTML, EPUB und LaTeX werden beim Hochladen zu Markdown',
                 'Jede Änderung wird versioniert; ältere Fassungen lassen sich zurückholen',
                 'Lesen, Bearbeiten oder Vollzugriff je Eintrag, für Rollen, Gruppen und Tags',
-                'Tags, Favoriten und eine Suche, die auch Partnerwachen erreicht',
+                'Tags, Favoriten und eine Suche, die auch Partnerorganisationen erreicht',
                 'Einzelne Ordner öffentlich stellen, dann liest sie jeder ohne Zugang',
             ],
             screen: {
                 title: 'Wiki', subtitle: 'Dateien und Ordner durchsuchen',
                 filters: {search: 'Suchen…', select: {label: 'Tag', value: 'Alle Tags'},
-                    toggle: 'Partnerwachen'},
+                    toggle: 'Partnerorganisationen'},
                 breadcrumb: ['Wiki', 'Ausbildung'],
                 toolbar: {create: 'Neu', views: ['Kacheln', 'Liste']},
                 tiles: WIKI_ITEMS,
@@ -514,7 +514,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                 ],
                 points: [
                     'Kommentare unter der Seite, für Rückfragen an die, die sie geschrieben haben',
-                    'Als PDF mit Namen und Logo der Wache herunterladen',
+                    'Als PDF mit Namen und Logo der Organisation herunterladen',
                     'Videos und externe Verweise stehen als eigene Einträge neben den Dateien',
                 ],
             },
@@ -550,7 +550,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                 points: [
                     'Ohne eigenen Eintrag gilt weiter, was die stationsweite Berechtigung sagt',
                     'Eine Datei, die ihr nur lesen dürft, nennt den Ordner, der das entschieden hat',
-                    'Ein öffentlich gestellter Ordner erscheint als Wiki auf der Webseite der Wache',
+                    'Ein öffentlich gestellter Ordner erscheint als Wiki auf der Webseite der Organisation',
                 ],
             },
             {
@@ -588,15 +588,15 @@ export const MODULE_TRACKS: PitchTrack[] = [
                 kind: 'showcase', id: 'knowledge-shared', accent: 'info', tone: 'accent',
                 chip: 'Wiki im Detail',
                 heading: 'Einmal schreiben, im Verbund nutzen',
-                lead: 'Was eine Wache erarbeitet hat, muss die Nachbarwache nicht noch einmal schreiben.',
+                lead: 'Was eine Organisation erarbeitet hat, muss die nächste nicht noch einmal schreiben.',
                 screens: [
                     {
                         title: 'Wiki', subtitle: 'Suche · „Schlauch"',
-                        filters: {search: 'Schlauch', select: {label: 'Wache', value: 'Alle Partnerwachen'}},
+                        filters: {search: 'Schlauch', select: {label: 'Organisation', value: 'Alle Partnerorganisationen'}},
                         rows: [
                             {
                                 name: 'Schlauchpflege', meta: ['Ausbildung', 'Artikel'],
-                                badges: [{text: 'eigene Wache', tone: 'secondary'}],
+                                badges: [{text: 'eigene Organisation', tone: 'secondary'}],
                             },
                             {
                                 name: 'Knotentafel', meta: ['Grundlagen', 'PDF'],
@@ -611,8 +611,8 @@ export const MODULE_TRACKS: PitchTrack[] = [
                     },
                 ],
                 points: [
-                    'Die Freigabe entscheidet die Wache, die den Eintrag besitzt',
-                    'Fremde Formate lassen sich in die eigene Wache kopieren',
+                    'Die Freigabe entscheidet die Organisation, die den Eintrag besitzt',
+                    'Fremde Formate lassen sich in die eigene Organisation kopieren',
                     'Beide Seiten brauchen dafür eine zueinander passende Version',
                 ],
             },
@@ -629,7 +629,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                     + 'Zuordnung, Reihenfolge, Aufzählung, Bild & Text',
                 'Ein Katalog fürs Training freigegeben: jeder übt für sich, ohne Bewertung',
                 'Fragen per CSV importieren oder von einer KI vorschlagen lassen',
-                'Kataloge mit Partnerwachen teilen und übernehmen',
+                'Kataloge mit Partnerorganisationen teilen und übernehmen',
             ],
             screen: {
                 title: 'Quiz', subtitle: 'Fragenkataloge',
@@ -649,7 +649,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                         badges: [{text: 'Talbach', tone: 'info'}],
                     },
                 ],
-                footer: 'Kataloge lassen sich exportieren und importieren, auch zwischen Wachen.',
+                footer: 'Kataloge lassen sich exportieren und importieren, auch zwischen Organisationen.',
             },
         },
         details: [
@@ -772,7 +772,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                         hint: 'Wähle Kataloge zum Üben',
                         catalogs: {items: TRAINING_CATALOGS, selected: TRAINING_SELECTION},
                         actions: ['Training starten'],
-                        footer: 'Angeboten wird nur, was die Wache für das Training freigegeben hat.',
+                        footer: 'Angeboten wird nur, was die Organisation für das Training freigegeben hat.',
                     },
                     {
                         title: 'Training', subtitle: 'Laufende Übung',
@@ -791,7 +791,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                     },
                 ],
                 points: [
-                    'Die Wache entscheidet je Katalog, ob er fürs Training offensteht',
+                    'Die Organisation entscheidet je Katalog, ob er fürs Training offensteht',
                     'Auch Zuordnung und Reihenfolge zeigen ihre richtige Lösung',
                     'Geübt wird ohne Spur: Ergebnisse entstehen nur in einem Test',
                 ],
@@ -809,13 +809,13 @@ export const MODULE_TRACKS: PitchTrack[] = [
                 'Bestehensgrenze in Punkten, an der die Auswertung gemessen wird',
                 'Ein Prüfungslauf wählt die Prüflinge über Rolle, Gruppe, Tag oder namentlich',
                 'Mehrere Prüfer arbeiten gleichzeitig, jeder an seinem Prüfling',
-                'Bögen von Partnerwachen übernehmen statt sie neu zu tippen',
+                'Bögen von Partnerorganisationen übernehmen statt sie neu zu tippen',
             ],
             screen: {
                 title: 'Prüfungsbögen', subtitle: 'Prüfungsbögen verwalten',
                 actions: ['Neuer Prüfungsbogen'],
                 filters: {search: 'Prüfungsbögen durchsuchen…',
-                    select: {label: 'Partnerwache', value: 'Alle Partnerwachen'}},
+                    select: {label: 'Partnerorganisation', value: 'Alle Partnerorganisationen'}},
                 tabs: ['Geteilt'],
                 rows: [
                     {
@@ -828,7 +828,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                     },
                     {
                         name: 'Grundausbildung Abschluss', plain: true, station: 'Talbach',
-                        description: 'Von der Partnerwache geteilt - mit einem Klick übernehmen',
+                        description: 'Von der Partnerorganisation geteilt - mit einem Klick übernehmen',
                     },
                 ],
                 footer: 'Ein Bogen wird einmal gebaut und für jeden Jahrgang neu gestartet.',
@@ -956,7 +956,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                 'Ein Lager aus verschachtelten Behältern: Raum, Schrank, Schublade, Kiste',
                 'Prüfungen für Mitglieder und für Behälter, mit Ergebnis und Verlauf',
                 'Tausch, Beschaffung und Verlust laufen als eigene Vorgänge',
-                'Ausleihe zwischen Wachen mit Nachrichtenverlauf und Sperrzeiten',
+                'Ausleihe zwischen Organisationen mit Nachrichtenverlauf und Sperrzeiten',
             ],
             screen: {
                 title: 'Inventar verwalten', subtitle: 'Inventare anlegen und bearbeiten',
@@ -1028,7 +1028,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                 points: [
                     'Ein unbekannter Code beim Scannen bietet an, den Gegenstand gleich anzulegen',
                     'Jedes Stück führt seinen Verlauf: ausgegeben, zurückgenommen, verloren, wiedergefunden',
-                    'Verliehene Stücke tragen die Wache, bei der sie gerade liegen',
+                    'Verliehene Stücke tragen die Organisation, bei der sie gerade liegen',
                 ],
             },
             {
@@ -1200,12 +1200,12 @@ export const MODULE_TRACKS: PitchTrack[] = [
             {
                 kind: 'showcase', id: 'inventory-lending', accent: 'secondary',
                 chip: 'Inventar im Detail',
-                heading: 'Ausleihe zwischen Wachen',
-                lead: 'Was die eine Wache nicht hat, hat oft die andere. Eine Anfrage trägt Zeitraum, Stücke und '
+                heading: 'Ausleihe zwischen Organisationen',
+                lead: 'Was die eine Organisation nicht hat, hat oft die andere. Eine Anfrage trägt Zeitraum, Stücke und '
                     + 'den ganzen Schriftwechsel an einem Ort.',
                 screens: [
                     {
-                        title: 'Ausleihe', subtitle: 'Ausrüstungsausleihe zwischen Wachen',
+                        title: 'Ausleihe', subtitle: 'Ausrüstungsausleihe zwischen Organisationen',
                         actions: ['Anfrage erstellen'],
                         rows: [
                             {
@@ -1223,7 +1223,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                                 description: '1 × Anhänger', badges: [{text: 'Abgeschlossen', tone: 'secondary'}],
                             },
                         ],
-                        footer: 'Anfragen der eigenen Wache und Anfragen an die eigene Wache stehen in derselben Liste.',
+                        footer: 'Anfragen der eigenen Organisation und Anfragen an die eigene Organisation stehen in derselben Liste.',
                     },
                     {
                         title: 'Ausleih-Anfrage', subtitle: 'Talbach · 12.07. – 14.07.2026',
@@ -1236,12 +1236,12 @@ export const MODULE_TRACKS: PitchTrack[] = [
                                 [{text: 'Feldküche', strong: true}, {text: '1'}],
                             ],
                         },
-                        footer: 'Darunter läuft der Nachrichtenverlauf beider Wachen: Statuswechsel schreiben '
+                        footer: 'Darunter läuft der Nachrichtenverlauf beider Organisationen: Statuswechsel schreiben '
                             + 'sich selbst hinein.',
                     },
                 ],
                 points: [
-                    'Sperrzeiten halten Zeiträume frei, in denen die eigene Wache nichts verleiht',
+                    'Sperrzeiten halten Zeiträume frei, in denen die eigene Organisation nichts verleiht',
                     'Beim Bewilligen werden die konkreten Stücke zugeordnet, nicht nur die Menge',
                     'Überfällige Rückgaben sind an der Liste zu sehen, ohne nachzurechnen',
                 ],
@@ -1261,7 +1261,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                 'Checklisten, verknüpfte Tickets, Weblinks, Anhänge und Wiki-Seiten am Ticket',
                 'Kommentare und ein Verlauf, der jede Änderung nennt',
                 'Backlog und Archiv halten das Board frei von dem, was gerade nicht dran ist',
-                'Ein Board mit einer Partnerwache teilen, lesend oder mitarbeitend',
+                'Ein Board mit einer Partnerorganisation teilen, lesend oder mitarbeitend',
             ],
             screen: {
                 title: 'Planer', subtitle: 'Deine Boards',
@@ -1364,8 +1364,8 @@ export const MODULE_TRACKS: PitchTrack[] = [
                 kind: 'showcase', id: 'boards-access', accent: 'info', tone: 'accent',
                 chip: 'Boards im Detail',
                 heading: 'Wer liest, wer schreibt, wer mitarbeitet',
-                lead: 'Ein Board beantwortet zwei Fragen für die eigene Wache und dieselben zwei noch einmal '
-                    + 'für jede Partnerwache, mit der es geteilt wird.',
+                lead: 'Ein Board beantwortet zwei Fragen für die eigene Organisation und dieselben zwei noch einmal '
+                    + 'für jede Partnerorganisation, mit der es geteilt wird.',
                 screens: [
                     {
                         title: 'Board-Einstellungen', subtitle: 'Zeltlager 2026 · Zugriff',
@@ -1376,7 +1376,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                         hint: 'Leer heißt: sichtbar für alle. Eingeschränkt wird über Rolle, Gruppe und Tag.',
                         section: 'Föderation',
                         table: {
-                            columns: ['Partnerwache', 'Zugriff', 'Sichtbar für'],
+                            columns: ['Partnerorganisation', 'Zugriff', 'Sichtbar für'],
                             actions: true,
                             rows: [
                                 [{text: 'Talbach', strong: true}, {text: 'Lesen & Bearbeiten', badge: 'success'},
@@ -1386,25 +1386,25 @@ export const MODULE_TRACKS: PitchTrack[] = [
                             ],
                         },
                         footer: 'Wird ein Board zum Bearbeiten geteilt, lässt sich zusätzlich wählen, welche '
-                            + 'Mitgliedstypen der Partnerwache schreiben dürfen.',
+                            + 'Mitgliedstypen der Partnerorganisation schreiben dürfen.',
                     },
                     {
-                        title: 'Föderierte Boards', subtitle: 'Boards, die Partnerwachen mit dir teilen',
+                        title: 'Föderierte Boards', subtitle: 'Boards, die Partnerorganisationen mit dir teilen',
                         hint: 'Boards mit Lesezeichen erscheinen direkt in der Seitenleiste.',
                         section: 'Talbach',
                         rows: [
                             {
                                 name: 'Kreisjugendtag 2026', prefix: 'KRS', plain: true, favourite: true,
-                                description: 'Gemeinsame Planung aller beteiligten Wachen',
+                                description: 'Gemeinsame Planung aller beteiligten Organisationen',
                                 badges: [{text: 'Vollzugriff', tone: 'success'}],
                             },
                             {
                                 name: 'Beschaffung Atemschutz', prefix: 'BER', plain: true, favourite: false,
-                                description: 'Sammelbestellung mehrerer Wachen',
+                                description: 'Sammelbestellung mehrerer Organisationen',
                                 badges: [{text: 'Nur Lesen', tone: 'info'}],
                             },
                         ],
-                        footer: 'Geteilte Boards stehen nach Partnerwache gruppiert; hier die von Talbach.',
+                        footer: 'Geteilte Boards stehen nach Partnerorganisation gruppiert; hier die von Talbach.',
                     },
                 ],
                 points: [
@@ -1504,7 +1504,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
         overview: {
             kind: 'split', id: 'news', accent: 'error', chip: 'Kommunikation',
             heading: 'Neuigkeiten',
-            lead: 'Was in der Wache passiert, steht da, wo alle es finden, mit den Rückfragen darunter '
+            lead: 'Was in der Organisation passiert, steht da, wo alle es finden, mit den Rückfragen darunter '
                 + 'und der Gewissheit, wer es gelesen hat.',
             bullets: [
                 'Beiträge in Markdown, mit Bildern und Vorschau vor dem Veröffentlichen',
@@ -1512,7 +1512,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                 'Kommentare mit Antworten und Erwähnungen direkt unter dem Beitrag',
                 'Ein Auge zeigt, wer den Beitrag gesehen hat, und wer noch nicht',
                 'Als Blog-Beitrag auf die öffentliche Seite stellen',
-                'Mit Partnerwachen teilen; ihre Beiträge stehen in derselben Liste',
+                'Mit Partnerorganisationen teilen; ihre Beiträge stehen in derselben Liste',
                 'Der öffentliche Blog läuft zusätzlich als RSS- und Atom-Feed',
             ],
             screen: {
@@ -1527,7 +1527,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                 kind: 'showcase', id: 'news-reach', accent: 'error', tone: 'accent',
                 chip: 'Neuigkeiten im Detail',
                 heading: 'Wer bekommt den Beitrag zu sehen?',
-                lead: 'Wer darf es lesen, steht es auch öffentlich, und bekommen die Partnerwachen es auch? '
+                lead: 'Wer darf es lesen, steht es auch öffentlich, und bekommen die Partnerorganisationen es auch? '
                     + 'Alle drei Antworten stehen beim Schreiben nebeneinander.',
                 screens: [
                     {
@@ -1537,7 +1537,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                     },
                 ],
                 points: [
-                    'Beim Teilen entscheidet zusätzlich, ab welcher Rolle die Partnerwache mitliest',
+                    'Beim Teilen entscheidet zusätzlich, ab welcher Rolle die Partnerorganisation mitliest',
                     'Ein Blog-Beitrag erscheint auf der öffentlichen Seite und im Feed',
                     'Föderieren darf nur, wer die Berechtigung dafür hat',
                 ],
@@ -1568,7 +1568,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
             kind: 'split', id: 'forms', accent: 'secondary', chip: 'Kommunikation',
             wide: true,
             heading: 'Formulare',
-            lead: 'Eigene Fragen stellen, an die Wache, an die Eltern oder an die Öffentlichkeit. '
+            lead: 'Eigene Fragen stellen, an die Organisation, an die Eltern oder an die Öffentlichkeit. '
                 + 'Die Auswertung entsteht dabei von selbst.',
             bullets: [
                 'Sechs Fragetypen: Auswahl, Text, Bewertung, Datum, Rangfolge und Likert-Skala',
@@ -1681,7 +1681,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                     {
                         title: 'Warteliste 2026', subtitle: 'Wartend & Eingeladen',
                         waitlist: {data: WAITLIST, section: 'waiting'},
-                        footer: 'Welche eigenen Felder als Spalte erscheinen, wählt jede Wache selbst.',
+                        footer: 'Welche eigenen Felder als Spalte erscheinen, wählt jede Organisation selbst.',
                     },
                 ],
                 points: [
@@ -1735,18 +1735,18 @@ export const MODULE_TRACKS: PitchTrack[] = [
         overview: {
             kind: 'split', id: 'pages', accent: 'error', chip: 'Außenauftritt',
             heading: 'Öffentliche Seiten',
-            lead: 'Die Webseite der Wache entsteht in derselben Anwendung. Kein zweites System und '
+            lead: 'Die Webseite der Organisation entsteht in derselben Anwendung. Kein zweites System und '
                 + 'kein zweiter Login.',
             bullets: [
                 'Seiten in Zeilen und Spalten, Blöcke per Ziehen sortiert',
                 'Über dreißig Bausteine: Hero, Zahlen, Galerie, Karte, Countdown, Zitat, Akkordeon',
                 'Termine, Neuigkeiten, Wiki-Artikel und Umfragen binden sich selbst ein',
                 'Unterseiten, Entwurf und Veröffentlichung, eine Startseite als Stern',
-                'Farben und Logo kommen aus dem Erscheinungsbild der Wache',
+                'Farben und Logo kommen aus dem Erscheinungsbild der Organisation',
                 'Dateien und Formulare der Seite liegen gleich daneben',
             ],
             screen: {
-                title: 'Seiten', subtitle: 'Die Seiten der Wache',
+                title: 'Seiten', subtitle: 'Die Seiten der Organisation',
                 actions: ['Seite anlegen'],
                 pages: {data: PAGES, section: 'tree'},
                 footer: 'Der Stern markiert die Startseite; Unterseiten hängen eingerückt darunter.',
@@ -1758,7 +1758,7 @@ export const MODULE_TRACKS: PitchTrack[] = [
                 chip: 'Öffentliche Seiten im Detail',
                 heading: 'So sieht es von außen aus',
                 lead: 'Dieselben Blöcke, die in der Verwaltung zusammengeschoben werden, stehen für Besucher '
-                    + 'als fertige Seite da, im Erscheinungsbild der Wache.',
+                    + 'als fertige Seite da, im Erscheinungsbild der Organisation.',
                 screens: [
                     {
                         title: 'Startseite', subtitle: 'musterstadt.example / start',

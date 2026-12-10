@@ -19,7 +19,7 @@ describe('StockHint', () => {
 
   it('says plainly when there is none rather than writing a zero', () => {
     expect(hint(0, 1).get('[data-testid="line-target-stock"]').text())
-        .toBe('Davon ist gerade nichts an der Wache.')
+        .toBe('Davon ist gerade nichts bei der Organisation.')
   })
 
   it('stays quiet while the line asks for no more than there is', () => {

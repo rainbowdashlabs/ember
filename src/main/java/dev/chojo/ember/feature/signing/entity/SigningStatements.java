@@ -58,7 +58,7 @@ public record SigningStatements(String own, String guardian, String issuer, Map<
                                 "I hold parental responsibility for %s and agree to the content of this document in that capacity.")
                         .formatted(memberName),
                 language.pick(
-                        "Ich stelle dieses Dokument für die Wache aus.",
+                        "Ich stelle dieses Dokument für die Organisation aus.",
                         "I issue this document on behalf of the station."),
                 template.byField());
     }
