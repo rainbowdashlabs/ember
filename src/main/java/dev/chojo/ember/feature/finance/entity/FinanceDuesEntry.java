@@ -45,6 +45,8 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param claimId      the claim holding what is owed and paid, which payments by claim address
  * @param actions      what the reader may do with the dues; only the lists of a plan's dues fill it, every other read
  *                     leaves it empty
+ * @param requestedFrom the day from which the fee of an appointment is asked, null for asked from the start; before
+ *                      it the payer sees the fee without the way to pay it
  */
 public record FinanceDuesEntry(
         int id,
@@ -74,7 +76,8 @@ public record FinanceDuesEntry(
         @Nullable Integer partnerAccountId,
         @Nullable LocalDate leftOn,
         int claimId,
-        List<DuesEntryAction> actions) {
+        List<DuesEntryAction> actions,
+        @Nullable LocalDate requestedFrom) {
 
     /** Reads an entry row joined with its plan and the sum of its payments. */
     public static RowMapping<FinanceDuesEntry> map() {
@@ -109,7 +112,8 @@ public record FinanceDuesEntry(
                     row.getObject("partner_account_id", Integer.class),
                     row.getObject("left_on", LocalDate.class),
                     row.getInt("claim_id"),
-                    List.of());
+                    List.of(),
+                    row.getObject("requested_from", LocalDate.class));
         };
     }
 
@@ -161,7 +165,8 @@ public record FinanceDuesEntry(
                 partnerAccountId,
                 leftOn,
                 claimId,
-                allowed);
+                allowed,
+                requestedFrom);
     }
 
     /**

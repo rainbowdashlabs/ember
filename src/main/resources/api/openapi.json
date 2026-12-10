@@ -85084,9 +85084,16 @@
             "items" : {
               "$ref" : "#/components/schemas/DuesEntryAction"
             }
+          },
+          "requestedFrom" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "fundId", "sourceEventId", "sourceEventDate", "documentId", "documentReference", "createdAt", "updatedAt", "partnerAccountId", "leftOn", "claimId", "actions" ]
+        "required" : [ "id", "planId", "stationId", "memberId", "memberName", "amountCents", "minimumCents", "reference", "paidCents", "status", "waiveReason", "unregistered", "amountSet", "planName", "year", "dueOn", "accountId", "fundId", "sourceEventId", "sourceEventDate", "documentId", "documentReference", "createdAt", "updatedAt", "partnerAccountId", "leftOn", "claimId", "actions", "requestedFrom" ]
       },
       "FinanceDuesFee" : {
         "type" : "object",
@@ -85542,9 +85549,16 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "requestedFrom" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "id", "stationId", "accountId", "fundId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "sourceEventId", "sourceEventDate", "rates", "entryCount", "openCount", "paidCount", "missingCents", "paidCents", "createdAt", "updatedAt", "partnerAccountId", "partnerCategoryId", "feeId", "overdueSentAt" ]
+        "required" : [ "id", "stationId", "accountId", "fundId", "categoryId", "name", "year", "amountCents", "dueOn", "membersRaise", "sourceEventId", "sourceEventDate", "rates", "entryCount", "openCount", "paidCount", "missingCents", "paidCents", "createdAt", "updatedAt", "partnerAccountId", "partnerCategoryId", "feeId", "overdueSentAt", "requestedFrom" ]
       },
       "FinanceDuesPlanChange" : {
         "type" : "object",
@@ -85579,6 +85593,13 @@
           },
           "membersRaise" : {
             "type" : [ "boolean", "null" ]
+          },
+          "requestedFrom" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
           }
         }
       },
@@ -85719,6 +85740,13 @@
           "partnerAccountId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "requestedFrom" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
           }
         }
       },
@@ -112332,7 +112360,7 @@
       },
       "SignUpPaymentState" : {
         "type" : "string",
-        "enum" : [ "PAID", "PARTLY_PAID", "OPEN", "WAIVED" ]
+        "enum" : [ "PAID", "PARTLY_PAID", "OPEN", "WAIVED", "NOT_ASKED" ]
       },
       "SignUpPayments" : {
         "type" : "object",

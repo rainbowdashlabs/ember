@@ -108,12 +108,18 @@ const columns = computed<TableColumn<Row>[]>(() => [
  * The fee of the date as a column of the sign-ups, drawn here from what the organisers may see rather than by the
  * server, so it never goes into the file a download carries.
  */
+/** The state a cell shows: nothing for a fee not asked yet, since nothing is due before it is asked. */
+function shownPayment(state: SignUpPaymentState | undefined): string {
+  return state === undefined || state === SignUpPaymentState.NOT_ASKED ? '' : state
+}
+
 const paymentColumn = computed<TableColumn<Row>>(() => ({
   key: PAYMENT_KEY,
   label: t('finance.dues.signUp.column'),
   type: ColumnTypes.ENUM,
-  value: row => props.payments?.get(row.memberId) ?? '',
-  options: Object.values(SignUpPaymentState).map(state => ({value: state, label: t(`finance.dues.signUp.${state}`)})),
+  value: row => shownPayment(props.payments?.get(row.memberId)),
+  options: Object.values(SignUpPaymentState).filter(state => state !== SignUpPaymentState.NOT_ASKED)
+      .map(state => ({value: state, label: t(`finance.dues.signUp.${state}`)})),
 }))
 
 const byMember = computed(() => new Map(props.entries.map(entry => [entry.memberId, entry])))

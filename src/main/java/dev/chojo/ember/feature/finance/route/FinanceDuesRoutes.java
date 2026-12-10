@@ -175,7 +175,8 @@ public class FinanceDuesRoutes implements Routes {
                         FinanceDuesService.DuesTarget.of(request.accountId(), request.partnerAccountId()),
                         request.draft(),
                         request.eventId(),
-                        eventDate));
+                        eventDate,
+                        request.requestedFrom()));
     }
 
     @OpenApi(
@@ -289,8 +290,8 @@ public class FinanceDuesRoutes implements Routes {
     private void update(Context ctx) {
         var session = StationSession.from(ctx);
         var plan = guards.requirePlan(session, pathInt(ctx, "id"));
-        ctx.json(dues.update(
-                session, plan, ctx.bodyAsClass(FinanceDuesPlanChange.class).draft()));
+        var change = ctx.bodyAsClass(FinanceDuesPlanChange.class);
+        ctx.json(dues.update(session, plan, change.draft(), change.requestedFrom()));
     }
 
     @OpenApi(
@@ -541,6 +542,8 @@ public class FinanceDuesRoutes implements Routes {
      * @param fundId       the fund of the account the fee is paid into, its first fund when left out
      * @param partnerAccountId the account of a partner station the fee is collected on instead, as this station
      *                         knows it
+     * @param requestedFrom    the day from which the fee is asked of its payers, not after its due date; at once when
+     *                         left out
      */
     public record FinanceEventDuesRequest(
             @Nullable Integer accountId,
@@ -554,7 +557,8 @@ public class FinanceDuesRoutes implements Routes {
             @Nullable List<FinanceDuesRate> rates,
             @Nullable Boolean membersRaise,
             @Nullable Integer fundId,
-            @Nullable Integer partnerAccountId) {
+            @Nullable Integer partnerAccountId,
+            @Nullable LocalDate requestedFrom) {
         DuesPlanDraft draft() {
             return new DuesPlanDraft(
                     categoryId, name, year, amountCents, dueOn, rates, Boolean.TRUE.equals(membersRaise), fundId);
@@ -571,6 +575,8 @@ public class FinanceDuesRoutes implements Routes {
      * @param dueOn        the day the dues are due
      * @param rates        other amounts for the members of some groups or tags
      * @param membersRaise whether a member may set their own open dues higher, no when left out
+     * @param requestedFrom for a fee of an appointment, the day from which it is asked, not after its due date; at
+     *                      once when left out. A plan of no appointment ignores it
      */
     public record FinanceDuesPlanChange(
             @Nullable Integer categoryId,
@@ -579,7 +585,8 @@ public class FinanceDuesRoutes implements Routes {
             long amountCents,
             @Nullable LocalDate dueOn,
             @Nullable List<FinanceDuesRate> rates,
-            @Nullable Boolean membersRaise) {
+            @Nullable Boolean membersRaise,
+            @Nullable LocalDate requestedFrom) {
         DuesPlanDraft draft() {
             return new DuesPlanDraft(
                     categoryId, name, year, amountCents, dueOn, rates, Boolean.TRUE.equals(membersRaise));

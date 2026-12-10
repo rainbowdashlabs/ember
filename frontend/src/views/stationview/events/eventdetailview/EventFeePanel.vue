@@ -10,6 +10,7 @@ import {useRouter} from 'vue-router'
 import type {EventBudget, FinanceDuesPlan} from '@/api/generated/schema'
 import {listEventFees} from '@/api/finance'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
+import InfoBadge from '@/components/badge/InfoBadge.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
@@ -18,7 +19,7 @@ import ProgressBar from '@/components/feedback/ProgressBar.vue'
 import {formatCents} from '@/components/finance/money'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useSession} from '@/composables/useSession'
-import {stationToday} from '@/util/format'
+import {formatDate, stationToday} from '@/util/format'
 import DuesPlanDialog from '../../finance/duesview/DuesPlanDialog.vue'
 import OwnDuesCard from '../../finance/overviewview/OwnDuesCard.vue'
 import PartnerBillingsPanel from './partnerbilling/PartnerBillingsPanel.vue'
@@ -87,7 +88,12 @@ async function asked(plan: FinanceDuesPlan) {
       <ul v-else class="divide-y divide-(--border)">
         <li v-for="plan in plans" :key="plan.id" class="space-y-1 py-2" :data-testid="`event-fee-${plan.id}`">
           <NuxtLink :to="{name: 'finance-dues-plan', params: {id: plan.id}}" class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-medium">{{ plan.name }}</span>
+            <span class="flex flex-wrap items-center gap-2">
+              <span class="font-medium">{{ plan.name }}</span>
+              <InfoBadge v-if="plan.requestedFrom && plan.requestedFrom > today" :data-testid="`event-fee-not-asked-${plan.id}`">
+                {{ t('finance.dues.event.notRequested', {date: formatDate(plan.requestedFrom)}) }}
+              </InfoBadge>
+            </span>
             <span class="font-mono">{{ formatCents(plan.amountCents) }}</span>
           </NuxtLink>
           <ProgressBar :value="plan.paidCount" :max="Math.max(plan.paidCount + plan.openCount, 1)" variant="success" size="sm" :label="plan.name"/>

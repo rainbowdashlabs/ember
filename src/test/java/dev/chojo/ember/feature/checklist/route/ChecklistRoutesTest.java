@@ -208,6 +208,8 @@ class ChecklistRoutesTest {
                 null,
                 null,
                 null,
+                null,
+                null,
                 null);
     }
 }

@@ -60,6 +60,16 @@ describe('the dues of a member', () => {
         expect(dialog.props('initialPurpose')).toBe('Beitrag 2026, Paul Becker')
     })
 
+    it('shows a fee not asked yet with the day it will be, and neither the way to pay it nor the missing IBAN', async () => {
+        api.listOwnDues.mockResolvedValue([own({id: 9, requestedFrom: '2999-05-01', sourceEventId: 17, sourceEventDate: '2999-07-10'}, null)])
+        const wrapper = await card()
+
+        expect(wrapper.get('[data-testid="finance-own-dues-not-asked-9"]').text()).toBe('Noch nicht verlangt, ab 01.05.2999')
+        expect(wrapper.find('[data-testid="finance-own-dues-pay-9"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="finance-own-dues-no-iban-9"]').exists()).toBe(false)
+        expect(wrapper.get('[data-testid="finance-own-dues-9"]').text()).not.toContain('Offen')
+    })
+
     it('offers no code without an IBAN, none for paid dues, and shows why dues were let go', async () => {
         api.listOwnDues.mockResolvedValue([
             own({id: 1}, null),

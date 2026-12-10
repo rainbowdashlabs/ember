@@ -34,7 +34,9 @@ import type {FinanceReachView} from '@/components/finance/reach'
  * Instead of an own account, the dues may be collected on an account a partner station shares to keep its books: the
  * category is then the partner's, and the partner books what comes in. A period of a standing fee is corrected here
  * too, by its amount, due date, rates and whether members may pay more; its name, account and year stay as the fee set
- * them. A fee asked on an appointment that spends a budget starts on the budget's account, fund and category.
+ * them. A fee asked on an appointment that spends a budget starts on the budget's account, fund and category. A fee
+ * for an appointment may be asked from a day on, not after its due date: before that day its payers see it without
+ * the way to pay it.
  */
 const open = defineModel<boolean>({required: true})
 
@@ -68,6 +70,8 @@ const draft = ref<DuesPlanDraft>(duesPlanDraft(null, props.today))
 const partnerChoices = computed(() => props.partners ?? [])
 const problem = computed(() => duesPlanProblem(draft.value))
 const period = computed(() => props.plan !== null && props.plan.feeId !== null)
+/** Whether the plan asks a fee for an appointment, which may be asked from a day on. */
+const forEvent = computed(() => props.plan ? props.plan.sourceEventId !== null : !!props.event)
 
 
 const {running, failure, run: save} = useDialogForm(open, reset, async (): Promise<FinanceDuesPlan | null> => {
@@ -121,6 +125,9 @@ function reset() {
       </LabelledField>
       <LabelledField :label="t('finance.dues.dueDate')">
         <DateInput v-model="draft.dueOn" data-testid="finance-dues-plan-due"/>
+      </LabelledField>
+      <LabelledField v-if="forEvent" help-as-hint :label="t('finance.dues.event.requestedFrom')" :help="t('finance.dues.event.requestedFromHelp')">
+        <DateInput v-model="draft.requestedFrom" data-testid="finance-dues-plan-requested-from"/>
       </LabelledField>
       <LabelledField help-as-hint :label="t('finance.dues.amount')" :help="t('finance.dues.amountHelp')">
         <MoneyInput v-model="draft.amountCents" data-testid="finance-dues-plan-amount"/>

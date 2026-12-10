@@ -55,6 +55,33 @@ describe('DuesPlanDialog', () => {
         expect(api.updateDuesPlan).toHaveBeenCalledWith(plan.id, expect.objectContaining({membersRaise: true}))
     })
 
+    it('asks the day from which a fee for an appointment is asked, not after its due date, and offers it nowhere else', async () => {
+        const plan = createFinanceDuesPlan({accountId: 1, categoryId: 1, sourceEventId: 17, sourceEventDate: '2027-07-10', dueOn: '2027-06-30'})
+        view = await mountFinancePage(DuesPlanDialog, {
+            props: {
+                modelValue: true, reach: NO_REACH, plan, accounts: [createFinanceAccount({id: 1})],
+                categories: [createFinanceCategory({id: 1})], choices: {groups: [], tags: [], members: []}, today: '2026-01-15', onSaved: () => {},
+            },
+        })
+
+        await view.get('[data-testid="finance-dues-plan-requested-from"]').setValue('2027-07-01')
+        expect(view.get('[data-testid="finance-dues-plan-problem"]').text()).toBe('Der Beitrag wird spätestens ab seiner Fälligkeit verlangt.')
+        await view.get('[data-testid="finance-dues-plan-requested-from"]').setValue('2027-05-01')
+        await view.get('[data-testid="finance-dues-plan-save"]').trigger('click')
+        await flushPromises()
+
+        expect(api.updateDuesPlan).toHaveBeenCalledWith(plan.id, expect.objectContaining({requestedFrom: '2027-05-01'}))
+        view.unmount()
+
+        view = await mountFinancePage(DuesPlanDialog, {
+            props: {
+                modelValue: true, reach: NO_REACH, plan: createFinanceDuesPlan({accountId: 1, categoryId: 1}), accounts: [createFinanceAccount({id: 1})],
+                categories: [createFinanceCategory({id: 1})], choices: {groups: [], tags: [], members: []}, today: '2026-01-15', onSaved: () => {},
+            },
+        })
+        expect(view.find('[data-testid="finance-dues-plan-requested-from"]').exists()).toBe(false)
+    })
+
     it('corrects a period with its year fixed, and neither its name nor its account offered', async () => {
         const period = createFinanceDuesPlan({accountId: 1, categoryId: 1, feeId: 3, year: 2026, name: 'Mitgliedsbeitrag 2026'})
         view = await mountFinancePage(DuesPlanDialog, {

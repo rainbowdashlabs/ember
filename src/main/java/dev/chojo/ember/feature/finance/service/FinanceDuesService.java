@@ -65,6 +65,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -577,7 +578,11 @@ public class FinanceDuesService {
         dues.setRates(id, checked.rates());
         dues.setMembersRaise(id, origin.membersRaise());
         var source = origin.source();
-        if (source != null) dues.setSource(id, source.eventId(), source.date());
+        if (source != null) {
+            dues.setSource(id, source.eventId(), source.date());
+            dues.setRequestedFrom(id, source.requestedFrom());
+            if (source.requestedFrom() != null && asked(source.requestedFrom())) dues.claimRequestedNotice(id);
+        }
         Integer feeId = origin.feeId();
         if (feeId != null && !dues.setFee(id, feeId)) throw FinanceRefusal.DUES_FEE_NOT_HERE.raise();
         var added = addEntries(requireStored(stationId, id), memberIds);
@@ -597,6 +602,38 @@ public class FinanceDuesService {
         var account = access.requireBookkeeperOfFund(session, accountId, fundId).account();
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
         return access.fundOf(accountId, fundId);
+    }
+
+    /**
+     * Changes a plan and, for a fee of an appointment, the day from which it is asked; see
+     * {@link #update(StationSession, FinanceDuesPlan, DuesPlanDraft)}. A plan of no appointment ignores the day. A fee
+     * whose payers were notified that it is asked keeps being asked, so a day still to come is refused for it; a fee
+     * not asked yet whose day is cleared or comes forward to a day that has come is asked now, and its payers are
+     * notified at once.
+     *
+     * @param session       the caller, who keeps the books of the plan's account
+     * @param plan          the plan, already checked by {@link FinanceDuesGuards}
+     * @param draft         the plan entered
+     * @param requestedFrom the day from which the fee is asked, not after its due date; null for asked at once
+     * @return the plan
+     */
+    public FinanceDuesPlan update(
+            StationSession session, FinanceDuesPlan plan, DuesPlanDraft draft, @Nullable LocalDate requestedFrom) {
+        if (plan.sourceEventId() == null) return update(session, plan, draft);
+        EventDuesService.requireRequestedBeforeDue(requestedFrom, draft.dueOn());
+        boolean notified = asked(plan);
+        boolean later = requestedFrom != null && !asked(requestedFrom);
+        if (notified && later) throw FinanceRefusal.DUES_ALREADY_ASKED.raise();
+        update(session, plan, draft);
+        if (notified) {
+            dues.setRequestedFrom(plan.id(), requestedFrom);
+            return requireStored(session.stationId(), plan.id());
+        }
+        var from = requestedFrom == null ? LocalDate.now(ZoneOffset.UTC) : requestedFrom;
+        dues.setRequestedFrom(plan.id(), from);
+        var stored = requireStored(session.stationId(), plan.id());
+        if (asked(from)) announceRequested(stored);
+        return requireStored(session.stationId(), plan.id());
     }
 
     /**
@@ -892,10 +929,12 @@ public class FinanceDuesService {
     /**
      * The appointment and date a plan follows.
      *
-     * @param eventId the appointment
-     * @param date    its date
+     * @param eventId       the appointment
+     * @param date          its date
+     * @param requestedFrom the day from which the fee is asked of its payers, null for asked from the start
      */
-    record EventSource(int eventId, LocalDate date) {}
+    record EventSource(
+            int eventId, LocalDate date, @Nullable LocalDate requestedFrom) {}
 
     /**
      * Sets by hand what a member owes, on open dues and never below what was paid on them. A later change of the
@@ -1255,6 +1294,7 @@ public class FinanceDuesService {
             StationSession session, FinanceDuesEntry entry, @Nullable Long amountCents, @Nullable String text) {
         if (!actsFor(session, entry)) throw FinanceRefusal.DUES_ENTRY_NOT_HERE.raise();
         if (entry.status() != DuesStatus.OPEN) throw FinanceRefusal.DUES_NOT_OPEN.raise();
+        if (!asked(entry.requestedFrom())) throw FinanceRefusal.DUES_NOT_ASKED_YET.raise();
         var own = new Payees(session.stationId()).of(entry);
         String iban = own.iban();
         if (iban == null) throw FinanceRefusal.PAYEE_WITHOUT_IBAN.raise();
@@ -1295,7 +1335,17 @@ public class FinanceDuesService {
             return of(entry, entry.minimumCents(), mayRaise, ward);
         }
 
+        /**
+         * The dues with where to pay them; a fee not asked yet shows who it is paid to but neither the bank details,
+         * the purpose nor an invoice, since it cannot be paid before it is asked.
+         */
         private FinanceOwnDues of(FinanceDuesEntry entry, long minimum, boolean mayRaise, boolean ward) {
+            var own = payable(entry, minimum, mayRaise, ward);
+            if (asked(entry.requestedFrom())) return own;
+            return new FinanceOwnDues(entry, own.payee(), null, null, "", minimum, mayRaise, ward, null);
+        }
+
+        private FinanceOwnDues payable(FinanceDuesEntry entry, long minimum, boolean mayRaise, boolean ward) {
             var invoice = invoiceOf(entry);
             if (entry.accountId() == null) return ofPartner(entry, minimum, mayRaise, ward, invoice);
             var account = accountsById.get(entry.accountId());
@@ -1406,7 +1456,7 @@ public class FinanceDuesService {
      * purpose with the reference, as their own dues show them.
      */
     private void announceOwed(FinanceDuesPlan plan, List<Integer> memberIds) {
-        if (memberIds.isEmpty()) return;
+        if (memberIds.isEmpty() || !asked(plan)) return;
         var wanted = new HashSet<>(memberIds);
         var owed = owedOf(plan, entry -> wanted.contains(entry.memberId()));
         if (owed.isEmpty()) return;
@@ -1533,6 +1583,54 @@ public class FinanceDuesService {
                         owed));
             }
             log.info("Reminded {} member(s) still owing under period {}", owed.size(), period.id());
+            return true;
+        });
+    }
+
+    /**
+     * Whether a plan's payers were notified that its fee is asked: one asked from the start, or one whose notice went
+     * out on its day. Until then the notice of each new payer waits for that one, so nobody is notified twice or
+     * left out around the station's midnight.
+     *
+     * @param plan the plan
+     * @return true once its payers were notified
+     */
+    static boolean asked(FinanceDuesPlan plan) {
+        return plan.requestedFrom() == null || plan.requestedSentAt() != null;
+    }
+
+    /**
+     * Whether a fee asked from a day is open to pay by now, which is what a member sees. The day is read on UTC,
+     * which may reach the station's day a couple of hours late around midnight; the notice goes out on the station's
+     * own day.
+     *
+     * @param requestedFrom the day, null for asked from the start
+     * @return true once it is asked
+     */
+    static boolean asked(@Nullable LocalDate requestedFrom) {
+        return requestedFrom == null || !requestedFrom.isAfter(LocalDate.now(ZoneOffset.UTC));
+    }
+
+    /**
+     * Notifies the payers of a plan whose fee is asked from a day that has come that it is asked now, with what each
+     * owes and where to pay it, once: the notice is recorded first, in the same transaction.
+     *
+     * @param plan the plan
+     * @return whether this call sent the notice; false where it went out before
+     */
+    boolean announceRequested(FinanceDuesPlan plan) {
+        return Transactions.call(() -> {
+            if (!dues.claimRequestedNotice(plan.id())) return false;
+            var owed = owedOf(plan, entry -> entry.status() == DuesStatus.OPEN);
+            if (!owed.isEmpty()) {
+                eventBus.publish(new DuesOwed(
+                        plan.stationId(),
+                        plan.id(),
+                        plan.name(),
+                        DuesKind.of(plan).name(),
+                        owed));
+            }
+            log.info("Notified {} member(s) that the fee of plan {} is asked now", owed.size(), plan.id());
             return true;
         });
     }

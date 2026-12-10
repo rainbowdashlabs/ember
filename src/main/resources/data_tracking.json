@@ -21126,7 +21126,7 @@
     "finance_dues_plan": {
       "feature": "finance",
       "scope": "STATION",
-      "tableHash": "sha256:357089128382938131ebd652f8ae304d72a47ac092f47d2b1900d37ceb27446d",
+      "tableHash": "sha256:b55d974c769d75d42cf4361ccf20b2d7bb836772d0e45e26b4b079e06b232b44",
       "columns": [
         {
           "name": "id",
@@ -21267,6 +21267,20 @@
           "nullable": true,
           "verified": true,
           "description": "References the standing fee the plan is the period of, for its year; NULL for a plan of its own. A fee opens at most one period a year. A fee with periods is archived rather than removed; the key is checked at the end of the statement, so a station leaving takes both together."
+        },
+        {
+          "name": "requested_from",
+          "type": "date",
+          "nullable": true,
+          "verified": true,
+          "description": "The day from which the fee is asked of its payers. Before it they see the fee without the way to pay it, and it counts as neither open nor overdue. NULL asks it from the start."
+        },
+        {
+          "name": "requested_sent_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When the payers were told that the fee is now asked, so they are told once. NULL while it is not asked yet or was asked from the start."
         }
       ],
       "foreignKeys": [

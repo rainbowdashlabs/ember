@@ -8,10 +8,10 @@ import {mount} from '@vue/test-utils'
 import {defineComponent, ref} from 'vue'
 import {createI18n} from 'vue-i18n'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
-import {RegistrationStatus, WhenFull} from '@/api/generated/schema'
+import {RegistrationStatus, SignUpPaymentState, WhenFull} from '@/api/generated/schema'
 import type {Failure} from '@/util/failure'
 import type {QueueEntry} from '@/util/registrationQueue'
-import {appointmentStatuses, useQueueActions, type QueueFee} from './useQueueActions'
+import {appointmentStatuses, owesOpenFee, useQueueActions, type QueueFee} from './useQueueActions'
 import {followModifierKeys} from '@/util/modifierKeys'
 import type {EnrichedFederationRegistration, RegistrationResponse} from '@/api/generated/schema'
 
@@ -187,6 +187,11 @@ describe('useQueueActions', () => {
         expect(actions.denyOwesFee.value).toBe(false)
         actions.answerDeny(true)
         await denying
+    })
+
+    it('counts a fee open, paid in part or not asked yet as owed, and none paid or let go', () => {
+        expect([SignUpPaymentState.OPEN, SignUpPaymentState.PARTLY_PAID, SignUpPaymentState.NOT_ASKED].every(owesOpenFee)).toBe(true)
+        expect([SignUpPaymentState.PAID, SignUpPaymentState.WAIVED, undefined].some(owesOpenFee)).toBe(false)
     })
 
     it("never asks about the fee of a partner's member, who owes their own station", async () => {

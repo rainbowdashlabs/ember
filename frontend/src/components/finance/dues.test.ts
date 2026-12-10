@@ -37,6 +37,7 @@ describe('dues', () => {
             rates: [{groupId: 4, tagId: null, amountCents: 2450}, {groupId: null, tagId: 7, amountCents: 1200}],
             payers: {memberIds: []},
         })
+        expect(duesPlanRequest(draft)).not.toHaveProperty('requestedFrom')
         expect(duesPlanRequest(draft).rates).toEqual([{groupId: 4, tagId: null, amountCents: 2450}, {groupId: null, tagId: 7, amountCents: 1200}])
     })
 

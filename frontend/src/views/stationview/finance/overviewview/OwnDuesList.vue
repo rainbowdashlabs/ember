@@ -20,9 +20,10 @@ import {formatDate} from '@/util/format'
  * A member's dues, each with what it asks, when it is due and what was paid. Open dues show where to pay
  * them and offer the payment code; where the account keeps no IBAN, a hint takes its place. Dues let go show
  * why. Where the plan lets members choose, open dues offer to set what the member pays. Dues of a member the
- * reader looks after carry that member's name. Dues with an invoice offer it as a PDF beside the amount.
+ * reader looks after carry that member's name. Dues with an invoice offer it as a PDF beside the amount. The fee of
+ * an appointment not asked yet shows when it will be, with neither the way to pay it nor a mark as open or overdue.
  */
-defineProps<{
+const props = defineProps<{
   dues: readonly FinanceOwnDues[]
   today: string
 }>()
@@ -34,6 +35,11 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
+
+/** Whether the fee of an appointment is not asked yet, so it shows when it will be and offers no way to pay. */
+function notAsked(own: FinanceOwnDues): boolean {
+  return own.entry.status === DuesStatus.OPEN && own.entry.requestedFrom !== null && own.entry.requestedFrom > props.today
+}
 </script>
 
 <template>
@@ -46,7 +52,10 @@ const {t} = useI18n()
                     :data-testid="`finance-own-dues-event-${own.entry.id}`">{{ own.entry.planName }}</NuxtLink>
           <span v-else class="font-medium">{{ own.entry.planName }}</span>
           <InfoBadge v-if="own.ward" :data-testid="`finance-own-dues-ward-${own.entry.id}`">{{ own.entry.memberName }}</InfoBadge>
-          <DuesStatusBadge :status="own.entry.status" :overdue="duesOverdue(own.entry, today)" :unregistered="own.entry.unregistered"/>
+          <InfoBadge v-if="notAsked(own)" :data-testid="`finance-own-dues-not-asked-${own.entry.id}`">
+            {{ t('finance.dues.event.notRequested', {date: formatDate(own.entry.requestedFrom ?? '')}) }}
+          </InfoBadge>
+          <DuesStatusBadge v-else :status="own.entry.status" :overdue="duesOverdue(own.entry, today)" :unregistered="own.entry.unregistered"/>
         </div>
         <div class="flex items-center gap-2">
           <span class="font-mono">{{ formatCents(own.entry.amountCents) }}</span>
@@ -54,7 +63,7 @@ const {t} = useI18n()
                       :data-testid="`finance-own-dues-invoice-${own.entry.id}`" @click="emit('download', own)"/>
           <IconButton v-if="own.mayRaise" :icon="['fas', 'pen']" :label="t('finance.dues.setOwnAmount')"
                       :data-testid="`finance-own-dues-amount-${own.entry.id}`" @click="emit('setAmount', own)"/>
-          <SecondaryButton v-if="own.entry.status === DuesStatus.OPEN && own.iban" :icon="['fas', 'qrcode']"
+          <SecondaryButton v-if="own.entry.status === DuesStatus.OPEN && own.iban && !notAsked(own)" :icon="['fas', 'qrcode']"
                            :data-testid="`finance-own-dues-pay-${own.entry.id}`" @click="emit('pay', own)">
             {{ t('finance.dues.payCode') }}
           </SecondaryButton>
@@ -64,7 +73,7 @@ const {t} = useI18n()
         {{ t('finance.dues.dueOn', {date: formatDate(own.entry.dueOn)}) }}
         <template v-if="own.entry.paidCents > 0"> · {{ t('finance.dues.paidOf', {paid: formatCents(own.entry.paidCents), amount: formatCents(own.entry.amountCents)}) }}</template>
       </MutedText>
-      <template v-if="own.entry.status === DuesStatus.OPEN">
+      <template v-if="own.entry.status === DuesStatus.OPEN && !notAsked(own)">
         <MutedText v-if="own.iban" tag="p" size="sm">
           {{ t('finance.dues.payTo', {payee: own.payee, iban: formatIban(own.iban)}) }} · {{ t('finance.dues.purposeLine', {purpose: own.purpose}) }}
         </MutedText>

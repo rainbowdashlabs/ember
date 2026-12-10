@@ -26,12 +26,13 @@ export function appointmentStatuses(
 }
 
 /**
- * Whether a sign-up owes a fee that turning it down lets go: one still open or paid in part.
+ * Whether a sign-up owes a fee that turning it down lets go: one still open or paid in part, or one not asked yet.
  *
  * @param state how far the member paid, nothing where they owe no fee
  */
 export function owesOpenFee(state: SignUpPaymentState | undefined): boolean {
     return state === SignUpPaymentState.OPEN || state === SignUpPaymentState.PARTLY_PAID
+        || state === SignUpPaymentState.NOT_ASKED
 }
 
 /**

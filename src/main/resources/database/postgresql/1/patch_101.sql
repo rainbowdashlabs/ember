@@ -2157,3 +2157,15 @@ COMMENT ON COLUMN ember_schema.event_withdrawal_deadline.kind IS 'FIXED closes a
 COMMENT ON COLUMN ember_schema.event_withdrawal_deadline.deadline_at IS 'The instant a FIXED deadline closes at.';
 COMMENT ON COLUMN ember_schema.event_withdrawal_deadline.offset_minutes IS 'How many minutes before the start a RELATIVE deadline lies.';
 COMMENT ON COLUMN ember_schema.event_withdrawal_deadline.anchor IS 'EXACT closes exactly the span before the start, MIDNIGHT at the midnight beginning the day the span lands on.';
+
+-- A fee for an appointment may be asked from a day on, so parents' money does not sit on the account for months.
+-- Before that day members see the fee and when it will be asked, but no way to pay it.
+
+ALTER TABLE ember_schema.finance_dues_plan
+    ADD COLUMN IF NOT EXISTS requested_from      DATE,
+    ADD COLUMN IF NOT EXISTS requested_sent_at   TIMESTAMPTZ;
+
+COMMENT ON COLUMN ember_schema.finance_dues_plan.requested_from IS
+    'The day from which the fee is asked of its payers. Before it they see the fee without the way to pay it, and it counts as neither open nor overdue. NULL asks it from the start.';
+COMMENT ON COLUMN ember_schema.finance_dues_plan.requested_sent_at IS
+    'When the payers were told that the fee is now asked, so they are told once. NULL while it is not asked yet or was asked from the start.';

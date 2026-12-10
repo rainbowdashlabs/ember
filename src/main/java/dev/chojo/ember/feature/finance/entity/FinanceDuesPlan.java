@@ -36,6 +36,9 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param partnerCategoryId the category at the partner station the payments are booked on, or null
  * @param feeId        the standing fee the plan is the period of, for its year, or null for a plan of its own
  * @param overdueSentAt when the members still owing under a period were reminded after its due date, or null
+ * @param requestedFrom the day from which a fee for an appointment is asked of its payers, or null for asked from
+ *                      the start
+ * @param requestedSentAt when the payers were notified that the fee is asked now, or null while they were not
  */
 public record FinanceDuesPlan(
         int id,
@@ -61,7 +64,9 @@ public record FinanceDuesPlan(
         @Nullable Integer partnerAccountId,
         @Nullable Integer partnerCategoryId,
         @Nullable Integer feeId,
-        @Nullable Instant overdueSentAt) {
+        @Nullable Instant overdueSentAt,
+        @Nullable LocalDate requestedFrom,
+        @Nullable Instant requestedSentAt) {
 
     /** Reads a plan row with its totals; the rates are added with {@link #withRates}. */
     public static RowMapping<FinanceDuesPlan> map() {
@@ -89,7 +94,9 @@ public record FinanceDuesPlan(
                 row.getObject("partner_account_id", Integer.class),
                 row.getObject("partner_category_id", Integer.class),
                 row.getObject("fee_id", Integer.class),
-                row.get("overdue_sent_at", INSTANT_TIMESTAMP));
+                row.get("overdue_sent_at", INSTANT_TIMESTAMP),
+                row.getObject("requested_from", LocalDate.class),
+                row.get("requested_sent_at", INSTANT_TIMESTAMP));
     }
 
     /**
@@ -123,7 +130,9 @@ public record FinanceDuesPlan(
                 partnerAccountId,
                 partnerCategoryId,
                 feeId,
-                overdueSentAt);
+                overdueSentAt,
+                requestedFrom,
+                requestedSentAt);
     }
 
     /**

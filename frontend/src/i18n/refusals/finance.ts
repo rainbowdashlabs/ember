@@ -230,4 +230,7 @@ export default {
     'FI-400': 'Nur eine bezahlte Erstattung kann die Ausrüstung einer Beschaffung bezahlen.',
     'FI-401': 'Mit einer Erstattung verknüpft Ausrüstung nur, wer die Erstattung bearbeitet oder die Bücher ihres ganzen Kontos führt.',
     'FI-402': 'Ein Beitrag bleibt nur für eine Anmeldung geschuldet, die die Organisatoren abgelehnt haben. Es wurde nichts geändert.',
+    'FI-403': 'Ein Beitrag wird spätestens ab seiner Fälligkeit verlangt. Es wurde nichts gespeichert.',
+    'FI-404': 'Dieser Beitrag wird noch nicht verlangt. Bezahlen lässt er sich erst, wenn er verlangt wird.',
+    'FI-405': 'Dieser Beitrag wird schon verlangt und lässt sich nicht auf einen späteren Tag verschieben. Es wurde nichts gespeichert.',
 }

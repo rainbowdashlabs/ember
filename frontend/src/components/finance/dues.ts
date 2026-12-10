@@ -106,6 +106,8 @@ export interface DuesPlanDraft {
     fundId: number | null
     /** The account of a partner station the dues are collected on instead of an own account, or null. */
     partnerAccountId: number | null
+    /** For a fee of an appointment, the day from which it is asked of its payers; empty for asked at once. */
+    requestedFrom: string
 }
 
 /** Where the dues of a plan or fee as edited go: an own account and fund with a category, or a partner's account. */
@@ -115,7 +117,7 @@ export type DuesTargetDraft = Pick<DuesPlanDraft, 'accountId' | 'categoryId' | '
 export type DuesTargetOwner = Pick<FinanceDuesPlan, 'accountId' | 'categoryId' | 'partnerCategoryId'>
 
 /** What keeps a plan from being saved, one problem at a time. */
-export type DuesPlanProblem = 'name' | 'account' | 'category' | 'amount' | 'dueOn' | 'rate'
+export type DuesPlanProblem = 'name' | 'account' | 'category' | 'amount' | 'dueOn' | 'requestedFrom' | 'rate'
 
 /**
  * The draft a plan dialog opens with: the plan's own values, or for a new one the year of the day and
@@ -138,6 +140,7 @@ export function duesPlanDraft(plan: FinanceDuesPlan | null, today: string): Dues
             fundId: plan.fundId ?? null,
             membersRaise: plan.membersRaise,
             partnerAccountId: plan.partnerAccountId,
+            requestedFrom: plan.requestedFrom ?? '',
         }
     }
     const year = Number(today.slice(0, 4))
@@ -153,6 +156,7 @@ export function duesPlanDraft(plan: FinanceDuesPlan | null, today: string): Dues
         membersRaise: false,
         fundId: null,
         partnerAccountId: null,
+        requestedFrom: '',
     }
 }
 
@@ -167,17 +171,20 @@ export function duesPlanProblem(draft: DuesPlanDraft): DuesPlanProblem | null {
     if (draft.categoryId === null) return 'category'
     if (!positive(draft.amountCents)) return 'amount'
     if (draft.dueOn === '') return 'dueOn'
+    if (draft.requestedFrom !== '' && draft.requestedFrom > draft.dueOn) return 'requestedFrom'
     if (draft.rates.some(duesRateIncomplete)) return 'rate'
     return null
 }
 
 /**
- * A new plan as the server takes it.
+ * A new plan of its own as the server takes it. The day from which a fee is asked belongs to the fees of
+ * appointments, which are asked elsewhere, so it is left out.
  *
  * @param draft the plan as edited, without a problem
  */
 export function duesPlanRequest(draft: DuesPlanDraft): FinanceDuesPlanRequest {
-    return {...duesPlanChange(draft), ...duesTargetOf(draft), payers: draft.payers}
+    const {requestedFrom: _askedOnlyForAppointments, ...change} = duesPlanChange(draft)
+    return {...change, ...duesTargetOf(draft), payers: draft.payers}
 }
 
 /**
@@ -205,6 +212,7 @@ export function duesPlanChange(draft: DuesPlanDraft): FinanceDuesPlanChange {
         dueOn: draft.dueOn,
         rates: duesRates(draft.rates),
         membersRaise: draft.membersRaise,
+        requestedFrom: draft.requestedFrom || null,
     }
 }
 

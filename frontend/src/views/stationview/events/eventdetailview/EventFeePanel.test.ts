@@ -73,6 +73,13 @@ describe('EventFeePanel', () => {
         expect(api.listEventFees).toHaveBeenCalledWith(17, '2027-07-10')
     })
 
+    it('marks a request not asked yet with the day it will be', async () => {
+        api.listEventFees.mockResolvedValue([createFinanceDuesPlan({id: 8, name: 'Zeltlager', requestedFrom: '2999-05-01'})])
+        const wrapper = await panel(false)
+
+        expect(wrapper.get('[data-testid="event-fee-not-asked-8"]').text()).toBe('Noch nicht verlangt, ab 01.05.2999')
+    })
+
     it('shows nothing to a member without a fee who cannot ask one', async () => {
         const wrapper = await panel(true)
 

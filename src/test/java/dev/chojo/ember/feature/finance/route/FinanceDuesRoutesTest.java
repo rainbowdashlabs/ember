@@ -269,7 +269,12 @@ class FinanceDuesRoutesTest {
     @Test
     void aFeeForAnAppointmentTakesItsDate() {
         when(eventDues.createFor(
-                        any(), eq(FinanceDuesService.DuesTarget.own(3)), any(), eq(17), eq(LocalDate.of(2027, 7, 10))))
+                        any(),
+                        eq(FinanceDuesService.DuesTarget.own(3)),
+                        any(),
+                        eq(17),
+                        eq(LocalDate.of(2027, 7, 10)),
+                        isNull()))
                 .thenReturn(new FinanceDuesPlan(
                         8,
                         STATION,
@@ -294,6 +299,8 @@ class FinanceDuesRoutesTest {
                         null,
                         null,
                         null,
+                        null,
+                        null,
                         null));
         var session = harness.as(TestSessions.member(STATION));
 
@@ -309,7 +316,12 @@ class FinanceDuesRoutesTest {
         assertEquals(201, asked.code());
         verify(eventDues)
                 .createFor(
-                        any(), eq(FinanceDuesService.DuesTarget.own(3)), any(), eq(17), eq(LocalDate.of(2027, 7, 10)));
+                        any(),
+                        eq(FinanceDuesService.DuesTarget.own(3)),
+                        any(),
+                        eq(17),
+                        eq(LocalDate.of(2027, 7, 10)),
+                        isNull());
         assertEquals(FinanceRefusal.DUES_EVENT_DATE_INVALID, RouteHarness.refusalOf(undated));
     }
 
@@ -342,6 +354,7 @@ class FinanceDuesRoutesTest {
                 null,
                 null,
                 1,
-                List.of());
+                List.of(),
+                null);
     }
 }

@@ -36,6 +36,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceDuesPlan;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesRate;
 import dev.chojo.ember.feature.finance.entity.FinanceOwnDues;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
+import dev.chojo.ember.feature.finance.entity.SignUpPayment;
 import dev.chojo.ember.feature.finance.entity.SignUpPaymentState;
 import dev.chojo.ember.feature.finance.handler.EventDuesAnswerHandler;
 import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
@@ -57,14 +58,17 @@ import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -77,7 +81,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * Membership dues: a plan makes an entry per member at the lowest rate of their groups, payments add up and are
@@ -1162,6 +1169,143 @@ class FinanceDuesServiceTest extends RepositoryTestBase {
         assertEquals(
                 DuesStatus.OPEN,
                 entryOf(dues.entries(session(keeper), plan), adult).status());
+    }
+
+    /**
+     * A fee asked from a day on shows before it without the way to pay it: no bank details or purpose, no payment code,
+     * no notice that it is owed, and the sign-up shows it as not asked rather than open. Once the day has come its
+     * payers are told once, and it is paid as any fee. A day after the due date is refused.
+     */
+    @Test
+    void aFeeAskedFromADayOnShowsWithoutTheWayToPayUntilThen() {
+        var eventDues = new EventDuesService(
+                dues,
+                new FinanceDuesRepository(),
+                eventRepo,
+                eventRegistrationRepo,
+                stationMemberRepo,
+                occurrenceCalendar);
+        var date = LocalDate.of(2049, 6, 10);
+        var start = date.atTime(10, 0).atZone(ZoneId.of("Europe/Berlin")).toInstant();
+        var camp = eventRepo.create(
+                station.id(),
+                "Sommerlager",
+                "",
+                StationEvent.EventType.ONE_TIME,
+                null,
+                start,
+                start.plusSeconds(3600),
+                null,
+                true,
+                RegistrationDeadline.none(),
+                false,
+                null,
+                null,
+                null,
+                null);
+        eventRegistrationRepo.create(camp.id(), adult.id(), date, RegistrationStatus.ACCEPTED, null);
+        var runner = stationSession(keeper, StationPermission.EVENT_EDIT);
+        var later = LocalDate.now(ZoneOffset.UTC).plusDays(30);
+        var draft = new DuesPlanDraft(fees.id(), "Sommerlager 2049", 2049, 9000L, later.plusDays(14), List.of());
+        var target = FinanceDuesService.DuesTarget.own(account.id());
+
+        assertRefused(
+                FinanceRefusal.DUES_REQUESTED_AFTER_DUE,
+                () -> eventDues.createFor(runner, target, draft, camp.id(), date, later.plusDays(15)));
+        published.clear();
+        var plan = eventDues.createFor(runner, target, draft, camp.id(), date, later);
+
+        assertEquals(later, plan.requestedFrom());
+        assertTrue(published.stream().noneMatch(event -> event instanceof DuesOwed));
+        var own = dues.own(session(adult)).stream()
+                .filter(each -> each.entry().planId() == plan.id())
+                .findFirst()
+                .orElseThrow();
+        assertNull(own.iban());
+        assertEquals("", own.purpose());
+        assertRefused(FinanceRefusal.DUES_NOT_ASKED_YET, () -> dues.ownCode(session(adult), own.entry(), null, null));
+        assertEquals(
+                List.of(new SignUpPayment(adult.id(), SignUpPaymentState.NOT_ASKED)),
+                eventDues.paymentsOf(station.id(), camp.id(), date));
+
+        new FinanceDuesRepository()
+                .setRequestedFrom(plan.id(), LocalDate.now(ZoneOffset.UTC).minusDays(1));
+        var modules = mock(ModuleAvailability.class);
+        when(modules.isOn(anyInt(), any())).thenReturn(true);
+        var requests = new FinanceFeeRequests(new FinanceDuesRepository(), dues, stationRepo, modules);
+        published.clear();
+
+        assertTrue(requests.sweep(Instant.now()) >= 1);
+        assertTrue(published.stream().anyMatch(event -> event instanceof DuesOwed owed && owed.planId() == plan.id()));
+        published.clear();
+        requests.sweep(Instant.now());
+        assertTrue(published.stream().noneMatch(event -> event instanceof DuesOwed owed && owed.planId() == plan.id()));
+        var asked = entryOf(dues.entries(session(keeper), plan), adult);
+        assertTrue(dues.ownCode(session(adult), asked, null, null).length > 0);
+    }
+
+    /**
+     * The day a fee is asked from moves only while it is not asked: cleared, the fee is asked and its payers notified
+     * at once; asked, a later day is refused. The notice waits for a station whose finances are off and for a station
+     * whose day has not come although UTC's next day has.
+     */
+    @Test
+    void theDayAFeeIsAskedFromMovesOnlyWhileItIsNotAsked() {
+        var eventDues = new EventDuesService(
+                dues,
+                new FinanceDuesRepository(),
+                eventRepo,
+                eventRegistrationRepo,
+                stationMemberRepo,
+                occurrenceCalendar);
+        var date = LocalDate.of(2050, 6, 10);
+        var start = date.atTime(10, 0).atZone(ZoneId.of("Europe/Berlin")).toInstant();
+        var trip = eventRepo.create(
+                station.id(),
+                "Herbstlager",
+                "",
+                StationEvent.EventType.ONE_TIME,
+                null,
+                start,
+                start.plusSeconds(3600),
+                null,
+                true,
+                RegistrationDeadline.none(),
+                false,
+                null,
+                null,
+                null,
+                null);
+        eventRegistrationRepo.create(trip.id(), adult.id(), date, RegistrationStatus.ACCEPTED, null);
+        var runner = stationSession(keeper, StationPermission.EVENT_EDIT);
+        var today = LocalDate.now(ZoneOffset.UTC);
+        var draft = new DuesPlanDraft(fees.id(), "Herbstlager 2050", 2050, 7000L, today.plusDays(60), List.of());
+        var plan = eventDues.createFor(
+                runner, FinanceDuesService.DuesTarget.own(account.id()), draft, trip.id(), date, today.plusDays(1));
+
+        var modules = mock(ModuleAvailability.class);
+        when(modules.isOn(anyInt(), any())).thenReturn(false);
+        published.clear();
+        new FinanceFeeRequests(new FinanceDuesRepository(), dues, stationRepo, modules)
+                .sweep(today.atTime(23, 30).toInstant(ZoneOffset.UTC));
+        assertTrue(published.stream().noneMatch(event -> event instanceof DuesOwed));
+        when(modules.isOn(anyInt(), any())).thenReturn(true);
+        new FinanceFeeRequests(new FinanceDuesRepository(), dues, stationRepo, modules)
+                .sweep(today.atTime(12, 0).toInstant(ZoneOffset.UTC));
+        assertTrue(published.stream().noneMatch(event -> event instanceof DuesOwed));
+
+        var cleared = dues.update(session(keeper), plan, draft, null);
+        assertTrue(published.stream().anyMatch(event -> event instanceof DuesOwed owed && owed.planId() == plan.id()));
+        assertTrue(
+                dues.ownCode(session(adult), entryOf(dues.entries(session(keeper), cleared), adult), null, null).length
+                        > 0);
+
+        assertRefused(
+                FinanceRefusal.DUES_ALREADY_ASKED,
+                () -> dues.update(session(keeper), cleared, draft, today.plusDays(5)));
+        assertRefused(
+                FinanceRefusal.DUES_REQUESTED_AFTER_DUE,
+                () -> dues.update(session(keeper), cleared, draft, today.plusDays(61)));
     }
 
     /**

@@ -71,7 +71,7 @@ public class FinanceDuesRepository {
             SELECT
                 p.id, p.station_id, p.account_id, p.fund_id, p.category_id, p.name, p.year, p.amount_cents, p.due_on, p.members_raise,
                 p.source_event_id, p.source_event_date,
-                p.partner_account_id, p.partner_category_id, p.fee_id, p.overdue_sent_at,
+                p.partner_account_id, p.partner_category_id, p.fee_id, p.overdue_sent_at, p.requested_from, p.requested_sent_at,
                 p.created_at, p.updated_at,
                 count(e.id) AS entry_count,
                 count(e.id) FILTER (WHERE NOT e.waived AND e.paid < e.amount_cents) AS open_count,
@@ -91,6 +91,7 @@ public class FinanceDuesRepository {
                 e.amount_set, e.left_on,
                 e.document_id, e.document_reference, e.created_at, e.updated_at,
                 p.station_id, p.name AS plan_name, p.year, p.due_on, e.account_id, e.fund_id, p.source_event_id, p.source_event_date,
+                p.requested_from,
                 e.partner_account_id, e.claim_id,
                 %s AS paid_cents
             FROM
@@ -643,6 +644,56 @@ public class FinanceDuesRepository {
                 WHERE id = :id;""")
                 .single(call().bind("id", id).bind("amount_cents", amountCents))
                 .update();
+    }
+
+    /**
+     * Sets the day from which a plan's fee is asked of its payers. Whether they were notified is kept apart and stays
+     * as it is.
+     *
+     * @param planId the plan
+     * @param from   the day, or null for asked from now on
+     */
+    public void setRequestedFrom(int planId, @Nullable LocalDate from) {
+        query("""
+                UPDATE finance_dues_plan
+                SET requested_from = :requested_from, updated_at = now()
+                WHERE id = :id;""")
+                .single(call().bind("id", planId).bind("requested_from", from))
+                .update();
+    }
+
+    /**
+     * The plans whose fee is asked from a day that has come by a given day and whose payers were not notified yet,
+     * with their rates.
+     *
+     * @param day the latest day the fee may be asked from, a day ahead of UTC to reach every station's today
+     * @return the plans
+     */
+    public List<FinanceDuesPlan> findRequestedUnnotified(LocalDate day) {
+        return withRates(query(PLAN_SELECT + """
+
+                WHERE p.requested_from IS NOT NULL
+                  AND p.requested_from <= :day
+                  AND p.requested_sent_at IS NULL
+                GROUP BY p.id
+                ORDER BY p.id;""")
+                .single(call().bind("day", day))
+                .map(FinanceDuesPlan.map())
+                .all());
+    }
+
+    /**
+     * Records that the payers of a plan were notified that its fee is asked now, so the notice goes out once.
+     *
+     * @param planId the plan
+     * @return whether this call recorded it; false where it was recorded before
+     */
+    public boolean claimRequestedNotice(int planId) {
+        return query("""
+                        UPDATE finance_dues_plan SET requested_sent_at = now()
+                        WHERE id = :id
+                          AND requested_from IS NOT NULL
+                          AND requested_sent_at IS NULL;""").single(call().bind("id", planId)).update().changed();
     }
 
     /**

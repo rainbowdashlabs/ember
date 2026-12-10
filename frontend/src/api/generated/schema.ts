@@ -92435,6 +92435,7 @@ export interface components {
             planId: number;
             planName: string;
             reference: string;
+            requestedFrom: components["schemas"]["LocalDate"] | null;
             sourceEventDate: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
             sourceEventId: number | null;
@@ -92612,6 +92613,7 @@ export interface components {
             /** Format: int32 */
             partnerCategoryId: number | null;
             rates: components["schemas"]["FinanceDuesRate"][];
+            requestedFrom: components["schemas"]["LocalDate"] | null;
             sourceEventDate: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
             sourceEventId: number | null;
@@ -92630,6 +92632,7 @@ export interface components {
             membersRaise?: boolean | null;
             name?: string | null;
             rates?: components["schemas"]["FinanceDuesRate"][] | null;
+            requestedFrom?: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
             year?: number;
         };
@@ -92681,6 +92684,7 @@ export interface components {
             /** Format: int32 */
             partnerAccountId?: number | null;
             rates?: components["schemas"]["FinanceDuesRate"][] | null;
+            requestedFrom?: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
             year?: number;
         };
@@ -101916,7 +101920,7 @@ export interface components {
             partners: components["schemas"]["PartnerSignUpPayment"][];
         };
         /** @enum {string} */
-        SignUpPaymentState: "PAID" | "PARTLY_PAID" | "OPEN" | "WAIVED";
+        SignUpPaymentState: "PAID" | "PARTLY_PAID" | "OPEN" | "WAIVED" | "NOT_ASKED";
         Simple: {
             required: boolean;
         };
@@ -108224,6 +108228,7 @@ export const SidebarMode = {
 } as const;
 
 export const SignUpPaymentState = {
+    NOT_ASKED: "NOT_ASKED",
     OPEN: "OPEN",
     PAID: "PAID",
     PARTLY_PAID: "PARTLY_PAID",

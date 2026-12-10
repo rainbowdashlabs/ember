@@ -272,6 +272,7 @@ import dev.chojo.ember.feature.finance.service.FinanceCollectedService;
 import dev.chojo.ember.feature.finance.service.FinanceDueNotices;
 import dev.chojo.ember.feature.finance.service.FinanceDuesPeriodService;
 import dev.chojo.ember.feature.finance.service.FinanceFederationServer;
+import dev.chojo.ember.feature.finance.service.FinanceFeeRequests;
 import dev.chojo.ember.feature.finance.service.FinanceLeavers;
 import dev.chojo.ember.feature.finance.service.FinanceLeavingCheck;
 import dev.chojo.ember.feature.finance.service.FinancePartnerClaimService;
@@ -1187,6 +1188,7 @@ public class EmberModule extends AbstractModule {
         taskSources.addBinding().to(FinanceBankReads.class);
         taskSources.addBinding().to(FinanceDuesPeriodService.class);
         taskSources.addBinding().to(FinanceDueNotices.class);
+        taskSources.addBinding().to(FinanceFeeRequests.class);
         taskSources.addBinding().to(FinanceLeavers.class);
         taskSources.addBinding().to(LendingReturnService.class);
         taskSources.addBinding().to(MailImportPoller.class);

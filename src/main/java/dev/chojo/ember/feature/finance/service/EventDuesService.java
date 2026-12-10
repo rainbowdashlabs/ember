@@ -24,6 +24,7 @@ import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.time.LocalDate;
@@ -83,6 +84,29 @@ public class EventDuesService {
             DuesPlanDraft draft,
             int eventId,
             LocalDate date) {
+        return createFor(session, target, draft, eventId, date, null);
+    }
+
+    /**
+     * Asks a fee for one date of an appointment from a day on: before that day its payers see the fee without the way
+     * to pay it, and on that day they are told it is asked now.
+     *
+     * @param session       the caller, who runs appointments and keeps the books of the account
+     * @param target        where the fee is paid: an own account, or a partner's it is collected on
+     * @param draft         the plan entered
+     * @param eventId       the appointment
+     * @param date          its date
+     * @param requestedFrom the day from which it is asked, not after its due date; null for asked at once
+     * @return the plan
+     */
+    public FinanceDuesPlan createFor(
+            StationSession session,
+            FinanceDuesService.DuesTarget target,
+            DuesPlanDraft draft,
+            int eventId,
+            LocalDate date,
+            @Nullable LocalDate requestedFrom) {
+        requireRequestedBeforeDue(requestedFrom, draft.dueOn());
         if (!session.hasPermission(StationPermission.EVENT_EDIT)) throw FinanceRefusal.DUES_EVENT_NOT_RUN.raise();
         var event = events.findById(eventId)
                 .filter(found -> found.stationId() == session.stationId())
@@ -94,7 +118,7 @@ public class EventDuesService {
                 target,
                 draft,
                 current(session.stationId(), acceptedOn(eventId, date)),
-                new FinanceDuesService.EventSource(eventId, date));
+                new FinanceDuesService.EventSource(eventId, date, requestedFrom));
         log.info("Asked a fee for appointment {} on {} with dues plan {}", eventId, date, plan.id());
         return plan;
     }
@@ -176,6 +200,18 @@ public class EventDuesService {
      */
     public void moveDate(int eventId, LocalDate from, LocalDate to) {
         plans.moveDate(eventId, from, to);
+    }
+
+    /**
+     * Refuses a day from which a fee is asked that lies after the day it is due.
+     *
+     * @param requestedFrom the day it is asked from, null for at once
+     * @param dueOn         the day it is due, null where the plan names none yet
+     */
+    static void requireRequestedBeforeDue(@Nullable LocalDate requestedFrom, @Nullable LocalDate dueOn) {
+        if (requestedFrom != null && dueOn != null && requestedFrom.isAfter(dueOn)) {
+            throw FinanceRefusal.DUES_REQUESTED_AFTER_DUE.raise();
+        }
     }
 
     /** The members of a list that belong to the station now, leaving out those who left. */

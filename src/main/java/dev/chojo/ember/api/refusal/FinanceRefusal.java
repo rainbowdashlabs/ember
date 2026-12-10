@@ -858,7 +858,20 @@ public enum FinanceRefusal implements Refusal {
     FEE_KEPT_ONLY_AFTER_DENIAL(
             402,
             HttpStatus.CONFLICT,
-            "A fee stays owed only for a sign-up the organisers turned down, so nothing was changed");
+            "A fee stays owed only for a sign-up the organisers turned down, so nothing was changed"),
+
+    /** A fee asked from a day after the day it is due. */
+    DUES_REQUESTED_AFTER_DUE(
+            403, HttpStatus.BAD_REQUEST, "A fee is asked from a day on or before its due date, so nothing was saved"),
+
+    /** A payment code for a fee that is not asked yet, which cannot be paid before it is. */
+    DUES_NOT_ASKED_YET(404, HttpStatus.CONFLICT, "This fee is not asked yet, so there is nothing to pay"),
+
+    /** A day still to come for a fee whose payers were already notified that it is asked. */
+    DUES_ALREADY_ASKED(
+            405,
+            HttpStatus.CONFLICT,
+            "This fee is already asked of its payers, so it cannot be asked from a later day; nothing was saved");
 
     private final Definition definition;
 
