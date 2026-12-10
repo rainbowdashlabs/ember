@@ -42,6 +42,7 @@ import dev.chojo.ember.feature.inventory.service.InventoryFieldDefinitionService
 import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.service.InventoryShareService;
+import dev.chojo.ember.feature.lending.service.LendingCatalog;
 import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.media.service.ImageVariants;
 import dev.chojo.ember.feature.media.service.MediaLibraryService;
@@ -280,18 +281,20 @@ class LendingAcrossAStationMoveTest extends RepositoryTestBase {
                                 mock(ImageVariants.class),
                                 mock(StorageService.class)),
                         new LendingCatalogService(
-                                lending,
+                                new LendingCatalog(
+                                        lending,
+                                        mock(InventoryRepository.class),
+                                        mock(InventoryArtRepository.class),
+                                        mock(StationRepository.class),
+                                        mock(EquipmentAvailabilityService.class),
+                                        new InventorySetRepository(),
+                                        mock(InventoryFieldDefinitionService.class)),
                                 lendingFederated,
                                 mock(InventoryShareService.class),
-                                mock(InventoryRepository.class),
-                                mock(InventoryArtRepository.class),
                                 mock(StationRepository.class),
-                                mock(EquipmentAvailabilityService.class),
                                 mock(FederationService.class),
                                 mock(FederationTransport.class),
-                                mock(FederationFanout.class),
-                                new InventorySetRepository(),
-                                mock(InventoryFieldDefinitionService.class)),
+                                mock(FederationFanout.class)),
                         new LendingDocumentService(
                                 mock(LendingCatalogService.class),
                                 lendingFederated,
