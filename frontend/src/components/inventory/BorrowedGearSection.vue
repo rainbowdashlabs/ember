@@ -53,7 +53,7 @@ const loans = computed<BorrowedLoan[]>(() => {
       </div>
       <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
         <li v-for="item in loan.items" :key="item.itemId"
-            class="flex items-center gap-3 rounded-lg border border-(--border) bg-(--surface) p-3"
+            class="flex items-center gap-3 rounded-lg border border-(--border) bg-(--bg) p-3"
             :class="{'border-error': loan.overdue}">
           <GearGlyph :glyph="glyphFor({icon: item.icon, color: item.color})"/>
           <div class="min-w-0">
