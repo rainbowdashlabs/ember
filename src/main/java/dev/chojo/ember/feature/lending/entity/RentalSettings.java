@@ -1,0 +1,77 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.lending.entity;
+
+import de.chojo.sadu.mapper.rowmapper.RowMapping;
+import org.jspecify.annotations.Nullable;
+
+import java.sql.Array;
+import java.sql.SQLException;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * How a station rents gear out to the public.
+ *
+ * @param stationId            the station
+ * @param enabled              whether the public rental is open
+ * @param termsText            the rental terms a guest agrees to
+ * @param privacyLink          the privacy notice shown, or {@code null} for the instance's
+ * @param noticeDays           how many days before the first day a guest asks at least
+ * @param longestDays          how many days one rental lasts at most
+ * @param horizonMonths        how many months ahead guests may ask
+ * @param defaultMaxPerRequest how many of one thing a request asks for at most without a public maximum, and
+ *                             the highest count the public is shown
+ * @param notifyMemberIds      the members told of new guest requests, empty for the lending managers
+ * @param embedOrigins         the sites allowed to show the rental in a frame
+ * @param guestRetentionDays   how many days guests are kept after their last loan, {@code null} for the instance's
+ */
+public record RentalSettings(
+        int stationId,
+        boolean enabled,
+        String termsText,
+        @Nullable String privacyLink,
+        int noticeDays,
+        int longestDays,
+        int horizonMonths,
+        int defaultMaxPerRequest,
+        List<Integer> notifyMemberIds,
+        List<String> embedOrigins,
+        @Nullable Integer guestRetentionDays) {
+
+    /** The columns {@link #map()} reads. */
+    public static final String COLUMNS = "station_id, enabled, terms_text, privacy_link, notice_days, longest_days, "
+            + "horizon_months, default_max_per_request, notify_member_ids, embed_origins, guest_retention_days";
+
+    /** What a station without settings rents out: nothing, with the defaults ready to be opened. */
+    public static RentalSettings defaults(int stationId) {
+        return new RentalSettings(stationId, false, "", null, 2, 14, 12, 10, List.of(), List.of(), null);
+    }
+
+    /** Reads one row. */
+    public static RowMapping<RentalSettings> map() {
+        return row -> new RentalSettings(
+                row.getInt("station_id"),
+                row.getBoolean("enabled"),
+                row.getString("terms_text"),
+                row.getString("privacy_link"),
+                row.getInt("notice_days"),
+                row.getInt("longest_days"),
+                row.getInt("horizon_months"),
+                row.getInt("default_max_per_request"),
+                integers(row.getArray("notify_member_ids")),
+                texts(row.getArray("embed_origins")),
+                row.getObject("guest_retention_days", Integer.class));
+    }
+
+    private static List<Integer> integers(Array array) throws SQLException {
+        return List.copyOf(Arrays.asList((Integer[]) array.getArray()));
+    }
+
+    private static List<String> texts(Array array) throws SQLException {
+        return List.copyOf(Arrays.asList((String[]) array.getArray()));
+    }
+}

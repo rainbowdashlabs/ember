@@ -46429,6 +46429,155 @@
         } ]
       }
     },
+    "/api/v1/lending/rental/fields" : {
+      "post" : {
+        "summary" : "Adds a question for guests",
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RentalField"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FieldChange"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "The questions the station asks every guest",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RentalField"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lending/rental/fields/order" : {
+      "put" : {
+        "summary" : "Writes the order of the questions for guests",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FieldOrder"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lending/rental/fields/{fieldId}" : {
+      "put" : {
+        "summary" : "Rewrites a question for guests",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "fieldId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FieldChange"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Removes a question for guests",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "fieldId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/lending/rental/settings" : {
+      "get" : {
+        "summary" : "How the station rents gear out to the public, and whether it can open the rental",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SettingsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "summary" : "Writes how the station rents gear out to the public",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SettingsView"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SettingsChange"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lending/requests" : {
       "post" : {
         "responses" : {
@@ -76675,6 +76824,20 @@
           }
         }
       },
+      "Config" : {
+        "type" : "object",
+        "properties" : {
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "placeholder" : {
+            "type" : "string"
+          }
+        }
+      },
       "Connect" : {
         "type" : "object",
         "properties" : {
@@ -84498,6 +84661,33 @@
         },
         "required" : [ "fieldName", "role", "state", "signerName", "signedAt", "proof", "bound", "together", "witnessName" ]
       },
+      "FieldChange" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "fieldType" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FieldType"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "options" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "placeholder" : {
+            "type" : [ "string", "null" ]
+          },
+          "required" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "FieldConfig" : {
         "oneOf" : [ {
           "$ref" : "#/components/schemas/BooleanConfig"
@@ -84579,6 +84769,18 @@
           },
           "sharedInLending" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "FieldOrder" : {
+        "type" : "object",
+        "properties" : {
+          "fieldIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
           }
         }
       },
@@ -108176,6 +108378,88 @@
         },
         "required" : [ "from", "to" ]
       },
+      "RentalField" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "fieldType" : {
+            "$ref" : "#/components/schemas/FieldType"
+          },
+          "config" : {
+            "$ref" : "#/components/schemas/Config"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "required" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "stationId", "name", "fieldType", "config", "position", "required" ]
+      },
+      "RentalSettings" : {
+        "type" : "object",
+        "properties" : {
+          "stationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "termsText" : {
+            "type" : "string"
+          },
+          "privacyLink" : {
+            "type" : [ "string", "null" ]
+          },
+          "noticeDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "longestDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "horizonMonths" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "defaultMaxPerRequest" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "notifyMemberIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "embedOrigins" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "guestRetentionDays" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "stationId", "enabled", "termsText", "privacyLink", "noticeDays", "longestDays", "horizonMonths", "defaultMaxPerRequest", "notifyMemberIds", "embedOrigins", "guestRetentionDays" ]
+      },
       "ReopenYearRequest" : {
         "type" : "object",
         "properties" : {
@@ -111885,6 +112169,53 @@
           }
         }
       },
+      "SettingsChange" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "termsText" : {
+            "type" : [ "string", "null" ]
+          },
+          "privacyLink" : {
+            "type" : [ "string", "null" ]
+          },
+          "noticeDays" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "longestDays" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "horizonMonths" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "defaultMaxPerRequest" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "notifyMemberIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "embedOrigins" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "guestRetentionDays" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
       "SettingsRequest" : {
         "type" : "object",
         "properties" : {
@@ -111940,6 +112271,18 @@
           }
         },
         "required" : [ "emailEnabled", "theme", "darkMode", "feel", "notifications", "mailConfigured", "mailProviders" ]
+      },
+      "SettingsView" : {
+        "type" : "object",
+        "properties" : {
+          "settings" : {
+            "$ref" : "#/components/schemas/RentalSettings"
+          },
+          "canOpen" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "settings", "canOpen" ]
       },
       "SetupMailKind" : {
         "type" : "string",
@@ -114522,7 +114865,7 @@
       },
       "StationModule" : {
         "type" : "string",
-        "enum" : [ "INVENTORY", "NEWS", "EVENTS", "ATTENDANCE", "FORMS", "LOST_AND_FOUND", "WAITING_LIST", "QUIZ", "KNOWLEDGE_BASE", "TEST_PROTOCOL", "BOARDS", "PROCEDURES", "DOCUMENTS", "FINANCE", "INVENTORY_MOVEMENTS", "INVENTORY_LENDING", "INVENTORY_PROCUREMENT", "INVENTORY_CHECKS", "INVENTORY_MEMBER_CHECKS", "INVENTORY_SELF_CHECKS", "INVENTORY_CONTAINER_CHECKS" ]
+        "enum" : [ "INVENTORY", "NEWS", "EVENTS", "ATTENDANCE", "FORMS", "LOST_AND_FOUND", "WAITING_LIST", "QUIZ", "KNOWLEDGE_BASE", "TEST_PROTOCOL", "BOARDS", "PROCEDURES", "DOCUMENTS", "FINANCE", "INVENTORY_MOVEMENTS", "INVENTORY_LENDING", "INVENTORY_RENTAL", "INVENTORY_PROCUREMENT", "INVENTORY_CHECKS", "INVENTORY_MEMBER_CHECKS", "INVENTORY_SELF_CHECKS", "INVENTORY_CONTAINER_CHECKS" ]
       },
       "StationPage" : {
         "type" : "object",

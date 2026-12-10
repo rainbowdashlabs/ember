@@ -56146,6 +56146,224 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lending/rental/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The questions the station asks every guest */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RentalField"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Adds a question for guests */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FieldChange"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RentalField"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/rental/fields/{fieldId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rewrites a question for guests */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    fieldId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FieldChange"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Removes a question for guests */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    fieldId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/rental/fields/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Writes the order of the questions for guests */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FieldOrder"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/rental/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the station rents gear out to the public, and whether it can open the rental */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SettingsView"];
+                    };
+                };
+            };
+        };
+        /** Writes how the station rents gear out to the public */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SettingsChange"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SettingsView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lending/requests": {
         parameters: {
             query?: never;
@@ -90034,6 +90252,10 @@ export interface components {
             deep?: boolean;
             items?: components["schemas"]["CheckItemResult"][];
         };
+        Config: {
+            options?: string[];
+            placeholder?: string;
+        };
         Connect: {
             distractors: string[];
             distractorSide: components["schemas"]["Side"] | null;
@@ -92642,6 +92864,13 @@ export interface components {
             together: boolean;
             witnessName: string | null;
         };
+        FieldChange: {
+            fieldType?: components["schemas"]["FieldType"] | null;
+            name?: string | null;
+            options?: string[] | null;
+            placeholder?: string | null;
+            required?: boolean;
+        };
         FieldConfig: components["schemas"]["BooleanConfig"] | components["schemas"]["DateConfig"] | components["schemas"]["EnumConfig"] | components["schemas"]["NumberConfig"] | components["schemas"]["TextConfig"];
         FieldDateValueRequest: {
             date?: components["schemas"]["LocalDate"];
@@ -92666,6 +92895,9 @@ export interface components {
             sharedInLending?: boolean;
             /** Format: int32 */
             sortOrder?: number;
+        };
+        FieldOrder: {
+            fieldIds?: number[] | null;
         };
         FieldOrderRequest: {
             fieldIds?: number[];
@@ -100841,6 +101073,37 @@ export interface components {
         RenameRequest: {
             label?: string;
         };
+        RentalField: {
+            config: components["schemas"]["Config"];
+            fieldType: components["schemas"]["FieldType"];
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** Format: int32 */
+            position: number;
+            required: boolean;
+            /** Format: uuid */
+            stationId: string;
+        };
+        RentalSettings: {
+            /** Format: int32 */
+            defaultMaxPerRequest: number;
+            embedOrigins: string[];
+            enabled: boolean;
+            /** Format: int32 */
+            guestRetentionDays: number | null;
+            /** Format: int32 */
+            horizonMonths: number;
+            /** Format: int32 */
+            longestDays: number;
+            /** Format: int32 */
+            noticeDays: number;
+            notifyMemberIds: number[];
+            privacyLink: string | null;
+            /** Format: uuid */
+            stationId: string;
+            termsText: string;
+        };
         ReopenYearRequest: {
             reason?: string | null;
         };
@@ -102008,6 +102271,23 @@ export interface components {
         SetTimeRulesRequest: {
             rules?: components["schemas"]["TimeRuleInput"][];
         };
+        SettingsChange: {
+            /** Format: int32 */
+            defaultMaxPerRequest?: number | null;
+            embedOrigins?: string[] | null;
+            enabled?: boolean | null;
+            /** Format: int32 */
+            guestRetentionDays?: number | null;
+            /** Format: int32 */
+            horizonMonths?: number | null;
+            /** Format: int32 */
+            longestDays?: number | null;
+            /** Format: int32 */
+            noticeDays?: number | null;
+            notifyMemberIds?: number[] | null;
+            privacyLink?: string | null;
+            termsText?: string | null;
+        };
         SettingsRequest: {
             darkMode?: string;
             emailEnabled?: boolean;
@@ -102027,6 +102307,10 @@ export interface components {
                 [key: string]: components["schemas"]["NotificationToggle"];
             };
             theme: string;
+        };
+        SettingsView: {
+            canOpen: boolean;
+            settings: components["schemas"]["RentalSettings"];
         };
         /** @enum {string} */
         SetupMailKind: "INVITATION" | "CONFIRMATION";
@@ -102964,7 +103248,7 @@ export interface components {
             stationName: string;
         };
         /** @enum {string} */
-        StationModule: "INVENTORY" | "NEWS" | "EVENTS" | "ATTENDANCE" | "FORMS" | "LOST_AND_FOUND" | "WAITING_LIST" | "QUIZ" | "KNOWLEDGE_BASE" | "TEST_PROTOCOL" | "BOARDS" | "PROCEDURES" | "DOCUMENTS" | "FINANCE" | "INVENTORY_MOVEMENTS" | "INVENTORY_LENDING" | "INVENTORY_PROCUREMENT" | "INVENTORY_CHECKS" | "INVENTORY_MEMBER_CHECKS" | "INVENTORY_SELF_CHECKS" | "INVENTORY_CONTAINER_CHECKS";
+        StationModule: "INVENTORY" | "NEWS" | "EVENTS" | "ATTENDANCE" | "FORMS" | "LOST_AND_FOUND" | "WAITING_LIST" | "QUIZ" | "KNOWLEDGE_BASE" | "TEST_PROTOCOL" | "BOARDS" | "PROCEDURES" | "DOCUMENTS" | "FINANCE" | "INVENTORY_MOVEMENTS" | "INVENTORY_LENDING" | "INVENTORY_RENTAL" | "INVENTORY_PROCUREMENT" | "INVENTORY_CHECKS" | "INVENTORY_MEMBER_CHECKS" | "INVENTORY_SELF_CHECKS" | "INVENTORY_CONTAINER_CHECKS";
         StationPage: {
             /** Format: int32 */
             containerId: number | null;
@@ -105102,6 +105386,7 @@ export type CommentRequest = components['schemas']['CommentRequest'];
 export type CommentResponse = components['schemas']['CommentResponse'];
 export type CompleteCheckRequest = components['schemas']['CompleteCheckRequest'];
 export type CompleteContainerCheckRequest = components['schemas']['CompleteContainerCheckRequest'];
+export type Config = components['schemas']['Config'];
 export type Connect = components['schemas']['Connect'];
 export type ConnectDistractorRequest = components['schemas']['ConnectDistractorRequest'];
 export type ConnectView = components['schemas']['ConnectView'];
@@ -105453,10 +105738,12 @@ export type FeedTokenResponse = components['schemas']['FeedTokenResponse'];
 export type FeedUserAgentStat = components['schemas']['FeedUserAgentStat'];
 export type FeedUseResponse = components['schemas']['FeedUseResponse'];
 export type Field = components['schemas']['Field'];
+export type FieldChange = components['schemas']['FieldChange'];
 export type FieldConfig = components['schemas']['FieldConfig'];
 export type FieldDateValueRequest = components['schemas']['FieldDateValueRequest'];
 export type FieldDefaultEntry = components['schemas']['FieldDefaultEntry'];
 export type FieldDefinitionRequest = components['schemas']['FieldDefinitionRequest'];
+export type FieldOrder = components['schemas']['FieldOrder'];
 export type FieldOrderRequest = components['schemas']['FieldOrderRequest'];
 export type FieldOrigin = components['schemas']['FieldOrigin'];
 export type FieldRect = components['schemas']['FieldRect'];
@@ -106514,6 +106801,8 @@ export type RemovalResponse = components['schemas']['RemovalResponse'];
 export type Renamed = components['schemas']['Renamed'];
 export type RenameFactorRequest = components['schemas']['RenameFactorRequest'];
 export type RenameRequest = components['schemas']['RenameRequest'];
+export type RentalField = components['schemas']['RentalField'];
+export type RentalSettings = components['schemas']['RentalSettings'];
 export type ReopenYearRequest = components['schemas']['ReopenYearRequest'];
 export type ReorderCategoriesRequest = components['schemas']['ReorderCategoriesRequest'];
 export type ReorderChecklistRequest = components['schemas']['ReorderChecklistRequest'];
@@ -106680,8 +106969,10 @@ export type SetShareRequest = components['schemas']['SetShareRequest'];
 export type SetTemplateGroupsRequest = components['schemas']['SetTemplateGroupsRequest'];
 export type SetTemplateUserTypesRequest = components['schemas']['SetTemplateUserTypesRequest'];
 export type SetTimeRulesRequest = components['schemas']['SetTimeRulesRequest'];
+export type SettingsChange = components['schemas']['SettingsChange'];
 export type SettingsRequest = components['schemas']['SettingsRequest'];
 export type SettingsResponse = components['schemas']['SettingsResponse'];
+export type SettingsView = components['schemas']['SettingsView'];
 export type SetupMailKind = components['schemas']['SetupMailKind'];
 export type SetupStatus = components['schemas']['SetupStatus'];
 export type SetUsernameRequest = components['schemas']['SetUsernameRequest'];
@@ -109005,6 +109296,7 @@ export const StationModule = {
     INVENTORY_MEMBER_CHECKS: "INVENTORY_MEMBER_CHECKS",
     INVENTORY_MOVEMENTS: "INVENTORY_MOVEMENTS",
     INVENTORY_PROCUREMENT: "INVENTORY_PROCUREMENT",
+    INVENTORY_RENTAL: "INVENTORY_RENTAL",
     INVENTORY_SELF_CHECKS: "INVENTORY_SELF_CHECKS",
     KNOWLEDGE_BASE: "KNOWLEDGE_BASE",
     LOST_AND_FOUND: "LOST_AND_FOUND",
