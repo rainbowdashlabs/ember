@@ -10,6 +10,7 @@ import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import RowLink from '@/components/navigation/RowLink.vue'
 import IconButton from '@/components/button/IconButton.vue'
 import StationBadge from '@/components/badge/StationBadge.vue'
+import ViaGroupBadges from '@/components/federationgroup/ViaGroupBadges.vue'
 import type {SharedProtocolView} from '@/api/generated/schema'
 
 /** A partner's protocol, as it is offered in this station's list. */
@@ -42,6 +43,7 @@ const protocolPage = computed(() => props.shared.stationUid
         <div class="flex items-center gap-2">
           <span class="font-medium">{{ shared.name }}</span>
           <StationBadge :station-name="shared.stationName"/>
+          <ViaGroupBadges :via-groups="shared.viaGroups"/>
         </div>
         <div v-if="shared.description" class="text-sm text-[var(--text-muted)] truncate">
           {{ shared.description }}

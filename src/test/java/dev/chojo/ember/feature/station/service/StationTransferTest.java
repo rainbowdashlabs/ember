@@ -22,6 +22,7 @@ import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.federation.service.LendingUidClashes;
+import dev.chojo.ember.feature.federationgroup.transport.GroupsOnTheMove;
 import dev.chojo.ember.feature.form.entity.FormPurpose;
 import dev.chojo.ember.feature.form.entity.FormQuestionConfig;
 import dev.chojo.ember.feature.form.entity.FormQuestionType;
@@ -72,6 +73,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /**
  * End-to-end station transfer test driving the metadata-driven engines:
@@ -116,6 +118,7 @@ class StationTransferTest extends RepositoryTestBase {
                 stationRepo,
                 TestStationKeys.transfer(),
                 TestStationKeys.partnersLeftBehind(),
+                mock(GroupsOnTheMove.class),
                 TestStationKeys.aiKeyTransfer(),
                 new Api());
         var stationImporter = new StationTableImporter(stationRepo);
@@ -129,6 +132,7 @@ class StationTransferTest extends RepositoryTestBase {
                 TestStationKeys.partnerFixup(new FederationRepository(), null),
                 TestStationKeys.transfer(),
                 TestStationKeys.partnersLeftBehind(),
+                mock(GroupsOnTheMove.class),
                 new LendingUidClashes(new LendingRepository()),
                 TestStationKeys.aiKeyTransfer(),
                 TestRemoteUrlValidator.permissive(),

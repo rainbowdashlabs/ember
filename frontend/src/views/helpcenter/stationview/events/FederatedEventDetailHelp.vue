@@ -11,8 +11,10 @@ import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import HeaderCard from '@/views/stationview/events/federatedeventdetailview/HeaderCard.vue'
 import type {AppointmentField, SharedEvent} from '@/api/generated/schema'
+import {provideSampleGroups, SAMPLE_GROUP_UID} from '@/views/helpcenter/stationview/federationGroupSamples'
 
 const {t} = useI18n()
+provideSampleGroups(t)
 
 const EVENT: SharedEvent = {
   id: 1,
@@ -27,6 +29,7 @@ const EVENT: SharedEvent = {
   repeatUntil: null,
   repeatCount: null,
   eventGroup: null,
+  viaGroups: [SAMPLE_GROUP_UID],
 }
 
 const PUBLIC_FIELDS: AppointmentField[] = [
@@ -57,6 +60,7 @@ const PUBLIC_FIELDS: AppointmentField[] = [
     <HelpSection :title="t('helpCenter.federatedEventDetail.howTo')">
       <p>{{ t('helpCenter.federatedEventDetail.howToStep1') }}</p>
       <p>{{ t('helpCenter.federatedEventDetail.howToStep2') }}</p>
+      <p>{{ t('helpCenter.federationGroupShare.badgeText') }}</p>
       <p>{{ t('helpCenter.federatedEventDetail.howToStep3') }}</p>
       <div class="space-y-4">
         <SecondaryButton :icon="['fas', 'arrow-left']" compact>{{ t('common.back') }}</SecondaryButton>

@@ -20,6 +20,8 @@ import { useSession } from '@/composables/useSession'
 import { useConfirmDelete } from '@/composables/useConfirmDelete'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import { describeFailure } from '@/util/failure'
+import GroupFilterChips from '@/components/input/GroupFilterChips.vue'
+import { useGroupFilter } from '@/composables/useGroupFilter'
 
 const { t } = useI18n()
 defineProps<{
@@ -40,6 +42,8 @@ const loadingMore = ref(false)
 const hasMore = ref(true)
 
 const federatedNews = ref<FederatedNewsListing[]>([])
+
+const groupFilter = useGroupFilter(() => federatedNews.value)
 
 const { loading, failure, reload } = useAsyncLoader(async () => {
   const [batch, fed] = await Promise.all([
@@ -137,8 +141,12 @@ const allNews = computed<UnifiedNewsItem[]>(() => {
     commentCount: fn.commentCount,
     stationName: fn.stationName,
     stationUid: fn.stationId,
+    viaGroups: fn.viaGroups,
   }))
-  return [...local, ...federated].sort((a, b) => {
+  const shown = groupFilter.chosen.value === null
+    ? [...local, ...federated]
+    : federated.filter(item => groupFilter.passes(item.viaGroups))
+  return shown.sort((a, b) => {
     const da = a.publishedAt ? new Date(a.publishedAt).getTime() : 0
     const db = b.publishedAt ? new Date(b.publishedAt).getTime() : 0
     return db - da
@@ -244,6 +252,7 @@ watch(() => entries.value.length, async () => {
         :failure="failure"
         :loading="loading"
       >
+        <GroupFilterChips v-model="groupFilter.chosen.value" :groups="groupFilter.offered.value" class="mb-4"/>
         <NewsList
           :items="allNews"
           :can-edit-news="canEditNews"

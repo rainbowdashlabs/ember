@@ -17,6 +17,8 @@ import {reportCaughtError} from '@/util/devErrorReporter'
 import {stationDayOf, stationToday} from '@/util/format'
 import type {AnswerablePerson} from '@/util/eventAnswers'
 import PartnerSigningStep from '../eventshared/PartnerSigningStep.vue'
+import GroupFilterChips from '@/components/input/GroupFilterChips.vue'
+import {useGroupFilter} from '@/composables/useGroupFilter'
 
 const {t} = useI18n()
 const {sessionInfo, stationTimezone} = useSession()
@@ -24,6 +26,9 @@ const {sessionInfo, stationTimezone} = useSession()
 const federatedEvents = ref<FederatedEventItem[]>([])
 const myRegistrations = ref<RemoteMemberRegistration[]>([])
 const registering = ref<string | null>(null)
+
+const groupFilter = useGroupFilter(() => federatedEvents.value.map(fed => fed.event))
+const shownEvents = computed(() => federatedEvents.value.filter(fed => groupFilter.passes(fed.event.viaGroups)))
 
 /** The documents the partner's appointment asks the people just registered to sign here. */
 const toSign = ref<PartnerDocumentToSign[]>([])
@@ -135,9 +140,10 @@ onMounted(async () => {
       <font-awesome-icon :icon="['fas', 'arrow-right-arrow-left']" class="mr-2"/>
       {{ t('eventsUpcoming.federated') }}
     </SubHeader>
+    <GroupFilterChips v-model="groupFilter.chosen.value" :groups="groupFilter.offered.value"/>
     <div class="space-y-2">
       <FederatedEventTile
-          v-for="fed in federatedEvents"
+          v-for="fed in shownEvents"
           :key="`fed-${fed.partnerId}-${fed.event.id}`"
           :fed="fed"
           :eligible-members="eligibleMembers"

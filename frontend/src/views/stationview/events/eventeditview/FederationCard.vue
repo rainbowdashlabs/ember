@@ -12,7 +12,7 @@ import FederationSharePicker from '@/components/input/FederationSharePicker.vue'
 import PartnerPlacesRow from '@/views/stationview/events/eventeditview/federationcard/PartnerPlacesRow.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import HintedSubHeader from '@/components/typography/HintedSubHeader.vue'
-import {ShareScope, type PartnerResponse} from '@/api/generated/schema'
+import {CapabilityType, ShareScope, type PartnerResponse} from '@/api/generated/schema'
 
 const props = defineProps<{
   partners: PartnerResponse[]
@@ -30,6 +30,8 @@ const props = defineProps<{
 const shared = defineModel<boolean>('shared', {required: true})
 const scope = defineModel<string>('scope', {required: true})
 const partnerIds = defineModel<number[]>('partnerIds', {required: true})
+/** The federation groups picked; left unbound, as on a help page, no groups are offered. */
+const groupUids = defineModel<string[]>('groupUids')
 
 /**
  * What each partner may do with this appointment or event group, keyed by partner.
@@ -43,7 +45,8 @@ const places = defineModel<Record<number, {decides: boolean; budget: number | nu
 const sharedWith = computed(() => {
   if (!shared.value || !places.value) return []
   if (scope.value === ShareScope.SPECIFIC) {
-    return props.partners.filter(entry => partnerIds.value.includes(entry.partner.id))
+    return props.partners.filter(entry => partnerIds.value.includes(entry.partner.id)
+        || entry.groups.some(group => groupUids.value?.includes(group.uid) === true))
   }
   return props.partners
 })
@@ -70,6 +73,8 @@ const {t} = useI18n()
         v-model:shared="shared"
         v-model:scope="scope"
         v-model:partner-ids="partnerIds"
+        v-model:group-uids="groupUids"
+        :capability="CapabilityType.EVENT_SHARE"
         :partners="partners"
         :disabled="!canFederate"
         :no-permission-hint="t('events.federationNoPermission')"

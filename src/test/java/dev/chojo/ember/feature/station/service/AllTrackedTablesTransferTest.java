@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.federation.service.LendingUidClashes;
+import dev.chojo.ember.feature.federationgroup.transport.GroupsOnTheMove;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.station.entity.StationModule;
@@ -54,6 +55,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.Mockito.mock;
 
 /**
  * Exhaustively exercises the generic transfer engine on every TRACKED table:
@@ -81,6 +83,7 @@ class AllTrackedTablesTransferTest extends RepositoryTestBase {
                 stationRepo,
                 TestStationKeys.transfer(),
                 TestStationKeys.partnersLeftBehind(),
+                mock(GroupsOnTheMove.class),
                 TestStationKeys.aiKeyTransfer(),
                 new Api());
         var stationImporter = new StationTableImporter(stationRepo);
@@ -94,6 +97,7 @@ class AllTrackedTablesTransferTest extends RepositoryTestBase {
                 TestStationKeys.partnerFixup(new FederationRepository(), null),
                 TestStationKeys.transfer(),
                 TestStationKeys.partnersLeftBehind(),
+                mock(GroupsOnTheMove.class),
                 new LendingUidClashes(new LendingRepository()),
                 TestStationKeys.aiKeyTransfer(),
                 TestRemoteUrlValidator.permissive(),

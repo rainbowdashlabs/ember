@@ -193,9 +193,9 @@ export async function getFederationShare(eventGroupId: number): Promise<Federati
     return (await client.get<FederationShareResponse>(`${EVENT_GROUPS}/${eventGroupId}/federation`)).data
 }
 
-/** Shares an event group and every part with partner stations. */
-export async function setFederationShare(eventGroupId: number, scope: ShareScope, partnerIds?: number[]): Promise<void> {
-    await client.put(`${EVENT_GROUPS}/${eventGroupId}/federation`, {scope, partnerIds: partnerIds ?? []})
+/** Shares an event group and every part with partner stations and federation groups. */
+export async function setFederationShare(eventGroupId: number, scope: ShareScope, partnerIds?: number[], groupUids?: string[]): Promise<void> {
+    await client.put(`${EVENT_GROUPS}/${eventGroupId}/federation`, {scope, partnerIds: partnerIds ?? [], groupUids: groupUids ?? []})
 }
 
 /** Stops sharing an event group and its parts. */

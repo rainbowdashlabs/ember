@@ -7,15 +7,19 @@
 import {useI18n} from 'vue-i18n'
 import SelectionToggleButton from '@/components/button/SelectionToggleButton.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
-import type {KbTag} from '@/api/generated/schema'
+import GroupFilterChips from '@/components/input/GroupFilterChips.vue'
+import type {FederationGroupSummary, KbTag} from '@/api/generated/schema'
 
 const showFederated = defineModel<boolean>('showFederated', {required: true})
 const filterStationId = defineModel<string | null>('filterStationId', {required: true})
 const filterTag = defineModel<string>('filterTag', {required: true})
+const filterGroupUid = defineModel<string | null>('filterGroupUid', {default: null})
 
 defineProps<{
   partnerStations: {id: string; name: string}[]
   allKbTags: KbTag[]
+  /** The station's federation groups shared items came through, offered as a filter. */
+  groups?: FederationGroupSummary[]
 }>()
 
 const emit = defineEmits<{
@@ -42,6 +46,12 @@ const {t} = useI18n()
         {{ station.name }}
       </option>
     </SelectInput>
+    <GroupFilterChips
+        v-if="showFederated"
+        :model-value="filterGroupUid"
+        :groups="groups ?? []"
+        @update:model-value="filterGroupUid = $event; emit('refresh')"
+    />
     <SelectInput v-if="allKbTags.length > 0" v-model="filterTag" class="!w-auto !text-xs !py-1" @change="emit('refresh')">
       <option value="">{{ t('kb.allTags') }}</option>
       <option v-for="tag in allKbTags" :key="tag.id" :value="tag.name">

@@ -25,6 +25,7 @@ const props = defineProps<{
   publicBlog?: boolean
   stationName?: string
   stationUid?: string
+  viaGroups?: string[]
   commentCount: number
   localEntry?: NewsResponse
   canEditNews: boolean
@@ -58,6 +59,7 @@ const entryPage = computed(() => props.kind === 'federated'
           :restricted="restricted"
           :public-blog="publicBlog"
           :station-name="stationName"
+          :via-groups="viaGroups"
           :local-entry="localEntry"
           :can-edit-news="canEditNews"
           :set-view-badge-ref="setViewBadgeRef"

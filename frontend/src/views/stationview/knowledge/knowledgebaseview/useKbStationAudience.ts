@@ -22,7 +22,8 @@ export type AudienceMode = 'none' | 'all' | 'some'
  * <p>An association's wiki shares everything it writes with all its stations the moment it is created, so
  * there its question is only how far to narrow that. A station's own wiki shares nothing until somebody
  * says so, so there "nobody" is a real answer and the one nearly every entry gives. Offering only
- * "everyone" and "these ones" would have shared every entry the moment its dialog was saved.
+ * "everyone" and "these ones" would have shared every entry the moment its dialog was saved. "These ones"
+ * are chosen partners and, in a station's own wiki, chosen federation groups too.
  *
  * @param show      whether the dialog is open; opening triggers the load
  * @param entry     the entry being shared
@@ -37,6 +38,7 @@ export function useKbStationAudience(
 ) {
     const stations = ref<AudienceStation[]>([])
     const chosen = ref<number[]>([])
+    const chosenGroups = ref<string[]>([])
     const mode = ref<AudienceMode>(ofCluster ? 'all' : 'none')
     const loaded = ref(false)
 
@@ -45,6 +47,7 @@ export function useKbStationAudience(
         if (!visible || !target) return
         stations.value = []
         chosen.value = []
+        chosenGroups.value = []
         mode.value = ofCluster ? 'all' : 'none'
         loaded.value = false
 
@@ -63,6 +66,7 @@ export function useKbStationAudience(
             if (mine) {
                 mode.value = mine.scope === 'SPECIFIC' ? 'some' : 'all'
                 chosen.value = mine.scope === 'SPECIFIC' ? [...mine.partnerIds] : []
+                chosenGroups.value = mine.scope === 'SPECIFIC' ? [...mine.groupUids] : []
             }
             loaded.value = true
         } catch {
@@ -89,8 +93,12 @@ export function useKbStationAudience(
             partnerIds: mode.value === 'some' ? chosen.value : [],
         }
         if (ofCluster) await clusterGovernance.setWikiAudience(payload)
-        else await knowledgeBase.setAudience({...payload, shared: mode.value !== 'none'})
+        else await knowledgeBase.setAudience({
+            ...payload,
+            shared: mode.value !== 'none',
+            groupUids: mode.value === 'some' ? chosenGroups.value : [],
+        })
     }
 
-    return {stations, chosen, mode, save, toggle}
+    return {stations, chosen, chosenGroups, mode, save, toggle}
 }

@@ -381,6 +381,7 @@ export const STATION_NAV: Entry[] = [
         badge: ({counts}) => counts.federationRequests,
         children: [
             {kind: 'page', key: 'station-federation', label: 'sidebar.federationPartners', icon: 'handshake', to: '/station/federate'},
+            {kind: 'page', key: 'station-federation-groups', label: 'sidebar.federationGroups', icon: 'people-group', to: '/station/federate/groups'},
             {kind: 'page', key: 'station-federation-settings', label: 'sidebar.federationSettings', icon: 'gear', to: '/station/federate/settings', onboarding: 'nav.federation', badge: ({counts}) => counts.federationRequests},
             {kind: 'page', key: 'station-discovery', label: 'sidebar.discovery', icon: 'compass', to: '/station/federate/discovery'},
         ],

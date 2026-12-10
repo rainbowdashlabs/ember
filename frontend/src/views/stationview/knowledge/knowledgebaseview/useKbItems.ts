@@ -105,6 +105,8 @@ export interface KbItem {
     updatedAt?: string
     /** Name of the partner station serving the item, for items that are not ours. */
     stationName?: string
+    /** The federation groups a partner's item reached the station through. */
+    viaGroups?: string[]
     restricted: boolean
     favourite: boolean
     /**
@@ -348,6 +350,7 @@ export function useKbItems(sources: KbItemSources, handlers: KbItemHandlers) {
             description: shared.description || undefined,
             typeLabel: t('kb.typeFolder'),
             stationName: shared.stationName,
+            viaGroups: shared.viaGroups,
             restricted: false,
             favourite: entry ? sources.favourites.isFavourite(entry) : false,
             to: stationUid ? handlers.sharedFolderPage(stationUid, shared.id) : undefined,
@@ -366,6 +369,7 @@ export function useKbItems(sources: KbItemSources, handlers: KbItemHandlers) {
             description: shared.file.description || undefined,
             typeLabel: fileTypeLabel(shared.file.fileType),
             stationName: shared.stationName,
+            viaGroups: shared.viaGroups,
             restricted: false,
             favourite: entry ? sources.favourites.isFavourite(entry) : false,
             to: stationUid ? handlers.federatedFilePage(stationUid, shared.file.id) : undefined,
@@ -551,6 +555,7 @@ export function useKbItems(sources: KbItemSources, handlers: KbItemHandlers) {
                 typeLabel: fileTypeLabel(result.file.fileType),
                 snippet: result.snippet || undefined,
                 stationName: result.stationName ?? undefined,
+                viaGroups: result.viaGroups,
                 restricted: false,
                 favourite: false,
                 to: handlers.federatedFilePage(stationUid, result.file.id),

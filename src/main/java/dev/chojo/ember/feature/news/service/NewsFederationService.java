@@ -25,6 +25,8 @@ import dev.chojo.ember.feature.federation.service.FederationDisplayNames;
 import dev.chojo.ember.feature.federation.service.FederationEntityResolver;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.federation.share.ReceivedGroups;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
 import dev.chojo.ember.feature.federation.transport.FederationServer;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
@@ -41,12 +43,14 @@ import dev.chojo.ember.feature.news.route.RemoteNewsRoutes.RemoteNewsCommentUpda
 import dev.chojo.ember.feature.news.route.RemoteNewsRoutes.RemoteNewsDetail;
 import dev.chojo.ember.feature.news.route.RemoteNewsRoutes.RemoteNewsSummary;
 import dev.chojo.ember.feature.station.repository.StationRepository;
+import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -77,6 +81,7 @@ public class NewsFederationService implements FederationServer {
     private final FederationFanout fanout;
     private final FederationEntityResolver entityResolver;
     private final FederationTransport transport;
+    private final ShareGroupTargets groupTargets;
 
     @Inject
     public NewsFederationService(
@@ -91,7 +96,9 @@ public class NewsFederationService implements FederationServer {
             MemberNameResolver memberNameResolver,
             FederationFanout fanout,
             FederationEntityResolver entityResolver,
-            FederationTransport transport) {
+            FederationTransport transport,
+            ShareGroupTargets groupTargets) {
+        this.groupTargets = groupTargets;
         this.federationRepository = federationRepository;
         this.federationService = federationService;
         this.partnerRepository = partnerRepository;
@@ -138,14 +145,53 @@ public class NewsFederationService implements FederationServer {
      */
     public NewsFederationShare setShare(
             int newsId, ShareScope scope, NewsVisibilityRole visibilityRole, List<Integer> partnerIds) {
+        return Transactions.call(() -> writeShare(newsId, scope, visibilityRole, partnerIds, List.of()));
+    }
+
+    /**
+     * Configures federation sharing for one of a station's news articles, with partners and federation groups.
+     *
+     * @param stationId      the station the article belongs to
+     * @param newsId         the news article ID
+     * @param scope          the sharing scope
+     * @param visibilityRole the minimum visibility role
+     * @param partnerIds     the partner IDs to target (used when scope is SPECIFIC)
+     * @param groupUids      the federation groups to target (used when scope is SPECIFIC)
+     * @return the created or updated share
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the station is no member of a group named
+     */
+    public NewsFederationShare setShare(
+            int stationId,
+            int newsId,
+            ShareScope scope,
+            NewsVisibilityRole visibilityRole,
+            List<Integer> partnerIds,
+            @Nullable Collection<UUID> groupUids) {
+        var stored = federationRepository
+                .findShareByNews(newsId)
+                .map(share -> federationRepository.findShareGroups(share.id()))
+                .orElse(List.of());
+        var groupIds =
+                scope == ShareScope.SPECIFIC ? groupTargets.resolve(stationId, groupUids, stored) : List.<Integer>of();
+        return Transactions.call(() -> writeShare(newsId, scope, visibilityRole, partnerIds, groupIds));
+    }
+
+    private NewsFederationShare writeShare(
+            int newsId,
+            ShareScope scope,
+            NewsVisibilityRole visibilityRole,
+            List<Integer> partnerIds,
+            List<Integer> groupIds) {
         var share = federationRepository.setShare(newsId, scope, visibilityRole);
         federationRepository.setShareTargets(share.id(), partnerIds);
+        federationRepository.setShareGroups(share.id(), groupIds);
         log.info(
-                "Configured news federation share {} for news {} (scope {}, {} target partner(s))",
+                "Configured news federation share {} for news {} (scope {}, {} partner(s), {} group(s))",
                 share.id(),
                 newsId,
                 scope,
-                partnerIds.size());
+                partnerIds.size(),
+                groupIds.size());
         return share;
     }
 
@@ -180,6 +226,16 @@ public class NewsFederationService implements FederationServer {
     }
 
     /**
+     * The federation groups a share is aimed at.
+     *
+     * @param shareId the share ID
+     * @return the group uids
+     */
+    public List<UUID> findShareGroups(int shareId) {
+        return federationRepository.findShareGroups(shareId);
+    }
+
+    /**
      * Finds news IDs shared with a partner for a given station.
      *
      * @param partnerId the serving station's own partner row, which is what share targets name
@@ -207,7 +263,8 @@ public class NewsFederationService implements FederationServer {
      * @return a summary per shared article
      */
     public List<RemoteNewsSummary> serveNewsList(ServingPartner partner) {
-        return sharedWith(partner).stream()
+        var reached = federationRepository.findSharedNewsGroups(partner.partnerId(), partner.servingStationId());
+        return reached.keySet().stream()
                 .map(newsService::findById)
                 .flatMap(Optional::stream)
                 .map(news -> new RemoteNewsSummary(
@@ -218,7 +275,8 @@ public class NewsFederationService implements FederationServer {
                         authorName(news),
                         publishedAt(news),
                         commentService.count(CommentEntityType.NEWS, news.id()),
-                        visibilityOf(news.id())))
+                        visibilityOf(news.id()),
+                        reached.getOrDefault(news.id(), List.of())))
                 .toList();
     }
 
@@ -230,7 +288,10 @@ public class NewsFederationService implements FederationServer {
      * @return the article
      */
     public RemoteNewsDetail serveNews(ServingPartner partner, int newsId) {
-        requireShared(partner, newsId);
+        var via = federationRepository
+                .findSharedNewsGroups(partner.partnerId(), partner.servingStationId())
+                .get(newsId);
+        if (via == null) throw NewsRefusal.NEWS_NOT_SHARED_WITH_PARTNER.raise();
         var news = newsService.findById(newsId).orElseThrow(NewsRefusal.REMOTE_NEWS_NOT_HERE::raise);
         return new RemoteNewsDetail(
                 news.id(),
@@ -242,7 +303,8 @@ public class NewsFederationService implements FederationServer {
                 authorName(news),
                 publishedAt(news),
                 commentService.count(CommentEntityType.NEWS, newsId),
-                visibilityOf(newsId));
+                visibilityOf(newsId),
+                via);
     }
 
     /**
@@ -392,6 +454,7 @@ public class NewsFederationService implements FederationServer {
     public FederatedNewsData getFederatedNews(int localStationId, UUID partnerStationUid, int newsId) {
         var partner = entityResolver.requireActivePartner(localStationId, partnerStationUid);
         var detail = transport.get(partner, RemoteNewsRoutes.GET_NEWS.at(newsId), RemoteNewsDetail.class);
+        var accepted = ReceivedGroups.of(partner.id());
         return new FederatedNewsData(
                 detail.id(),
                 detail.title(),
@@ -400,7 +463,8 @@ public class NewsFederationService implements FederationServer {
                 Objects.requireNonNullElse(detail.authorName(), ""),
                 detail.publishedAt(),
                 detail.commentCount(),
-                detail.visibilityRole());
+                detail.visibilityRole(),
+                accepted.keep(detail.viaGroups()));
     }
 
     /**
@@ -491,6 +555,7 @@ public class NewsFederationService implements FederationServer {
 
     private List<FederatedNewsItem> browsePartner(FederationPartner partner) {
         String stationName = FederationDisplayNames.partnerName(stationRepository, partner, "?");
+        var accepted = ReceivedGroups.of(partner.id());
         return transport.getList(partner, RemoteNewsRoutes.LIST_NEWS.at(), RemoteNewsSummary.class).stream()
                 .map(entry -> new FederatedNewsItem(
                         partner.id(),
@@ -504,7 +569,8 @@ public class NewsFederationService implements FederationServer {
                                 Objects.requireNonNullElse(entry.authorName(), ""),
                                 entry.publishedAt(),
                                 entry.commentCount(),
-                                entry.visibilityRole())))
+                                entry.visibilityRole(),
+                                accepted.keep(entry.viaGroups()))))
                 .toList();
     }
 
@@ -536,6 +602,13 @@ public class NewsFederationService implements FederationServer {
     public record FederatedNewsItem(
             int partnerId, String partnerStationName, String partnerStationUid, FederatedNewsData news) {}
 
+    /**
+     * A partner's article as this station's screens read it.
+     *
+     * @param viaGroups the uids of the federation groups the partner's share is aimed at that hold the pair with
+     *                  this station, empty where it reached this station otherwise or the partner does not
+     *                  send them yet
+     */
     public record FederatedNewsData(
             int id,
             String title,
@@ -544,5 +617,6 @@ public class NewsFederationService implements FederationServer {
             String authorName,
             String publishedAt,
             int commentCount,
-            NewsVisibilityRole visibilityRole) {}
+            NewsVisibilityRole visibilityRole,
+            List<UUID> viaGroups) {}
 }

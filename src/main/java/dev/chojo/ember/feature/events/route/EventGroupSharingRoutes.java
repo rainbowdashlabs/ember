@@ -193,8 +193,8 @@ public class EventGroupSharingRoutes implements Routes {
     private void getShare(Context ctx) {
         StationSession session = StationSession.from(ctx);
         ctx.json(partners.findShare(session.stationId(), pathInt(ctx, "eventGroupId"))
-                .map(share -> new FederationShareResponse(true, share.scope(), share.partnerIds()))
-                .orElseGet(() -> new FederationShareResponse(false, null, null)));
+                .map(share -> new FederationShareResponse(true, share.scope(), share.partnerIds(), share.groupUids()))
+                .orElseGet(() -> new FederationShareResponse(false, null, null, null)));
     }
 
     @OpenApi(
@@ -212,8 +212,9 @@ public class EventGroupSharingRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(SetFederationShareRequest.class);
         var targets = Objects.requireNonNullElse(request.partnerIds(), List.<Integer>of());
-        partners.share(session.stationId(), pathInt(ctx, "eventGroupId"), request.scope(), targets);
-        ctx.json(new FederationShareResponse(true, request.scope(), targets));
+        partners.share(
+                session.stationId(), pathInt(ctx, "eventGroupId"), request.scope(), targets, request.groupUids());
+        ctx.json(new FederationShareResponse(true, request.scope(), targets, request.groupUids()));
     }
 
     @OpenApi(

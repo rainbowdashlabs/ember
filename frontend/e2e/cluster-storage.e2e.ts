@@ -105,7 +105,7 @@ test.describe('Cluster storage', () => {
         await page.getByTestId('quota-field-total').fill('5')
         await page.getByTestId('station-room-save').click()
 
-        const refusal = page.getByText('Das ist mehr Speicherplatz, als der Verbund noch vergeben kann')
+        const refusal = page.getByText('Das ist mehr Speicherplatz, als der Verband noch vergeben kann')
         await expect(refusal, 'the pool refuses the promise').toBeVisible({timeout: 15000})
         await expect(refusal, 'and names what is still free of the pool').toContainText(/\(frei: \d+(\.\d)? [KMGT]?i?B von 1\.0 GiB\)/)
 

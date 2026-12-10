@@ -16,6 +16,9 @@ import dev.chojo.ember.feature.federation.service.FederationDisplayNames;
 import dev.chojo.ember.feature.federation.service.FederationEntityResolver;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.federation.share.ReceivedGroups;
+import dev.chojo.ember.feature.federation.share.ShareAudience;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
 import dev.chojo.ember.feature.federation.transport.FederationServer;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
@@ -37,7 +40,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -71,6 +76,7 @@ public class QuizFederationService implements FederationServer {
     private final QuizQuestionPictureService pictureService;
     private final QuizPictureFederationService pictureFederation;
     private final QuizArchivePictures archivePictures;
+    private final ShareGroupTargets groupTargets;
 
     @Inject
     public QuizFederationService(
@@ -85,7 +91,9 @@ public class QuizFederationService implements FederationServer {
             QuizCatalogShareChecks shares,
             QuizQuestionPictureService pictureService,
             QuizPictureFederationService pictureFederation,
-            QuizArchivePictures archivePictures) {
+            QuizArchivePictures archivePictures,
+            ShareGroupTargets groupTargets) {
+        this.groupTargets = groupTargets;
         this.catalogService = catalogService;
         this.questionService = questionService;
         this.federationService = federationService;
@@ -114,15 +122,27 @@ public class QuizFederationService implements FederationServer {
      * @return a summary per shared catalog of this station
      */
     public List<RemoteCatalogSummary> serveCatalogs(ServingPartner partner) {
-        return federationRepository.findQuizShares(partner.servingStationId()).stream()
-                .flatMap(share -> Stream.ofNullable(share.catalogId()))
+        var reached = new LinkedHashMap<Integer, List<UUID>>();
+        for (var share : federationRepository.findQuizSharesReaching(partner.servingStationId(), partner.partnerId())) {
+            Integer catalogId = share.share().catalogId();
+            if (catalogId != null) reached.merge(catalogId, share.viaGroups(), QuizFederationService::union);
+        }
+        return reached.keySet().stream()
                 .flatMap(catalogId -> catalogService.findCatalog(catalogId).stream())
                 .filter(catalog -> catalog.stationId() == partner.servingStationId())
                 .map(catalog -> new RemoteCatalogSummary(
                         catalog.id(),
                         catalog.name(),
                         catalog.description(),
-                        catalog.updatedAt().toString()))
+                        catalog.updatedAt().toString(),
+                        reached.get(catalog.id())))
+                .toList();
+    }
+
+    private static List<UUID> union(List<UUID> first, List<UUID> second) {
+        return Stream.concat(first.stream(), second.stream())
+                .distinct()
+                .sorted()
                 .toList();
     }
 
@@ -172,7 +192,8 @@ public class QuizFederationService implements FederationServer {
                             item.name(),
                             item.description(),
                             FederationDisplayNames.partnerName(stationRepository, partner, "Unknown"),
-                            partner != null ? partner.partnerStationId().toString() : null);
+                            partner != null ? partner.partnerStationId().toString() : null,
+                            item.viaGroups());
                 })
                 .toList();
     }
@@ -196,23 +217,88 @@ public class QuizFederationService implements FederationServer {
     }
 
     /**
-     * Shares a catalog with every partner of its station, or stops sharing it. Asking for the state it
-     * is already in changes nothing, so a catalog is never shared twice.
+     * Who each shared catalog of a station reaches.
+     *
+     * @param stationId the station
+     * @return one audience per share, by catalog
+     */
+    public List<ShareAudience> findSharingAudiences(int stationId) {
+        return federationRepository.findQuizShares(stationId).stream()
+                .filter(share -> share.catalogId() != null)
+                .map(share -> new ShareAudience(
+                        Objects.requireNonNull(share.catalogId()),
+                        share.shareScope(),
+                        federationRepository.findQuizShareTargets(share.id()),
+                        federationRepository.findQuizShareGroupUids(share.id())))
+                .toList();
+    }
+
+    /**
+     * Shares a catalog with every partner of its station, or stops sharing it. Asking for the state it is
+     * already in changes nothing, so a catalog is never shared twice, and one already shared keeps whom it
+     * reaches.
      *
      * @param stationId the station, already checked to own the catalog
      * @param catalogId the catalog
      * @param shared    whether partners may see it
      */
     public void setShared(int stationId, int catalogId, boolean shared) {
+        setShared(stationId, catalogId, shared, null, null, null);
+    }
+
+    /**
+     * Shares a catalog with every partner of its station or with the partners and federation groups given,
+     * or stops sharing it. A catalog already shared keeps its share and takes the new audience, so it is
+     * never shared twice. Without a scope, a catalog already shared keeps whom it reaches and a new share
+     * reaches every partner. Partners that are not the station's are left out rather than stored.
+     *
+     * @param stationId  the station, already checked to own the catalog
+     * @param catalogId the catalog
+     * @param shared     whether partners may see it
+     * @param scope      every partner, or the ones given; {@code null} to keep the audience
+     * @param partnerIds the partners given, read only with a specific scope
+     * @param groupUids  the federation groups given, read only with a specific scope
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the station is no member of a group given
+     */
+    public void setShared(
+            int stationId,
+            int catalogId,
+            boolean shared,
+            @Nullable ShareScope scope,
+            @Nullable List<Integer> partnerIds,
+            @Nullable Collection<UUID> groupUids) {
         Transactions.run(() -> {
             var existing = federationRepository.findQuizShares(stationId).stream()
                     .filter(share -> Objects.equals(share.catalogId(), catalogId))
                     .toList();
-            if (shared && existing.isEmpty()) {
-                federationService.createQuizShare(stationId, catalogId, ShareScope.ALL_PARTNERS);
+            if (!shared) {
+                existing.forEach(share -> federationService.deleteQuizShare(share.id(), stationId));
+                return;
             }
-            if (!shared) existing.forEach(share -> federationService.deleteQuizShare(share.id(), stationId));
+            if (scope == null) {
+                if (existing.isEmpty())
+                    federationService.createQuizShare(stationId, catalogId, ShareScope.ALL_PARTNERS);
+                return;
+            }
+            var stored = existing.stream()
+                    .flatMap(share -> federationRepository.findQuizShareGroupUids(share.id()).stream())
+                    .toList();
+            List<Integer> groupIds =
+                    scope == ShareScope.SPECIFIC ? groupTargets.resolve(stationId, groupUids, stored) : List.of();
+            var ownPartners = ownPartners(stationId, partnerIds);
+            var kept = existing.isEmpty()
+                    ? List.of(federationService.createQuizShare(stationId, catalogId, scope))
+                    : existing;
+            kept.forEach(share -> federationRepository.setQuizShareAudience(share.id(), scope, ownPartners, groupIds));
         });
+    }
+
+    private List<Integer> ownPartners(int stationId, @Nullable List<Integer> partnerIds) {
+        if (partnerIds == null || partnerIds.isEmpty()) return List.of();
+        var ours = federationRepository.findPartners(stationId).stream()
+                .map(FederationPartner::id)
+                .collect(Collectors.toSet());
+        return partnerIds.stream().distinct().filter(ours::contains).toList();
     }
 
     /**
@@ -354,12 +440,18 @@ public class QuizFederationService implements FederationServer {
 
     private List<SharedQuizItem> browsePartner(FederationPartner partner) {
         int sourceStationId = resolvePartnerStationId(partner);
+        var accepted = ReceivedGroups.of(partner.id());
         return transport.getList(partner, RemoteQuizRoutes.BROWSE_CATALOGS.at(), RemoteCatalogSummary.class).stream()
                 .map(catalog -> {
                     federationRepository.upsertMetadataCache(
                             partner.id(), ContentType.QUIZ, catalog.id(), catalog.name(), catalog.description());
                     return new SharedQuizItem(
-                            catalog.id(), catalog.name(), catalog.description(), sourceStationId, partner.id());
+                            catalog.id(),
+                            catalog.name(),
+                            catalog.description(),
+                            sourceStationId,
+                            partner.id(),
+                            accepted.keep(catalog.viaGroups()));
                 })
                 .toList();
     }
@@ -371,17 +463,28 @@ public class QuizFederationService implements FederationServer {
                 .orElse(0);
     }
 
-    public record SharedQuizItem(int id, String name, String description, int sourceStationId, int partnerId) {}
+    /**
+     * A catalog a partner shares, as gathered from it.
+     *
+     * @param viaGroups the uids of the federation groups the partner's share is aimed at that hold the pair with
+     *                  this station
+     */
+    public record SharedQuizItem(
+            int id, String name, String description, int sourceStationId, int partnerId, List<UUID> viaGroups) {}
 
     /**
      * A catalog shared by a partner, including the owning station's display name. The station UUID
      * addresses the serving station on the federated read routes and is null when the partnership
      * behind it can no longer be resolved.
+     *
+     * @param viaGroups the uids of the federation groups the partner's share is aimed at that hold the pair with
+     *                  this station, empty where it reached this station otherwise
      */
     public record SharedQuizCatalog(
             int id,
             String name,
             String description,
             String stationName,
-            @Nullable String stationUid) {}
+            @Nullable String stationUid,
+            List<UUID> viaGroups) {}
 }

@@ -14,6 +14,7 @@ import EventHeadline from '@/views/stationview/events/eventshared/EventHeadline.
 import EventGroupTile from '@/views/stationview/events/eventshared/EventGroupTile.vue'
 import EventRegistrationActions from '@/views/stationview/events/eventshared/EventRegistrationActions.vue'
 import type {FederatedEventItem, RemoteMemberRegistration} from '@/api/generated/schema'
+import ViaGroupBadges from '@/components/federationgroup/ViaGroupBadges.vue'
 import {formatTime, stationDayOf} from '@/util/format'
 import {useSession} from '@/composables/useSession'
 import {renderMarkdown} from '@/util/markdown'
@@ -84,6 +85,7 @@ const detailRoute = computed(() => ({
               :name="fed.event.name" :to="null" :date="occurrenceDate" :end-date="null"
               :start-time="fed.event.startTime" :end-time="fed.event.endTime" :format-time="formatTime">
             <SecondaryBadge>{{ fed.partnerStationName }}</SecondaryBadge>
+            <ViaGroupBadges :via-groups="fed.event.viaGroups"/>
             <InfoBadge v-if="fed.event.requiresRegistration">{{ t('eventsUpcoming.registrationRequired') }}</InfoBadge>
           </EventHeadline>
         </div>

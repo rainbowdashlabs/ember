@@ -762,12 +762,16 @@ public class NewsRoutes implements Routes {
         int id = requireOwnedNewsId(ctx);
         var share = newsFederationService.findShareByNews(id);
         if (share.isEmpty()) {
-            ctx.json(new NewsFederationShareResponse(false, null, null, null));
+            ctx.json(new NewsFederationShareResponse(false, null, null, null, null));
             return;
         }
         var targets = newsFederationService.findShareTargets(share.get().id());
         ctx.json(new NewsFederationShareResponse(
-                true, share.get().scope(), share.get().visibilityRole(), targets));
+                true,
+                share.get().scope(),
+                share.get().visibilityRole(),
+                targets,
+                newsFederationService.findShareGroups(share.get().id())));
     }
 
     @OpenApi(
@@ -784,8 +788,13 @@ public class NewsRoutes implements Routes {
         NewsVisibilityRole visibilityRole =
                 req.visibilityRole() != null ? req.visibilityRole() : NewsVisibilityRole.MEMBER;
         newsFederationService.setShare(
-                id, req.scope(), visibilityRole, req.partnerIds() != null ? req.partnerIds() : List.of());
-        ctx.json(new NewsFederationShareResponse(true, req.scope(), visibilityRole, null));
+                StationSession.from(ctx).stationId(),
+                id,
+                req.scope(),
+                visibilityRole,
+                req.partnerIds() != null ? req.partnerIds() : List.of(),
+                req.groupUids());
+        ctx.json(new NewsFederationShareResponse(true, req.scope(), visibilityRole, null, null));
     }
 
     @OpenApi(
@@ -1054,17 +1063,28 @@ public class NewsRoutes implements Routes {
      */
     public record CommentRequest(Integer parentId, String content) {}
 
+    /**
+     * How a news article is shared with partner stations.
+     *
+     * @param groupUids the federation groups named
+     */
     public record NewsFederationShareResponse(
             boolean shared,
             @Nullable ShareScope scope,
             @Nullable NewsVisibilityRole visibilityRole,
-            @Nullable List<Integer> partnerIds) {}
+            @Nullable List<Integer> partnerIds,
+            @Nullable List<UUID> groupUids) {}
 
     /**
      * Request body for setting news federation sharing.
+     *
+     * @param groupUids the federation groups named, each one the station is a member of; absent for none
      */
     public record SetNewsFederationShareRequest(
-            ShareScope scope, NewsVisibilityRole visibilityRole, List<Integer> partnerIds) {}
+            ShareScope scope,
+            NewsVisibilityRole visibilityRole,
+            List<Integer> partnerIds,
+            @Nullable List<UUID> groupUids) {}
 
     public record PublicBlogEntry(
             int id,

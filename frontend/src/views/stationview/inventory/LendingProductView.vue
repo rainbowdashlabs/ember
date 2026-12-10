@@ -31,8 +31,10 @@ import AddSetToCart from './lendingproductview/AddSetToCart.vue'
 import SetRows from './lendingproductview/SetRows.vue'
 import {useLendingCart} from '@/composables/useLendingCart'
 import {withoutKey} from '@/util/record'
+import {provideStationGroups} from '@/composables/useStationGroups'
 
 const {t} = useI18n()
+provideStationGroups()
 const route = useRoute()
 const router = useRouter()
 const routes = useInventoryRoutes()

@@ -6,20 +6,25 @@
 package dev.chojo.ember.feature.events.service;
 
 import dev.chojo.ember.api.refusal.EventRefusal;
+import dev.chojo.ember.feature.events.entity.AppointmentOwner;
 import dev.chojo.ember.feature.events.entity.EventFederationShare;
 import dev.chojo.ember.feature.events.entity.PlacesKind;
 import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.events.repository.EventFederationRepository;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
 import dev.chojo.ember.feature.generator.service.EventRequirementService;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -44,17 +49,20 @@ public class EventShareService {
     private final EventSharingGuards sharingGuards;
     private final EventRequirementService requirements;
     private final PartnerPlacesService places;
+    private final ShareGroupTargets groupTargets;
 
     @Inject
     public EventShareService(
             EventFederationRepository federationRepository,
             EventSharingGuards sharingGuards,
             EventRequirementService requirements,
-            PartnerPlacesService places) {
+            PartnerPlacesService places,
+            ShareGroupTargets groupTargets) {
         this.federationRepository = federationRepository;
         this.sharingGuards = sharingGuards;
         this.requirements = requirements;
         this.places = places;
+        this.groupTargets = groupTargets;
     }
 
     /**
@@ -73,13 +81,32 @@ public class EventShareService {
      * @return the share as written
      */
     public EventFederationShare share(StationEvent event, ShareScope scope, List<Integer> partnerIds) {
+        return share(event, scope, partnerIds, List.of());
+    }
+
+    /**
+     * Hands one of this station's appointments to partner stations and federation groups, after asking
+     * whether it may be, as {@link #share(StationEvent, ShareScope, List)} does.
+     *
+     * @param event      the appointment, already checked to be the station's
+     * @param scope      every partner, or the ones named
+     * @param partnerIds the partners named, used when the scope is {@link ShareScope#SPECIFIC}
+     * @param groupUids  the federation groups named, used when the scope is {@link ShareScope#SPECIFIC}
+     * @return the share as written
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the station is no member of a group named
+     */
+    public EventFederationShare share(
+            StationEvent event, ShareScope scope, List<Integer> partnerIds, @Nullable Collection<UUID> groupUids) {
+        var groupIds = scope == ShareScope.SPECIFIC
+                ? groupTargets.resolve(event.stationId(), groupUids, storedGroups(event.id()))
+                : List.<Integer>of();
         return Transactions.call(() -> {
             sharingGuards.requireSharedOnItsOwn(event.id());
             if (event.restricted()) {
                 throw EventRefusal.RESTRICTED_EVENT_NOT_SHARED.raise();
             }
             requirements.requireShareable(event.id());
-            return setShare(event.id(), scope, partnerIds);
+            return setShare(event.id(), scope, partnerIds, groupIds);
         });
     }
 
@@ -95,14 +122,37 @@ public class EventShareService {
      * @return the created or updated share
      */
     public EventFederationShare setShare(int eventId, ShareScope scope, List<Integer> partnerIds) {
+        return setShare(eventId, scope, partnerIds, List.of());
+    }
+
+    /**
+     * Writes the share of an appointment with its partners and federation groups as one, as
+     * {@link #setShare(int, ShareScope, List)} does.
+     *
+     * @param eventId    the event ID
+     * @param scope      the sharing scope
+     * @param partnerIds the partner IDs to target (used when scope is SPECIFIC)
+     * @param groupIds   the local ids of the federation groups to target, already checked to have the station
+     *                   as a member (used when scope is SPECIFIC)
+     * @return the created or updated share
+     */
+    public EventFederationShare setShare(
+            int eventId, ShareScope scope, List<Integer> partnerIds, List<Integer> groupIds) {
+        var groups = scope == ShareScope.SPECIFIC ? groupIds : List.<Integer>of();
         var share = Transactions.call(() -> {
             places.lockOwner(PlacesKind.APPOINTMENT, eventId);
             var written = federationRepository.setShare(eventId, scope);
             federationRepository.setShareTargets(written.id(), partnerIds);
-            places.retainSharedWith(PlacesKind.APPOINTMENT, eventId, scope, partnerIds);
+            federationRepository.setShareGroups(AppointmentOwner.EVENT, written.id(), groups);
+            places.retainSharedWith(PlacesKind.APPOINTMENT, eventId, scope, partnerIds, groups);
             return written;
         });
-        log.info("Set federation share for event {} (scope {}, {} targets)", eventId, scope, partnerIds.size());
+        log.info(
+                "Set federation share for event {} (scope {}, {} partner(s), {} group(s))",
+                eventId,
+                scope,
+                partnerIds.size(),
+                groups.size());
         return share;
     }
 
@@ -115,7 +165,7 @@ public class EventShareService {
         Transactions.run(() -> {
             places.lockOwner(PlacesKind.APPOINTMENT, eventId);
             federationRepository.removeShare(eventId);
-            places.retainSharedWith(PlacesKind.APPOINTMENT, eventId, null, List.of());
+            places.retainSharedWith(PlacesKind.APPOINTMENT, eventId, null, List.of(), List.of());
         });
         log.info("Removed federation share for event {}", eventId);
     }
@@ -138,6 +188,34 @@ public class EventShareService {
      */
     public List<Integer> findShareTargets(int shareId) {
         return federationRepository.findShareTargets(shareId);
+    }
+
+    private List<UUID> storedGroups(int eventId) {
+        return federationRepository
+                .findShareByEvent(eventId)
+                .map(share -> federationRepository.findShareGroups(AppointmentOwner.EVENT, share.id()))
+                .orElse(List.of());
+    }
+
+    /**
+     * The federation groups a share is aimed at.
+     *
+     * @param shareId the share ID
+     * @return the group uids
+     */
+    public List<UUID> findShareGroups(int shareId) {
+        return federationRepository.findShareGroups(AppointmentOwner.EVENT, shareId);
+    }
+
+    /**
+     * The appointments this station shares with the partner a request arrived on, each with the federation
+     * groups its share is aimed at that hold the pair.
+     *
+     * @param partner the partnership the request arrived on
+     * @return the group uids per shared appointment
+     */
+    public Map<Integer, List<UUID>> sharedWithGroups(ServingPartner partner) {
+        return federationRepository.findSharedEventGroups(partner.partnerId(), partner.servingStationId());
     }
 
     /**

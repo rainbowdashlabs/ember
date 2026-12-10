@@ -22,7 +22,7 @@ const emit = defineEmits<{
   exportCatalog: [catalog: QuizCatalog]
   confirmDelete: [catalog: QuizCatalog]
   copyShared: [shared: SharedQuizCatalog]
-  toggleShare: [catalog: QuizCatalog]
+  share: [catalog: QuizCatalog]
 }>()
 </script>
 
@@ -38,7 +38,7 @@ const emit = defineEmits<{
       :sharing="isSharing(catalog.id)"
       @export-catalog="(c) => emit('exportCatalog', c)"
       @confirm-delete="(c) => emit('confirmDelete', c)"
-      @toggle-share="(c) => emit('toggleShare', c)"
+      @share="(c) => emit('share', c)"
     />
     <SharedCatalogRow
       v-for="shared in sharedCatalogs"

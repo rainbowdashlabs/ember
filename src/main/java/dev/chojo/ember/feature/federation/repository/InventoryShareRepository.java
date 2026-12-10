@@ -5,11 +5,17 @@
  */
 package dev.chojo.ember.feature.federation.repository;
 
+import de.chojo.sadu.mapper.wrapper.Row;
+import de.chojo.sadu.queries.converter.StandardValueConverter;
+import dev.chojo.ember.feature.federation.entity.InventoryGroupTarget;
 import dev.chojo.ember.feature.federation.entity.InventoryShare;
 import dev.chojo.ember.feature.federation.entity.ShareGrant;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
+import dev.chojo.ember.feature.federation.share.ShareReachSql;
+import dev.chojo.ember.feature.federation.share.ShareTargetKind;
 import jakarta.inject.Singleton;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,6 +29,7 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
  */
 @Singleton
 public class InventoryShareRepository {
+    private static final String GROUP_TARGET_COLUMNS = "t.share_id, t.group_id, fg.uid, t.share_grant";
 
     public List<InventoryShare> findByStation(int stationId) {
         return query("""
@@ -207,4 +214,96 @@ public class InventoryShareRepository {
 
     /** One partner a share is aimed at. */
     public record ShareTarget(int shareId, int partnerId) {}
+
+    /**
+     * Replaces the federation groups one share is aimed at, each with its own grant.
+     *
+     * <p>Only read when the share's scope is {@code SPECIFIC}, like its partners.
+     *
+     * @param shareId the share
+     * @param groups  the groups by local id, with the grant each gets
+     */
+    public void setGroupTargets(int shareId, List<GroupGrant> groups) {
+        query("DELETE FROM federation_inventory_share_target_group WHERE share_id = :share_id;")
+                .single(call().bind("share_id", shareId))
+                .delete();
+        for (var group : groups) {
+            query("""
+                    INSERT INTO federation_inventory_share_target_group(share_id, group_id, share_grant)
+                    VALUES (:share_id, :group_id, :share_grant)
+                    ON CONFLICT (share_id, group_id) DO UPDATE SET share_grant = excluded.share_grant;""")
+                    .single(call().bind("share_id", shareId)
+                            .bind("group_id", group.groupId())
+                            .bind("share_grant", group.grant()))
+                    .insert();
+        }
+    }
+
+    /** The federation groups one share is aimed at, ordered by uid. */
+    public List<InventoryGroupTarget> findGroupTargets(int shareId) {
+        return query("""
+                SELECT %s FROM federation_inventory_share_target_group t
+                    JOIN federation_group fg ON fg.id = t.group_id
+                WHERE t.share_id = :share_id
+                ORDER BY fg.uid;""", GROUP_TARGET_COLUMNS)
+                .single(call().bind("share_id", shareId))
+                .map(InventoryShareRepository::groupTarget)
+                .all();
+    }
+
+    /** Every group target of every share a station holds, read once for a resolution over the station. */
+    public List<InventoryGroupTarget> findGroupTargetsByStation(int stationId) {
+        return query("""
+                SELECT %s FROM federation_inventory_share_target_group t
+                    JOIN federation_group fg ON fg.id = t.group_id
+                    JOIN federation_inventory_share s ON s.id = t.share_id
+                WHERE s.station_id = :station_id
+                ORDER BY t.share_id, fg.uid;""", GROUP_TARGET_COLUMNS)
+                .single(call().bind("station_id", stationId))
+                .map(InventoryShareRepository::groupTarget)
+                .all();
+    }
+
+    /**
+     * Every group target of a station's shares together with each partner the named group holds: the partners
+     * the station's rules reach through groups, and the grant each group gives them.
+     *
+     * @param stationId the station whose rules these are
+     * @return one row per group target and held partner
+     */
+    public List<HeldGroupTarget> findHeldGroupTargets(int stationId) {
+        return query("""
+                SELECT fpg.partner_id, gt.share_id, gt.group_id, fg.uid, gt.share_grant
+                FROM %s
+                    JOIN federation_inventory_share s ON s.id = gt.share_id
+                WHERE s.station_id = :station_id
+                ORDER BY fpg.partner_id, gt.share_id, fg.uid;""", ShareReachSql.heldGroupTargets(ShareTargetKind.INVENTORY, ":station_id"))
+                .single(call().bind("station_id", stationId))
+                .map(row -> new HeldGroupTarget(row.getInt("partner_id"), groupTarget(row)))
+                .all();
+    }
+
+    private static InventoryGroupTarget groupTarget(Row row) throws SQLException {
+        return new InventoryGroupTarget(
+                row.getInt("share_id"),
+                row.getInt("group_id"),
+                row.get("uid", StandardValueConverter.UUID_STRING),
+                row.getEnum("share_grant", ShareGrant.class));
+    }
+
+    /**
+     * A federation group to aim a share at, by local id, with the grant it gets.
+     *
+     * @param groupId the local id of the group
+     * @param grant   whether the gear goes to the group's members or is held back from them
+     */
+    public record GroupGrant(int groupId, ShareGrant grant) {}
+
+    /**
+     * A group target together with one partner its group holds.
+     *
+     * @param partnerId the station's row of the partner
+     * @param target    the group target
+     */
+    public record HeldGroupTarget(int partnerId, InventoryGroupTarget target) {}
 }

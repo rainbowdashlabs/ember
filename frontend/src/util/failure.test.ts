@@ -101,7 +101,7 @@ describe('the value a refusal was about', () => {
         }), german())
 
         expect(failure.message).toBe(
-            'Das ist mehr Speicherplatz, als der Verbund noch vergeben kann, es wurde nichts geändert (frei: 0 B von 1.0 GiB)')
+            'Das ist mehr Speicherplatz, als der Verband noch vergeben kann, es wurde nichts geändert (frei: 0 B von 1.0 GiB)')
     })
 
     it('names the field a request body could not be read at', () => {
@@ -137,7 +137,7 @@ describe('the value a refusal was about', () => {
     it('says our sentence alone where the refusal named no value', () => {
         const failure = describeFailure(rejected(400, {code: 'CU-145', message: 'That is more room'}), german())
 
-        expect(failure.message).toBe('Das ist mehr Speicherplatz, als der Verbund noch vergeben kann, es wurde nichts geändert')
+        expect(failure.message).toBe('Das ist mehr Speicherplatz, als der Verband noch vergeben kann, es wurde nichts geändert')
     })
 })
 

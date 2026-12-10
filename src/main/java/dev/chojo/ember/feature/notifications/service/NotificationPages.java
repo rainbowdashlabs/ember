@@ -70,6 +70,8 @@ final class NotificationPages {
             Map.entry("station-mail-import", "/station/manage/mail-import"),
             Map.entry("station-storage", "/station/monitoring/storage"),
             Map.entry("station-federation", "/station/federate"),
+            Map.entry("station-federation-groups", "/station/federate/groups"),
+            Map.entry("station-federation-group", "/station/federate/groups/{uid}"),
             Map.entry("cluster-overview", CLUSTER_LANDING),
             Map.entry("cluster-applications", "/cluster/applications"),
             Map.entry("cluster-members", "/cluster/members"),

@@ -234,6 +234,14 @@ function highlightSnippet(result: (typeof searchResults.value)[number]): string 
                      to="/helpcenter/station/federate/0" @navigate="close">
           {{ t('helpCenter.federationPartner.sidebarLabel') }}
         </SidebarLink>
+        <SidebarLink :icon="['fas', 'people-group']" name="help-station-federation-groups"
+                     to="/helpcenter/station/federate/groups" @navigate="close">
+          {{ t('helpCenter.federationGroups.sidebarLabel') }}
+        </SidebarLink>
+        <SidebarLink :icon="['fas', 'people-group']" name="help-station-federation-group"
+                     to="/helpcenter/station/federate/groups/0" @navigate="close">
+          {{ t('helpCenter.federationGroup.sidebarLabel') }}
+        </SidebarLink>
       </SidebarExpandableLink>
     </SidebarGroup>
 

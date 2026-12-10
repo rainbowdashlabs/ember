@@ -140,6 +140,7 @@ export function settingOf(detail: ShareDetail): ShareSetting {
         grant: detail.share.shareGrant,
         scope: detail.share.shareScope,
         partnerIds: detail.partners.map(partner => partner.partnerId),
+        groups: detail.groups,
     }
 }
 

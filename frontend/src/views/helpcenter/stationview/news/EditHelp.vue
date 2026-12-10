@@ -15,8 +15,13 @@ import ButtonRow from '@/components/button/ButtonRow.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
+import GroupSharePickerHelp from '@/views/helpcenter/stationview/federationgroupshelp/GroupSharePickerHelp.vue'
+import FederationPanel from '@/views/stationview/news/editview/FederationPanel.vue'
+import {provideSampleGroups, SAMPLE_GROUP_UID, samplePartners} from '@/views/helpcenter/stationview/federationGroupSamples'
 
 const {t} = useI18n()
+const samplePartnerList = samplePartners(t)
+provideSampleGroups(t)
 </script>
 
 <template>
@@ -133,6 +138,18 @@ const {t} = useI18n()
     <HelpSection :title="t('helpCenter.newsEdit.federationTitle')">
       <p>{{ t('helpCenter.newsEdit.federationText') }}</p>
     </HelpSection>
+
+    <GroupSharePickerHelp>
+      <FederationPanel
+          :shared="true"
+          scope="SPECIFIC"
+          :partner-ids="[]"
+          :group-uids="[SAMPLE_GROUP_UID]"
+          visibility-role="MEMBER"
+          :partners="samplePartnerList"
+          can-federate
+      />
+    </GroupSharePickerHelp>
 
     <ButtonRow pair align="end">
       <SecondaryButton>{{ t('common.cancel') }}</SecondaryButton>

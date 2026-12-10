@@ -81,6 +81,7 @@ const federationShared = ref(false)
 const federationScope = ref<string>(ShareScope.ALL_PARTNERS)
 const federationVisibilityRole = ref<string>(NewsVisibilityRole.MEMBER)
 const federationPartnerIds = ref<number[]>([])
+const federationGroupUids = ref<string[]>([])
 const partners = ref<PartnerResponse[]>([])
 
 const stationUid = computed(() => sessionInfo.value?.stationId ?? '')
@@ -231,6 +232,7 @@ const { loading, failure, reload } = useAsyncLoader(async () => {
         federationScope.value = fedShare.scope ?? ShareScope.ALL_PARTNERS
         federationVisibilityRole.value = fedShare.visibilityRole ?? NewsVisibilityRole.MEMBER
         federationPartnerIds.value = fedShare.partnerIds ?? []
+        federationGroupUids.value = fedShare.groupUids ?? []
       }
     }
   } else if (announcedEventId.value) {
@@ -296,8 +298,9 @@ async function save() {
     if (canFederateNews()) {
       if (federationShared.value) {
         const scope = federationScope.value === ShareScope.SPECIFIC ? ShareScope.SPECIFIC : ShareScope.ALL_PARTNERS
-        const pIds = scope === ShareScope.SPECIFIC ? federationPartnerIds.value : undefined
-        await news.setFederationShare(savedId, scope, news.visibilityRoleOf(federationVisibilityRole.value), pIds)
+        const specific = scope === ShareScope.SPECIFIC
+        await news.setFederationShare(savedId, scope, news.visibilityRoleOf(federationVisibilityRole.value),
+            specific ? federationPartnerIds.value : undefined, specific ? federationGroupUids.value : undefined)
       } else {
         await news.removeFederationShare(savedId).catch(() => {})
       }
@@ -359,6 +362,7 @@ watch(loaded, (isLoaded) => {
             v-model:federation-shared="federationShared"
             v-model:federation-scope="federationScope"
             v-model:federation-partner-ids="federationPartnerIds"
+            v-model:federation-group-uids="federationGroupUids"
             v-model:federation-visibility-role="federationVisibilityRole"
             :groups="groups"
             :tags="tags"

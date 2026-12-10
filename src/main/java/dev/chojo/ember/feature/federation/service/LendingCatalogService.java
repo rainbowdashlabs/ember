@@ -27,6 +27,7 @@ import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSet;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSetPart;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSetTile;
 import dev.chojo.ember.feature.federation.service.LendingService.OfferedStock;
+import dev.chojo.ember.feature.federation.share.ReceivedGroups;
 import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
 import dev.chojo.ember.feature.federation.transport.FederationServer;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
@@ -228,9 +229,21 @@ public class LendingCatalogService implements FederationServer {
                     free,
                     matchedNames(stock),
                     rankOf(stock),
-                    tiles));
+                    tiles,
+                    viaGroups(policy, stock)));
         }
         return new RemoteProducts(products, true);
+    }
+
+    /**
+     * The federation groups the rules offering the pieces of a product are aimed at that hold the pair, each once.
+     */
+    private static List<UUID> viaGroups(SharePolicy policy, OfferedStock stock) {
+        return stock.pieces().stream()
+                .flatMap(piece -> policy.viaGroups(piece.inventoryId(), piece.artId(), piece.id()).stream())
+                .distinct()
+                .sorted()
+                .toList();
     }
 
     /**
@@ -247,8 +260,8 @@ public class LendingCatalogService implements FederationServer {
     public RemoteProduct serveProduct(
             ServingPartner partner, int inventoryId, @Nullable LocalDate dateFrom, @Nullable LocalDate dateTo) {
         int stationId = partner.servingStationId();
-        OfferedStock stock = requireOffered(partner, inventoryId);
-        Split split = Split.of(stock);
+        SharePolicy policy = shareService.policyFor(stationId, partner.askingStationUid());
+        OfferedStock stock = requireOffered(policy, stationId, inventoryId);
         return product(
                 stock,
                 counter(stationId, Window.of(dateFrom, dateTo)),
@@ -257,7 +270,8 @@ public class LendingCatalogService implements FederationServer {
                 inventoryRepository.findItemPresentations(inventoryId).stream()
                         .collect(Collectors.toMap(ItemPresentation::itemId, Function.identity())),
                 setRepository.findByInventory(inventoryId),
-                sharedValues(localeOf(stationId), inventoryId));
+                sharedValues(localeOf(stationId), inventoryId),
+                viaGroups(policy, stock));
     }
 
     /**
@@ -302,7 +316,8 @@ public class LendingCatalogService implements FederationServer {
                     kindsByInventory.getOrDefault(inventoryId, List.of()),
                     presentations,
                     setsByInventory.getOrDefault(inventoryId, List.of()),
-                    sharedValues(locale, inventoryId)));
+                    sharedValues(locale, inventoryId),
+                    viaGroups(policy, stock)));
         }
         return new RemoteProductBatch(products);
     }
@@ -329,7 +344,8 @@ public class LendingCatalogService implements FederationServer {
             List<InventoryArt> inventoryKinds,
             Map<Integer, ItemPresentation> presentations,
             List<InventorySet> inventorySets,
-            SharedFieldValues shared) {
+            SharedFieldValues shared,
+            List<UUID> viaGroups) {
         Inventory inventory = stock.inventory();
         int inventoryId = inventory.id();
         Map<Integer, InventoryArt> arts = inventoryKinds.stream()
@@ -376,7 +392,8 @@ public class LendingCatalogService implements FederationServer {
                 pieces,
                 OfferedSet.of(inventorySets, split).stream()
                         .map(set -> remoteSet(set, counter.sets(inventoryId, set), arts))
-                        .toList());
+                        .toList(),
+                viaGroups);
     }
 
     /**
@@ -617,7 +634,9 @@ public class LendingCatalogService implements FederationServer {
         Window.of(dateFrom, dateTo);
         FederationPartner partner = lendingPartner(stationId, partnerStationUid);
         var request = withDays(RemoteLendingRoutes.GET_PRODUCT.at(String.valueOf(inventoryId)), dateFrom, dateTo);
-        RemoteProduct product = transport.get(partner, request, RemoteProduct.class);
+        RemoteProduct served = transport.get(partner, request, RemoteProduct.class);
+        RemoteProduct product =
+                served.withViaGroups(ReceivedGroups.of(partner.id()).keep(served.viaGroups()));
         Station local = stationRepository.findById(stationId).orElse(null);
         return new ProductDetail(
                 partnerStationUid,
@@ -654,13 +673,17 @@ public class LendingCatalogService implements FederationServer {
             List<Integer> inventoryIds,
             @Nullable LocalDate dateFrom,
             @Nullable LocalDate dateTo) {
+        var accepted = ReceivedGroups.of(partner.id());
         return transport
                 .send(
                         partner,
                         RemoteLendingRoutes.PRODUCT_BATCH.at(),
                         new RemoteProductQuery(inventoryIds, dateFrom, dateTo),
                         RemoteProductBatch.class)
-                .products();
+                .products()
+                .stream()
+                .map(product -> product.withViaGroups(accepted.keep(product.viaGroups())))
+                .toList();
     }
 
     private record ProductRef(UUID stationUid, int inventoryId) {}
@@ -694,8 +717,13 @@ public class LendingCatalogService implements FederationServer {
         var request = RemoteLendingRoutes.GET_PRODUCTS.at();
         if (query != null && !query.isBlank()) request = request.query("q", query);
         RemoteProducts answer = transport.get(partner, withDays(request, dateFrom, dateTo), RemoteProducts.class);
-        return new PartnerProducts(
-                partner, FederationDisplayNames.partnerName(stationRepository, partner, "?"), answer);
+        var accepted = ReceivedGroups.of(partner.id());
+        var kept = new RemoteProducts(
+                answer.products().stream()
+                        .map(product -> product.withViaGroups(accepted.keep(product.viaGroups())))
+                        .toList(),
+                answer.offersAnything());
+        return new PartnerProducts(partner, FederationDisplayNames.partnerName(stationRepository, partner, "?"), kept);
     }
 
     private static FederationRequest withDays(
@@ -712,7 +740,10 @@ public class LendingCatalogService implements FederationServer {
 
     private OfferedStock requireOffered(ServingPartner partner, int inventoryId) {
         int stationId = partner.servingStationId();
-        SharePolicy policy = shareService.policyFor(stationId, partner.askingStationUid());
+        return requireOffered(shareService.policyFor(stationId, partner.askingStationUid()), stationId, inventoryId);
+    }
+
+    private OfferedStock requireOffered(SharePolicy policy, int stationId, int inventoryId) {
         if (!policy.offersAnything()) throw FederationRefusal.LENDING_PRODUCT_NOT_OFFERED.raise();
         return lendingService.offeredStock(stationId, policy, inventoryId, null).stream()
                 .findFirst()
