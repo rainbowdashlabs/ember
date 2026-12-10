@@ -1,5 +1,15 @@
 # Änderungsprotokoll
 
+## v26.28.2
+
+Fragenkataloge lassen sich für den Quiz-Block der öffentlichen Website freigeben. Die Monitoring-Seiten zeigen korrekte API-Antwortzeiten und benennen jede Art gespeicherter Dateien.
+
+### Fehlerbehebungen
+
+- **API-Status durch offene Nachrichten-Tabs verzerrt.** Auf der Seite API-Status unter Monitoring flossen in die durchschnittlichen Antwortzeiten auch die Verbindungen ein, die einen Nachrichten-Tab aktuell halten und so lange offen bleiben wie der Tab. Diese Verbindung zählt nicht mehr mit, und ihre bisherigen Einträge werden entfernt.
+- **Fragenkataloge für die öffentliche Website.** Ein Fragenkatalog ließ sich nicht für den Quiz-Block einer öffentlichen Seite freigeben, weil die Einstellung dafür fehlte. Die Seite des Katalogs hat den Schalter „Auf der öffentlichen Website nutzbar“.
+- **Unbenannte Speicherkategorien.** Die Speicherseiten unter Monitoring zeigten manche Kategorien mit ihrem internen Kürzel, etwa die Bilder von Inventaren, Unterschriften und Vorschaubilder von PDF-Vorlagen. Jede Kategorie erscheint mit ihrem Namen.
+
 ## v26.28.1
 
 Der Anwesenheitsbericht lässt sich mit einem Betreuerschlüssel abrechnen.

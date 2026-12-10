@@ -90268,6 +90268,9 @@
           "trainingEnabled" : {
             "type" : "boolean"
           },
+          "publicRender" : {
+            "type" : "boolean"
+          },
           "metadata" : {
             "$ref" : "#/components/schemas/CatalogMetadata"
           },
@@ -90311,7 +90314,7 @@
             "$ref" : "#/components/schemas/Instant"
           }
         },
-        "required" : [ "id", "stationId", "name", "description", "trainingEnabled", "metadata", "aiDifficulty", "questionCount", "questionTypeCounts", "categoryQuestionCounts", "questionLevels", "categories", "createdAt", "updatedAt" ]
+        "required" : [ "id", "stationId", "name", "description", "trainingEnabled", "publicRender", "metadata", "aiDifficulty", "questionCount", "questionTypeCounts", "categoryQuestionCounts", "questionLevels", "categories", "createdAt", "updatedAt" ]
       },
       "QuizCatalogRequest" : {
         "type" : "object",
@@ -90338,6 +90341,9 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "publicRender" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },

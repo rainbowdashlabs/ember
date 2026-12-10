@@ -87447,6 +87447,7 @@ export interface components {
             id: number;
             metadata: components["schemas"]["CatalogMetadata"];
             name: string;
+            publicRender: boolean;
             /** Format: int32 */
             questionCount: number;
             questionLevels: components["schemas"]["QuestionLevelCount"][];
@@ -87463,6 +87464,7 @@ export interface components {
             description?: string | null;
             metadata?: components["schemas"]["CatalogMetadata"] | null;
             name?: string;
+            publicRender?: boolean | null;
             trainingEnabled?: boolean | null;
         };
         QuizCategory: {

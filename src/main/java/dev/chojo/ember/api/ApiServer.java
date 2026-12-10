@@ -308,10 +308,11 @@ public class ApiServer {
     /**
      * Records how long an API request took and how it ended. Runs as a Javalin request logger,
      * after the response is written, so the status is the one the client received, a
-     * {@code 304} included.
+     * {@code 304} included. An event stream is left out, see {@link ApiRequestLogger#isEventStream(Context)}.
      */
     private void recordTiming(Context ctx, Float executionTimeMs) {
         if (!ctx.path().startsWith(API_PREFIX)) return;
+        if (ApiRequestLogger.isEventStream(ctx)) return;
         apiRequestLogger.record(
                 ctx.method().name(),
                 ApiRequestLogger.routeTemplate(ctx),
