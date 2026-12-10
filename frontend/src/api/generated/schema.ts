@@ -55924,6 +55924,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    audience?: string;
                     from?: string;
                     q?: string;
                     to?: string;
@@ -55964,6 +55965,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    audience?: string;
                     from?: string;
                     to?: string;
                 };
@@ -56014,6 +56016,7 @@ export interface paths {
         get: {
             parameters: {
                 query: {
+                    audience?: string;
                     itemId?: number;
                     month: string;
                 };
@@ -95934,6 +95937,12 @@ export interface components {
         };
         /** @enum {string} */
         GeocodingProvider: "NONE" | "PHOTON";
+        GivenAnswer: {
+            answer: string;
+            /** Format: int32 */
+            fieldId: number;
+            question: string;
+        };
         GivenBudgetOwnersRequest: {
             owners?: components["schemas"]["RestrictionAudience"] | null;
         };
@@ -96117,6 +96126,13 @@ export interface components {
             dateFrom?: components["schemas"]["LocalDate"] | null;
             dateTo?: components["schemas"]["LocalDate"] | null;
             lines?: components["schemas"]["RentalLine"][] | null;
+        };
+        GuestDetail: {
+            answers: components["schemas"]["GivenAnswer"][];
+            consentAt: components["schemas"]["Instant"] | null;
+            mail: string;
+            name: string;
+            phone: string | null;
         };
         GuestLine: {
             /** Format: int32 */
@@ -97545,6 +97561,7 @@ export interface components {
             updatedAt: components["schemas"]["Instant"];
         };
         LendingRequestDetail: {
+            guest: components["schemas"]["GuestDetail"] | null;
             items: components["schemas"]["EnrichedItem"][];
             request: components["schemas"]["LendingRequestResponse"];
         };
@@ -107219,6 +107236,7 @@ export type GeocodeAnswer = components['schemas']['GeocodeAnswer'];
 export type GeocodePrecision = components['schemas']['GeocodePrecision'];
 export type GeocodeResult = components['schemas']['GeocodeResult'];
 export type GeocodingProvider = components['schemas']['GeocodingProvider'];
+export type GivenAnswer = components['schemas']['GivenAnswer'];
 export type GivenBudgetOwnersRequest = components['schemas']['GivenBudgetOwnersRequest'];
 export type GradePollResponse = components['schemas']['GradePollResponse'];
 export type GradeProposal = components['schemas']['GradeProposal'];
@@ -107247,6 +107265,7 @@ export type GrowthSeries = components['schemas']['GrowthSeries'];
 export type GuardianCondition = components['schemas']['GuardianCondition'];
 export type GuardianEntry = components['schemas']['GuardianEntry'];
 export type GuestChange = components['schemas']['GuestChange'];
+export type GuestDetail = components['schemas']['GuestDetail'];
 export type GuestLine = components['schemas']['GuestLine'];
 export type GuestLoanAsk = components['schemas']['GuestLoanAsk'];
 export type GuestMessage = components['schemas']['GuestMessage'];

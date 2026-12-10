@@ -46235,6 +46235,12 @@
           }
         },
         "parameters" : [ {
+          "name" : "audience",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "name" : "q",
           "in" : "query",
           "schema" : {
@@ -46289,6 +46295,12 @@
             "format" : "int32"
           }
         }, {
+          "name" : "audience",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "name" : "from",
           "in" : "query",
           "schema" : {
@@ -46335,6 +46347,12 @@
           "schema" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }, {
+          "name" : "audience",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
           }
         }, {
           "name" : "month",
@@ -91253,6 +91271,22 @@
         "type" : "string",
         "enum" : [ "NONE", "PHOTON" ]
       },
+      "GivenAnswer" : {
+        "type" : "object",
+        "properties" : {
+          "fieldId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "question" : {
+            "type" : "string"
+          },
+          "answer" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "fieldId", "question", "answer" ]
+      },
       "GivenBudgetOwnersRequest" : {
         "type" : "object",
         "properties" : {
@@ -91784,6 +91818,34 @@
             }
           }
         }
+      },
+      "GuestDetail" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "mail" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : [ "string", "null" ]
+          },
+          "answers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GivenAnswer"
+            }
+          },
+          "consentAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "name", "mail", "phone", "answers", "consentAt" ]
       },
       "GuestLine" : {
         "type" : "object",
@@ -95756,9 +95818,16 @@
             "items" : {
               "$ref" : "#/components/schemas/EnrichedItem"
             }
+          },
+          "guest" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/GuestDetail"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "request", "items" ]
+        "required" : [ "request", "items", "guest" ]
       },
       "LendingRequestItem" : {
         "type" : "object",

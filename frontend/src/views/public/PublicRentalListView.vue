@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed, onMounted, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
@@ -20,7 +20,7 @@ import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useCatalogCart} from '@/composables/useCatalogCart'
 import Alert from '@/components/feedback/Alert.vue'
-import {windowTooLong} from '@/components/lending/publicCatalogSource'
+import {keepsLists, windowTooLong} from '@/components/lending/publicCatalogSource'
 import {useCatalogSource} from '@/composables/useCatalogSource'
 import {usePublicStationAddress} from '@/composables/usePublicStationAddress'
 import {titleWithStation} from '@/util/socialMeta'
@@ -66,6 +66,8 @@ const lines = computed(() => cart.lines.value.map(line => ({
   name: line.lineName || line.inventoryName,
 })))
 const details = computed(() => cart.cart.value)
+const keptInBrowser = ref(true)
+onMounted(() => { keptInBrowser.value = keepsLists() })
 const tooLong = computed(() => details.value != null && windowTooLong(details.value))
 const listReady = computed(() => cart.lines.value.length > 0 && !!details.value?.dateFrom && !tooLong.value)
 
@@ -102,6 +104,7 @@ function backToCatalog() {
     <RentalRequestSent v-if="sentTo" :mail="sentTo"/>
     <AsyncSection v-else :loading="loading" :failure="failure" :empty="cart.lines.value.length === 0" :empty-message="t(source.labels.list.empty)">
       <div class="space-y-6">
+        <MutedText v-if="!keptInBrowser" tag="p" data-testid="public-rental-not-kept">{{ t('publicRental.notKept') }}</MutedText>
         <section class="space-y-2">
           <SubHeader>{{ t('publicRental.listLines') }}</SubHeader>
           <DividedList data-testid="public-rental-lines">

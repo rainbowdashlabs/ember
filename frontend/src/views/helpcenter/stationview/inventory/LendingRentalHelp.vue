@@ -49,6 +49,7 @@ const retention = ref<number | null>(null)
 
     <HelpSection :title="t('helpCenter.inventoryLendingRental.embedTitle')">
       <p>{{ t('helpCenter.inventoryLendingRental.embedText') }}</p>
+      <p>{{ t('helpCenter.inventoryLendingRental.embedSnippetText') }}</p>
     </HelpSection>
 
     <HelpTip>{{ t('helpCenter.inventoryLendingRental.tip') }}</HelpTip>

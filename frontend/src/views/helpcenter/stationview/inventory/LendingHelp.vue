@@ -62,6 +62,9 @@ const table = useRequestsTable(requests)
         <p>{{ t('helpCenter.inventoryLending.lendToMemberGear') }}</p>
         <p>{{ t('helpCenter.inventoryLending.lendToMemberApproved') }}</p>
       </HelpSection>
+      <HelpSection :title="t('helpCenter.inventoryLending.lendToGuestTitle')">
+        <p>{{ t('helpCenter.inventoryLending.lendToGuestText') }}</p>
+      </HelpSection>
     </HelpPermissionGuard>
 
     <HelpSection :title="t('helpCenter.inventoryLending.borrowedTitle')">

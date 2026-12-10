@@ -3,7 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {computed, toValue, type MaybeRefOrGetter} from 'vue'
+import {computed, toValue, type MaybeRefOrGetter, type Ref} from 'vue'
 import type {CartDetails, CartLineView, CartView, NewCartLine} from '@/api/generated/schema'
 import {answersOfAny, mergedCartView, servingSource, type CatalogCart, type CatalogSource, type CatalogSources} from '@/components/lending/catalogSource'
 
@@ -17,6 +17,11 @@ function productKey(stationId: string, inventoryId: number): string {
     return `${stationId}:${inventoryId}`
 }
 
+/** The lists the open pages hold, by the key of the catalog they belong to, as the last read or change left them. */
+export function useHeldLists(): Ref<Record<string, CartView>> {
+    return useState<Record<string, CartView>>('useCatalogCart', () => ({}))
+}
+
 /**
  * The list of a catalog source, shared by its catalog, its product pages and its list page, so a line put in on
  * one shows on the others and the sidebar count follows. Each source keeps a list of its own. A merged source keeps
@@ -27,7 +32,7 @@ function productKey(stationId: string, inventoryId: number): string {
  * @param source the catalog the list belongs to
  */
 export function useCatalogCart(source: MaybeRefOrGetter<CatalogSource>) {
-    const carts = useState<Record<string, CartView>>('useCatalogCart', () => ({}))
+    const carts = useHeldLists()
     const parts = (): CatalogSources => toValue(source).parts ?? [toValue(source)]
     const cart = computed(() => mergedCartView(parts().map(part => carts.value[part.key])))
 

@@ -5,7 +5,8 @@
  */
 <script setup lang="ts">
 import LendToMemberButton from './lendtomember/LendToMemberButton.vue'
-import {useLendsToMembers} from './lendtomember/useLendsToMembers'
+import LendToGuestButton from './lendtoguest/LendToGuestButton.vue'
+import {useLendsDirectly} from './lendtomember/useLendsDirectly'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
@@ -44,7 +45,7 @@ const {t} = useI18n()
 const {loaded, hasPermission} = useSession()
 
 const lends = computed(() => hasPermission(StationPermission.INVENTORY_LENDING_MANAGER))
-const lendsToMembers = useLendsToMembers()
+const lendsDirectly = useLendsDirectly()
 const asks = computed(() => lends.value || hasPermission(StationPermission.INVENTORY_LENDING_REQUEST))
 const reads = computed(() => hasPermission(StationPermission.INVENTORY_READ))
 
@@ -108,8 +109,9 @@ function decline(reason: string) {
 
 <template>
   <ViewContent :title="t('pages.inventory-lending.title')" :subtitle="t('pages.inventory-lending.subtitle')">
-    <ButtonRow v-if="lendsToMembers" align="end" class="mb-4">
+    <ButtonRow v-if="lendsDirectly" align="end" class="mb-4">
       <LendToMemberButton @lent="reload()"/>
+      <LendToGuestButton @lent="reload()"/>
     </ButtonRow>
     <FailureAlert v-if="!declineOpen" :failure="answerFailure" class="mb-4"/>
     <AsyncSection :failure="failure" :loading="loading">

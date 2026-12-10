@@ -29,6 +29,7 @@ import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -286,6 +287,20 @@ public class LendingRepository {
             }
             return true;
         });
+    }
+
+    /**
+     * When the guest of a loan agreed to the rental terms and the privacy notice.
+     *
+     * @param loanId the loan
+     * @return the time, or {@code null} where the loan was entered by the management
+     */
+    public @Nullable Instant findGuestConsentAt(int loanId) {
+        return query("SELECT consent_at FROM lending_request WHERE id = :id;")
+                .single(call().bind("id", loanId))
+                .map(row -> row.get("consent_at", INSTANT_TIMESTAMP))
+                .first()
+                .orElse(null);
     }
 
     /**

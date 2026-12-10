@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.federation.service.FederatedLendingService;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.service.GuestDetails;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.AvailableItemDetail;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.EnrichedMessage;
@@ -95,7 +96,7 @@ class LendingRoutesTest {
         when(views.requireParty(eq(5), eq(STATION), anyBoolean())).thenReturn(REQUEST);
         when(views.requireOwner(5, STATION)).thenReturn(REQUEST);
         when(lending.findRequest(5)).thenReturn(Optional.of(REQUEST));
-        harness = RouteHarness.serving(new LendingRoutes(lending, federated, views));
+        harness = RouteHarness.serving(new LendingRoutes(lending, federated, views, mock(GuestDetails.class)));
     }
 
     private Consumer<Request.Builder> manager() {
@@ -281,7 +282,7 @@ class LendingRoutesTest {
                 "Mia",
                 null);
         when(lending.findRequest(7)).thenReturn(Optional.of(memberLoan));
-        var routes = RouteHarness.serving(new LendingRoutes(lending, federated, realViews));
+        var routes = RouteHarness.serving(new LendingRoutes(lending, federated, realViews, mock(GuestDetails.class)));
         var asker = routes.as(TestSessions.member(STATION, StationPermission.INVENTORY_LENDING_REQUEST));
         var lendingManager = routes.as(TestSessions.member(
                 STATION, StationPermission.INVENTORY_LENDING_MANAGER, StationPermission.INVENTORY_READ));

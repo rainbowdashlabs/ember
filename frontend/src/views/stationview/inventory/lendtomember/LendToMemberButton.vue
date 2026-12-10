@@ -9,7 +9,7 @@ import {useI18n} from 'vue-i18n'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import type {LendingRequestResponse} from '@/api/generated/schema'
 import LendToMemberDialog from './LendToMemberDialog.vue'
-import {useLendsToMembers} from './useLendsToMembers'
+import {useLendsDirectly} from './useLendsDirectly'
 
 /**
  * Opens the dialog that lends the station's own gear to a member, for a lending manager of a station that lends.
@@ -25,7 +25,7 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
-const shown = useLendsToMembers()
+const shown = useLendsDirectly()
 const open = ref(false)
 </script>
 

@@ -8,7 +8,7 @@ import { computed, onMounted, ref, toRef, watch } from 'vue'
 import InventorySection from './InventorySection.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import LendToMemberButton from '@/views/stationview/inventory/lendtomember/LendToMemberButton.vue'
-import { useLendsToMembers } from '@/views/stationview/inventory/lendtomember/useLendsToMembers'
+import { useLendsDirectly } from '@/views/stationview/inventory/lendtomember/useLendsDirectly'
 import HandOutModal from './inventorytab/HandOutModal.vue'
 import ReturnEverythingBar from './inventorytab/ReturnEverythingBar.vue'
 import ScanHandOutPanel from './inventorytab/ScanHandOutPanel.vue'
@@ -60,7 +60,7 @@ const emit = defineEmits<{
 const {isModuleEnabled} = useSession()
 /** Movements are a part of the inventory a station can switch off, which takes their controls along. */
 const runsMovements = computed(() => isModuleEnabled(StationModule.INVENTORY_MOVEMENTS))
-const lendsToMembers = useLendsToMembers()
+const lendsDirectly = useLendsDirectly()
 
 const openMovements = ref<MovementResponse[]>([])
 
@@ -124,7 +124,7 @@ function openHandOut(requirement: RequiredInventoryItem | null) {
         @done="emit('changed')"
     />
 
-    <ButtonRow v-if="lendsToMembers" align="end">
+    <ButtonRow v-if="lendsDirectly" align="end">
       <LendToMemberButton :member-id="memberId" @lent="emit('changed')"/>
     </ButtonRow>
 

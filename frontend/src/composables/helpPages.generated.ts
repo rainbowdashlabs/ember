@@ -121,6 +121,7 @@ export const HELP_PAGES: HelpPage[] = [
     {route: 'help-basics-modules', path: '/helpcenter/station/basics/modules', i18nPrefix: 'helpCenter.basics.modules'},
     {route: 'help-basics-overview', path: '/helpcenter/station/basics/overview', i18nPrefix: 'helpCenter.basics.overview'},
     {route: 'help-basics-permissions', path: '/helpcenter/station/basics/permissions', i18nPrefix: 'helpCenter.basics.permissions'},
+    {route: 'help-basics-renting', path: '/helpcenter/station/basics/renting', i18nPrefix: 'helpCenter.basics.renting'},
     {route: 'help-basics-seals', path: '/helpcenter/station/basics/seals', i18nPrefix: 'helpCenter.basics.seals'},
     {route: 'help-basics-signature', path: '/helpcenter/station/basics/signature', i18nPrefix: 'helpCenter.basics.signature'},
     {route: 'help-basics-videos', path: '/helpcenter/station/basics/videos', i18nPrefix: 'helpCenter.basics.videos'},

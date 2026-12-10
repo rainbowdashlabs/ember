@@ -27,6 +27,7 @@ import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import LendingRequestHeader from './lendingrequestview/LendingRequestHeader.vue'
 import LendingRequestInfo from './lendingrequestview/LendingRequestInfo.vue'
+import LendingGuestCard from './lendingrequestview/LendingGuestCard.vue'
 import LendingItemsTable from './lendingrequestview/LendingItemsTable.vue'
 import LendingActionsBar from './lendingrequestview/LendingActionsBar.vue'
 import LendingItemAssignment from './lendingrequestview/LendingItemAssignment.vue'
@@ -210,6 +211,7 @@ function handleClose() {
       <FailureAlert :failure="actionFailure" class="mb-4"/>
       <LendingRequestHeader :detail="detail"/>
       <LendingRequestInfo :detail="detail"/>
+      <LendingGuestCard v-if="detail.guest" :guest="detail.guest"/>
       <LendingItemsTable :detail="detail"/>
       <LendingActionsBar
           :detail="detail"
