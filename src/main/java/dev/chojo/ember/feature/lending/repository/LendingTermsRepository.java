@@ -1,0 +1,129 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.lending.repository;
+
+import dev.chojo.ember.feature.federation.entity.ShareLevel;
+import dev.chojo.ember.feature.lending.entity.LendingAudience;
+import dev.chojo.ember.feature.lending.entity.LendingTerms;
+import dev.chojo.ember.feature.lending.entity.PriceUnit;
+import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
+
+import java.util.List;
+
+import static de.chojo.sadu.queries.api.call.Call.call;
+import static de.chojo.sadu.queries.api.query.Query.query;
+import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
+
+/** Data access for the prices and limits a station sets for its members and for the public. */
+@Singleton
+public class LendingTermsRepository {
+
+    /**
+     * The terms one level of a station has.
+     *
+     * @param stationId the station
+     * @param audience  the level
+     * @return the rows, in their order
+     */
+    public List<LendingTerms> findByStation(int stationId, LendingAudience audience) {
+        return query("""
+                SELECT %s FROM lending_terms
+                WHERE station_id = :station_id AND audience = :audience
+                ORDER BY position, inventory_id NULLS LAST, art_id NULLS LAST, item_id NULLS LAST, id;""", LendingTerms.COLUMNS)
+                .single(call().bind("station_id", stationId).bind("audience", audience))
+                .map(LendingTerms::map)
+                .all();
+    }
+
+    /**
+     * Writes the terms of one level for one inventory, kind or piece. The position stays where none is given.
+     *
+     * @param keepMissing whether a field given as {@code null} keeps its stored value rather than being cleared; a
+     *                    row kept this way is updated in place, since an insert is checked before it meets its
+     *                    conflict
+     * @return the row as written
+     */
+    public LendingTerms upsert(
+            int stationId,
+            LendingAudience audience,
+            ShareLevel level,
+            int targetId,
+            @Nullable Integer priceCents,
+            @Nullable PriceUnit priceUnit,
+            @Nullable String priceNote,
+            @Nullable Integer maxPerRequest,
+            @Nullable Integer position,
+            boolean keepMissing) {
+        String column = column(level);
+        if (keepMissing) {
+            var kept = query("""
+                            UPDATE lending_terms
+                            SET price_cents = COALESCE(CAST(:price_cents AS INTEGER), price_cents),
+                                price_unit = COALESCE(CAST(:price_unit AS TEXT), price_unit),
+                                price_note = COALESCE(CAST(:price_note AS TEXT), price_note),
+                                max_per_request = COALESCE(CAST(:max_per_request AS INTEGER), max_per_request),
+                                position = COALESCE(CAST(:position AS INTEGER), position)
+                            WHERE station_id = :station_id AND audience = :audience AND %s = :target_id
+                            RETURNING %s;""", column, LendingTerms.COLUMNS)
+                    .single(call().bind("station_id", stationId)
+                            .bind("audience", audience)
+                            .bind("target_id", targetId)
+                            .bind("price_cents", priceCents)
+                            .bind("price_unit", priceUnit == null ? null : priceUnit.name())
+                            .bind("price_note", priceNote)
+                            .bind("max_per_request", maxPerRequest)
+                            .bind("position", position))
+                    .map(LendingTerms::map)
+                    .first();
+            if (kept.isPresent()) return kept.get();
+        }
+        return insertReturning(
+                """
+                INSERT INTO lending_terms(station_id, audience, %1$s, price_cents, price_unit, price_note, max_per_request, position)
+                VALUES (:station_id, :audience, :target_id, :price_cents, :price_unit, :price_note, :max_per_request,
+                        COALESCE(CAST(:position AS INTEGER), 0))
+                ON CONFLICT (station_id, audience, %1$s) WHERE %1$s IS NOT NULL
+                DO UPDATE SET price_cents = :price_cents, price_unit = :price_unit, price_note = :price_note,
+                              max_per_request = :max_per_request,
+                              position = COALESCE(CAST(:position AS INTEGER), lending_terms.position)
+                RETURNING %%s;""".formatted(column),
+                call().bind("station_id", stationId)
+                        .bind("audience", audience)
+                        .bind("target_id", targetId)
+                        .bind("price_cents", priceCents)
+                        .bind("price_unit", priceUnit == null ? null : priceUnit.name())
+                        .bind("price_note", priceNote)
+                        .bind("max_per_request", maxPerRequest)
+                        .bind("position", position),
+                LendingTerms::map,
+                LendingTerms.COLUMNS);
+    }
+
+    /**
+     * Removes the terms of one level for one inventory, kind or piece.
+     *
+     * @return whether a row was removed
+     */
+    public boolean delete(int stationId, LendingAudience audience, ShareLevel level, int targetId) {
+        return query(
+                        "DELETE FROM lending_terms WHERE station_id = :station_id AND audience = :audience AND %s = :target_id;"
+                                .formatted(column(level)))
+                .single(call().bind("station_id", stationId)
+                        .bind("audience", audience)
+                        .bind("target_id", targetId))
+                .delete()
+                .changed();
+    }
+
+    private static String column(ShareLevel level) {
+        return switch (level) {
+            case INVENTORY -> "inventory_id";
+            case ART -> "art_id";
+            case ITEM -> "item_id";
+        };
+    }
+}

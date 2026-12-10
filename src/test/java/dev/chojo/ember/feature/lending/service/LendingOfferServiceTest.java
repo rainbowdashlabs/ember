@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.inventory.entity.ItemPresentation;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
+import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.lending.entity.SharePolicy;
 import dev.chojo.ember.feature.lending.service.LendingOfferService.OfferShare;
 import dev.chojo.ember.feature.lending.service.LendingOfferService.OfferSummary;
@@ -31,6 +32,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -91,11 +94,35 @@ class LendingOfferServiceTest {
                 .thenReturn(Map.of(21, new ItemPresentation(21, "Rohstoffe", "box")));
         when(arts.findByStation(STATION))
                 .thenReturn(List.of(art(101, 1, "Funkgerät"), art(102, 1, "Ladegerät"), art(103, 1, "Leer")));
-        when(shares.findShares(STATION))
+        when(shares.findShares(STATION, LendingAudience.PARTNERS))
                 .thenReturn(List.of(
-                        new InventoryShare(1, STATION, 1, null, null, ShareScope.ALL_PARTNERS, ShareGrant.GRANT),
-                        new InventoryShare(2, STATION, null, 102, null, ShareScope.ALL_PARTNERS, ShareGrant.WITHHOLD),
-                        new InventoryShare(3, STATION, null, null, 22, ShareScope.SPECIFIC, ShareGrant.GRANT)));
+                        new InventoryShare(
+                                1,
+                                STATION,
+                                1,
+                                null,
+                                null,
+                                ShareScope.ALL_PARTNERS,
+                                ShareGrant.GRANT,
+                                LendingAudience.PARTNERS),
+                        new InventoryShare(
+                                2,
+                                STATION,
+                                null,
+                                102,
+                                null,
+                                ShareScope.ALL_PARTNERS,
+                                ShareGrant.WITHHOLD,
+                                LendingAudience.PARTNERS),
+                        new InventoryShare(
+                                3,
+                                STATION,
+                                null,
+                                null,
+                                22,
+                                ShareScope.SPECIFIC,
+                                ShareGrant.GRANT,
+                                LendingAudience.PARTNERS)));
         when(shares.findTargetsByStation(STATION)).thenReturn(Map.of(3, List.of(PARTNER)));
         when(shares.policyForPartnership(STATION, PARTNER))
                 .thenReturn(new SharePolicy(true, Map.of(1, true), Map.of(102, false), Map.of(22, true)));
@@ -207,10 +234,26 @@ class LendingOfferServiceTest {
     @Test
     void partsForDifferentPartnersAreNotASetOffered() {
         int other = PARTNER + 1;
-        when(shares.findShares(STATION))
+        when(shares.findShares(STATION, LendingAudience.PARTNERS))
                 .thenReturn(List.of(
-                        new InventoryShare(5, STATION, null, 101, null, ShareScope.SPECIFIC, ShareGrant.GRANT),
-                        new InventoryShare(6, STATION, null, 102, null, ShareScope.SPECIFIC, ShareGrant.GRANT)));
+                        new InventoryShare(
+                                5,
+                                STATION,
+                                null,
+                                101,
+                                null,
+                                ShareScope.SPECIFIC,
+                                ShareGrant.GRANT,
+                                LendingAudience.PARTNERS),
+                        new InventoryShare(
+                                6,
+                                STATION,
+                                null,
+                                102,
+                                null,
+                                ShareScope.SPECIFIC,
+                                ShareGrant.GRANT,
+                                LendingAudience.PARTNERS)));
         when(shares.findTargetsByStation(STATION)).thenReturn(Map.of(5, List.of(PARTNER), 6, List.of(other)));
         when(sets.findByStation(STATION))
                 .thenReturn(List.of(
@@ -236,11 +279,35 @@ class LendingOfferServiceTest {
     void theSummaryCountsWhatTheOfferPageFilters() {
         assertEquals(new OfferSummary(2, 2, 2), service.summary(STATION));
 
-        when(shares.findShares(STATION))
+        when(shares.findShares(STATION, LendingAudience.PARTNERS))
                 .thenReturn(List.of(
-                        new InventoryShare(1, STATION, 1, null, null, ShareScope.ALL_PARTNERS, ShareGrant.GRANT),
-                        new InventoryShare(2, STATION, null, 101, null, ShareScope.ALL_PARTNERS, ShareGrant.WITHHOLD),
-                        new InventoryShare(4, STATION, null, 102, null, ShareScope.ALL_PARTNERS, ShareGrant.WITHHOLD)));
+                        new InventoryShare(
+                                1,
+                                STATION,
+                                1,
+                                null,
+                                null,
+                                ShareScope.ALL_PARTNERS,
+                                ShareGrant.GRANT,
+                                LendingAudience.PARTNERS),
+                        new InventoryShare(
+                                2,
+                                STATION,
+                                null,
+                                101,
+                                null,
+                                ShareScope.ALL_PARTNERS,
+                                ShareGrant.WITHHOLD,
+                                LendingAudience.PARTNERS),
+                        new InventoryShare(
+                                4,
+                                STATION,
+                                null,
+                                102,
+                                null,
+                                ShareScope.ALL_PARTNERS,
+                                ShareGrant.WITHHOLD,
+                                LendingAudience.PARTNERS)));
         assertEquals(new OfferSummary(0, 2, 2), service.summary(STATION));
     }
 
@@ -255,19 +322,75 @@ class LendingOfferServiceTest {
         assertTrue(catalog.getFirst().offered());
         assertTrue(catalog.get(1).offered());
 
-        when(shares.findShares(STATION))
+        when(shares.findShares(STATION, LendingAudience.PARTNERS))
                 .thenReturn(List.of(
-                        new InventoryShare(1, STATION, 1, null, null, ShareScope.ALL_PARTNERS, ShareGrant.GRANT),
-                        new InventoryShare(2, STATION, null, 101, null, ShareScope.ALL_PARTNERS, ShareGrant.WITHHOLD),
-                        new InventoryShare(4, STATION, null, 102, null, ShareScope.ALL_PARTNERS, ShareGrant.WITHHOLD)));
+                        new InventoryShare(
+                                1,
+                                STATION,
+                                1,
+                                null,
+                                null,
+                                ShareScope.ALL_PARTNERS,
+                                ShareGrant.GRANT,
+                                LendingAudience.PARTNERS),
+                        new InventoryShare(
+                                2,
+                                STATION,
+                                null,
+                                101,
+                                null,
+                                ShareScope.ALL_PARTNERS,
+                                ShareGrant.WITHHOLD,
+                                LendingAudience.PARTNERS),
+                        new InventoryShare(
+                                4,
+                                STATION,
+                                null,
+                                102,
+                                null,
+                                ShareScope.ALL_PARTNERS,
+                                ShareGrant.WITHHOLD,
+                                LendingAudience.PARTNERS)));
         assertEquals(false, service.offer(STATION, null).getFirst().offered());
 
         when(inventories.findByStation(STATION)).thenReturn(List.of(inventory(1, "Funk", true)));
-        when(shares.findShares(STATION))
-                .thenReturn(List.of(
-                        new InventoryShare(5, STATION, null, null, 11, ShareScope.ALL_PARTNERS, ShareGrant.GRANT)));
+        when(shares.findShares(STATION, LendingAudience.PARTNERS))
+                .thenReturn(List.of(new InventoryShare(
+                        5,
+                        STATION,
+                        null,
+                        null,
+                        11,
+                        ShareScope.ALL_PARTNERS,
+                        ShareGrant.GRANT,
+                        LendingAudience.PARTNERS)));
         var copies = service.offer(STATION, null).getFirst();
         assertTrue(copies.offered());
         assertTrue(copies.pieces().isEmpty());
+    }
+
+    /**
+     * The public offer shows the public's rules only, reads no partner targets, and read as the public shows what
+     * the public sees; the partner offer stays as it was.
+     */
+    @Test
+    void thePublicOfferShowsThePublicsRulesOnly() {
+        when(shares.findShares(STATION, LendingAudience.PUBLIC))
+                .thenReturn(List.of(new InventoryShare(
+                        9, STATION, 2, null, null, ShareScope.ALL_PARTNERS, ShareGrant.GRANT, LendingAudience.PUBLIC)));
+
+        var asManager = service.offer(STATION, LendingAudience.PUBLIC, null, false);
+        assertNull(asManager.getFirst().share(), "the partner rule of the radios is no rule of the public");
+        assertEquals(ShareGrant.GRANT, asManager.get(1).share().grant());
+        assertNull(asManager.get(1).visible());
+
+        var asThePublic = service.offer(STATION, LendingAudience.PUBLIC, null, true);
+        assertEquals(Boolean.FALSE, asThePublic.getFirst().visible());
+        assertEquals(Boolean.TRUE, asThePublic.get(1).visible());
+        verify(shares, never()).findTargetsByStation(STATION);
+
+        var partners = service.offer(STATION, null);
+        assertEquals(ShareGrant.GRANT, partners.getFirst().share().grant());
+        assertNull(partners.get(1).share());
     }
 }

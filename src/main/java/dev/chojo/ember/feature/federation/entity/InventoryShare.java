@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.federation.entity;
 
 import de.chojo.sadu.mapper.rowmapper.RowMapping;
+import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -27,9 +28,11 @@ public record InventoryShare(
         @Nullable Integer artId,
         @Nullable Integer itemId,
         ShareScope shareScope,
-        ShareGrant shareGrant) {
+        ShareGrant shareGrant,
+        LendingAudience audience) {
 
-    public static final String COLUMNS = "id, station_id, inventory_id, art_id, item_id, share_scope, share_grant";
+    public static final String COLUMNS =
+            "id, station_id, inventory_id, art_id, item_id, share_scope, share_grant, audience";
 
     public static RowMapping<InventoryShare> map() {
         return row -> new InventoryShare(
@@ -39,7 +42,8 @@ public record InventoryShare(
                 row.getObject("art_id", Integer.class),
                 row.getObject("item_id", Integer.class),
                 row.getEnum("share_scope", ShareScope.class),
-                row.getEnum("share_grant", ShareGrant.class));
+                row.getEnum("share_grant", ShareGrant.class),
+                row.getEnum("audience", LendingAudience.class));
     }
 
     /** Which of the three levels this row speaks at, which is what decides between two rows. */

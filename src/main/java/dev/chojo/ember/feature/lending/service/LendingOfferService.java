@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.inventory.entity.ItemPresentation;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
+import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.lending.entity.SharePolicy;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -69,16 +70,40 @@ public class LendingOfferService {
      * @return one product per inventory
      */
     public List<OfferProduct> offer(int stationId, @Nullable Integer partnerId) {
+        return offer(stationId, LendingAudience.PARTNERS, partnerId, false);
+    }
+
+    /**
+     * The station's offer to one level. Members and the public name nobody in particular, so their rules reach
+     * all of them alike, and reading the offer as one of them is reading every rule of the level.
+     *
+     * @param stationId the lending station
+     * @param audience  the level
+     * @param partnerId for partners, a partnership to read the offer through, or {@code null} for none
+     * @param viewAs    for members and the public, whether to read the offer as one of them sees it
+     * @return one product per inventory
+     */
+    public List<OfferProduct> offer(
+            int stationId, LendingAudience audience, @Nullable Integer partnerId, boolean viewAs) {
         var lendable = loans.lendableBy(stationId);
-        SharePolicy policy = partnerId == null ? null : shareService.policyForPartnership(stationId, partnerId);
-        var targets = shareService.findTargetsByStation(stationId);
-        var groups = shareService.findGroupTargetsByStation(stationId);
-        var shares = shareService.findShares(stationId);
+        boolean partners = audience == LendingAudience.PARTNERS;
+        var targets = partners ? shareService.findTargetsByStation(stationId) : Map.<Integer, List<Integer>>of();
+        var groups = partners
+                ? shareService.findGroupTargetsByStation(stationId)
+                : Map.<Integer, List<InventoryShareService.ShareGroup>>of();
+        var shares = shareService.findShares(stationId, audience);
         var rules =
                 Rules.of(shares, id -> targets.getOrDefault(id, List.of()), id -> groups.getOrDefault(id, List.of()));
         SharePolicy anyPartner = SharePolicy.of(shares, share -> true);
-        var eachPartner =
-                partnerPolicies(shares, InventoryReach.of(targets, shareService.findHeldGroupTargets(stationId)));
+        SharePolicy policy;
+        if (partners) {
+            policy = partnerId == null ? null : shareService.policyForPartnership(stationId, partnerId);
+        } else {
+            policy = viewAs ? anyPartner : null;
+        }
+        var eachPartner = partners
+                ? partnerPolicies(shares, InventoryReach.of(targets, shareService.findHeldGroupTargets(stationId)))
+                : List.of(anyPartner);
         var presentations = inventoryRepository.findItemPresentationsByStation(stationId);
         var sets = setRepository.findByStation(stationId).stream()
                 .collect(Collectors.groupingBy(InventorySet::inventoryId));

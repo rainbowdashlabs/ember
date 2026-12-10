@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.federation.service.FederationService;
 import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federationgroup.service.GroupFixture;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
+import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.lending.entity.SharePolicy;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.lending.service.InventoryShareService.ShareChange;
@@ -224,7 +225,8 @@ class InventoryShareGroupTest extends RepositoryTestBase {
     void theReachOfARuleIsDecidedNamedFirstThenByTheOfferingGroupsAndCarriesOnlyThoseOffered() {
         var uid = UUID.randomUUID();
         var other = UUID.randomUUID();
-        var specific = new InventoryShare(1, 1, 1, null, null, ShareScope.SPECIFIC, ShareGrant.WITHHOLD);
+        var specific = new InventoryShare(
+                1, 1, 1, null, null, ShareScope.SPECIFIC, ShareGrant.WITHHOLD, LendingAudience.PARTNERS);
         var offering = new InventoryGroupTarget(1, 1, uid, ShareGrant.GRANT);
         var withholding = new InventoryGroupTarget(1, 2, other, ShareGrant.WITHHOLD);
 

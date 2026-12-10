@@ -22,6 +22,7 @@ import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.lending.entity.SharePolicy;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository.GroupGrant;
@@ -109,7 +110,8 @@ public class InventoryShareService {
             return SharePolicy.closed();
         }
 
-        return reachOf(ownerStationId).policyFor(repository.findByStation(ownerStationId), partner.id());
+        return reachOf(ownerStationId)
+                .policyFor(repository.findByStation(ownerStationId, LendingAudience.PARTNERS), partner.id());
     }
 
     /**
@@ -142,7 +144,33 @@ public class InventoryShareService {
 
     /** Every statement a station has made about what it offers. */
     public List<InventoryShare> findShares(int stationId) {
-        return repository.findByStation(stationId);
+        return findShares(stationId, LendingAudience.PARTNERS);
+    }
+
+    /**
+     * The rules a station set for one level.
+     *
+     * @param stationId the station
+     * @param audience  the level
+     * @return the rules of that level, every other level left out
+     */
+    public List<InventoryShare> findShares(int stationId, LendingAudience audience) {
+        return repository.findByStation(stationId, audience);
+    }
+
+    /**
+     * What a station offers its members or the public. Neither names single partners or groups, so every rule of
+     * the level reaches everybody of it.
+     *
+     * @param ownerStationId the station that lends
+     * @param audience       the level, {@link LendingAudience#MEMBERS} or {@link LendingAudience#PUBLIC}
+     * @return the policy built from that level's rules alone
+     */
+    public SharePolicy policyFor(int ownerStationId, LendingAudience audience) {
+        if (audience == LendingAudience.PARTNERS) {
+            throw new IllegalArgumentException("A partner's policy depends on the partner");
+        }
+        return SharePolicy.of(repository.findByStation(ownerStationId, audience), share -> true);
     }
 
     /** The partnerships every share of a station is aimed at, by share, read at once. */
@@ -177,15 +205,30 @@ public class InventoryShareService {
     }
 
     public Optional<InventoryShare> findForInventory(int stationId, int inventoryId) {
-        return repository.findForInventory(stationId, inventoryId);
+        return findForInventory(stationId, LendingAudience.PARTNERS, inventoryId);
+    }
+
+    /** The rule one level has for this gear, if any. */
+    public Optional<InventoryShare> findForInventory(int stationId, LendingAudience audience, int inventoryId) {
+        return repository.findForInventory(stationId, audience, inventoryId);
     }
 
     public Optional<InventoryShare> findForArt(int stationId, int artId) {
-        return repository.findForArt(stationId, artId);
+        return findForArt(stationId, LendingAudience.PARTNERS, artId);
+    }
+
+    /** The rule one level has for this gear, if any. */
+    public Optional<InventoryShare> findForArt(int stationId, LendingAudience audience, int artId) {
+        return repository.findForArt(stationId, audience, artId);
     }
 
     public Optional<InventoryShare> findForItem(int stationId, int itemId) {
-        return repository.findForItem(stationId, itemId);
+        return findForItem(stationId, LendingAudience.PARTNERS, itemId);
+    }
+
+    /** The rule one level has for this gear, if any. */
+    public Optional<InventoryShare> findForItem(int stationId, LendingAudience audience, int itemId) {
+        return repository.findForItem(stationId, audience, itemId);
     }
 
     /**
@@ -211,9 +254,23 @@ public class InventoryShareService {
             ShareGrant grant,
             List<Integer> partnerIds,
             @Nullable List<ShareGroup> groups) {
+        return setInventoryShare(stationId, LendingAudience.PARTNERS, inventoryId, scope, grant, partnerIds, groups);
+    }
+
+    /** Sets the rule of one level for this gear; only the partner level names partners or groups. */
+    public InventoryShare setInventoryShare(
+            int stationId,
+            LendingAudience audience,
+            int inventoryId,
+            ShareScope scope,
+            ShareGrant grant,
+            List<Integer> partnerIds,
+            @Nullable List<ShareGroup> groups) {
+        requireReach(audience, scope);
         requireOwnInventory(stationId, inventoryId);
-        var grants = groupGrants(stationId, scope, grant, groups, repository.findForInventory(stationId, inventoryId));
-        var share = repository.upsertInventoryShare(stationId, inventoryId, scope, grant);
+        var grants = groupGrants(
+                stationId, scope, grant, groups, repository.findForInventory(stationId, audience, inventoryId));
+        var share = repository.upsertInventoryShare(stationId, audience, inventoryId, scope, grant);
         writeTargets(share, partnerIds, grants);
         log.info("Station {} set lending share {} on inventory {}", stationId, grant, inventoryId);
         return share;
@@ -244,9 +301,22 @@ public class InventoryShareService {
             ShareGrant grant,
             List<Integer> partnerIds,
             @Nullable List<ShareGroup> groups) {
+        return setArtShare(stationId, LendingAudience.PARTNERS, artId, scope, grant, partnerIds, groups);
+    }
+
+    /** Sets the rule of one level for this gear; only the partner level names partners or groups. */
+    public InventoryShare setArtShare(
+            int stationId,
+            LendingAudience audience,
+            int artId,
+            ShareScope scope,
+            ShareGrant grant,
+            List<Integer> partnerIds,
+            @Nullable List<ShareGroup> groups) {
+        requireReach(audience, scope);
         requireOwnArt(stationId, artId);
-        var grants = groupGrants(stationId, scope, grant, groups, repository.findForArt(stationId, artId));
-        var share = repository.upsertArtShare(stationId, artId, scope, grant);
+        var grants = groupGrants(stationId, scope, grant, groups, repository.findForArt(stationId, audience, artId));
+        var share = repository.upsertArtShare(stationId, audience, artId, scope, grant);
         writeTargets(share, partnerIds, grants);
         log.info("Station {} set lending share {} on kind {}", stationId, grant, artId);
         return share;
@@ -275,12 +345,31 @@ public class InventoryShareService {
             ShareGrant grant,
             List<Integer> partnerIds,
             @Nullable List<ShareGroup> groups) {
+        return setItemShare(stationId, LendingAudience.PARTNERS, itemId, scope, grant, partnerIds, groups);
+    }
+
+    /** Sets the rule of one level for this gear; only the partner level names partners or groups. */
+    public InventoryShare setItemShare(
+            int stationId,
+            LendingAudience audience,
+            int itemId,
+            ShareScope scope,
+            ShareGrant grant,
+            List<Integer> partnerIds,
+            @Nullable List<ShareGroup> groups) {
+        requireReach(audience, scope);
         requireOwnItem(stationId, itemId);
-        var grants = groupGrants(stationId, scope, grant, groups, repository.findForItem(stationId, itemId));
-        var share = repository.upsertItemShare(stationId, itemId, scope, grant);
+        var grants = groupGrants(stationId, scope, grant, groups, repository.findForItem(stationId, audience, itemId));
+        var share = repository.upsertItemShare(stationId, audience, itemId, scope, grant);
         writeTargets(share, partnerIds, grants);
         log.info("Station {} set lending share {} on item {}", stationId, grant, itemId);
         return share;
+    }
+
+    private static void requireReach(LendingAudience audience, ShareScope scope) {
+        if (audience != LendingAudience.PARTNERS && scope != ShareScope.ALL_PARTNERS) {
+            throw FederationRefusal.SHARE_NAMES_PARTNERS_ONLY.raise();
+        }
     }
 
     private List<GroupGrant> groupGrants(
@@ -323,42 +412,48 @@ public class InventoryShareService {
      *                         no level, misses its scope, or names gear that is not the station's
      */
     public void applyAll(int stationId, List<ShareChange> changes) {
+        applyAll(stationId, LendingAudience.PARTNERS, changes);
+    }
+
+    /** Applies changes to the rules of one level, all or none. */
+    public void applyAll(int stationId, LendingAudience audience, List<ShareChange> changes) {
         if (changes.size() > MAX_BULK_CHANGES) throw FederationRefusal.SHARE_BULK_TOO_LARGE.raise();
         Transactions.run(() -> {
-            for (var change : changes) apply(stationId, change);
+            for (var change : changes) apply(stationId, audience, change);
         });
     }
 
-    private void apply(int stationId, ShareChange change) {
+    private void apply(int stationId, LendingAudience audience, ShareChange change) {
         ShareLevel level = change.level();
         if (level == null) throw FederationRefusal.SHARE_LEVEL_MISSING.raise();
         ShareGrant grant = change.grant();
         if (grant == null) {
-            remove(stationId, level, change.id());
+            remove(stationId, audience, level, change.id());
             return;
         }
         ShareScope scope = change.scope();
         if (scope == null) throw FederationRefusal.SHARE_SCOPE_MISSING.raise();
         List<Integer> partners = Objects.requireNonNullElse(change.partnerIds(), List.of());
         switch (level) {
-            case INVENTORY -> setInventoryShare(stationId, change.id(), scope, grant, partners, change.groups());
-            case ART -> setArtShare(stationId, change.id(), scope, grant, partners, change.groups());
-            case ITEM -> setItemShare(stationId, change.id(), scope, grant, partners, change.groups());
+            case INVENTORY ->
+                setInventoryShare(stationId, audience, change.id(), scope, grant, partners, change.groups());
+            case ART -> setArtShare(stationId, audience, change.id(), scope, grant, partners, change.groups());
+            case ITEM -> setItemShare(stationId, audience, change.id(), scope, grant, partners, change.groups());
         }
     }
 
-    private void remove(int stationId, ShareLevel level, int id) {
+    private void remove(int stationId, LendingAudience audience, ShareLevel level, int id) {
         switch (level) {
-            case INVENTORY -> withdrawInventory(stationId, id);
-            case ART -> removeArtShare(stationId, id);
-            case ITEM -> removeItemShare(stationId, id);
+            case INVENTORY -> withdrawInventory(stationId, audience, id);
+            case ART -> removeArtShare(stationId, audience, id);
+            case ITEM -> removeItemShare(stationId, audience, id);
         }
     }
 
-    private void withdrawInventory(int stationId, int inventoryId) {
+    private void withdrawInventory(int stationId, LendingAudience audience, int inventoryId) {
         Inventory inventory = requireOwnInventory(stationId, inventoryId);
-        removeInventoryShare(stationId, inventoryId);
-        int removed = repository.deleteGrantsBelow(stationId, inventoryId, !inventory.homogeneous());
+        removeInventoryShare(stationId, audience, inventoryId);
+        int removed = repository.deleteGrantsBelow(stationId, audience, inventoryId, !inventory.homogeneous());
         if (removed > 0)
             log.info("Station {} took back {} grant(s) below inventory {}", stationId, removed, inventoryId);
     }
@@ -405,21 +500,36 @@ public class InventoryShareService {
 
     /** Removes what was set for an inventory, which leaves it unshared unless a row is written again. */
     public boolean removeInventoryShare(int stationId, int inventoryId) {
-        boolean removed = repository.deleteInventoryShare(stationId, inventoryId);
+        return removeInventoryShare(stationId, LendingAudience.PARTNERS, inventoryId);
+    }
+
+    /** Removes what one level set for this gear. */
+    public boolean removeInventoryShare(int stationId, LendingAudience audience, int inventoryId) {
+        boolean removed = repository.deleteInventoryShare(stationId, audience, inventoryId);
         if (removed) log.info("Station {} stopped offering inventory {}", stationId, inventoryId);
         return removed;
     }
 
     /** Removes what was set for a kind, which puts it back under whatever its inventory defines. */
     public boolean removeArtShare(int stationId, int artId) {
-        boolean removed = repository.deleteArtShare(stationId, artId);
+        return removeArtShare(stationId, LendingAudience.PARTNERS, artId);
+    }
+
+    /** Removes what one level set for this gear. */
+    public boolean removeArtShare(int stationId, LendingAudience audience, int artId) {
+        boolean removed = repository.deleteArtShare(stationId, audience, artId);
         if (removed) log.info("Station {} cleared the lending share on kind {}", stationId, artId);
         return removed;
     }
 
     /** Removes what was set for an item, which puts it back under whatever its kind defines. */
     public boolean removeItemShare(int stationId, int itemId) {
-        boolean removed = repository.deleteItemShare(stationId, itemId);
+        return removeItemShare(stationId, LendingAudience.PARTNERS, itemId);
+    }
+
+    /** Removes what one level set for this gear. */
+    public boolean removeItemShare(int stationId, LendingAudience audience, int itemId) {
+        boolean removed = repository.deleteItemShare(stationId, audience, itemId);
         if (removed) log.info("Station {} cleared the lending share on item {}", stationId, itemId);
         return removed;
     }
@@ -432,7 +542,7 @@ public class InventoryShareService {
      * different case and stays open: the station's own pieces stand in it beside the body's, and the
      * pieces that are not the station's are dropped where the offer is read rather than here.
      */
-    private Inventory requireOwnInventory(int stationId, int inventoryId) {
+    Inventory requireOwnInventory(int stationId, int inventoryId) {
         Inventory inventory = inventoryRepository.findByStation(stationId).stream()
                 .filter(inv -> inv.id() == inventoryId)
                 .findFirst()
@@ -443,12 +553,12 @@ public class InventoryShareService {
         return inventory;
     }
 
-    private void requireOwnArt(int stationId, int artId) {
+    void requireOwnArt(int stationId, int artId) {
         var art = artRepository.findById(artId).orElseThrow(FederationRefusal.SHARE_ITEM_KIND_NOT_HERE::raise);
         requireOwnInventory(stationId, art.inventoryId());
     }
 
-    private void requireOwnItem(int stationId, int itemId) {
+    void requireOwnItem(int stationId, int itemId) {
         var item = inventoryRepository.findItemById(itemId).orElseThrow(FederationRefusal.SHARE_ITEM_NOT_HERE::raise);
         requireOwnInventory(stationId, item.inventoryId());
     }

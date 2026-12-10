@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.service.FederationService;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
+import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import dev.chojo.ember.util.TestFederationServices;
@@ -70,36 +71,44 @@ class InventoryShareRepositoryTest extends RepositoryTestBase {
 
     @Test
     void writingAnInventoryShareTwiceOverwritesTheFirstRow() {
-        var first = repository.upsertInventoryShare(owner.id(), inventoryId, ShareScope.ALL_PARTNERS, ShareGrant.GRANT);
-        var second = repository.upsertInventoryShare(owner.id(), inventoryId, ShareScope.SPECIFIC, ShareGrant.WITHHOLD);
+        var first = repository.upsertInventoryShare(
+                owner.id(), LendingAudience.PARTNERS, inventoryId, ShareScope.ALL_PARTNERS, ShareGrant.GRANT);
+        var second = repository.upsertInventoryShare(
+                owner.id(), LendingAudience.PARTNERS, inventoryId, ShareScope.SPECIFIC, ShareGrant.WITHHOLD);
 
         assertEquals(first.id(), second.id());
         assertEquals(ShareScope.SPECIFIC, second.shareScope());
         assertEquals(ShareGrant.WITHHOLD, second.shareGrant());
-        assertEquals(1, repository.findByStation(owner.id()).size());
+        assertEquals(
+                1,
+                repository.findByStation(owner.id(), LendingAudience.PARTNERS).size());
 
-        assertTrue(repository.deleteInventoryShare(owner.id(), inventoryId));
-        assertFalse(repository.deleteInventoryShare(owner.id(), inventoryId));
+        assertTrue(repository.deleteInventoryShare(owner.id(), LendingAudience.PARTNERS, inventoryId));
+        assertFalse(repository.deleteInventoryShare(owner.id(), LendingAudience.PARTNERS, inventoryId));
     }
 
     @Test
     void writingAnItemShareTwiceOverwritesTheFirstRow() {
-        var first = repository.upsertItemShare(owner.id(), itemId, ShareScope.ALL_PARTNERS, ShareGrant.GRANT);
-        var second = repository.upsertItemShare(owner.id(), itemId, ShareScope.ALL_PARTNERS, ShareGrant.WITHHOLD);
+        var first = repository.upsertItemShare(
+                owner.id(), LendingAudience.PARTNERS, itemId, ShareScope.ALL_PARTNERS, ShareGrant.GRANT);
+        var second = repository.upsertItemShare(
+                owner.id(), LendingAudience.PARTNERS, itemId, ShareScope.ALL_PARTNERS, ShareGrant.WITHHOLD);
 
         assertEquals(first.id(), second.id());
         assertEquals(ShareGrant.WITHHOLD, second.shareGrant());
         assertEquals(ShareLevel.ITEM, second.level());
         assertNull(second.inventoryId());
 
-        assertTrue(repository.deleteItemShare(owner.id(), itemId));
-        assertFalse(repository.deleteItemShare(owner.id(), itemId));
+        assertTrue(repository.deleteItemShare(owner.id(), LendingAudience.PARTNERS, itemId));
+        assertFalse(repository.deleteItemShare(owner.id(), LendingAudience.PARTNERS, itemId));
     }
 
     @Test
     void writingAKindShareTwiceOverwritesTheFirstRow() {
-        var first = repository.upsertArtShare(owner.id(), artId, ShareScope.ALL_PARTNERS, ShareGrant.GRANT);
-        var second = repository.upsertArtShare(owner.id(), artId, ShareScope.ALL_PARTNERS, ShareGrant.WITHHOLD);
+        var first = repository.upsertArtShare(
+                owner.id(), LendingAudience.PARTNERS, artId, ShareScope.ALL_PARTNERS, ShareGrant.GRANT);
+        var second = repository.upsertArtShare(
+                owner.id(), LendingAudience.PARTNERS, artId, ShareScope.ALL_PARTNERS, ShareGrant.WITHHOLD);
 
         assertEquals(first.id(), second.id());
         assertEquals(ShareLevel.ART, second.level());
@@ -107,37 +116,54 @@ class InventoryShareRepositoryTest extends RepositoryTestBase {
         assertNull(second.inventoryId());
         assertNull(second.itemId());
 
-        var found = repository.findForArt(owner.id(), artId).orElseThrow();
+        var found = repository
+                .findForArt(owner.id(), LendingAudience.PARTNERS, artId)
+                .orElseThrow();
         assertEquals(second.id(), found.id());
-        assertTrue(repository.findForArt(partnerStation.id(), artId).isEmpty());
+        assertTrue(repository
+                .findForArt(partnerStation.id(), LendingAudience.PARTNERS, artId)
+                .isEmpty());
 
-        assertTrue(repository.deleteArtShare(owner.id(), artId));
-        assertFalse(repository.deleteArtShare(owner.id(), artId));
+        assertTrue(repository.deleteArtShare(owner.id(), LendingAudience.PARTNERS, artId));
+        assertFalse(repository.deleteArtShare(owner.id(), LendingAudience.PARTNERS, artId));
     }
 
     @Test
     void aShareIsFoundByTheGearItSpeaksAbout() {
-        repository.upsertInventoryShare(owner.id(), inventoryId, ShareScope.ALL_PARTNERS, ShareGrant.GRANT);
-        repository.upsertItemShare(owner.id(), itemId, ShareScope.ALL_PARTNERS, ShareGrant.WITHHOLD);
+        repository.upsertInventoryShare(
+                owner.id(), LendingAudience.PARTNERS, inventoryId, ShareScope.ALL_PARTNERS, ShareGrant.GRANT);
+        repository.upsertItemShare(
+                owner.id(), LendingAudience.PARTNERS, itemId, ShareScope.ALL_PARTNERS, ShareGrant.WITHHOLD);
 
-        var forInventory = repository.findForInventory(owner.id(), inventoryId).orElseThrow();
+        var forInventory = repository
+                .findForInventory(owner.id(), LendingAudience.PARTNERS, inventoryId)
+                .orElseThrow();
         assertEquals(ShareLevel.INVENTORY, forInventory.level());
         assertEquals(inventoryId, forInventory.inventoryId());
 
-        var forItem = repository.findForItem(owner.id(), itemId).orElseThrow();
+        var forItem = repository
+                .findForItem(owner.id(), LendingAudience.PARTNERS, itemId)
+                .orElseThrow();
         assertEquals(itemId, forItem.itemId());
 
-        assertTrue(repository.findForInventory(partnerStation.id(), inventoryId).isEmpty());
-        assertTrue(repository.findForItem(partnerStation.id(), itemId).isEmpty());
-        assertEquals(2, repository.findByStation(owner.id()).size());
+        assertTrue(repository
+                .findForInventory(partnerStation.id(), LendingAudience.PARTNERS, inventoryId)
+                .isEmpty());
+        assertTrue(repository
+                .findForItem(partnerStation.id(), LendingAudience.PARTNERS, itemId)
+                .isEmpty());
+        assertEquals(
+                2,
+                repository.findByStation(owner.id(), LendingAudience.PARTNERS).size());
 
-        repository.deleteInventoryShare(owner.id(), inventoryId);
-        repository.deleteItemShare(owner.id(), itemId);
+        repository.deleteInventoryShare(owner.id(), LendingAudience.PARTNERS, inventoryId);
+        repository.deleteItemShare(owner.id(), LendingAudience.PARTNERS, itemId);
     }
 
     @Test
     void targetsAreReplacedRatherThanAddedTo() {
-        var share = repository.upsertInventoryShare(owner.id(), inventoryId, ShareScope.SPECIFIC, ShareGrant.GRANT);
+        var share = repository.upsertInventoryShare(
+                owner.id(), LendingAudience.PARTNERS, inventoryId, ShareScope.SPECIFIC, ShareGrant.GRANT);
 
         repository.setTargets(share.id(), List.of(partnerId));
         assertEquals(List.of(partnerId), repository.findTargets(share.id()));
@@ -150,6 +176,6 @@ class InventoryShareRepositoryTest extends RepositoryTestBase {
         assertTrue(repository.findTargets(share.id()).isEmpty());
         assertTrue(repository.findTargetsByStation(owner.id()).isEmpty());
 
-        repository.deleteInventoryShare(owner.id(), inventoryId);
+        repository.deleteInventoryShare(owner.id(), LendingAudience.PARTNERS, inventoryId);
     }
 }

@@ -45500,7 +45500,7 @@
     },
     "/api/v1/lending/offer" : {
       "get" : {
-        "summary" : "The station's own offer, product by product, read through one partner where one is named",
+        "summary" : "The station's own offer for one level, product by product, read as one borrower of it where asked",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -45517,11 +45517,23 @@
           }
         },
         "parameters" : [ {
+          "name" : "audience",
+          "in" : "query",
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        }, {
           "name" : "partnerId",
           "in" : "query",
           "schema" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }, {
+          "name" : "viewAs",
+          "in" : "query",
+          "schema" : {
+            "type" : "boolean"
           }
         } ]
       }
@@ -45869,7 +45881,14 @@
               }
             }
           }
-        }
+        },
+        "parameters" : [ {
+          "name" : "audience",
+          "in" : "query",
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        } ]
       }
     },
     "/api/v1/lending/shares/art/{artId}" : {
@@ -45885,7 +45904,14 @@
               }
             }
           }
-        }
+        },
+        "parameters" : [ {
+          "name" : "audience",
+          "in" : "query",
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        } ]
       },
       "put" : {
         "responses" : {
@@ -45900,6 +45926,13 @@
             }
           }
         },
+        "parameters" : [ {
+          "name" : "audience",
+          "in" : "query",
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -45915,7 +45948,14 @@
           "204" : {
             "description" : "No Content"
           }
-        }
+        },
+        "parameters" : [ {
+          "name" : "audience",
+          "in" : "query",
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        } ]
       }
     },
     "/api/v1/lending/shares/bulk" : {
@@ -45926,6 +45966,13 @@
             "description" : "No Content"
           }
         },
+        "parameters" : [ {
+          "name" : "audience",
+          "in" : "query",
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -45950,7 +45997,14 @@
               }
             }
           }
-        }
+        },
+        "parameters" : [ {
+          "name" : "audience",
+          "in" : "query",
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        } ]
       },
       "put" : {
         "responses" : {
@@ -45965,6 +46019,13 @@
             }
           }
         },
+        "parameters" : [ {
+          "name" : "audience",
+          "in" : "query",
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -45980,7 +46041,14 @@
           "204" : {
             "description" : "No Content"
           }
-        }
+        },
+        "parameters" : [ {
+          "name" : "audience",
+          "in" : "query",
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        } ]
       }
     },
     "/api/v1/lending/shares/item/{itemId}" : {
@@ -45996,7 +46064,14 @@
               }
             }
           }
-        }
+        },
+        "parameters" : [ {
+          "name" : "audience",
+          "in" : "query",
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        } ]
       },
       "put" : {
         "responses" : {
@@ -46011,6 +46086,13 @@
             }
           }
         },
+        "parameters" : [ {
+          "name" : "audience",
+          "in" : "query",
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -46026,7 +46108,276 @@
           "204" : {
             "description" : "No Content"
           }
+        },
+        "parameters" : [ {
+          "name" : "audience",
+          "in" : "query",
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        } ]
+      }
+    },
+    "/api/v1/lending/terms" : {
+      "get" : {
+        "summary" : "The prices and limits of one level, members or the public",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LendingTerms"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "audience",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        } ]
+      }
+    },
+    "/api/v1/lending/terms/art/{id}" : {
+      "put" : {
+        "summary" : "Sets the terms of one level for a kind",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LendingTerms"
+                }
+              }
+            }
+          },
+          "204" : {
+            "description" : "Terms holding nothing removed the row"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "audience",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TermsChange"
+              }
+            }
+          }
         }
+      },
+      "delete" : {
+        "summary" : "Removes the terms of one level for a kind",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "audience",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        } ]
+      }
+    },
+    "/api/v1/lending/terms/bulk" : {
+      "put" : {
+        "summary" : "Changes the terms of several rows at once: all are saved, or none where one is refused",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "audience",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BulkTermsRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lending/terms/inventory/{id}" : {
+      "put" : {
+        "summary" : "Sets the terms of one level for an inventory",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LendingTerms"
+                }
+              }
+            }
+          },
+          "204" : {
+            "description" : "Terms holding nothing removed the row"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "audience",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TermsChange"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Removes the terms of one level for an inventory",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "audience",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        } ]
+      }
+    },
+    "/api/v1/lending/terms/item/{id}" : {
+      "put" : {
+        "summary" : "Sets the terms of one level for a piece",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LendingTerms"
+                }
+              }
+            }
+          },
+          "204" : {
+            "description" : "Terms holding nothing removed the row"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "audience",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TermsChange"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Removes the terms of one level for a piece",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "audience",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          }
+        } ]
       }
     },
     "/api/v1/letter-edges" : {
@@ -72461,6 +72812,54 @@
           }
         }
       },
+      "BulkTermsChange" : {
+        "type" : "object",
+        "properties" : {
+          "level" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShareLevel"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "priceCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "priceUnit" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PriceUnit"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "priceNote" : {
+            "type" : [ "string", "null" ]
+          },
+          "maxPerRequest" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "remove" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "BulkTermsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "changes" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/BulkTermsChange"
+            }
+          }
+        }
+      },
       "CacheStats" : {
         "type" : "object",
         "properties" : {
@@ -90693,9 +91092,12 @@
           },
           "shareGrant" : {
             "$ref" : "#/components/schemas/ShareGrant"
+          },
+          "audience" : {
+            "$ref" : "#/components/schemas/LendingAudience"
           }
         },
-        "required" : [ "id", "stationId", "inventoryId", "artId", "itemId", "shareScope", "shareGrant" ]
+        "required" : [ "id", "stationId", "inventoryId", "artId", "itemId", "shareScope", "shareGrant", "audience" ]
       },
       "InventorySize" : {
         "type" : "object",
@@ -92636,6 +93038,10 @@
         },
         "required" : [ "privacyVersion", "tosVersion", "consentVersion", "legacyPrivacyVersion", "legacyTosVersion", "legacyConsentVersion" ]
       },
+      "LendingAudience" : {
+        "type" : "string",
+        "enum" : [ "PARTNERS", "MEMBERS", "PUBLIC" ]
+      },
       "LendingCalendar" : {
         "type" : "object",
         "properties" : {
@@ -92860,6 +93266,57 @@
       "LendingStatus" : {
         "type" : "string",
         "enum" : [ "REQUESTED", "APPROVED", "DECLINED", "LENT", "RETURNED", "CLOSED" ]
+      },
+      "LendingTerms" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "audience" : {
+            "$ref" : "#/components/schemas/LendingAudience"
+          },
+          "inventoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "artId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "itemId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "priceCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "priceUnit" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PriceUnit"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "priceNote" : {
+            "type" : [ "string", "null" ]
+          },
+          "maxPerRequest" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "stationId", "audience", "inventoryId", "artId", "itemId", "priceCents", "priceUnit", "priceNote", "maxPerRequest", "position" ]
       },
       "LentOutItem" : {
         "type" : "object",
@@ -100620,6 +101077,10 @@
           }
         },
         "required" : [ "members", "warnings" ]
+      },
+      "PriceUnit" : {
+        "type" : "string",
+        "enum" : [ "PER_RENTAL", "PER_DAY", "PER_WEEKEND" ]
       },
       "PrintSheetsRequest" : {
         "type" : "object",
@@ -114375,6 +114836,33 @@
           }
         },
         "required" : [ "id", "text" ]
+      },
+      "TermsChange" : {
+        "type" : "object",
+        "properties" : {
+          "priceCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "priceUnit" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PriceUnit"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "priceNote" : {
+            "type" : [ "string", "null" ]
+          },
+          "maxPerRequest" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "position" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
       },
       "TestProtocol" : {
         "type" : "object",
