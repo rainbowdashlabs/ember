@@ -2298,3 +2298,75 @@ COMMENT ON COLUMN ember_schema.inventory_share.inventory_id IS
     'The inventory the rule covers. Exactly one of inventory_id, art_id and item_id is set.';
 COMMENT ON TABLE ember_schema.inventory_share_target IS 'A partner station a share rule names.';
 COMMENT ON TABLE ember_schema.inventory_block IS 'Days on which gear is held back from lending.';
+
+-- Lending: sharing levels and terms per level. Every rule so far was one for partner stations.
+
+ALTER TABLE ember_schema.inventory_share
+    ADD COLUMN audience TEXT NOT NULL DEFAULT 'PARTNERS',
+    ADD CONSTRAINT inventory_share_audience CHECK (audience IN ('PARTNERS', 'MEMBERS', 'PUBLIC')),
+    ADD CONSTRAINT inventory_share_names_partners_only CHECK (audience = 'PARTNERS' OR share_scope = 'ALL_PARTNERS');
+
+DROP INDEX ember_schema.uq_inventory_share_inventory;
+DROP INDEX ember_schema.uq_inventory_share_art;
+DROP INDEX ember_schema.uq_inventory_share_item;
+
+CREATE UNIQUE INDEX uq_inventory_share_inventory
+    ON ember_schema.inventory_share (station_id, audience, inventory_id)
+    WHERE inventory_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_inventory_share_art
+    ON ember_schema.inventory_share (station_id, audience, art_id)
+    WHERE art_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_inventory_share_item
+    ON ember_schema.inventory_share (station_id, audience, item_id)
+    WHERE item_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.inventory_share.audience IS
+    'Who the rule is for: PARTNERS (partner stations), MEMBERS (the station''s members) or PUBLIC (guests). The levels are independent. Only PARTNERS rules name single partners or groups.';
+
+CREATE TABLE ember_schema.lending_terms
+(
+    id              SERIAL PRIMARY KEY,
+    station_id      INTEGER NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    audience        TEXT    NOT NULL,
+    inventory_id    INTEGER NULL REFERENCES ember_schema.inventory (id) ON DELETE CASCADE,
+    art_id          INTEGER NULL REFERENCES ember_schema.inventory_art (id) ON DELETE CASCADE,
+    item_id         INTEGER NULL REFERENCES ember_schema.inventory_item (id) ON DELETE CASCADE,
+    price_cents     INTEGER NULL,
+    price_unit      TEXT    NULL,
+    price_note      TEXT    NULL,
+    max_per_request INTEGER NULL,
+    position        INTEGER NOT NULL DEFAULT 0,
+    CONSTRAINT lending_terms_audience CHECK (audience IN ('MEMBERS', 'PUBLIC')),
+    CONSTRAINT lending_terms_one_level CHECK (num_nonnulls(inventory_id, art_id, item_id) = 1),
+    CONSTRAINT lending_terms_price CHECK (price_cents IS NULL OR price_cents >= 0),
+    CONSTRAINT lending_terms_unit CHECK (price_unit IN ('PER_RENTAL', 'PER_DAY', 'PER_WEEKEND')),
+    CONSTRAINT lending_terms_priced CHECK ((price_cents IS NULL) = (price_unit IS NULL)),
+    CONSTRAINT lending_terms_max CHECK (max_per_request IS NULL OR max_per_request > 0)
+);
+
+CREATE UNIQUE INDEX uq_lending_terms_inventory
+    ON ember_schema.lending_terms (station_id, audience, inventory_id)
+    WHERE inventory_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_lending_terms_art
+    ON ember_schema.lending_terms (station_id, audience, art_id)
+    WHERE art_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_lending_terms_item
+    ON ember_schema.lending_terms (station_id, audience, item_id)
+    WHERE item_id IS NOT NULL;
+CREATE INDEX idx_lending_terms_art ON ember_schema.lending_terms (art_id) WHERE art_id IS NOT NULL;
+CREATE INDEX idx_lending_terms_item ON ember_schema.lending_terms (item_id) WHERE item_id IS NOT NULL;
+CREATE INDEX idx_lending_terms_inventory ON ember_schema.lending_terms (inventory_id) WHERE inventory_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.lending_terms IS
+    'What members or guests pay and may ask for at most, for an inventory, a kind or a piece. The most specific row of a level wins. No row means no price is shown. Partner stations get no terms.';
+COMMENT ON COLUMN ember_schema.lending_terms.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.lending_terms.station_id IS 'References the station that lends.';
+COMMENT ON COLUMN ember_schema.lending_terms.audience IS 'Whose terms these are: MEMBERS or PUBLIC.';
+COMMENT ON COLUMN ember_schema.lending_terms.inventory_id IS 'References the inventory the terms cover, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_terms.art_id IS 'References the kind the terms cover, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_terms.item_id IS 'References the single piece the terms cover, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_terms.price_cents IS 'The price in cents, informational only. NULL for no price.';
+COMMENT ON COLUMN ember_schema.lending_terms.price_unit IS 'What the price is for: PER_RENTAL, PER_DAY or PER_WEEKEND. NULL exactly when there is no price.';
+COMMENT ON COLUMN ember_schema.lending_terms.price_note IS 'A note shown with the price, such as a deposit to bring in cash, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_terms.max_per_request IS 'How many may be asked for in one request at most, or NULL for no limit.';
+COMMENT ON COLUMN ember_schema.lending_terms.position IS 'Where the gear stands in the list shown to this level, lowest first.';

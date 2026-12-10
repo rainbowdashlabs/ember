@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.federation.entity.ShareGrant;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.share.ShareReachSql;
 import dev.chojo.ember.feature.federation.share.ShareTargetKind;
+import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import jakarta.inject.Singleton;
 
 import java.sql.SQLException;
@@ -31,52 +32,60 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 public class InventoryShareRepository {
     private static final String GROUP_TARGET_COLUMNS = "t.share_id, t.group_id, fg.uid, t.share_grant";
 
-    public List<InventoryShare> findByStation(int stationId) {
+    public List<InventoryShare> findByStation(int stationId, LendingAudience audience) {
         return query("""
                 SELECT %s FROM inventory_share
-                WHERE station_id = :station_id
+                WHERE station_id = :station_id AND audience = :audience
                 ORDER BY inventory_id NULLS LAST, art_id NULLS LAST, item_id NULLS LAST;""", InventoryShare.COLUMNS)
-                .single(call().bind("station_id", stationId))
+                .single(call().bind("station_id", stationId).bind("audience", audience))
                 .map(InventoryShare.map())
                 .all();
     }
 
-    public Optional<InventoryShare> findForInventory(int stationId, int inventoryId) {
+    public Optional<InventoryShare> findForInventory(int stationId, LendingAudience audience, int inventoryId) {
         return query("""
                 SELECT %s FROM inventory_share
-                WHERE station_id = :station_id AND inventory_id = :inventory_id;""", InventoryShare.COLUMNS)
-                .single(call().bind("station_id", stationId).bind("inventory_id", inventoryId))
+                WHERE station_id = :station_id AND audience = :audience AND inventory_id = :inventory_id;""", InventoryShare.COLUMNS)
+                .single(call().bind("station_id", stationId)
+                        .bind("audience", audience)
+                        .bind("inventory_id", inventoryId))
                 .map(InventoryShare.map())
                 .first();
     }
 
-    public Optional<InventoryShare> findForArt(int stationId, int artId) {
+    public Optional<InventoryShare> findForArt(int stationId, LendingAudience audience, int artId) {
         return query("""
                 SELECT %s FROM inventory_share
-                WHERE station_id = :station_id AND art_id = :art_id;""", InventoryShare.COLUMNS)
-                .single(call().bind("station_id", stationId).bind("art_id", artId))
+                WHERE station_id = :station_id AND audience = :audience AND art_id = :art_id;""", InventoryShare.COLUMNS)
+                .single(call().bind("station_id", stationId)
+                        .bind("audience", audience)
+                        .bind("art_id", artId))
                 .map(InventoryShare.map())
                 .first();
     }
 
-    public Optional<InventoryShare> findForItem(int stationId, int itemId) {
+    public Optional<InventoryShare> findForItem(int stationId, LendingAudience audience, int itemId) {
         return query("""
                 SELECT %s FROM inventory_share
-                WHERE station_id = :station_id AND item_id = :item_id;""", InventoryShare.COLUMNS)
-                .single(call().bind("station_id", stationId).bind("item_id", itemId))
+                WHERE station_id = :station_id AND audience = :audience AND item_id = :item_id;""", InventoryShare.COLUMNS)
+                .single(call().bind("station_id", stationId)
+                        .bind("audience", audience)
+                        .bind("item_id", itemId))
                 .map(InventoryShare.map())
                 .first();
     }
 
-    public InventoryShare upsertInventoryShare(int stationId, int inventoryId, ShareScope scope, ShareGrant grant) {
+    public InventoryShare upsertInventoryShare(
+            int stationId, LendingAudience audience, int inventoryId, ShareScope scope, ShareGrant grant) {
         return insertReturning(
                 """
-                INSERT INTO inventory_share(station_id, inventory_id, share_scope, share_grant)
-                VALUES (:station_id, :inventory_id, :share_scope, :share_grant)
-                ON CONFLICT (station_id, inventory_id) WHERE inventory_id IS NOT NULL
+                INSERT INTO inventory_share(station_id, audience, inventory_id, share_scope, share_grant)
+                VALUES (:station_id, :audience, :inventory_id, :share_scope, :share_grant)
+                ON CONFLICT (station_id, audience, inventory_id) WHERE inventory_id IS NOT NULL
                 DO UPDATE SET share_scope = :share_scope, share_grant = :share_grant
                 RETURNING %s;""",
                 call().bind("station_id", stationId)
+                        .bind("audience", audience)
                         .bind("inventory_id", inventoryId)
                         .bind("share_scope", scope)
                         .bind("share_grant", grant),
@@ -84,15 +93,17 @@ public class InventoryShareRepository {
                 InventoryShare.COLUMNS);
     }
 
-    public InventoryShare upsertArtShare(int stationId, int artId, ShareScope scope, ShareGrant grant) {
+    public InventoryShare upsertArtShare(
+            int stationId, LendingAudience audience, int artId, ShareScope scope, ShareGrant grant) {
         return insertReturning(
                 """
-                INSERT INTO inventory_share(station_id, art_id, share_scope, share_grant)
-                VALUES (:station_id, :art_id, :share_scope, :share_grant)
-                ON CONFLICT (station_id, art_id) WHERE art_id IS NOT NULL
+                INSERT INTO inventory_share(station_id, audience, art_id, share_scope, share_grant)
+                VALUES (:station_id, :audience, :art_id, :share_scope, :share_grant)
+                ON CONFLICT (station_id, audience, art_id) WHERE art_id IS NOT NULL
                 DO UPDATE SET share_scope = :share_scope, share_grant = :share_grant
                 RETURNING %s;""",
                 call().bind("station_id", stationId)
+                        .bind("audience", audience)
                         .bind("art_id", artId)
                         .bind("share_scope", scope)
                         .bind("share_grant", grant),
@@ -100,15 +111,17 @@ public class InventoryShareRepository {
                 InventoryShare.COLUMNS);
     }
 
-    public InventoryShare upsertItemShare(int stationId, int itemId, ShareScope scope, ShareGrant grant) {
+    public InventoryShare upsertItemShare(
+            int stationId, LendingAudience audience, int itemId, ShareScope scope, ShareGrant grant) {
         return insertReturning(
                 """
-                INSERT INTO inventory_share(station_id, item_id, share_scope, share_grant)
-                VALUES (:station_id, :item_id, :share_scope, :share_grant)
-                ON CONFLICT (station_id, item_id) WHERE item_id IS NOT NULL
+                INSERT INTO inventory_share(station_id, audience, item_id, share_scope, share_grant)
+                VALUES (:station_id, :audience, :item_id, :share_scope, :share_grant)
+                ON CONFLICT (station_id, audience, item_id) WHERE item_id IS NOT NULL
                 DO UPDATE SET share_scope = :share_scope, share_grant = :share_grant
                 RETURNING %s;""",
                 call().bind("station_id", stationId)
+                        .bind("audience", audience)
                         .bind("item_id", itemId)
                         .bind("share_scope", scope)
                         .bind("share_grant", grant),
@@ -116,11 +129,13 @@ public class InventoryShareRepository {
                 InventoryShare.COLUMNS);
     }
 
-    public boolean deleteInventoryShare(int stationId, int inventoryId) {
+    public boolean deleteInventoryShare(int stationId, LendingAudience audience, int inventoryId) {
         return query("""
                 DELETE FROM inventory_share
-                WHERE station_id = :station_id AND inventory_id = :inventory_id;""")
-                .single(call().bind("station_id", stationId).bind("inventory_id", inventoryId))
+                WHERE station_id = :station_id AND audience = :audience AND inventory_id = :inventory_id;""")
+                .single(call().bind("station_id", stationId)
+                        .bind("audience", audience)
+                        .bind("inventory_id", inventoryId))
                 .delete()
                 .changed();
     }
@@ -134,34 +149,39 @@ public class InventoryShareRepository {
      * @param pieces      whether the grants of its pieces go too
      * @return how many rules were removed
      */
-    public int deleteGrantsBelow(int stationId, int inventoryId, boolean pieces) {
+    public int deleteGrantsBelow(int stationId, LendingAudience audience, int inventoryId, boolean pieces) {
         return query("""
                 DELETE FROM inventory_share
-                WHERE station_id = :station_id
+                WHERE station_id = :station_id AND audience = :audience
                   AND share_grant = 'GRANT'
                   AND (art_id IN (SELECT id FROM inventory_art WHERE inventory_id = :inventory_id)
                        OR (:pieces AND item_id IN (SELECT id FROM inventory_item WHERE inventory_id = :inventory_id)));""")
                 .single(call().bind("station_id", stationId)
+                        .bind("audience", audience)
                         .bind("inventory_id", inventoryId)
                         .bind("pieces", pieces))
                 .delete()
                 .rows();
     }
 
-    public boolean deleteArtShare(int stationId, int artId) {
+    public boolean deleteArtShare(int stationId, LendingAudience audience, int artId) {
         return query("""
                 DELETE FROM inventory_share
-                WHERE station_id = :station_id AND art_id = :art_id;""")
-                .single(call().bind("station_id", stationId).bind("art_id", artId))
+                WHERE station_id = :station_id AND audience = :audience AND art_id = :art_id;""")
+                .single(call().bind("station_id", stationId)
+                        .bind("audience", audience)
+                        .bind("art_id", artId))
                 .delete()
                 .changed();
     }
 
-    public boolean deleteItemShare(int stationId, int itemId) {
+    public boolean deleteItemShare(int stationId, LendingAudience audience, int itemId) {
         return query("""
                 DELETE FROM inventory_share
-                WHERE station_id = :station_id AND item_id = :item_id;""")
-                .single(call().bind("station_id", stationId).bind("item_id", itemId))
+                WHERE station_id = :station_id AND audience = :audience AND item_id = :item_id;""")
+                .single(call().bind("station_id", stationId)
+                        .bind("audience", audience)
+                        .bind("item_id", itemId))
                 .delete()
                 .changed();
     }
@@ -206,7 +226,7 @@ public class InventoryShareRepository {
                 SELECT t.share_id, t.partner_id
                 FROM inventory_share_target t
                     JOIN inventory_share s ON s.id = t.share_id
-                WHERE s.station_id = :station_id;""")
+                WHERE s.station_id = :station_id AND s.audience = 'PARTNERS';""")
                 .single(call().bind("station_id", stationId))
                 .map(row -> new ShareTarget(row.getInt("share_id"), row.getInt("partner_id")))
                 .all();
@@ -257,7 +277,7 @@ public class InventoryShareRepository {
                 SELECT %s FROM inventory_share_target_group t
                     JOIN federation_group fg ON fg.id = t.group_id
                     JOIN inventory_share s ON s.id = t.share_id
-                WHERE s.station_id = :station_id
+                WHERE s.station_id = :station_id AND s.audience = 'PARTNERS'
                 ORDER BY t.share_id, fg.uid;""", GROUP_TARGET_COLUMNS)
                 .single(call().bind("station_id", stationId))
                 .map(InventoryShareRepository::groupTarget)
@@ -276,7 +296,7 @@ public class InventoryShareRepository {
                 SELECT fpg.partner_id, gt.share_id, gt.group_id, fg.uid, gt.share_grant
                 FROM %s
                     JOIN inventory_share s ON s.id = gt.share_id
-                WHERE s.station_id = :station_id
+                WHERE s.station_id = :station_id AND s.audience = 'PARTNERS'
                 ORDER BY fpg.partner_id, gt.share_id, fg.uid;""", ShareReachSql.heldGroupTargets(ShareTargetKind.INVENTORY, ":station_id"))
                 .single(call().bind("station_id", stationId))
                 .map(row -> new HeldGroupTarget(row.getInt("partner_id"), groupTarget(row)))

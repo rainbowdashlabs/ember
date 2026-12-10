@@ -12,6 +12,7 @@ import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.federation.entity.ShareGrant;
 import dev.chojo.ember.feature.federation.entity.ShareLevel;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
+import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.lending.service.InventoryShareOverviewService;
 import dev.chojo.ember.feature.lending.service.InventoryShareOverviewService.ShareDetail;
 import dev.chojo.ember.feature.lending.service.InventoryShareOverviewService.SharePartner;
@@ -28,6 +29,7 @@ import static dev.chojo.ember.api.RouteHarness.json;
 import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -39,7 +41,7 @@ class InventoryShareRoutesTest {
     @Test
     void theOverviewListsTheStationsShareRowsAsDescribed() {
         var overview = mock(InventoryShareOverviewService.class);
-        when(overview.overview(3))
+        when(overview.overview(3, LendingAudience.PARTNERS))
                 .thenReturn(List.of(new ShareDetail(
                         null,
                         "Zelte",
@@ -69,7 +71,7 @@ class InventoryShareRoutesTest {
     @Test
     void theOfferReadsThePartnerNamed() {
         var offer = mock(LendingOfferService.class);
-        when(offer.offer(anyInt(), any())).thenReturn(List.of());
+        when(offer.offer(anyInt(), any(), any(), anyBoolean())).thenReturn(List.of());
         var harness = RouteHarness.serving(new InventoryShareRoutes(
                 mock(InventoryShareService.class), mock(InventoryShareOverviewService.class), offer));
 
@@ -80,7 +82,7 @@ class InventoryShareRoutesTest {
 
         var manager = TestSessions.member(3, StationPermission.INVENTORY_LENDING_MANAGER);
         harness.request(client -> client.get(PREFIX + "/lending/offer?partnerId=9", harness.as(manager)));
-        verify(offer).offer(3, 9);
+        verify(offer).offer(3, LendingAudience.PARTNERS, 9, false);
         var refused =
                 harness.request(client -> client.get(PREFIX + "/lending/offer?partnerId=nord", harness.as(manager)));
         assertEquals(FederationRefusal.LENDING_PARTNER_NOT_A_NUMBER, refusalOf(refused));
@@ -110,8 +112,33 @@ class InventoryShareRoutesTest {
         verify(shares)
                 .applyAll(
                         3,
+                        LendingAudience.PARTNERS,
                         List.of(
                                 new ShareChange(ShareLevel.INVENTORY, 4, null, null, null),
                                 new ShareChange(ShareLevel.ART, 5, ShareGrant.GRANT, ShareScope.ALL_PARTNERS, null)));
+    }
+
+    /** Every share call names its level; the public offer is read as the public sees it, and no level is made up. */
+    @Test
+    void theLevelTravelsWithEveryCall() {
+        var shares = mock(InventoryShareService.class);
+        var offer = mock(LendingOfferService.class);
+        when(offer.offer(anyInt(), any(), any(), anyBoolean())).thenReturn(List.of());
+        var harness = RouteHarness.serving(
+                new InventoryShareRoutes(shares, mock(InventoryShareOverviewService.class), offer));
+        var manager = TestSessions.member(3, StationPermission.INVENTORY_LENDING_MANAGER);
+
+        harness.request(
+                client -> client.get(PREFIX + "/lending/offer?audience=PUBLIC&viewAs=true", harness.as(manager)));
+        verify(offer).offer(3, LendingAudience.PUBLIC, null, true);
+
+        var removed = harness.request(
+                client -> client.delete(PREFIX + "/lending/shares/art/5?audience=MEMBERS", null, harness.as(manager)));
+        assertEquals(204, removed.code());
+        verify(shares).removeArtShare(3, LendingAudience.MEMBERS, 5);
+
+        var refused = harness.request(
+                client -> client.delete(PREFIX + "/lending/shares/art/5?audience=FRIENDS", null, harness.as(manager)));
+        assertEquals(FederationRefusal.LENDING_AUDIENCE_UNKNOWN, refusalOf(refused));
     }
 }

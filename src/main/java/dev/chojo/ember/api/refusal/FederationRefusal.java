@@ -604,7 +604,33 @@ public enum FederationRefusal implements Refusal {
     SHARE_GROUP_NOT_JOINED(
             150,
             HttpStatus.BAD_REQUEST,
-            "Only federation groups the station is a member of can be shared with, so nothing was saved");
+            "Only federation groups the station is a member of can be shared with, so nothing was saved"),
+
+    /** A lending rule for members or the public that names single partners or groups. */
+    SHARE_NAMES_PARTNERS_ONLY(
+            151,
+            HttpStatus.BAD_REQUEST,
+            "Only an offer to partner stations can name single partners or groups, so nothing was saved"),
+
+    /** Lending terms written for partner stations, which lend without prices. */
+    LENDING_TERMS_NOT_FOR_PARTNERS(
+            152, HttpStatus.BAD_REQUEST, "Partner stations borrow without prices, so nothing was saved"),
+
+    /** A price written without what it is for, or a unit without a price. */
+    LENDING_TERMS_PRICE_INCOMPLETE(
+            153,
+            HttpStatus.BAD_REQUEST,
+            "Give a price together with what it is for, per rental, per day or per weekend, so nothing was saved"),
+
+    /** A price below zero or a maximum per request below one. */
+    LENDING_TERMS_OUT_OF_RANGE(
+            154,
+            HttpStatus.BAD_REQUEST,
+            "A price cannot be below zero and a maximum per request has to be at least one, so nothing was saved"),
+
+    /** A lending level that is not partners, members or the public. */
+    LENDING_AUDIENCE_UNKNOWN(
+            155, HttpStatus.BAD_REQUEST, "Choose partner stations, members or the public as the level");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

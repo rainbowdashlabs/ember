@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryArt;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import jakarta.inject.Inject;
@@ -56,12 +57,23 @@ public class InventoryShareOverviewService {
      * @return one entry per share row
      */
     public List<ShareDetail> overview(int stationId) {
+        return overview(stationId, LendingAudience.PARTNERS);
+    }
+
+    /**
+     * The rules of one level, each described.
+     *
+     * @param stationId the offering station
+     * @param audience  the level
+     * @return one entry per rule of that level
+     */
+    public List<ShareDetail> overview(int stationId, LendingAudience audience) {
         var inventories = new HashMap<Integer, Inventory>();
         for (var inventory : inventoryRepository.findByStation(stationId)) {
             inventories.put(inventory.id(), inventory);
         }
         var partnerNames = partnerNames(stationId);
-        return shareService.findShares(stationId).stream()
+        return shareService.findShares(stationId, audience).stream()
                 .map(share -> describe(share, inventories, partnerNames))
                 .toList();
     }

@@ -12,6 +12,7 @@ import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.federation.entity.InventoryShare;
 import dev.chojo.ember.feature.federation.entity.ShareGrant;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
+import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.lending.service.InventoryShareOverviewService;
 import dev.chojo.ember.feature.lending.service.InventoryShareOverviewService.ShareDetail;
 import dev.chojo.ember.feature.lending.service.InventoryShareService;
@@ -131,12 +132,22 @@ public class InventoryShareRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/lending/offer",
             methods = HttpMethod.GET,
-            summary = "The station's own offer, product by product, read through one partner where one is named",
-            queryParams =
-                    @OpenApiParam(
-                            name = "partnerId",
-                            type = Integer.class,
-                            description = "A partnership to read the offer through"),
+            summary =
+                    "The station's own offer for one level, product by product, read as one borrower of it where asked",
+            queryParams = {
+                @OpenApiParam(
+                        name = "audience",
+                        type = LendingAudience.class,
+                        description = "The level the rules are for, partners where it is missing"),
+                @OpenApiParam(
+                        name = "partnerId",
+                        type = Integer.class,
+                        description = "A partnership to read the partner offer through"),
+                @OpenApiParam(
+                        name = "viewAs",
+                        type = Boolean.class,
+                        description = "Read the offer of members or the public as one of them sees it")
+            },
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = OfferProduct[].class)))
     private void offer(Context ctx) {
         var session = StationSession.from(ctx);
@@ -147,7 +158,11 @@ public class InventoryShareRoutes implements Routes {
         } catch (NumberFormatException e) {
             throw FederationRefusal.LENDING_PARTNER_NOT_A_NUMBER.raise();
         }
-        ctx.json(offerService.offer(session.stationId(), partnerId));
+        ctx.json(offerService.offer(
+                session.stationId(),
+                LendingAudienceParam.of(ctx),
+                partnerId,
+                Boolean.parseBoolean(ctx.queryParam("viewAs"))));
     }
 
     @OpenApi(
@@ -161,45 +176,65 @@ public class InventoryShareRoutes implements Routes {
 
     @OpenApi(
             path = "/api/v1/lending/shares",
+            queryParams =
+                    @OpenApiParam(
+                            name = "audience",
+                            type = LendingAudience.class,
+                            description = "The level the rules are for, partners where it is missing"),
             methods = HttpMethod.GET,
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = ShareDetail[].class)))
     private void listShares(Context ctx) {
         var session = StationSession.from(ctx);
-        ctx.json(overviewService.overview(session.stationId()));
+        ctx.json(overviewService.overview(session.stationId(), LendingAudienceParam.of(ctx)));
     }
 
     @OpenApi(
             path = "/api/v1/lending/shares/inventory/{inventoryId}",
+            queryParams =
+                    @OpenApiParam(
+                            name = "audience",
+                            type = LendingAudience.class,
+                            description = "The level the rules are for, partners where it is missing"),
             methods = HttpMethod.GET,
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = ShareSetting.class)))
     private void getInventoryShare(Context ctx) {
         var session = StationSession.from(ctx);
         int inventoryId = pathInt(ctx, "inventoryId");
-        ctx.json(service.findForInventory(session.stationId(), inventoryId)
+        ctx.json(service.findForInventory(session.stationId(), LendingAudienceParam.of(ctx), inventoryId)
                 .map(this::toSetting)
                 .orElseGet(ShareSetting::unshared));
     }
 
     @OpenApi(
             path = "/api/v1/lending/shares/art/{artId}",
+            queryParams =
+                    @OpenApiParam(
+                            name = "audience",
+                            type = LendingAudience.class,
+                            description = "The level the rules are for, partners where it is missing"),
             methods = HttpMethod.GET,
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = ShareSetting.class)))
     private void getArtShare(Context ctx) {
         var session = StationSession.from(ctx);
         int artId = pathInt(ctx, "artId");
-        ctx.json(service.findForArt(session.stationId(), artId)
+        ctx.json(service.findForArt(session.stationId(), LendingAudienceParam.of(ctx), artId)
                 .map(this::toSetting)
                 .orElseGet(ShareSetting::unshared));
     }
 
     @OpenApi(
             path = "/api/v1/lending/shares/item/{itemId}",
+            queryParams =
+                    @OpenApiParam(
+                            name = "audience",
+                            type = LendingAudience.class,
+                            description = "The level the rules are for, partners where it is missing"),
             methods = HttpMethod.GET,
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = ShareSetting.class)))
     private void getItemShare(Context ctx) {
         var session = StationSession.from(ctx);
         int itemId = pathInt(ctx, "itemId");
-        ctx.json(service.findForItem(session.stationId(), itemId)
+        ctx.json(service.findForItem(session.stationId(), LendingAudienceParam.of(ctx), itemId)
                 .map(this::toSetting)
                 .orElseGet(ShareSetting::unshared));
     }
@@ -215,6 +250,11 @@ public class InventoryShareRoutes implements Routes {
 
     @OpenApi(
             path = "/api/v1/lending/shares/inventory/{inventoryId}",
+            queryParams =
+                    @OpenApiParam(
+                            name = "audience",
+                            type = LendingAudience.class,
+                            description = "The level the rules are for, partners where it is missing"),
             methods = HttpMethod.PUT,
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = SetShareRequest.class)),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = ShareSetting.class)))
@@ -223,12 +263,23 @@ public class InventoryShareRoutes implements Routes {
         int inventoryId = pathInt(ctx, "inventoryId");
         var body = readBody(ctx);
         var share = service.setInventoryShare(
-                session.stationId(), inventoryId, body.scope(), body.grant(), body.partnerIdList(), body.groups());
+                session.stationId(),
+                LendingAudienceParam.of(ctx),
+                inventoryId,
+                body.scope(),
+                body.grant(),
+                body.partnerIdList(),
+                body.groups());
         ctx.json(toSetting(share));
     }
 
     @OpenApi(
             path = "/api/v1/lending/shares/art/{artId}",
+            queryParams =
+                    @OpenApiParam(
+                            name = "audience",
+                            type = LendingAudience.class,
+                            description = "The level the rules are for, partners where it is missing"),
             methods = HttpMethod.PUT,
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = SetShareRequest.class)),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = ShareSetting.class)))
@@ -237,12 +288,23 @@ public class InventoryShareRoutes implements Routes {
         int artId = pathInt(ctx, "artId");
         var body = readBody(ctx);
         var share = service.setArtShare(
-                session.stationId(), artId, body.scope(), body.grant(), body.partnerIdList(), body.groups());
+                session.stationId(),
+                LendingAudienceParam.of(ctx),
+                artId,
+                body.scope(),
+                body.grant(),
+                body.partnerIdList(),
+                body.groups());
         ctx.json(toSetting(share));
     }
 
     @OpenApi(
             path = "/api/v1/lending/shares/item/{itemId}",
+            queryParams =
+                    @OpenApiParam(
+                            name = "audience",
+                            type = LendingAudience.class,
+                            description = "The level the rules are for, partners where it is missing"),
             methods = HttpMethod.PUT,
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = SetShareRequest.class)),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = ShareSetting.class)))
@@ -251,49 +313,75 @@ public class InventoryShareRoutes implements Routes {
         int itemId = pathInt(ctx, "itemId");
         var body = readBody(ctx);
         var share = service.setItemShare(
-                session.stationId(), itemId, body.scope(), body.grant(), body.partnerIdList(), body.groups());
+                session.stationId(),
+                LendingAudienceParam.of(ctx),
+                itemId,
+                body.scope(),
+                body.grant(),
+                body.partnerIdList(),
+                body.groups());
         ctx.json(toSetting(share));
     }
 
     @OpenApi(
             path = "/api/v1/lending/shares/inventory/{inventoryId}",
+            queryParams =
+                    @OpenApiParam(
+                            name = "audience",
+                            type = LendingAudience.class,
+                            description = "The level the rules are for, partners where it is missing"),
             methods = HttpMethod.DELETE,
             responses = @OpenApiResponse(status = "204"))
     private void deleteInventoryShare(Context ctx) {
         var session = StationSession.from(ctx);
-        service.removeInventoryShare(session.stationId(), pathInt(ctx, "inventoryId"));
+        service.removeInventoryShare(session.stationId(), LendingAudienceParam.of(ctx), pathInt(ctx, "inventoryId"));
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
     @OpenApi(
             path = "/api/v1/lending/shares/art/{artId}",
+            queryParams =
+                    @OpenApiParam(
+                            name = "audience",
+                            type = LendingAudience.class,
+                            description = "The level the rules are for, partners where it is missing"),
             methods = HttpMethod.DELETE,
             responses = @OpenApiResponse(status = "204"))
     private void deleteArtShare(Context ctx) {
         var session = StationSession.from(ctx);
-        service.removeArtShare(session.stationId(), pathInt(ctx, "artId"));
+        service.removeArtShare(session.stationId(), LendingAudienceParam.of(ctx), pathInt(ctx, "artId"));
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
     @OpenApi(
             path = "/api/v1/lending/shares/item/{itemId}",
+            queryParams =
+                    @OpenApiParam(
+                            name = "audience",
+                            type = LendingAudience.class,
+                            description = "The level the rules are for, partners where it is missing"),
             methods = HttpMethod.DELETE,
             responses = @OpenApiResponse(status = "204"))
     private void deleteItemShare(Context ctx) {
         var session = StationSession.from(ctx);
-        service.removeItemShare(session.stationId(), pathInt(ctx, "itemId"));
+        service.removeItemShare(session.stationId(), LendingAudienceParam.of(ctx), pathInt(ctx, "itemId"));
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
     @OpenApi(
             path = "/api/v1/lending/shares/bulk",
+            queryParams =
+                    @OpenApiParam(
+                            name = "audience",
+                            type = LendingAudience.class,
+                            description = "The level the rules are for, partners where it is missing"),
             methods = HttpMethod.PUT,
             summary = "Changes several offers at once: all are saved, or none where one is refused",
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BulkShareRequest.class)),
             responses = @OpenApiResponse(status = "204"))
     private void setSharesInBulk(Context ctx) {
         var body = ctx.bodyAsClass(BulkShareRequest.class);
-        service.applyAll(StationSession.from(ctx).stationId(), body.changeList());
+        service.applyAll(StationSession.from(ctx).stationId(), LendingAudienceParam.of(ctx), body.changeList());
         ctx.status(HttpStatus.NO_CONTENT);
     }
 

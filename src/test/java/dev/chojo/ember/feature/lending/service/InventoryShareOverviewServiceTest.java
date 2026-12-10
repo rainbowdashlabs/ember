@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.inventory.entity.InventoryArt;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -62,7 +63,15 @@ class InventoryShareOverviewServiceTest {
     }
 
     private static InventoryShare share(int id, Integer inventoryId, Integer artId, Integer itemId) {
-        return new InventoryShare(id, STATION, inventoryId, artId, itemId, ShareScope.ALL_PARTNERS, ShareGrant.GRANT);
+        return new InventoryShare(
+                id,
+                STATION,
+                inventoryId,
+                artId,
+                itemId,
+                ShareScope.ALL_PARTNERS,
+                ShareGrant.GRANT,
+                LendingAudience.PARTNERS);
     }
 
     @BeforeEach
@@ -89,7 +98,7 @@ class InventoryShareOverviewServiceTest {
 
     @Test
     void anInventoryRowNamesTheInventoryAndItsPartners() {
-        when(shares.findShares(STATION)).thenReturn(List.of(share(1, 2, null, null)));
+        when(shares.findShares(STATION, LendingAudience.PARTNERS)).thenReturn(List.of(share(1, 2, null, null)));
         when(shares.findTargets(1)).thenReturn(List.of(7, 8, 9, 10));
 
         var row = service.overview(STATION).getFirst();
@@ -108,7 +117,8 @@ class InventoryShareOverviewServiceTest {
         when(kind.name()).thenReturn("Kuppelzelt");
         when(kind.inventoryId()).thenReturn(2);
         when(arts.findById(4)).thenReturn(Optional.of(kind));
-        when(shares.findShares(STATION)).thenReturn(List.of(share(1, null, 4, null), share(2, null, 5, null)));
+        when(shares.findShares(STATION, LendingAudience.PARTNERS))
+                .thenReturn(List.of(share(1, null, 4, null), share(2, null, 5, null)));
 
         var rows = service.overview(STATION);
 
@@ -131,7 +141,7 @@ class InventoryShareOverviewServiceTest {
         when(inventories.findItemById(6)).thenReturn(Optional.of(item));
         when(inventories.findItemById(7)).thenReturn(Optional.of(plain));
         when(arts.findById(4)).thenReturn(Optional.of(kind));
-        when(shares.findShares(STATION))
+        when(shares.findShares(STATION, LendingAudience.PARTNERS))
                 .thenReturn(List.of(share(1, null, null, 6), share(2, null, null, 7), share(3, null, null, 8)));
 
         var rows = service.overview(STATION);
@@ -159,7 +169,8 @@ class InventoryShareOverviewServiceTest {
         when(dome.inventoryId()).thenReturn(2);
         when(dome.pictureKey()).thenReturn("kind-photo");
         when(arts.findById(4)).thenReturn(Optional.of(dome));
-        when(shares.findShares(STATION)).thenReturn(List.of(share(1, null, 4, null), share(2, 2, null, null)));
+        when(shares.findShares(STATION, LendingAudience.PARTNERS))
+                .thenReturn(List.of(share(1, null, 4, null), share(2, 2, null, null)));
 
         var rows = service.overview(STATION);
 
@@ -168,5 +179,15 @@ class InventoryShareOverviewServiceTest {
         assertEquals("#2563eb", rows.get(0).color());
         assertEquals("inventory-photo", rows.get(1).pictureKey());
         assertEquals(false, rows.get(1).homogeneous(), "a drawer of different things is drawn as one");
+    }
+
+    /** The overview of one level lists only that level's rules. */
+    @Test
+    void eachLevelListsOnlyItsOwnRules() {
+        when(shares.findShares(STATION, LendingAudience.PARTNERS)).thenReturn(List.of(share(1, 2, null, null)));
+        when(shares.findShares(STATION, LendingAudience.PUBLIC)).thenReturn(List.of());
+
+        assertEquals(1, service.overview(STATION, LendingAudience.PARTNERS).size());
+        assertEquals(List.of(), service.overview(STATION, LendingAudience.PUBLIC));
     }
 }
