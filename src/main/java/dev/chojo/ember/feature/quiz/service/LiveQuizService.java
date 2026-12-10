@@ -56,6 +56,7 @@ public class LiveQuizService {
     private final LiveQuizSignals signals;
     private final QuizAnswerGrader grader;
     private final TaskScheduler scheduler;
+    private final QuizTrainingService training;
     private final Clock clock;
 
     @Inject
@@ -67,7 +68,8 @@ public class LiveQuizService {
             ModuleAvailability modules,
             LiveQuizSignals signals,
             QuizAnswerGrader grader,
-            TaskScheduler scheduler) {
+            TaskScheduler scheduler,
+            QuizTrainingService training) {
         this(
                 sessions,
                 questions,
@@ -77,6 +79,7 @@ public class LiveQuizService {
                 signals,
                 grader,
                 scheduler,
+                training,
                 Clock.systemUTC());
     }
 
@@ -89,6 +92,7 @@ public class LiveQuizService {
             LiveQuizSignals signals,
             QuizAnswerGrader grader,
             TaskScheduler scheduler,
+            QuizTrainingService training,
             Clock clock) {
         this.sessions = sessions;
         this.questions = questions;
@@ -98,6 +102,7 @@ public class LiveQuizService {
         this.signals = signals;
         this.grader = grader;
         this.scheduler = scheduler;
+        this.training = training;
         this.clock = clock;
     }
 
@@ -182,12 +187,12 @@ public class LiveQuizService {
     /** Closes the open question before its time is up, as the host asks to. */
     public void reveal(int stationId, UUID sessionId) {
         var session = hosted(stationId, sessionId);
-        if (session.reveal(null)) signals.publish(session);
+        if (session.reveal(null)) revealed(session);
     }
 
     /** Closes the round the timer was set for, unless it was closed already or another round is open. */
     void close(LiveQuizSession session, int round) {
-        if (session.reveal(round)) signals.publish(session);
+        if (session.reveal(round)) revealed(session);
     }
 
     /**
@@ -206,7 +211,32 @@ public class LiveQuizService {
         if (!session.answer(participant.memberId(), questionId, answer, share, clock.instant())) {
             throw QuizRefusal.QUIZ_LIVE_ANSWER_NOT_TAKEN.raise();
         }
+        revealed(session);
+    }
+
+    /**
+     * Sends the change to the projector and the phones, and takes the answers of a question it just revealed into
+     * the members' training memory, each once. The answers are taken before the change goes out, and a failure for
+     * one member is logged and costs neither the quiz nor the other members anything.
+     */
+    private void revealed(LiveQuizSession session) {
+        var revealed = session.takeRevealedAnswers();
         signals.publish(session);
+        if (revealed == null) return;
+        revealed.answers().forEach((memberId, answer) -> record(session, memberId, revealed.questionId(), answer));
+    }
+
+    private void record(LiveQuizSession session, int memberId, int questionId, LiveQuizSession.LiveQuizAnswer answer) {
+        try {
+            training.takeLiveAnswer(memberId, questionId, answer.share());
+        } catch (RuntimeException e) {
+            log.warn(
+                    "Could not take the answer of member {} to question {} of live quiz {} into the training memory",
+                    memberId,
+                    questionId,
+                    session.id(),
+                    e);
+        }
     }
 
     /** The part of an answer that is right, from 0 to 1; an answer the grader cannot score counts nothing. */

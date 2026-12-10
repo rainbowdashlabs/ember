@@ -12111,7 +12111,7 @@ export default {
                 confirmText: 'Mach nur unter deinem eigenen Namen mit. Du spielst dann auf diesem Gerät.',
                 itsMe: 'Ja, das bin ich',
                 notMe: 'Nein',
-                joinedAs: 'Du bist dabei als {name}.',
+                joinedAs: 'Du bist dabei: {name}',
                 waiting: 'Gleich geht es los. Schau auf den Beamer.',
                 retry: 'Erneut versuchen',
             },

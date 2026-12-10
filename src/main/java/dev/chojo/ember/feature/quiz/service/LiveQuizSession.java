@@ -55,6 +55,7 @@ public final class LiveQuizSession {
     private int index = -1;
     private int round;
     private long version;
+    private @Nullable RevealedAnswers unrecorded;
     private @Nullable Instant openedAt;
     private @Nullable QuizQuestion question;
 
@@ -209,8 +210,22 @@ public final class LiveQuizSession {
         if (phase != LiveQuizPhase.QUESTION || (closing != null && closing != round)) return false;
         phase = LiveQuizPhase.REVEAL;
         answers.forEach((memberId, answer) -> totals.merge(memberId, answer.points(), Integer::sum));
+        if (question != null) unrecorded = new RevealedAnswers(question.id(), Map.copyOf(answers));
         version++;
         return true;
+    }
+
+    /**
+     * The answers of the question last revealed, once. They are kept as they stood at the reveal, so the next
+     * question opening before they are taken does not lose them; the first call hands them over, every later one
+     * nothing until the next reveal.
+     *
+     * @return the question and its answers by member, or null while no revealed question waits to be recorded
+     */
+    synchronized @Nullable RevealedAnswers takeRevealedAnswers() {
+        var taken = unrecorded;
+        unrecorded = null;
+        return taken;
     }
 
     /** Ends the quiz after its last question, which shows the final ranking. */
@@ -344,4 +359,12 @@ public final class LiveQuizSession {
             List<LiveQuizParticipant> participants,
             Map<Integer, LiveQuizAnswer> answers,
             List<LiveQuizStanding> ranking) {}
+
+    /**
+     * The answers a revealed question was given.
+     *
+     * @param questionId the question
+     * @param answers    its answers by member
+     */
+    public record RevealedAnswers(int questionId, Map<Integer, LiveQuizAnswer> answers) {}
 }

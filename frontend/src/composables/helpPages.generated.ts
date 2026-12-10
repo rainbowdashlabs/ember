@@ -313,7 +313,7 @@ export const HELP_PAGES: HelpPage[] = [
     {route: 'help-quiz-module-overview', path: '/helpcenter/station/quiz', i18nPrefix: 'helpCenter.quiz'},
     {route: 'help-quiz-ai', path: '/helpcenter/station/quiz/ai', i18nPrefix: 'helpCenter.quiz.ai'},
     {route: 'help-quiz-catalogs', path: '/helpcenter/station/quiz/catalogs', i18nPrefix: 'helpCenter.quiz'},
-    {route: 'help-quiz-catalog-detail', path: '/helpcenter/station/quiz/catalogs/0', i18nPrefix: 'helpCenter.quizCatalogDetail'},
+    {route: 'help-quiz-catalog-detail', path: '/helpcenter/station/quiz/catalogs/0', i18nPrefix: ['helpCenter.quizCatalogDetail', 'helpCenter.quizLive']},
     {route: 'help-quiz-catalog-generate', path: '/helpcenter/station/quiz/catalogs/0/generate', i18nPrefix: 'helpCenter.quizCatalogGenerate'},
     {route: 'help-quiz-catalog-import', path: '/helpcenter/station/quiz/catalogs/0/import', i18nPrefix: 'helpCenter.quizCatalogImport'},
     {route: 'help-quiz-catalog-mc-fill', path: '/helpcenter/station/quiz/catalogs/0/mc-fill', i18nPrefix: 'helpCenter.quizCatalogMcFill'},

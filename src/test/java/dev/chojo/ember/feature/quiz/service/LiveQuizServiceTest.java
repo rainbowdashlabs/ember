@@ -39,9 +39,16 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -52,6 +59,7 @@ import static org.mockito.Mockito.when;
 class LiveQuizServiceTest extends RepositoryTestBase {
     private static final ModuleAvailability modules = mock(ModuleAvailability.class);
     private static final TaskScheduler scheduler = mock(TaskScheduler.class);
+    private static final QuizTrainingService training = mock(QuizTrainingService.class);
     private static final MutableClock clock = new MutableClock();
     private static final LiveQuizViews views = new LiveQuizViews(new QuizQuestionSanitizer(), clock);
     private static LiveQuizService live;
@@ -81,6 +89,7 @@ class LiveQuizServiceTest extends RepositoryTestBase {
                 new LiveQuizSignals(sessions, views),
                 new QuizAnswerGrader(),
                 scheduler,
+                training,
                 clock);
         station = stationRepo.create("LiveQuizStation");
         otherStation = stationRepo.create("LiveQuizOtherStation");
@@ -293,6 +302,60 @@ class LiveQuizServiceTest extends RepositoryTestBase {
         var phone = views.phone(session, mueller.id());
         assertEquals(0.0, phone.result().share());
         assertEquals(2, phone.result().place());
+    }
+
+    @Test
+    void theAnswersOfARevealedQuestionGoIntoTheTrainingMemoryOnce() {
+        clearInvocations(training);
+        var session = twoQuestionsForTwo(false);
+        live.goOn(station.id(), session.id());
+        live.answer(session, as(maier), trueFalse, "{\"value\":true}");
+        verify(training, never()).takeLiveAnswer(maier.id(), trueFalse, 1.0);
+
+        live.reveal(station.id(), session.id());
+        live.reveal(station.id(), session.id());
+
+        verify(training, times(1)).takeLiveAnswer(maier.id(), trueFalse, 1.0);
+        verify(training, never()).takeLiveAnswer(eq(mueller.id()), eq(trueFalse), anyDouble());
+    }
+
+    @Test
+    void theAnswersOfARevealedQuestionAreKeptWhenTheNextOneOpensBeforeTheyAreTaken() {
+        var session = twoQuestionsForTwo(false);
+        session.ask(0, quizQuestionRepoQuestion(trueFalse), clock.instant());
+        session.answer(maier.id(), trueFalse, "{}", 1, clock.instant());
+        session.reveal(null);
+        session.ask(1, quizQuestionRepoQuestion(multipleChoice), clock.instant());
+
+        var revealed = session.takeRevealedAnswers();
+
+        assertEquals(trueFalse, revealed.questionId());
+        assertEquals(1.0, revealed.answers().get(maier.id()).share());
+        assertNull(session.takeRevealedAnswers());
+    }
+
+    private static dev.chojo.ember.feature.quiz.entity.QuizQuestion quizQuestionRepoQuestion(int id) {
+        return quizCatalogRepo.findQuestions(catalog.id()).stream()
+                .filter(question -> question.id() == id)
+                .findFirst()
+                .orElseThrow();
+    }
+
+    @Test
+    void aTrainingMemoryThatCannotBeWrittenCostsTheQuizNothing() {
+        reset(training);
+        var session = twoQuestionsForTwo(false);
+        doThrow(new IllegalStateException("database gone"))
+                .when(training)
+                .takeLiveAnswer(eq(maier.id()), anyInt(), anyDouble());
+        live.goOn(station.id(), session.id());
+        live.answer(session, as(maier), trueFalse, "{\"value\":true}");
+
+        live.answer(session, as(mueller), trueFalse, "{\"value\":true}");
+
+        assertEquals(LiveQuizSession.LiveQuizPhase.REVEAL, session.snapshot().phase());
+        verify(training).takeLiveAnswer(mueller.id(), trueFalse, 1.0);
+        reset(training);
     }
 
     @Test

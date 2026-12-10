@@ -63,17 +63,37 @@ public class QuizTrainingService {
     public TrainingVerdict answer(int stationId, int memberId, int questionId, TrainingAnswerRequest request) {
         var question = trainableQuestion(stationId, questionId);
         var now = Instant.now();
-        var before = progressRepository
-                .find(memberId, questionId)
-                .orElseGet(() -> TrainingProgress.first(memberId, questionId, now));
+        var before = progressOf(memberId, questionId, now);
         Double share = shareOf(question, request);
         if (share == null)
             return new TrainingVerdict(
                     TrainingOutcome.WRONG, 0, before.box(), before.box(), TrainingProgress.waitDays(before.box()));
         var outcome = TrainingOutcome.ofShare(share);
+        var after = record(before, outcome, now);
+        return new TrainingVerdict(outcome, share, before.box(), after.box(), TrainingProgress.waitDays(after.box()));
+    }
+
+    /**
+     * Takes an answer given in a live quiz into the member's training memory, where it moves the question through
+     * the boxes as a training answer would and counts in the question's statistics. The live quiz graded it already.
+     *
+     * @param share the part of the answer that was right, from 0 to 1
+     */
+    public void takeLiveAnswer(int memberId, int questionId, double share) {
+        var now = Instant.now();
+        record(progressOf(memberId, questionId, now), TrainingOutcome.ofShare(share), now);
+    }
+
+    private TrainingProgress progressOf(int memberId, int questionId, Instant now) {
+        return progressRepository
+                .find(memberId, questionId)
+                .orElseGet(() -> TrainingProgress.first(memberId, questionId, now));
+    }
+
+    private TrainingProgress record(TrainingProgress before, TrainingOutcome outcome, Instant now) {
         var after = before.after(outcome, now);
         progressRepository.save(after);
-        return new TrainingVerdict(outcome, share, before.box(), after.box(), TrainingProgress.waitDays(after.box()));
+        return after;
     }
 
     /**
