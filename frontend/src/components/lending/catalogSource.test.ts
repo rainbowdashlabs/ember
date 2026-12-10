@@ -6,9 +6,9 @@
 /** @vitest-environment happy-dom */
 import {AxiosError, type AxiosResponse} from 'axios'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
-import type {CartLineView, CartView, ProductSummary} from '@/api/generated/schema'
+import type {CartLineView, CartView, OwnLoanView, ProductSummary} from '@/api/generated/schema'
 import {emptyCartView, stubCatalogSource} from '@/test/catalogSource'
-import {mergedCatalogSource, partnerCatalogSource, type CatalogSource} from './catalogSource'
+import {mergedCatalogSource, ownCatalogSource, partnerCatalogSource, type CatalogSource} from './catalogSource'
 
 const carts = vi.hoisted(() => ({
     getCart: vi.fn(),
@@ -21,20 +21,36 @@ const carts = vi.hoisted(() => ({
 }))
 vi.mock('@/api/lendingCart', () => carts)
 
+const ownApi = vi.hoisted(() => ({
+    getOwnCart: vi.fn(),
+    addOwnCartLine: vi.fn(),
+    setOwnCartQuantity: vi.fn(),
+    removeOwnCartLine: vi.fn(),
+    setOwnCartDetails: vi.fn(),
+    checkOwnCart: vi.fn(),
+    checkoutOwnCart: vi.fn(),
+}))
+vi.mock('@/api/lendingOwn', () => ownApi)
+
 function summary(stationId: string, name: string): ProductSummary {
     return {
-        stationId, stationName: stationId, distanceKm: null,
+        stationId, stationName: stationId, distanceKm: null, terms: [],
         product: {inventoryId: 1, name, teaser: '', pictureKey: null, icon: null, color: null, kinds: 1, pieces: 0, free: 1, matched: [], rank: 0, sets: [], viaGroups: []},
     }
 }
 
 function line(id: number, stationId: string): CartLineView {
-    return {id, stationId, stationName: stationId, inventoryId: 1, artId: null, itemId: null, quantity: 1, inventoryName: '', lineName: '', pictureKey: null, setId: null}
+    return {id, stationId, stationName: stationId, inventoryId: 1, artId: null, itemId: null, quantity: 1, inventoryName: '', lineName: '', pictureKey: null, setId: null, priceCents: null, priceUnit: null, priceNote: null}
 }
 
 /** How the server refuses a call, as the API client hands it on. */
 function refusal(status: number): AxiosError {
     return new AxiosError('refused', String(status), undefined, undefined, {status} as AxiosResponse)
+}
+
+const OWN_LOAN: OwnLoanView = {
+    id: 9, status: 'REQUESTED', dateFrom: '2030-06-12', dateTo: '2030-06-12', occasion: '', borrowerMemberId: 11,
+    borrowerName: 'Mia', estimateCents: null, createdAt: '2030-06-01T00:00:00Z', canWithdraw: true, overdue: false,
 }
 
 function holding(...lines: CartLineView[]): CartView {
@@ -92,6 +108,48 @@ describe('partnerCatalogSource', () => {
     })
 })
 
+/** The station's own gear as its members borrow it. */
+describe('ownCatalogSource', () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+    })
+
+    it('keeps its list in the member\'s own list and sends it as a loan of the station', async () => {
+        const source = ownCatalogSource('own-uid')
+        ownApi.checkoutOwnCart.mockResolvedValue(OWN_LOAN)
+
+        await source.cart.read()
+        await source.cart.add({lendingStationUid: 'own-uid', inventoryId: 1, quantity: 2})
+        await source.cart.setQuantity(4, 3)
+        await source.cart.remove(5)
+        await source.cart.setDetails({dateFrom: '2030-06-12'})
+        await source.cart.check()
+
+        expect(await source.cart.checkout()).toEqual({outcome: {sent: [], failed: [], notesMissing: []}, loans: [OWN_LOAN]})
+        expect(ownApi.getOwnCart).toHaveBeenCalledWith()
+        expect(ownApi.addOwnCartLine).toHaveBeenCalledWith({lendingStationUid: 'own-uid', inventoryId: 1, quantity: 2})
+        expect(ownApi.setOwnCartQuantity).toHaveBeenCalledWith(4, 3)
+        expect(ownApi.removeOwnCartLine).toHaveBeenCalledWith(5)
+        expect(ownApi.setOwnCartDetails).toHaveBeenCalledWith({dateFrom: '2030-06-12'})
+        expect(ownApi.checkOwnCart).toHaveBeenCalledWith()
+        expect(carts.checkoutCart).not.toHaveBeenCalled()
+    })
+
+    it('leads to the members\' pages and shows prices without stations or distances', () => {
+        const source = ownCatalogSource('own-uid')
+
+        expect(source.stationUid).toBe('own-uid')
+        expect(source.routes.product('own-uid', 7)).toEqual({name: 'inventory-lending-own-product', params: {inventoryId: 7}, query: undefined})
+        expect(source.routes.cart()).toEqual({name: 'inventory-lending-own-cart', query: undefined})
+        expect(source.pictureUrl('own-uid', 'k-1', 64)).toBe('/lending/own/pictures/k-1?size=64')
+        expect(source.productDocumentUrl('own-uid', 7, 2)).toBe('/lending/own/products/7/documents/2/file')
+        expect([source.showsStations, source.showsDistance, source.showsPrices]).toEqual([false, false, true])
+        expect(source.listKindOffers).toBeUndefined()
+        expect(source.labels.list.add).toBe('lendingOwnList.add')
+        expect(partnerCatalogSource().labels.list.add).toBe('lendingCart.add')
+    })
+})
+
 /** Two sources shown as one catalog, each product and line served by the source it came from. */
 describe('mergedCatalogSource', () => {
     let partners: CatalogSource
@@ -134,6 +192,13 @@ describe('mergedCatalogSource', () => {
         const added = await merged.cart.add({lendingStationUid: 'own', inventoryId: 1, quantity: 1})
         expect(partners.cart.add).not.toHaveBeenCalled()
         expect(added.lines.map(entry => entry.id)).toEqual([5, 6])
+    })
+
+    it('takes the estimate of the list that has one', async () => {
+        expect((await merged.cart.read()).estimateCents).toBeNull()
+
+        vi.mocked(own.cart.read).mockResolvedValue({...holding(line(5, 'own')), estimateCents: 500})
+        expect((await merged.cart.read()).estimateCents).toBe(500)
     })
 
     it('reads the list of one source when the other cannot be read, and fails only when neither can', async () => {
@@ -188,19 +253,19 @@ describe('mergedCatalogSource', () => {
     })
 
     it('keeps what one list sent when the other could not be sent, naming its stations as failed', async () => {
-        vi.mocked(partners.cart.checkout).mockResolvedValue({sent: [], failed: [], notesMissing: ['p1']})
+        vi.mocked(partners.cart.checkout).mockResolvedValue({outcome: {sent: [], failed: [], notesMissing: ['p1']}, loans: []})
         vi.mocked(own.cart.checkout).mockRejectedValue(new Error('403'))
 
-        expect(await merged.cart.checkout()).toEqual({sent: [], failed: ['own'], notesMissing: ['p1']})
+        expect(await merged.cart.checkout()).toEqual({outcome: {sent: [], failed: ['own'], notesMissing: ['p1']}, loans: []})
 
         vi.mocked(partners.cart.checkout).mockRejectedValue(new Error('offline'))
         await expect(merged.cart.checkout()).rejects.toThrow('offline')
     })
 
     it('sends both lists and reports what came of both', async () => {
-        vi.mocked(partners.cart.checkout).mockResolvedValue({sent: [], failed: ['p1'], notesMissing: []})
-        vi.mocked(own.cart.checkout).mockResolvedValue({sent: [], failed: [], notesMissing: ['own']})
+        vi.mocked(partners.cart.checkout).mockResolvedValue({outcome: {sent: [], failed: ['p1'], notesMissing: []}, loans: []})
+        vi.mocked(own.cart.checkout).mockResolvedValue({outcome: {sent: [], failed: [], notesMissing: ['own']}, loans: [OWN_LOAN]})
 
-        expect(await merged.cart.checkout()).toEqual({sent: [], failed: ['p1'], notesMissing: ['own']})
+        expect(await merged.cart.checkout()).toEqual({outcome: {sent: [], failed: ['p1'], notesMissing: ['own']}, loans: [OWN_LOAN]})
     })
 })

@@ -45498,6 +45498,32 @@
         }
       }
     },
+    "/api/v1/lending/member-loans" : {
+      "post" : {
+        "summary" : "Lends gear of the station to one of its members, approved at once",
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LendingRequestResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MemberLoanDraft"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lending/offer" : {
       "get" : {
         "summary" : "The station's own offer for one level, product by product, read as one borrower of it where asked",
@@ -45553,6 +45579,665 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/lending/own/cart" : {
+      "get" : {
+        "summary" : "The member's own list of gear to borrow from the station",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CartView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "summary" : "Sets the days, the occasion and the note of the member's own list",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CartView"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CartDetails"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lending/own/cart/check" : {
+      "get" : {
+        "summary" : "What of the member's own list is free on its days",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CartLineCheck"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lending/own/cart/checkout" : {
+      "post" : {
+        "summary" : "Sends the member's own list to the station as one request",
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnLoanView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lending/own/cart/lines" : {
+      "post" : {
+        "summary" : "Puts gear of the station in the member's own list, adding to the same line where there is one",
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CartView"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewCartLine"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lending/own/cart/lines/{lineId}" : {
+      "put" : {
+        "summary" : "Sets how many of a counted line of the member's own list are wanted",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CartView"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "lineId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuantityBody"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Takes a line out of the member's own list",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CartView"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "lineId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/lending/own/loans" : {
+      "get" : {
+        "summary" : "The member's own loans from the station and those of the people in their care, newest first",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/OwnLoanView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lending/own/loans/{id}" : {
+      "get" : {
+        "summary" : "One of the member's own loans with its lines and their prices",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnLoanDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/lending/own/loans/{id}/documents" : {
+      "get" : {
+        "summary" : "The documents of the gear of one of the member's own loans, while it is handed over",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RemoteLendingDocument"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/lending/own/loans/{id}/documents/{attachmentId}/file" : {
+      "get" : {
+        "summary" : "Download a document of the gear of one of the member's own loans",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "attachmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/lending/own/loans/{id}/messages" : {
+      "post" : {
+        "summary" : "Writes to the station on one of the member's own loans",
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnLoanMessage"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OwnLoanMessageBody"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "The messages on one of the member's own loans, oldest first",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/OwnLoanMessage"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/lending/own/loans/{id}/withdraw" : {
+      "post" : {
+        "summary" : "Withdraws one of the member's own loans while the station has not answered it",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnLoanView"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/lending/own/pictures/{pictureKey}" : {
+      "get" : {
+        "summary" : "A photo of gear the station offers its members",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "pictureKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/lending/own/products" : {
+      "get" : {
+        "summary" : "What the station offers its members, one product per inventory, with the members' prices",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductList"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "q",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/lending/own/products/{inventoryId}" : {
+      "get" : {
+        "summary" : "One product the station offers its members, with its kinds, pieces and the members' prices",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/lending/own/products/{inventoryId}/days" : {
+      "get" : {
+        "summary" : "What is free of a product the station offers its members on each day of a month",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RemoteProductDays"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "month",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "itemId",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/lending/own/products/{inventoryId}/documents" : {
+      "get" : {
+        "summary" : "The documents the station shows its members with a product",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RemoteLendingDocument"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/lending/own/products/{inventoryId}/documents/{documentId}/file" : {
+      "get" : {
+        "summary" : "Download a document the station shows its members with a product",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "inventoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
       }
     },
     "/api/v1/lending/requests" : {
@@ -46814,6 +47499,36 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ManagedAccess"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "memberId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/managed-members/{memberId}/borrowed-items" : {
+      "get" : {
+        "summary" : "Get what a managed member has borrowed from the station",
+        "tags" : [ "Managed Members" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BorrowedGearItem"
+                  }
                 }
               }
             }
@@ -51023,6 +51738,27 @@
             "format" : "int32"
           }
         } ]
+      }
+    },
+    "/api/v1/my-borrowed-items" : {
+      "get" : {
+        "summary" : "List what the signed-in member has borrowed from the station",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BorrowedGearItem"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/my-inventory-items" : {
@@ -64468,6 +65204,36 @@
         }
       }
     },
+    "/api/v1/station-members/{memberId}/borrowed-items" : {
+      "get" : {
+        "summary" : "List what a member has borrowed from the station",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BorrowedGearItem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "memberId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/station-members/{memberId}/documents" : {
       "post" : {
         "summary" : "Put a document on a member",
@@ -72409,6 +73175,45 @@
         },
         "required" : [ "added", "skipped" ]
       },
+      "BorrowedGearItem" : {
+        "type" : "object",
+        "properties" : {
+          "itemId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "inventoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "internalId" : {
+            "type" : [ "string", "null" ]
+          },
+          "inventoryName" : {
+            "type" : "string"
+          },
+          "icon" : {
+            "type" : [ "string", "null" ]
+          },
+          "color" : {
+            "type" : [ "string", "null" ]
+          },
+          "loanId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "until" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "overdue" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "itemId", "inventoryId", "name", "internalId", "inventoryName", "icon", "color", "loanId", "until", "overdue" ]
+      },
       "BorrowedItemResponse" : {
         "type" : "object",
         "properties" : {
@@ -73305,9 +74110,23 @@
           "setId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "priceCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "priceUnit" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PriceUnit"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "priceNote" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "id", "stationId", "stationName", "inventoryId", "artId", "itemId", "quantity", "inventoryName", "lineName", "pictureKey", "setId" ]
+        "required" : [ "id", "stationId", "stationName", "inventoryId", "artId", "itemId", "quantity", "inventoryName", "lineName", "pictureKey", "setId", "priceCents", "priceUnit", "priceNote" ]
       },
       "CartView" : {
         "type" : "object",
@@ -73337,9 +74156,13 @@
             "items" : {
               "$ref" : "#/components/schemas/CartLineView"
             }
+          },
+          "estimateCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "dateFrom", "dateTo", "occasion", "note", "lines" ]
+        "required" : [ "dateFrom", "dateTo", "occasion", "note", "lines", "estimateCents" ]
       },
       "CatalogImportRejected" : {
         "type" : "object",
@@ -73474,6 +74297,38 @@
             }
           }
         }
+      },
+      "CatalogTerms" : {
+        "type" : "object",
+        "properties" : {
+          "artId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "itemId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "priceCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "priceUnit" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PriceUnit"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "priceNote" : {
+            "type" : [ "string", "null" ]
+          },
+          "maxPerRequest" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "artId", "itemId", "priceCents", "priceUnit", "priceNote", "maxPerRequest" ]
       },
       "CatalogTransfer" : {
         "type" : "object",
@@ -96021,6 +96876,59 @@
         "type" : "string",
         "enum" : [ "ORDER", "NAME", "ROLE", "JOIN_DATE" ]
       },
+      "MemberLoanDraft" : {
+        "type" : "object",
+        "properties" : {
+          "memberId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dateFrom" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "dateTo" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "occasion" : {
+            "type" : [ "string", "null" ]
+          },
+          "lines" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/MemberLoanLine"
+            }
+          }
+        }
+      },
+      "MemberLoanLine" : {
+        "type" : "object",
+        "properties" : {
+          "inventoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "artId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "itemId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "MemberNotes" : {
         "type" : "object",
         "properties" : {
@@ -98443,7 +99351,7 @@
       },
       "NotificationType" : {
         "type" : "string",
-        "enum" : [ "NEW_NEWS", "NEWS_COMMENT", "COMMENT_MENTION", "EVENT_COMMENT", "EVENT_REGISTRATION_STATUS", "MOVEMENT_ADVANCED", "MOVEMENT_RAISED", "MOVEMENT_DECLINED", "MOVEMENT_CANCELLED", "NEW_EVENT", "NEW_EVENTS_BATCH", "MEMBER_ADDED_TO_GROUP", "PROFILE_FIELD_CHANGED", "PROCUREMENT_REQUESTED", "PROCUREMENT_FULFILLED", "PIECE_DAMAGED", "PIECE_LOST", "NEW_FORM", "LOST_AND_FOUND_NEW", "LOST_AND_FOUND_CLAIMED", "WAITLIST_NEW_ENTRY", "LENDING_NEW_REQUEST", "LENDING_STATUS_CHANGE", "LENDING_NEW_MESSAGE", "BOARD_TICKET_UPDATE", "REGISTRATION_DEADLINE_EXPIRED", "EVENT_CANCELLED", "EVENT_REMINDER", "REGISTRATION_CLOSING", "REGISTRATION_ANSWER_MISSING", "EVENT_DATE_DROPPED", "EVENT_MOVED", "EVENT_DATE_RESTORED", "EVENT_CHANGED", "PROCEDURE_ASSIGNED", "PROCEDURE_RESOLVED", "PROCEDURE_REOPENED", "PROCEDURE_ITEM_CHECKED", "PROCEDURE_DOCUMENT_WITHDRAWN", "SELF_CHECK_ASSIGNED", "SELF_CHECK_SUBMITTED", "SELF_CHECK_ROW_REFUSED", "WAITLIST_PUBLIC_REGISTRATION", "WAITLIST_INVITATION_ANSWERED", "WAITLIST_TRIAL_ENDED", "WAITLIST_INVITATION_DATES_GONE", "STORAGE_WARNING", "MAILBOX_SUSPENDED", "MAIL_IMPORT_UNBOUND", "CLUSTER_APPLICATION_SUBMITTED", "CLUSTER_APPLICATION_APPROVED", "CLUSTER_APPLICATION_DENIED", "CLUSTER_APPLICATION_WITHDRAWN", "CLUSTER_STATION_RELEASED", "CLUSTER_MODULE_DENIED", "CLUSTER_ITEM_ISSUED", "CLUSTER_ITEM_LOST", "CLUSTER_QUOTA_CHANGED", "CLUSTER_MEMBER_ROLE_CHANGED", "CLUSTER_FIELD_VALUE_CHANGED", "EXPIRY_REMINDER", "FEDERATION_REQUEST_RECEIVED", "FEDERATION_REQUEST_ACCEPTED", "FEDERATION_REQUEST_DECLINED", "FEDERATION_GROUP_REQUEST_RECEIVED", "FEDERATION_GROUP_REQUEST_ACCEPTED", "FEDERATION_GROUP_REQUEST_DECLINED", "FEDERATION_GROUP_REMOVED", "FEDERATION_GROUP_DISSOLVED", "FEDERATION_GROUP_HOST_CHANGED", "NAME_CHANGE_REQUESTED", "NAME_CHANGE_APPROVED", "NAME_CHANGE_DENIED", "SIGNATURE_REQUESTED", "SIGNATURE_REMINDER", "DOCUMENT_SIGNED", "DOCUMENT_SCAN_REJECTED", "ACCOUNT_LINK_ACCEPTED", "ASSOCIATION_LINK_ACCEPTED", "SIGNATURE_WITHDRAWN", "PARTNER_SIGNATURE_WITHDRAWN", "MESSAGE_REPORTED", "FINANCE_REIMBURSEMENT_SUBMITTED", "FINANCE_REIMBURSEMENT_ASSIGNED", "FINANCE_REIMBURSEMENT_APPROVED", "FINANCE_REIMBURSEMENT_PAID", "FINANCE_REIMBURSEMENT_REJECTED", "FINANCE_DUES_OWED", "FINANCE_DUES_PAID", "FINANCE_DUES_OVERDUE", "FINANCE_BANK_CHANGED", "FINANCE_MEMBER_LEFT", "FINANCE_INVOICE_DUE", "FINANCE_INBOX_ARRIVED" ]
+        "enum" : [ "NEW_NEWS", "NEWS_COMMENT", "COMMENT_MENTION", "EVENT_COMMENT", "EVENT_REGISTRATION_STATUS", "MOVEMENT_ADVANCED", "MOVEMENT_RAISED", "MOVEMENT_DECLINED", "MOVEMENT_CANCELLED", "NEW_EVENT", "NEW_EVENTS_BATCH", "MEMBER_ADDED_TO_GROUP", "PROFILE_FIELD_CHANGED", "PROCUREMENT_REQUESTED", "PROCUREMENT_FULFILLED", "PIECE_DAMAGED", "PIECE_LOST", "NEW_FORM", "LOST_AND_FOUND_NEW", "LOST_AND_FOUND_CLAIMED", "WAITLIST_NEW_ENTRY", "LENDING_NEW_REQUEST", "LENDING_STATUS_CHANGE", "LENDING_NEW_MESSAGE", "LENDING_MEMBER_LOAN_OVERDUE", "BOARD_TICKET_UPDATE", "REGISTRATION_DEADLINE_EXPIRED", "EVENT_CANCELLED", "EVENT_REMINDER", "REGISTRATION_CLOSING", "REGISTRATION_ANSWER_MISSING", "EVENT_DATE_DROPPED", "EVENT_MOVED", "EVENT_DATE_RESTORED", "EVENT_CHANGED", "PROCEDURE_ASSIGNED", "PROCEDURE_RESOLVED", "PROCEDURE_REOPENED", "PROCEDURE_ITEM_CHECKED", "PROCEDURE_DOCUMENT_WITHDRAWN", "SELF_CHECK_ASSIGNED", "SELF_CHECK_SUBMITTED", "SELF_CHECK_ROW_REFUSED", "WAITLIST_PUBLIC_REGISTRATION", "WAITLIST_INVITATION_ANSWERED", "WAITLIST_TRIAL_ENDED", "WAITLIST_INVITATION_DATES_GONE", "STORAGE_WARNING", "MAILBOX_SUSPENDED", "MAIL_IMPORT_UNBOUND", "CLUSTER_APPLICATION_SUBMITTED", "CLUSTER_APPLICATION_APPROVED", "CLUSTER_APPLICATION_DENIED", "CLUSTER_APPLICATION_WITHDRAWN", "CLUSTER_STATION_RELEASED", "CLUSTER_MODULE_DENIED", "CLUSTER_ITEM_ISSUED", "CLUSTER_ITEM_LOST", "CLUSTER_QUOTA_CHANGED", "CLUSTER_MEMBER_ROLE_CHANGED", "CLUSTER_FIELD_VALUE_CHANGED", "EXPIRY_REMINDER", "FEDERATION_REQUEST_RECEIVED", "FEDERATION_REQUEST_ACCEPTED", "FEDERATION_REQUEST_DECLINED", "FEDERATION_GROUP_REQUEST_RECEIVED", "FEDERATION_GROUP_REQUEST_ACCEPTED", "FEDERATION_GROUP_REQUEST_DECLINED", "FEDERATION_GROUP_REMOVED", "FEDERATION_GROUP_DISSOLVED", "FEDERATION_GROUP_HOST_CHANGED", "NAME_CHANGE_REQUESTED", "NAME_CHANGE_APPROVED", "NAME_CHANGE_DENIED", "SIGNATURE_REQUESTED", "SIGNATURE_REMINDER", "DOCUMENT_SIGNED", "DOCUMENT_SCAN_REJECTED", "ACCOUNT_LINK_ACCEPTED", "ASSOCIATION_LINK_ACCEPTED", "SIGNATURE_WITHDRAWN", "PARTNER_SIGNATURE_WITHDRAWN", "MESSAGE_REPORTED", "FINANCE_REIMBURSEMENT_SUBMITTED", "FINANCE_REIMBURSEMENT_ASSIGNED", "FINANCE_REIMBURSEMENT_APPROVED", "FINANCE_REIMBURSEMENT_PAID", "FINANCE_REIMBURSEMENT_REJECTED", "FINANCE_DUES_OWED", "FINANCE_DUES_PAID", "FINANCE_DUES_OVERDUE", "FINANCE_BANK_CHANGED", "FINANCE_MEMBER_LEFT", "FINANCE_INVOICE_DUE", "FINANCE_INBOX_ARRIVED" ]
       },
       "NumberConfig" : {
         "type" : "object",
@@ -99023,6 +99931,123 @@
             "format" : "int64"
           }
         }
+      },
+      "OwnLoanDetail" : {
+        "type" : "object",
+        "properties" : {
+          "loan" : {
+            "$ref" : "#/components/schemas/OwnLoanView"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OwnLoanLine"
+            }
+          }
+        },
+        "required" : [ "loan", "lines" ]
+      },
+      "OwnLoanLine" : {
+        "type" : "object",
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "priceCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "priceUnit" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PriceUnit"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "priceNote" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "label", "quantity", "priceCents", "priceUnit", "priceNote" ]
+      },
+      "OwnLoanMessage" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "senderKind" : {
+            "$ref" : "#/components/schemas/SenderKind"
+          },
+          "fromBorrower" : {
+            "type" : "boolean"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "isSystem" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "id", "senderKind", "fromBorrower", "message", "isSystem", "createdAt" ]
+      },
+      "OwnLoanMessageBody" : {
+        "type" : "object",
+        "properties" : {
+          "message" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "OwnLoanView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/LendingStatus"
+          },
+          "dateFrom" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "dateTo" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "occasion" : {
+            "type" : "string"
+          },
+          "borrowerMemberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "borrowerName" : {
+            "type" : "string"
+          },
+          "estimateCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "canWithdraw" : {
+            "type" : "boolean"
+          },
+          "overdue" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "status", "dateFrom", "dateTo", "occasion", "borrowerMemberId", "borrowerName", "estimateCents", "createdAt", "canWithdraw", "overdue" ]
       },
       "OwnNameChange" : {
         "type" : "object",
@@ -101928,9 +102953,15 @@
           },
           "product" : {
             "$ref" : "#/components/schemas/RemoteProduct"
+          },
+          "terms" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CatalogTerms"
+            }
           }
         },
-        "required" : [ "stationId", "stationName", "distanceKm", "product" ]
+        "required" : [ "stationId", "stationName", "distanceKm", "product", "terms" ]
       },
       "ProductList" : {
         "type" : "object",
@@ -101966,9 +102997,15 @@
           },
           "product" : {
             "$ref" : "#/components/schemas/RemoteProductSummary"
+          },
+          "terms" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CatalogTerms"
+            }
           }
         },
-        "required" : [ "stationId", "stationName", "distanceKm", "product" ]
+        "required" : [ "stationId", "stationName", "distanceKm", "product", "terms" ]
       },
       "ProfileField" : {
         "type" : "object",
@@ -109678,6 +110715,10 @@
         },
         "required" : [ "id", "internalId", "name", "inventoryId", "inventoryName" ]
       },
+      "SenderKind" : {
+        "type" : "string",
+        "enum" : [ "STATION", "MEMBER", "GUEST" ]
+      },
       "SessionAudience" : {
         "type" : "object",
         "properties" : {
@@ -113214,7 +114255,7 @@
       },
       "StationPermission" : {
         "type" : "string",
-        "enum" : [ "USER", "LOGIN", "ATTENDANCE_READ", "ATTENDANCE_EDIT", "ATTENDANCE_CONFIGURE", "ATTENDANCE_EXPORT", "ATTENDANCE_MANAGER", "INVENTORY_CREATE_EXTERNAL", "INVENTORY_CREATE_INTERNAL", "INVENTORY_READ", "INVENTORY_CREATE", "INVENTORY_MOVEMENTS", "INVENTORY_PROCUREMENT", "INVENTORY_CHECK", "INVENTORY_LENDING_REQUEST", "INVENTORY_LENDING_MANAGER", "INVENTORY_EDIT", "INVENTORY_ASSIGN", "INVENTORY_STORAGE", "INVENTORY_MANAGER", "EVENT_MANAGE_TEMPLATE", "EVENT_MANAGE_CATEGORY", "EVENT_INTERNAL", "EVENT_REGISTRATION", "EVENT_EDIT", "EVENTS_FEDERATE", "EVENT_CALENDAR_FEEDS", "EVENT_MANAGER", "DOCUMENT_READ", "DOCUMENT_READ_MEMBER", "DOCUMENT_EDIT", "DOCUMENT_EDIT_MEMBER", "DOCUMENT_TEMPLATE_EDIT", "DOCUMENT_SIGN_OTHERS", "DOCUMENT_MANAGER", "MEMBER_READ", "MEMBER_NOTES", "MEMBER_GUARDIAN", "MEMBER_CHANGES", "MEMBER_MANAGE_GROUP", "MEMBER_MANAGE_TAGS", "MEMBER_SELF_UPLOAD", "MEMBER_EDIT", "MEMBER_FIELDS", "MEMBER_EXPORT", "MEMBER_MANAGER", "WAITLIST_READ", "WAITLIST_ADD", "WAITLIST_EDIT", "WAITLIST_MANAGER", "NEWS_EDIT", "NEWS_FEDERATE", "NEWS_MANAGER", "POLL_VIEW_RESULTS", "POLL_CREATE", "POLL_MANAGER", "LOST_AND_FOUND_CREATE", "LOST_AND_FOUND_MANAGE", "LOST_AND_FOUND_MANAGER", "CHECKLIST_READ", "CHECKLIST_MANAGE", "CHECKLIST_MANAGER", "TEST_CATALOG_VIEW", "TEST_CATALOG_EDIT", "TEST_CONFIGURE", "TEST_RESULT_READ", "TEST_REVIEW", "TEST_CATALOG_SHARE", "TEST_MANAGER", "PROTOCOL_TESTER", "PROTOCOL_CREATE", "PROTOCOL_CONFIGURE", "PROTOCOL_SHARE", "PROTOCOL_MANAGER", "BOARD_USE", "BOARD_EDIT", "BOARD_FEDERATE", "BOARD_MANAGER", "PAGE_EDIT", "PAGE_FORMS_VIEW", "PAGE_POLLS_VIEW", "PAGE_MANAGER", "FINANCE_REIMBURSE", "FINANCE_BUDGET_READ", "FINANCE_MANAGER", "PROCEDURE_READ", "PROCEDURE_EDIT", "PROCEDURE_MANAGER", "KNOWLEDGE_EDIT", "KNOWLEDGE_FEDERATE", "KNOWLEDGE_MANAGER", "MESSAGE_CHAT_EDIT", "MESSAGE_CHAT_MODERATE", "MESSAGE_CHAT_MANAGE", "STATION_LOOK_AND_FEEL", "STATION_GENERAL", "STATION_MAIL", "STATION_FEDERATION", "STATION_MODULES", "STATION_IMPORT_EXPORT", "STATION_STATISTICS", "STATION_MANAGER", "STATION_ADMINISTRATOR" ]
+        "enum" : [ "USER", "LOGIN", "ATTENDANCE_READ", "ATTENDANCE_EDIT", "ATTENDANCE_CONFIGURE", "ATTENDANCE_EXPORT", "ATTENDANCE_MANAGER", "INVENTORY_CREATE_EXTERNAL", "INVENTORY_CREATE_INTERNAL", "INVENTORY_READ", "INVENTORY_CREATE", "INVENTORY_MOVEMENTS", "INVENTORY_PROCUREMENT", "INVENTORY_CHECK", "INVENTORY_LENDING_REQUEST", "INVENTORY_LENDING_MEMBER", "INVENTORY_LENDING_MANAGER", "INVENTORY_EDIT", "INVENTORY_ASSIGN", "INVENTORY_STORAGE", "INVENTORY_MANAGER", "EVENT_MANAGE_TEMPLATE", "EVENT_MANAGE_CATEGORY", "EVENT_INTERNAL", "EVENT_REGISTRATION", "EVENT_EDIT", "EVENTS_FEDERATE", "EVENT_CALENDAR_FEEDS", "EVENT_MANAGER", "DOCUMENT_READ", "DOCUMENT_READ_MEMBER", "DOCUMENT_EDIT", "DOCUMENT_EDIT_MEMBER", "DOCUMENT_TEMPLATE_EDIT", "DOCUMENT_SIGN_OTHERS", "DOCUMENT_MANAGER", "MEMBER_READ", "MEMBER_NOTES", "MEMBER_GUARDIAN", "MEMBER_CHANGES", "MEMBER_MANAGE_GROUP", "MEMBER_MANAGE_TAGS", "MEMBER_SELF_UPLOAD", "MEMBER_EDIT", "MEMBER_FIELDS", "MEMBER_EXPORT", "MEMBER_MANAGER", "WAITLIST_READ", "WAITLIST_ADD", "WAITLIST_EDIT", "WAITLIST_MANAGER", "NEWS_EDIT", "NEWS_FEDERATE", "NEWS_MANAGER", "POLL_VIEW_RESULTS", "POLL_CREATE", "POLL_MANAGER", "LOST_AND_FOUND_CREATE", "LOST_AND_FOUND_MANAGE", "LOST_AND_FOUND_MANAGER", "CHECKLIST_READ", "CHECKLIST_MANAGE", "CHECKLIST_MANAGER", "TEST_CATALOG_VIEW", "TEST_CATALOG_EDIT", "TEST_CONFIGURE", "TEST_RESULT_READ", "TEST_REVIEW", "TEST_CATALOG_SHARE", "TEST_MANAGER", "PROTOCOL_TESTER", "PROTOCOL_CREATE", "PROTOCOL_CONFIGURE", "PROTOCOL_SHARE", "PROTOCOL_MANAGER", "BOARD_USE", "BOARD_EDIT", "BOARD_FEDERATE", "BOARD_MANAGER", "PAGE_EDIT", "PAGE_FORMS_VIEW", "PAGE_POLLS_VIEW", "PAGE_MANAGER", "FINANCE_REIMBURSE", "FINANCE_BUDGET_READ", "FINANCE_MANAGER", "PROCEDURE_READ", "PROCEDURE_EDIT", "PROCEDURE_MANAGER", "KNOWLEDGE_EDIT", "KNOWLEDGE_FEDERATE", "KNOWLEDGE_MANAGER", "MESSAGE_CHAT_EDIT", "MESSAGE_CHAT_MODERATE", "MESSAGE_CHAT_MANAGE", "STATION_LOOK_AND_FEEL", "STATION_GENERAL", "STATION_MAIL", "STATION_FEDERATION", "STATION_MODULES", "STATION_IMPORT_EXPORT", "STATION_STATISTICS", "STATION_MANAGER", "STATION_ADMINISTRATOR" ]
       },
       "StationPermissionsRequest" : {
         "type" : "object",

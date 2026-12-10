@@ -32,7 +32,7 @@ vi.mock('@/api/federationGroups', () => ({
 function holding(lines: Partial<CartLineView>[]) {
     vi.mocked(source.cart.read).mockResolvedValue({...emptyCartView(), lines: lines.map(line => ({
         id: 1, stationId: 'b', stationName: 'FF Süd', inventoryId: 4, artId: null, itemId: null, quantity: 1,
-        inventoryName: 'Zelt', lineName: '', pictureKey: null, setId: null, ...line,
+        inventoryName: 'Zelt', lineName: '', pictureKey: null, setId: null, priceCents: null, priceUnit: null, priceNote: null, ...line,
     }))})
 }
 
@@ -64,7 +64,7 @@ const i18n = createI18n({
 
 function product(stationId: string, stationName: string, name: string): ProductSummary {
     return {
-        stationId, stationName, distanceKm: null,
+        stationId, stationName, distanceKm: null, terms: [],
         product: {inventoryId: name.length, name, teaser: '', pictureKey: null, icon: null, color: null, kinds: 1, pieces: 0, free: 1, matched: [], rank: 0, sets: [], viaGroups: []},
     }
 }

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:372757a0e0c6c4c7f010fecf83ff69bc77f10cf1ad6a729543374d7c3f8ef5c6",
-  "generatedAt": "2026-12-10T11:53:17Z",
+  "schemaHash": "sha256:abff497910944359281e233142338db06041328064f3be85b3bee3b9b109e94c",
+  "generatedAt": "2026-12-10T11:57:20Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -28221,14 +28221,14 @@
     "lending_cart": {
       "feature": "lending",
       "scope": "STATION",
-      "tableHash": "sha256:5c52238518fd0d338213fdc8378ca5b13cf579d38650f6f5218687b94d9d8d10",
+      "tableHash": "sha256:8fe6f0eefa927ea9ca40150801755fdf8fe1657d39d79316cd966e16736808ac",
       "columns": [
         {
           "name": "station_id",
           "type": "int4",
           "nullable": false,
           "verified": true,
-          "description": "References the borrowing station the cart belongs to."
+          "description": "References the station the list belongs to: the borrowing station for its list of partner gear, the member's own station for a member's list."
         },
         {
           "name": "date_from",
@@ -28271,9 +28271,29 @@
           "nullable": true,
           "verified": true,
           "description": "When somebody started sending the cart, NULL while nobody is. Another sending waits until that one is done, or until it is so old it can only have been cut off."
+        },
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Identifies the list."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member whose own list it is, NULL for the station's list of partner gear. The list goes with the member."
         }
       ],
       "foreignKeys": [
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
         {
           "column": "station_id",
           "refTable": "station",
@@ -28283,22 +28303,28 @@
       ],
       "stationTransfer": {
         "status": "IGNORED",
-        "reason": "A cart is a list being worked on and names gear by the partners' ids, which a moved station's partnerships do not keep; the station starts a new cart where it arrives"
+        "reason": "A list is being worked on: the station's names gear by the partners' ids, which a moved station's partnerships do not keep, and a member's is theirs alone; the station and its members start new lists where they arrive"
       },
       "gdprExport": {
-        "status": "IGNORED",
-        "reason": "Lending metadata of the station, no personal data"
+        "status": "TRACKED",
+        "reason": "A member's own list with its days, occasion and note, found through member_id; the station's list of partner gear holds no personal data",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
       },
       "gdprDeletion": {
-        "status": "IGNORED",
-        "reason": "Lending metadata of the station, no personal data"
+        "status": "TRACKED",
+        "reason": "A member's own list is cascade-deleted via station_member(id); the station's list holds no personal data"
       },
-      "description": "The one cart of a station for gear it wants to borrow from partner stations. Every member who may ask for gear works on the same cart; sending it opens one request per lending station and empties it."
+      "description": "A list of gear somebody wants to borrow. A station keeps one for what it asks of its partner stations, which every member who may ask for gear works on; each member keeps one of their own for what they borrow from their station. Sending a list opens the requests and empties it."
     },
     "lending_cart_line": {
       "feature": "lending",
       "scope": "STATION",
-      "tableHash": "sha256:62ae65c5f5534b61ea4991cbcab026c12cfd2e8040d47a9b8fc6c726a2fd7e6c",
+      "tableHash": "sha256:2640682bd5429aa28a09d2efcfcc60cd04e74c9a3b33cb6895e73f1a237f9e7e",
       "columns": [
         {
           "name": "id",
@@ -28308,18 +28334,11 @@
           "description": "Identifies the line."
         },
         {
-          "name": "station_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "References the cart, and so the borrowing station, the line belongs to."
-        },
-        {
           "name": "lending_station_uid",
           "type": "uuid",
           "nullable": false,
           "verified": true,
-          "description": "The identity of the partner station the gear is borrowed from."
+          "description": "The identity of the station the gear is borrowed from: a partner station, or on a member's list the member's own station."
         },
         {
           "name": "inventory_id",
@@ -28383,13 +28402,20 @@
           "nullable": false,
           "verified": true,
           "description": "When the line was first put in the cart."
+        },
+        {
+          "name": "cart_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the list the line belongs to."
         }
       ],
       "foreignKeys": [
         {
-          "column": "station_id",
+          "column": "cart_id",
           "refTable": "lending_cart",
-          "refColumn": "station_id",
+          "refColumn": "id",
           "onDelete": "CASCADE"
         }
       ],
@@ -28398,14 +28424,14 @@
         "reason": "Lines go with their cart, which does not move"
       },
       "gdprExport": {
-        "status": "IGNORED",
-        "reason": "Lending metadata of the station, no personal data"
+        "status": "TRACKED",
+        "reason": "The lines of a member's own list go into the export beside the list as lendingListLines, with their names and numbers; lines of the station's list hold no personal data"
       },
       "gdprDeletion": {
-        "status": "IGNORED",
-        "reason": "Lending metadata of the station, no personal data"
+        "status": "TRACKED",
+        "reason": "Cascade-deleted with their list, a member's list going with the member"
       },
-      "description": "One thing in a station's cart: a count of a partner's inventory or of one of its kinds, or one single piece. The ids are the lending station's own and are not references here, since that station may run on another instance."
+      "description": "One thing in a list: a count of an inventory or of one of its kinds, a whole set, or one single piece. The ids are the lending station's own and are not references here, since that station may run on another instance; on a member's list it is the member's own station."
     },
     "lending_message": {
       "tableHash": "sha256:4bb43c491b0b900007da7823dbba1e13ee6f1526242fd28ca567251e6e90f4b3",
@@ -28512,7 +28538,7 @@
       }
     },
     "lending_request": {
-      "tableHash": "sha256:cdc7a2abd77d630ff7fc9ec8b96a68d962dfa3b9dc63403e06a6020a62f8b422",
+      "tableHash": "sha256:fbe4c3c4c09fa35c0000bb3f7985041f2c8e683f088545ee47e052f9dc31b301",
       "columns": [
         {
           "name": "id",
@@ -28646,6 +28672,13 @@
           "nullable": true,
           "verified": true,
           "description": "The non-binding price of the whole loan in cents, worked out from the prices of its lines when it was made. NULL where no price applies."
+        },
+        {
+          "name": "overdue_notified_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When the member borrowing the gear and the station's lending managers were notified that it is out past its last day, NULL while they were not. Only loans to members are notified, once, the day after the last day."
         }
       ],
       "foreignKeys": [

@@ -11,6 +11,7 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.api.refusal.InventoryRefusal;
+import dev.chojo.ember.feature.inventory.entity.BorrowedGearItem;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
@@ -99,9 +100,12 @@ class InventoryRoutesTest {
                 id, stationId, UUID.randomUUID(), 1, false, null, "Mara", StationUserType.MEMBER, LocalDate.EPOCH);
     }
 
+    private MemberGearService gear;
+
     @BeforeEach
     void setup() {
         inventoryService = mock(InventoryService.class);
+        gear = mock(MemberGearService.class);
         doCallRealMethod().when(inventoryService).requireOnStation(anyInt(), anyInt());
         memberService = mock(StationMemberService.class);
         lossService = mock(InventoryLossService.class);
@@ -131,7 +135,7 @@ class InventoryRoutesTest {
                 mock(InventoryIntakeService.class),
                 mock(BorrowedGearService.class),
                 mock(SelfCheckService.class),
-                mock(MemberGearService.class),
+                gear,
                 mock(InventoryPictureService.class)));
     }
 
@@ -213,6 +217,30 @@ class InventoryRoutesTest {
             var written = put(
                     client, "/inventory-settings", "{\"lossNoteRequired\": true}", StationPermission.INVENTORY_MANAGER);
             assertTrue(json(written).path("lossNoteRequired").asBoolean());
+        });
+    }
+
+    /** What a member borrowed is read by the member, and by a manager only where it is the station's gear. */
+    @Test
+    void borrowedGearIsTheMembersOwnAndOnlyTheStationsForAManager() {
+        var here = new BorrowedGearItem(
+                ITEM, INVENTORY, "Zelt", null, "Zelte", null, null, 41, LocalDate.of(2030, 6, 12), false);
+        var elsewhere =
+                new BorrowedGearItem(99, 77, "Fremd", null, "Fremd", null, null, 42, LocalDate.of(2030, 6, 12), false);
+        when(gear.borrowedBy(TestSessions.MEMBER_ID)).thenReturn(List.of(here));
+        when(gear.borrowedBy(MEMBER_ID)).thenReturn(List.of(here, elsewhere));
+        var stationInventory = inventoryService.findById(INVENTORY).orElseThrow();
+        when(inventoryService.findByStation(STATION)).thenReturn(List.of(stationInventory));
+
+        harness.run((server, client) -> {
+            var own = client.get(
+                    PREFIX + "/my-borrowed-items", harness.as(TestSessions.member(STATION, StationPermission.USER)));
+            assertEquals(41, json(own).get(0).path("loanId").asInt());
+            var managed = client.get(
+                    PREFIX + "/station-members/" + MEMBER_ID + "/borrowed-items",
+                    harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_READ)));
+            assertEquals(1, json(managed).size(), "another station's gear is left out");
+            assertEquals(ITEM, json(managed).get(0).path("itemId").asInt());
         });
     }
 

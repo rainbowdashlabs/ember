@@ -75,6 +75,10 @@ public enum NotificationType {
             NotificationParams.LendingNewMessage.class,
             "notification.lendingNewMessage",
             StationModule.INVENTORY_LENDING),
+    LENDING_MEMBER_LOAN_OVERDUE(
+            NotificationParams.LendingMemberLoanOverdue.class,
+            "notification.lendingMemberLoanOverdue",
+            StationModule.INVENTORY_LENDING),
     BOARD_TICKET_UPDATE(
             NotificationParams.BoardTicketUpdate.class, "notification.boardTicketUpdate", StationModule.BOARDS),
     REGISTRATION_DEADLINE_EXPIRED(

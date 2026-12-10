@@ -38,6 +38,13 @@ export const PARTNER_CATALOG: CatalogBases = {
     picture: (stationId, pictureKey) => `/federated/lending/pictures/${stationId}/${encodeURIComponent(pictureKey)}`,
 }
 
+/** The station's own catalog for its members, which names no station since it is always the member's own. */
+export const OWN_CATALOG: CatalogBases = {
+    products: '/lending/own/products',
+    product: (_stationId, inventoryId) => `/lending/own/products/${inventoryId}`,
+    picture: (_stationId, pictureKey) => `/lending/own/pictures/${encodeURIComponent(pictureKey)}`,
+}
+
 /** The query parameters of a catalog call: only the filters given. */
 export function catalogParams(filter: CatalogFilter | undefined): Record<string, string> {
     const params: Record<string, string> = {}

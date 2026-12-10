@@ -4,7 +4,9 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {computed, inject, provide, type ComputedRef, type InjectionKey} from 'vue'
-import {partnerCatalogSource, type CatalogSource} from '@/components/lending/catalogSource'
+import {StationPermission} from '@/api/generated/schema'
+import {mergedCatalogSource, ownCatalogSource, partnerCatalogSource, type CatalogSource} from '@/components/lending/catalogSource'
+import {useSession} from '@/composables/useSession'
 
 /** The source the catalog parts below a page or a dialog read. */
 export const CATALOG_SOURCE: InjectionKey<ComputedRef<CatalogSource>> = Symbol('catalogSource')
@@ -21,6 +23,31 @@ export const CATALOG_SOURCE: InjectionKey<ComputedRef<CatalogSource>> = Symbol('
 export function useCatalogSource(explicit?: () => CatalogSource | undefined): ComputedRef<CatalogSource> {
     const standing = inject(CATALOG_SOURCE, null) ?? computed(partnerCatalogSource)
     const source = computed(() => explicit?.() ?? standing.value)
+    provide(CATALOG_SOURCE, source)
+    return source
+}
+
+/** Which catalog a page shows: what partner stations lend, or the station's own gear for its members. */
+export type CatalogPage = 'partners' | 'own'
+
+/**
+ * Hands the catalog of a page to the parts below it.
+ *
+ * <p>The members' pages read the station's own gear. The partner pages read what partner stations lend; a lending
+ * manager, who may borrow from the station as well, sees the station's own gear there beside it, and the list then
+ * holds the lines of both, grouped by station.
+ *
+ * @param page which catalog the page shows
+ */
+export function provideCatalogSource(page: CatalogPage): ComputedRef<CatalogSource> {
+    const {sessionInfo, hasPermission} = useSession()
+    const source = computed(() => {
+        const stationUid = sessionInfo.value?.stationId ?? ''
+        if (page === 'own') return ownCatalogSource(stationUid)
+        const partners = partnerCatalogSource()
+        if (!stationUid || !hasPermission(StationPermission.INVENTORY_LENDING_MANAGER)) return partners
+        return mergedCatalogSource(partners, ownCatalogSource(stationUid))
+    })
     provide(CATALOG_SOURCE, source)
     return source
 }

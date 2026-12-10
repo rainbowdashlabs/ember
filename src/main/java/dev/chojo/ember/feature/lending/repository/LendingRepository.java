@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.inventory.repository.ItemCustodySql;
 import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.LoanBorrower;
 import dev.chojo.ember.feature.lending.entity.LoanMessage;
+import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.entity.SenderKind;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Singleton;
@@ -224,6 +225,45 @@ public class LendingRepository {
     }
 
     /**
+     * The loans a member borrows, newest first.
+     *
+     * @param memberIds the members, such as a member and the people in their care
+     * @return the loans
+     */
+    public List<LendingRequest> findRequestsOfBorrowingMembers(Collection<Integer> memberIds) {
+        if (memberIds.isEmpty()) return List.of();
+        return query("""
+                SELECT %s FROM lending_request
+                WHERE borrower_kind = 'MEMBER' AND borrower_member_id = ANY(:members::INT[])
+                ORDER BY requested_date_from DESC, id DESC;""", LENDING_REQUEST_COLUMNS)
+                .single(call().bind("members", List.copyOf(memberIds), PostgreSqlTypes.INTEGER))
+                .map(LendingRequest.map())
+                .all();
+    }
+
+    /**
+     * The prices copied onto the lines of a loan when it was made, by line.
+     *
+     * @param requestId the loan
+     * @return the price of each line that has one
+     */
+    public Map<Integer, LinePrice> findLinePrices(int requestId) {
+        return query("""
+                SELECT id, price_cents, price_unit, price_note FROM lending_request_item
+                WHERE request_id = :request_id AND price_cents IS NOT NULL;""")
+                .single(call().bind("request_id", requestId))
+                .map(row -> Map.entry(
+                        row.getInt("id"),
+                        new LinePrice(
+                                row.getInt("price_cents"),
+                                row.getEnum("price_unit", PriceUnit.class),
+                                row.getString("price_note"))))
+                .all()
+                .stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+    }
+
+    /**
      * This instance's copy of a request, found by the identity both copies share.
      *
      * @param uid the request's identity between the two stations
@@ -304,6 +344,46 @@ public class LendingRepository {
                 .single(call())
                 .map(LendingRequest.map())
                 .all();
+    }
+
+    /**
+     * The loans to members of stations on this instance whose last day was before today at that station
+     * and that nobody was notified of as overdue yet.
+     *
+     * @return the loans, the longest overdue first
+     */
+    public List<LendingRequest> findMemberLoansOverdueUnnotified() {
+        return query("""
+                SELECT %s
+                FROM lending_request r
+                WHERE r.status = 'LENT'
+                  AND r.borrower_kind = 'MEMBER'
+                  AND r.borrower_member_id IS NOT NULL
+                  AND r.overdue_notified_at IS NULL
+                  AND EXISTS (SELECT 1 FROM station s
+                              WHERE s.uid = r.owning_station_uid
+                                AND s.moved_away_at IS NULL
+                                AND r.requested_date_to < station_day(s.timezone))
+                ORDER BY r.requested_date_to, r.id;""", LENDING_REQUEST_COLUMNS)
+                .single(call())
+                .map(LendingRequest.map())
+                .all();
+    }
+
+    /**
+     * Marks a member's loan as notified of being overdue, unless that was done already or the gear came back in
+     * the meantime.
+     *
+     * @param requestId the loan
+     * @return {@code true} when this call marked it, so exactly one caller sends the notification
+     */
+    public boolean markOverdueNotified(int requestId) {
+        return query("""
+                UPDATE lending_request
+                SET overdue_notified_at = now()
+                WHERE id = :id
+                  AND status = 'LENT'
+                  AND overdue_notified_at IS NULL;""").single(call().bind("id", requestId)).update().changed();
     }
 
     /**

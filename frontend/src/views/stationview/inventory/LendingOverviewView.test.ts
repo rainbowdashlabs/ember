@@ -14,6 +14,7 @@ import LendColumn from './lendingoverviewview/LendColumn.vue'
 import RequestsTable from './lendingoverviewview/RequestsTable.vue'
 import DeclineRequestModal from './lendingrequestview/DeclineRequestModal.vue'
 import LendingOverviewView from './LendingOverviewView.vue'
+import LendToMemberButton from './lendtomember/LendToMemberButton.vue'
 
 const listRequests = vi.fn()
 const approveRequest = vi.fn()
@@ -31,7 +32,11 @@ vi.mock('@/api', () => ({inventory: {listBorrowed: () => listBorrowed()}}))
 
 const permissions = ref<string[]>([])
 vi.mock('@/composables/useSession', () => ({
-    useSession: () => ({loaded: ref(true), hasPermission: (permission: string) => permissions.value.includes(permission)}),
+    useSession: () => ({
+        loaded: ref(true),
+        hasPermission: (permission: string) => permissions.value.includes(permission),
+        isModuleEnabled: () => true,
+    }),
 }))
 
 const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {}, en: {}}, missingWarn: false, fallbackWarn: false})
@@ -71,6 +76,7 @@ describe('LendingOverviewView', () => {
         expect(wrapper.findComponent(LendColumn).props('blocks').toAnswer.map((e: LendingRequestResponse) => e.request.id)).toEqual([1])
         expect(wrapper.findComponent(BorrowColumn).props('blocks')!.waiting.map((e: LendingRequestResponse) => e.request.id)).toEqual([2])
         expect(wrapper.findComponent(RequestsTable).exists()).toBe(true)
+        expect(wrapper.findComponent(LendToMemberButton).exists()).toBe(true)
     })
 
     it('shows only the gear at the station to whoever may only read the inventory', async () => {
@@ -80,6 +86,7 @@ describe('LendingOverviewView', () => {
         expect(listRequests).not.toHaveBeenCalled()
         expect(wrapper.findComponent(LendColumn).exists()).toBe(false)
         expect(wrapper.findComponent(BorrowColumn).props('blocks')).toBeNull()
+        expect(wrapper.findComponent(LendToMemberButton).exists()).toBe(false)
         expect(wrapper.findComponent(RequestsTable).exists()).toBe(false)
     })
 

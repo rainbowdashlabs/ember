@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSet;
 import dev.chojo.ember.feature.federation.service.FederatedLendingService;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService;
+import dev.chojo.ember.feature.lending.entity.CartOwner;
 import dev.chojo.ember.feature.lending.repository.LendingCartRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository.OfferedLine;
@@ -96,15 +97,24 @@ public class LendingCartService {
 
     /** The station's cart, an empty one where nothing was put in it yet. */
     public LendingCart cart(int stationId) {
-        return carts.find(stationId).orElseGet(() -> LendingCart.empty(stationId));
+        return cart(CartOwner.station(stationId));
+    }
+
+    /** An owner's list, an empty one where nothing was put in it yet. */
+    public LendingCart cart(CartOwner owner) {
+        return carts.find(owner).orElseGet(() -> LendingCart.empty(owner.stationId()));
     }
 
     public List<LendingCartLine> lines(int stationId) {
-        return carts.lines(stationId);
+        return lines(CartOwner.station(stationId));
+    }
+
+    public List<LendingCartLine> lines(CartOwner owner) {
+        return carts.lines(owner);
     }
 
     public int countLines(int stationId) {
-        return carts.countLines(stationId);
+        return carts.countLines(CartOwner.station(stationId));
     }
 
     /** What a lending station is called for the station looking at its cart. */
@@ -119,6 +129,16 @@ public class LendingCartService {
      */
     public void setDetails(
             int stationId, @Nullable LocalDate dateFrom, @Nullable LocalDate dateTo, String occasion, String note) {
+        setDetails(CartOwner.station(stationId), dateFrom, dateTo, occasion, note);
+    }
+
+    /**
+     * Sets the days, the occasion and the note an owner's list asks with.
+     *
+     * @throws RefusalResponse when the last day comes before the first, or a text is too long
+     */
+    public void setDetails(
+            CartOwner owner, @Nullable LocalDate dateFrom, @Nullable LocalDate dateTo, String occasion, String note) {
         if (dateFrom == null && dateTo != null) dateFrom = dateTo;
         if (dateFrom != null && dateTo != null && dateTo.isBefore(dateFrom)) {
             throw FederationRefusal.LENDING_WINDOW_BACKWARDS.raise();
@@ -128,7 +148,7 @@ public class LendingCartService {
         if (occasionText.length() > MAX_OCCASION || noteText.length() > MAX_NOTE) {
             throw FederationRefusal.LENDING_CART_TEXT_TOO_LONG.raise();
         }
-        carts.setDetails(stationId, dateFrom, dateTo, occasionText, noteText);
+        carts.setDetails(owner, dateFrom, dateTo, occasionText, noteText);
     }
 
     /**
@@ -138,15 +158,29 @@ public class LendingCartService {
      *                         station does not lend with that partner
      */
     public void add(int stationId, NewCartLine line) {
+        requireValid(line);
+        if (federatedLending.lendingPartnerOf(stationId, line.lendingStationUid()) == null) {
+            throw FederationRefusal.LENDING_PARTNER_DOES_NOT_LEND.raise();
+        }
+        put(CartOwner.station(stationId), line);
+    }
+
+    /**
+     * Refuses a line that counts nothing, too much, or names more than one of a kind, a piece and a set.
+     *
+     * @throws RefusalResponse when the line is not one the list takes
+     */
+    static void requireValid(NewCartLine line) {
         int targets = (line.artId() == null ? 0 : 1) + (line.itemId() == null ? 0 : 1) + (line.setId() == null ? 0 : 1);
         if (line.lendingStationUid() == null || line.quantity() < 1 || line.quantity() > MAX_QUANTITY || targets > 1) {
             throw FederationRefusal.LENDING_CART_LINE_INVALID.raise();
         }
-        if (federatedLending.lendingPartnerOf(stationId, line.lendingStationUid()) == null) {
-            throw FederationRefusal.LENDING_PARTNER_DOES_NOT_LEND.raise();
-        }
+    }
+
+    /** Writes a checked line into an owner's list, a piece always once and the names cut to length. */
+    void put(CartOwner owner, NewCartLine line) {
         carts.addLine(
-                stationId,
+                owner,
                 line.lendingStationUid(),
                 line.inventoryId(),
                 line.artId(),
@@ -164,14 +198,32 @@ public class LendingCartService {
      * @throws RefusalResponse when the count is below one, or the line is not a counted line of this cart
      */
     public void setQuantity(int stationId, int lineId, int quantity) {
+        setQuantity(CartOwner.station(stationId), lineId, quantity);
+    }
+
+    /**
+     * Sets how many of a counted line of an owner's list are wanted.
+     *
+     * @throws RefusalResponse when the count is below one, or the line is not a counted line of the list
+     */
+    public void setQuantity(CartOwner owner, int lineId, int quantity) {
         if (quantity < 1 || quantity > MAX_QUANTITY) throw FederationRefusal.LENDING_CART_LINE_INVALID.raise();
-        if (!carts.setQuantity(stationId, lineId, quantity)) {
+        if (!carts.setQuantity(owner, lineId, quantity)) {
             throw FederationRefusal.LENDING_CART_LINE_NOT_HERE.raise();
         }
     }
 
     public void remove(int stationId, int lineId) {
-        if (!carts.removeLine(stationId, lineId)) throw FederationRefusal.LENDING_CART_LINE_NOT_HERE.raise();
+        remove(CartOwner.station(stationId), lineId);
+    }
+
+    /**
+     * Takes a line out of an owner's list.
+     *
+     * @throws RefusalResponse when the line is not one of the list
+     */
+    public void remove(CartOwner owner, int lineId) {
+        if (!carts.removeLine(owner, lineId)) throw FederationRefusal.LENDING_CART_LINE_NOT_HERE.raise();
     }
 
     /**
@@ -183,7 +235,7 @@ public class LendingCartService {
      * @return one answer per line, in the cart's order
      */
     public List<CartLineCheck> check(int stationId) {
-        return check(stationId, cart(stationId), carts.lines(stationId)).lines();
+        return check(stationId, cart(stationId), lines(stationId)).lines();
     }
 
     /**
@@ -275,16 +327,17 @@ public class LendingCartService {
      *                         free in full
      */
     public CheckoutResult checkout(int stationId, int memberId, String memberName) {
-        if (!carts.claimSending(stationId)) {
-            if (carts.lines(stationId).isEmpty()) throw FederationRefusal.LENDING_CART_EMPTY.raise();
+        CartOwner owner = CartOwner.station(stationId);
+        if (!carts.claimSending(owner)) {
+            if (carts.lines(owner).isEmpty()) throw FederationRefusal.LENDING_CART_EMPTY.raise();
             throw FederationRefusal.LENDING_CART_BEING_SENT.raise();
         }
         try {
-            var lines = carts.lines(stationId);
+            var lines = carts.lines(owner);
             if (lines.isEmpty()) throw FederationRefusal.LENDING_CART_EMPTY.raise();
             return send(stationId, memberId, memberName, lines);
         } finally {
-            carts.releaseSending(stationId);
+            carts.releaseSending(owner);
         }
     }
 
@@ -319,7 +372,7 @@ public class LendingCartService {
                 continue;
             }
             carts.removeLines(
-                    stationId,
+                    CartOwner.station(stationId),
                     entry.getValue().stream().map(LendingCartLine::id).toList());
             sent.add(request);
             String firstMessage = firstMessage(entry.getKey(), entry.getValue(), checked.products(), cart.note());
@@ -331,7 +384,7 @@ public class LendingCartService {
                 notesMissing.add(loans.stationName(entry.getKey(), stationId));
             }
         }
-        carts.clearIfEmpty(stationId);
+        carts.clearIfEmpty(CartOwner.station(stationId));
         return new CheckoutResult(sent, failed, notesMissing);
     }
 

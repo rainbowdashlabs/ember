@@ -297,6 +297,37 @@ class LendingRequestViewServiceTest {
                         .overdue());
     }
 
+    /** A member's loan out past its last day reads as overdue on the lending overview, under the member's name. */
+    @Test
+    void aMembersLoanPastItsLastDayIsOverdue() {
+        var memberLoan = new LendingRequest(
+                7,
+                null,
+                HERE,
+                LendingStatus.LENT,
+                LocalDate.of(2020, 1, 1),
+                LocalDate.of(2020, 1, 2),
+                11,
+                Instant.EPOCH,
+                Instant.EPOCH,
+                null,
+                null,
+                "",
+                UUID.randomUUID(),
+                BorrowerKind.MEMBER,
+                12,
+                null,
+                "Mia",
+                null);
+
+        when(lending.borrowerName(memberLoan, STATION)).thenReturn("Mia");
+
+        var described = service.describe(memberLoan, STATION, true);
+
+        assertTrue(described.overdue());
+        assertEquals("Mia", described.requestingStationName());
+    }
+
     /** A list of requests reads the line summaries once and each station's name once, however many requests. */
     @Test
     void aListReadsWhatItsRequestsShareOnce() {

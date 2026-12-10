@@ -136,7 +136,7 @@ const canMarkDamage = computed(() => canActOnItem.value || hasPermission('INVENT
 
 const showAssignModal = ref(false)
 
-const {loading, failure} = useAsyncLoader(async () => {
+const {loading, failure, reload} = useAsyncLoader(async () => {
   const [i, h, ch] = await Promise.all([
     inventory.getItem(itemId.value),
     inventory.getItemHistory(itemId.value),
@@ -303,6 +303,7 @@ async function doMarkFound() {
         @mark-lost="requestMarkLost(true)"
         @mark-found="doMarkFound"
         @mark-replaced="requestReplaced(true)"
+        @lent="reload()"
       />
     </div>
 

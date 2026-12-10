@@ -6,6 +6,7 @@
 <script lang="ts" setup>
 import {computed, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {useRoute} from 'vue-router'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import MovementsPanel from '@/components/inventory/MovementsPanel.vue'
 import {StationModule} from '@/api/generated/schema'
@@ -17,6 +18,7 @@ import {
   MovementPurpose,
   type ManagedMember,
   type MovementResponse,
+  type BorrowedGearItem,
   type MyInventoryItem,
   type MyRequirement,
 } from '@/api/generated/schema'
@@ -29,8 +31,10 @@ import InventoryGroupList from './inventoryview/InventoryGroupList.vue'
 import MovementWizard from '@/views/stationview/inventory/movementwizard/MovementWizard.vue'
 import type {WizardPrefill} from '@/views/stationview/inventory/movementwizard/useMovementWizard'
 import ReportLostModal from './inventoryview/ReportLostModal.vue'
+import BorrowedGearSection from '@/components/inventory/BorrowedGearSection.vue'
 
 const {t} = useI18n()
+const route = useRoute()
 const {isGuardian, sessionInfo, loaded, isModuleEnabled} = useSession()
 
 const items = ref<MyInventoryItem[]>([])
@@ -38,6 +42,8 @@ const requirements = ref<MyRequirement[]>([])
 const managed = ref<ManagedMember[]>([])
 const selectedMemberId = ref<string>('')
 
+const borrowed = ref<BorrowedGearItem[]>([])
+const ownBorrowed = ref<BorrowedGearItem[]>([])
 const ownItems = ref<MyInventoryItem[]>([])
 const ownRequirements = ref<MyRequirement[]>([])
 const ownLoaded = ref(false)
@@ -52,7 +58,7 @@ const viewingMemberId = computed(() => {
 const showOwnTab = computed(() => {
   if (!isGuardian()) return true
   if (!ownLoaded.value) return true
-  return ownItems.value.length > 0 || ownRequirements.value.length > 0
+  return ownItems.value.length > 0 || ownRequirements.value.length > 0 || ownBorrowed.value.length > 0
 })
 
 interface Tab {
@@ -156,10 +162,12 @@ const grouped = computed((): InventoryGroup[] => {
 })
 
 async function loadOwnInventory() {
-  const [myItems, myReqs] = await Promise.all([
+  const [myItems, myReqs, myBorrowed] = await Promise.all([
     inventory.myItems(),
     inventory.myRequirements(),
+    inventory.myBorrowed(),
   ])
+  ownBorrowed.value = myBorrowed
   ownItems.value = myItems
   ownRequirements.value = myReqs
   ownLoaded.value = true
@@ -168,10 +176,12 @@ async function loadOwnInventory() {
 const {loading, failure, reload} = useAsyncLoader(async () => {
   const mid = viewingMemberId.value
   if (mid) {
-    const [memberItems, memberReqs] = await Promise.all([
+    const [memberItems, memberReqs, memberBorrowed] = await Promise.all([
       managedMembers.getMemberInventory(mid),
       managedMembers.getMemberRequirements(mid),
+      managedMembers.getMemberBorrowed(mid),
     ])
+    borrowed.value = memberBorrowed
     items.value = memberItems
     requirements.value = memberReqs
   } else {
@@ -179,11 +189,21 @@ const {loading, failure, reload} = useAsyncLoader(async () => {
       await loadOwnInventory()
     }
     items.value = ownItems.value
+    borrowed.value = ownBorrowed.value
     requirements.value = ownRequirements.value
   }
 }, {autoLoad: false})
 
 const initializing = ref(false)
+
+/**
+ * The member in the reader's care that the address names, where it names one. A notice about that member's gear
+ * leads here and would otherwise open on the reader's own gear.
+ */
+function namedManagedMember(): string | null {
+  const named = String(route.query.member ?? '')
+  return named && managed.value.some(member => String(member.id) === named) ? named : null
+}
 
 async function init() {
   initializing.value = true
@@ -199,7 +219,10 @@ async function init() {
     }
 
     const firstManaged = managed.value[0]
-    if (showOwnTab.value) {
+    const named = namedManagedMember()
+    if (named) {
+      selectedMemberId.value = named
+    } else if (showOwnTab.value) {
       selectedMemberId.value = String(currentMemberId.value)
     } else if (firstManaged) {
       selectedMemberId.value = String(firstManaged.id)
@@ -321,9 +344,12 @@ const {
           :grouped="grouped"
           :items="items"
           :own-gear="viewingMemberId === null"
+          :borrows-gear="borrowed.length > 0"
           @request-exchange="openExchange"
           @report-lost="openLost"
       />
+
+      <BorrowedGearSection v-if="!loading" :items="borrowed"/>
 
       <Alert v-if="exchangeSuccess" variant="success" class="mt-4">{{ exchangeSuccess }}</Alert>
       <Alert v-if="lostSuccess" variant="success" class="mt-4">{{ lostSuccess }}</Alert>

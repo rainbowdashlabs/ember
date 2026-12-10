@@ -12,6 +12,8 @@ import dev.chojo.ember.feature.documents.repository.DocumentRepository;
 import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.finance.service.FinanceMemberFiles;
 import dev.chojo.ember.feature.knowledgebase.service.KbFileStorageService;
+import dev.chojo.ember.feature.lending.entity.CartOwner;
+import dev.chojo.ember.feature.lending.repository.LendingCartRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.members.service.MemberLookupService;
@@ -70,6 +72,7 @@ public class GdprExportService {
     private final SignatureImageService signatureImages;
     private final FinanceMemberFiles financeFiles;
     private final GenericGdprExporter engine;
+    private final LendingCartRepository lendingLists;
 
     @Inject
     public GdprExportService(
@@ -80,7 +83,8 @@ public class GdprExportService {
             DocumentRepository documentRepository,
             DocumentService documentService,
             SignatureImageService signatureImages,
-            FinanceMemberFiles financeFiles) {
+            FinanceMemberFiles financeFiles,
+            LendingCartRepository lendingLists) {
         this.accountRepository = accountRepository;
         this.stationMemberRepository = stationMemberRepository;
         this.memberLookupService = memberLookupService;
@@ -89,6 +93,7 @@ public class GdprExportService {
         this.documentService = documentService;
         this.signatureImages = signatureImages;
         this.financeFiles = financeFiles;
+        this.lendingLists = lendingLists;
         DataTracking t;
         try {
             t = DataTrackingLoader.loadFromClasspath();
@@ -210,7 +215,26 @@ public class GdprExportService {
 
         data.put("documents", exportDocuments(member.stationId(), mid));
         data.put("financeDocumentMails", financeFiles.mailsOf(mid));
+        data.put("lendingListLines", exportLendingListLines(member.stationId(), mid));
         return data;
+    }
+
+    /**
+     * The lines of the member's own list of gear to borrow from their station: what they are about to ask for, by
+     * name and number. The list itself, with its days, occasion and note, is one of the member's tables.
+     */
+    private List<Map<String, Object>> exportLendingListLines(int stationId, int memberId) {
+        return lendingLists.lines(CartOwner.member(stationId, memberId)).stream()
+                .map(line -> {
+                    Map<String, Object> entry = new LinkedHashMap<>();
+                    entry.put("inventoryName", line.inventoryName());
+                    entry.put("lineName", line.lineName());
+                    entry.put("quantity", line.quantity());
+                    entry.put("wholeSet", line.isSet());
+                    entry.put("singlePiece", line.isPiece());
+                    return entry;
+                })
+                .toList();
     }
 
     private Optional<String> lookupStationName(int stationId) {

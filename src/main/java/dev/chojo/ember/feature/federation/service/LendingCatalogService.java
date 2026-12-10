@@ -22,6 +22,7 @@ import dev.chojo.ember.feature.federation.transport.FederationServer;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.federation.transport.PathParams;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
+import dev.chojo.ember.feature.lending.entity.CatalogTerms;
 import dev.chojo.ember.feature.lending.entity.SharePolicy;
 import dev.chojo.ember.feature.lending.service.InventoryShareService;
 import dev.chojo.ember.feature.lending.service.LendingCatalog;
@@ -174,7 +175,7 @@ public class LendingCatalogService implements FederationServer {
                     federatedLending.distanceKm(local, answer.partner().partnerStationId());
             for (var product : answer.offers().products()) {
                 products.add(new ProductSummary(
-                        answer.partner().partnerStationId(), answer.stationName(), distance, product));
+                        answer.partner().partnerStationId(), answer.stationName(), distance, product, List.of()));
             }
         }
         Comparator<ProductSummary> nearest =
@@ -300,7 +301,8 @@ public class LendingCatalogService implements FederationServer {
                 partnerStationUid,
                 FederationDisplayNames.partnerName(stationRepository, partner, "?"),
                 federatedLending.distanceKm(local, partnerStationUid),
-                product);
+                product,
+                List.of());
     }
 
     /**
@@ -416,9 +418,14 @@ public class LendingCatalogService implements FederationServer {
      * @param stationName what the partner station is called
      * @param distanceKm  how far away it is, or {@code null} where either station gives no location
      * @param product     the product
+     * @param terms       the terms the product is lent on, empty for a partner station, which borrows without
      */
     public record ProductSummary(
-            UUID stationId, String stationName, @Nullable Double distanceKm, RemoteProductSummary product) {}
+            UUID stationId,
+            String stationName,
+            @Nullable Double distanceKm,
+            RemoteProductSummary product,
+            List<CatalogTerms> terms) {}
 
     /**
      * The catalog's answer, with the reason an empty one is empty.
@@ -502,9 +509,15 @@ public class LendingCatalogService implements FederationServer {
      * @param stationName what the partner station is called
      * @param distanceKm  how far away it is, or {@code null}
      * @param product     the product
+     * @param terms       the terms of the product, of each kind and of each single piece that has any; empty for a
+     *                    partner station, which borrows without
      */
     public record ProductDetail(
-            UUID stationId, String stationName, @Nullable Double distanceKm, RemoteProduct product) {}
+            UUID stationId,
+            String stationName,
+            @Nullable Double distanceKm,
+            RemoteProduct product,
+            List<CatalogTerms> terms) {}
 
     /**
      * The two situations an empty catalog answer can mean. It shows nothing finer on purpose: which

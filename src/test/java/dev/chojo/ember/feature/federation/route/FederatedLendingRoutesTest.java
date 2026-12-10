@@ -60,7 +60,8 @@ class FederatedLendingRoutesTest {
                         PARTNER,
                         "FF Nord",
                         null,
-                        new RemoteProduct(7, "Funk", "", null, null, null, null, List.of(), List.of(), List.of())));
+                        new RemoteProduct(7, "Funk", "", null, null, null, null, List.of(), List.of(), List.of()),
+                        List.of()));
         when(catalog.findProductDays(anyInt(), any(), anyInt(), any(), any()))
                 .thenReturn(new RemoteProductDays(List.of()));
         when(catalog.findKindOffers(anyInt(), any(), any())).thenReturn(new KindOffers(List.of(), List.of(), null));

@@ -308,6 +308,12 @@ export const STATION_NAV: Entry[] = [
                         badge: ({counts}) => counts.lendingCart,
                         visible: can(StationPermission.INVENTORY_LENDING_REQUEST),
                     },
+                    {kind: 'page', key: 'inventory-lending-own', label: 'sidebar.inventoryLendingOwn', icon: 'box-open', to: '/station/inventory/lending/own', visible: can(StationPermission.INVENTORY_LENDING_MEMBER)},
+                    {
+                        kind: 'page', key: 'inventory-lending-own-cart', label: 'sidebar.inventoryLendingOwnCart', icon: 'basket-shopping', to: '/station/inventory/lending/own/cart',
+                        paletteOnly: true, visible: can(StationPermission.INVENTORY_LENDING_MEMBER),
+                    },
+                    {kind: 'page', key: 'inventory-lending-own-loans', label: 'sidebar.inventoryLendingOwnLoans', icon: 'receipt', to: '/station/inventory/lending/own/loans', visible: can(StationPermission.INVENTORY_LENDING_MEMBER)},
                     {kind: 'page', key: 'inventory-lending-offer', label: 'sidebar.inventoryLendingOffer', icon: 'share-nodes', to: '/station/inventory/lending/offer', visible: can(StationPermission.INVENTORY_LENDING_MANAGER)},
                     {kind: 'page', key: 'inventory-lending-shares', label: 'sidebar.inventoryLendingShares', icon: 'list-check', to: '/station/inventory/lending/shares', paletteOnly: true, visible: can(StationPermission.INVENTORY_LENDING_MANAGER)},
                     {kind: 'page', key: 'inventory-lending-calendar', label: 'sidebar.inventoryLendingCalendar', icon: 'calendar-days', to: '/station/inventory/lending/calendar', visible: can(StationPermission.INVENTORY_LENDING_MANAGER)},
