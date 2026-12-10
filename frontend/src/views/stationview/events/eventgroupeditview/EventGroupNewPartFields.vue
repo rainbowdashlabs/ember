@@ -10,12 +10,13 @@ import SelectInput from '@/components/input/select/SelectInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import DateTimeInput from '@/components/input/datetime/DateTimeInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
-import {endFollower} from '@/composables/useEndFollowsStart'
+import {endFollower, wholeMoment} from '@/composables/useEndFollowsStart'
 import type {NewPart} from './newPart'
 
 /**
  * An appointment written for an event group: its name, start and end, the end following the start, and the
- * set it goes into. The parts editor and the creation wizard both mount these fields. Start and end take
+ * set it goes into. An empty end takes the start once a whole start is entered, as in the appointment form.
+ * The parts editor and the creation wizard both mount these fields. Start and end take
  * half a row each, as in the appointment form, since a third of a row cuts off the day and the time.
  */
 const part = defineModel<NewPart>({required: true})
@@ -40,7 +41,8 @@ const start = computed({
   set: value => {
     movedEnd = undefined
     follow(part.value.start, value)
-    part.value = {...part.value, start: value, end: movedEnd ?? part.value.end}
+    const filled = !part.value.end && wholeMoment(value) ? value : undefined
+    part.value = {...part.value, start: value, end: movedEnd ?? filled ?? part.value.end}
   },
 })
 const end = computed({get: () => part.value.end, set: value => (part.value = {...part.value, end: value})})

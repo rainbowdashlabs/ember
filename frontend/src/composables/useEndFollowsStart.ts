@@ -54,6 +54,6 @@ export function endFollower(
 }
 
 /** Whether a value names a moment with a four-digit year, rather than one caught halfway through typing. */
-function wholeMoment(value?: string): value is string {
+export function wholeMoment(value?: string): value is string {
   return !!value && Number(value.slice(0, 4)) >= 1000 && !Number.isNaN(new Date(value).getTime())
 }
