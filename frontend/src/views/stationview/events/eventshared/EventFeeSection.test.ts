@@ -70,6 +70,18 @@ describe('EventFeeSection', () => {
         expect(wrapper.find('[data-testid="event-fee-section"]').exists()).toBe(false)
     })
 
+    it('starts a fee without a due date, which whoever asks it has to set', async () => {
+        keepsBooks()
+        const wrapper = await section({})
+
+        await wrapper.get('[data-testid="event-fee-section-ask"]').trigger('click')
+        await wrapper.get('[data-testid="finance-dues-plan-category"]').setValue('5')
+        await wrapper.get('[data-testid="finance-dues-plan-amount"]').setValue('40')
+
+        expect((wrapper.get('[data-testid="finance-dues-plan-due"]').element as HTMLInputElement).value).toBe('')
+        expect(wrapper.get('[data-testid="finance-dues-plan-problem"]').text()).toBe('Wähle ein Fälligkeitsdatum.')
+    })
+
     it('drafts a fee for an appointment not saved yet without asking it, and lets it go again', async () => {
         keepsBooks()
         const wrapper = await section({})

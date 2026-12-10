@@ -86,7 +86,8 @@ function createNew(): Promise<FinanceDuesPlan> {
 
 /**
  * Fills the plan afresh: a fee drafted before and not asked yet, the plan to change, or a new one named after the
- * appointment it asks a fee on.
+ * appointment it asks a fee on. Such a fee starts without a due date: when it falls due depends on the appointment,
+ * such as an invoice months before a camp once its sign-ups are closed, so whoever asks it sets the date.
  */
 function reset() {
   if (props.pending) {
@@ -97,6 +98,7 @@ function reset() {
   if (!props.plan && props.event) {
     draft.value.name = props.event.name
     draft.value.year = Number(props.event.date.slice(0, 4))
+    draft.value.dueOn = ''
   }
   const choosable = props.accounts.filter(account => !account.archived)
   const [only] = choosable
