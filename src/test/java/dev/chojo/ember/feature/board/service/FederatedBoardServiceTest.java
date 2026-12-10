@@ -22,6 +22,7 @@ import dev.chojo.ember.feature.board.route.RemoteBoardWebhookRoutes;
 import dev.chojo.ember.feature.board.service.FederatedBoardService.PartnerShareConfig;
 import dev.chojo.ember.feature.comment.entity.CommentEntityType;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.service.MemberGroupService;
@@ -78,7 +79,7 @@ class FederatedBoardServiceTest extends RepositoryTestBase {
 
     @BeforeAll
     static void setup() {
-        service = new FederatedBoardService(federatedBoardRepo, privateTags);
+        service = new FederatedBoardService(federatedBoardRepo, privateTags, new ShareGroupTargets());
         transport = mock(FederationTransport.class);
         notificationService =
                 new FederatedBoardNotificationService(transport, new FederationRepository(), service, boardRepo);

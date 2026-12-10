@@ -27,6 +27,7 @@ import dev.chojo.ember.feature.federation.service.FederationEnrollmentService;
 import dev.chojo.ember.feature.federation.service.FederationService;
 import dev.chojo.ember.feature.federation.service.IncomingPairRequestService;
 import dev.chojo.ember.feature.federation.service.OutgoingPairRequestService;
+import dev.chojo.ember.feature.federationgroup.service.StationGroupService;
 import dev.chojo.ember.util.WebOrigins;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -42,6 +43,7 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
+import java.util.List;
 
 @Singleton
 public class FederationRoutes implements Routes {
@@ -50,17 +52,20 @@ public class FederationRoutes implements Routes {
     private final FederationEnrollmentService enrollmentService;
     private final IncomingPairRequestService incomingRequests;
     private final OutgoingPairRequestService outgoingRequests;
+    private final StationGroupService groups;
 
     @Inject
     public FederationRoutes(
             FederationService service,
             FederationEnrollmentService enrollmentService,
             IncomingPairRequestService incomingRequests,
-            OutgoingPairRequestService outgoingRequests) {
+            OutgoingPairRequestService outgoingRequests,
+            StationGroupService groups) {
         this.service = service;
         this.enrollmentService = enrollmentService;
         this.incomingRequests = incomingRequests;
         this.outgoingRequests = outgoingRequests;
+        this.groups = groups;
     }
 
     @Override
@@ -151,8 +156,10 @@ public class FederationRoutes implements Routes {
     private void listPartners(Context ctx) {
         var session = StationSession.from(ctx);
         var partners = service.findPartners(session.stationId());
+        var holding =
+                groups.holding(partners.stream().map(FederationPartner::id).toList());
         ctx.json(partners.stream()
-                .map(p -> new PartnerResponse(p, service.partnerName(p)))
+                .map(p -> new PartnerResponse(p, service.partnerName(p), holding.getOrDefault(p.id(), List.of())))
                 .toList());
     }
 
@@ -356,7 +363,8 @@ public class FederationRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = PartnerResponse.class)))
     private void getPartner(Context ctx) {
         var partner = requireOwnedPartner(ctx);
-        ctx.json(new PartnerResponse(partner, service.partnerName(partner)));
+        var holding = groups.holding(List.of(partner.id())).getOrDefault(partner.id(), List.of());
+        ctx.json(new PartnerResponse(partner, service.partnerName(partner), holding));
     }
 
     @OpenApi(
@@ -446,7 +454,18 @@ public class FederationRoutes implements Routes {
 
     public record CapabilityRequest(CapabilityType capability, Direction direction, boolean enabled) {}
 
-    public record PartnerResponse(FederationPartner partner, String partnerStationName) {}
+    /**
+     * A federation partner as the partner pages show it.
+     *
+     * @param partner            the pair
+     * @param partnerStationName the partner station's name
+     * @param groups             the federation groups that hold the pair, by name; while one does, the station
+     *                           leaves the group instead of ending the pair
+     */
+    public record PartnerResponse(
+            FederationPartner partner,
+            String partnerStationName,
+            List<StationGroupService.FederationGroupRef> groups) {}
 
     public record PairRequestResponse(int id, String stationName, String createdAt) {}
 

@@ -22,6 +22,8 @@ import {
 import {useFederatedBoardBookmarks} from '@/composables/useFederatedBoardBookmarks'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {describeFailure} from '@/util/failure'
+import GroupFilterChips from '@/components/input/GroupFilterChips.vue'
+import {useGroupFilter} from '@/composables/useGroupFilter'
 
 const {t} = useI18n()
 const {loaded} = useSession()
@@ -30,10 +32,11 @@ const {refresh: refreshSidebarBookmarks} = useFederatedBoardBookmarks()
 const boards = ref<DiscoveredBoard[]>([])
 const bookmarks = ref<EnrichedBookmark[]>([])
 const togglingBookmark = ref<string | null>(null)
+const groupFilter = useGroupFilter(() => boards.value)
 
 const groupedBoards = computed(() => {
     const groups = new Map<string, DiscoveredBoard[]>()
-    for (const board of boards.value) {
+    for (const board of boards.value.filter(entry => groupFilter.passes(entry.viaGroups))) {
         const key = board.partnerStationName
         if (!groups.has(key)) {
             groups.set(key, [])
@@ -111,6 +114,7 @@ watch(loaded, (v) => {
             :failure="failure"
             :loading="loading"
         >
+            <GroupFilterChips v-model="groupFilter.chosen.value" :groups="groupFilter.offered.value" class="mb-4"/>
             <div class="space-y-6">
                 <FederatedBoardStationGroup
                     v-for="[stationName, stationBoards] in groupedBoards"

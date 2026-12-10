@@ -8,7 +8,9 @@ package dev.chojo.ember.feature.events.entity;
 import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * An appointment as one station shows it to another.
@@ -24,6 +26,9 @@ import java.util.Objects;
  * @param repeatCount how many times it takes place in total, or null where it has no end
  * @param eventGroup     the event group it is a part of, or null for an appointment of its own; a partner
  *                    that has never heard of event groups ignores it
+ * @param viaGroups   the uids of the federation groups the share is aimed at that hold the pair with the
+ *                    partner, also where the share targets the partner directly; empty for a share with every
+ *                    partner; null from a partner that does not send it yet
  */
 public record SharedEvent(
         int id,
@@ -37,7 +42,8 @@ public record SharedEvent(
         boolean requiresConfirmation,
         @Nullable LocalDate repeatUntil,
         @Nullable Integer repeatCount,
-        @Nullable EventGroupPartSummary eventGroup) {
+        @Nullable EventGroupPartSummary eventGroup,
+        @Nullable List<UUID> viaGroups) {
 
     /** A shared appointment that is a part of no event group. */
     public SharedEvent(
@@ -64,7 +70,8 @@ public record SharedEvent(
                 requiresConfirmation,
                 repeatUntil,
                 repeatCount,
-                null);
+                null,
+                List.of());
     }
 
     /**
@@ -86,7 +93,31 @@ public record SharedEvent(
                 requiresConfirmation,
                 repeatUntil,
                 repeatCount,
-                part);
+                part,
+                viaGroups);
+    }
+
+    /**
+     * This appointment as it reached a partner through the given federation groups.
+     *
+     * @param groups the uids of the federation groups the share is aimed at that hold the pair
+     * @return the appointment carrying them
+     */
+    public SharedEvent withViaGroups(List<UUID> groups) {
+        return new SharedEvent(
+                id,
+                name,
+                description,
+                eventType,
+                dayOfWeek,
+                startTime,
+                endTime,
+                requiresRegistration,
+                requiresConfirmation,
+                repeatUntil,
+                repeatCount,
+                eventGroup,
+                List.copyOf(groups));
     }
 
     /** What of an appointment a partner is shown. */

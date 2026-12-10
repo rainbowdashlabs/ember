@@ -8,6 +8,8 @@ package dev.chojo.ember.feature.protocol.route;
 import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.protocol.entity.TestProtocol;
 import dev.chojo.ember.feature.protocol.service.TestProtocolEvaluationService;
 import dev.chojo.ember.feature.protocol.service.TestProtocolExaminerService;
@@ -17,16 +19,22 @@ import dev.chojo.ember.feature.protocol.service.TestProtocolRunService;
 import dev.chojo.ember.feature.protocol.service.TestProtocolService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.body;
+import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -69,7 +77,7 @@ class TestProtocolSharingRoutesTest {
             assertTrue(listed.body().string().contains("\"protocolIds\":[1]"));
         });
 
-        verify(protocols).setShared(STATION, 1, true);
+        verify(protocols).setShared(STATION, 1, true, null, null, null);
     }
 
     @Test
@@ -82,7 +90,7 @@ class TestProtocolSharingRoutesTest {
                             .code());
         });
 
-        verify(protocols, never()).setShared(anyInt(), anyInt(), anyBoolean());
+        verify(protocols, never()).setShared(anyInt(), anyInt(), anyBoolean(), any(), any(), any());
     }
 
     @Test
@@ -95,6 +103,33 @@ class TestProtocolSharingRoutesTest {
                             .code());
         });
 
-        verify(protocols, never()).setShared(anyInt(), anyInt(), anyBoolean());
+        verify(protocols, never()).setShared(anyInt(), anyInt(), anyBoolean(), any(), any(), any());
+    }
+
+    @Test
+    void aProtocolIsSharedWithTheGroupsGivenAndAGroupNotJoinedIsRefused() {
+        var joined = UUID.randomUUID();
+        var foreign = UUID.randomUUID();
+        doThrow(FederationRefusal.SHARE_GROUP_NOT_JOINED.raise())
+                .when(protocols)
+                .setShared(eq(STATION), eq(1), eq(true), eq(ShareScope.SPECIFIC), any(), eq(List.of(foreign)));
+
+        harness.run((server, client) -> {
+            var sharer = harness.as(TestSessions.member(STATION, StationPermission.PROTOCOL_SHARE));
+            assertEquals(
+                    204,
+                    client.put(PREFIX + "/protocols/1/sharing", groupsBody(joined), sharer)
+                            .code());
+            assertEquals(
+                    FederationRefusal.SHARE_GROUP_NOT_JOINED,
+                    refusalOf(client.put(PREFIX + "/protocols/1/sharing", groupsBody(foreign), sharer)));
+        });
+
+        verify(protocols).setShared(STATION, 1, true, ShareScope.SPECIFIC, List.of(4), List.of(joined));
+    }
+
+    private static JsonNode groupsBody(UUID group) {
+        return body(
+                "{\"shared\": true, \"scope\": \"SPECIFIC\", \"partnerIds\": [4], \"groupUids\": [\"" + group + "\"]}");
     }
 }

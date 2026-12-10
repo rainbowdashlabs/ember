@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:584ac7d216d4109892905b094beeb347bb0aaa91a27670332074594aed2ca0d0",
-  "generatedAt": "2026-12-09T16:42:34Z",
+  "schemaHash": "sha256:fa31c6fab2eb2533f0c0a1f58196cd3f6c13171058460fe41d9cd18ffe845dcd",
+  "generatedAt": "2026-12-10T09:28:13Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -7391,6 +7391,90 @@
         "reason": "Instance configuration, not personal data"
       }
     },
+    "discovery_group_cache": {
+      "feature": "discovery",
+      "scope": "INSTANCE",
+      "tableHash": "sha256:a03d3f33d0e6aa815410de9cee742b9bbd4a9fb0a112af8bb93295dfb2a8a461",
+      "columns": [
+        {
+          "name": "instance_public_key",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The discovery key of the instance hosting the group."
+        },
+        {
+          "name": "group_uid",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The group, as the identifier the instance published it under."
+        },
+        {
+          "name": "payload",
+          "type": "jsonb",
+          "nullable": false,
+          "verified": true,
+          "description": "The group card as the instance publishes it in its discovery answer: name, description, logo address, member count, intended features, join policy and the name of the host station."
+        },
+        {
+          "name": "fetched_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the card was last fetched."
+        },
+        {
+          "name": "logo_checked_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When this instance last asked the other instance for the group's logo. NULL until it has asked once."
+        },
+        {
+          "name": "logo_stored",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether this instance keeps a copy of the group's logo, which the discovery page shows in place of the other instance's own."
+        },
+        {
+          "name": "logo_etag",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The entity tag the other instance sent with the logo copied here, asked back with so an unchanged logo is not sent again. NULL when none was sent."
+        },
+        {
+          "name": "logo_last_modified",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The modification date the other instance sent with the logo copied here, as it was sent. NULL when none was sent."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "instance_public_key",
+          "refTable": "discovery_peer",
+          "refColumn": "public_key",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Cache of remote federation group metadata, not local station data"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Cache of publicly-exposed remote federation group cards, not personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Cache of publicly-exposed remote federation group cards, not personal data"
+      },
+      "description": "The federation groups other instances publish in discovery, cached per instance and group, so the discovery page lists them without asking every instance."
+    },
     "discovery_peer": {
       "feature": "discovery",
       "scope": "INSTANCE",
@@ -11289,6 +11373,54 @@
       },
       "description": "Specific partners an event share is targeted to."
     },
+    "event_federation_share_target_group": {
+      "feature": "events",
+      "scope": "STATION",
+      "tableHash": "sha256:1d06fc240c6373f35f97424efff7023a0d9063b227c818c2aae9a0748af516fe",
+      "columns": [
+        {
+          "name": "share_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The appointment share."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A federation group the station is a member of."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "share_id",
+          "refTable": "event_federation_share",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Event structure/template data, not per-member"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Event structure/template data, not per-member"
+      },
+      "description": "The federation groups an appointment is shared with, where its share is aimed at groups. A group reaches the member stations it currently holds a pair with."
+    },
     "event_field": {
       "feature": "events",
       "scope": "STATION",
@@ -12683,6 +12815,54 @@
       },
       "description": "The partners an event group is shared with where its share names them one by one."
     },
+    "event_group_share_target_group": {
+      "feature": "events",
+      "scope": "STATION",
+      "tableHash": "sha256:0b393d33d346cdbcd0194cc586daf6f59ca8874eef5d38aa6dee5af2703c0618",
+      "columns": [
+        {
+          "name": "event_group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The shared event group."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A federation group the station is a member of."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "event_group_id",
+          "refTable": "event_group_share",
+          "refColumn": "event_group_id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Event group structure, not per-member"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Event group structure, not per-member"
+      },
+      "description": "The federation groups an event group is shared with, where its share is aimed at groups. Its parts carry the same groups."
+    },
     "event_group_view_restriction": {
       "feature": "events",
       "scope": "STATION",
@@ -13777,6 +13957,54 @@
       },
       "description": "The partners an appointment made from the template is shared with, where the share names them."
     },
+    "event_template_federation_share_target_group": {
+      "feature": "events",
+      "scope": "STATION",
+      "tableHash": "sha256:aa95a861ce6918e6a32d1e1ac65084864b7a6ab849f756583a2366d555de90f4",
+      "columns": [
+        {
+          "name": "share_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The template share."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A federation group the station is a member of."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "share_id",
+          "refTable": "event_template_federation_share",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Event structure/template data, not per-member"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Event structure/template data, not per-member"
+      },
+      "description": "The federation groups an appointment made from the template is shared with, where the template's share is aimed at groups."
+    },
     "event_template_field": {
       "feature": "events",
       "scope": "STATION",
@@ -14777,6 +15005,68 @@
       },
       "description": "Partners a board is shared with, including their access mode."
     },
+    "federation_board_share_target_group": {
+      "feature": "federation",
+      "scope": "STATION",
+      "tableHash": "sha256:6587167dce522624defbb33c98c3574a33983e4d96be592ed0ae18fc81b7b113",
+      "columns": [
+        {
+          "name": "share_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The board share."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A federation group the station is a member of."
+        },
+        {
+          "name": "share_mode",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "READ_ONLY lets the members of the group read the board, FULL also lets them work on its tickets."
+        },
+        {
+          "name": "required_user_type",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The user type a member of a group station needs to see the board. MEMBER admits everybody."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "share_id",
+          "refTable": "federation_board_share",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "The federation groups a board is shared with, each with the access its member stations get. A partner the board targets directly keeps its own access; between two groups the one granting more decides."
+    },
     "federation_capability": {
       "feature": "federation",
       "scope": "STATION",
@@ -14909,6 +15199,685 @@
         "reason": "Federation metadata, no personal data"
       },
       "description": "Change log for federation sync polling (tracks what changed since last sync)."
+    },
+    "federation_group": {
+      "feature": "federation",
+      "scope": "INSTANCE",
+      "tableHash": "sha256:2890e7ec7163206a672642cb714620c5667e36fc9e684ccb65e854c135552226",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "uid",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "The group identifier, the same on every instance that knows the group."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Name of the group, set by its managers."
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Description of the group, set by its managers. Empty when none."
+        },
+        {
+          "name": "logo_key",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Storage key of the group logo in the host station's storage. NULL when the group has no logo."
+        },
+        {
+          "name": "host_station_uid",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "The manager station whose instance hosts the group."
+        },
+        {
+          "name": "host_remote_host",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Where the host instance is reached. NULL when this instance hosts the group."
+        },
+        {
+          "name": "host_public_key",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The host station's federation key. A roster is applied only when this key signed it."
+        },
+        {
+          "name": "roster_version",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "Raised by the host on every change to members, managers, exclusions or settings; a member instance applies a roster only when it is newer than the one it holds."
+        },
+        {
+          "name": "join_policy",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "REQUEST: stations with the group code or the discovery entry may ask to join. INVITE: only invite codes admit a station."
+        },
+        {
+          "name": "discovery_visibility",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Who sees the group in discovery, as for a station: NONE, INSTANCE (the host instance's own discovery page) or PUBLIC (every peer)."
+        },
+        {
+          "name": "intended_capabilities",
+          "type": "_text",
+          "nullable": false,
+          "verified": true,
+          "description": "The features the managers meant the group for. New group pairs start with only these switched on."
+        },
+        {
+          "name": "roster_fetched_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When this instance last received the roster from the host. NULL on the host itself and before the first roster."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the group was created."
+        }
+      ],
+      "foreignKeys": [],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Carried in the station page of the move, not row by row: the destination hosts the groups the moving station hosted and announces its new address to the hosts of the others."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "Federation groups this instance hosts or has a member station in. The host keeps the authoritative copy; member instances keep the last roster they received."
+    },
+    "federation_group_ban": {
+      "feature": "federation",
+      "scope": "INSTANCE",
+      "tableHash": "sha256:527a42c0248c2772a5785fe02d98bb5568a372f645bab04618b05cc5a7853526",
+      "columns": [
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The group."
+        },
+        {
+          "name": "station_uid",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "The removed station."
+        },
+        {
+          "name": "station_name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Name of the removed station when it was removed, shown as text only."
+        },
+        {
+          "name": "banned_by",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "The manager station that removed it."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When it was removed."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Carried in the station page of the move, not row by row: the destination hosts the groups the moving station hosted and announces its new address to the hosts of the others."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "Stations removed from a federation group this instance hosts. A banned station can neither ask to join nor use an invite until a manager lifts the ban."
+    },
+    "federation_group_exclusion": {
+      "feature": "federation",
+      "scope": "INSTANCE",
+      "tableHash": "sha256:40d1ac2e686528bd1dd9e2111e047c05182543dd14b96b376d511a9f1c050545",
+      "columns": [
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The group."
+        },
+        {
+          "name": "station_uid",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "The member station that marked the other one."
+        },
+        {
+          "name": "excluded_station_uid",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "The member station it does not want to be paired with."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the mark was set."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Part of the roster, which a member instance fetches from the host again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "Members of a federation group that a member station does not want to be paired with. Neither side gets a group pair across it, and shares to the group do not reach across it in either direction."
+    },
+    "federation_group_handover": {
+      "feature": "federation",
+      "scope": "INSTANCE",
+      "tableHash": "sha256:7461f88e88ff463033287f444b652b286e941c29f0b4ab7d198d01cc2a980116",
+      "columns": [
+        {
+          "name": "group_uid",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "The group."
+        },
+        {
+          "name": "new_host_base_url",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Where the instance hosting the group after the change is reached."
+        },
+        {
+          "name": "roster_payload",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The last roster this instance sealed for the group, naming the new host, as it travels."
+        },
+        {
+          "name": "roster_signature",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The signature of the old host station over that roster."
+        },
+        {
+          "name": "state_payload",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Everything the old host kept of the group, as it travels to the new host, while the handover waits for its answer. NULL once it is done."
+        },
+        {
+          "name": "pending",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "TRUE while the new host has not confirmed the handover yet; the group takes no changes meanwhile."
+        },
+        {
+          "name": "handed_over_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the group was handed over. After 90 days the record is removed."
+        }
+      ],
+      "foreignKeys": [],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "A record of a group this instance handed over stays with this instance, which keeps pointing members to the new host."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "The last host change of a federation group this instance hosts or hosted: the roster the old host sealed naming the new host. For a while it is handed to members fetching the roster here, so a member that missed it follows the group. While a handover to another instance waits for its answer, the group takes no changes."
+    },
+    "federation_group_invite": {
+      "feature": "federation",
+      "scope": "INSTANCE",
+      "tableHash": "sha256:b32b32f1037c89fcabad1a11cd2f144687bba0ca15ce292757ec84503bdcd97e",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The group the invite admits to."
+        },
+        {
+          "name": "token_hash",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "SHA-256 of the invite token. The token itself is shown once and never stored."
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "The manager station that issued the invite."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the invite was issued."
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "After this the invite admits nobody."
+        },
+        {
+          "name": "used_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When a station joined with the invite. NULL while unused; an invite admits one station."
+        },
+        {
+          "name": "used_by",
+          "type": "uuid",
+          "nullable": true,
+          "verified": true,
+          "description": "The station that joined with the invite. NULL while unused."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Carried in the station page of the move, not row by row: the destination hosts the groups the moving station hosted and announces its new address to the hosts of the others."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "Invite codes to a federation group this instance hosts. An invite carries the managers' consent, so the station holding it joins at once."
+    },
+    "federation_group_join": {
+      "feature": "federation",
+      "scope": "STATION",
+      "tableHash": "sha256:c41788057843ada4827e2fb581b5c28e396fa52fcbcf15185d154fe6c949c619",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The station here that asked to join."
+        },
+        {
+          "name": "group_uid",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "The group it asked to join."
+        },
+        {
+          "name": "host_base_url",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Where the instance hosting the group is reached, as the group code named it."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the station asked. A roster sealed before this is not taken for it."
+        },
+        {
+          "name": "checked_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When this instance last asked the host whether the station got in. NULL before the first time."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "An open request to join is bound to the address it was sent from. A station that moves asks again."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "Requests to join a federation group hosted by another instance that a station here sent and that are not answered yet. The first roster of such a group is taken only while one is open, and only from the host it was sent to."
+    },
+    "federation_group_member": {
+      "feature": "federation",
+      "scope": "INSTANCE",
+      "tableHash": "sha256:b372247edc25375893de150876d0ecaff84cb157e9f7cf78a618a61f9d923309",
+      "columns": [
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The group."
+        },
+        {
+          "name": "station_uid",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "The member station, as its own instance knows it."
+        },
+        {
+          "name": "remote_host",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Where the member station's instance is reached. NULL when the station lives on this instance."
+        },
+        {
+          "name": "station_name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Name of the member station as it last sent it, shown as text only."
+        },
+        {
+          "name": "station_public_key",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The member station's federation key. Group pairs with the station are made with it."
+        },
+        {
+          "name": "role",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "MANAGER stations accept and decline requests, remove members and change the group; MEMBER stations do not."
+        },
+        {
+          "name": "joined_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the station joined the group."
+        },
+        {
+          "name": "membership_signature",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The member station's own signature over the group uid, its uid and its key, so the host cannot swap its key without it showing."
+        },
+        {
+          "name": "last_seen_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "On the host: when the member station's instance last fetched the roster or called about the group. A member unseen for long is dropped."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Part of the roster, which a member instance fetches from the host again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "The member stations of a federation group, as the host keeps them and every member instance mirrors them."
+    },
+    "federation_group_request": {
+      "feature": "federation",
+      "scope": "INSTANCE",
+      "tableHash": "sha256:f703390afd874d39e3c71e179bb75852a40e5f0e862a91cf29ec60b855ddfcfe",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The group asked."
+        },
+        {
+          "name": "station_uid",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "The station asking to join."
+        },
+        {
+          "name": "remote_host",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Where the asking station's instance is reached. NULL when it lives on this instance."
+        },
+        {
+          "name": "station_name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Name of the asking station as it was sent, shown as text only."
+        },
+        {
+          "name": "station_public_key",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The asking station's federation key."
+        },
+        {
+          "name": "remote_instance_key",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The discovery key of the asking station's instance, which signed the request. NULL for a station on this instance."
+        },
+        {
+          "name": "contract",
+          "type": "jsonb",
+          "nullable": true,
+          "verified": true,
+          "description": "The federation contract the asking instance spoke. NULL for a station on this instance."
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What the asking station wrote to the managers. Empty when nothing."
+        },
+        {
+          "name": "membership_signature",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The asking station's signature over the group uid, its uid and its key, kept for the membership once accepted."
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "PENDING until a manager answers, then ACCEPTED or DECLINED."
+        },
+        {
+          "name": "answered_by",
+          "type": "uuid",
+          "nullable": true,
+          "verified": true,
+          "description": "The manager station that answered. NULL while pending."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the request was received. A request sent again after the cooldown starts here anew."
+        },
+        {
+          "name": "answered_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When a manager answered, or the request was declined for its age. NULL while pending."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Carried in the station page of the move, not row by row: the destination hosts the groups the moving station hosted and announces its new address to the hosts of the others."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "Requests to join a federation group this instance hosts, until they are answered and for the cooldown after a decline."
     },
     "federation_inventory_block": {
       "feature": "federation",
@@ -15201,6 +16170,61 @@
       },
       "description": "Specific partners an inventory share is targeted to."
     },
+    "federation_inventory_share_target_group": {
+      "feature": "federation",
+      "scope": "STATION",
+      "tableHash": "sha256:acf0e23c3eec6984510738d35bbcc97db3b3da478ca5304b54c07e8b5ece6263",
+      "columns": [
+        {
+          "name": "share_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The lending rule, which fixes the inventory, kind or piece it is about."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A federation group the station is a member of."
+        },
+        {
+          "name": "share_grant",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "GRANT offers the gear to the members of the group, WITHHOLD takes it back out of a wider offer for them."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "share_id",
+          "refTable": "federation_inventory_share",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "The federation groups a lending rule is aimed at, each offering or holding back the gear of the rule's level on its own. A partner the rule targets directly follows the rule's own grant instead; between two groups the offer wins."
+    },
     "federation_invite_token": {
       "feature": "federation",
       "scope": "STATION",
@@ -15385,6 +16409,54 @@
         "reason": "Federation metadata, no personal data"
       },
       "description": "Specific partners a KB share is targeted to (when scope is SPECIFIC)."
+    },
+    "federation_kb_share_target_group": {
+      "feature": "federation",
+      "scope": "STATION",
+      "tableHash": "sha256:8d3a540f2f912d6f4684bafbbc2cbadf8ecabc4c7a7d8e57db9d042bd8e1d3ef",
+      "columns": [
+        {
+          "name": "share_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The knowledge share."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A federation group the station is a member of."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "share_id",
+          "refTable": "federation_kb_share",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "The federation groups a knowledge folder or article is shared with, where its share is aimed at groups."
     },
     "federation_lending_message": {
       "feature": "federation",
@@ -16092,7 +17164,7 @@
     "federation_partner": {
       "feature": "federation",
       "scope": "STATION",
-      "tableHash": "sha256:badc1086ecc975446d1f258e9f91f9fec14dc22a1adff0a28637f06c789cc3a3",
+      "tableHash": "sha256:5bbbd5871ca19175213745c9c757cb904be5c7de5d096f59b910ae2e1738aa1e",
       "columns": [
         {
           "name": "id",
@@ -16204,6 +17276,13 @@
           "nullable": false,
           "verified": true,
           "description": "TRUE when this pair runs to or from a cluster home station, which carries the cluster content. It can never be paused."
+        },
+        {
+          "name": "direct",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "TRUE when the station made this pair itself, by invite or request. A pair that is neither direct nor cluster-managed exists only for the federation groups that hold it and goes with the last of them."
         }
       ],
       "foreignKeys": [
@@ -16231,6 +17310,54 @@
         "reason": "Federation metadata, no personal data"
       },
       "description": "Federation partnerships between stations (local or cross-instance)."
+    },
+    "federation_partner_group": {
+      "feature": "federation",
+      "scope": "STATION",
+      "tableHash": "sha256:6a54e790799f4e615a4e8bddf09d7bac30e9b3d8d28800144fa8a3ac659e69b6",
+      "columns": [
+        {
+          "name": "partner_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The pair, as the local station's row."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A group that holds it."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "partner_id",
+          "refTable": "federation_partner",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "The links are rebuilt from the roster when the moved stations instance applies it again."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "The federation groups that hold a pair. A pair with at least one link here cannot be ended by its station; it goes when the last group lets go of it, unless the station made it itself or a cluster holds it."
     },
     "federation_partner_signing_ca": {
       "feature": "signing",
@@ -16464,6 +17591,54 @@
       },
       "description": "Specific partners a protocol share is targeted to."
     },
+    "federation_protocol_share_target_group": {
+      "feature": "federation",
+      "scope": "STATION",
+      "tableHash": "sha256:394e36d20239c90d55166b9075d75fcea69a7a45986917cb85a976389b715f45",
+      "columns": [
+        {
+          "name": "share_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The test protocol share."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A federation group the station is a member of."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "share_id",
+          "refTable": "federation_protocol_share",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "The federation groups a test protocol is shared with, where its share is aimed at groups."
+    },
     "federation_quiz_share": {
       "feature": "federation",
       "scope": "STATION",
@@ -16576,6 +17751,54 @@
         "reason": "Federation metadata, no personal data"
       },
       "description": "Specific partners a quiz share is targeted to."
+    },
+    "federation_quiz_share_target_group": {
+      "feature": "federation",
+      "scope": "STATION",
+      "tableHash": "sha256:ff6240c0c44f6c0034d4b9b3e6357aa3fef10d899e13183f65be794327fca9c6",
+      "columns": [
+        {
+          "name": "share_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The quiz catalog share."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A federation group the station is a member of."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "share_id",
+          "refTable": "federation_quiz_share",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "The federation groups a quiz catalog is shared with, where its share is aimed at groups."
     },
     "feed_metric_daily": {
       "feature": "feed",
@@ -25584,6 +26807,54 @@
         "status": "IGNORED",
         "reason": "News federation/acknowledgement metadata — pending detailed review"
       }
+    },
+    "news_federation_share_target_group": {
+      "feature": "federation",
+      "scope": "STATION",
+      "tableHash": "sha256:5cd9a7387cf3352a46e6cf2dab4fcf45ef3ff472b9307623f3b1c1e009ea61aa",
+      "columns": [
+        {
+          "name": "share_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The news share."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A federation group the station is a member of."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "share_id",
+          "refTable": "news_federation_share",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "News federation/acknowledgement metadata: pending detailed review"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "News federation/acknowledgement metadata: pending detailed review"
+      },
+      "description": "The federation groups a news entry is shared with, where its share is aimed at groups."
     },
     "news_restriction": {
       "feature": "news",

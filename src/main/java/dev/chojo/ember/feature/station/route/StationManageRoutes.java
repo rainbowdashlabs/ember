@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.station.route;
 
 import dev.chojo.ember.api.ErrorResponseWrapper;
+import dev.chojo.ember.api.LogoUploads;
 import dev.chojo.ember.api.MessageResponse;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
@@ -75,9 +76,6 @@ import java.util.UUID;
 @Singleton
 public class StationManageRoutes implements Routes {
     private static final Logger log = LoggerFactory.getLogger(StationManageRoutes.class);
-    private static final long MAX_LOGO_SIZE = 2 * 1024 * 1024;
-    private static final Set<String> ALLOWED_CONTENT_TYPES =
-            Set.of("image/png", "image/jpeg", "image/webp", "image/gif");
 
     private final StationService stationService;
     private final StationSettingsService settingsService;
@@ -311,17 +309,9 @@ public class StationManageRoutes implements Routes {
         if (stationService.lookAndFeelLocks(session.stationId()).logo()) {
             throw StationRefusal.LOGO_SET_BY_CLUSTER.raise();
         }
-        UploadedFile file = ctx.uploadedFile("logo");
-        if (file == null) {
-            throw StationRefusal.LOGO_UPLOAD_MISSING_FILE.raise();
-        }
-        if (file.size() > MAX_LOGO_SIZE) {
-            throw StationRefusal.LOGO_TOO_LARGE.raise();
-        }
+        UploadedFile file = LogoUploads.require(ctx.uploadedFile("logo"));
         String contentType = file.contentType();
-        if (!ALLOWED_CONTENT_TYPES.contains(contentType)) {
-            throw StationRefusal.LOGO_KIND_NOT_TAKEN.raise();
-        }
+        if (contentType == null) throw StationRefusal.LOGO_KIND_NOT_TAKEN.raise();
         try (var content = file.content()) {
             byte[] data = content.readAllBytes();
             logoService.store(session.stationId(), data, contentType);
@@ -685,9 +675,13 @@ public class StationManageRoutes implements Routes {
             description = "Sends a confirmation link and waits for it. On an instance that cannot send at all "
                     + "there is nobody to ask, so the station is deleted straight away and the answer says so.",
             tags = {"Station Manage"},
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = DeleteRequestResponse.class)))
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = DeleteRequestResponse.class)),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
     private void requestDelete(Context ctx) {
         StationSession session = StationSession.from(ctx);
+        stationService.requireDeletable(session.stationId());
         var deleteNow = authService.requestStationDeletion(session.accountId(), session.stationId());
         if (deleteNow.isPresent()) {
             stationService.delete(deleteNow.get());

@@ -20,10 +20,10 @@ describe('offerRows', () => {
     it('reads a rule as the choice it stands for, per level', () => {
         expect(choiceOf(null, 'inventory')).toBe('none')
         expect(choiceOf(null, 'art')).toBe('inherit')
-        expect(choiceOf({grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []}, 'item')).toBe('all')
-        expect(choiceOf({grant: 'GRANT', scope: 'SPECIFIC', partnerIds: [3]}, 'art')).toBe('some')
-        expect(choiceOf({grant: 'WITHHOLD', scope: 'ALL_PARTNERS', partnerIds: []}, 'art')).toBe('withheld')
-        expect(choiceOf({grant: 'WITHHOLD', scope: 'ALL_PARTNERS', partnerIds: []}, 'inventory')).toBe('none')
+        expect(choiceOf({grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: [], groups: []}, 'item')).toBe('all')
+        expect(choiceOf({grant: 'GRANT', scope: 'SPECIFIC', partnerIds: [3], groups: []}, 'art')).toBe('some')
+        expect(choiceOf({grant: 'WITHHOLD', scope: 'ALL_PARTNERS', partnerIds: [], groups: []}, 'art')).toBe('withheld')
+        expect(choiceOf({grant: 'WITHHOLD', scope: 'ALL_PARTNERS', partnerIds: [], groups: []}, 'inventory')).toBe('none')
         expect(choicesFor('inventory')).not.toContain('inherit')
     })
 

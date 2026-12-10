@@ -29305,6 +29305,1039 @@
         }
       }
     },
+    "/api/v1/federation/group-codes" : {
+      "post" : {
+        "summary" : "Join a federation group with an invite code, or ask to join it with a group code",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FederationGroupJoinOutcome"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FederationGroupCodeRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/federation/group-discovery" : {
+      "post" : {
+        "summary" : "Ask to join a federation group discovery shows",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FederationGroupJoinOutcome"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FederationGroupDiscoveryJoin"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "List the federation groups discovery shows the station",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DiscoveredGroup"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/federation/group-refs" : {
+      "get" : {
+        "summary" : "List the station's federation groups by name, for filters",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FederationGroupRef"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/federation/groups" : {
+      "post" : {
+        "summary" : "Create a federation group hosted by the station",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FederationGroupDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FederationGroupSettings"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "List the station's federation groups and its requests to join",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StationFederationGroups"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/federation/groups/{uid}" : {
+      "get" : {
+        "summary" : "Get a federation group the station is a member of",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FederationGroupDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "uid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ]
+      },
+      "delete" : {
+        "summary" : "Dissolve a federation group the station manages",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "uid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ]
+      }
+    },
+    "/api/v1/federation/groups/{uid}/bans" : {
+      "get" : {
+        "summary" : "List the stations removed from a federation group the station manages",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FederationGroupBan"
+                  }
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "uid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ]
+      }
+    },
+    "/api/v1/federation/groups/{uid}/bans/{stationUid}" : {
+      "delete" : {
+        "summary" : "Let a removed station back into a federation group",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "uid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "stationUid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ]
+      }
+    },
+    "/api/v1/federation/groups/{uid}/handover" : {
+      "post" : {
+        "summary" : "Hand the host role of a federation group to another managing station",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "202" : {
+            "description" : "The new host has not answered yet; the handover is sent again until it does"
+          },
+          "204" : {
+            "description" : "The new host took the group"
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "uid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FederationGroupHandOverRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/federation/groups/{uid}/invites" : {
+      "post" : {
+        "summary" : "Issue an invite code that admits one station to a federation group",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InviteCodeResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "uid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ]
+      },
+      "get" : {
+        "summary" : "List the open invites of a federation group the station manages",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FederationGroupInvite"
+                  }
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "uid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ]
+      }
+    },
+    "/api/v1/federation/groups/{uid}/invites/{id}" : {
+      "delete" : {
+        "summary" : "Withdraw an invite of a federation group before anybody used it",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "uid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/federation/groups/{uid}/leave" : {
+      "post" : {
+        "summary" : "Leave a federation group",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "uid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ]
+      }
+    },
+    "/api/v1/federation/groups/{uid}/logo" : {
+      "get" : {
+        "summary" : "Get the logo of a federation group hosted here, for its members",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "image/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "uid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "put" : {
+        "summary" : "Upload the logo of a federation group hosted here (max 2MB, image only)",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "uid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ]
+      },
+      "delete" : {
+        "summary" : "Remove the logo of a federation group hosted here",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "uid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ]
+      }
+    },
+    "/api/v1/federation/groups/{uid}/members/{stationUid}" : {
+      "delete" : {
+        "summary" : "Remove a member from a federation group, which bans it until a manager lets it back",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "uid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "stationUid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ]
+      }
+    },
+    "/api/v1/federation/groups/{uid}/members/{stationUid}/not-paired" : {
+      "put" : {
+        "summary" : "Mark another member of a federation group as not to be paired with, or take the mark back",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FederationGroupDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "uid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "stationUid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FederationGroupNotPairedRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/federation/groups/{uid}/members/{stationUid}/role" : {
+      "put" : {
+        "summary" : "Make a member of a federation group a manager, or a manager a plain member",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FederationGroupDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "uid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "stationUid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FederationGroupRoleRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/federation/groups/{uid}/requests" : {
+      "get" : {
+        "summary" : "List the requests waiting at a federation group the station manages",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FederationGroupRequestView"
+                  }
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "uid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ]
+      }
+    },
+    "/api/v1/federation/groups/{uid}/requests/{id}/accept" : {
+      "post" : {
+        "summary" : "Let a station that asked into a federation group",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "uid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/federation/groups/{uid}/requests/{id}/decline" : {
+      "post" : {
+        "summary" : "Turn away a station that asked to join a federation group",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "uid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/federation/groups/{uid}/settings" : {
+      "put" : {
+        "summary" : "Change the settings of a federation group the station manages",
+        "tags" : [ "Federation Groups" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FederationGroupDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "uid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FederationGroupSettings"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/federation/info" : {
       "get" : {
         "summary" : "Get the federation contract this instance speaks",
@@ -47867,7 +48900,7 @@
     },
     "/api/v1/protocols/{id}/sharing" : {
       "put" : {
-        "summary" : "Share a protocol with every partner, or stop sharing it",
+        "summary" : "Share a protocol with every partner or with partners and federation groups, or stop sharing it",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -48250,6 +49283,57 @@
         }
       }
     },
+    "/api/v1/public/discovery/remote/{instance}/groups/{groupUid}/logo" : {
+      "get" : {
+        "summary" : "Get the copy of the logo of a federation group another instance hosts",
+        "tags" : [ "Discovery" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "image/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "instance",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "groupUid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/public/discovery/remote/{instance}/{stationUid}/logo" : {
       "get" : {
         "summary" : "Get the copy of the logo of a station of another instance",
@@ -48303,7 +49387,7 @@
     },
     "/api/v1/public/discovery/stations" : {
       "get" : {
-        "summary" : "List the station cards this instance publishes",
+        "summary" : "List the station and federation group cards this instance publishes",
         "tags" : [ "Discovery" ],
         "responses" : {
           "200" : {
@@ -48473,6 +49557,258 @@
           "name" : "id",
           "in" : "path",
           "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/public/federation-groups/call" : {
+      "post" : {
+        "summary" : "Take a signed call of a station about a federation group this instance hosts",
+        "tags" : [ "Federation" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GroupAnswer"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too Many Requests",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GroupCall"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/federation-groups/confirm" : {
+      "post" : {
+        "summary" : "Confirm a pair a federation group made with a station of this instance",
+        "tags" : [ "Federation" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PairConfirmed"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PairConfirmation"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/federation-groups/handover" : {
+      "post" : {
+        "summary" : "Take over a federation group its host hands to a station of this instance",
+        "tags" : [ "Federation" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TransferTaken"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GroupTransfer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/federation-groups/roster" : {
+      "post" : {
+        "summary" : "Take the sealed roster of a federation group hosted by another instance",
+        "tags" : [ "Federation" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RosterReceipt"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignedRoster"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/federation-groups/{groupUid}/logo" : {
+      "get" : {
+        "summary" : "Get the logo of a federation group this instance hosts, without signing in",
+        "tags" : [ "Federation" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "image/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "groupUid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
           "schema" : {
             "type" : "integer",
             "format" : "int32"
@@ -51866,7 +53202,7 @@
     },
     "/api/v1/quiz/catalogs/{id}/sharing" : {
       "put" : {
-        "summary" : "Share a catalog with every partner, or stop sharing it",
+        "summary" : "Share a catalog with every partner or with partners and federation groups, or stop sharing it",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -58758,6 +60094,16 @@
                 }
               }
             }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
           }
         }
       }
@@ -62683,6 +64029,13 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "groupUids" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         }
       },
@@ -64039,6 +65392,18 @@
           "$ref" : "#/components/schemas/StringValue"
         } ]
       },
+      "BoardGrant" : {
+        "type" : "object",
+        "properties" : {
+          "shareMode" : {
+            "$ref" : "#/components/schemas/BoardShareMode"
+          },
+          "requiredUserType" : {
+            "$ref" : "#/components/schemas/StationUserType"
+          }
+        },
+        "required" : [ "shareMode", "requiredUserType" ]
+      },
       "BoardLabel" : {
         "type" : "object",
         "properties" : {
@@ -65256,15 +66621,42 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "audiences" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ShareAudience"
+            }
           }
         },
-        "required" : [ "catalogIds" ]
+        "required" : [ "catalogIds", "audiences" ]
       },
       "CatalogSharingRequest" : {
         "type" : "object",
         "properties" : {
           "shared" : {
             "type" : "boolean"
+          },
+          "scope" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShareScope"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "partnerIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "groupUids" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         }
       },
@@ -69697,9 +71089,66 @@
           },
           "requiredUserType" : {
             "$ref" : "#/components/schemas/StationUserType"
+          },
+          "grants" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BoardGrant"
+            }
+          },
+          "viaGroups" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "partnerId", "partnerStationUid", "remoteBoardUid", "name", "shortKey", "description", "shareMode", "partnerStationName", "requiredUserType" ]
+        "required" : [ "partnerId", "partnerStationUid", "remoteBoardUid", "name", "shortKey", "description", "shareMode", "partnerStationName", "requiredUserType", "grants", "viaGroups" ]
+      },
+      "DiscoveredGroup" : {
+        "type" : "object",
+        "properties" : {
+          "groupUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "logoUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "memberCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "intendedCapabilities" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CapabilityType"
+            }
+          },
+          "joinPolicy" : {
+            "$ref" : "#/components/schemas/GroupJoinPolicy"
+          },
+          "hostStationName" : {
+            "type" : "string"
+          },
+          "instance" : {
+            "type" : [ "string", "null" ]
+          },
+          "instanceHost" : {
+            "type" : [ "string", "null" ]
+          },
+          "member" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "groupUid", "name", "description", "logoUrl", "memberCount", "intendedCapabilities", "joinPolicy", "hostStationName", "instance", "instanceHost", "member" ]
       },
       "DiscoveredStationResponse" : {
         "type" : "object",
@@ -69860,6 +71309,40 @@
           }
         },
         "required" : [ "stationUid", "name", "description", "hasLogo", "logoUrl", "hasPublicWiki", "hasPublicCalendar", "hasPublicBlog", "waitingListOpen", "acceptsFederation", "alreadyFederated", "isOwnStation", "canRequest", "canInvite", "publicSlug", "publicPageUrl", "addressLine", "city", "country", "latitude", "longitude", "clusterUid", "clusterName", "instanceHost", "instanceUrl" ]
+      },
+      "DiscoveryGroupCard" : {
+        "type" : "object",
+        "properties" : {
+          "groupUid" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "logoUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "memberCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "intendedCapabilities" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "joinPolicy" : {
+            "type" : "string"
+          },
+          "hostStationName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "groupUid", "name", "description", "logoUrl", "memberCount", "intendedCapabilities", "joinPolicy", "hostStationName" ]
       },
       "DiscoveryIdentity" : {
         "type" : "object",
@@ -70041,9 +71524,15 @@
             "items" : {
               "$ref" : "#/components/schemas/DiscoveryStationCard"
             }
+          },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DiscoveryGroupCard"
+            }
           }
         },
-        "required" : [ "instance", "stations" ]
+        "required" : [ "instance", "stations", "groups" ]
       },
       "DiscoveryVisibility" : {
         "type" : "string",
@@ -71101,9 +72590,16 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "groupUids" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "id", "fileId", "folderId", "scope", "partnerIds" ]
+        "required" : [ "id", "fileId", "folderId", "scope", "partnerIds", "groupUids" ]
       },
       "EntryQuestion" : {
         "type" : "object",
@@ -73176,6 +74672,19 @@
         },
         "required" : [ "memberId", "name" ]
       },
+      "Exclusion" : {
+        "type" : "object",
+        "properties" : {
+          "stationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "excludedStationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
       "Expected" : {
         "type" : "string",
         "enum" : [ "ITS_OWN", "THE_CLUSTERS", "INSTANCE_DEFAULT", "WHEREVER_IT_IS" ]
@@ -73501,9 +75010,22 @@
           },
           "stationName" : {
             "type" : "string"
+          },
+          "grants" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/BoardGrant"
+            }
+          },
+          "viaGroups" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "board", "shareMode", "stationName" ]
+        "required" : [ "board", "shareMode", "stationName", "grants", "viaGroups" ]
       },
       "FederatedEventItem" : {
         "type" : "object",
@@ -73576,9 +75098,16 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "viaGroups" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "remoteId", "title", "description", "stationName", "stationUid", "partnerId", "userTypes" ]
+        "required" : [ "remoteId", "title", "description", "stationName", "stationUid", "partnerId", "userTypes", "viaGroups" ]
       },
       "FederatedKbItem" : {
         "type" : "object",
@@ -73608,9 +75137,16 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "viaGroups" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "remoteId", "title", "description", "stationName", "stationUid", "partnerId", "userTypes" ]
+        "required" : [ "remoteId", "title", "description", "stationName", "stationUid", "partnerId", "userTypes", "viaGroups" ]
       },
       "FederatedNewsData" : {
         "type" : "object",
@@ -73640,9 +75176,16 @@
           },
           "visibilityRole" : {
             "$ref" : "#/components/schemas/NewsVisibilityRole"
+          },
+          "viaGroups" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "id", "title", "contentMarkdown", "contentHtml", "authorName", "publishedAt", "commentCount", "visibilityRole" ]
+        "required" : [ "id", "title", "contentMarkdown", "contentHtml", "authorName", "publishedAt", "commentCount", "visibilityRole", "viaGroups" ]
       },
       "FederatedNewsItem" : {
         "type" : "object",
@@ -73762,6 +75305,12 @@
               "$ref" : "#/components/schemas/FederationTargetRequest"
             }
           },
+          "groups" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/FederationGroupTargetRequest"
+            }
+          },
           "editUserTypes" : {
             "type" : "array",
             "items" : {
@@ -73779,6 +75328,12 @@
               "$ref" : "#/components/schemas/FederationTargetResponse"
             }
           },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FederationGroupTargetResponse"
+            }
+          },
           "editUserTypes" : {
             "type" : "array",
             "items" : {
@@ -73786,7 +75341,7 @@
             }
           }
         },
-        "required" : [ "targets", "editUserTypes" ]
+        "required" : [ "targets", "groups", "editUserTypes" ]
       },
       "FederationContract" : {
         "type" : "object",
@@ -73859,6 +75414,378 @@
         },
         "required" : [ "partnersByStatus", "localPartners", "remotePartners", "stationsWithPartner", "partnerInstances", "sharesByKind", "lendingByMonth", "peersKnown", "peersReachable", "associations", "stationsInAssociations" ]
       },
+      "FederationGroupBan" : {
+        "type" : "object",
+        "properties" : {
+          "stationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stationName" : {
+            "type" : "string"
+          },
+          "removedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "stationUid", "stationName", "removedAt" ]
+      },
+      "FederationGroupCodeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "message" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "FederationGroupDetail" : {
+        "type" : "object",
+        "properties" : {
+          "group" : {
+            "$ref" : "#/components/schemas/FederationGroupSummary"
+          },
+          "members" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FederationGroupMember"
+            }
+          },
+          "hostedHere" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "group", "members", "hostedHere" ]
+      },
+      "FederationGroupDiscoveryJoin" : {
+        "type" : "object",
+        "properties" : {
+          "groupUid" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "instance" : {
+            "type" : [ "string", "null" ]
+          },
+          "message" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "FederationGroupHandOverRequest" : {
+        "type" : "object",
+        "properties" : {
+          "stationUid" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        }
+      },
+      "FederationGroupHandover" : {
+        "type" : "object",
+        "properties" : {
+          "stationName" : {
+            "type" : "string"
+          },
+          "since" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "stationName", "since" ]
+      },
+      "FederationGroupInvite" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "expiresAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "id", "createdAt", "expiresAt" ]
+      },
+      "FederationGroupJoinOutcome" : {
+        "type" : "object",
+        "properties" : {
+          "groupUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "joined" : {
+            "type" : "boolean"
+          },
+          "requestId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "groupUid", "joined", "requestId" ]
+      },
+      "FederationGroupMember" : {
+        "type" : "object",
+        "properties" : {
+          "stationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stationName" : {
+            "type" : "string"
+          },
+          "instance" : {
+            "type" : [ "string", "null" ]
+          },
+          "role" : {
+            "$ref" : "#/components/schemas/GroupRole"
+          },
+          "joinedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "self" : {
+            "type" : "boolean"
+          },
+          "pair" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FederationGroupPairState"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "reason" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FederationGroupNotPairedReason"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "notPaired" : {
+            "type" : "boolean"
+          },
+          "host" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "stationUid", "stationName", "instance", "role", "joinedAt", "self", "pair", "reason", "notPaired", "host" ]
+      },
+      "FederationGroupNotPairedReason" : {
+        "type" : "string",
+        "enum" : [ "EXCLUDED", "BLOCKED_INSTANCE", "NOT_YET" ]
+      },
+      "FederationGroupNotPairedRequest" : {
+        "type" : "object",
+        "properties" : {
+          "notPaired" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "FederationGroupPairState" : {
+        "type" : "string",
+        "enum" : [ "PAIRED", "PAUSED", "WAITING", "NOT_PAIRED" ]
+      },
+      "FederationGroupRef" : {
+        "type" : "object",
+        "properties" : {
+          "uid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "uid", "name" ]
+      },
+      "FederationGroupRequestView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stationName" : {
+            "type" : "string"
+          },
+          "instance" : {
+            "type" : [ "string", "null" ]
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "id", "stationUid", "stationName", "instance", "message", "createdAt" ]
+      },
+      "FederationGroupRoleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "role" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/GroupRole"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
+      },
+      "FederationGroupSettings" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "joinPolicy" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/GroupJoinPolicy"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "discoveryVisibility" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/DiscoveryVisibility"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "intendedCapabilities" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/CapabilityType"
+            }
+          }
+        }
+      },
+      "FederationGroupSummary" : {
+        "type" : "object",
+        "properties" : {
+          "uid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "logoUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "role" : {
+            "$ref" : "#/components/schemas/GroupRole"
+          },
+          "hostStationName" : {
+            "type" : "string"
+          },
+          "hostInstance" : {
+            "type" : [ "string", "null" ]
+          },
+          "memberCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "joinPolicy" : {
+            "$ref" : "#/components/schemas/GroupJoinPolicy"
+          },
+          "discoveryVisibility" : {
+            "$ref" : "#/components/schemas/DiscoveryVisibility"
+          },
+          "intendedCapabilities" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CapabilityType"
+            }
+          },
+          "groupCode" : {
+            "type" : "string"
+          },
+          "hosting" : {
+            "type" : "boolean"
+          },
+          "handover" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FederationGroupHandover"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "uid", "name", "description", "logoUrl", "role", "hostStationName", "hostInstance", "memberCount", "joinPolicy", "discoveryVisibility", "intendedCapabilities", "groupCode", "hosting", "handover" ]
+      },
+      "FederationGroupTargetRequest" : {
+        "type" : "object",
+        "properties" : {
+          "groupUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "shareMode" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/BoardShareMode"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "requiredUserType" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/StationUserType"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
+      },
+      "FederationGroupTargetResponse" : {
+        "type" : "object",
+        "properties" : {
+          "groupUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "shareMode" : {
+            "$ref" : "#/components/schemas/BoardShareMode"
+          },
+          "requiredUserType" : {
+            "$ref" : "#/components/schemas/StationUserType"
+          }
+        },
+        "required" : [ "groupUid", "shareMode", "requiredUserType" ]
+      },
+      "FederationGroupWaiting" : {
+        "type" : "object",
+        "properties" : {
+          "groupUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupName" : {
+            "type" : [ "string", "null" ]
+          },
+          "hostInstance" : {
+            "type" : [ "string", "null" ]
+          },
+          "since" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "groupUid", "groupName", "hostInstance", "since" ]
+      },
       "FederationInfoResponse" : {
         "type" : "object",
         "properties" : {
@@ -73920,11 +75847,14 @@
           "clusterHome" : {
             "type" : "boolean"
           },
+          "direct" : {
+            "type" : "boolean"
+          },
           "remote" : {
             "type" : "boolean"
           }
         },
-        "required" : [ "id", "stationId", "partnerStationId", "inviteCode", "publicKey", "partnerPublicKey", "status", "federationContract", "createdAt", "updatedAt", "remoteHost", "partnerStationName", "clusterManaged", "clusterHome", "remote" ]
+        "required" : [ "id", "stationId", "partnerStationId", "inviteCode", "publicKey", "partnerPublicKey", "status", "federationContract", "createdAt", "updatedAt", "remoteHost", "partnerStationName", "clusterManaged", "clusterHome", "direct", "remote" ]
       },
       "FederationRequestBody" : {
         "type" : "object",
@@ -73958,9 +75888,16 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "groupUids" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "shared", "scope", "partnerIds" ]
+        "required" : [ "shared", "scope", "partnerIds", "groupUids" ]
       },
       "FederationStatus" : {
         "type" : "string",
@@ -76526,6 +78463,90 @@
           }
         }
       },
+      "GroupAction" : {
+        "type" : "string",
+        "enum" : [ "REQUEST", "JOIN", "LEAVE", "PULL", "MANAGE", "EXCLUDE", "ANNOUNCE" ]
+      },
+      "GroupAnswer" : {
+        "type" : "object",
+        "properties" : {
+          "roster" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SignedRoster"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "data" : {
+            "type" : [ "string", "null" ]
+          },
+          "handover" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SignedRoster"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "roster", "data", "handover" ]
+      },
+      "GroupBan" : {
+        "type" : "object",
+        "properties" : {
+          "groupId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stationName" : {
+            "type" : "string"
+          },
+          "bannedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        }
+      },
+      "GroupCall" : {
+        "type" : "object",
+        "properties" : {
+          "groupUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "action" : {
+            "$ref" : "#/components/schemas/GroupAction"
+          },
+          "payload" : {
+            "type" : "string"
+          },
+          "issuedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "nonce" : {
+            "type" : "string"
+          },
+          "instanceKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "stationSignature" : {
+            "type" : "string"
+          },
+          "instanceSignature" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
       "GroupConflict" : {
         "type" : "object",
         "properties" : {
@@ -76581,6 +78602,106 @@
         },
         "required" : [ "id", "name" ]
       },
+      "GroupInvite" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "groupId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tokenHash" : {
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "expiresAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "usedAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "usedBy" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        }
+      },
+      "GroupJoinPolicy" : {
+        "type" : "string",
+        "enum" : [ "REQUEST", "INVITE" ]
+      },
+      "GroupJoinRequest" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "groupId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "remoteHost" : {
+            "type" : [ "string", "null" ]
+          },
+          "stationName" : {
+            "type" : "string"
+          },
+          "stationPublicKey" : {
+            "type" : "string"
+          },
+          "remoteInstanceKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "contract" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FederationContract"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "membershipSignature" : {
+            "type" : "string"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/GroupRequestStatus"
+          },
+          "answeredBy" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "answeredAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
+      },
       "GroupRequest" : {
         "type" : "object",
         "properties" : {
@@ -76605,6 +78726,14 @@
             "type" : "boolean"
           }
         }
+      },
+      "GroupRequestStatus" : {
+        "type" : "string",
+        "enum" : [ "PENDING", "ACCEPTED", "DECLINED" ]
+      },
+      "GroupRole" : {
+        "type" : "string",
+        "enum" : [ "MEMBER", "MANAGER" ]
       },
       "GroupRuleRefusedBody" : {
         "type" : "object",
@@ -76647,6 +78776,17 @@
         "properties" : {
           "name" : {
             "type" : "string"
+          }
+        }
+      },
+      "GroupTransfer" : {
+        "type" : "object",
+        "properties" : {
+          "state" : {
+            "$ref" : "#/components/schemas/HostedGroupState"
+          },
+          "roster" : {
+            "$ref" : "#/components/schemas/SignedRoster"
           }
         }
       },
@@ -76937,6 +79077,70 @@
           }
         },
         "required" : [ "id", "itemId", "memberId", "memberName", "memberIdentity", "givenOut", "returned", "corrected" ]
+      },
+      "HostedGroupState" : {
+        "type" : "object",
+        "properties" : {
+          "groupUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "logoKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "joinPolicy" : {
+            "$ref" : "#/components/schemas/GroupJoinPolicy"
+          },
+          "discoveryVisibility" : {
+            "$ref" : "#/components/schemas/DiscoveryVisibility"
+          },
+          "intendedCapabilities" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CapabilityType"
+            }
+          },
+          "rosterVersion" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "members" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Member"
+            }
+          },
+          "exclusions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Exclusion"
+            }
+          },
+          "requests" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GroupJoinRequest"
+            }
+          },
+          "invites" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GroupInvite"
+            }
+          },
+          "bans" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GroupBan"
+            }
+          }
+        }
       },
       "HourlyStats" : {
         "type" : "object",
@@ -82203,6 +84407,33 @@
           }
         }
       },
+      "Member" : {
+        "type" : "object",
+        "properties" : {
+          "stationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "baseUrl" : {
+            "type" : "string"
+          },
+          "stationName" : {
+            "type" : "string"
+          },
+          "stationPublicKey" : {
+            "type" : "string"
+          },
+          "role" : {
+            "$ref" : "#/components/schemas/GroupRole"
+          },
+          "joinedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "membershipSignature" : {
+            "type" : "string"
+          }
+        }
+      },
       "MemberAbsence" : {
         "type" : "object",
         "properties" : {
@@ -84632,9 +86863,16 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "groupUids" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "shared", "scope", "visibilityRole", "partnerIds" ]
+        "required" : [ "shared", "scope", "visibilityRole", "partnerIds", "groupUids" ]
       },
       "NewsRequest" : {
         "type" : "object",
@@ -85131,7 +87369,7 @@
       },
       "NotificationType" : {
         "type" : "string",
-        "enum" : [ "NEW_NEWS", "NEWS_COMMENT", "COMMENT_MENTION", "EVENT_COMMENT", "EVENT_REGISTRATION_STATUS", "MOVEMENT_ADVANCED", "MOVEMENT_RAISED", "MOVEMENT_DECLINED", "MOVEMENT_CANCELLED", "NEW_EVENT", "NEW_EVENTS_BATCH", "MEMBER_ADDED_TO_GROUP", "PROFILE_FIELD_CHANGED", "PROCUREMENT_REQUESTED", "PROCUREMENT_FULFILLED", "PIECE_DAMAGED", "PIECE_LOST", "NEW_FORM", "LOST_AND_FOUND_NEW", "LOST_AND_FOUND_CLAIMED", "WAITLIST_NEW_ENTRY", "LENDING_NEW_REQUEST", "LENDING_STATUS_CHANGE", "LENDING_NEW_MESSAGE", "BOARD_TICKET_UPDATE", "REGISTRATION_DEADLINE_EXPIRED", "EVENT_CANCELLED", "EVENT_REMINDER", "REGISTRATION_CLOSING", "REGISTRATION_ANSWER_MISSING", "EVENT_DATE_DROPPED", "EVENT_MOVED", "EVENT_DATE_RESTORED", "EVENT_CHANGED", "PROCEDURE_ASSIGNED", "PROCEDURE_RESOLVED", "PROCEDURE_REOPENED", "PROCEDURE_ITEM_CHECKED", "PROCEDURE_DOCUMENT_WITHDRAWN", "SELF_CHECK_ASSIGNED", "SELF_CHECK_SUBMITTED", "SELF_CHECK_ROW_REFUSED", "WAITLIST_PUBLIC_REGISTRATION", "WAITLIST_INVITATION_ANSWERED", "WAITLIST_TRIAL_ENDED", "WAITLIST_INVITATION_DATES_GONE", "STORAGE_WARNING", "MAILBOX_SUSPENDED", "MAIL_IMPORT_UNBOUND", "CLUSTER_APPLICATION_SUBMITTED", "CLUSTER_APPLICATION_APPROVED", "CLUSTER_APPLICATION_DENIED", "CLUSTER_APPLICATION_WITHDRAWN", "CLUSTER_STATION_RELEASED", "CLUSTER_MODULE_DENIED", "CLUSTER_ITEM_ISSUED", "CLUSTER_ITEM_LOST", "CLUSTER_QUOTA_CHANGED", "CLUSTER_MEMBER_ROLE_CHANGED", "CLUSTER_FIELD_VALUE_CHANGED", "EXPIRY_REMINDER", "FEDERATION_REQUEST_RECEIVED", "FEDERATION_REQUEST_ACCEPTED", "FEDERATION_REQUEST_DECLINED", "NAME_CHANGE_REQUESTED", "NAME_CHANGE_APPROVED", "NAME_CHANGE_DENIED", "SIGNATURE_REQUESTED", "SIGNATURE_REMINDER", "DOCUMENT_SIGNED", "DOCUMENT_SCAN_REJECTED", "ACCOUNT_LINK_ACCEPTED", "ASSOCIATION_LINK_ACCEPTED", "SIGNATURE_WITHDRAWN", "PARTNER_SIGNATURE_WITHDRAWN", "MESSAGE_REPORTED" ]
+        "enum" : [ "NEW_NEWS", "NEWS_COMMENT", "COMMENT_MENTION", "EVENT_COMMENT", "EVENT_REGISTRATION_STATUS", "MOVEMENT_ADVANCED", "MOVEMENT_RAISED", "MOVEMENT_DECLINED", "MOVEMENT_CANCELLED", "NEW_EVENT", "NEW_EVENTS_BATCH", "MEMBER_ADDED_TO_GROUP", "PROFILE_FIELD_CHANGED", "PROCUREMENT_REQUESTED", "PROCUREMENT_FULFILLED", "PIECE_DAMAGED", "PIECE_LOST", "NEW_FORM", "LOST_AND_FOUND_NEW", "LOST_AND_FOUND_CLAIMED", "WAITLIST_NEW_ENTRY", "LENDING_NEW_REQUEST", "LENDING_STATUS_CHANGE", "LENDING_NEW_MESSAGE", "BOARD_TICKET_UPDATE", "REGISTRATION_DEADLINE_EXPIRED", "EVENT_CANCELLED", "EVENT_REMINDER", "REGISTRATION_CLOSING", "REGISTRATION_ANSWER_MISSING", "EVENT_DATE_DROPPED", "EVENT_MOVED", "EVENT_DATE_RESTORED", "EVENT_CHANGED", "PROCEDURE_ASSIGNED", "PROCEDURE_RESOLVED", "PROCEDURE_REOPENED", "PROCEDURE_ITEM_CHECKED", "PROCEDURE_DOCUMENT_WITHDRAWN", "SELF_CHECK_ASSIGNED", "SELF_CHECK_SUBMITTED", "SELF_CHECK_ROW_REFUSED", "WAITLIST_PUBLIC_REGISTRATION", "WAITLIST_INVITATION_ANSWERED", "WAITLIST_TRIAL_ENDED", "WAITLIST_INVITATION_DATES_GONE", "STORAGE_WARNING", "MAILBOX_SUSPENDED", "MAIL_IMPORT_UNBOUND", "CLUSTER_APPLICATION_SUBMITTED", "CLUSTER_APPLICATION_APPROVED", "CLUSTER_APPLICATION_DENIED", "CLUSTER_APPLICATION_WITHDRAWN", "CLUSTER_STATION_RELEASED", "CLUSTER_MODULE_DENIED", "CLUSTER_ITEM_ISSUED", "CLUSTER_ITEM_LOST", "CLUSTER_QUOTA_CHANGED", "CLUSTER_MEMBER_ROLE_CHANGED", "CLUSTER_FIELD_VALUE_CHANGED", "EXPIRY_REMINDER", "FEDERATION_REQUEST_RECEIVED", "FEDERATION_REQUEST_ACCEPTED", "FEDERATION_REQUEST_DECLINED", "FEDERATION_GROUP_REQUEST_RECEIVED", "FEDERATION_GROUP_REQUEST_ACCEPTED", "FEDERATION_GROUP_REQUEST_DECLINED", "FEDERATION_GROUP_REMOVED", "FEDERATION_GROUP_DISSOLVED", "FEDERATION_GROUP_HOST_CHANGED", "NAME_CHANGE_REQUESTED", "NAME_CHANGE_APPROVED", "NAME_CHANGE_DENIED", "SIGNATURE_REQUESTED", "SIGNATURE_REMINDER", "DOCUMENT_SIGNED", "DOCUMENT_SCAN_REJECTED", "ACCOUNT_LINK_ACCEPTED", "ASSOCIATION_LINK_ACCEPTED", "SIGNATURE_WITHDRAWN", "PARTNER_SIGNATURE_WITHDRAWN", "MESSAGE_REPORTED" ]
       },
       "NumberConfig" : {
         "type" : "object",
@@ -85371,9 +87609,15 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ShareGroup"
+            }
           }
         },
-        "required" : [ "grant", "scope", "partnerIds" ]
+        "required" : [ "grant", "scope", "partnerIds", "groups" ]
       },
       "OfferSummary" : {
         "type" : "object",
@@ -85909,6 +88153,47 @@
         },
         "required" : [ "left", "right" ]
       },
+      "PairConfirmation" : {
+        "type" : "object",
+        "properties" : {
+          "groupUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "fromStationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "toStationUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "contract" : {
+            "$ref" : "#/components/schemas/FederationContract"
+          },
+          "issuedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "nonce" : {
+            "type" : "string"
+          },
+          "signature" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PairConfirmed" : {
+        "type" : "object",
+        "properties" : {
+          "contract" : {
+            "$ref" : "#/components/schemas/FederationContract"
+          },
+          "signature" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "contract", "signature" ]
+      },
       "PairRequestAnswer" : {
         "type" : "object",
         "properties" : {
@@ -86373,9 +88658,15 @@
           },
           "partnerStationName" : {
             "type" : "string"
+          },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FederationGroupRef"
+            }
           }
         },
-        "required" : [ "partner", "partnerStationName" ]
+        "required" : [ "partner", "partnerStationName", "groups" ]
       },
       "PartnerSigner" : {
         "type" : "object",
@@ -88865,15 +91156,42 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "audiences" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ShareAudience"
+            }
           }
         },
-        "required" : [ "protocolIds" ]
+        "required" : [ "protocolIds", "audiences" ]
       },
       "ProtocolSharingRequest" : {
         "type" : "object",
         "properties" : {
           "shared" : {
             "type" : "boolean"
+          },
+          "scope" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShareScope"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "partnerIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "groupUids" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         }
       },
@@ -92868,9 +95186,16 @@
             "items" : {
               "$ref" : "#/components/schemas/RemoteSet"
             }
+          },
+          "viaGroups" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "inventoryId", "name", "description", "pictureKey", "icon", "color", "address", "kinds", "pieces", "sets" ]
+        "required" : [ "inventoryId", "name", "description", "pictureKey", "icon", "color", "address", "kinds", "pieces", "sets", "viaGroups" ]
       },
       "RemoteProductDays" : {
         "type" : "object",
@@ -92932,9 +95257,16 @@
             "items" : {
               "$ref" : "#/components/schemas/RemoteSetTile"
             }
+          },
+          "viaGroups" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "inventoryId", "name", "teaser", "pictureKey", "icon", "color", "kinds", "pieces", "free", "matched", "rank", "sets" ]
+        "required" : [ "inventoryId", "name", "teaser", "pictureKey", "icon", "color", "kinds", "pieces", "free", "matched", "rank", "sets", "viaGroups" ]
       },
       "RemoteProtocolDetail" : {
         "type" : "object",
@@ -94274,6 +96606,19 @@
         },
         "required" : [ "kind", "freeBytes", "totalBytes" ]
       },
+      "RosterIntake" : {
+        "type" : "string",
+        "enum" : [ "TAKEN", "UNCHANGED", "DROPPED", "HOSTED_HERE" ]
+      },
+      "RosterReceipt" : {
+        "type" : "object",
+        "properties" : {
+          "intake" : {
+            "$ref" : "#/components/schemas/RosterIntake"
+          }
+        },
+        "required" : [ "intake" ]
+      },
       "RuleField" : {
         "type" : "object",
         "properties" : {
@@ -95134,9 +97479,16 @@
           },
           "sourceStationUid" : {
             "type" : [ "string", "null" ]
+          },
+          "viaGroups" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "file", "snippet", "folderPath", "stationName", "sourceStationUid" ]
+        "required" : [ "file", "snippet", "folderPath", "stationName", "sourceStationUid", "viaGroups" ]
       },
       "SectionExaminers" : {
         "type" : "object",
@@ -96196,6 +98548,13 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "groupUids" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         }
       },
@@ -96319,6 +98678,13 @@
             "items" : {
               "type" : "integer",
               "format" : "int32"
+            }
+          },
+          "groupUids" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
             }
           }
         }
@@ -96503,6 +98869,12 @@
             "items" : {
               "type" : "integer",
               "format" : "int32"
+            }
+          },
+          "groups" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/ShareGroup"
             }
           }
         }
@@ -96770,6 +99142,33 @@
           }
         }
       },
+      "ShareAudience" : {
+        "type" : "object",
+        "properties" : {
+          "itemId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "scope" : {
+            "$ref" : "#/components/schemas/ShareScope"
+          },
+          "partnerIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "groupUids" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          }
+        },
+        "required" : [ "itemId", "scope", "partnerIds", "groupUids" ]
+      },
       "ShareChange" : {
         "type" : "object",
         "properties" : {
@@ -96803,6 +99202,12 @@
             "items" : {
               "type" : "integer",
               "format" : "int32"
+            }
+          },
+          "groups" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/ShareGroup"
             }
           }
         }
@@ -96855,13 +99260,36 @@
             "items" : {
               "$ref" : "#/components/schemas/SharePartner"
             }
+          },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ShareGroup"
+            }
           }
         },
-        "required" : [ "share", "inventoryName", "artName", "itemName", "itemInternalId", "pictureKey", "icon", "color", "homogeneous", "partners" ]
+        "required" : [ "share", "inventoryName", "artName", "itemName", "itemInternalId", "pictureKey", "icon", "color", "homogeneous", "partners", "groups" ]
       },
       "ShareGrant" : {
         "type" : "string",
         "enum" : [ "GRANT", "WITHHOLD" ]
+      },
+      "ShareGroup" : {
+        "type" : "object",
+        "properties" : {
+          "groupUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "grant" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ShareGrant"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "groupUid", "grant" ]
       },
       "ShareLevel" : {
         "type" : "string",
@@ -96910,9 +99338,15 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ShareGroup"
+            }
           }
         },
-        "required" : [ "shared", "grant", "scope", "partnerIds" ]
+        "required" : [ "shared", "grant", "scope", "partnerIds", "groups" ]
       },
       "SharedBrand" : {
         "type" : "object",
@@ -96993,9 +99427,16 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "viaGroups" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "id", "name", "description", "eventType", "dayOfWeek", "startTime", "endTime", "requiresRegistration", "requiresConfirmation", "repeatUntil", "repeatCount", "eventGroup" ]
+        "required" : [ "id", "name", "description", "eventType", "dayOfWeek", "startTime", "endTime", "requiresRegistration", "requiresConfirmation", "repeatUntil", "repeatCount", "eventGroup", "viaGroups" ]
       },
       "SharedMemberCard" : {
         "type" : "object",
@@ -97049,9 +99490,16 @@
           },
           "stationUid" : {
             "type" : [ "string", "null" ]
+          },
+          "viaGroups" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "id", "name", "description", "stationName", "stationUid" ]
+        "required" : [ "id", "name", "description", "stationName", "stationUid", "viaGroups" ]
       },
       "SharedQuizCatalog" : {
         "type" : "object",
@@ -97071,9 +99519,16 @@
           },
           "stationUid" : {
             "type" : [ "string", "null" ]
+          },
+          "viaGroups" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "id", "name", "description", "stationName", "stationUid" ]
+        "required" : [ "id", "name", "description", "stationName", "stationUid", "viaGroups" ]
       },
       "SheetArea" : {
         "type" : "object",
@@ -97730,6 +100185,18 @@
           }
         },
         "required" : [ "signerName", "accountHolderName", "capacity", "proof", "bound", "userVerified", "signedAt", "sealed" ]
+      },
+      "SignedRoster" : {
+        "type" : "object",
+        "properties" : {
+          "payload" : {
+            "type" : "string"
+          },
+          "signature" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "payload", "signature" ]
       },
       "SignerCapacity" : {
         "type" : "string",
@@ -98619,6 +101086,24 @@
           }
         },
         "required" : [ "stationUid", "stationName", "count", "oldest", "newest", "causes" ]
+      },
+      "StationFederationGroups" : {
+        "type" : "object",
+        "properties" : {
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FederationGroupSummary"
+            }
+          },
+          "waiting" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FederationGroupWaiting"
+            }
+          }
+        },
+        "required" : [ "groups", "waiting" ]
       },
       "StationFeedLevel" : {
         "type" : "string",
@@ -101657,6 +104142,15 @@
           }
         },
         "required" : [ "readOnly", "targetInstanceUrl" ]
+      },
+      "TransferTaken" : {
+        "type" : "object",
+        "properties" : {
+          "signature" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "signature" ]
       },
       "TransientKeyRequest" : {
         "type" : "object",

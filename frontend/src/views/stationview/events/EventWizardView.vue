@@ -195,7 +195,7 @@ const summary = computed((): WizardSummaryRow[] => {
     {
       stepId: steps.PARTNERS,
       label: label(steps.PARTNERS),
-      value: sharingSummary(federationShare.state.federationShared, federationShare.state.federationScope, federationShare.state.federationPartnerIds, t),
+      value: sharingSummary(federationShare.state.federationShared, federationShare.state.federationScope, federationShare.state.federationPartnerIds, t, federationShare.state.federationGroupUids),
     },
   ]
   const asked = new Set(wizard.steps.value.map(step => step.id))

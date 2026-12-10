@@ -94,6 +94,7 @@
     "beacon-report-picture",
     "discovery",
     "federation",
+    "federation-groups",
     "first-start",
     "install",
     "security-headers",

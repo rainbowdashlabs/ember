@@ -11,6 +11,7 @@ import RowLink from '@/components/navigation/RowLink.vue'
 import IconButton from '@/components/button/IconButton.vue'
 import MutedIconButton from '@/components/button/MutedIconButton.vue'
 import StationBadge from '@/components/badge/StationBadge.vue'
+import ViaGroupBadges from '@/components/federationgroup/ViaGroupBadges.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import type {SharedQuizCatalog} from '@/api/generated/schema'
 
@@ -44,6 +45,7 @@ const catalogPage = computed(() => props.shared.stationUid
         <div class="flex items-center gap-2 flex-wrap">
           <span class="font-medium">{{ shared.name }}</span>
           <StationBadge :station-name="shared.stationName" />
+          <ViaGroupBadges :via-groups="shared.viaGroups"/>
         </div>
         <MutedText v-if="shared.description" tag="p">{{ shared.description }}</MutedText>
         <div class="flex items-center justify-end border-t border-bg-light-accent dark:border-bg-dark-accent pt-2 mt-2">
@@ -61,6 +63,7 @@ const catalogPage = computed(() => props.shared.stationUid
           <div class="flex items-center gap-2 flex-wrap">
             <span class="font-medium">{{ shared.name }}</span>
             <StationBadge :station-name="shared.stationName" />
+            <ViaGroupBadges :via-groups="shared.viaGroups"/>
           </div>
           <MutedText v-if="shared.description" tag="p" class="truncate">{{ shared.description }}</MutedText>
         </div>

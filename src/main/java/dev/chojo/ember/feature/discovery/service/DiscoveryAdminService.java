@@ -40,6 +40,7 @@ public class DiscoveryAdminService {
     private final DiscoveryHttpClient httpClient;
     private final DiscoveryKeyService keys;
     private final RemoteStationLogoService logos;
+    private final RemoteGroupLogoService groupLogos;
 
     @Inject
     public DiscoveryAdminService(
@@ -51,7 +52,8 @@ public class DiscoveryAdminService {
             FederationPartnerSeeder federationPartnerSeeder,
             DiscoveryHttpClient httpClient,
             DiscoveryKeyService keys,
-            RemoteStationLogoService logos) {
+            RemoteStationLogoService logos,
+            RemoteGroupLogoService groupLogos) {
         this.peers = peers;
         this.blocklist = blocklist;
         this.reputation = reputation;
@@ -61,6 +63,7 @@ public class DiscoveryAdminService {
         this.httpClient = httpClient;
         this.keys = keys;
         this.logos = logos;
+        this.groupLogos = groupLogos;
     }
 
     private static PeerResponse toResponse(DiscoveryPeer p) {
@@ -148,12 +151,12 @@ public class DiscoveryAdminService {
     }
 
     /**
-     * Removes a peer, with the copies of its stations' logos.
+     * Removes a peer, with the copies of the logos of its stations and groups.
      *
      * @return whether there was such a peer to remove
      */
     public boolean deletePeer(String publicKey) {
-        logos.forgetInstance(publicKey);
+        forgetLogos(publicKey);
         return peers.delete(publicKey);
     }
 
@@ -166,14 +169,19 @@ public class DiscoveryAdminService {
     }
 
     /**
-     * Blocks a peer and drops the copies of its stations' logos, which are fetched afresh should it be
-     * unblocked.
+     * Blocks a peer and drops the copies of the logos of its stations and groups, which are fetched afresh
+     * should it be unblocked.
      */
     public PeerResponse block(String publicKey) {
         return changeExistingPeer(publicKey, key -> {
             peers.setBlocked(key, true);
-            logos.forgetInstance(key);
+            forgetLogos(key);
         });
+    }
+
+    private void forgetLogos(String publicKey) {
+        logos.forgetInstance(publicKey);
+        groupLogos.forgetInstance(publicKey);
     }
 
     public PeerResponse unblock(String publicKey) {

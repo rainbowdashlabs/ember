@@ -29,6 +29,7 @@ import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.service.FederationEntityResolver;
 import dev.chojo.ember.feature.federation.service.FederationHttpClient;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.generator.service.EventRequirementService;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.notifications.entity.StationAudience;
@@ -139,7 +140,8 @@ class EventGroupCommentFederationTest extends RepositoryTestBase {
                 newEventGroupQueue(
                         newEventServices(new DomainEventBus(Set.of())).registration(), new DomainEventBus(Set.of())),
                 newPartnerPlacesService(),
-                new DomainEventBus(Set.of()));
+                new DomainEventBus(Set.of()),
+                new ShareGroupTargets());
         comments = newCommentService(BUS);
         federation = new EventGroupCommentFederation(
                 comments,

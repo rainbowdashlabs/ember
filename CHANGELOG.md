@@ -1,5 +1,22 @@
 # Changelog
 
+## v26.29.0
+
+Organisations join federation groups and share with the whole group instead of with each partner one by one.
+
+### New Features
+
+- **Federation groups.** An organisation joins a federation group instead of federating with each member one by one, and joining makes it a partner of every member. Groups are found on the discovery page or reached with a group code, and they admit organisations on request or with an invite. Managing organisations accept and decline requests, remove members, appoint further managers and can hand the group over to another managing organisation, also one on another instance. Each organisation can pause a partnership made by the group, switch its features and keep single members out of its partnerships. Leaving a group ends the partnerships only the group made, and an organisation moving to another instance takes its groups along.
+- **Sharing with a federation group.** Appointments, appointment templates, event groups, news, wiki entries, lending offers, quiz catalogs, test protocols and boards can be shared with a federation group as well as with single partners. Such a share reaches the group's members as they are: an organisation that joins later sees it, and one that leaves no longer does. The partner views mark what arrived through a group and can be filtered by group. In lending, a rule for a single partner comes before the rule for its group, so one piece can be held back from one member. Board access granted through several groups adds up for each person.
+
+### Improvements
+
+- **Quiz catalogs and test protocols for chosen partners.** A quiz catalog or a test protocol is shared with every partner, with chosen partners or with federation groups, instead of being only switched on or off.
+
+### Fixes
+
+- **New appointments read as restricted.** In some cases a newly created appointment was treated as meant for only part of the organisation, so it could not be shared with partners right away. A new appointment is now read as open to everybody unless an audience is set.
+
 ## v26.28.2
 
 Quiz catalogs can be opened to the quiz block of the public website. Monitoring pages show correct API response times and name every kind of stored file.

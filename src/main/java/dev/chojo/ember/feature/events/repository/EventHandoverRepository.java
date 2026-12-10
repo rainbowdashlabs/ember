@@ -118,6 +118,12 @@ public class EventHandoverRepository {
                 FROM shared,
                      source
                          JOIN event_federation_share_target t ON t.share_id = source.id;""", """
+                INSERT INTO event_federation_share_target_group(share_id, group_id)
+                SELECT target.id, t.group_id
+                FROM event_federation_share source
+                         JOIN event_federation_share_target_group t ON t.share_id = source.id
+                         JOIN event_federation_share target ON target.event_id = :target
+                WHERE source.event_id = :source;""", """
                 INSERT INTO event_partner_places(event_id, partner_id, slot_budget, partner_confirms)
                 SELECT :target, partner_id, slot_budget, partner_confirms
                 FROM event_partner_places

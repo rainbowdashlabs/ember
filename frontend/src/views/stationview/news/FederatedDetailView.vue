@@ -21,8 +21,11 @@ import { partnerNewsCommentSource } from '@/api/news'
 import { useConfigPanel } from '@/composables/useConfigPanel'
 import { formatDateTime } from '@/util/format'
 import ProseContent from '@/components/display/ProseContent.vue'
+import ViaGroupBadges from '@/components/federationgroup/ViaGroupBadges.vue'
+import { provideStationGroups } from '@/composables/useStationGroups'
 
 const { t } = useI18n()
+provideStationGroups()
 const route = useRoute()
 const router = useRouter()
 const newsRoutes = useNewsRoutes()
@@ -68,6 +71,7 @@ watch(() => [route.params.stationUid, route.params.newsId], () => {
           <SubHeader>{{ entry.title }}</SubHeader>
           <p class="text-xs text-(--text-muted) flex items-center gap-1.5 mt-1">
             <StationBadge :station-name="t('news.partnerNews')" />
+            <ViaGroupBadges :via-groups="entry.viaGroups" />
             <span>{{ entry.authorName }} &middot; {{ formatDateTime(entry.publishedAt) }}</span>
           </p>
         </div>

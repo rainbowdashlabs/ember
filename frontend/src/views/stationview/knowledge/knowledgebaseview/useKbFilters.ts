@@ -8,14 +8,17 @@ import {knowledgeBase} from '@/api'
 import type {KbTag} from '@/api/generated/schema'
 import {useKbTagFilter} from '@/composables/useKbTagFilter'
 import type {useKbBrowse} from './useKbBrowse'
+import {passesGroupFilter} from '@/components/federationgroup/groupFilter'
 
 /**
- * Station and tag filters applied to the browsed folders, files and federated
- * files, together with the tag lookups the search results reuse.
+ * Station, federation group and tag filters applied to the browsed folders, files and federated
+ * files, together with the tag lookups the search results reuse. A chosen station or group shows only
+ * what partners share.
  */
 export function useKbFilters(browse: ReturnType<typeof useKbBrowse>) {
     const showFederated = ref(true)
     const filterStationId = ref<string | null>(null)
+    const filterGroupUid = ref<string | null>(null)
     const filterTag = ref('')
     const allKbTags = ref<KbTag[]>([])
 
@@ -37,24 +40,34 @@ export function useKbFilters(browse: ReturnType<typeof useKbBrowse>) {
         return [...map.entries()].map(([id, name]) => ({id, name}))
     })
 
+    function passesPartnerFilters(shared: {sourceStationUid: string | null; viaGroups?: string[]}): boolean {
+        if (filterStationId.value != null && shared.sourceStationUid !== filterStationId.value) return false
+        return passesGroupFilter(shared.viaGroups, filterGroupUid.value)
+    }
+
+    const onlyPartners = computed(() => filterStationId.value != null || filterGroupUid.value != null)
+
     const filteredSharedFiles = computed(() => {
         if (!showFederated.value) return []
-        if (filterStationId.value != null) {
-            return browse.sharedFiles.value.filter(s => s.sourceStationUid === filterStationId.value)
-        }
-        return browse.sharedFiles.value
+        return browse.sharedFiles.value.filter(passesPartnerFilters)
     })
 
+    const filteredSharedFolders = computed(() => browse.sharedFolders.value.filter(passesPartnerFilters))
+
     const filteredFolders = computed(() => {
-        if (filterStationId.value != null) return []
+        if (onlyPartners.value) return []
         if (filterTag.value) return browse.folders.value.filter(f => folderHasTaggedDescendant(f.id))
         return browse.folders.value
     })
 
     const filteredFiles = computed(() => {
-        if (filterStationId.value != null) return []
+        if (onlyPartners.value) return []
         if (!filterTag.value) return browse.files.value
         return browse.files.value.filter(f => fileMatchesTagFilter(f.id))
+    })
+
+    watch(showFederated, shown => {
+        if (!shown) filterStationId.value = null
     })
 
     let tagLoads: Promise<void> = Promise.resolve()
@@ -82,12 +95,14 @@ export function useKbFilters(browse: ReturnType<typeof useKbBrowse>) {
     return {
         showFederated,
         filterStationId,
+        filterGroupUid,
         filterTag,
         allKbTags,
         partnerStations,
         filteredFolders,
         filteredFiles,
         filteredSharedFiles,
+        filteredSharedFolders,
         fileMatchesTagFilter,
         preloadFileTags,
         loadTags,

@@ -20,6 +20,7 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Server-to-server quiz endpoints. Serves this station's shared catalogs to a federation partner
@@ -59,7 +60,19 @@ public class RemoteQuizRoutes implements Routes {
                 .serve(GET_PICTURE));
     }
 
-    public record RemoteCatalogSummary(int id, String name, String description, String updatedAt) {}
+    /**
+     * A shared catalog as a partner's list shows it.
+     *
+     * @param viaGroups the uids of the federation groups the share is aimed at that hold the pair with the
+     *                  partner, also where the share targets the partner directly; empty for a share with every
+     *                  partner; null from a partner that does not send it yet
+     */
+    public record RemoteCatalogSummary(
+            int id,
+            String name,
+            String description,
+            String updatedAt,
+            @Nullable List<UUID> viaGroups) {}
 
     /**
      * A shared catalog with its categories, its questions and the further pictures of those questions.

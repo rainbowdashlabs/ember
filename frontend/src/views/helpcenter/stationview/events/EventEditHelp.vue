@@ -38,9 +38,15 @@ import {
   DeadlineKind,
   type RegistrationDeadline,
   type RegistrationFieldDefinition,
+  ShareScope,
 } from '@/api/generated/schema'
+import GroupSharePickerHelp from '@/views/helpcenter/stationview/federationgroupshelp/GroupSharePickerHelp.vue'
+import FederationCard from '@/views/stationview/events/eventeditview/FederationCard.vue'
+import {provideSampleGroups, SAMPLE_GROUP_UID, samplePartners} from '@/views/helpcenter/stationview/federationGroupSamples'
 
 const {t} = useI18n()
+const samplePartnerList = samplePartners(t)
+provideSampleGroups(t)
 
 defineProps<{
   /** The help page of the wizard that creates the same, where this article explains creating one. */
@@ -266,6 +272,18 @@ const groupTemplates = computed(() => [{id: 4, name: t('helpCenter.eventEdit.exa
       <p>{{ t('helpCenter.eventEdit.federationText') }}</p>
       <p>{{ t('helpCenter.eventEdit.federationPlacesText') }}</p>
     </HelpSection>
+
+    <GroupSharePickerHelp>
+      <FederationCard
+          :shared="true"
+          :scope="ShareScope.SPECIFIC"
+          :partner-ids="[6]"
+          :group-uids="[SAMPLE_GROUP_UID]"
+          :partners="samplePartnerList"
+          can-federate
+          compact
+      />
+    </GroupSharePickerHelp>
 
     <HelpSection :title="t('helpCenter.eventEdit.saveTitle')">
       <p>{{ t('helpCenter.eventEdit.saveText') }}</p>
