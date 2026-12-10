@@ -27,6 +27,9 @@ Each guide lists every place a change touches, with one real example from the co
 | [Attachments](guides/attachments.md) | Files from the media library hung on an entry: table, registry, rights, federation, shared frontend parts |
 | [Files and images](guides/files-and-images.md) | Storage scopes and categories, quotas, the media library, picture sizes, serving uploads safely, `AuthImage` and downloads |
 | [Sharing with partners](guides/sharing.md) | Contract surfaces and versions, the transport, share targets with partners and federation groups, the reach rule, group badges and filter |
+| [Audience restrictions](guides/restrictions.md) | Limiting an entry to part of a station: tables, modes, the SQL predicates, the editor |
+| [Generated files](guides/generated-files.md) | Every committed file a tool writes: what writes it, when to run it, what checks it, merge conflicts |
+| [Demo data](guides/demo-data.md) | Seed bands, adding a seeder, partner stations on one instance, what the public demo does differently |
 
 ## Ground rules
 
