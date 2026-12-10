@@ -381,8 +381,15 @@ test.describe('Rental paperwork', () => {
                 await manager.reload()
                 await expect(manager.getByTestId('lending-agreement-signed'), 'the station sees the signature').toBeVisible()
                 await expect(manager.getByTestId('lending-agreement-way')).toContainText('Per Link')
+                const handedOut = manager.waitForResponse(response =>
+                    response.url().includes(`/api/v1/lending/requests/${loanId}/`) && response.url().endsWith('/lent')
+                    && response.request().method() === 'POST')
+                const cardReloaded = manager.waitForResponse(response =>
+                    response.url().endsWith(`/api/v1/lending/requests/${loanId}/invoice`) && response.request().method() === 'GET')
                 await manager.getByRole('button', {name: 'Ausgeben'}).click()
-                await expect(manager.getByText('Ausgeliehen').first(), 'the tables are handed out').toBeVisible()
+                expect((await handedOut).ok(), 'the tables are handed out').toBeTruthy()
+                await cardReloaded
+                await expect(manager.getByText('Ausgeliehen').first(), 'the loan shows as handed out').toBeVisible()
 
                 const invoice = manager.getByTestId('loan-invoice')
                 const issued = manager.waitForResponse(response =>
