@@ -3,7 +3,6 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-
 /**
  * The colour a federation group is drawn in, the same on every page and for every member: a hue taken from its uid,
  * at a saturation and lightness that hold white letters on light and dark backgrounds alike.
