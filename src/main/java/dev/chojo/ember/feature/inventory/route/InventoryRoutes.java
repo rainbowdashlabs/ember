@@ -16,6 +16,7 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.feature.cluster.entity.LossReportRequirement;
+import dev.chojo.ember.feature.inventory.entity.BorrowedGearItem;
 import dev.chojo.ember.feature.inventory.entity.ContainerPath;
 import dev.chojo.ember.feature.inventory.entity.Glyph;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
@@ -66,6 +67,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 
@@ -134,6 +137,7 @@ public class InventoryRoutes implements Routes {
     @Override
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
         routes.get(prefix + "/my-inventory-items", this::myItems, StationPermission.USER, StationModule.INVENTORY);
+        routes.get(prefix + "/my-borrowed-items", this::myBorrowed, StationPermission.USER, StationModule.INVENTORY);
         routes.get(
                 prefix + "/my-inventory-requirements",
                 this::myRequirements,
@@ -142,6 +146,12 @@ public class InventoryRoutes implements Routes {
         routes.get(
                 prefix + "/station-members/{memberId}/inventory-items",
                 this::memberItems,
+                StationPermission.MEMBER_READ,
+                StationPermission.INVENTORY_READ,
+                StationModule.INVENTORY);
+        routes.get(
+                prefix + "/station-members/{memberId}/borrowed-items",
+                this::memberBorrowed,
                 StationPermission.MEMBER_READ,
                 StationPermission.INVENTORY_READ,
                 StationModule.INVENTORY);
@@ -345,6 +355,34 @@ public class InventoryRoutes implements Routes {
     private void myItems(Context ctx) {
         StationSession session = StationSession.from(ctx);
         ctx.json(memberGearService.heldBy(session.member().id()));
+    }
+
+    @OpenApi(
+            path = "/api/v1/my-borrowed-items",
+            methods = HttpMethod.GET,
+            summary = "List what the signed-in member has borrowed from the station",
+            description = "The pieces out on running loans to the member, soonest due first, each with its last day.",
+            tags = {"Inventory"},
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = BorrowedGearItem[].class)))
+    private void myBorrowed(Context ctx) {
+        ctx.json(memberGearService.borrowedBy(StationSession.from(ctx).member().id()));
+    }
+
+    @OpenApi(
+            path = "/api/v1/station-members/{memberId}/borrowed-items",
+            methods = HttpMethod.GET,
+            summary = "List what a member has borrowed from the station",
+            tags = {"Inventory"},
+            pathParams = @OpenApiParam(name = "memberId", type = Integer.class, required = true),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = BorrowedGearItem[].class)))
+    private void memberBorrowed(Context ctx) {
+        StationSession session = StationSession.from(ctx);
+        Set<Integer> stationInventories = inventoryService.findByStation(session.stationId()).stream()
+                .map(Inventory::id)
+                .collect(Collectors.toSet());
+        ctx.json(memberGearService.borrowedBy(pathInt(ctx, "memberId")).stream()
+                .filter(item -> stationInventories.contains(item.inventoryId()))
+                .toList());
     }
 
     @OpenApi(

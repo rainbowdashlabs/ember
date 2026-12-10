@@ -8,6 +8,7 @@ import {createCrudResource, type NoContent} from './crud'
 import {uploadFile} from './upload'
 import {InventoryType, ItemCustody} from './generated/schema'
 import type {
+    BorrowedGearItem,
     FieldValue,
     InventoryFieldDefinition,
     InventoryIdSetting,
@@ -122,6 +123,18 @@ export interface NamedPiece {
 
 export async function myItems(): Promise<MyInventoryItem[]> {
     const res = await client.get<MyInventoryItem[]>('/my-inventory-items')
+    return res.data
+}
+
+/** What the signed-in member has borrowed from the station on loans that run, soonest due first. */
+export async function myBorrowed(): Promise<BorrowedGearItem[]> {
+    const res = await client.get<BorrowedGearItem[]>('/my-borrowed-items')
+    return res.data
+}
+
+/** What a member has borrowed from the station on loans that run, soonest due first. */
+export async function memberBorrowed(memberId: number): Promise<BorrowedGearItem[]> {
+    const res = await client.get<BorrowedGearItem[]>(`/station-members/${memberId}/borrowed-items`)
     return res.data
 }
 

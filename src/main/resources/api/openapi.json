@@ -47515,6 +47515,36 @@
         } ]
       }
     },
+    "/api/v1/managed-members/{memberId}/borrowed-items" : {
+      "get" : {
+        "summary" : "Get what a managed member has borrowed from the station",
+        "tags" : [ "Managed Members" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BorrowedGearItem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "memberId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/managed-members/{memberId}/email" : {
       "put" : {
         "summary" : "Set the email address of a managed member",
@@ -51708,6 +51738,27 @@
             "format" : "int32"
           }
         } ]
+      }
+    },
+    "/api/v1/my-borrowed-items" : {
+      "get" : {
+        "summary" : "List what the signed-in member has borrowed from the station",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BorrowedGearItem"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/my-inventory-items" : {
@@ -65153,6 +65204,36 @@
         }
       }
     },
+    "/api/v1/station-members/{memberId}/borrowed-items" : {
+      "get" : {
+        "summary" : "List what a member has borrowed from the station",
+        "tags" : [ "Inventory" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BorrowedGearItem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "memberId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/station-members/{memberId}/documents" : {
       "post" : {
         "summary" : "Put a document on a member",
@@ -73093,6 +73174,45 @@
           }
         },
         "required" : [ "added", "skipped" ]
+      },
+      "BorrowedGearItem" : {
+        "type" : "object",
+        "properties" : {
+          "itemId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "inventoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "internalId" : {
+            "type" : [ "string", "null" ]
+          },
+          "inventoryName" : {
+            "type" : "string"
+          },
+          "icon" : {
+            "type" : [ "string", "null" ]
+          },
+          "color" : {
+            "type" : [ "string", "null" ]
+          },
+          "loanId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "until" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "overdue" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "itemId", "inventoryId", "name", "internalId", "inventoryName", "icon", "color", "loanId", "until", "overdue" ]
       },
       "BorrowedItemResponse" : {
         "type" : "object",

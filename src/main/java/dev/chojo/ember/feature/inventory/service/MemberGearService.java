@@ -6,10 +6,12 @@
 package dev.chojo.ember.feature.inventory.service;
 
 import dev.chojo.ember.api.MemberIdentity;
+import dev.chojo.ember.feature.inventory.entity.BorrowedGearItem;
 import dev.chojo.ember.feature.inventory.entity.Glyph;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventorySize;
 import dev.chojo.ember.feature.inventory.entity.MemberInventoryEntry;
+import dev.chojo.ember.feature.inventory.entity.MemberLoanEntry;
 import dev.chojo.ember.feature.inventory.entity.MovementStanding;
 import dev.chojo.ember.feature.inventory.entity.MyInventoryItem;
 import dev.chojo.ember.feature.members.service.MemberIdentityFactory;
@@ -17,7 +19,10 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 /**
  * A member's own gear as it is shown to the member, and to a guardian looking after them: one list,
@@ -52,6 +57,37 @@ public class MemberGearService {
         return inventoryService.findMemberEntries(memberId).stream()
                 .map(this::toItem)
                 .toList();
+    }
+
+    /**
+     * What a member has borrowed from the station on loans that run, soonest due first, each piece with its
+     * last day and whether that has passed.
+     *
+     * @param memberId the member
+     * @return the borrowed pieces
+     */
+    public List<BorrowedGearItem> borrowedBy(int memberId) {
+        Map<Integer, Optional<Inventory>> inventories = new HashMap<>();
+        return inventoryService.findOnLoanToMember(memberId).stream()
+                .map(entry -> toBorrowed(
+                        entry, inventories.computeIfAbsent(entry.item().inventoryId(), inventoryService::findById)))
+                .toList();
+    }
+
+    private BorrowedGearItem toBorrowed(MemberLoanEntry entry, Optional<Inventory> inventory) {
+        var item = entry.item();
+        Glyph glyph = glyphResolver.forItem(item);
+        return new BorrowedGearItem(
+                item.id(),
+                item.inventoryId(),
+                item.name(),
+                item.internalId(),
+                inventory.map(Inventory::name).orElse(""),
+                glyph.icon(),
+                glyph.color(),
+                entry.loanId(),
+                entry.until(),
+                entry.overdue());
     }
 
     /**

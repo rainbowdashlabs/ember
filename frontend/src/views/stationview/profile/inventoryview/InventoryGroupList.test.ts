@@ -69,4 +69,14 @@ describe('InventoryGroupList', () => {
 
         expect(own.find('[data-testid="my-piece-documents-dialog"]').exists()).toBe(true)
     })
+
+    it('shows no empty state for a member whose only gear is borrowed', () => {
+        const mountEmpty = (borrowsGear: boolean) => mount(InventoryGroupList, {
+            props: {grouped: [], items: [], borrowsGear},
+            global: {stubs: {'router-link': RouterLink, InventoryItemCard: true, AttachmentsPanel: true, Modal: {template: '<div><slot/></div>'}}},
+        })
+
+        expect(mountEmpty(false).find('[data-testid="no-inventory"]').exists()).toBe(true)
+        expect(mountEmpty(true).find('[data-testid="no-inventory"]').exists()).toBe(false)
+    })
 })

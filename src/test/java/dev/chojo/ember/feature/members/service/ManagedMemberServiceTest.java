@@ -112,6 +112,7 @@ class ManagedMemberServiceTest {
                 () -> service.profile(GUARDIAN, 99),
                 () -> service.setProfile(GUARDIAN, 99, List.of()),
                 () -> service.inventory(GUARDIAN, 99),
+                () -> service.borrowed(GUARDIAN, 99),
                 () -> service.requirements(GUARDIAN, 99),
                 () -> service.export(GUARDIAN, 99))) {
             var refused = assertThrows(RefusalResponse.class, call::run);
