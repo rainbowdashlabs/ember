@@ -96434,6 +96434,8 @@ export interface components {
             /** Format: int32 */
             own: number;
             /** Format: int32 */
+            reserved: number;
+            /** Format: int32 */
             stock: number;
             to: components["schemas"]["Instant"];
         };

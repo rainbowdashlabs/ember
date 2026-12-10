@@ -766,10 +766,39 @@ public class LendingRepository {
             LocalDate blockFrom,
             LocalDate blockTo,
             String reason) {
+        return createBlock(stationId, inventoryId, artId, itemIds, quantity, blockFrom, blockTo, reason, null, null);
+    }
+
+    /**
+     * Writes a block as {@link #createBlock(int, Integer, Integer, List, Integer, LocalDate, LocalDate, String)}
+     * does, reserving the gear for an appointment of the station, which takes the block away again when
+     * it is cancelled or deleted.
+     *
+     * <p>A reservation for an appointment of a series carries the date it is for, so calling off that one
+     * date gives it back; a block without a date reserves for the appointment as a whole and stays when one
+     * date is called off.
+     *
+     * @param eventId   the appointment the gear is reserved for, or {@code null} for a block set by hand
+     * @param eventDate the date of that appointment, or {@code null} for the appointment as a whole
+     * @return the block as written
+     */
+    public InventoryBlock createBlock(
+            int stationId,
+            @Nullable Integer inventoryId,
+            @Nullable Integer artId,
+            List<Integer> itemIds,
+            @Nullable Integer quantity,
+            LocalDate blockFrom,
+            LocalDate blockTo,
+            String reason,
+            @Nullable Integer eventId,
+            @Nullable LocalDate eventDate) {
         return Transactions.call(() -> {
             int id = query("""
-                            INSERT INTO inventory_block(station_id, inventory_id, art_id, quantity, block_from, block_to, reason)
-                            VALUES (:station_id, :inventory_id, :art_id, :quantity, :block_from, :block_to, :reason)
+                            INSERT INTO inventory_block(station_id, inventory_id, art_id, quantity, block_from, block_to, reason,
+                                                        event_id, event_date)
+                            VALUES (:station_id, :inventory_id, :art_id, :quantity, :block_from, :block_to, :reason,
+                                    :event_id, :event_date)
                             RETURNING id;""")
                     .single(call().bind("station_id", stationId)
                             .bind("inventory_id", inventoryId)
@@ -777,7 +806,9 @@ public class LendingRepository {
                             .bind("quantity", quantity)
                             .bind("block_from", blockFrom)
                             .bind("block_to", blockTo)
-                            .bind("reason", reason))
+                            .bind("reason", reason)
+                            .bind("event_id", eventId)
+                            .bind("event_date", eventDate))
                     .map(row -> row.getInt("id"))
                     .first()
                     .orElseThrow();
@@ -837,6 +868,34 @@ public class LendingRepository {
                 .single(call().bind("station_id", stationId))
                 .map(InventoryBlock.map())
                 .all();
+    }
+
+    /**
+     * Takes away every block reserving gear for an appointment, for all of its dates.
+     *
+     * @param eventId the appointment
+     * @return how many blocks went
+     */
+    public int deleteBlocksOfEvent(int eventId) {
+        return query("DELETE FROM inventory_block WHERE event_id = :event_id;")
+                .single(call().bind("event_id", eventId))
+                .delete()
+                .rows();
+    }
+
+    /**
+     * Takes away the blocks reserving gear for one date of an appointment. A block for the appointment as
+     * a whole stays.
+     *
+     * @param eventId the appointment
+     * @param date    the date
+     * @return how many blocks went
+     */
+    public int deleteBlocksOfEventDate(int eventId, LocalDate date) {
+        return query("DELETE FROM inventory_block WHERE event_id = :event_id AND event_date = :event_date;")
+                .single(call().bind("event_id", eventId).bind("event_date", date))
+                .delete()
+                .rows();
     }
 
     /**

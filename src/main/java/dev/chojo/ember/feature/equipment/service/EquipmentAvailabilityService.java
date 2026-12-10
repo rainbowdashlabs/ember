@@ -31,11 +31,14 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -324,15 +327,195 @@ public class EquipmentAvailabilityService {
             Instant to,
             @Nullable Integer ignoreNeedId,
             @Nullable Integer ignoreRequestId) {
+        return claimsBesideLine(stationId, from, to, ignoreNeedId, ignoreRequestId)
+                .others();
+    }
+
+    /**
+     * The claims on a station's stock over a window beside one line of an appointment, and how much of
+     * the own gear reserved for that appointment answers that line.
+     *
+     * <p>The line itself is counted while the reservations are shared out, so it gets the share it is
+     * owed among its appointment's lines, and only then is it left out of the claims.
+     *
+     * @param lineNeedId      the line, or {@code null} to count every one
+     * @param ignoreRequestId the lending request not to count, or {@code null} to count every one
+     */
+    private ClaimsBesideLine claimsBesideLine(
+            int stationId, Instant from, Instant to, @Nullable Integer lineNeedId, @Nullable Integer ignoreRequestId) {
         var resolved = new HashMap<LineTarget, ResolvedTarget>();
         var claims = new ArrayList<EquipmentClaim>();
-        claims.addAll(ownClaims(stationId, from, to, ignoreNeedId, resolved));
+        claims.addAll(ownClaims(stationId, from, to, null, resolved));
         ZoneId zone = zoneOf(stationId);
         claims.addAll(loanClaims(stationId, zone, from, to, ignoreRequestId, resolved));
         claims.addAll(blockClaims(stationId, zone, from, to, resolved));
         var damaged = availabilityRepository.damagedPieces(stationId);
         if (!damaged.isEmpty()) claims.removeIf(claim -> namesOneOf(claim, damaged));
-        return claims;
+        var lessened = new ArrayList<>(lessWhatIsReserved(claims));
+        if (lineNeedId == null) return new ClaimsBesideLine(lessened, 0);
+        int reserved = looseOf(claims, lineNeedId) - looseOf(lessened, lineNeedId);
+        lessened.removeIf(claim -> lineNeedId.equals(claim.needId()));
+        return new ClaimsBesideLine(lessened, reserved);
+    }
+
+    private static int looseOf(List<EquipmentClaim> claims, int needId) {
+        return claims.stream()
+                .filter(claim -> !claim.firm() && Integer.valueOf(needId).equals(claim.needId()))
+                .mapToInt(EquipmentClaim::quantity)
+                .sum();
+    }
+
+    /**
+     * The claims beside one line, and the own gear reserved for its appointment that answers it.
+     *
+     * @param others   every claim but the line's own
+     * @param reserved how many pieces reserved for the appointment answer the line
+     */
+    private record ClaimsBesideLine(List<EquipmentClaim> others, int reserved) {}
+
+    /**
+     * What a station has free of one thing for one line of an appointment, and how much of the own gear
+     * reserved for that appointment answers the line.
+     *
+     * <p>The availability is the one {@link #availability(int, LineTarget, Instant, Instant, Integer)}
+     * gives for the line. Reservations are shared out among the appointment's lines in the order the lines
+     * were written, so two lines never both count one reserved piece.
+     *
+     * @param stationId the station asking
+     * @param target    what the line asks for
+     * @param from      the first moment of the line's window
+     * @param to        the last moment of the line's window
+     * @param needId    the line
+     * @return the availability and the line's share of the reservations
+     */
+    public LineAvailability lineAvailability(int stationId, LineTarget target, Instant from, Instant to, int needId) {
+        ResolvedTarget question = availabilityRepository
+                .resolve(target)
+                .orElseThrow(() -> new IllegalArgumentException("The equipment does not exist"));
+        int stock = availabilityRepository.stockOf(stationId, target);
+        var beside = claimsBesideLine(stationId, from, to, needId, null);
+        List<EquipmentClaim> claims = new ClaimSnapshot(beside.others()).against(question, stock, from, to);
+        return new LineAvailability(new EquipmentAvailability(question, from, to, stock, claims), beside.reserved());
+    }
+
+    /**
+     * What is free for one line, and its share of the own gear reserved for its appointment.
+     *
+     * @param availability the stock and every claim beside the line
+     * @param reserved     how many reserved pieces answer the line
+     */
+    public record LineAvailability(EquipmentAvailability availability, int reserved) {}
+
+    /**
+     * The claims with every appointment's need lessened by the own gear reserved for it.
+     *
+     * <p>A reservation is the answer to a need, not a second claim beside it: an appointment needing four
+     * benches that has four set aside holds four, not eight. Counting both took the reserved gear away
+     * twice and showed every other appointment an over-claim that was not there.
+     *
+     * <p>Where in doubt a need stays counted, because counting gear twice only shows a shortage nobody
+     * has, while counting it too little lends out what is promised. So each reservation is used up once,
+     * across the lines it answers in the order they were written; it lessens a line only when it covers
+     * the line's whole time and the very gear the line asks for, and a reserved number of a kind never
+     * stands for one chosen piece.
+     *
+     * @param claims every claim over the window
+     * @return the same claims in the same order, the open part of each need lessened by what is reserved
+     * for it, and left out where nothing of it remains open
+     */
+    static List<EquipmentClaim> lessWhatIsReserved(List<EquipmentClaim> claims) {
+        var reservations = claims.stream()
+                .filter(EquipmentAvailabilityService::isReservation)
+                .toList();
+        if (reservations.isEmpty()) return claims;
+        int[] left = reservations.stream().mapToInt(EquipmentClaim::quantity).toArray();
+        var needs = claims.stream()
+                .filter(claim -> claim.origin() == ClaimOrigin.OWN_NEED && !claim.firm())
+                .sorted(Comparator.comparing(
+                                (EquipmentClaim claim) -> Objects.requireNonNullElse(claim.needId(), Integer.MAX_VALUE))
+                        .thenComparing(EquipmentClaim::from))
+                .toList();
+        var open = new IdentityHashMap<EquipmentClaim, Integer>();
+        for (var need : needs) {
+            int rest = need.quantity();
+            for (int r = 0; r < reservations.size() && rest > 0; r++) {
+                if (left[r] == 0 || !answers(reservations.get(r), need)) continue;
+                int taken = Math.min(left[r], rest);
+                left[r] -= taken;
+                rest -= taken;
+            }
+            open.put(need, rest);
+        }
+        var lessened = new ArrayList<EquipmentClaim>();
+        for (var claim : claims) {
+            Integer rest = open.get(claim);
+            if (rest == null) {
+                lessened.add(claim);
+            } else if (rest > 0) {
+                lessened.add(new EquipmentClaim(
+                        claim.origin(),
+                        claim.target(),
+                        claim.label(),
+                        claim.eventId(),
+                        claim.eventDate(),
+                        rest,
+                        claim.from(),
+                        claim.to(),
+                        false,
+                        claim.needId()));
+            }
+        }
+        return lessened;
+    }
+
+    private static boolean isReservation(EquipmentClaim claim) {
+        return claim.eventId() != null
+                && (claim.origin() == ClaimOrigin.BLOCK || claim.origin() == ClaimOrigin.BLOCK_COUNT);
+    }
+
+    /**
+     * Whether a reservation sets gear aside for the appointment and date a need claims it for, over the
+     * whole of the need's time, and for the gear the need asks for.
+     */
+    private static boolean answers(EquipmentClaim reservation, EquipmentClaim need) {
+        if (!Objects.equals(reservation.eventId(), need.eventId())) return false;
+        LocalDate date = reservation.eventDate();
+        if (date != null && !date.equals(need.eventDate())) return false;
+        var reserved = reservation.target();
+        var needed = need.target();
+        if (reserved == null || needed == null || !covers(reservation.origin(), reserved, needed)) return false;
+        return !reservation.from().isAfter(need.from()) && !reservation.to().isBefore(need.to());
+    }
+
+    /**
+     * Whether what a reservation sets aside is the gear a need asks for.
+     *
+     * <p>A chosen piece answers a need for that piece, or one piece of a need for a number of its kind or
+     * inventory. A number of a kind or of an inventory covers a need for a number of exactly that, never
+     * one chosen piece, since the number need not include it. A block on all of a kind or an inventory
+     * covers every need inside it.
+     *
+     * @param origin   whether the reservation names a number or everything it covers
+     * @param reserved what is set aside
+     * @param needed   what the need asks for
+     */
+    private static boolean covers(ClaimOrigin origin, ResolvedTarget reserved, ResolvedTarget needed) {
+        Integer piece = reserved.itemId();
+        Integer neededPiece = needed.itemId();
+        Integer kind = reserved.artId();
+        Integer neededKind = needed.artId();
+        if (piece != null) {
+            if (neededPiece != null) return piece.equals(neededPiece);
+            if (neededKind != null) return neededKind.equals(kind);
+            return Objects.equals(needed.inventoryId(), reserved.inventoryId());
+        }
+        if (origin == ClaimOrigin.BLOCK_COUNT) {
+            if (neededPiece != null) return false;
+            if (kind != null) return kind.equals(neededKind);
+            return neededKind == null && Objects.equals(reserved.inventoryId(), needed.inventoryId());
+        }
+        if (kind != null) return kind.equals(neededKind);
+        return Objects.equals(reserved.inventoryId(), needed.inventoryId());
     }
 
     /**
@@ -423,7 +606,8 @@ public class EquipmentAvailabilityService {
                                 loose,
                                 start,
                                 end,
-                                false));
+                                false,
+                                need.id()));
                     }
                     for (var handover :
                             firm.getOrDefault(new HandoverKey(need.id(), date), List.<EquipmentHandover>of())) {
@@ -436,7 +620,8 @@ public class EquipmentAvailabilityService {
                                 1,
                                 handover.claimFrom(),
                                 handover.claimTo(),
-                                true));
+                                true,
+                                need.id()));
                     }
                 }
             }
@@ -496,7 +681,7 @@ public class EquipmentAvailabilityService {
                     claims.add(blockClaim(
                             ClaimOrigin.BLOCK,
                             resolvedOrNull(piece, resolved),
-                            block.reason(),
+                            block,
                             availabilityRepository.stockOf(stationId, piece),
                             start,
                             end,
@@ -510,7 +695,7 @@ public class EquipmentAvailabilityService {
             claims.add(blockClaim(
                     quantity == null ? ClaimOrigin.BLOCK : ClaimOrigin.BLOCK_COUNT,
                     target == null ? null : resolvedOrNull(target, resolved),
-                    block.reason(),
+                    block,
                     quantity == null ? stock : Math.min(quantity, stock),
                     start,
                     end,
@@ -519,15 +704,19 @@ public class EquipmentAvailabilityService {
         return claims;
     }
 
+    /**
+     * A block as a claim, naming the appointment the gear is reserved for where it is one's.
+     */
     private static EquipmentClaim blockClaim(
             ClaimOrigin origin,
             @Nullable ResolvedTarget target,
-            String reason,
+            EquipmentAvailabilityRepository.BlockClaim block,
             int quantity,
             Instant from,
             Instant to,
             boolean firm) {
-        return new EquipmentClaim(origin, target, reason, null, null, quantity, from, to, firm);
+        return new EquipmentClaim(
+                origin, target, block.reason(), block.eventId(), block.eventDate(), quantity, from, to, firm);
     }
 
     /**

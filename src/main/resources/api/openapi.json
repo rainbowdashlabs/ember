@@ -97629,6 +97629,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "reserved" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "borrowed" : {
             "type" : "integer",
             "format" : "int32"
@@ -97659,7 +97663,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "need", "label", "from", "to", "own", "borrowed", "outstanding", "stock", "claimed", "overClaim", "covered", "missing" ]
+        "required" : [ "need", "label", "from", "to", "own", "reserved", "borrowed", "outstanding", "stock", "claimed", "overClaim", "covered", "missing" ]
       },
       "NeedRequest" : {
         "type" : "object",
