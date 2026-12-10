@@ -12,10 +12,12 @@ import dev.chojo.ember.feature.lending.entity.CartOwner;
 import dev.chojo.ember.feature.lending.route.LendingCartRoutes.CartDetails;
 import dev.chojo.ember.feature.lending.route.LendingCartRoutes.CartView;
 import dev.chojo.ember.feature.lending.route.LendingCartRoutes.QuantityBody;
+import dev.chojo.ember.feature.lending.route.OwnLoanRoutes.OwnLoanView;
 import dev.chojo.ember.feature.lending.service.LendingCartService;
 import dev.chojo.ember.feature.lending.service.LendingCartService.CartLineCheck;
 import dev.chojo.ember.feature.lending.service.LendingCartService.NewCartLine;
 import dev.chojo.ember.feature.lending.service.MemberCartService;
+import dev.chojo.ember.feature.lending.service.MemberLoanService;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -34,18 +36,20 @@ import java.util.Objects;
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 
 /**
- * A member's own list of gear to borrow from their station: reading it, changing it and asking whether it is
- * still free. Every route reaches only the list of the member signed in.
+ * A member's own list of gear to borrow from their station: reading it, changing it, asking whether it is still
+ * free, and sending it as a request. Every route reaches only the list of the member signed in.
  */
 @Singleton
 public class OwnLendingCartRoutes implements Routes {
     private final MemberCartService service;
     private final LendingCartService carts;
+    private final MemberLoanService loans;
 
     @Inject
-    public OwnLendingCartRoutes(MemberCartService service, LendingCartService carts) {
+    public OwnLendingCartRoutes(MemberCartService service, LendingCartService carts, MemberLoanService loans) {
         this.service = service;
         this.carts = carts;
+        this.loans = loans;
     }
 
     @Override
@@ -78,6 +82,11 @@ public class OwnLendingCartRoutes implements Routes {
         routes.get(
                 prefix + "/lending/own/cart/check",
                 this::check,
+                StationPermission.INVENTORY_LENDING_MEMBER,
+                StationModule.INVENTORY_LENDING);
+        routes.post(
+                prefix + "/lending/own/cart/checkout",
+                this::checkout,
                 StationPermission.INVENTORY_LENDING_MEMBER,
                 StationModule.INVENTORY_LENDING);
     }
@@ -160,6 +169,17 @@ public class OwnLendingCartRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = CartLineCheck[].class)))
     private void check(Context ctx) {
         ctx.json(service.check(owner(StationSession.from(ctx))));
+    }
+
+    @OpenApi(
+            path = "/api/v1/lending/own/cart/checkout",
+            methods = HttpMethod.POST,
+            summary = "Sends the member's own list to the station as one request",
+            responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = OwnLoanView.class)))
+    private void checkout(Context ctx) {
+        var session = StationSession.from(ctx);
+        var loan = loans.checkout(owner(session), session.member().displayName());
+        ctx.status(HttpStatus.CREATED).json(OwnLoanView.of(loan));
     }
 
     private CartView view(StationSession session) {

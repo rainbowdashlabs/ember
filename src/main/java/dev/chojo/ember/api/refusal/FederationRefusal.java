@@ -648,7 +648,13 @@ public enum FederationRefusal implements Refusal {
     LENDING_OVER_MAXIMUM_PER_REQUEST(
             171,
             HttpStatus.BAD_REQUEST,
-            "One request asks for no more of this than the station allows, so nothing was saved");
+            "One request asks for no more of this than the station allows, so nothing was saved"),
+    /** A loan to a member naming gear that is not offered at the members' level. */
+    LENDING_NOT_OFFERED_TO_MEMBERS(
+            172, HttpStatus.BAD_REQUEST, "Members are not offered this gear, so nothing was saved"),
+    /** A loan to a member made by the station asking for more than is free on its days. */
+    LENDING_LOAN_NOT_FREE(
+            173, HttpStatus.CONFLICT, "Not everything of the loan is free on those days, so nothing was saved");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

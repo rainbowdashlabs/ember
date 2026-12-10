@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.inventory.repository.ItemCustodySql;
 import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.LoanBorrower;
 import dev.chojo.ember.feature.lending.entity.LoanMessage;
+import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.entity.SenderKind;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Singleton;
@@ -221,6 +222,45 @@ public class LendingRepository {
 
     public Optional<LendingRequest> findRequestById(int id) {
         return findById("lending_request", LENDING_REQUEST_COLUMNS, id, LendingRequest.map());
+    }
+
+    /**
+     * The loans a member borrows, newest first.
+     *
+     * @param memberIds the members, such as a member and the people in their care
+     * @return the loans
+     */
+    public List<LendingRequest> findRequestsOfBorrowingMembers(Collection<Integer> memberIds) {
+        if (memberIds.isEmpty()) return List.of();
+        return query("""
+                SELECT %s FROM lending_request
+                WHERE borrower_kind = 'MEMBER' AND borrower_member_id = ANY(:members::INT[])
+                ORDER BY requested_date_from DESC, id DESC;""", LENDING_REQUEST_COLUMNS)
+                .single(call().bind("members", List.copyOf(memberIds), PostgreSqlTypes.INTEGER))
+                .map(LendingRequest.map())
+                .all();
+    }
+
+    /**
+     * The prices copied onto the lines of a loan when it was made, by line.
+     *
+     * @param requestId the loan
+     * @return the price of each line that has one
+     */
+    public Map<Integer, LinePrice> findLinePrices(int requestId) {
+        return query("""
+                SELECT id, price_cents, price_unit, price_note FROM lending_request_item
+                WHERE request_id = :request_id AND price_cents IS NOT NULL;""")
+                .single(call().bind("request_id", requestId))
+                .map(row -> Map.entry(
+                        row.getInt("id"),
+                        new LinePrice(
+                                row.getInt("price_cents"),
+                                row.getEnum("price_unit", PriceUnit.class),
+                                row.getString("price_note"))))
+                .all()
+                .stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     /**
