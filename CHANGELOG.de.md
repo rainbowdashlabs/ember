@@ -1,5 +1,22 @@
 # Änderungsprotokoll
 
+## v26.29.0
+
+Organisationen schließen sich zu Föderationsgruppen zusammen und teilen mit der ganzen Gruppe statt mit jedem Partner einzeln.
+
+### Neue Funktionen
+
+- **Föderationsgruppen.** Eine Organisation tritt einer Föderationsgruppe bei, statt sich mit jedem Mitglied einzeln zu föderieren, und ist mit dem Beitritt Partner aller Mitglieder. Gruppen stehen im Verzeichnis oder sind über einen Gruppencode erreichbar, und sie nehmen Organisationen auf Anfrage oder mit einer Einladung auf. Verwaltende Organisationen nehmen Anfragen an oder lehnen sie ab, entfernen Mitglieder, ernennen weitere Verwaltende und können die Gruppe an eine andere verwaltende Organisation übergeben, auch auf einer anderen Instanz. Jede Organisation kann eine Partnerschaft aus der Gruppe pausieren, ihre Funktionen schalten und einzelne Mitglieder von ihren Partnerschaften ausnehmen. Beim Verlassen einer Gruppe enden die Partnerschaften, die nur die Gruppe gestiftet hat, und eine Organisation, die auf eine andere Instanz umzieht, nimmt ihre Gruppen mit.
+- **Teilen mit einer Föderationsgruppe.** Termine, Terminvorlagen, Terminreihen, Neuigkeiten, Wiki-Einträge, Leihangebote, Quizkataloge, Prüfprotokolle und Boards lassen sich mit einer Föderationsgruppe teilen, zusätzlich zu einzelnen Partnern. Eine solche Freigabe erreicht die Mitglieder der Gruppe, wie sie gerade sind: Wer später beitritt, sieht sie, und wer austritt, sieht sie nicht mehr. Die Partneransichten kennzeichnen, was über eine Gruppe kam, und lassen sich nach Gruppe filtern. Im Verleih geht eine Regel für einen einzelnen Partner der Regel für seine Gruppe vor, sodass sich ein Stück einem einzelnen Mitglied vorenthalten lässt. Zugriff auf ein Board über mehrere Gruppen addiert sich für jede Person.
+
+### Verbesserungen
+
+- **Quizkataloge und Prüfprotokolle für ausgewählte Partner.** Ein Quizkatalog oder ein Prüfprotokoll wird mit allen Partnern, mit ausgewählten Partnern oder mit Föderationsgruppen geteilt, statt nur ein- oder ausgeschaltet zu werden.
+
+### Fehlerbehebungen
+
+- **Neue Termine galten als eingeschränkt.** In manchen Fällen galt ein neu angelegter Termin als nur für einen Teil der Organisation bestimmt und ließ sich deshalb nicht sofort mit Partnern teilen. Ein neuer Termin gilt jetzt für alle, solange keine Zielgruppe festgelegt ist.
+
 ## v26.28.2
 
 Fragenkataloge lassen sich für den Quiz-Block der öffentlichen Website freigeben. Die Monitoring-Seiten zeigen korrekte API-Antwortzeiten und benennen jede Art gespeicherter Dateien.
@@ -22,12 +39,10 @@ Der Anwesenheitsbericht lässt sich mit einem Betreuerschlüssel abrechnen.
 
 ## v26.28.0
 
-Inventare, ihre Arten und ihre Stücke tragen Dokumente aus der Mediathek, etwa die Anleitung einer Pumpe oder den Prüfbericht einer Leiter. Organisationen schließen sich zu Föderationsgruppen zusammen und teilen mit der ganzen Gruppe statt mit jedem Partner einzeln. Inventare, Anwesenheitsvorlagen, Termine, Terminreihen, Formulare und Umfragen lassen sich mit einem Assistenten Schritt für Schritt anlegen, der zu jeder Antwort zeigt, was sie bewirkt. Das Quiz-Training merkt sich jede Frage und fragt zuerst ab, was fällig ist.
+Inventare, ihre Arten und ihre Stücke tragen Dokumente aus der Mediathek, etwa die Anleitung einer Pumpe oder den Prüfbericht einer Leiter. Kopf- und Fußzeilen von Briefen werden einmal angelegt, in benannten Varianten, und jede Briefvorlage, die eine davon druckt, übernimmt eine Änderung ab ihrem nächsten Dokument. Inventare, Anwesenheitsvorlagen, Termine, Terminreihen, Formulare und Umfragen lassen sich mit einem Assistenten Schritt für Schritt anlegen, der zu jeder Antwort zeigt, was sie bewirkt. Das Quiz-Training merkt sich jede Frage und fragt zuerst ab, was fällig ist.
 
 ### Neue Funktionen
 
-- **Föderationsgruppen.** Eine Organisation tritt einer Föderationsgruppe bei, statt sich mit jedem Mitglied einzeln zu föderieren, und ist mit dem Beitritt Partner aller Mitglieder. Gruppen stehen im Verzeichnis oder sind über einen Gruppencode erreichbar, und sie nehmen Organisationen auf Anfrage oder mit einer Einladung auf. Verwaltende Organisationen nehmen Anfragen an oder lehnen sie ab, entfernen Mitglieder, ernennen weitere Verwaltende und können die Gruppe an eine andere verwaltende Organisation übergeben, auch auf einer anderen Instanz. Jede Organisation kann eine Partnerschaft aus der Gruppe pausieren, ihre Funktionen schalten und einzelne Mitglieder von ihren Partnerschaften ausnehmen. Beim Verlassen einer Gruppe enden die Partnerschaften, die nur die Gruppe gestiftet hat, und eine Organisation, die auf eine andere Instanz umzieht, nimmt ihre Gruppen mit.
-- **Teilen mit einer Föderationsgruppe.** Termine, Terminvorlagen, Terminreihen, Neuigkeiten, Wiki-Einträge, Leihangebote, Quizkataloge, Prüfprotokolle und Boards lassen sich mit einer Föderationsgruppe teilen, zusätzlich zu einzelnen Partnern. Eine solche Freigabe erreicht die Mitglieder der Gruppe, wie sie gerade sind: Wer später beitritt, sieht sie, und wer austritt, sieht sie nicht mehr. Die Partneransichten kennzeichnen, was über eine Gruppe kam, und lassen sich nach Gruppe filtern. Im Verleih geht eine Regel für einen einzelnen Partner der Regel für seine Gruppe vor, sodass sich ein Stück einem einzelnen Mitglied vorenthalten lässt. Zugriff auf ein Board über mehrere Gruppen addiert sich für jede Person.
 - **Dokumente an Inventaren, Arten und Stücken.** Dateien aus der Mediathek hängen an einem Inventar, einer Art oder einem einzelnen Stück, jeweils mit Anzeigenamen, Reihenfolge und einem Schalter „Intern“. Die Seite eines Stücks listet erst seine eigenen Dokumente, dann die seiner Art und seines Inventars. Die Arten eines Inventars zeigen, wie viele Dokumente sie haben. Interne Dokumente sehen nur alle, die das Inventar bearbeiten. Ein Mitglied sieht die nicht internen Dokumente eines ihm ausgegebenen Stücks unter Mein Inventar. Dokumente einer Art oder eines Stücks mit „Im Verleih zeigen“ erscheinen für Leihpartner auf der Seite des Leihangebots.
 - **Gemeinsame Kopf- und Fußzeilen für Briefe.** Die neue Seite Dokumente → Vorlagen → Kopf- und Fußzeilen hält benannte Varianten von beiden, für eine Wache und für einen Verband. Eine Briefvorlage druckt eine dieser Varianten statt einer eigenen Kopf- oder Fußzeile, ausgewählt in einem Dialog, der jede Variante so zeigt, wie sie gedruckt wird, und die Vorlagen der Wachen eines Verbands dürfen auch seine drucken. Eine geänderte Variante erscheint ab dem nächsten Dokument in jeder Vorlage, die sie druckt; eine Rückfrage vor dem Speichern zeigt, wie viele Vorlagen das sind. Je Teil kann eine Variante der Standard für neue Vorlagen sein.
 - **Terminkategorien haben Verwalter.** Für jede Terminkategorie lassen sich Verwalter festlegen: Gruppen, Benutzertypen, Tags oder einzelne Mitglieder. Sie legen die Termine und Terminreihen dieser Kategorie an, ändern, sagen ab und löschen sie und kümmern sich um die Anmeldungen, ohne die wachenweiten Rechte für Termine. Termine verschieben sie nur zwischen Kategorien, die sie verwalten; das Teilen mit Partnerwachen, Vorlagen und die Kategorien selbst bleiben bei den wachenweiten Rechten. Wartende Anmeldungen, abgelaufene Fristen und neue Kommentare zu diesen Terminen erreichen auch die Verwalter der Kategorie, und die Seitenleiste zählt die wartenden Anmeldungen ihrer Kategorien. Die Seite zum Verwalten von Terminen listet nur die Termine und Terminreihen ihrer Kategorien.
@@ -40,7 +55,6 @@ Inventare, ihre Arten und ihre Stücke tragen Dokumente aus der Mediathek, etwa 
 
 ### Verbesserungen
 
-- **Quizkataloge und Prüfprotokolle für ausgewählte Partner.** Ein Quizkatalog oder ein Prüfprotokoll wird mit allen Partnern, mit ausgewählten Partnern oder mit Föderationsgruppen geteilt, statt nur ein- oder ausgeschaltet zu werden.
 - **Vorschau beim Bearbeiten von Dateien.** Wo Dateien an einem Termin, einer Vorlage oder einem Inventar hängen, öffnet ein Klick auf eine Datei ihre Vorschau, und jede Datei zeigt ein Vorschaubild.
 - **Briefe auf Papier.** Der Vorlageneditor zeigt Kopfzeile, Text und Fußzeile auf einem weißen Blatt mit den Rändern der Seite, im hellen wie im dunklen Modus.
 - **Seiteneinstellungen für Briefe.** Der Abstand zwischen Text und Kopf- und Fußzeile lässt sich je Vorlage einstellen, und eine gemeinsame Kopf- oder Fußzeile kann eigene Abstände zum Papierrand und zum Text mitbringen. Die neue Seite „Seite und Schriften“ legt Ränder, Abstände, Schriftgröße und Schriften fest, mit denen neue Briefvorlagen beginnen, für eine Wache und für einen Verband. Bestehende Vorlagen behalten ihre eigenen.
@@ -67,7 +81,6 @@ Inventare, ihre Arten und ihre Stücke tragen Dokumente aus der Mediathek, etwa 
 
 ### Fehlerbehebungen
 
-- **Neue Termine galten als eingeschränkt.** In manchen Fällen galt ein neu angelegter Termin als nur für einen Teil der Organisation bestimmt und ließ sich deshalb nicht sofort mit Partnern teilen. Ein neuer Termin gilt jetzt für alle, solange keine Zielgruppe festgelegt ist.
 - **Fehlende Knöpfe zum Bearbeiten von Terminen.** Wer Termine erstellen durfte, aber keinen vollen Zugriff auf Termine hatte, sah keine Knöpfe zum Bearbeiten, Absagen oder Löschen eines Termins und keinen zum Anlegen. Die Knöpfe richten sich jetzt nach der Berechtigung „Termine erstellen“.
 - **Keine Zahl wartender Anmeldungen für Anmeldeverwalter.** Wer Anmeldungen verwaltet, aber keinen vollen Zugriff auf Termine hat, sah in der Seitenleiste keine Zahl wartender Anmeldungen. Die Zahl erscheint jetzt auch für sie.
 - **Zuordnungsfragen auf dem Handy verrutscht.** Lange Begriffe einer Zuordnungsfrage liefen über den Bildschirmrand, und die Linie zum zuletzt verbundenen Begriff konnte in dessen Kachel enden. Begriffe brechen jetzt um, und jede Linie endet am Rand ihrer Kachel.
