@@ -9,7 +9,7 @@ import {listKindOffers} from '@/api/lending'
 import {ownOffers} from '@/api/equipment'
 import {pictureUrl as ownPictureUrl} from '@/api/inventoryPictures'
 import * as carts from '@/api/lendingCart'
-import {catalogEndpoints, PARTNER_CATALOG, type CatalogEndpoints, type CatalogFilter, type CatalogWindow} from '@/api/lendingCatalogEndpoints'
+import {catalogEndpoints, OWN_CATALOG, PARTNER_CATALOG, type CatalogEndpoints, type CatalogFilter, type CatalogWindow} from '@/api/lendingCatalogEndpoints'
 import type {
     CartDetails,
     CartLineCheck,
@@ -17,8 +17,11 @@ import type {
     CheckoutView,
     KindOffers,
     NewCartLine,
+    OwnLoanView,
     ProductList,
 } from '@/api/generated/schema'
+import * as own from '@/api/lendingOwn'
+import {OWN_LENDING_ROUTES} from '@/composables/useInventoryRoutes'
 
 /**
  * The list a borrower collects gear in before asking for it. Every change answers with the whole list.
@@ -37,8 +40,22 @@ export interface CatalogCart {
     setDetails(details: CartDetails): Promise<CartView>
     /** What of the list is free on its days. */
     check(): Promise<CartLineCheck[]>
-    /** Sends the list, as one request per lending station. */
-    checkout(): Promise<CheckoutView>
+    /** Sends the list: as one request per partner station, or as a loan of the member's own station. */
+    checkout(): Promise<CatalogCheckout>
+}
+
+/**
+ * What sending a list did: the requests to partner stations with what could not be sent, and the loans of the own
+ * station it became.
+ */
+export interface CatalogCheckout {
+    outcome: CheckoutView
+    loans: OwnLoanView[]
+}
+
+/** Nothing sent to any partner station, for a list that became a loan of the own station. */
+function noRequests(): CheckoutView {
+    return {sent: [], failed: [], notesMissing: []}
 }
 
 /** Where the pages of a catalog are, each carrying the catalog's days and filters along in the query. */
@@ -59,6 +76,56 @@ export interface CatalogLabels {
     cartButton: string
     /** Shown when nothing at all is offered to the reader. */
     nothingShared: string
+    /** What putting gear in the list and holding it there are called. */
+    list: CatalogListLabels
+}
+
+/** The texts of a catalog's list where the catalog and the product page show it, as i18n keys. */
+export interface CatalogListLabels {
+    add: string
+    /** The add button's accessible name for one piece, with `{name}`. */
+    addPiece: string
+    /** How many of a row the list holds, with `{count}`. */
+    inCart: string
+    pieceInCart: string
+    setsInCartOne: string
+    setsInCart: string
+    /** On a product of a station the list already asks something of. */
+    stationInCart: string
+    /** The list page while the list is empty. */
+    empty: string
+    /** A line's remove button, with `{name}`. */
+    remove: string
+    /** The heading above the lines the list asks of one station. */
+    groupTitle: string
+}
+
+/** The list of a station asking its partners. */
+const PARTNER_LIST_LABELS: CatalogListLabels = {
+    add: 'lendingCart.add',
+    addPiece: 'lendingCart.addPiece',
+    inCart: 'lendingCart.inCart',
+    pieceInCart: 'lendingCart.pieceInCart',
+    setsInCartOne: 'lendingCart.setsInCartOne',
+    setsInCart: 'lendingCart.setsInCart',
+    stationInCart: 'lendingCart.stationInCart',
+    empty: 'lendingCartPage.empty',
+    remove: 'lendingCartPage.remove',
+    groupTitle: 'lendingCartPage.requestTo',
+}
+
+/** A member's own list of the station's gear. */
+const OWN_LIST_LABELS: CatalogListLabels = {
+    add: 'lendingOwnList.add',
+    addPiece: 'lendingOwnList.addPiece',
+    inCart: 'lendingOwnList.inCart',
+    pieceInCart: 'lendingOwnList.pieceInCart',
+    setsInCartOne: 'lendingOwnList.setsInCartOne',
+    setsInCart: 'lendingOwnList.setsInCart',
+    stationInCart: 'lendingOwnList.stationInCart',
+    empty: 'lendingOwnList.empty',
+    remove: 'lendingOwnList.remove',
+    groupTitle: 'lendingOwnList.groupTitle',
 }
 
 /** One source or more, the first leading. */
@@ -113,7 +180,7 @@ export function partnerCatalogSource(): CatalogSource {
             remove: lineId => carts.removeCartLine(lineId),
             setDetails: details => carts.setCartDetails(details),
             check: () => carts.checkCart(),
-            checkout: () => carts.checkoutCart(),
+            checkout: async () => ({outcome: await carts.checkoutCart(), loans: []}),
         },
         routes: {
             catalog: query => ({name: PARTNER_PAGES.catalog, query}),
@@ -128,10 +195,52 @@ export function partnerCatalogSource(): CatalogSource {
             cartSubtitle: 'pages.inventory-lending-cart.subtitle',
             cartButton: 'lendingCatalog.cart',
             nothingShared: 'lending.nothingShared',
+            list: PARTNER_LIST_LABELS,
         },
         showsStations: true,
         showsDistance: true,
         showsPrices: false,
+    }
+}
+
+/**
+ * What the station lends its own members, with the members' prices, collected in the member's own list. Sending the
+ * list makes it a loan of the station, which the member follows on their loans page.
+ *
+ * @param stationUid the member's own station
+ */
+export function ownCatalogSource(stationUid: string): CatalogSource {
+    return {
+        ...catalogEndpoints(OWN_CATALOG),
+        key: 'own',
+        stationUid,
+        cart: {
+            read: () => own.getOwnCart(),
+            add: line => own.addOwnCartLine(line),
+            setQuantity: (lineId, quantity) => own.setOwnCartQuantity(lineId, quantity),
+            remove: lineId => own.removeOwnCartLine(lineId),
+            setDetails: details => own.setOwnCartDetails(details),
+            check: () => own.checkOwnCart(),
+            checkout: async () => ({outcome: noRequests(), loans: [await own.checkoutOwnCart()]}),
+        },
+        routes: {
+            catalog: query => ({name: OWN_LENDING_ROUTES.lendingOwn, query}),
+            product: (_stationId, inventoryId, query) => ({name: OWN_LENDING_ROUTES.lendingOwnProduct, params: {inventoryId}, query}),
+            cart: query => ({name: OWN_LENDING_ROUTES.lendingOwnCart, query}),
+        },
+        labels: {
+            title: 'pages.inventory-lending-own.title',
+            subtitle: 'pages.inventory-lending-own.subtitle',
+            productSubtitle: 'pages.inventory-lending-own-product.subtitle',
+            cartTitle: 'pages.inventory-lending-own-cart.title',
+            cartSubtitle: 'pages.inventory-lending-own-cart.subtitle',
+            cartButton: 'lendingOwn.cartButton',
+            nothingShared: 'lendingOwn.nothingShared',
+            list: OWN_LIST_LABELS,
+        },
+        showsStations: false,
+        showsDistance: false,
+        showsPrices: true,
     }
 }
 
@@ -163,9 +272,18 @@ export function mergedCartView(views: readonly (CartView | null | undefined)[]):
     return lead ? joinedCarts(lead, ...rest) : null
 }
 
-/** Lists joined into one, the days, the occasion and the note taken from the first. */
+/**
+ * Lists joined into one, the days, the occasion and the note taken from the first. The estimate adds up those of the
+ * lists that have one, and there is none where no list has one.
+ */
 function joinedCarts(lead: CartView, ...rest: CartView[]): CartView {
-    return {...lead, lines: [lead, ...rest].flatMap(view => view.lines)}
+    const views = [lead, ...rest]
+    const estimates = views.flatMap(view => view.estimateCents == null ? [] : [view.estimateCents])
+    return {
+        ...lead,
+        lines: views.flatMap(view => view.lines),
+        estimateCents: estimates.length === 0 ? null : estimates.reduce((sum, cents) => sum + cents, 0),
+    }
 }
 
 /**
@@ -219,23 +337,25 @@ function stationNamesOf(view: CartView | null): string[] {
  * Sends the lists of several sources and reports what came of all of them. A list that could not be sent at all
  * counts its stations as failed, beside what the others sent; only where every list failed does the failure stand.
  */
-async function checkoutAll(sources: CatalogSources): Promise<CheckoutView> {
+async function checkoutAll(sources: CatalogSources): Promise<CatalogCheckout> {
     const before = await Promise.allSettled(sources.map(source => source.cart.read()))
     const settled = await Promise.allSettled(sources.map(source => source.cart.checkout()))
     const rejected = settled.find(result => result.status === 'rejected')
     if (rejected && settled.every(result => result.status === 'rejected')) throw rejected.reason
-    const outcome: CheckoutView = {sent: [], failed: [], notesMissing: []}
+    const outcome = noRequests()
+    const loans: OwnLoanView[] = []
     settled.forEach((result, index) => {
         if (result.status === 'fulfilled') {
-            outcome.sent.push(...result.value.sent)
-            outcome.failed.push(...result.value.failed)
-            outcome.notesMissing.push(...result.value.notesMissing)
+            outcome.sent.push(...result.value.outcome.sent)
+            outcome.failed.push(...result.value.outcome.failed)
+            outcome.notesMissing.push(...result.value.outcome.notesMissing)
+            loans.push(...result.value.loans)
             return
         }
         const read = before[index]
         outcome.failed.push(...stationNamesOf(read?.status === 'fulfilled' ? read.value : null))
     })
-    return outcome
+    return {outcome, loans}
 }
 
 /**

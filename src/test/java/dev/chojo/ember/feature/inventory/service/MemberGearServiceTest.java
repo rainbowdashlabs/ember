@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.inventory.service;
 
 import dev.chojo.ember.api.MemberIdentity;
+import dev.chojo.ember.feature.inventory.entity.BorrowedGearItem;
 import dev.chojo.ember.feature.inventory.entity.Glyph;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
@@ -14,6 +15,7 @@ import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemCustody;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
 import dev.chojo.ember.feature.inventory.entity.MemberInventoryEntry;
+import dev.chojo.ember.feature.inventory.entity.MemberLoanEntry;
 import dev.chojo.ember.feature.inventory.entity.MovementStanding;
 import dev.chojo.ember.feature.inventory.entity.MovementState;
 import dev.chojo.ember.feature.inventory.entity.StepActor;
@@ -21,6 +23,7 @@ import dev.chojo.ember.feature.members.service.MemberIdentityFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -144,5 +147,31 @@ class MemberGearServiceTest {
 
         assertSame(guardian, line.lostNoteBy());
         assertEquals("weg", line.lostNote());
+    }
+
+    /** What the member borrowed is named after its inventory, drawn with its picture and carries its loan's last day. */
+    @Test
+    void aBorrowedPieceCarriesItsLoanAndWhetherItIsOverdue() {
+        when(inventory.findOnLoanToMember(MEMBER))
+                .thenReturn(List.of(new MemberLoanEntry(item(null, null), 41, LocalDate.of(2030, 6, 12), true)));
+        when(inventory.findById(INVENTORY))
+                .thenReturn(Optional.of(new Inventory(
+                        INVENTORY, 3, "Zelte", InventoryType.INTERNAL, false, false, false, null, null, null, "")));
+
+        var borrowed = service.borrowedBy(MEMBER);
+
+        assertEquals(
+                List.of(new BorrowedGearItem(
+                        5,
+                        INVENTORY,
+                        "Jacke",
+                        "J-1",
+                        "Zelte",
+                        "shirt",
+                        "#dc2626",
+                        41,
+                        LocalDate.of(2030, 6, 12),
+                        true)),
+                borrowed);
     }
 }

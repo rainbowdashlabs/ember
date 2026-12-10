@@ -57,6 +57,7 @@ class ManagedMemberRoutesTest {
         when(managed.managed(GUARDIAN)).thenReturn(List.of(new ManagedMember(12, 3, 2, "Kind", "k@test.com")));
         when(managed.profile(GUARDIAN, 12)).thenReturn(new MemberProfile(List.of(), List.of()));
         when(managed.inventory(GUARDIAN, 12)).thenReturn(List.of());
+        when(managed.borrowed(GUARDIAN, 12)).thenReturn(List.of());
         when(managed.requirements(GUARDIAN, 12)).thenReturn(List.of(new MemberRequirement(9, "Jacken", 2, 1)));
 
         harness.run((server, client) -> {
@@ -73,6 +74,10 @@ class ManagedMemberRoutesTest {
             assertEquals(
                     200,
                     client.get(PREFIX + "/managed-members/12/inventory-items", harness.as(guardian))
+                            .code());
+            assertEquals(
+                    200,
+                    client.get(PREFIX + "/managed-members/12/borrowed-items", harness.as(guardian))
                             .code());
             var required = client.get(PREFIX + "/managed-members/12/inventory-requirements", harness.as(guardian));
             assertEquals(2, json(required).get(0).path("requiredQuantity").asInt());
@@ -101,6 +106,16 @@ class ManagedMemberRoutesTest {
 
         assertTrue(header(export, "Content-Disposition").contains("Kind"));
         assertEquals("Kind", json(export).path("name").asString());
+    }
+
+    @Test
+    void theGearOfAMemberNotLookedAfterIsRefused() {
+        when(managed.borrowed(GUARDIAN, 99)).thenThrow(MemberRefusal.MEMBER_NOT_YOURS_TO_LOOK_AFTER.raise());
+
+        var refused = harness.request(
+                client -> client.get(PREFIX + "/managed-members/99/borrowed-items", harness.as(guardian)));
+
+        assertEquals(MemberRefusal.MEMBER_NOT_YOURS_TO_LOOK_AFTER, refusalOf(refused));
     }
 
     @Test

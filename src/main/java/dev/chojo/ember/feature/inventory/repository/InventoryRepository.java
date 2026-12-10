@@ -23,6 +23,7 @@ import dev.chojo.ember.feature.inventory.entity.ItemCustody;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
 import dev.chojo.ember.feature.inventory.entity.ItemPresentation;
 import dev.chojo.ember.feature.inventory.entity.MemberInventoryEntry;
+import dev.chojo.ember.feature.inventory.entity.MemberLoanEntry;
 import dev.chojo.ember.feature.inventory.entity.SwitchBlocker;
 import dev.chojo.ember.feature.inventory.entity.SwitchBlockerKind;
 import dev.chojo.ember.feature.inventory.entity.VisibleRequirement;
@@ -1242,6 +1243,31 @@ public class InventoryRepository {
                 ORDER BY ii.id, m.id;""", SqlSupport.alias("ii", INVENTORY_ITEM_COLUMNS))
                 .single(call().bind("member_id", memberId))
                 .map(MemberInventoryEntry.map())
+                .all();
+    }
+
+    /**
+     * The pieces out on a running loan to a member, each with its loan, its last day and whether that day
+     * has passed at the lending station.
+     *
+     * @param memberId the member
+     * @return the pieces, soonest due first
+     */
+    public List<MemberLoanEntry> findOnLoanToMember(int memberId) {
+        return query("""
+                SELECT %s,
+                       lr.id                                            AS loan_id,
+                       lr.requested_date_to                             AS loan_until,
+                       lr.requested_date_to < station_day(s.timezone)   AS loan_overdue
+                FROM inventory_item ii
+                JOIN lending_request lr ON lr.id = ii.custody_loan_id
+                JOIN station s ON s.uid = lr.owning_station_uid
+                WHERE ii.custody = 'ON_LOAN'
+                  AND lr.status = 'LENT'
+                  AND lr.borrower_member_id = :member_id
+                ORDER BY lr.requested_date_to, ii.name, ii.id;""", SqlSupport.alias("ii", INVENTORY_ITEM_COLUMNS))
+                .single(call().bind("member_id", memberId))
+                .map(MemberLoanEntry.map())
                 .all();
     }
 

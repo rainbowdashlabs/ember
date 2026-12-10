@@ -17,6 +17,7 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import type {ProductSummary, RemoteSetTile} from '@/api/generated/schema'
 import MutedText from '@/components/typography/MutedText.vue'
 import {offerLook} from '@/util/offerLook'
+import PriceTag from '@/components/lending/PriceTag.vue'
 import {useCatalogSource} from '@/composables/useCatalogSource'
 
 /**
@@ -38,6 +39,9 @@ const props = defineProps<{
 const {t} = useI18n()
 const source = useCatalogSource()
 
+/** The price of the product as a whole, where the station set one for it. */
+const productTerms = computed(() => props.summary.terms.find(terms => terms.artId == null && terms.itemId == null))
+
 const product = computed(() => props.summary.product)
 const look = computed(() => offerLook({
   stationId: props.summary.stationId,
@@ -57,8 +61,8 @@ const freeLine = computed(() => props.set
 
 const heldText = computed(() => {
   const count = props.inCart ?? 0
-  if (!props.set) return t('lendingCart.inCart', {count})
-  return t(count === 1 ? 'lendingCart.setsInCartOne' : 'lendingCart.setsInCart', {count})
+  if (!props.set) return t(source.value.labels.list.inCart, {count})
+  return t(count === 1 ? source.value.labels.list.setsInCartOne : source.value.labels.list.setsInCart, {count})
 })
 
 const offerLine = computed(() => {
@@ -87,6 +91,7 @@ const distance = computed(() => props.summary.distanceKm == null
       <MutedText tag="p">
         {{ offerLine }} · <span class="font-medium text-success">{{ freeLine }}</span>
       </MutedText>
+      <PriceTag v-if="source.showsPrices && !set" :terms="productTerms"/>
       <p v-if="!set && product.matched.length > 0" class="text-xs" data-testid="lending-product-matched">
         {{ t('lendingCatalog.matched', {names: product.matched.join(', ')}) }}
       </p>
@@ -98,7 +103,7 @@ const distance = computed(() => props.summary.distanceKm == null
           <AppIcon :icon="['fas', 'cart-shopping']" aria-hidden="true"/> {{ heldText }}
         </SuccessBadge>
         <InfoBadge v-else-if="stationInCart" data-testid="lending-tile-station-in-cart">
-          <AppIcon :icon="['fas', 'cart-shopping']" aria-hidden="true"/> {{ t('lendingCart.stationInCart') }}
+          <AppIcon :icon="['fas', 'cart-shopping']" aria-hidden="true"/> {{ t(source.labels.list.stationInCart) }}
         </InfoBadge>
         <span v-if="source.showsDistance" class="text-xs text-(--text-muted)">{{ distance }}</span>
       </div>

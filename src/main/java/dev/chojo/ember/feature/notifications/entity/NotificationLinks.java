@@ -206,6 +206,26 @@ public final class NotificationLinks {
     }
 
     /**
+     * The reader's own gear, which shows what they borrowed beside what they were handed. Every member reaches it,
+     * whatever they may do in lending.
+     *
+     * @return the link a member's own notice about their gear carries
+     */
+    public static NotificationLink ownInventory() {
+        return new NotificationLink("profile-inventory", Map.of());
+    }
+
+    /**
+     * The gear of a member in the reader's care, opened on that member.
+     *
+     * @param memberId the member in their care
+     * @return the link a guardian's copy of a notice about the member's gear carries
+     */
+    public static NotificationLink managedInventory(int memberId) {
+        return new NotificationLink("profile-inventory", Map.of(), Map.of("member", memberId));
+    }
+
+    /**
      * The station's document store, where mail that arrived without a member waits to be filed.
      *
      * @return the link the mail import's notices carry

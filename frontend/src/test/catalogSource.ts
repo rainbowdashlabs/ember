@@ -9,7 +9,7 @@ import {partnerCatalogSource, type CatalogCart, type CatalogSource} from '@/comp
 
 /** An empty list without days, as a station has it before anything was put in. */
 export function emptyCartView(): CartView {
-    return {dateFrom: null, dateTo: null, occasion: '', note: '', lines: []}
+    return {dateFrom: null, dateTo: null, occasion: '', note: '', estimateCents: null, lines: []}
 }
 
 /** What a stub source is given in place of its calls and its list. */
@@ -45,7 +45,7 @@ export function stubCatalogSource(overrides: StubCatalogOverrides = {}): Catalog
             remove: vi.fn(async () => emptyCartView()),
             setDetails: vi.fn(async () => emptyCartView()),
             check: vi.fn(async () => []),
-            checkout: vi.fn(async () => ({sent: [], failed: [], notesMissing: []})),
+            checkout: vi.fn(async () => ({outcome: {sent: [], failed: [], notesMissing: []}, loans: []})),
             ...cart,
         },
         ...rest,

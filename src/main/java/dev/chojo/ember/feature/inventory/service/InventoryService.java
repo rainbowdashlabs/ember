@@ -28,6 +28,7 @@ import dev.chojo.ember.feature.inventory.entity.ItemFieldValues;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
 import dev.chojo.ember.feature.inventory.entity.ItemPresentation;
 import dev.chojo.ember.feature.inventory.entity.MemberInventoryEntry;
+import dev.chojo.ember.feature.inventory.entity.MemberLoanEntry;
 import dev.chojo.ember.feature.inventory.entity.SwitchBlocker;
 import dev.chojo.ember.feature.inventory.entity.VisibleRequirement;
 import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
@@ -483,6 +484,16 @@ public class InventoryService {
      */
     public List<MemberInventoryEntry> findMemberEntries(int memberId) {
         return inventoryRepository.findMemberEntries(memberId);
+    }
+
+    /**
+     * The pieces out on a running loan to a member.
+     *
+     * @param memberId the member
+     * @return the pieces with their loans
+     */
+    public List<MemberLoanEntry> findOnLoanToMember(int memberId) {
+        return inventoryRepository.findOnLoanToMember(memberId);
     }
 
     public int countItemsByMember(int memberId) {

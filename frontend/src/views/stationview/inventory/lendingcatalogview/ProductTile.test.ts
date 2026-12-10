@@ -26,6 +26,7 @@ const i18n = createI18n({
                 free: '{count} frei', matched: 'enthält: {names}', setOf: 'Set aus {product}', setsFree: '{count} Sets frei',
             },
             lendingDistance: {distanceKm: '{distance} km entfernt', distanceUnknown: 'Entfernung unbekannt'},
+            lendingOffer: {unit: {PER_DAY: 'pro Tag'}, terms: {maxShort: 'höchstens {count} pro Anfrage'}},
         },
         en: {},
     },
@@ -36,6 +37,7 @@ function summary(overrides: Partial<ProductSummary['product']> = {}, distanceKm:
         stationId: 'b0000000-0000-0000-0000-000000000001',
         stationName: 'FF Nord',
         distanceKm,
+        terms: [],
         product: {
             inventoryId: 7, name: 'Funk', teaser: 'Digitale Handfunkgeräte', pictureKey: null, icon: null, color: null,
             kinds: 3, pieces: 0, free: 14, matched: [], rank: 0, sets: [], viaGroups: [], ...overrides,
@@ -102,6 +104,24 @@ describe('ProductTile', () => {
         })
         expect(alone.findComponent(StationBadge).exists()).toBe(false)
         expect(alone.text()).not.toContain('km entfernt')
+    })
+
+    it('shows the members\' price of the product where the catalog carries prices', () => {
+        const priced = {...summary(), terms: [
+            {artId: 3, itemId: null, priceCents: 100, priceUnit: 'PER_DAY' as const, priceNote: null, maxPerRequest: null},
+            {artId: null, itemId: null, priceCents: 250, priceUnit: 'PER_DAY' as const, priceNote: null, maxPerRequest: 2},
+        ]}
+        expect(tile(priced).find('[data-testid="lending-price"]').exists()).toBe(false)
+
+        const own = stubCatalogSource({showsPrices: true})
+        const shown = mount(ProductTile, {
+            props: {summary: priced, link: '/x'},
+            global: {plugins: [i18n], stubs: {RouterLink: {template: '<a><slot/></a>'}}, provide: {[CATALOG_SOURCE]: computed(() => own)}},
+        })
+        const price = shown.find('[data-testid="lending-price"]').text()
+        expect(price).toContain('pro Tag')
+        expect(price).toContain('2,50')
+        expect(price).toContain('höchstens 2 pro Anfrage')
     })
 
     it('reads as a card, not as underlined link text', () => {

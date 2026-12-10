@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.finance.service.FinanceTodos;
 import dev.chojo.ember.feature.generator.service.SelfServiceDocumentService;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
 import dev.chojo.ember.feature.inventory.service.ItemMovementService;
+import dev.chojo.ember.feature.lending.entity.CartOwner;
 import dev.chojo.ember.feature.lending.repository.LendingCartRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lostandfound.repository.LostAndFoundRepository;
@@ -249,7 +250,7 @@ class SidebarCountServiceTest {
     /** The cart's lines are counted for whoever may ask for gear, and for nobody else. */
     @Test
     void theCartIsCountedForWhoeverMayAskForGear() {
-        when(lendingCartRepository.countLines(STATION_ID)).thenReturn(3);
+        when(lendingCartRepository.countLines(CartOwner.station(STATION_ID))).thenReturn(3);
 
         var asking =
                 sessionWithPermissions(Set.of(StationPermission.LOGIN, StationPermission.INVENTORY_LENDING_REQUEST));

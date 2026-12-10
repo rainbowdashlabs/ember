@@ -1,0 +1,282 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.lending.service;
+
+import dev.chojo.ember.api.auth.StationUserType;
+import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.feature.federation.entity.LendingCart;
+import dev.chojo.ember.feature.federation.entity.LendingCartLine;
+import dev.chojo.ember.feature.federation.entity.LendingRequest;
+import dev.chojo.ember.feature.federation.entity.LendingStatus;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKind;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemotePiece;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
+import dev.chojo.ember.feature.lending.entity.BorrowerKind;
+import dev.chojo.ember.feature.lending.entity.CartOwner;
+import dev.chojo.ember.feature.lending.entity.LendingAudience;
+import dev.chojo.ember.feature.lending.entity.LendingTerms;
+import dev.chojo.ember.feature.lending.entity.LinePrice;
+import dev.chojo.ember.feature.lending.entity.LoanBorrower;
+import dev.chojo.ember.feature.lending.entity.LoanLine;
+import dev.chojo.ember.feature.lending.entity.PriceUnit;
+import dev.chojo.ember.feature.lending.repository.LendingCartRepository;
+import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.service.LendingTermsService.Resolved;
+import dev.chojo.ember.feature.lending.service.MemberLoanService.MemberLoanDraft;
+import dev.chojo.ember.feature.lending.service.MemberLoanService.MemberLoanLine;
+import dev.chojo.ember.feature.media.service.MediaLibraryService;
+import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.StationMemberRepository;
+import dev.chojo.ember.feature.station.repository.StationRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * The prices and limits a loan to a member takes: a piece follows its own kind's terms, and only a member's own
+ * request is held to the most one request may ask for.
+ */
+class MemberLoanPricingTest {
+    private static final int STATION = 3;
+    private static final int MEMBER = 11;
+    private static final int TENTS = 7;
+    private static final int TENT_KIND = 4;
+    private static final int TENT = 21;
+    private static final UUID OWN = UUID.fromString("00000000-0000-0000-0000-000000000003");
+    private static final LocalDate DAY = LocalDate.of(2030, 6, 12);
+    private static final CartOwner MINE = CartOwner.member(STATION, MEMBER);
+
+    private LendingCartRepository lists;
+    private LoanService loans;
+    private OwnCatalogService catalog;
+    private StationMemberRepository members;
+    private MemberLoanService service;
+
+    @BeforeEach
+    void setUp() {
+        lists = mock(LendingCartRepository.class);
+        loans = mock(LoanService.class);
+        catalog = mock(OwnCatalogService.class);
+        members = mock(StationMemberRepository.class);
+        var stations = mock(StationRepository.class);
+        when(stations.requireUid(STATION)).thenReturn(OWN);
+        var tents = new RemoteProduct(
+                TENTS,
+                "Zelte",
+                "",
+                null,
+                null,
+                null,
+                null,
+                List.of(new RemoteKind(
+                        TENT_KIND,
+                        "Zelt",
+                        "",
+                        null,
+                        null,
+                        null,
+                        5,
+                        null,
+                        List.of(new RemotePiece(TENT, "Zelt groß", "", null, true)))),
+                List.of(),
+                List.of());
+        when(catalog.productsOf(eq(STATION), anyList(), any(), any())).thenReturn(Map.of(TENTS, tents));
+        when(catalog.membersTermsOf(STATION))
+                .thenReturn(new Resolved(
+                        Map.of(TENTS, terms(TENTS, null, 100, PriceUnit.PER_RENTAL, null)),
+                        Map.of(TENT_KIND, terms(null, TENT_KIND, 1500, PriceUnit.PER_DAY, 2)),
+                        Map.of()));
+        when(catalog.kindOf(null, TENT)).thenReturn(TENT_KIND);
+        when(catalog.kindOf(TENT_KIND, null)).thenReturn(TENT_KIND);
+        when(catalog.termsOf(any(), any(), any(), any())).thenCallRealMethod();
+        when(loans.openBorrowerLoan(anyInt(), any(), any(), any(), any(), any(), anyList(), any(), anyBoolean()))
+                .thenReturn(loan());
+        when(lists.claimSending(MINE)).thenReturn(true);
+        when(lists.find(MINE)).thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "", "")));
+        when(members.findById(MEMBER))
+                .thenReturn(Optional.of(new StationMember(
+                        MEMBER, STATION, UUID.randomUUID(), 1, false, null, "Mia", StationUserType.MEMBER, DAY, null)));
+        service = new MemberLoanService(
+                lists,
+                mock(LendingRepository.class),
+                loans,
+                catalog,
+                stations,
+                members,
+                mock(LoanDocuments.class),
+                mock(MediaLibraryService.class));
+    }
+
+    private static LendingTerms terms(
+            Integer inventoryId, Integer artId, Integer cents, PriceUnit unit, Integer maxPerRequest) {
+        return new LendingTerms(
+                1, STATION, LendingAudience.MEMBERS, inventoryId, artId, null, cents, unit, null, maxPerRequest, 0);
+    }
+
+    private static LendingRequest loan() {
+        return new LendingRequest(
+                9,
+                null,
+                OWN,
+                LendingStatus.REQUESTED,
+                DAY,
+                DAY,
+                MEMBER,
+                Instant.EPOCH,
+                Instant.EPOCH,
+                null,
+                null,
+                "",
+                UUID.randomUUID(),
+                BorrowerKind.MEMBER,
+                MEMBER,
+                null,
+                "Mia",
+                1500);
+    }
+
+    private static LendingCartLine line(int id, Integer artId, Integer itemId, int quantity) {
+        return new LendingCartLine(id, OWN, TENTS, artId, itemId, quantity, "Zelte", "", null, null);
+    }
+
+    @Test
+    void aPieceSentFromTheListTakesItsKindsPrice() {
+        when(lists.lines(MINE)).thenReturn(List.of(line(1, null, TENT, 1)));
+
+        service.checkout(MINE, "Mia");
+
+        verify(loans)
+                .openBorrowerLoan(
+                        STATION,
+                        new LoanBorrower.Member(MEMBER, "Mia"),
+                        DAY,
+                        DAY,
+                        "",
+                        MEMBER,
+                        List.of(new LoanLine(TENTS, TENT, null, 1, new LinePrice(1500, PriceUnit.PER_DAY, null))),
+                        1500,
+                        false);
+    }
+
+    @Test
+    void aPieceTheStationLendsTakesItsKindsPrice() {
+        service.lendToMember(
+                STATION,
+                2,
+                new MemberLoanDraft(
+                        MEMBER, DAY, DAY.plusDays(1), null, List.of(new MemberLoanLine(TENTS, null, TENT, 1))));
+
+        verify(loans)
+                .openBorrowerLoan(
+                        STATION,
+                        new LoanBorrower.Member(MEMBER, "Mia"),
+                        DAY,
+                        DAY.plusDays(1),
+                        "",
+                        2,
+                        List.of(new LoanLine(TENTS, TENT, null, 1, new LinePrice(1500, PriceUnit.PER_DAY, null))),
+                        3000,
+                        true);
+    }
+
+    @Test
+    void onlyAMembersOwnRequestIsHeldToTheMostPerRequest() {
+        when(lists.lines(MINE)).thenReturn(List.of(line(1, TENT_KIND, null, 3)));
+        assertEquals(
+                FederationRefusal.LENDING_OVER_MAXIMUM_PER_REQUEST,
+                assertThrows(RefusalResponse.class, () -> service.checkout(MINE, "Mia"))
+                        .refusal());
+        verify(lists, never()).clear(MINE);
+        verify(lists).releaseSending(MINE);
+
+        service.lendToMember(
+                STATION,
+                2,
+                new MemberLoanDraft(MEMBER, DAY, null, null, List.of(new MemberLoanLine(TENTS, TENT_KIND, null, 3))));
+        verify(loans).openBorrowerLoan(anyInt(), any(), any(), any(), any(), any(), anyList(), any(), eq(true));
+    }
+
+    @Test
+    void aDraftWithoutDayOrLinesIsRefusedPlainly() {
+        assertEquals(
+                FederationRefusal.LENDING_FIRST_DAY_MISSING,
+                assertThrows(
+                                RefusalResponse.class,
+                                () -> service.lendToMember(
+                                        STATION, 2, new MemberLoanDraft(MEMBER, null, null, null, List.of())))
+                        .refusal());
+        assertEquals(
+                FederationRefusal.LENDING_LOAN_WITHOUT_LINES,
+                assertThrows(
+                                RefusalResponse.class,
+                                () -> service.lendToMember(
+                                        STATION, 2, new MemberLoanDraft(MEMBER, DAY, null, null, null)))
+                        .refusal());
+    }
+
+    @Test
+    void aLostFirstMessageLeavesTheLoanOpenAndTheListEmpty() {
+        when(lists.lines(MINE)).thenReturn(List.of(line(1, null, TENT, 1)));
+        when(lists.find(MINE)).thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "", "Bitte früh")));
+        when(loans.sendBorrowerMessage(anyInt(), any(), any())).thenThrow(new IllegalStateException("message lost"));
+
+        assertEquals(9, service.checkout(MINE, "Mia").id());
+        verify(lists).clear(MINE);
+        verify(lists).releaseSending(MINE);
+    }
+
+    @Test
+    void theOwnListShowsEachLinesPriceAndTheEstimateOfItsDays() {
+        var lines = List.of(line(1, TENT_KIND, null, 2), line(2, null, TENT, 1));
+
+        var prices = service.listPrices(STATION, lines, DAY, DAY.plusDays(1));
+
+        assertEquals(
+                Map.of(
+                        1, new LinePrice(1500, PriceUnit.PER_DAY, null),
+                        2, new LinePrice(1500, PriceUnit.PER_DAY, null)),
+                prices.byLine());
+        assertEquals(9000, prices.estimateCents());
+    }
+
+    @Test
+    void theOwnListWithoutDaysShowsPricesButNoEstimate() {
+        var prices = service.listPrices(STATION, List.of(line(1, TENT_KIND, null, 1)), null, null);
+
+        assertEquals(new LinePrice(1500, PriceUnit.PER_DAY, null), prices.of(1));
+        assertNull(prices.estimateCents());
+    }
+
+    @Test
+    void theOwnListWithoutPricedGearHasNoEstimate() {
+        var unpriced = new LendingCartLine(1, OWN, 99, null, null, 1, "Bänke", "", null, null);
+
+        var prices = service.listPrices(STATION, List.of(unpriced), DAY, null);
+
+        assertEquals(Map.of(), prices.byLine());
+        assertNull(prices.estimateCents());
+    }
+}

@@ -96,7 +96,23 @@ export interface InventoryRoutes {
     lendingOffer?: string
     /** What the station currently puts on offer to its partners. Absent at an association for the same reason. */
     lendingShares?: string
+    /** The station's own gear as its members borrow it. Absent at an association for the same reason. */
+    lendingOwn?: string
+    lendingOwnProduct?: string
+    lendingOwnCart?: string
+    /** The member's own loans from the station. */
+    lendingOwnLoans?: string
+    lendingOwnLoan?: string
 }
+
+/** The pages on which a member borrows the station's own gear and follows their loans. */
+export const OWN_LENDING_ROUTES = {
+    lendingOwn: 'inventory-lending-own',
+    lendingOwnProduct: 'inventory-lending-own-product',
+    lendingOwnCart: 'inventory-lending-own-cart',
+    lendingOwnLoans: 'inventory-lending-own-loans',
+    lendingOwnLoan: 'inventory-lending-own-loan',
+} as const
 
 export const STATION_INVENTORY_ROUTES: InventoryRoutes = {
     manage: 'inventory-manage',
@@ -129,6 +145,7 @@ export const STATION_INVENTORY_ROUTES: InventoryRoutes = {
     lendingRequest: 'inventory-lending-request',
     lendingOffer: 'inventory-lending-offer',
     lendingShares: 'inventory-lending-shares',
+    ...OWN_LENDING_ROUTES,
 }
 
 const INVENTORY_ROUTES: InjectionKey<InventoryRoutes> = Symbol('inventoryRoutes')

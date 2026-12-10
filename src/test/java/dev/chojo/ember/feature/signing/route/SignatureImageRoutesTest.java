@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.inventory.service.LeavingMemberGear;
 import dev.chojo.ember.feature.knowledgebase.service.KbFileStorageService;
 import dev.chojo.ember.feature.legal.service.GdprDeletionService;
 import dev.chojo.ember.feature.legal.service.GdprExportService;
+import dev.chojo.ember.feature.lending.repository.LendingCartRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.service.LoanBorrowers;
 import dev.chojo.ember.feature.media.service.ImageVariants;
@@ -180,7 +181,8 @@ class SignatureImageRoutesTest extends RepositoryTestBase {
                 memberDocumentRepo,
                 mock(DocumentService.class),
                 images,
-                mock(FinanceMemberFiles.class));
+                mock(FinanceMemberFiles.class),
+                new LendingCartRepository());
 
         assertTrue(entriesOf(export.exportAccountDataAsZip(member.accountId(), "de"))
                 .contains("files/signature.png"));

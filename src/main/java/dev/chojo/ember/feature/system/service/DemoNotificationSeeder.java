@@ -422,6 +422,13 @@ public class DemoNotificationSeeder implements DemoPerStationSeeder {
                 NotificationType.LENDING_NEW_MESSAGE,
                 NotificationData.of(
                         new NotificationParams.LendingNewMessage("FF Musterstadt-Süd", "Bob Schmidt"), lendingLink));
+        tell(
+                memberId,
+                NotificationType.LENDING_MEMBER_LOAN_OVERDUE,
+                NotificationData.of(
+                        new NotificationParams.LendingMemberLoanOverdue(
+                                "Bob Schmidt", LocalDate.now().minusDays(1)),
+                        lendingLink));
     }
 
     private void seedBoardAndProcedureCategory(int memberId, ShowcaseContext ctx) {

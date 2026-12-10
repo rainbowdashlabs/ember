@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSetPar
 import dev.chojo.ember.feature.federation.service.FederatedLendingService;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService;
+import dev.chojo.ember.feature.lending.entity.CartOwner;
 import dev.chojo.ember.feature.lending.repository.LendingCartRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository.OfferedLine;
@@ -62,6 +63,7 @@ import static org.mockito.Mockito.when;
 class LendingCartServiceTest {
     private static final int STATION = 3;
     private static final int MEMBER = 11;
+    private static final CartOwner CART = CartOwner.station(STATION);
     private static final UUID OWN = UUID.fromString("00000000-0000-0000-0000-000000000003");
     private static final UUID NORTH = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     private static final UUID SOUTH = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
@@ -90,7 +92,7 @@ class LendingCartServiceTest {
             when(partner.partnerStationId()).thenReturn(lender);
             when(federated.lendingPartnerOf(STATION, lender)).thenReturn(partner);
         }
-        when(carts.claimSending(STATION)).thenReturn(true);
+        when(carts.claimSending(CART)).thenReturn(true);
         when(lending.stationName(any(), anyInt()))
                 .thenAnswer(call -> call.getArgument(0).equals(NORTH) ? "Nord" : "Süd");
         service = new LendingCartService(
@@ -153,10 +155,10 @@ class LendingCartServiceTest {
                                 () -> service.add(STATION, new NewCartLine(NORTH, 7, null, 14, 1, "", "", null, 4)))
                         .refusal());
         service.add(STATION, new NewCartLine(NORTH, 7, null, null, 2, "Funk", "Funkpaket", null, 4));
-        verify(carts).addLine(STATION, NORTH, 7, null, null, 4, 2, "Funk", "Funkpaket", null);
+        verify(carts).addLine(CART, NORTH, 7, null, null, 4, 2, "Funk", "Funkpaket", null);
 
         service.add(STATION, new NewCartLine(NORTH, 9, null, 14, 4, " Spiele ", "Catan", null, null));
-        verify(carts).addLine(STATION, NORTH, 9, null, 14, null, 1, "Spiele", "Catan", null);
+        verify(carts).addLine(CART, NORTH, 9, null, 14, null, 1, "Spiele", "Catan", null);
     }
 
     /** Gear goes in the cart only from a station this one lends with. */
@@ -267,8 +269,8 @@ class LendingCartServiceTest {
      */
     @Test
     void theCheckAsksEachStationOnce() {
-        when(carts.find(STATION)).thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "", "")));
-        when(carts.lines(STATION))
+        when(carts.find(CART)).thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "", "")));
+        when(carts.lines(CART))
                 .thenReturn(List.of(
                         line(1, NORTH, 7, 3, null, 1),
                         line(2, NORTH, 7, null, null, 1),
@@ -291,8 +293,8 @@ class LendingCartServiceTest {
      */
     @Test
     void sendingASetSendsItsPartsAndNamesIt() {
-        when(carts.find(STATION)).thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "Fest", "")));
-        when(carts.lines(STATION)).thenReturn(List.of(setLine(1, 7, 4, 2), line(2, NORTH, 7, 3, null, 1)));
+        when(carts.find(CART)).thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "Fest", "")));
+        when(carts.lines(CART)).thenReturn(List.of(setLine(1, 7, 4, 2), line(2, NORTH, 7, 3, null, 1)));
         var set = new RemoteSet(4, "Funkpaket", "", null, 2, List.of(new RemoteSetPart(3, null, 2, "FuG 3")));
         offers(
                 NORTH,
@@ -329,7 +331,7 @@ class LendingCartServiceTest {
                         eq(List.of(new RequestLine(7, null, 3, 5, null))));
         verify(lending).sendMessage(41, STATION, MEMBER, "Nora", "2x Funkpaket");
 
-        when(carts.lines(STATION)).thenReturn(List.of(setLine(1, 7, 99, 1)));
+        when(carts.lines(CART)).thenReturn(List.of(setLine(1, 7, 99, 1)));
         assertEquals(
                 FederationRefusal.LENDING_CART_NOT_FREE,
                 assertThrows(RefusalResponse.class, () -> service.checkout(STATION, MEMBER, "Nora"))
@@ -339,9 +341,8 @@ class LendingCartServiceTest {
     /** Sending opens one request per station with the note as first message and keeps what failed. */
     @Test
     void sendingSplitsByStationAndKeepsWhatFailed() {
-        when(carts.find(STATION))
-                .thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "Fest", "Freitag abholen")));
-        when(carts.lines(STATION)).thenReturn(List.of(line(1, NORTH, 7, 3, null, 1), line(2, SOUTH, 8, null, null, 1)));
+        when(carts.find(CART)).thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "Fest", "Freitag abholen")));
+        when(carts.lines(CART)).thenReturn(List.of(line(1, NORTH, 7, 3, null, 1), line(2, SOUTH, 8, null, null, 1)));
         offers(NORTH, product(7, List.of(kind(3, 1)), List.of()));
         offers(SOUTH, product(8, List.of(kind(null, 1)), List.of()));
         var request = new LendingRequest(
@@ -369,10 +370,10 @@ class LendingCartServiceTest {
         assertEquals(List.of(request), result.sent());
         assertEquals(List.of("Süd"), result.failed());
         verify(lending).sendMessage(41, STATION, MEMBER, "Nora", "Freitag abholen");
-        verify(carts).removeLines(STATION, List.of(1));
-        verify(carts, never()).removeLines(STATION, List.of(2));
-        verify(carts).clearIfEmpty(STATION);
-        verify(carts).releaseSending(STATION);
+        verify(carts).removeLines(CART, List.of(1));
+        verify(carts, never()).removeLines(CART, List.of(2));
+        verify(carts).clearIfEmpty(CART);
+        verify(carts).releaseSending(CART);
         verify(federated)
                 .createRequest(
                         eq(STATION),
@@ -389,8 +390,8 @@ class LendingCartServiceTest {
     /** A request once opened leaves the cart even where its note did not follow, and is named. */
     @Test
     void aSentRequestLeavesTheCartWithoutItsNote() {
-        when(carts.find(STATION)).thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "", "Freitag")));
-        when(carts.lines(STATION)).thenReturn(List.of(line(1, NORTH, 9, null, 14, 1)));
+        when(carts.find(CART)).thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "", "Freitag")));
+        when(carts.lines(CART)).thenReturn(List.of(line(1, NORTH, 9, null, 14, 1)));
         offers(NORTH, product(9, List.of(), List.of(new RemotePiece(14, "Catan", "", null, true))));
         var request = new LendingRequest(
                 41,
@@ -416,7 +417,7 @@ class LendingCartServiceTest {
 
         assertEquals(List.of(request), result.sent());
         assertEquals(List.of("Nord"), result.notesMissing());
-        verify(carts).removeLines(STATION, List.of(1));
+        verify(carts).removeLines(CART, List.of(1));
         verify(federated)
                 .createRequest(
                         anyInt(),
@@ -433,24 +434,24 @@ class LendingCartServiceTest {
     /** The lines are read once the cart is claimed, so a sending never works from an older list. */
     @Test
     void theLinesAreReadOnceClaimed() {
-        when(carts.find(STATION)).thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "", "")));
-        when(carts.lines(STATION)).thenReturn(List.of());
+        when(carts.find(CART)).thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "", "")));
+        when(carts.lines(CART)).thenReturn(List.of());
 
         assertEquals(
                 FederationRefusal.LENDING_CART_EMPTY,
                 assertThrows(RefusalResponse.class, () -> service.checkout(STATION, MEMBER, "Nora"))
                         .refusal());
         var order = inOrder(carts);
-        order.verify(carts).claimSending(STATION);
-        order.verify(carts).lines(STATION);
-        order.verify(carts).releaseSending(STATION);
+        order.verify(carts).claimSending(CART);
+        order.verify(carts).lines(CART);
+        order.verify(carts).releaseSending(CART);
     }
 
     /** A cart already being sent is not sent a second time. */
     @Test
     void aCartIsSentOnceAtATime() {
-        when(carts.lines(STATION)).thenReturn(List.of(line(1, NORTH, 7, 3, null, 1)));
-        when(carts.claimSending(STATION)).thenReturn(false);
+        when(carts.lines(CART)).thenReturn(List.of(line(1, NORTH, 7, 3, null, 1)));
+        when(carts.claimSending(CART)).thenReturn(false);
 
         assertEquals(
                 FederationRefusal.LENDING_CART_BEING_SENT,
@@ -463,8 +464,8 @@ class LendingCartServiceTest {
     /** A station that cannot be reached is asked once, and a station that stopped lending is gone. */
     @Test
     void anUnreachableStationIsAskedOnce() {
-        when(carts.find(STATION)).thenReturn(Optional.of(new LendingCart(STATION, null, null, "", "")));
-        when(carts.lines(STATION))
+        when(carts.find(CART)).thenReturn(Optional.of(new LendingCart(STATION, null, null, "", "")));
+        when(carts.lines(CART))
                 .thenReturn(List.of(
                         line(1, NORTH, 7, null, null, 1),
                         line(2, NORTH, 8, null, null, 1),
@@ -486,8 +487,8 @@ class LendingCartServiceTest {
     @Test
     void aRefusalOrAPartialAnswerMarksTheLines() {
         UUID east = UUID.randomUUID();
-        when(carts.find(STATION)).thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "", "")));
-        when(carts.lines(STATION))
+        when(carts.find(CART)).thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "", "")));
+        when(carts.lines(CART))
                 .thenReturn(List.of(
                         line(1, NORTH, 7, null, null, 1),
                         line(2, NORTH, 8, null, null, 1),
@@ -604,15 +605,15 @@ class LendingCartServiceTest {
     /** Nothing is sent while a line is short, nor without a first day. */
     @Test
     void nothingIsSentShortOrWithoutADay() {
-        when(carts.lines(STATION)).thenReturn(List.of(line(1, NORTH, 7, 3, null, 2)));
+        when(carts.lines(CART)).thenReturn(List.of(line(1, NORTH, 7, 3, null, 2)));
         offers(NORTH, product(7, List.of(kind(3, 1)), List.of()));
-        when(carts.find(STATION)).thenReturn(Optional.of(new LendingCart(STATION, null, null, "", "")));
+        when(carts.find(CART)).thenReturn(Optional.of(new LendingCart(STATION, null, null, "", "")));
         assertEquals(
                 FederationRefusal.LENDING_FIRST_DAY_MISSING,
                 assertThrows(RefusalResponse.class, () -> service.checkout(STATION, MEMBER, "Nora"))
                         .refusal());
 
-        when(carts.find(STATION)).thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "", "")));
+        when(carts.find(CART)).thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "", "")));
         assertEquals(
                 FederationRefusal.LENDING_CART_NOT_FREE,
                 assertThrows(RefusalResponse.class, () -> service.checkout(STATION, MEMBER, "Nora"))
@@ -650,7 +651,7 @@ class LendingCartServiceTest {
 
         assertEquals(1, result.added());
         assertEquals(List.of("FuG 5", "Alt"), result.skipped());
-        verify(carts).addLine(STATION, NORTH, 7, 3, null, null, 2, "Funk", "FuG 3", "inv-photo");
+        verify(carts).addLine(CART, NORTH, 7, 3, null, null, 2, "Funk", "FuG 3", "inv-photo");
 
         when(requests.findRequestById(42))
                 .thenReturn(Optional.of(new LendingRequest(
@@ -701,6 +702,6 @@ class LendingCartServiceTest {
                         .refusal());
 
         service.setDetails(STATION, null, DAY, " Fest ", "");
-        verify(carts).setDetails(STATION, DAY, DAY, "Fest", "");
+        verify(carts).setDetails(CART, DAY, DAY, "Fest", "");
     }
 }

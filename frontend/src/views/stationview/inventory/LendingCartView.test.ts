@@ -8,9 +8,11 @@ import {ref} from 'vue'
 import {createI18n} from 'vue-i18n'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {clearNuxtState} from '#app'
-import type {CartDetails, CartLineView, CartView, CheckoutView} from '@/api/generated/schema'
+import type {CartDetails, CartLineView, CartView, CheckoutView, OwnLoanView} from '@/api/generated/schema'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
-import type {CatalogSource} from '@/components/lending/catalogSource'
+import {mergedCatalogSource, type CatalogSource} from '@/components/lending/catalogSource'
+import StationBadge from '@/components/badge/StationBadge.vue'
+import SubHeader from '@/components/typography/SubHeader.vue'
 import {stubCatalogSource} from '@/test/catalogSource'
 import CartDetailsForm from './lendingcartview/CartDetailsForm.vue'
 import CartLineRow from './lendingcartview/CartLineRow.vue'
@@ -54,10 +56,20 @@ vi.mock('vue-router', async original => ({
     useRouter: () => ({push: vi.fn(), resolve: () => ({href: '/x'})}),
 }))
 
-const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {}, en: {}}, missingWarn: false, fallbackWarn: false})
+const i18n = createI18n({
+    legacy: false,
+    locale: 'de-DE',
+    messages: {'de-DE': {
+        lendingOwn: {listEstimate: 'Voraussichtlich {price}'},
+        lendingOwnList: {groupTitle: 'Für dich bei der eigenen Organisation'},
+        lendingCartPage: {requestTo: 'Anfrage an'},
+    }, en: {}},
+    missingWarn: false,
+    fallbackWarn: false,
+})
 
 function line(id: number, stationId: string): CartLineView {
-    return {id, stationId, stationName: stationId, inventoryId: 7, artId: 3, itemId: null, quantity: 1, inventoryName: 'Funk', lineName: '', pictureKey: null, setId: null}
+    return {id, stationId, stationName: stationId, inventoryId: 7, artId: 3, itemId: null, quantity: 1, inventoryName: 'Funk', lineName: '', pictureKey: null, setId: null, priceCents: null, priceUnit: null, priceNote: null}
 }
 
 async function page() {
@@ -78,7 +90,7 @@ function sendable(wrapper: Awaited<ReturnType<typeof page>>): boolean {
 describe('LendingCartView', () => {
     beforeEach(() => {
         clearNuxtState('useCatalogCart')
-        stored = {dateFrom: '2030-06-12', dateTo: null, occasion: '', note: '', lines: [line(1, 'a'), line(2, 'b')]}
+        stored = {dateFrom: '2030-06-12', dateTo: null, occasion: '', note: '', estimateCents: null, lines: [line(1, 'a'), line(2, 'b')]}
         source = keptCart()
         checkCart.mockReset().mockResolvedValue([
             {lineId: 1, free: 1, state: 'FREE'},
@@ -104,6 +116,30 @@ describe('LendingCartView', () => {
         expect(setDetails).not.toHaveBeenCalled()
     })
 
+    it('shows the estimate of the list only where the catalog carries prices', async () => {
+        stored = {...stored, estimateCents: 4500}
+        expect((await page()).find('[data-testid="lending-cart-estimate"]').exists()).toBe(false)
+
+        source = {...keptCart(), showsPrices: true}
+        const priced = await page()
+        expect(priced.find('[data-testid="lending-cart-estimate"]').text()).toContain('45,00')
+    })
+
+    it('heads the own station\'s lines of a manager\'s list as the manager\'s own, beside the partner\'s request', async () => {
+        const partners = stubCatalogSource({key: 'partners', stationUid: null, cart: {read: vi.fn(async () => ({...stored, lines: [line(1, 'b')]}))}})
+        const own = stubCatalogSource({
+            key: 'own', stationUid: 'own-uid', showsStations: false,
+            labels: {...partners.labels, list: {...partners.labels.list, groupTitle: 'lendingOwnList.groupTitle'}},
+            cart: {read: vi.fn(async () => ({...stored, lines: [line(2, 'own-uid')]}))},
+        })
+        source = mergedCatalogSource(partners, own)
+        const wrapper = await page()
+        const groups = wrapper.findAll('[data-testid="lending-cart-station"]')
+
+        expect(groups.map(group => group.findComponent(SubHeader).text())).toEqual(['Anfrage an', 'Für dich bei der eigenen Organisation'])
+        expect(groups.map(group => group.findComponent(StationBadge).exists())).toEqual([true, false])
+    })
+
     it('marks a line by what the stations answered and holds sending back', async () => {
         const wrapper = await page()
 
@@ -114,7 +150,8 @@ describe('LendingCartView', () => {
     it('sends a cart that is free in full and shows what was sent', async () => {
         checkCart.mockResolvedValue([{lineId: 1, free: 1, state: 'FREE'}, {lineId: 2, free: 1, state: 'FREE'}])
         const outcome: CheckoutView = {sent: [], failed: ['b'], notesMissing: []}
-        checkoutCart.mockResolvedValue(outcome)
+        const loans = [{id: 9} as OwnLoanView]
+        checkoutCart.mockResolvedValue({outcome, loans})
         const wrapper = await page()
 
         expect(sendable(wrapper)).toBe(true)
@@ -123,6 +160,7 @@ describe('LendingCartView', () => {
         expect(checkoutCart).toHaveBeenCalled()
         expect(source.cart.read).toHaveBeenCalledTimes(2)
         expect(wrapper.findComponent(CheckoutOutcome).props('outcome')).toEqual(outcome)
+        expect(wrapper.findComponent(CheckoutOutcome).props('loans')).toEqual(loans)
     })
 
     it('counts a changed quantity from the last check without asking the stations again', async () => {

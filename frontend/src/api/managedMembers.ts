@@ -5,6 +5,7 @@
  */
 import client from './client'
 import type {
+    BorrowedGearItem,
     ManagedAccess,
     ManagedMember,
     MemberProfile,
@@ -35,6 +36,12 @@ export async function setProfile(memberId: number, values: {
 /** A member's gear as they read it themselves, with the movement each piece is on and its picture. */
 export async function getMemberInventory(memberId: number): Promise<MyInventoryItem[]> {
     const res = await client.get<MyInventoryItem[]>(`/managed-members/${memberId}/inventory-items`)
+    return res.data
+}
+
+/** What a member the guardian looks after has borrowed from the station, soonest due first. */
+export async function getMemberBorrowed(memberId: number): Promise<BorrowedGearItem[]> {
+    const res = await client.get<BorrowedGearItem[]>(`/managed-members/${memberId}/borrowed-items`)
     return res.data
 }
 

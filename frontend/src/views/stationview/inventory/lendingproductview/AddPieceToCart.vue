@@ -26,7 +26,8 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
-const cart = useCatalogCart(useCatalogSource(() => props.source))
+const source = useCatalogSource(() => props.source)
+const cart = useCatalogCart(source)
 
 const inCart = computed(() => pieceHeld(
     cart.shareOf(props.stationId, props.product.inventoryId)?.lines ?? [], props.product, props.piece.itemId))
@@ -45,10 +46,10 @@ const {run, running, failure} = useAsyncAction(() => cart.add({
 
 <template>
   <div class="flex flex-col items-end gap-1">
-    <SuccessBadge v-if="inCart" data-testid="lending-piece-in-cart">{{ t('lendingCart.pieceInCart') }}</SuccessBadge>
+    <SuccessBadge v-if="inCart" data-testid="lending-piece-in-cart">{{ t(source.labels.list.pieceInCart) }}</SuccessBadge>
     <SecondaryButton v-else :icon="['fas', 'cart-shopping']" :disabled="!piece.free || running"
-                     :aria-label="t('lendingCart.addPiece', {name: piece.name})" @click="run()">
-      {{ t('lendingCart.add') }}
+                     :aria-label="t(source.labels.list.addPiece, {name: piece.name})" @click="run()">
+      {{ t(source.labels.list.add) }}
     </SecondaryButton>
     <FailureAlert :failure="failure"/>
   </div>

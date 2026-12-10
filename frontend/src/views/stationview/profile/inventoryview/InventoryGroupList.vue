@@ -40,6 +40,8 @@ const props = defineProps<{
   items: MyInventoryItem[]
   /** Whether the reader's own gear is shown, whose pieces handed to them show their open documents. */
   ownGear?: boolean
+  /** Whether the member has borrowed gear shown beside this list, which makes the list not empty-handed. */
+  borrowsGear?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -74,9 +76,9 @@ const documents = computed(() => documentsOf.value
 </script>
 
 <template>
-  <EmptyState v-if="grouped.length === 0 && items.length === 0">{{ t('profile.noInventory') }}</EmptyState>
+  <EmptyState v-if="grouped.length === 0 && items.length === 0 && !borrowsGear" data-testid="no-inventory">{{ t('profile.noInventory') }}</EmptyState>
 
-  <div v-else class="space-y-6">
+  <div v-else-if="grouped.length > 0 || items.length > 0" class="space-y-6">
     <div v-for="group in grouped" :key="group.inventoryId">
       <div class="flex items-center justify-between mb-2">
         <SubHeader>{{ group.inventoryName }}</SubHeader>
