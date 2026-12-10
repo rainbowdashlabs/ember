@@ -1359,6 +1359,32 @@ public class LoanService {
     }
 
     /**
+     * Withdraws a loan to a member in the member's name, while the station has not answered it yet. The thread
+     * shows the member withdrew it, and the station's managers are told.
+     *
+     * @param requestId the loan
+     * @param memberId  the member withdrawing it
+     * @return the loan as it stands afterwards
+     * @throws RefusalResponse when there is no such loan to a member, or it was answered already
+     */
+    public LendingRequest withdrawByMember(int requestId, int memberId) {
+        var before = repository
+                .findRequestById(requestId)
+                .filter(loan -> loan.borrowerKind() == BorrowerKind.MEMBER)
+                .orElseThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_OR_NOT_YOURS::raise);
+        if (before.status() != LendingStatus.REQUESTED
+                || !repository.moveStatus(requestId, EnumSet.of(LendingStatus.REQUESTED), LendingStatus.DECLINED)) {
+            throw FederationRefusal.LENDING_STEP_NOT_ALLOWED.raise();
+        }
+        repository.createLoanMessage(requestId, SenderKind.MEMBER, null, memberId, "Anfrage zurückgezogen", true);
+        var after = repository.findRequestById(requestId).orElse(before);
+        publishStatusChange(
+                after, 0, borrowerName(after, 0), stationOf(after.owningStationUid()), LendingStatus.DECLINED);
+        log.info("Lending request {} withdrawn by its borrowing member", requestId);
+        return after;
+    }
+
+    /**
      * Every message on a loan, whoever wrote it, oldest first. For a loan between stations that is only
      * what this instance holds; {@link #getMessages} also asks the other station.
      *

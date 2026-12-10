@@ -14,12 +14,18 @@ import dev.chojo.ember.feature.federation.service.LendingCatalogService.EmptyRea
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductDetail;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductList;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductSummary;
+import dev.chojo.ember.feature.inventory.entity.InventoryAttachment;
+import dev.chojo.ember.feature.inventory.entity.InventoryItem;
+import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
 import dev.chojo.ember.feature.lending.entity.CatalogTerms;
+import dev.chojo.ember.feature.lending.entity.DocumentFile;
 import dev.chojo.ember.feature.lending.entity.LendingAudience;
+import dev.chojo.ember.feature.lending.entity.LendingTerms;
 import dev.chojo.ember.feature.lending.entity.SharePolicy;
 import dev.chojo.ember.feature.lending.service.LendingTermsService.Resolved;
 import dev.chojo.ember.feature.media.entity.MediaContent;
+import dev.chojo.ember.feature.media.service.MediaLibraryService;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import jakarta.inject.Inject;
@@ -30,6 +36,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -48,6 +55,9 @@ public class OwnCatalogService {
     private final LendingTermsService terms;
     private final StationRepository stations;
     private final InventoryPictureService pictures;
+    private final LendingCatalogDocuments catalogDocuments;
+    private final MediaLibraryService media;
+    private final InventoryRepository inventory;
 
     @Inject
     public OwnCatalogService(
@@ -55,12 +65,18 @@ public class OwnCatalogService {
             InventoryShareService shares,
             LendingTermsService terms,
             StationRepository stations,
-            InventoryPictureService pictures) {
+            InventoryPictureService pictures,
+            LendingCatalogDocuments catalogDocuments,
+            MediaLibraryService media,
+            InventoryRepository inventory) {
         this.catalog = catalog;
         this.shares = shares;
         this.terms = terms;
         this.stations = stations;
         this.pictures = pictures;
+        this.catalogDocuments = catalogDocuments;
+        this.media = media;
+        this.inventory = inventory;
     }
 
     private SharePolicy policy(int stationId) {
@@ -186,6 +202,33 @@ public class OwnCatalogService {
     }
 
     /**
+     * The documents of a product the members see in the catalog: those marked public of its kinds and pieces.
+     *
+     * @param stationId   the station
+     * @param inventoryId the product
+     * @return the documents, kind documents first
+     * @throws RefusalResponse when the product offers the members nothing
+     */
+    public List<InventoryAttachment> documents(int stationId, int inventoryId) {
+        return catalogDocuments.documents(stationId, policy(stationId), LendingAudience.MEMBERS, inventoryId);
+    }
+
+    /**
+     * One of those documents with its file.
+     *
+     * @throws RefusalResponse when the product offers the members nothing, or the document is none they see
+     */
+    public DocumentFile document(int stationId, int inventoryId, int documentId) {
+        var document = documents(stationId, inventoryId).stream()
+                .filter(found -> found.id() == documentId)
+                .findFirst()
+                .orElseThrow(FederationRefusal.LENDING_DOCUMENT_NOT_OFFERED::raise);
+        var file = media.read(stationId, document.contentHash())
+                .orElseThrow(FederationRefusal.LENDING_DOCUMENT_NOT_OFFERED::raise);
+        return new DocumentFile(file, document.fileName());
+    }
+
+    /**
      * Several products at once over the same days, by inventory, for checking a member's list. An inventory the
      * members are no longer offered is left out.
      *
@@ -215,9 +258,40 @@ public class OwnCatalogService {
      */
     public @Nullable Integer maxPerRequest(
             int stationId, int inventoryId, @Nullable Integer artId, @Nullable Integer itemId) {
-        return membersTerms(stationId)
-                .of(inventoryId, artId, itemId)
+        return termsOf(membersTerms(stationId), inventoryId, artId, itemId)
                 .map(found -> found.maxPerRequest())
                 .orElse(null);
+    }
+
+    /** The members' terms of the station, resolved once for several lines. */
+    public Resolved membersTermsOf(int stationId) {
+        return membersTerms(stationId);
+    }
+
+    /**
+     * The terms that apply to what a line names. A line naming one piece carries no kind, and the piece is looked up
+     * for its own kind, so the piece takes the kind's terms where it has none of its own.
+     *
+     * @param resolved    the terms of the level
+     * @param inventoryId the inventory, or {@code null}
+     * @param artId       the kind, or {@code null}
+     * @param itemId      the piece, or {@code null}
+     * @return the terms, empty where none apply
+     */
+    public Optional<LendingTerms> termsOf(
+            Resolved resolved, @Nullable Integer inventoryId, @Nullable Integer artId, @Nullable Integer itemId) {
+        return resolved.of(inventoryId, kindOf(artId, itemId), itemId);
+    }
+
+    /**
+     * The kind a line counts or its piece belongs to.
+     *
+     * @param artId  the kind the line names, or {@code null}
+     * @param itemId the piece the line names, or {@code null}
+     * @return the kind, or {@code null} where neither names one
+     */
+    public @Nullable Integer kindOf(@Nullable Integer artId, @Nullable Integer itemId) {
+        if (artId != null || itemId == null) return artId;
+        return inventory.findItemById(itemId).map(InventoryItem::artId).orElse(null);
     }
 }

@@ -9,18 +9,23 @@ import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.feature.federation.entity.LendingCart;
+import dev.chojo.ember.feature.federation.entity.LendingRequest;
+import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductDays;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductDetail;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductList;
+import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.CartOwner;
 import dev.chojo.ember.feature.lending.service.LendingCartService;
 import dev.chojo.ember.feature.lending.service.LendingCartService.NewCartLine;
 import dev.chojo.ember.feature.lending.service.MemberCartService;
+import dev.chojo.ember.feature.lending.service.MemberLoanService;
 import dev.chojo.ember.feature.lending.service.OwnCatalogService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -43,6 +48,7 @@ class OwnLendingRoutesTest {
 
     private OwnCatalogService catalog;
     private MemberCartService carts;
+    private MemberLoanService loans;
     private RouteHarness harness;
     private CartOwner mine;
 
@@ -50,6 +56,7 @@ class OwnLendingRoutesTest {
     void setUp() {
         catalog = mock(OwnCatalogService.class);
         carts = mock(MemberCartService.class);
+        loans = mock(MemberLoanService.class);
         when(catalog.products(anyInt(), any(), any(), any())).thenReturn(new ProductList(List.of(), null));
         when(catalog.product(anyInt(), anyInt(), any(), any()))
                 .thenReturn(new ProductDetail(
@@ -59,11 +66,12 @@ class OwnLendingRoutesTest {
                         new RemoteProduct(7, "Bänke", "", null, null, null, null, List.of(), List.of(), List.of()),
                         List.of()));
         when(catalog.days(anyInt(), anyInt(), any(), any())).thenReturn(new RemoteProductDays(List.of()));
+        when(catalog.documents(anyInt(), anyInt())).thenReturn(List.of());
         when(carts.cart(any())).thenReturn(LendingCart.empty(STATION));
         when(carts.lines(any())).thenReturn(List.of());
         when(carts.check(any())).thenReturn(List.of());
         harness = RouteHarness.serving(
-                new OwnLendingRoutes(catalog), new OwnLendingCartRoutes(carts, mock(LendingCartService.class)));
+                new OwnLendingRoutes(catalog), new OwnLendingCartRoutes(carts, mock(LendingCartService.class), loans));
         mine = CartOwner.member(STATION, TestSessions.MEMBER_ID);
     }
 
@@ -132,6 +140,29 @@ class OwnLendingRoutesTest {
         assertEquals(
                 200, call("DELETE", "/lending/own/cart/lines/5", null, StationPermission.INVENTORY_LENDING_MEMBER));
         verify(carts).remove(mine, 5);
+
+        when(loans.checkout(any(), any()))
+                .thenReturn(new LendingRequest(
+                        9,
+                        null,
+                        OWN,
+                        LendingStatus.REQUESTED,
+                        LocalDate.of(2030, 6, 12),
+                        LocalDate.of(2030, 6, 12),
+                        TestSessions.MEMBER_ID,
+                        Instant.EPOCH,
+                        Instant.EPOCH,
+                        null,
+                        null,
+                        "",
+                        UUID.randomUUID(),
+                        BorrowerKind.MEMBER,
+                        TestSessions.MEMBER_ID,
+                        null,
+                        "Mara Nager",
+                        null));
+        assertEquals(201, call("POST", "/lending/own/cart/checkout", "{}", StationPermission.INVENTORY_LENDING_MEMBER));
+        verify(loans).checkout(mine, "Mara Nager");
 
         String details = """
                 {"dateFrom":"2030-06-12","dateTo":null,"occasion":"Zeltlager","note":""}""";

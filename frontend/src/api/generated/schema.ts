@@ -55006,6 +55006,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lending/member-loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lends gear of the station to one of its members, approved at once */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["MemberLoanDraft"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LendingRequestResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lending/offer": {
         parameters: {
             query?: never;
@@ -55178,6 +55218,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lending/own/cart/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sends the member's own list to the station as one request */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnLoanView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lending/own/cart/lines": {
         parameters: {
             query?: never;
@@ -55277,6 +55353,311 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/own/loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The member's own loans from the station and those of the people in their care, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnLoanView"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/own/loans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of the member's own loans with its lines and their prices */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnLoanDetail"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/own/loans/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The documents of the gear of one of the member's own loans, while it is handed over */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RemoteLendingDocument"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/own/loans/{id}/documents/{attachmentId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a document of the gear of one of the member's own loans */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attachmentId: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/own/loans/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The messages on one of the member's own loans, oldest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnLoanMessage"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Writes to the station on one of the member's own loans */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["OwnLoanMessageBody"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnLoanMessage"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/own/loans/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraws one of the member's own loans while the station has not answered it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnLoanView"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -55449,6 +55830,99 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["RemoteProductDays"];
                     };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/own/products/{inventoryId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The documents the station shows its members with a product */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RemoteLendingDocument"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/own/products/{inventoryId}/documents/{documentId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a document the station shows its members with a product */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    documentId: number;
+                    inventoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Not Found */
                 404: {
@@ -96284,6 +96758,24 @@ export interface components {
         };
         /** @enum {string} */
         MemberListSortBy: "ORDER" | "NAME" | "ROLE" | "JOIN_DATE";
+        MemberLoanDraft: {
+            dateFrom?: components["schemas"]["LocalDate"] | null;
+            dateTo?: components["schemas"]["LocalDate"] | null;
+            lines?: components["schemas"]["MemberLoanLine"][] | null;
+            /** Format: int32 */
+            memberId?: number;
+            occasion?: string | null;
+        };
+        MemberLoanLine: {
+            /** Format: int32 */
+            artId?: number | null;
+            /** Format: int32 */
+            inventoryId?: number;
+            /** Format: int32 */
+            itemId?: number | null;
+            /** Format: int32 */
+            quantity?: number;
+        };
         MemberNotes: {
             /** Format: int32 */
             birthdayDaysAgo: number | null;
@@ -97304,6 +97796,46 @@ export interface components {
         };
         OwnerRequest: {
             owner?: components["schemas"]["ItemOwner"] | null;
+        };
+        OwnLoanDetail: {
+            lines: components["schemas"]["OwnLoanLine"][];
+            loan: components["schemas"]["OwnLoanView"];
+        };
+        OwnLoanLine: {
+            label: string;
+            /** Format: int32 */
+            priceCents: number | null;
+            priceNote: string | null;
+            priceUnit: components["schemas"]["PriceUnit"] | null;
+            /** Format: int32 */
+            quantity: number;
+        };
+        OwnLoanMessage: {
+            createdAt: components["schemas"]["Instant"];
+            fromBorrower: boolean;
+            /** Format: int32 */
+            id: number;
+            isSystem: boolean;
+            message: string;
+            senderKind: components["schemas"]["SenderKind"];
+        };
+        OwnLoanMessageBody: {
+            message?: string | null;
+        };
+        OwnLoanView: {
+            /** Format: int32 */
+            borrowerMemberId: number | null;
+            borrowerName: string;
+            canWithdraw: boolean;
+            createdAt: components["schemas"]["Instant"];
+            dateFrom: components["schemas"]["LocalDate"];
+            dateTo: components["schemas"]["LocalDate"];
+            /** Format: int32 */
+            estimateCents: number | null;
+            /** Format: int32 */
+            id: number;
+            occasion: string;
+            status: components["schemas"]["LendingStatus"];
         };
         OwnNameChange: {
             firstName: string;
@@ -100844,6 +101376,8 @@ export interface components {
             inventoryName: string;
             name: string;
         };
+        /** @enum {string} */
+        SenderKind: "STATION" | "MEMBER" | "GUEST";
         SendReportRequest: {
             dropScreenshot?: boolean;
             screenshot?: string | null;
@@ -105076,6 +105610,8 @@ export type MemberLink = components['schemas']['MemberLink'];
 export type MemberLinkResponse = components['schemas']['MemberLinkResponse'];
 export type MemberListConfig = components['schemas']['MemberListConfig'];
 export type MemberListSortBy = components['schemas']['MemberListSortBy'];
+export type MemberLoanDraft = components['schemas']['MemberLoanDraft'];
+export type MemberLoanLine = components['schemas']['MemberLoanLine'];
 export type MemberNotes = components['schemas']['MemberNotes'];
 export type MemberPageResponse = components['schemas']['MemberPageResponse'];
 export type MemberPreview = components['schemas']['MemberPreview'];
@@ -105220,6 +105756,11 @@ export type OverviewResponse = components['schemas']['OverviewResponse'];
 export type OwnDuesAmount = components['schemas']['OwnDuesAmount'];
 export type OwnerAboveResponse = components['schemas']['OwnerAboveResponse'];
 export type OwnerRequest = components['schemas']['OwnerRequest'];
+export type OwnLoanDetail = components['schemas']['OwnLoanDetail'];
+export type OwnLoanLine = components['schemas']['OwnLoanLine'];
+export type OwnLoanMessage = components['schemas']['OwnLoanMessage'];
+export type OwnLoanMessageBody = components['schemas']['OwnLoanMessageBody'];
+export type OwnLoanView = components['schemas']['OwnLoanView'];
 export type OwnNameChange = components['schemas']['OwnNameChange'];
 export type OwnNameChangeResponse = components['schemas']['OwnNameChangeResponse'];
 export type PadesLevel = components['schemas']['PadesLevel'];
@@ -105706,6 +106247,7 @@ export type SelfCheckTask = components['schemas']['SelfCheckTask'];
 export type SelfRegistration = components['schemas']['SelfRegistration'];
 export type SelfServiceOffer = components['schemas']['SelfServiceOffer'];
 export type SendableItem = components['schemas']['SendableItem'];
+export type SenderKind = components['schemas']['SenderKind'];
 export type SendReportRequest = components['schemas']['SendReportRequest'];
 export type SendRequest = components['schemas']['SendRequest'];
 export type SendResult = components['schemas']['SendResult'];
@@ -107940,6 +108482,12 @@ export const SelfRegistration = {
     CLOSED: "CLOSED",
     NOT_ELIGIBLE: "NOT_ELIGIBLE",
     OPEN: "OPEN",
+} as const;
+
+export const SenderKind = {
+    GUEST: "GUEST",
+    MEMBER: "MEMBER",
+    STATION: "STATION",
 } as const;
 
 export const SetupMailKind = {

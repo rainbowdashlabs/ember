@@ -172,4 +172,6 @@ export default {
     'X-162': 'Die Person ist kein Mitglied dieser Organisation, es wurde nichts gespeichert',
     'X-170': 'Mitglieder leihen nur bei der eigenen Organisation aus, es wurde nichts gespeichert',
     'X-171': 'Eine Anfrage kann davon nicht mehr verlangen, als die Organisation erlaubt, es wurde nichts gespeichert',
+    'X-172': 'Diese Ausrüstung wird Mitgliedern nicht angeboten, es wurde nichts gespeichert',
+    'X-173': 'An diesen Tagen ist nicht alles der Ausleihe frei, es wurde nichts gespeichert',
 }

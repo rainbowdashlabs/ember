@@ -30,6 +30,7 @@ import dev.chojo.ember.feature.lending.entity.PriceUnit;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.lending.repository.LendingTermsRepository;
 import dev.chojo.ember.feature.lending.service.LendingTermsService.TermsChange;
+import dev.chojo.ember.feature.media.service.MediaLibraryService;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import dev.chojo.ember.util.TestFederationServices;
@@ -57,6 +58,7 @@ class OwnCatalogServiceTest extends RepositoryTestBase {
     private static Station lender;
     private static int benches;
     private static int bench;
+    private static int firstBench;
     private static int tents;
 
     @BeforeAll
@@ -75,19 +77,27 @@ class OwnCatalogServiceTest extends RepositoryTestBase {
                 new InventorySetRepository(),
                 fieldDefinitionService);
         var terms = new LendingTermsService(new LendingTermsRepository(), shares);
-        own = new OwnCatalogService(catalog, shares, terms, stationRepo, mock(InventoryPictureService.class));
+        own = new OwnCatalogService(
+                catalog,
+                shares,
+                terms,
+                stationRepo,
+                mock(InventoryPictureService.class),
+                mock(LendingCatalogDocuments.class),
+                mock(MediaLibraryService.class),
+                inventoryRepo);
 
         lender = stationRepo.create("OwnCatalogLender");
         benches = inventoryRepo
                 .create(lender.id(), "Bierbänke", InventoryType.INTERNAL, true)
                 .id();
         bench = artRepo.create(benches, "Bank", "", 0).id();
+        firstBench =
+                inventoryRepo.createItem(benches, "OB-1", "Bank", null, null).id();
         artRepo.setArt(
                 bench,
                 List.of(
-                        inventoryRepo
-                                .createItem(benches, "OB-1", "Bank", null, null)
-                                .id(),
+                        firstBench,
                         inventoryRepo
                                 .createItem(benches, "OB-2", "Bank", null, null)
                                 .id()));
@@ -167,6 +177,8 @@ class OwnCatalogServiceTest extends RepositoryTestBase {
                 List.of(new CatalogTerms(null, null, 500, PriceUnit.PER_RENTAL, "Abholung am Gerätehaus", null)),
                 detail.terms());
         assertEquals(1, own.maxPerRequest(lender.id(), benches, bench, null));
+        assertEquals(bench, own.kindOf(null, firstBench));
+        assertEquals(1, own.maxPerRequest(lender.id(), benches, null, firstBench));
         assertNull(own.maxPerRequest(lender.id(), benches, null, null));
         assertEquals(
                 List.of(benches),

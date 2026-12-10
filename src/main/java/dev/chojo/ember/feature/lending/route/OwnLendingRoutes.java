@@ -11,11 +11,13 @@ import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteLendingDocument;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductDays;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductDetail;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductList;
 import dev.chojo.ember.feature.federation.service.LendingDays;
 import dev.chojo.ember.feature.lending.service.OwnCatalogService;
+import dev.chojo.ember.feature.media.route.MediaResponses;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.openapi.HttpMethod;
@@ -33,7 +35,7 @@ import java.util.UUID;
 
 /**
  * The station's own catalog for its members: what is shared at the members' level, product by product, with its
- * days, photos and the members' prices. Only somebody who may borrow from the station reaches it.
+ * days, photos, the documents marked public and the members' prices. Only somebody who may borrow from the station reaches it.
  */
 @Singleton
 public class OwnLendingRoutes implements Routes {
@@ -59,6 +61,16 @@ public class OwnLendingRoutes implements Routes {
         routes.get(
                 prefix + "/lending/own/products/{inventoryId}/days",
                 this::productDays,
+                StationPermission.INVENTORY_LENDING_MEMBER,
+                StationModule.INVENTORY_LENDING);
+        routes.get(
+                prefix + "/lending/own/products/{inventoryId}/documents",
+                this::documents,
+                StationPermission.INVENTORY_LENDING_MEMBER,
+                StationModule.INVENTORY_LENDING);
+        routes.get(
+                prefix + "/lending/own/products/{inventoryId}/documents/{documentId}/file",
+                this::documentFile,
                 StationPermission.INVENTORY_LENDING_MEMBER,
                 StationModule.INVENTORY_LENDING);
         routes.get(
@@ -142,6 +154,41 @@ public class OwnLendingRoutes implements Routes {
         ctx.contentType(photo.contentType());
         ctx.header("Cache-Control", "private, max-age=86400");
         ctx.result(photo.data());
+    }
+
+    @OpenApi(
+            path = "/api/v1/lending/own/products/{inventoryId}/documents",
+            methods = HttpMethod.GET,
+            summary = "The documents the station shows its members with a product",
+            pathParams = @OpenApiParam(name = "inventoryId", type = Integer.class, required = true),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = RemoteLendingDocument[].class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void documents(Context ctx) {
+        var session = StationSession.from(ctx);
+        ctx.json(catalog.documents(session.stationId(), RouteSupport.pathInt(ctx, "inventoryId")).stream()
+                .map(RemoteLendingDocument::of)
+                .toList());
+    }
+
+    @OpenApi(
+            path = "/api/v1/lending/own/products/{inventoryId}/documents/{documentId}/file",
+            methods = HttpMethod.GET,
+            summary = "Download a document the station shows its members with a product",
+            pathParams = {
+                @OpenApiParam(name = "inventoryId", type = Integer.class, required = true),
+                @OpenApiParam(name = "documentId", type = Integer.class, required = true)
+            },
+            responses = {
+                @OpenApiResponse(status = "200"),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void documentFile(Context ctx) {
+        var session = StationSession.from(ctx);
+        var file = catalog.document(
+                session.stationId(), RouteSupport.pathInt(ctx, "inventoryId"), RouteSupport.pathInt(ctx, "documentId"));
+        MediaResponses.send(ctx, file.content(), file.fileName());
     }
 
     private static @Nullable LocalDate day(Context ctx, String name) {
