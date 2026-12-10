@@ -21,13 +21,18 @@ import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
+import ActionsMenu from '@/components/button/ActionsMenu.vue'
+import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
+import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
+import PartnerGroups from './federationpartnerview/PartnerGroups.vue'
+import { useConfirmAction } from '@/composables/useConfirmAction'
 import { useSession } from '@/composables/useSession'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import FederationCompatibilityBadge from './federationview/FederationCompatibilityBadge.vue'
 import FederationProtocolVersions from './federationview/FederationProtocolVersions.vue'
-import { federation } from '@/api'
+import { federation, federationGroups } from '@/api'
 import { CapabilityDirection, type CapabilityDirectionName } from '@/api/federation'
-import type { CapabilityType, FederationContract, PartnerResponse, FederationCapability } from '@/api/generated/schema'
+import type { CapabilityType, FederationContract, FederationGroupRef, PartnerResponse, FederationCapability } from '@/api/generated/schema'
 import Td from '@/components/table/Td.vue'
 import Th from '@/components/table/Th.vue'
 import MutedText from '@/components/typography/MutedText.vue'
@@ -45,6 +50,9 @@ const partner = ref<PartnerResponse | null>(null)
 const capabilities = ref<FederationCapability[]>([])
 const localContract = ref<FederationContract | null>(null)
 
+/** The groups of the station it hosts, which it cannot leave before handing the host role on. */
+const hostedGroups = ref<ReadonlySet<string>>(new Set())
+
 const {loading, failure, reload: loadData} = useAsyncLoader(async () => {
   const [p, caps, info] = await Promise.all([
     federation.getPartner(partnerId.value),
@@ -54,7 +62,14 @@ const {loading, failure, reload: loadData} = useAsyncLoader(async () => {
   partner.value = p
   capabilities.value = caps
   localContract.value = info.contract
+  hostedGroups.value = p.groups.length === 0
+    ? new Set()
+    : new Set((await federationGroups.overview()).groups.filter(group => group.hosting).map(group => group.uid))
 }, {autoLoad: false})
+
+/** The groups holding the pair that the station may leave from here. */
+const leavableGroups = computed(() =>
+    (partner.value?.groups ?? []).filter(group => !hostedGroups.value.has(group.uid)))
 
 /**
  * The partner by its own name at the head of the page, because "Partnerwache" stands above every
@@ -107,6 +122,17 @@ async function handleResume() {
   catch (e) { record(e) }
 }
 
+/**
+ * While a federation group holds the pair it ends only with the group, so the station leaves a group instead. Leaving
+ * asks first, since it ends the pairs with every other member of that group too.
+ */
+const {show: showLeave, request: requestLeave, confirm: confirmLeave, target: leaveTarget} =
+    useConfirmAction<FederationGroupRef>({
+      onConfirm: group => federationGroups.leave(group.uid),
+      onSuccess: () => { router.push({ name: 'station-federation-groups' }) },
+      failure,
+    })
+
 async function handleEnd() {
   try {
     await federation.endFederation(partnerId.value)
@@ -139,7 +165,23 @@ watch(loaded, (v) => { if (v) loadData() }, { immediate: true })
         <SecondaryButton v-if="partner?.partner.status === 'ACTIVE'" class="!text-sm" @click="handleSuspend">
           {{ t('federation.suspend') }}
         </SecondaryButton>
-        <DeleteButton :label="t('federation.end')" @click="handleEnd" />
+        <DeleteButton v-if="!partner?.groups.length" :label="t('federation.end')" @click="handleEnd" />
+        <ActionsMenu
+            v-else-if="leavableGroups.length > 0"
+            :label="t('federationGroups.leaveGroup')"
+            :icon="['fas', 'right-from-bracket']"
+            test-id="partner-leave-group"
+        >
+          <DropdownMenuItem
+              v-for="group in leavableGroups"
+              :key="group.uid"
+              :icon="['fas', 'right-from-bracket']"
+              destructive
+              @click="requestLeave(group)"
+          >
+            {{ t('federationGroups.leaveNamed', {group: group.name}) }}
+          </DropdownMenuItem>
+        </ActionsMenu>
       </ButtonRow>
     </div>
 
@@ -150,6 +192,7 @@ watch(loaded, (v) => { if (v) loadData() }, { immediate: true })
       <MutedText tag="p" size="sm">
         {{ t('federation.since') }}: {{ formatDate(partner.partner.createdAt) }}
       </MutedText>
+      <PartnerGroups :groups="partner.groups"/>
       <FederationProtocolVersions
         v-if="partner.partner.federationContract"
         :local="localContract"
@@ -196,5 +239,14 @@ watch(loaded, (v) => { if (v) loadData() }, { immediate: true })
         </table>
       </NeutralContainer>
     </template>
+
+    <ConfirmDeleteModal
+        v-model="showLeave"
+        :title="t('federationGroups.leave')"
+        :message="t('federationGroups.leaveConfirm', {group: leaveTarget?.name ?? ''})"
+        :confirm-label="t('federationGroups.leave')"
+        confirm-test-id="partner-leave-confirm"
+        @confirm="confirmLeave"
+    />
   </ViewContent>
 </template>

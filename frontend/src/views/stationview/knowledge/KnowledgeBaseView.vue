@@ -26,6 +26,7 @@ import {useKbSelection} from './knowledgebaseview/useKbSelection'
 import {useKbMoveTarget} from './knowledgebaseview/useKbMoveTarget'
 import {useKbBrowse} from './knowledgebaseview/useKbBrowse'
 import {useKbFilters} from './knowledgebaseview/useKbFilters'
+import {useGroupFilter} from '@/composables/useGroupFilter'
 import {useKbNavigation, type KbRoutes} from './knowledgebaseview/useKbNavigation'
 import {useKbItems} from './knowledgebaseview/useKbItems'
 import {useKbSearch} from './knowledgebaseview/useKbSearch'
@@ -54,6 +55,10 @@ const viewMode = ref<'grid' | 'list'>('grid')
 const navigation = useKbNavigation(props.routes)
 const browse = useKbBrowse(navigation)
 const filters = useKbFilters(browse)
+const groupFilter = useGroupFilter(
+    () => [...browse.sharedFiles.value, ...browse.sharedFolders.value],
+    {chosen: filters.filterGroupUid, enabled: () => filters.showFederated.value},
+)
 const search = useKbSearch(filters)
 
 const {
@@ -63,7 +68,7 @@ const {
 } = navigation
 const {
     currentFolder, breadcrumbs, currentLevel, folderLevels, fileLevels,
-    loading, failure, loadData, copySharedFile, sharedFolders,
+    loading, failure, loadData, copySharedFile,
     publicIds, federatedIds, narrowIds, folderKey, fileKey, sharedTrail,
 } = browse
 const favourites = useKbFavourites()
@@ -84,7 +89,10 @@ async function toggleFavourite(entry: FavouriteEntry, event?: MouseEvent) {
         failure.value = {...describeFailure(e, t), message: t('kb.favouriteUnavailable')}
     }
 }
-const {showFederated, filterStationId, filterTag, allKbTags, partnerStations, filteredFolders, filteredFiles, filteredSharedFiles, loadTags} = filters
+const {
+    showFederated, filterStationId, filterGroupUid, filterTag, allKbTags, partnerStations,
+    filteredFolders, filteredFiles, filteredSharedFiles, filteredSharedFolders, loadTags,
+} = filters
 const {searchQuery, searchResults, searching, isSearching, filteredSearchResults, onSearchInput} = search
 const {shareCopied, copyShareLink} = useKbShareLink(currentFolder)
 
@@ -164,7 +172,7 @@ const {items, toSearchItems} = useKbItems(
         folders: filteredFolders,
         files: filteredFiles,
         sharedFiles: filteredSharedFiles,
-        sharedFolders,
+        sharedFolders: filteredSharedFolders,
         publicIds,
         federatedIds,
         narrowIds,
@@ -243,7 +251,9 @@ watch(loaded, (isLoaded) => {
             v-model:show-federated="showFederated"
             v-model:filter-station-id="filterStationId"
             v-model:filter-tag="filterTag"
+            v-model:filter-group-uid="filterGroupUid"
             :partner-stations="partnerStations"
+            :groups="groupFilter.offered.value"
             :all-kb-tags="allKbTags"
             @refresh="onSearchInput"
         />

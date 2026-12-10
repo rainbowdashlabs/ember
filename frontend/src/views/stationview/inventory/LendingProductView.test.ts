@@ -29,6 +29,10 @@ vi.mock('@/composables/useLendingCart', () => ({
     }),
 }))
 vi.mock('@/api/lending', () => ({getProduct: (...args: unknown[]) => getProduct(...args)}))
+vi.mock('@/api/federationGroups', () => ({
+    overview: () => Promise.resolve({groups: [], waiting: []}),
+    detail: () => Promise.resolve({members: []}),
+}))
 
 const setDays = vi.fn()
 const query = {dateFrom: ref('2030-06-12'), dateTo: ref(''), search: ref(''), station: ref(''), sort: ref('best'), onlyInCart: ref(false), setDays}

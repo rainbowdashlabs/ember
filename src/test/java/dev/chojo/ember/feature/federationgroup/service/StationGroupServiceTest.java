@@ -100,6 +100,7 @@ class StationGroupServiceTest extends RepositoryTestBase {
     private static DomainEventBus events;
     private static StationGroupService stationGroups;
     private static GroupDiscoveryService discovery;
+    private static GroupHandoverRepository handoverRecords;
     private static GroupLogoService logos;
     private static ImageVariants images;
 
@@ -114,6 +115,7 @@ class StationGroupServiceTest extends RepositoryTestBase {
         events = mock(DomainEventBus.class);
         var notices = new GroupNotices(events, stationRepo);
         var admissions = new GroupAdmissionRepository();
+        handoverRecords = new GroupHandoverRepository();
         var backend = localStorage();
         images = new ImageVariants(new StorageService(new StorageBackendResolver(backend), backend));
         logos = new GroupLogoService(groups, stationRepo, images);
@@ -127,7 +129,7 @@ class StationGroupServiceTest extends RepositoryTestBase {
                 mock(GroupRosterPush.class),
                 GroupPairingFixture.over(stationRepo),
                 mock(GroupPairConfirmer.class),
-                new GroupHandoverRepository(),
+                handoverRecords,
                 notices,
                 logos,
                 api);
@@ -144,6 +146,7 @@ class StationGroupServiceTest extends RepositoryTestBase {
                 memberships,
                 joins,
                 admissions,
+                handoverRecords,
                 partners,
                 stationRepo,
                 new PairRequestPeers(discoveryPeerRepo, discoveryBlocklistRepo),
@@ -699,5 +702,32 @@ class StationGroupServiceTest extends RepositoryTestBase {
         stationGroups.remove(founder.id(), uid, movedAway.uid());
 
         verify(events, never()).publish(any(FederationGroupRemoved.class));
+    }
+
+    @Test
+    void aHandoverThatWaitsShowsOnTheGroupAndTheHostIsMarked() {
+        var founder = station();
+        var next = station();
+        var uid = founded(founder);
+        joined(next, uid, founder);
+        assertNull(stationGroups.detail(founder.id(), uid).group().handover());
+
+        handoverRecords.recordPending(
+                uid, "https://next.example", "{\"hostStationUid\": \"" + next.uid() + "\"}", "signature", "{}");
+
+        var page = stationGroups.detail(founder.id(), uid);
+        assertEquals(next.name(), page.group().handover().stationName());
+        assertTrue(page.group().hosting());
+        assertFalse(stationGroups.detail(next.id(), uid).group().hosting());
+        assertNotNull(page.group().handover().since());
+        assertTrue(page.members().stream()
+                .filter(StationGroupService.FederationGroupMember::host)
+                .allMatch(member -> member.stationUid().equals(founder.uid())));
+        assertEquals(
+                1,
+                page.members().stream()
+                        .filter(StationGroupService.FederationGroupMember::host)
+                        .count());
+        handoverRecords.forget(uid);
     }
 }

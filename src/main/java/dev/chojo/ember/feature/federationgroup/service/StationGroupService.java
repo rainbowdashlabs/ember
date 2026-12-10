@@ -21,11 +21,13 @@ import dev.chojo.ember.feature.federationgroup.entity.GroupMember;
 import dev.chojo.ember.feature.federationgroup.entity.GroupRole;
 import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupAdmissionRepository;
+import dev.chojo.ember.feature.federationgroup.repository.GroupHandoverRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupJoinRepository;
 import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
 import dev.chojo.ember.feature.federationgroup.transport.GroupHandovers;
 import dev.chojo.ember.feature.federationgroup.transport.ManageCommand;
 import dev.chojo.ember.feature.federationgroup.transport.RemoteGroupMembership;
+import dev.chojo.ember.feature.federationgroup.transport.RosterDocument;
 import dev.chojo.ember.feature.media.entity.MediaContent;
 import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -70,6 +72,7 @@ public class StationGroupService {
     private final GroupMembershipRepository memberships;
     private final GroupJoinRepository joins;
     private final GroupAdmissionRepository admissions;
+    private final GroupHandoverRepository handoverRecords;
     private final FederationRepository partners;
     private final StationRepository stations;
     private final PairRequestPeers peers;
@@ -87,6 +90,7 @@ public class StationGroupService {
             GroupMembershipRepository memberships,
             GroupJoinRepository joins,
             GroupAdmissionRepository admissions,
+            GroupHandoverRepository handoverRecords,
             FederationRepository partners,
             StationRepository stations,
             PairRequestPeers peers,
@@ -100,6 +104,7 @@ public class StationGroupService {
         this.memberships = memberships;
         this.joins = joins;
         this.admissions = admissions;
+        this.handoverRecords = handoverRecords;
         this.partners = partners;
         this.stations = stations;
         this.peers = peers;
@@ -152,6 +157,11 @@ public class StationGroupService {
      * @param intendedCapabilities the features it is meant for
      * @param groupCode            the code a station enters to ask to join; every member sees it, since it only
      *                             lets a station ask and the managers still decide
+     * @param hosting              whether the reading station hosts the group, which it cannot leave before handing
+     *                             the host role on
+     * @param handover             the handover to another instance that waits for the new host's answer, or
+     *                             {@code null}; only the instance hosting the group knows of one, so a group hosted
+     *                             elsewhere always shows none
      */
     public record FederationGroupSummary(
             UUID uid,
@@ -165,7 +175,18 @@ public class StationGroupService {
             GroupJoinPolicy joinPolicy,
             DiscoveryVisibility discoveryVisibility,
             Set<CapabilityType> intendedCapabilities,
-            String groupCode) {}
+            String groupCode,
+            boolean hosting,
+            @Nullable FederationGroupHandover handover) {}
+
+    /**
+     * A handover of the host role that waits for the new host to answer. Until it answers the group takes no
+     * changes; without an answer for {@link GroupHandovers#UNANSWERED_FOR} the group stays where it is.
+     *
+     * @param stationName the station that is to host the group
+     * @param since       when the handover was made
+     */
+    public record FederationGroupHandover(String stationName, Instant since) {}
 
     /**
      * A request of the station to join a group that waits for an answer.
@@ -231,6 +252,7 @@ public class StationGroupService {
      * @param pair        how the reading station's pair with it stands, or {@code null} for the station itself
      * @param reason      why the two are not paired, or {@code null} where they are
      * @param notPaired   whether the reading station marked it as not to be paired
+     * @param host        whether it hosts the group, which it cannot leave or lose its role in before handing over
      */
     public record FederationGroupMember(
             UUID stationUid,
@@ -241,7 +263,8 @@ public class StationGroupService {
             boolean self,
             @Nullable FederationGroupPairState pair,
             @Nullable FederationGroupNotPairedReason reason,
-            boolean notPaired) {}
+            boolean notPaired,
+            boolean host) {}
 
     /**
      * A group's page.
@@ -462,7 +485,7 @@ public class StationGroupService {
                 .sorted((one, other) -> one.role() != other.role()
                         ? one.role() == GroupRole.MANAGER ? -1 : 1
                         : one.stationName().compareToIgnoreCase(other.stationName()))
-                .map(member -> view(me, member, pairs.get(member.stationUid()), exclusions, refused))
+                .map(member -> view(group, me, member, pairs.get(member.stationUid()), exclusions, refused))
                 .toList();
         return new FederationGroupDetail(summary(group, me, members), views, group.hostedHere());
     }
@@ -841,6 +864,7 @@ public class StationGroupService {
     }
 
     private FederationGroupMember view(
+            FederationGroup group,
             GroupMember me,
             GroupMember member,
             @Nullable FederationPartner pair,
@@ -862,7 +886,8 @@ public class StationGroupService {
                 self,
                 state,
                 reason,
-                marked);
+                marked,
+                member.stationUid().equals(group.hostStationUid()));
     }
 
     private static FederationGroupPairState stateOf(@Nullable FederationPartner pair) {
@@ -913,7 +938,37 @@ public class StationGroupService {
                 group.joinPolicy(),
                 group.discoveryVisibility(),
                 group.intendedCapabilities(),
-                GroupCodes.groupCode(group.uid(), hostInstanceOf(group)));
+                GroupCodes.groupCode(group.uid(), hostInstanceOf(group)),
+                me.stationUid().equals(group.hostStationUid()),
+                pendingHandover(group, members).orElse(null));
+    }
+
+    /**
+     * The handover of a group hosted here that waits for its new host, with the new host's name as the roster it
+     * sends names it.
+     */
+    private Optional<FederationGroupHandover> pendingHandover(FederationGroup group, List<GroupMember> members) {
+        if (!group.hostedHere()) return Optional.empty();
+        return handoverRecords
+                .find(group.uid())
+                .filter(GroupHandoverRepository.Handover::pending)
+                .map(pending -> new FederationGroupHandover(newHostName(pending, members), pending.handedOverAt()));
+    }
+
+    private static String newHostName(GroupHandoverRepository.Handover pending, List<GroupMember> members) {
+        UUID newHost;
+        try {
+            newHost = Json.LENIENT
+                    .readValue(pending.rosterPayload(), RosterDocument.class)
+                    .hostStationUid();
+        } catch (RuntimeException unreadable) {
+            return WebOrigins.hostAndPort(pending.newHostBaseUrl());
+        }
+        return members.stream()
+                .filter(member -> member.stationUid().equals(newHost))
+                .map(GroupMember::stationName)
+                .findFirst()
+                .orElse(WebOrigins.hostAndPort(pending.newHostBaseUrl()));
     }
 
     private String hostInstanceOf(FederationGroup group) {

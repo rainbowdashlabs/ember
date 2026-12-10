@@ -83442,6 +83442,10 @@ export interface components {
             instance?: string | null;
             message?: string | null;
         };
+        FederationGroupHandover: {
+            since: components["schemas"]["Instant"];
+            stationName: string;
+        };
         FederationGroupHandOverRequest: {
             /** Format: uuid */
             stationUid?: string | null;
@@ -83460,6 +83464,7 @@ export interface components {
             requestId: number | null;
         };
         FederationGroupMember: {
+            host: boolean;
             instance: string | null;
             joinedAt: components["schemas"]["Instant"];
             notPaired: boolean;
@@ -83507,6 +83512,8 @@ export interface components {
             description: string;
             discoveryVisibility: components["schemas"]["DiscoveryVisibility"];
             groupCode: string;
+            handover: components["schemas"]["FederationGroupHandover"] | null;
+            hosting: boolean;
             hostInstance: string | null;
             hostStationName: string;
             intendedCapabilities: components["schemas"]["CapabilityType"][];
@@ -90900,6 +90907,7 @@ export interface components {
             snippet: string;
             sourceStationUid: string | null;
             stationName: string | null;
+            viaGroups: string[];
         };
         SectionExaminers: {
             memberIds: number[];
@@ -94633,6 +94641,7 @@ export type FederationGroupBan = components['schemas']['FederationGroupBan'];
 export type FederationGroupCodeRequest = components['schemas']['FederationGroupCodeRequest'];
 export type FederationGroupDetail = components['schemas']['FederationGroupDetail'];
 export type FederationGroupDiscoveryJoin = components['schemas']['FederationGroupDiscoveryJoin'];
+export type FederationGroupHandover = components['schemas']['FederationGroupHandover'];
 export type FederationGroupHandOverRequest = components['schemas']['FederationGroupHandOverRequest'];
 export type FederationGroupInvite = components['schemas']['FederationGroupInvite'];
 export type FederationGroupJoinOutcome = components['schemas']['FederationGroupJoinOutcome'];

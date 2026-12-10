@@ -75483,6 +75483,18 @@
           }
         }
       },
+      "FederationGroupHandover" : {
+        "type" : "object",
+        "properties" : {
+          "stationName" : {
+            "type" : "string"
+          },
+          "since" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "stationName", "since" ]
+      },
       "FederationGroupInvite" : {
         "type" : "object",
         "properties" : {
@@ -75554,9 +75566,12 @@
           },
           "notPaired" : {
             "type" : "boolean"
+          },
+          "host" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "stationUid", "stationName", "instance", "role", "joinedAt", "self", "pair", "reason", "notPaired" ]
+        "required" : [ "stationUid", "stationName", "instance", "role", "joinedAt", "self", "pair", "reason", "notPaired", "host" ]
       },
       "FederationGroupNotPairedReason" : {
         "type" : "string",
@@ -75699,9 +75714,19 @@
           },
           "groupCode" : {
             "type" : "string"
+          },
+          "hosting" : {
+            "type" : "boolean"
+          },
+          "handover" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FederationGroupHandover"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "uid", "name", "description", "logoUrl", "role", "hostStationName", "hostInstance", "memberCount", "joinPolicy", "discoveryVisibility", "intendedCapabilities", "groupCode" ]
+        "required" : [ "uid", "name", "description", "logoUrl", "role", "hostStationName", "hostInstance", "memberCount", "joinPolicy", "discoveryVisibility", "intendedCapabilities", "groupCode", "hosting", "handover" ]
       },
       "FederationGroupTargetRequest" : {
         "type" : "object",
@@ -97454,9 +97479,16 @@
           },
           "sourceStationUid" : {
             "type" : [ "string", "null" ]
+          },
+          "viaGroups" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "file", "snippet", "folderPath", "stationName", "sourceStationUid" ]
+        "required" : [ "file", "snippet", "folderPath", "stationName", "sourceStationUid", "viaGroups" ]
       },
       "SectionExaminers" : {
         "type" : "object",

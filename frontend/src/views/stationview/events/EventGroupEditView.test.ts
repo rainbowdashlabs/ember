@@ -386,7 +386,7 @@ describe('EventGroupEditView sharing a new event group', () => {
     await wrapper.find('[data-testid="event-group-save"]').trigger('click')
     await flushPromises()
 
-    expect(api.eventGroups.setFederationShare).toHaveBeenCalledWith(7, 'SPECIFIC', [3])
+    expect(api.eventGroups.setFederationShare).toHaveBeenCalledWith(7, 'SPECIFIC', [3], [])
     expect(replace).toHaveBeenCalledWith({name: 'event-group-edit', params: {eventGroupId: 7}})
   })
 

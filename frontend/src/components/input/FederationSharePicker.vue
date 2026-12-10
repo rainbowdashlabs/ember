@@ -10,11 +10,21 @@ import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import HintIcon from '@/components/typography/HintIcon.vue'
-import {ShareScope, type PartnerResponse} from '@/api/generated/schema'
+import GroupTargetList from '@/components/input/GroupTargetList.vue'
+import {stationGroupsHere} from '@/composables/useStationGroups'
+import {ShareScope, type CapabilityType, type FederationGroupSummary, type PartnerResponse} from '@/api/generated/schema'
+
+/**
+ * Whether and with whom something is shared: every partner, or a choice of federation groups and single partners.
+ * A group reaches whoever it holds a pair with at the moment, so it is listed first. Groups are offered only where the
+ * parent binds `groupUids`; they come from `groups`, from a view above, or are read here. Where the station has none
+ * the choice is of partners alone.
+ */
 
 const shared = defineModel<boolean>('shared', {required: true})
 const scope = defineModel<string>('scope', {required: true})
 const partnerIds = defineModel<number[]>('partnerIds', {required: true})
+const groupUids = defineModel<string[]>('groupUids')
 
 const props = defineProps<{
   partners: PartnerResponse[]
@@ -25,11 +35,26 @@ const props = defineProps<{
    * the appointment form has it: the label and its icon on the left, the switch on the right.
    */
   hint?: string
+  /** The kind of share, against which the groups' intended features are checked. */
+  capability?: CapabilityType
+  /** The station's groups, where the parent already has them. */
+  groups?: FederationGroupSummary[]
 }>()
 
 const {t} = useI18n()
 
 const labelId = useId()
+
+const loadedGroups = stationGroupsHere(() => !props.groups && groupUids.value !== undefined)
+const groups = computed(() => groupUids.value === undefined ? [] : props.groups ?? loadedGroups.value)
+
+const pickedGroupNames = computed(() =>
+    groups.value.filter(group => groupUids.value?.includes(group.uid)).map(group => group.name)
+)
+
+const specificLabel = computed(() =>
+    groups.value.length > 0 ? t('federationShare.scopeSpecificOrGroups') : t('federationShare.scopeSpecific')
+)
 
 const activePartners = computed(() =>
     props.partners.filter(p => p.partner.status === 'ACTIVE')
@@ -65,9 +90,17 @@ function togglePartner(id: number, checked: boolean) {
         <FieldLabel>{{ t('federationShare.scope') }}</FieldLabel>
         <SelectInput :model-value="scope" @update:model-value="scope = String($event ?? ShareScope.ALL_PARTNERS)">
           <option :value="ShareScope.ALL_PARTNERS">{{ t('federationShare.scopeAll') }}</option>
-          <option :value="ShareScope.SPECIFIC">{{ t('federationShare.scopeSpecific') }}</option>
+          <option :value="ShareScope.SPECIFIC">{{ specificLabel }}</option>
         </SelectInput>
       </div>
+
+      <GroupTargetList
+          v-if="scope === ShareScope.SPECIFIC && groupUids !== undefined"
+          :model-value="groupUids"
+          :groups="groups"
+          :capability="capability"
+          @update:model-value="groupUids = $event"
+      />
 
       <div v-if="scope === ShareScope.SPECIFIC && activePartners.length > 0" class="space-y-1">
         <FieldLabel>{{ t('federationShare.partners') }}</FieldLabel>
@@ -87,10 +120,10 @@ function togglePartner(id: number, checked: boolean) {
 
     <template v-else-if="shared && disabled">
       <p class="text-xs text-(--text-muted)">
-        {{ scope === ShareScope.ALL_PARTNERS ? t('federationShare.scopeAll') : t('federationShare.scopeSpecific') }}
+        {{ scope === ShareScope.ALL_PARTNERS ? t('federationShare.scopeAll') : specificLabel }}
       </p>
       <div v-if="scope === ShareScope.SPECIFIC" class="text-xs text-(--text-muted)">
-        {{ activePartners.filter(p => partnerIds.includes(p.partner.id)).map(p => p.partnerStationName).join(', ') || '-' }}
+        {{ [...pickedGroupNames, ...activePartners.filter(p => partnerIds.includes(p.partner.id)).map(p => p.partnerStationName)].join(', ') || '-' }}
       </div>
     </template>
   </div>

@@ -40,7 +40,7 @@ public class FederationGroupRemovedHandler implements DomainEventHandler<Federat
                 NotificationType.FEDERATION_GROUP_REMOVED,
                 NotificationData.of(
                         new NotificationParams.FederationGroupNotice(event.groupName()),
-                        NotificationLinks.federation()),
+                        NotificationLinks.federationGroups()),
                 Delivery.EVERY_TIME);
     }
 }

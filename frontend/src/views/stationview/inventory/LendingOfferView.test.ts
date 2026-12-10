@@ -16,6 +16,10 @@ const getOffer = vi.fn()
 vi.mock('@/api/lending', () => ({getOffer: (partnerId?: number) => getOffer(partnerId)}))
 const listPartners = vi.fn()
 vi.mock('@/api/federation', () => ({listPartners: () => listPartners()}))
+vi.mock('@/api/federationGroups', () => ({
+    overview: () => Promise.resolve({groups: [], waiting: []}),
+    detail: () => Promise.resolve({members: []}),
+}))
 vi.mock('@/composables/useSession', () => ({useSession: () => ({loaded: ref(true), hasPermission: () => true})}))
 const query = {filter: ref('all'), viewAs: ref('')}
 vi.mock('@/composables/useRouteQueryRef', () => ({useRouteQueryRef: (key: 'filter' | 'viewAs') => query[key]}))

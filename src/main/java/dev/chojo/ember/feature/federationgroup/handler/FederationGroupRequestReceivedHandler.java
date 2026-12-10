@@ -41,7 +41,7 @@ public class FederationGroupRequestReceivedHandler implements DomainEventHandler
                 NotificationData.of(
                         new NotificationParams.FederationGroupRequestReceived(
                                 event.groupName(), event.requestingStationName()),
-                        NotificationLinks.federation()),
+                        NotificationLinks.federationGroup(event.groupUid())),
                 Delivery.EVERY_TIME);
     }
 }

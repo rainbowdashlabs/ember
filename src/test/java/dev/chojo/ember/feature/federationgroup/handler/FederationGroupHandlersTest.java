@@ -66,7 +66,8 @@ class FederationGroupHandlersTest {
         var data = told(NotificationType.FEDERATION_GROUP_REQUEST_RECEIVED);
         assertEquals(
                 new NotificationParams.FederationGroupRequestReceived("Kreisverbund", "Wache Fern"), data.params());
-        assertEquals("station-federation", data.link().route());
+        assertEquals("station-federation-group", data.link().route());
+        assertEquals(GROUP.toString(), data.link().routeParams().get("uid"));
     }
 
     @Test
@@ -76,12 +77,12 @@ class FederationGroupHandlersTest {
 
         handler.handle(new FederationGroupRequestAnswered(STATION, GROUP, "Kreisverbund", true));
         assertEquals(
-                "station-federation",
+                "station-federation-group",
                 told(NotificationType.FEDERATION_GROUP_REQUEST_ACCEPTED).link().route());
 
         handler.handle(new FederationGroupRequestAnswered(STATION, GROUP, "Kreisverbund", false));
         assertEquals(
-                "station-federation",
+                "station-federation-groups",
                 told(NotificationType.FEDERATION_GROUP_REQUEST_DECLINED).link().route());
     }
 
@@ -99,7 +100,7 @@ class FederationGroupHandlersTest {
 
         dissolved.handle(new FederationGroupDissolved(STATION, "Kreisverbund"));
         assertEquals(
-                "station-federation",
+                "station-federation-groups",
                 told(NotificationType.FEDERATION_GROUP_DISSOLVED).link().route());
     }
 

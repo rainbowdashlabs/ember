@@ -85,7 +85,9 @@ class FederationGroupRoutesTest {
                 GroupJoinPolicy.REQUEST,
                 DiscoveryVisibility.PUBLIC,
                 Set.of(CapabilityType.EVENT_SHARE),
-                "ember-group-a-b");
+                "ember-group-a-b",
+                true,
+                null);
     }
 
     private static StationGroupService.FederationGroupDetail detail() {
@@ -100,7 +102,8 @@ class FederationGroupRoutesTest {
                         false,
                         StationGroupService.FederationGroupPairState.NOT_PAIRED,
                         StationGroupService.FederationGroupNotPairedReason.EXCLUDED,
-                        true)),
+                        true,
+                        false)),
                 true);
     }
 

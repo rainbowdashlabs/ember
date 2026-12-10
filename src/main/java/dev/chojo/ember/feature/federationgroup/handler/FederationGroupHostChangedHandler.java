@@ -40,7 +40,7 @@ public class FederationGroupHostChangedHandler implements DomainEventHandler<Fed
                 NotificationType.FEDERATION_GROUP_HOST_CHANGED,
                 NotificationData.of(
                         new NotificationParams.FederationGroupHostChanged(event.groupName(), event.hostStationName()),
-                        NotificationLinks.federation()),
+                        NotificationLinks.federationGroup(event.groupUid())),
                 Delivery.EVERY_TIME);
     }
 }

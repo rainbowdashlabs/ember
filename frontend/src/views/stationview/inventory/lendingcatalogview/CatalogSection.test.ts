@@ -9,6 +9,7 @@ import {ref} from 'vue'
 import {createI18n} from 'vue-i18n'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import type {CartLineView, ProductList, ProductSummary} from '@/api/generated/schema'
+import GroupFilterChips from '@/components/input/GroupFilterChips.vue'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import ProductTile from './ProductTile.vue'
 import CatalogFilters from './CatalogFilters.vue'
@@ -28,6 +29,11 @@ vi.mock('@/composables/useLendingCart', () => ({
     }),
 }))
 vi.mock('@/api/lending', () => ({listProducts: (options: unknown) => listProducts(options)}))
+const stationGroups = [{uid: 'g-north', name: 'Kreis Nord'}, {uid: 'g-idle', name: 'Kreis Ruhig'}]
+vi.mock('@/api/federationGroups', () => ({
+    overview: () => Promise.resolve({groups: stationGroups, waiting: []}),
+    detail: () => Promise.resolve({members: []}),
+}))
 
 function freshQuery() {
     return {dateFrom: ref(''), dateTo: ref(''), search: ref(''), station: ref(''), sort: ref<CatalogSort>('best'), onlyInCart: ref(false)}
@@ -105,6 +111,21 @@ describe('CatalogSection', () => {
             name: 'inventory-lending-product', params: {stationId: 'b', inventoryId: 4}, query: {station: 'own'},
         })
         expect(wrapper.find('[data-testid="lending-catalog-today-hint"]').exists()).toBe(false)
+    })
+
+    /** Gear a federation group brings is filtered by that group, and only groups some gear came through are offered. */
+    it('narrows to the gear one federation group brings', async () => {
+        const grouped = product('a', 'FF Nord', 'Bänke')
+        grouped.product.viaGroups = ['g-north']
+        listProducts.mockResolvedValue(answer([product('b', 'FF Süd', 'Zelt'), grouped]))
+        const wrapper = await section()
+
+        const chips = wrapper.findComponent(GroupFilterChips)
+        expect(chips.props('groups')).toEqual([stationGroups[0]])
+        chips.vm.$emit('update:modelValue', 'g-north')
+        await flushPromises()
+
+        expect(names(wrapper)).toEqual(['Bänke'])
     })
 
     it('narrows to one station and sorts by name on its own', async () => {

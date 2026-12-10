@@ -42,7 +42,9 @@ public class FederationGroupRequestAnsweredHandler implements DomainEventHandler
                         : NotificationType.FEDERATION_GROUP_REQUEST_DECLINED,
                 NotificationData.of(
                         new NotificationParams.FederationGroupNotice(event.groupName()),
-                        NotificationLinks.federation()),
+                        event.accepted()
+                                ? NotificationLinks.federationGroup(event.groupUid())
+                                : NotificationLinks.federationGroups()),
                 Delivery.EVERY_TIME);
     }
 }
