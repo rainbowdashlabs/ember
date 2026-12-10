@@ -110,7 +110,7 @@ class LendingOfferServiceTest {
                 List.of("Funk", "Spiele"), catalog.stream().map(p -> p.name()).toList());
         var radios = catalog.getFirst();
         assertEquals(2, radios.pieceCount());
-        assertEquals(new OfferShare(ShareGrant.GRANT, ShareScope.ALL_PARTNERS, List.of()), radios.share());
+        assertEquals(new OfferShare(ShareGrant.GRANT, ShareScope.ALL_PARTNERS, List.of(), List.of()), radios.share());
         assertEquals(
                 List.of("Funkgerät", "Ladegerät"),
                 radios.kinds().stream().map(k -> k.name()).toList());

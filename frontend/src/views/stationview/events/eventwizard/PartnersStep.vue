@@ -22,6 +22,7 @@ const partners = props.editor.federationShare.partners
 <template>
   <FederationCard
       v-model:partner-ids="share.federationPartnerIds"
+      v-model:group-uids="share.federationGroupUids"
       v-model:places="share.federationPlaces"
       v-model:scope="share.federationScope"
       v-model:shared="share.federationShared"

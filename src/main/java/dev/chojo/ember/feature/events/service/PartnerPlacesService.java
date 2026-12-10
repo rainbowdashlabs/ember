@@ -171,17 +171,25 @@ public class PartnerPlacesService {
 
     /**
      * Drops the arrangements a share no longer covers: a share with every partner keeps all of them, one
-     * with named partners keeps theirs, and no share keeps none. Runs in the transaction writing the
-     * share, whose caller already holds the owner ({@link #lockOwner}).
+     * with named partners and federation groups keeps those of the partners named and of the partners a
+     * named group holds, and no share keeps none. Runs in the transaction writing the share, whose caller
+     * already holds the owner ({@link #lockOwner}).
      *
-     * @param kind    what the arrangements are about
-     * @param ownerId the appointment or event group
-     * @param scope   how it is now shared, or {@code null} where it is no longer shared
-     * @param targets the partners named, used when the scope is {@link ShareScope#SPECIFIC}
+     * <p>An arrangement with a member that later leaves a named group stays where it is, unused while the
+     * share does not reach that partner, and counts again should it come back.
+     *
+     * @param kind     what the arrangements are about
+     * @param ownerId  the appointment or event group
+     * @param scope    how it is now shared, or {@code null} where it is no longer shared
+     * @param targets  the partners named, used when the scope is {@link ShareScope#SPECIFIC}
+     * @param groupIds the local ids of the federation groups named, used when the scope is
+     *                 {@link ShareScope#SPECIFIC}
      */
-    public void retainSharedWith(PlacesKind kind, int ownerId, @Nullable ShareScope scope, List<Integer> targets) {
+    public void retainSharedWith(
+            PlacesKind kind, int ownerId, @Nullable ShareScope scope, List<Integer> targets, List<Integer> groupIds) {
         if (scope == ShareScope.ALL_PARTNERS) return;
-        places.retainOnly(kind, ownerId, scope == ShareScope.SPECIFIC ? targets : List.of());
+        boolean specific = scope == ShareScope.SPECIFIC;
+        places.retainOnly(kind, ownerId, specific ? targets : List.of(), specific ? groupIds : List.of());
     }
 
     private boolean sharedWith(PlacesKind kind, int stationId, int ownerId, int partnerId) {

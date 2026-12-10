@@ -16,6 +16,9 @@ import dev.chojo.ember.feature.federation.service.FederationDisplayNames;
 import dev.chojo.ember.feature.federation.service.FederationEntityResolver;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.federation.share.ReceivedGroups;
+import dev.chojo.ember.feature.federation.share.ShareAudience;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
 import dev.chojo.ember.feature.federation.transport.FederationServer;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
@@ -42,9 +45,11 @@ import org.slf4j.LoggerFactory;
 import java.time.LocalDate;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -72,6 +77,7 @@ public class TestProtocolService implements FederationServer {
     private final FederationFanout fanout;
     private final FederationEntityResolver entityResolver;
     private final FederationTransport transport;
+    private final ShareGroupTargets groupTargets;
 
     @Inject
     public TestProtocolService(
@@ -81,7 +87,9 @@ public class TestProtocolService implements FederationServer {
             StationRepository stationRepository,
             FederationFanout fanout,
             FederationEntityResolver entityResolver,
-            FederationTransport transport) {
+            FederationTransport transport,
+            ShareGroupTargets groupTargets) {
+        this.groupTargets = groupTargets;
         this.repository = repository;
         this.federationService = federationService;
         this.federationRepository = federationRepository;
@@ -106,16 +114,34 @@ public class TestProtocolService implements FederationServer {
      * @return a summary per shared protocol of this station
      */
     public List<RemoteProtocolSummary> serveProtocols(ServingPartner partner) {
-        return federationRepository.findProtocolShares(partner.servingStationId()).stream()
-                .flatMap(share -> Stream.ofNullable(share.protocolId()))
+        var reached = reachedProtocols(partner);
+        return reached.keySet().stream()
                 .flatMap(protocolId -> findProtocol(protocolId).stream())
                 .filter(protocol -> protocol.stationId() == partner.servingStationId())
                 .map(protocol -> new RemoteProtocolSummary(
                         protocol.id(),
                         protocol.name(),
                         protocol.description(),
-                        protocol.updatedAt().toString()))
+                        protocol.updatedAt().toString(),
+                        reached.get(protocol.id())))
                 .toList();
+    }
+
+    /** The protocols shared with a partner, each with the federation groups its share is aimed at that hold the pair. */
+    private Map<Integer, List<UUID>> reachedProtocols(ServingPartner partner) {
+        var reached = new LinkedHashMap<Integer, List<UUID>>();
+        for (var share :
+                federationRepository.findProtocolSharesReaching(partner.servingStationId(), partner.partnerId())) {
+            Integer protocolId = share.share().protocolId();
+            if (protocolId != null) {
+                reached.merge(
+                        protocolId, share.viaGroups(), (first, second) -> Stream.concat(first.stream(), second.stream())
+                                .distinct()
+                                .sorted()
+                                .toList());
+            }
+        }
+        return reached;
     }
 
     /**
@@ -138,8 +164,7 @@ public class TestProtocolService implements FederationServer {
     }
 
     private boolean isShared(ServingPartner partner, int protocolId) {
-        return federationRepository.findProtocolShares(partner.servingStationId()).stream()
-                .anyMatch(share -> Objects.equals(share.protocolId(), protocolId));
+        return reachedProtocols(partner).containsKey(protocolId);
     }
 
     /**
@@ -156,26 +181,89 @@ public class TestProtocolService implements FederationServer {
     }
 
     /**
-     * Shares a protocol with every partner of its station, or stops sharing it.
+     * Shares a protocol with every partner of its station, or stops sharing it. Asking for the state it is
+     * already in changes nothing, so a protocol is never shared twice, and one already shared keeps whom it
+     * reaches.
      *
-     * <p>Asking for the state it is already in changes nothing, so a protocol is never shared twice.
+     * @param stationId the station, already checked to own the protocol
+     * @param protocolId the protocol
+     * @param shared    whether partners may see it
+     */
+    public void setShared(int stationId, int protocolId, boolean shared) {
+        setShared(stationId, protocolId, shared, null, null, null);
+    }
+
+    /**
+     * Shares a protocol with every partner of its station or with the partners and federation groups given,
+     * or stops sharing it. A protocol already shared keeps its share and takes the new audience, so it is
+     * never shared twice. Without a scope, a protocol already shared keeps whom it reaches and a new share
+     * reaches every partner. Partners that are not the station's are left out rather than stored.
      *
      * @param stationId  the station, already checked to own the protocol
      * @param protocolId the protocol
      * @param shared     whether partners may see it
+     * @param scope      every partner, or the ones given; {@code null} to keep the audience
+     * @param partnerIds the partners given, read only with a specific scope
+     * @param groupUids  the federation groups given, read only with a specific scope
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the station is no member of a group given
      */
-    public void setShared(int stationId, int protocolId, boolean shared) {
+    public void setShared(
+            int stationId,
+            int protocolId,
+            boolean shared,
+            @Nullable ShareScope scope,
+            @Nullable List<Integer> partnerIds,
+            @Nullable Collection<UUID> groupUids) {
         Transactions.run(() -> {
             var existing = federationRepository.findProtocolShares(stationId).stream()
                     .filter(share -> Objects.equals(share.protocolId(), protocolId))
                     .toList();
-            if (shared && existing.isEmpty()) {
-                federationService.createProtocolShare(stationId, protocolId, ShareScope.ALL_PARTNERS);
-            }
             if (!shared) {
                 existing.forEach(share -> federationService.deleteProtocolShare(share.id(), stationId));
+                return;
             }
+            if (scope == null) {
+                if (existing.isEmpty())
+                    federationService.createProtocolShare(stationId, protocolId, ShareScope.ALL_PARTNERS);
+                return;
+            }
+            var stored = existing.stream()
+                    .flatMap(share -> federationRepository.findProtocolShareGroupUids(share.id()).stream())
+                    .toList();
+            List<Integer> groupIds =
+                    scope == ShareScope.SPECIFIC ? groupTargets.resolve(stationId, groupUids, stored) : List.of();
+            var ownPartners = ownPartners(stationId, partnerIds);
+            var kept = existing.isEmpty()
+                    ? List.of(federationService.createProtocolShare(stationId, protocolId, scope))
+                    : existing;
+            kept.forEach(
+                    share -> federationRepository.setProtocolShareAudience(share.id(), scope, ownPartners, groupIds));
         });
+    }
+
+    private List<Integer> ownPartners(int stationId, @Nullable List<Integer> partnerIds) {
+        if (partnerIds == null || partnerIds.isEmpty()) return List.of();
+        var ours = federationRepository.findPartners(stationId).stream()
+                .map(FederationPartner::id)
+                .collect(Collectors.toSet());
+        return partnerIds.stream().distinct().filter(ours::contains).toList();
+    }
+
+    /**
+     * Who each shared protocol of a station reaches.
+     *
+     * @param stationId the station
+     * @return one audience per share, by protocol
+     */
+    public List<ShareAudience> findSharingAudiences(int stationId) {
+        return federationRepository.findProtocolShares(stationId).stream()
+                .filter(share -> share.protocolId() != null)
+                .map(share -> new ShareAudience(
+                        Objects.requireNonNull(share.protocolId()),
+                        share.shareScope(),
+                        federationRepository.findProtocolShareTargets(share.id()),
+                        federationRepository.findProtocolShareGroupUids(share.id())))
+                .toList();
     }
 
     public List<TestProtocol> findProtocols(int stationId) {
@@ -659,7 +747,8 @@ public class TestProtocolService implements FederationServer {
                             item.name(),
                             item.description(),
                             FederationDisplayNames.partnerName(stationRepository, partner, "Unknown"),
-                            partner != null ? partner.partnerStationId().toString() : null);
+                            partner != null ? partner.partnerStationId().toString() : null,
+                            item.viaGroups());
                 })
                 .toList();
     }
@@ -739,6 +828,7 @@ public class TestProtocolService implements FederationServer {
 
     private List<SharedProtocolItem> browsePartner(FederationPartner partner) {
         int sourceStationId = resolvePartnerStationId(partner);
+        var accepted = ReceivedGroups.of(partner.id());
         return transport
                 .getList(partner, RemoteTestProtocolRoutes.BROWSE_PROTOCOLS.at(), RemoteProtocolSummary.class)
                 .stream()
@@ -746,7 +836,12 @@ public class TestProtocolService implements FederationServer {
                     federationRepository.upsertMetadataCache(
                             partner.id(), ContentType.PROTOCOL, protocol.id(), protocol.name(), protocol.description());
                     return new SharedProtocolItem(
-                            protocol.id(), protocol.name(), protocol.description(), sourceStationId, partner.id());
+                            protocol.id(),
+                            protocol.name(),
+                            protocol.description(),
+                            sourceStationId,
+                            partner.id(),
+                            accepted.keep(protocol.viaGroups()));
                 })
                 .toList();
     }
@@ -758,17 +853,28 @@ public class TestProtocolService implements FederationServer {
                 .orElse(0);
     }
 
-    public record SharedProtocolItem(int id, String name, String description, int sourceStationId, int partnerId) {}
+    /**
+     * A protocol a partner shares, as gathered from it.
+     *
+     * @param viaGroups the uids of the federation groups the partner's share is aimed at that hold the pair with
+     *                  this station
+     */
+    public record SharedProtocolItem(
+            int id, String name, String description, int sourceStationId, int partnerId, List<UUID> viaGroups) {}
 
     /**
      * A protocol shared by a partner, carrying the owning partner station's display name. The
      * station UUID addresses the serving station on the federated read routes and is null when the
      * partnership behind it can no longer be resolved.
+     *
+     * @param viaGroups the uids of the federation groups the partner's share is aimed at that hold the pair with
+     *                  this station, empty where it reached this station otherwise
      */
     public record SharedProtocolView(
             int id,
             String name,
             String description,
             String stationName,
-            @Nullable String stationUid) {}
+            @Nullable String stationUid,
+            List<UUID> viaGroups) {}
 }

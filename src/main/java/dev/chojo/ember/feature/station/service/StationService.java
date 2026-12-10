@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.account.service.SetupMail;
 import dev.chojo.ember.feature.cluster.entity.Cluster;
 import dev.chojo.ember.feature.cluster.repository.ClusterRepository;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.federationgroup.transport.GroupDeparture;
 import dev.chojo.ember.feature.knowledgebase.entity.PublicKbMode;
 import dev.chojo.ember.feature.members.entity.Permission;
 import dev.chojo.ember.feature.members.entity.StationMember;
@@ -58,6 +59,8 @@ public class StationService {
     private final ModuleAvailability moduleAvailability;
     private final DomainEventBus eventBus;
 
+    private final GroupDeparture groupDeparture;
+
     @Inject
     public StationService(
             StationRepository stationRepository,
@@ -67,9 +70,11 @@ public class StationService {
             StationMemberInviteService inviteService,
             ClusterRepository clusterRepository,
             ModuleAvailability moduleAvailability,
-            DomainEventBus eventBus) {
+            DomainEventBus eventBus,
+            GroupDeparture groupDeparture) {
         this.moduleAvailability = moduleAvailability;
         this.eventBus = eventBus;
+        this.groupDeparture = groupDeparture;
         this.stationRepository = stationRepository;
         this.memberRepository = memberRepository;
         this.accountRepository = accountRepository;
@@ -277,12 +282,28 @@ public class StationService {
     }
 
     /**
-     * Deletes a station by its ID, and forgets its identity so its address stops resolving at once.
+     * Deletes a station by its ID, and forgets its identity so its address stops resolving at once. The station
+     * leaves its federation groups first; one that hosts a group with other members is refused.
      *
      * @param id the station ID
      * @return {@code true} if the station was deleted
      */
     public boolean delete(int id) {
+        groupDeparture.leaveAll(id);
+        return forget(id);
+    }
+
+    /**
+     * Refuses the deletion of a station that hosts a federation group with other members, before anybody is
+     * asked to confirm it.
+     *
+     * @param id the station
+     */
+    public void requireDeletable(int id) {
+        groupDeparture.requireNothingHosted(id);
+    }
+
+    private boolean forget(int id) {
         log.info("Station deleted: id={}", id);
         boolean deleted = stationRepository.delete(id);
         if (deleted) stationRepository.invalidateUidCache(id);
@@ -300,7 +321,7 @@ public class StationService {
         if (!stationRepository.isReadOnlyForTransfer(id)) {
             throw StationRefusal.STATION_NOT_MOVED.raise();
         }
-        delete(id);
+        forget(id);
     }
 
     /**

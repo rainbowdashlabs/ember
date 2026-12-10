@@ -36647,6 +36647,1187 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/federation/group-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join a federation group with an invite code, or ask to join it with a group code */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FederationGroupCodeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FederationGroupJoinOutcome"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/group-discovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the federation groups discovery shows the station */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DiscoveredGroup"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ask to join a federation group discovery shows */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FederationGroupDiscoveryJoin"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FederationGroupJoinOutcome"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/group-refs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the station's federation groups by name, for filters */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FederationGroupRef"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the station's federation groups and its requests to join */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StationFederationGroups"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a federation group hosted by the station */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FederationGroupSettings"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FederationGroupDetail"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/groups/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a federation group the station is a member of */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FederationGroupDetail"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Dissolve a federation group the station manages */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/groups/{uid}/bans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the stations removed from a federation group the station manages */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FederationGroupBan"][];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/groups/{uid}/bans/{stationUid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Let a removed station back into a federation group */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    stationUid: string;
+                    uid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/groups/{uid}/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand the host role of a federation group to another managing station */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FederationGroupHandOverRequest"];
+                };
+            };
+            responses: {
+                /** @description The new host has not answered yet; the handover is sent again until it does */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The new host took the group */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/groups/{uid}/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the open invites of a federation group the station manages */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FederationGroupInvite"][];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Issue an invite code that admits one station to a federation group */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InviteCodeResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/groups/{uid}/invites/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Withdraw an invite of a federation group before anybody used it */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    uid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/groups/{uid}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave a federation group */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/groups/{uid}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the logo of a federation group hosted here, for its members */
+        get: {
+            parameters: {
+                query?: {
+                    size?: number;
+                };
+                header?: never;
+                path: {
+                    uid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/*": string;
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        /** Upload the logo of a federation group hosted here (max 2MB, image only) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove the logo of a federation group hosted here */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/groups/{uid}/members/{stationUid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a member from a federation group, which bans it until a manager lets it back */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    stationUid: string;
+                    uid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/groups/{uid}/members/{stationUid}/not-paired": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark another member of a federation group as not to be paired with, or take the mark back */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    stationUid: string;
+                    uid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FederationGroupNotPairedRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FederationGroupDetail"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/groups/{uid}/members/{stationUid}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Make a member of a federation group a manager, or a manager a plain member */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    stationUid: string;
+                    uid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FederationGroupRoleRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FederationGroupDetail"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/groups/{uid}/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the requests waiting at a federation group the station manages */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FederationGroupRequestView"][];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/groups/{uid}/requests/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Let a station that asked into a federation group */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    uid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/groups/{uid}/requests/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn away a station that asked to join a federation group */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    uid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/groups/{uid}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the settings of a federation group the station manages */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    uid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FederationGroupSettings"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FederationGroupDetail"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/federation/info": {
         parameters: {
             query?: never;
@@ -65664,7 +66845,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Share a protocol with every partner, or stop sharing it */
+        /** Share a protocol with every partner or with partners and federation groups, or stop sharing it */
         put: {
             parameters: {
                 query?: never;
@@ -67328,6 +68509,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/discovery/remote/{instance}/groups/{groupUid}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the copy of the logo of a federation group another instance hosts */
+        get: {
+            parameters: {
+                query?: {
+                    size?: number;
+                };
+                header?: never;
+                path: {
+                    groupUid: string;
+                    instance: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/*": string;
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/discovery/stations": {
         parameters: {
             query?: never;
@@ -67335,7 +68566,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the station cards this instance publishes */
+        /** List the station and federation group cards this instance publishes */
         get: {
             parameters: {
                 query?: never;
@@ -67554,6 +68785,305 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/federation-groups/{groupUid}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the logo of a federation group this instance hosts, without signing in */
+        get: {
+            parameters: {
+                query?: {
+                    size?: number;
+                };
+                header?: never;
+                path: {
+                    groupUid: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/*": string;
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/federation-groups/call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a signed call of a station about a federation group this instance hosts */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["GroupCall"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GroupAnswer"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/federation-groups/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a pair a federation group made with a station of this instance */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PairConfirmation"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PairConfirmed"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/federation-groups/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take over a federation group its host hands to a station of this instance */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["GroupTransfer"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TransferTaken"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/federation-groups/roster": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take the sealed roster of a federation group hosted by another instance */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SignedRoster"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RosterReceipt"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -72258,7 +73788,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Share a catalog with every partner, or stop sharing it */
+        /** Share a catalog with every partner or with partners and federation groups, or stop sharing it */
         put: {
             parameters: {
                 query?: never;
@@ -81843,6 +83373,15 @@ export interface paths {
                         "application/json": components["schemas"]["DeleteRequestResponse"];
                     };
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -85229,6 +86768,7 @@ export interface components {
             fileId?: number;
             /** Format: int32 */
             folderId?: number;
+            groupUids?: string[] | null;
             partnerIds?: number[];
             shared?: boolean;
         };
@@ -85669,6 +87209,10 @@ export interface components {
             position: number;
         };
         BoardFieldValue: components["schemas"]["BooleanValue"] | components["schemas"]["DateValue"] | components["schemas"]["EnumValue"] | components["schemas"]["LaneAssigneeValue"] | components["schemas"]["NumberValue"] | components["schemas"]["StringValue"];
+        BoardGrant: {
+            requiredUserType: components["schemas"]["StationUserType"];
+            shareMode: components["schemas"]["BoardShareMode"];
+        };
         BoardLabel: {
             /** Format: int32 */
             boardId: number;
@@ -86179,9 +87723,13 @@ export interface components {
             unseen: number;
         };
         CatalogSharing: {
+            audiences: components["schemas"]["ShareAudience"][];
             catalogIds: number[];
         };
         CatalogSharingRequest: {
+            groupUids?: string[] | null;
+            partnerIds?: number[] | null;
+            scope?: components["schemas"]["ShareScope"] | null;
             shared?: boolean;
         };
         CatalogTransfer: {
@@ -87800,6 +89348,7 @@ export interface components {
         Direction: "IMPORT" | "EXPORT";
         DiscoveredBoard: {
             description: string | null;
+            grants: components["schemas"]["BoardGrant"][];
             name: string;
             /** Format: int32 */
             partnerId: number;
@@ -87810,6 +89359,22 @@ export interface components {
             requiredUserType: components["schemas"]["StationUserType"];
             shareMode: components["schemas"]["BoardShareMode"];
             shortKey: string;
+            viaGroups: string[];
+        };
+        DiscoveredGroup: {
+            description: string;
+            /** Format: uuid */
+            groupUid: string;
+            hostStationName: string;
+            instance: string | null;
+            instanceHost: string | null;
+            intendedCapabilities: components["schemas"]["CapabilityType"][];
+            joinPolicy: components["schemas"]["GroupJoinPolicy"];
+            logoUrl: string | null;
+            member: boolean;
+            /** Format: int32 */
+            memberCount: number;
+            name: string;
         };
         DiscoveredStationResponse: {
             addressLine: string | null;
@@ -87869,6 +89434,17 @@ export interface components {
             /** Format: uuid */
             stationUid: string;
             waitingListOpen: boolean;
+        };
+        DiscoveryGroupCard: {
+            description: string;
+            groupUid: string;
+            hostStationName: string;
+            intendedCapabilities: string[];
+            joinPolicy: string;
+            logoUrl: string | null;
+            /** Format: int32 */
+            memberCount: number;
+            name: string;
         };
         DiscoveryIdentity: {
             baseUrl: string;
@@ -87931,6 +89507,7 @@ export interface components {
             waitingListOpen: boolean;
         };
         DiscoveryStationsResponse: {
+            groups: components["schemas"]["DiscoveryGroupCard"][];
             instance: components["schemas"]["DiscoveryIdentity"];
             stations: components["schemas"]["DiscoveryStationCard"][];
         };
@@ -88289,6 +89866,7 @@ export interface components {
             fileId: number | null;
             /** Format: int32 */
             folderId: number | null;
+            groupUids: string[];
             /** Format: int32 */
             id: number;
             partnerIds: number[];
@@ -89011,6 +90589,12 @@ export interface components {
             memberId: number;
             name: string;
         };
+        Exclusion: {
+            /** Format: uuid */
+            excludedStationUid?: string;
+            /** Format: uuid */
+            stationUid?: string;
+        };
         /** @enum {string} */
         ExemptionKind: "EXEMPTION_NOTICE" | "TAX_ASSESSMENT_ANNEX" | "SEPARATE_FINDING_60A";
         /** @enum {string} */
@@ -89121,8 +90705,10 @@ export interface components {
         };
         FederatedBoardDetail: {
             board: components["schemas"]["RemoteBoard"];
+            grants: components["schemas"]["BoardGrant"][] | null;
             shareMode: components["schemas"]["BoardShareMode"];
             stationName: string;
+            viaGroups: string[] | null;
         };
         FederatedEventItem: {
             event: components["schemas"]["SharedEvent"];
@@ -89162,6 +90748,7 @@ export interface components {
             stationUid: string | null;
             title: string;
             userTypes: string[];
+            viaGroups: string[];
         };
         FederatedKbItem: {
             description: string;
@@ -89173,6 +90760,7 @@ export interface components {
             stationUid: string | null;
             title: string;
             userTypes: string[];
+            viaGroups: string[];
         };
         FederatedNewsData: {
             authorName: string;
@@ -89184,6 +90772,7 @@ export interface components {
             id: number;
             publishedAt: string;
             title: string;
+            viaGroups: string[];
             visibilityRole: components["schemas"]["NewsVisibilityRole"];
         };
         FederatedNewsItem: {
@@ -89236,10 +90825,12 @@ export interface components {
         };
         FederationConfigRequest: {
             editUserTypes?: components["schemas"]["StationUserType"][];
+            groups?: components["schemas"]["FederationGroupTargetRequest"][] | null;
             targets?: components["schemas"]["FederationTargetRequest"][];
         };
         FederationConfigResponse: {
             editUserTypes: components["schemas"]["StationUserType"][];
+            groups: components["schemas"]["FederationGroupTargetResponse"][];
             targets: components["schemas"]["FederationTargetResponse"][];
         };
         FederationContract: {
@@ -89269,6 +90860,130 @@ export interface components {
             /** Format: int32 */
             stationsWithPartner: number;
         };
+        FederationGroupBan: {
+            removedAt: components["schemas"]["Instant"];
+            stationName: string;
+            /** Format: uuid */
+            stationUid: string;
+        };
+        FederationGroupCodeRequest: {
+            code?: string | null;
+            message?: string | null;
+        };
+        FederationGroupDetail: {
+            group: components["schemas"]["FederationGroupSummary"];
+            hostedHere: boolean;
+            members: components["schemas"]["FederationGroupMember"][];
+        };
+        FederationGroupDiscoveryJoin: {
+            /** Format: uuid */
+            groupUid?: string | null;
+            instance?: string | null;
+            message?: string | null;
+        };
+        FederationGroupHandover: {
+            since: components["schemas"]["Instant"];
+            stationName: string;
+        };
+        FederationGroupHandOverRequest: {
+            /** Format: uuid */
+            stationUid?: string | null;
+        };
+        FederationGroupInvite: {
+            createdAt: components["schemas"]["Instant"];
+            expiresAt: components["schemas"]["Instant"];
+            /** Format: int32 */
+            id: number;
+        };
+        FederationGroupJoinOutcome: {
+            /** Format: uuid */
+            groupUid: string;
+            joined: boolean;
+            /** Format: int32 */
+            requestId: number | null;
+        };
+        FederationGroupMember: {
+            host: boolean;
+            instance: string | null;
+            joinedAt: components["schemas"]["Instant"];
+            notPaired: boolean;
+            pair: components["schemas"]["FederationGroupPairState"] | null;
+            reason: components["schemas"]["FederationGroupNotPairedReason"] | null;
+            role: components["schemas"]["GroupRole"];
+            self: boolean;
+            stationName: string;
+            /** Format: uuid */
+            stationUid: string;
+        };
+        /** @enum {string} */
+        FederationGroupNotPairedReason: "EXCLUDED" | "BLOCKED_INSTANCE" | "NOT_YET";
+        FederationGroupNotPairedRequest: {
+            notPaired?: boolean;
+        };
+        /** @enum {string} */
+        FederationGroupPairState: "PAIRED" | "PAUSED" | "WAITING" | "NOT_PAIRED";
+        FederationGroupRef: {
+            name: string;
+            /** Format: uuid */
+            uid: string;
+        };
+        FederationGroupRequestView: {
+            createdAt: components["schemas"]["Instant"];
+            /** Format: int32 */
+            id: number;
+            instance: string | null;
+            message: string;
+            stationName: string;
+            /** Format: uuid */
+            stationUid: string;
+        };
+        FederationGroupRoleRequest: {
+            role?: components["schemas"]["GroupRole"] | null;
+        };
+        FederationGroupSettings: {
+            description?: string | null;
+            discoveryVisibility?: components["schemas"]["DiscoveryVisibility"] | null;
+            intendedCapabilities?: components["schemas"]["CapabilityType"][] | null;
+            joinPolicy?: components["schemas"]["GroupJoinPolicy"] | null;
+            name?: string | null;
+        };
+        FederationGroupSummary: {
+            description: string;
+            discoveryVisibility: components["schemas"]["DiscoveryVisibility"];
+            groupCode: string;
+            handover: components["schemas"]["FederationGroupHandover"] | null;
+            hosting: boolean;
+            hostInstance: string | null;
+            hostStationName: string;
+            intendedCapabilities: components["schemas"]["CapabilityType"][];
+            joinPolicy: components["schemas"]["GroupJoinPolicy"];
+            logoUrl: string | null;
+            /** Format: int32 */
+            memberCount: number;
+            name: string;
+            role: components["schemas"]["GroupRole"];
+            /** Format: uuid */
+            uid: string;
+        };
+        FederationGroupTargetRequest: {
+            /** Format: uuid */
+            groupUid?: string;
+            requiredUserType?: components["schemas"]["StationUserType"] | null;
+            shareMode?: components["schemas"]["BoardShareMode"] | null;
+        };
+        FederationGroupTargetResponse: {
+            /** Format: uuid */
+            groupUid: string;
+            requiredUserType: components["schemas"]["StationUserType"];
+            shareMode: components["schemas"]["BoardShareMode"];
+        };
+        FederationGroupWaiting: {
+            groupName: string | null;
+            /** Format: uuid */
+            groupUid: string;
+            hostInstance: string | null;
+            since: components["schemas"]["Instant"];
+        };
         FederationInfoResponse: {
             contract: components["schemas"]["FederationContract"];
         };
@@ -89276,6 +90991,7 @@ export interface components {
             clusterHome: boolean;
             clusterManaged: boolean;
             createdAt: components["schemas"]["Instant"];
+            direct: boolean;
             federationContract: components["schemas"]["FederationContract"] | null;
             /** Format: int32 */
             id: number;
@@ -89299,6 +91015,7 @@ export interface components {
         /** @enum {string} */
         FederationShareKind: "KNOWLEDGE_BASE" | "BOARD" | "QUIZ" | "PROTOCOL" | "EVENT" | "INVENTORY" | "FINANCE";
         FederationShareResponse: {
+            groupUids: string[] | null;
             partnerIds: number[] | null;
             scope: components["schemas"]["ShareScope"] | null;
             shared: boolean;
@@ -91320,6 +93037,36 @@ export interface components {
             tagId?: number;
             userType?: components["schemas"]["StationUserType"];
         };
+        /** @enum {string} */
+        GroupAction: "REQUEST" | "JOIN" | "LEAVE" | "PULL" | "MANAGE" | "EXCLUDE" | "ANNOUNCE";
+        GroupAnswer: {
+            data: string | null;
+            handover: components["schemas"]["SignedRoster"] | null;
+            roster: components["schemas"]["SignedRoster"] | null;
+        };
+        GroupBan: {
+            /** Format: uuid */
+            bannedBy?: string;
+            createdAt?: components["schemas"]["Instant"];
+            /** Format: int32 */
+            groupId?: number;
+            stationName?: string;
+            /** Format: uuid */
+            stationUid?: string;
+        };
+        GroupCall: {
+            action?: components["schemas"]["GroupAction"];
+            /** Format: uuid */
+            groupUid?: string;
+            instanceKey?: string | null;
+            instanceSignature?: string | null;
+            issuedAt?: components["schemas"]["Instant"];
+            nonce?: string;
+            payload?: string;
+            stationSignature?: string;
+            /** Format: uuid */
+            stationUid?: string;
+        };
         GroupConflict: {
             groups: string[];
             /** Format: int32 */
@@ -91339,6 +93086,42 @@ export interface components {
             id: number;
             name: string;
         };
+        GroupInvite: {
+            createdAt?: components["schemas"]["Instant"];
+            /** Format: uuid */
+            createdBy?: string;
+            expiresAt?: components["schemas"]["Instant"];
+            /** Format: int32 */
+            groupId?: number;
+            /** Format: int32 */
+            id?: number;
+            tokenHash?: string;
+            usedAt?: components["schemas"]["Instant"] | null;
+            /** Format: uuid */
+            usedBy?: string | null;
+        };
+        /** @enum {string} */
+        GroupJoinPolicy: "REQUEST" | "INVITE";
+        GroupJoinRequest: {
+            answeredAt?: components["schemas"]["Instant"] | null;
+            /** Format: uuid */
+            answeredBy?: string | null;
+            contract?: components["schemas"]["FederationContract"] | null;
+            createdAt?: components["schemas"]["Instant"];
+            /** Format: int32 */
+            groupId?: number;
+            /** Format: int32 */
+            id?: number;
+            membershipSignature?: string;
+            message?: string;
+            remoteHost?: string | null;
+            remoteInstanceKey?: string | null;
+            stationName?: string;
+            stationPublicKey?: string;
+            /** Format: uuid */
+            stationUid?: string;
+            status?: components["schemas"]["GroupRequestStatus"];
+        };
         GroupRequest: {
             color?: string | null;
             name?: string | null;
@@ -91347,6 +93130,10 @@ export interface components {
             removeNonMatching?: boolean;
             rules?: components["schemas"]["GroupRulesRequest"] | null;
         };
+        /** @enum {string} */
+        GroupRequestStatus: "PENDING" | "ACCEPTED" | "DECLINED";
+        /** @enum {string} */
+        GroupRole: "MEMBER" | "MANAGER";
         GroupRuleRefusedBody: {
             code?: string;
             conflicts?: components["schemas"]["GroupConflict"][];
@@ -91360,6 +93147,10 @@ export interface components {
         };
         GroupSetRequest: {
             name?: string;
+        };
+        GroupTransfer: {
+            roster?: components["schemas"]["SignedRoster"];
+            state?: components["schemas"]["HostedGroupState"];
         };
         GrowthDay: {
             /** Format: int32 */
@@ -91475,6 +93266,23 @@ export interface components {
             taxOffice?: string | null;
             vatLiable?: boolean | null;
             vatNote?: string | null;
+        };
+        HostedGroupState: {
+            bans?: components["schemas"]["GroupBan"][];
+            description?: string;
+            discoveryVisibility?: components["schemas"]["DiscoveryVisibility"];
+            exclusions?: components["schemas"]["Exclusion"][];
+            /** Format: uuid */
+            groupUid?: string;
+            intendedCapabilities?: components["schemas"]["CapabilityType"][];
+            invites?: components["schemas"]["GroupInvite"][];
+            joinPolicy?: components["schemas"]["GroupJoinPolicy"];
+            logoKey?: string | null;
+            members?: components["schemas"]["Member"][];
+            name?: string;
+            requests?: components["schemas"]["GroupJoinRequest"][];
+            /** Format: int64 */
+            rosterVersion?: number;
         };
         HourlyStats: {
             avgDurationMs: number;
@@ -93518,6 +95326,16 @@ export interface components {
             color?: string | null;
             name?: string;
         };
+        Member: {
+            baseUrl?: string;
+            joinedAt?: components["schemas"]["Instant"];
+            membershipSignature?: string;
+            role?: components["schemas"]["GroupRole"];
+            stationName?: string;
+            stationPublicKey?: string;
+            /** Format: uuid */
+            stationUid?: string;
+        };
         MemberAbsence: {
             absentFrom: components["schemas"]["LocalDate"];
             absentUntil: components["schemas"]["LocalDate"];
@@ -94349,6 +96167,7 @@ export interface components {
             label?: string;
         };
         NewsFederationShareResponse: {
+            groupUids: string[] | null;
             partnerIds: number[] | null;
             scope: components["schemas"]["ShareScope"] | null;
             shared: boolean;
@@ -94512,7 +96331,7 @@ export interface components {
             push: boolean | null;
         };
         /** @enum {string} */
-        NotificationType: "NEW_NEWS" | "NEWS_COMMENT" | "COMMENT_MENTION" | "EVENT_COMMENT" | "EVENT_REGISTRATION_STATUS" | "MOVEMENT_ADVANCED" | "MOVEMENT_RAISED" | "MOVEMENT_DECLINED" | "MOVEMENT_CANCELLED" | "NEW_EVENT" | "NEW_EVENTS_BATCH" | "MEMBER_ADDED_TO_GROUP" | "PROFILE_FIELD_CHANGED" | "PROCUREMENT_REQUESTED" | "PROCUREMENT_FULFILLED" | "PIECE_DAMAGED" | "PIECE_LOST" | "NEW_FORM" | "LOST_AND_FOUND_NEW" | "LOST_AND_FOUND_CLAIMED" | "WAITLIST_NEW_ENTRY" | "LENDING_NEW_REQUEST" | "LENDING_STATUS_CHANGE" | "LENDING_NEW_MESSAGE" | "BOARD_TICKET_UPDATE" | "REGISTRATION_DEADLINE_EXPIRED" | "EVENT_CANCELLED" | "EVENT_REMINDER" | "REGISTRATION_CLOSING" | "REGISTRATION_ANSWER_MISSING" | "EVENT_DATE_DROPPED" | "EVENT_MOVED" | "EVENT_DATE_RESTORED" | "EVENT_CHANGED" | "PROCEDURE_ASSIGNED" | "PROCEDURE_RESOLVED" | "PROCEDURE_REOPENED" | "PROCEDURE_ITEM_CHECKED" | "PROCEDURE_DOCUMENT_WITHDRAWN" | "SELF_CHECK_ASSIGNED" | "SELF_CHECK_SUBMITTED" | "SELF_CHECK_ROW_REFUSED" | "WAITLIST_PUBLIC_REGISTRATION" | "WAITLIST_INVITATION_ANSWERED" | "WAITLIST_TRIAL_ENDED" | "WAITLIST_INVITATION_DATES_GONE" | "STORAGE_WARNING" | "MAILBOX_SUSPENDED" | "MAIL_IMPORT_UNBOUND" | "CLUSTER_APPLICATION_SUBMITTED" | "CLUSTER_APPLICATION_APPROVED" | "CLUSTER_APPLICATION_DENIED" | "CLUSTER_APPLICATION_WITHDRAWN" | "CLUSTER_STATION_RELEASED" | "CLUSTER_MODULE_DENIED" | "CLUSTER_ITEM_ISSUED" | "CLUSTER_ITEM_LOST" | "CLUSTER_QUOTA_CHANGED" | "CLUSTER_MEMBER_ROLE_CHANGED" | "CLUSTER_FIELD_VALUE_CHANGED" | "EXPIRY_REMINDER" | "FEDERATION_REQUEST_RECEIVED" | "FEDERATION_REQUEST_ACCEPTED" | "FEDERATION_REQUEST_DECLINED" | "NAME_CHANGE_REQUESTED" | "NAME_CHANGE_APPROVED" | "NAME_CHANGE_DENIED" | "SIGNATURE_REQUESTED" | "SIGNATURE_REMINDER" | "DOCUMENT_SIGNED" | "DOCUMENT_SCAN_REJECTED" | "ACCOUNT_LINK_ACCEPTED" | "ASSOCIATION_LINK_ACCEPTED" | "SIGNATURE_WITHDRAWN" | "PARTNER_SIGNATURE_WITHDRAWN" | "MESSAGE_REPORTED" | "FINANCE_REIMBURSEMENT_SUBMITTED" | "FINANCE_REIMBURSEMENT_ASSIGNED" | "FINANCE_REIMBURSEMENT_APPROVED" | "FINANCE_REIMBURSEMENT_PAID" | "FINANCE_REIMBURSEMENT_REJECTED" | "FINANCE_DUES_OWED" | "FINANCE_DUES_PAID" | "FINANCE_DUES_OVERDUE" | "FINANCE_BANK_CHANGED" | "FINANCE_MEMBER_LEFT" | "FINANCE_INVOICE_DUE" | "FINANCE_INBOX_ARRIVED";
+        NotificationType: "NEW_NEWS" | "NEWS_COMMENT" | "COMMENT_MENTION" | "EVENT_COMMENT" | "EVENT_REGISTRATION_STATUS" | "MOVEMENT_ADVANCED" | "MOVEMENT_RAISED" | "MOVEMENT_DECLINED" | "MOVEMENT_CANCELLED" | "NEW_EVENT" | "NEW_EVENTS_BATCH" | "MEMBER_ADDED_TO_GROUP" | "PROFILE_FIELD_CHANGED" | "PROCUREMENT_REQUESTED" | "PROCUREMENT_FULFILLED" | "PIECE_DAMAGED" | "PIECE_LOST" | "NEW_FORM" | "LOST_AND_FOUND_NEW" | "LOST_AND_FOUND_CLAIMED" | "WAITLIST_NEW_ENTRY" | "LENDING_NEW_REQUEST" | "LENDING_STATUS_CHANGE" | "LENDING_NEW_MESSAGE" | "BOARD_TICKET_UPDATE" | "REGISTRATION_DEADLINE_EXPIRED" | "EVENT_CANCELLED" | "EVENT_REMINDER" | "REGISTRATION_CLOSING" | "REGISTRATION_ANSWER_MISSING" | "EVENT_DATE_DROPPED" | "EVENT_MOVED" | "EVENT_DATE_RESTORED" | "EVENT_CHANGED" | "PROCEDURE_ASSIGNED" | "PROCEDURE_RESOLVED" | "PROCEDURE_REOPENED" | "PROCEDURE_ITEM_CHECKED" | "PROCEDURE_DOCUMENT_WITHDRAWN" | "SELF_CHECK_ASSIGNED" | "SELF_CHECK_SUBMITTED" | "SELF_CHECK_ROW_REFUSED" | "WAITLIST_PUBLIC_REGISTRATION" | "WAITLIST_INVITATION_ANSWERED" | "WAITLIST_TRIAL_ENDED" | "WAITLIST_INVITATION_DATES_GONE" | "STORAGE_WARNING" | "MAILBOX_SUSPENDED" | "MAIL_IMPORT_UNBOUND" | "CLUSTER_APPLICATION_SUBMITTED" | "CLUSTER_APPLICATION_APPROVED" | "CLUSTER_APPLICATION_DENIED" | "CLUSTER_APPLICATION_WITHDRAWN" | "CLUSTER_STATION_RELEASED" | "CLUSTER_MODULE_DENIED" | "CLUSTER_ITEM_ISSUED" | "CLUSTER_ITEM_LOST" | "CLUSTER_QUOTA_CHANGED" | "CLUSTER_MEMBER_ROLE_CHANGED" | "CLUSTER_FIELD_VALUE_CHANGED" | "EXPIRY_REMINDER" | "FEDERATION_REQUEST_RECEIVED" | "FEDERATION_REQUEST_ACCEPTED" | "FEDERATION_REQUEST_DECLINED" | "FEDERATION_GROUP_REQUEST_RECEIVED" | "FEDERATION_GROUP_REQUEST_ACCEPTED" | "FEDERATION_GROUP_REQUEST_DECLINED" | "FEDERATION_GROUP_REMOVED" | "FEDERATION_GROUP_DISSOLVED" | "FEDERATION_GROUP_HOST_CHANGED" | "NAME_CHANGE_REQUESTED" | "NAME_CHANGE_APPROVED" | "NAME_CHANGE_DENIED" | "SIGNATURE_REQUESTED" | "SIGNATURE_REMINDER" | "DOCUMENT_SIGNED" | "DOCUMENT_SCAN_REJECTED" | "ACCOUNT_LINK_ACCEPTED" | "ASSOCIATION_LINK_ACCEPTED" | "SIGNATURE_WITHDRAWN" | "PARTNER_SIGNATURE_WITHDRAWN" | "MESSAGE_REPORTED" | "FINANCE_REIMBURSEMENT_SUBMITTED" | "FINANCE_REIMBURSEMENT_ASSIGNED" | "FINANCE_REIMBURSEMENT_APPROVED" | "FINANCE_REIMBURSEMENT_PAID" | "FINANCE_REIMBURSEMENT_REJECTED" | "FINANCE_DUES_OWED" | "FINANCE_DUES_PAID" | "FINANCE_DUES_OVERDUE" | "FINANCE_BANK_CHANGED" | "FINANCE_MEMBER_LEFT" | "FINANCE_INVOICE_DUE" | "FINANCE_INBOX_ARRIVED";
         NumberConfig: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -94599,6 +96418,7 @@ export interface components {
         };
         OfferShare: {
             grant: components["schemas"]["ShareGrant"];
+            groups: components["schemas"]["ShareGroup"][];
             partnerIds: number[];
             scope: components["schemas"]["ShareScope"];
         };
@@ -94782,6 +96602,22 @@ export interface components {
         Pair: {
             left: string;
             right: string;
+        };
+        PairConfirmation: {
+            contract?: components["schemas"]["FederationContract"];
+            /** Format: uuid */
+            fromStationUid?: string;
+            /** Format: uuid */
+            groupUid?: string;
+            issuedAt?: components["schemas"]["Instant"];
+            nonce?: string;
+            signature?: string;
+            /** Format: uuid */
+            toStationUid?: string;
+        };
+        PairConfirmed: {
+            contract: components["schemas"]["FederationContract"];
+            signature: string;
         };
         PairRequestAnswer: {
             baseUrl: string;
@@ -94971,6 +96807,7 @@ export interface components {
             stationUid: string;
         };
         PartnerResponse: {
+            groups: components["schemas"]["FederationGroupRef"][];
             partner: components["schemas"]["FederationPartner"];
             partnerStationName: string;
         };
@@ -95876,9 +97713,13 @@ export interface components {
             position?: number | null;
         };
         ProtocolSharing: {
+            audiences: components["schemas"]["ShareAudience"][];
             protocolIds: number[];
         };
         ProtocolSharingRequest: {
+            groupUids?: string[] | null;
+            partnerIds?: number[] | null;
+            scope?: components["schemas"]["ShareScope"] | null;
             shared?: boolean;
         };
         ProviderBlock: {
@@ -97265,6 +99106,7 @@ export interface components {
             pictureKey: string | null;
             pieces: components["schemas"]["RemotePiece"][];
             sets: components["schemas"]["RemoteSet"][];
+            viaGroups: string[] | null;
         };
         RemoteProductDays: {
             days: components["schemas"]["RemoteDay"][];
@@ -97286,6 +99128,7 @@ export interface components {
             rank: number;
             sets: components["schemas"]["RemoteSetTile"][];
             teaser: string;
+            viaGroups: string[] | null;
         };
         RemoteProtocolDetail: {
             items: components["schemas"]["TestProtocolItem"][];
@@ -97727,6 +99570,11 @@ export interface components {
             /** Format: int64 */
             totalBytes: number;
         };
+        /** @enum {string} */
+        RosterIntake: "TAKEN" | "UNCHANGED" | "DROPPED" | "HOSTED_HERE";
+        RosterReceipt: {
+            intake: components["schemas"]["RosterIntake"];
+        };
         RuleField: {
             fieldType: components["schemas"]["FieldType"];
             /** Format: int32 */
@@ -98018,6 +99866,7 @@ export interface components {
             snippet: string;
             sourceStationUid: string | null;
             stationName: string | null;
+            viaGroups: string[];
         };
         SectionExaminers: {
             memberIds: number[];
@@ -98349,6 +100198,7 @@ export interface components {
             fields?: components["schemas"]["EventFieldEntry"][];
         };
         SetFederationShareRequest: {
+            groupUids?: string[] | null;
             partnerIds?: number[];
             scope?: components["schemas"]["ShareScope"];
         };
@@ -98384,6 +100234,7 @@ export interface components {
             allowed?: boolean;
         };
         SetNewsFederationShareRequest: {
+            groupUids?: string[] | null;
             partnerIds?: number[];
             scope?: components["schemas"]["ShareScope"];
             visibilityRole?: components["schemas"]["NewsVisibilityRole"];
@@ -98447,6 +100298,7 @@ export interface components {
         };
         SetShareRequest: {
             grant?: components["schemas"]["ShareGrant"];
+            groups?: components["schemas"]["ShareGroup"][] | null;
             partnerIds?: number[];
             scope?: components["schemas"]["ShareScope"];
         };
@@ -98548,8 +100400,16 @@ export interface components {
             /** Format: int32 */
             min?: number;
         };
+        ShareAudience: {
+            groupUids: string[];
+            /** Format: int32 */
+            itemId: number;
+            partnerIds: number[];
+            scope: components["schemas"]["ShareScope"];
+        };
         ShareChange: {
             grant?: components["schemas"]["ShareGrant"] | null;
+            groups?: components["schemas"]["ShareGroup"][] | null;
             /** Format: int32 */
             id?: number;
             level?: components["schemas"]["ShareLevel"] | null;
@@ -98578,6 +100438,7 @@ export interface components {
         ShareDetail: {
             artName: string | null;
             color: string | null;
+            groups: components["schemas"]["ShareGroup"][];
             homogeneous: boolean;
             icon: string | null;
             inventoryName: string | null;
@@ -98603,6 +100464,7 @@ export interface components {
             requiresConfirmation: boolean;
             requiresRegistration: boolean;
             startTime: string;
+            viaGroups: string[] | null;
         };
         SharedMemberCard: {
             card: components["schemas"]["MemberCard"];
@@ -98623,6 +100485,7 @@ export interface components {
             name: string;
             stationName: string;
             stationUid: string | null;
+            viaGroups: string[];
         };
         SharedQuizCatalog: {
             description: string;
@@ -98631,9 +100494,15 @@ export interface components {
             name: string;
             stationName: string;
             stationUid: string | null;
+            viaGroups: string[];
         };
         /** @enum {string} */
         ShareGrant: "GRANT" | "WITHHOLD";
+        ShareGroup: {
+            grant: components["schemas"]["ShareGrant"] | null;
+            /** Format: uuid */
+            groupUid: string;
+        };
         /** @enum {string} */
         ShareLevel: "INVENTORY" | "ART" | "ITEM";
         SharePartner: {
@@ -98645,6 +100514,7 @@ export interface components {
         ShareScope: "ALL_PARTNERS" | "SPECIFIC";
         ShareSetting: {
             grant: components["schemas"]["ShareGrant"] | null;
+            groups: components["schemas"]["ShareGroup"][];
             partnerIds: number[];
             scope: components["schemas"]["ShareScope"] | null;
             shared: boolean;
@@ -98905,6 +100775,10 @@ export interface components {
             signedAt: components["schemas"]["Instant"];
             signerName: string;
             userVerified: boolean | null;
+        };
+        SignedRoster: {
+            payload: string;
+            signature: string;
         };
         /** @enum {string} */
         SignerCapacity: "ACCOUNT_HOLDER" | "GUARDIAN" | "MEMBER_THROUGH_ACCOUNT" | "WITNESSED";
@@ -99253,6 +101127,10 @@ export interface components {
             stationName: string;
             /** Format: uuid */
             stationUid: string;
+        };
+        StationFederationGroups: {
+            groups: components["schemas"]["FederationGroupSummary"][];
+            waiting: components["schemas"]["FederationGroupWaiting"][];
         };
         /** @enum {string} */
         StationFeedLevel: "PUBLIC" | "MEMBERS" | "ALL";
@@ -100397,6 +102275,9 @@ export interface components {
             readOnly: boolean;
             targetInstanceUrl: string | null;
         };
+        TransferTaken: {
+            signature: string;
+        };
         TransientKeyRequest: {
             apiKey?: string | null;
         };
@@ -101336,6 +103217,7 @@ export type BoardComment = components['schemas']['BoardComment'];
 export type BoardFieldConfig = components['schemas']['BoardFieldConfig'];
 export type BoardFieldDefinition = components['schemas']['BoardFieldDefinition'];
 export type BoardFieldValue = components['schemas']['BoardFieldValue'];
+export type BoardGrant = components['schemas']['BoardGrant'];
 export type BoardLabel = components['schemas']['BoardLabel'];
 export type BoardLane = components['schemas']['BoardLane'];
 export type BoardShareMode = components['schemas']['BoardShareMode'];
@@ -101644,10 +103526,12 @@ export type DimensionsRequest = components['schemas']['DimensionsRequest'];
 export type DimensionTotal = components['schemas']['DimensionTotal'];
 export type Direction = components['schemas']['Direction'];
 export type DiscoveredBoard = components['schemas']['DiscoveredBoard'];
+export type DiscoveredGroup = components['schemas']['DiscoveredGroup'];
 export type DiscoveredStationResponse = components['schemas']['DiscoveredStationResponse'];
 export type DiscoverNowResponse = components['schemas']['DiscoverNowResponse'];
 export type DiscoveryCallbackMessage = components['schemas']['DiscoveryCallbackMessage'];
 export type DiscoveryEntry = components['schemas']['DiscoveryEntry'];
+export type DiscoveryGroupCard = components['schemas']['DiscoveryGroupCard'];
 export type DiscoveryIdentity = components['schemas']['DiscoveryIdentity'];
 export type DiscoveryInfoResponse = components['schemas']['DiscoveryInfoResponse'];
 export type DiscoveryPingMessage = components['schemas']['DiscoveryPingMessage'];
@@ -101784,6 +103668,7 @@ export type EventTemplateFieldData = components['schemas']['EventTemplateFieldDa
 export type EventType = components['schemas']['EventType'];
 export type EvidenceSummary = components['schemas']['EvidenceSummary'];
 export type ExaminerCandidate = components['schemas']['ExaminerCandidate'];
+export type Exclusion = components['schemas']['Exclusion'];
 export type ExemptionKind = components['schemas']['ExemptionKind'];
 export type Expected = components['schemas']['Expected'];
 export type ExpiryState = components['schemas']['ExpiryState'];
@@ -101822,6 +103707,26 @@ export type FederationConfigRequest = components['schemas']['FederationConfigReq
 export type FederationConfigResponse = components['schemas']['FederationConfigResponse'];
 export type FederationContract = components['schemas']['FederationContract'];
 export type FederationFigures = components['schemas']['FederationFigures'];
+export type FederationGroupBan = components['schemas']['FederationGroupBan'];
+export type FederationGroupCodeRequest = components['schemas']['FederationGroupCodeRequest'];
+export type FederationGroupDetail = components['schemas']['FederationGroupDetail'];
+export type FederationGroupDiscoveryJoin = components['schemas']['FederationGroupDiscoveryJoin'];
+export type FederationGroupHandover = components['schemas']['FederationGroupHandover'];
+export type FederationGroupHandOverRequest = components['schemas']['FederationGroupHandOverRequest'];
+export type FederationGroupInvite = components['schemas']['FederationGroupInvite'];
+export type FederationGroupJoinOutcome = components['schemas']['FederationGroupJoinOutcome'];
+export type FederationGroupMember = components['schemas']['FederationGroupMember'];
+export type FederationGroupNotPairedReason = components['schemas']['FederationGroupNotPairedReason'];
+export type FederationGroupNotPairedRequest = components['schemas']['FederationGroupNotPairedRequest'];
+export type FederationGroupPairState = components['schemas']['FederationGroupPairState'];
+export type FederationGroupRef = components['schemas']['FederationGroupRef'];
+export type FederationGroupRequestView = components['schemas']['FederationGroupRequestView'];
+export type FederationGroupRoleRequest = components['schemas']['FederationGroupRoleRequest'];
+export type FederationGroupSettings = components['schemas']['FederationGroupSettings'];
+export type FederationGroupSummary = components['schemas']['FederationGroupSummary'];
+export type FederationGroupTargetRequest = components['schemas']['FederationGroupTargetRequest'];
+export type FederationGroupTargetResponse = components['schemas']['FederationGroupTargetResponse'];
+export type FederationGroupWaiting = components['schemas']['FederationGroupWaiting'];
 export type FederationInfoResponse = components['schemas']['FederationInfoResponse'];
 export type FederationPartner = components['schemas']['FederationPartner'];
 export type FederationRequestBody = components['schemas']['FederationRequestBody'];
@@ -102052,13 +103957,23 @@ export type GradeProposal = components['schemas']['GradeProposal'];
 export type GradeRequest = components['schemas']['GradeRequest'];
 export type GradingScope = components['schemas']['GradingScope'];
 export type GrantRequest = components['schemas']['GrantRequest'];
+export type GroupAction = components['schemas']['GroupAction'];
+export type GroupAnswer = components['schemas']['GroupAnswer'];
+export type GroupBan = components['schemas']['GroupBan'];
+export type GroupCall = components['schemas']['GroupCall'];
 export type GroupConflict = components['schemas']['GroupConflict'];
 export type GroupDetail = components['schemas']['GroupDetail'];
 export type GroupEntry = components['schemas']['GroupEntry'];
+export type GroupInvite = components['schemas']['GroupInvite'];
+export type GroupJoinPolicy = components['schemas']['GroupJoinPolicy'];
+export type GroupJoinRequest = components['schemas']['GroupJoinRequest'];
 export type GroupRequest = components['schemas']['GroupRequest'];
+export type GroupRequestStatus = components['schemas']['GroupRequestStatus'];
+export type GroupRole = components['schemas']['GroupRole'];
 export type GroupRuleRefusedBody = components['schemas']['GroupRuleRefusedBody'];
 export type GroupRulesRequest = components['schemas']['GroupRulesRequest'];
 export type GroupSetRequest = components['schemas']['GroupSetRequest'];
+export type GroupTransfer = components['schemas']['GroupTransfer'];
 export type GrowthDay = components['schemas']['GrowthDay'];
 export type GrowthSeries = components['schemas']['GrowthSeries'];
 export type GuardianCondition = components['schemas']['GuardianCondition'];
@@ -102075,6 +103990,7 @@ export type HibpConfigResponse = components['schemas']['HibpConfigResponse'];
 export type HiddenCategories = components['schemas']['HiddenCategories'];
 export type HistoryResponse = components['schemas']['HistoryResponse'];
 export type HolderDraft = components['schemas']['HolderDraft'];
+export type HostedGroupState = components['schemas']['HostedGroupState'];
 export type HourlyStats = components['schemas']['HourlyStats'];
 export type HourlyTotal = components['schemas']['HourlyTotal'];
 export type HourlyTrafficResponse = components['schemas']['HourlyTrafficResponse'];
@@ -102348,6 +104264,7 @@ export type MediaFileMetaRequest = components['schemas']['MediaFileMetaRequest']
 export type MediaFolderRequest = components['schemas']['MediaFolderRequest'];
 export type MediaPruneResult = components['schemas']['MediaPruneResult'];
 export type MediaTagRequest = components['schemas']['MediaTagRequest'];
+export type Member = components['schemas']['Member'];
 export type MemberAbsence = components['schemas']['MemberAbsence'];
 export type MemberBankDetails = components['schemas']['MemberBankDetails'];
 export type MemberBankRequest = components['schemas']['MemberBankRequest'];
@@ -102526,6 +104443,8 @@ export type PageUsingForm = components['schemas']['PageUsingForm'];
 export type PageVisibility = components['schemas']['PageVisibility'];
 export type PageVisibilityRequest = components['schemas']['PageVisibilityRequest'];
 export type Pair = components['schemas']['Pair'];
+export type PairConfirmation = components['schemas']['PairConfirmation'];
+export type PairConfirmed = components['schemas']['PairConfirmed'];
 export type PairRequestAnswer = components['schemas']['PairRequestAnswer'];
 export type PairRequestMessage = components['schemas']['PairRequestMessage'];
 export type PairRequestReason = components['schemas']['PairRequestReason'];
@@ -102929,6 +104848,8 @@ export type RevocationReason = components['schemas']['RevocationReason'];
 export type RevocationStatus = components['schemas']['RevocationStatus'];
 export type RichMember = components['schemas']['RichMember'];
 export type RoomDetail = components['schemas']['RoomDetail'];
+export type RosterIntake = components['schemas']['RosterIntake'];
+export type RosterReceipt = components['schemas']['RosterReceipt'];
 export type RuleField = components['schemas']['RuleField'];
 export type RuleMember = components['schemas']['RuleMember'];
 export type RuleNeed = components['schemas']['RuleNeed'];
@@ -103043,6 +104964,7 @@ export type Sftp = components['schemas']['Sftp'];
 export type SftpRequest = components['schemas']['SftpRequest'];
 export type SftpSummary = components['schemas']['SftpSummary'];
 export type ShapeRange = components['schemas']['ShapeRange'];
+export type ShareAudience = components['schemas']['ShareAudience'];
 export type ShareChange = components['schemas']['ShareChange'];
 export type ShareCount = components['schemas']['ShareCount'];
 export type SharedAccountRolesRequest = components['schemas']['SharedAccountRolesRequest'];
@@ -103054,6 +104976,7 @@ export type SharedPage = components['schemas']['SharedPage'];
 export type SharedProtocolView = components['schemas']['SharedProtocolView'];
 export type SharedQuizCatalog = components['schemas']['SharedQuizCatalog'];
 export type ShareGrant = components['schemas']['ShareGrant'];
+export type ShareGroup = components['schemas']['ShareGroup'];
 export type ShareLevel = components['schemas']['ShareLevel'];
 export type SharePartner = components['schemas']['SharePartner'];
 export type ShareScope = components['schemas']['ShareScope'];
@@ -103091,6 +105014,7 @@ export type SignatureRole = components['schemas']['SignatureRole'];
 export type SignatureSettingsResponse = components['schemas']['SignatureSettingsResponse'];
 export type SignatureSummary = components['schemas']['SignatureSummary'];
 export type SignedActResponse = components['schemas']['SignedActResponse'];
+export type SignedRoster = components['schemas']['SignedRoster'];
 export type SignerCapacity = components['schemas']['SignerCapacity'];
 export type SignerEntryDraft = components['schemas']['SignerEntryDraft'];
 export type SignerRevocation = components['schemas']['SignerRevocation'];
@@ -103137,6 +105061,7 @@ export type StationDetail = components['schemas']['StationDetail'];
 export type StationDigest = components['schemas']['StationDigest'];
 export type StationEvent = components['schemas']['StationEvent'];
 export type StationFailedMails = components['schemas']['StationFailedMails'];
+export type StationFederationGroups = components['schemas']['StationFederationGroups'];
 export type StationFeedLevel = components['schemas']['StationFeedLevel'];
 export type StationFile = components['schemas']['StationFile'];
 export type StationFileFolder = components['schemas']['StationFileFolder'];
@@ -103302,6 +105227,7 @@ export type TransferDraft = components['schemas']['TransferDraft'];
 export type TransferImportRequest = components['schemas']['TransferImportRequest'];
 export type TransferOwnershipRequest = components['schemas']['TransferOwnershipRequest'];
 export type TransferStatusResponse = components['schemas']['TransferStatusResponse'];
+export type TransferTaken = components['schemas']['TransferTaken'];
 export type TransientKeyRequest = components['schemas']['TransientKeyRequest'];
 export type TrashEntry = components['schemas']['TrashEntry'];
 export type TrashView = components['schemas']['TrashView'];
@@ -103949,6 +105875,19 @@ export const FailedMailCause = {
     UNRECORDED: "UNRECORDED",
 } as const;
 
+export const FederationGroupNotPairedReason = {
+    BLOCKED_INSTANCE: "BLOCKED_INSTANCE",
+    EXCLUDED: "EXCLUDED",
+    NOT_YET: "NOT_YET",
+} as const;
+
+export const FederationGroupPairState = {
+    NOT_PAIRED: "NOT_PAIRED",
+    PAIRED: "PAIRED",
+    PAUSED: "PAUSED",
+    WAITING: "WAITING",
+} as const;
+
 export const FederationShareKind = {
     BOARD: "BOARD",
     EVENT: "EVENT",
@@ -104136,6 +106075,32 @@ export const GeocodePrecision = {
 export const GeocodingProvider = {
     NONE: "NONE",
     PHOTON: "PHOTON",
+} as const;
+
+export const GroupAction = {
+    ANNOUNCE: "ANNOUNCE",
+    EXCLUDE: "EXCLUDE",
+    JOIN: "JOIN",
+    LEAVE: "LEAVE",
+    MANAGE: "MANAGE",
+    PULL: "PULL",
+    REQUEST: "REQUEST",
+} as const;
+
+export const GroupJoinPolicy = {
+    INVITE: "INVITE",
+    REQUEST: "REQUEST",
+} as const;
+
+export const GroupRequestStatus = {
+    ACCEPTED: "ACCEPTED",
+    DECLINED: "DECLINED",
+    PENDING: "PENDING",
+} as const;
+
+export const GroupRole = {
+    MANAGER: "MANAGER",
+    MEMBER: "MEMBER",
 } as const;
 
 export const GuardianCondition = {
@@ -104546,6 +106511,12 @@ export const NotificationType = {
     EVENT_REGISTRATION_STATUS: "EVENT_REGISTRATION_STATUS",
     EVENT_REMINDER: "EVENT_REMINDER",
     EXPIRY_REMINDER: "EXPIRY_REMINDER",
+    FEDERATION_GROUP_DISSOLVED: "FEDERATION_GROUP_DISSOLVED",
+    FEDERATION_GROUP_HOST_CHANGED: "FEDERATION_GROUP_HOST_CHANGED",
+    FEDERATION_GROUP_REMOVED: "FEDERATION_GROUP_REMOVED",
+    FEDERATION_GROUP_REQUEST_ACCEPTED: "FEDERATION_GROUP_REQUEST_ACCEPTED",
+    FEDERATION_GROUP_REQUEST_DECLINED: "FEDERATION_GROUP_REQUEST_DECLINED",
+    FEDERATION_GROUP_REQUEST_RECEIVED: "FEDERATION_GROUP_REQUEST_RECEIVED",
     FEDERATION_REQUEST_ACCEPTED: "FEDERATION_REQUEST_ACCEPTED",
     FEDERATION_REQUEST_DECLINED: "FEDERATION_REQUEST_DECLINED",
     FEDERATION_REQUEST_RECEIVED: "FEDERATION_REQUEST_RECEIVED",
@@ -104994,6 +106965,13 @@ export const RevocationStatus = {
     GOOD: "GOOD",
     REVOKED: "REVOKED",
     UNKNOWN: "UNKNOWN",
+} as const;
+
+export const RosterIntake = {
+    DROPPED: "DROPPED",
+    HOSTED_HERE: "HOSTED_HERE",
+    TAKEN: "TAKEN",
+    UNCHANGED: "UNCHANGED",
 } as const;
 
 export const RuleNeed = {

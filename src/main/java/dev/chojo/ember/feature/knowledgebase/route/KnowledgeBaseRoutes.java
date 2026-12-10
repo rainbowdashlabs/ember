@@ -72,6 +72,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 import static dev.chojo.ember.feature.knowledgebase.service.KbGuards.requireLevel;
@@ -775,8 +776,8 @@ public class KnowledgeBaseRoutes implements Routes {
                 .distinct()
                 .toList());
         ctx.json(visible.stream()
-                .map(file ->
-                        new SearchResultResponse(file, "", folderPaths.getOrDefault(file.folderId(), "/"), null, null))
+                .map(file -> new SearchResultResponse(
+                        file, "", folderPaths.getOrDefault(file.folderId(), "/"), null, null, List.of()))
                 .toList());
     }
 
@@ -1360,7 +1361,12 @@ public class KnowledgeBaseRoutes implements Routes {
 
         var localResults = visible.stream()
                 .map(r -> new SearchResultResponse(
-                        r.file(), r.snippet(), folderPaths.getOrDefault(r.file().folderId(), "/"), null, null))
+                        r.file(),
+                        r.snippet(),
+                        folderPaths.getOrDefault(r.file().folderId(), "/"),
+                        null,
+                        null,
+                        List.of()))
                 .toList();
 
         var all = new ArrayList<>(localResults);
@@ -1372,8 +1378,8 @@ public class KnowledgeBaseRoutes implements Routes {
 
     private List<SearchResultResponse> searchFederated(int stationId, String query) {
         return federationService.searchFederatedKb(stationId, query).stream()
-                .map(r ->
-                        new SearchResultResponse(r.file().toKbFile(), r.snippet(), "", r.stationName(), r.stationUid()))
+                .map(r -> new SearchResultResponse(
+                        r.file().toKbFile(), r.snippet(), "", r.stationName(), r.stationUid(), r.viaGroups()))
                 .toList();
     }
 
@@ -1619,12 +1625,19 @@ public class KnowledgeBaseRoutes implements Routes {
     public record KbVersionResponse(
             int id, int version, boolean isFull, int createdBy, String createdByName, Instant createdAt) {}
 
+    /**
+     * A search match, the station's own or a partner's.
+     *
+     * @param viaGroups for a partner's match, the federation groups it reached the station through; empty for the
+     *                  station's own and for a match shared with every partner
+     */
     public record SearchResultResponse(
             KbFile file,
             String snippet,
             String folderPath,
             @Nullable String stationName,
-            @Nullable String sourceStationUid) {}
+            @Nullable String sourceStationUid,
+            List<UUID> viaGroups) {}
 
     public record ImageUploadResponse(String imageId) {}
 }

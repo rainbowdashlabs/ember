@@ -25,6 +25,7 @@ import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
+import dev.chojo.ember.util.CodeSegments;
 import dev.chojo.ember.util.RandomTokens;
 import dev.chojo.ember.util.WebOrigins;
 import jakarta.inject.Inject;
@@ -33,7 +34,6 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.time.Instant;
@@ -99,12 +99,7 @@ public class FederationService {
     }
 
     private static String pairingCode(UUID stationUid, String host) {
-        String encodedUid = Base64.getUrlEncoder()
-                .withoutPadding()
-                .encodeToString(stationUid.toString().getBytes(StandardCharsets.UTF_8));
-        String encodedHost =
-                Base64.getUrlEncoder().withoutPadding().encodeToString(host.getBytes(StandardCharsets.UTF_8));
-        return "ember-" + encodedUid + "-" + encodedHost;
+        return "ember-" + CodeSegments.encode(stationUid.toString()) + "-" + CodeSegments.encode(host);
     }
 
     /**
@@ -129,8 +124,8 @@ public class FederationService {
         String[] segments = rest.split("-", 3);
         if (segments.length < 2) return Optional.empty();
         try {
-            String uid = new String(Base64.getUrlDecoder().decode(segments[0]), StandardCharsets.UTF_8);
-            String host = new String(Base64.getUrlDecoder().decode(segments[1]), StandardCharsets.UTF_8);
+            String uid = CodeSegments.decode(segments[0]);
+            String host = CodeSegments.decode(segments[1]);
             String token = segments.length == 3 ? segments[2] : null;
             return Optional.of(new PairingCodeParts(UUID.fromString(uid), host, token));
         } catch (Exception e) {
@@ -244,6 +239,7 @@ public class FederationService {
                         partner.partnerStationId().equals(target.get().uid()))
                 .toList();
         if (towardsTarget.stream()
+                .filter(partner -> !(parts.isStationInvite() && onlyGroupHeld(partner)))
                 .anyMatch(partner -> partner.status() != FederationPartner.FederationStatus.PENDING)) {
             return new CodeOutcome.Refused(CodeRefusal.ALREADY_PARTNERED, null);
         }
@@ -458,12 +454,10 @@ public class FederationService {
         UUID acceptingUid = resolveStationUid(acceptingStationId);
         UUID initiatingUid = resolveStationUid(initiatingStationId);
 
-        var partner = repository.createPartner(
-                initiatingStationId, acceptingUid, null, initiatingPublicKey, acceptingRemoteHost);
+        var partner = ownPair(initiatingStationId, acceptingUid, initiatingPublicKey, acceptingRemoteHost);
         repository.activatePartner(partner.id(), acceptingPublicKey);
 
-        var reverse = repository.createPartner(
-                acceptingStationId, initiatingUid, null, acceptingPublicKey, initiatingRemoteHost);
+        var reverse = ownPair(acceptingStationId, initiatingUid, acceptingPublicKey, initiatingRemoteHost);
         repository.activatePartner(reverse.id(), initiatingPublicKey);
 
         for (var cap : CapabilityType.values()) {
@@ -481,6 +475,28 @@ public class FederationService {
                 partner.id(),
                 reverse.id());
         return established;
+    }
+
+    /**
+     * Whether only federation groups hold a pair: no cluster, and not the stations themselves. An invite between
+     * the two stations makes such a pair their own.
+     */
+    private boolean onlyGroupHeld(FederationPartner partner) {
+        return !partner.direct() && !partner.clusterManaged() && repository.groupHeld(partner.id());
+    }
+
+    /**
+     * The row of a pair the stations make themselves: a new one, or the one a federation group made between
+     * them already, which from now on is theirs as well and outlives the group.
+     */
+    private FederationPartner ownPair(
+            int stationId, UUID partnerUid, @Nullable String publicKey, @Nullable String remoteHost) {
+        var existing = repository.findPartnerByStationAndRemoteUid(stationId, partnerUid);
+        if (existing.isPresent()) {
+            repository.markDirect(existing.get().id());
+            return existing.get();
+        }
+        return repository.createPartner(stationId, partnerUid, null, publicKey, remoteHost);
     }
 
     public boolean suspendPartner(int partnerId) {
@@ -596,13 +612,18 @@ public class FederationService {
      *
      * <p>Everything the cluster made goes, including the mesh pairs to its former siblings. What the station
      * arranged with anybody itself is untouched, inside the cluster or out: a pair two stations made is
-     * theirs and survives the cluster that happened to introduce them.
+     * theirs and survives the cluster that happened to introduce them. A pair a federation group also holds
+     * stays with the group.
      *
      * @param stationId the station being released
      */
     public void removeClusterFederation(int stationId) {
         for (FederationPartner partner : repository.findClusterManagedFor(stationId)) {
-            repository.deletePartner(partner.id());
+            if (repository.groupHeld(partner.id())) {
+                repository.releaseClusterHold(partner.id());
+            } else {
+                repository.deletePartner(partner.id());
+            }
         }
         log.info("Removed the cluster-managed federation of station {}", stationId);
     }
@@ -652,6 +673,9 @@ public class FederationService {
         repository.findPartnerById(partnerId).ifPresent(partner -> {
             if (!partner.deletableByStation()) {
                 throw FederationRefusal.FEDERATION_CLUSTER_PARTNER_NOT_DELETABLE.raise();
+            }
+            if (repository.groupHeld(partner.id())) {
+                throw FederationRefusal.FEDERATION_GROUP_PARTNER_NOT_DELETABLE.raise();
             }
         });
     }
@@ -709,7 +733,7 @@ public class FederationService {
     /**
      * Shares a knowledge entry, with everybody or with named stations.
      *
-     * @param partnerIds the partnerships it is for, read only when the scope names stations
+     * @param partnerIds the partnerships it is for, read only with a specific scope
      */
     public FederationShare createKbShare(
             int stationId,
@@ -717,16 +741,35 @@ public class FederationService {
             @Nullable Integer folderId,
             ShareScope shareScope,
             List<Integer> partnerIds) {
+        return createKbShare(stationId, fileId, folderId, shareScope, partnerIds, List.of());
+    }
+
+    /**
+     * Shares a knowledge entry, with everybody or with named stations and federation groups.
+     *
+     * @param partnerIds the partnerships it is for, read only with a specific scope
+     * @param groupIds   the local ids of the federation groups it is for, read only with a specific
+     *                   scope
+     */
+    public FederationShare createKbShare(
+            int stationId,
+            @Nullable Integer fileId,
+            @Nullable Integer folderId,
+            ShareScope shareScope,
+            List<Integer> partnerIds,
+            List<Integer> groupIds) {
         var share = repository.createKbShare(stationId, fileId, folderId, shareScope);
         if (shareScope == ShareScope.SPECIFIC) {
             repository.setKbShareTargets(share.id(), partnerIds);
+            repository.setKbShareGroups(share.id(), groupIds);
         }
         log.info(
-                "Created knowledge-base federation share {} for station {} (scope {}, {} targets)",
+                "Created knowledge-base federation share {} for station {} (scope {}, {} partner(s), {} group(s))",
                 share.id(),
                 stationId,
                 shareScope,
-                partnerIds.size());
+                partnerIds.size(),
+                groupIds.size());
         return share;
     }
 

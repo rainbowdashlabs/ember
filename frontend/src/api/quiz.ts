@@ -184,15 +184,15 @@ export async function listCatalogs(): Promise<CatalogListResponse> {
     return res.data
 }
 
-/** Which of the station's catalogs its federation partners may see. */
-export async function getSharedCatalogIds(): Promise<number[]> {
+/** Which of the station's catalogs its federation partners may see, and who each one goes to. */
+export async function getCatalogSharing(): Promise<CatalogSharing> {
     const res = await client.get<CatalogSharing>('/quiz/catalogs/sharing')
-    return res.data.catalogIds
+    return res.data
 }
 
-/** Shares a catalog with every partner of the station, or stops sharing it. */
-export async function setCatalogShared(catalogId: number, shared: boolean): Promise<void> {
-    await client.put(`/quiz/catalogs/${catalogId}/sharing`, {shared} satisfies CatalogSharingRequest)
+/** Shares a catalog with every partner, with chosen federation groups and partners, or stops sharing it. */
+export async function setCatalogSharing(catalogId: number, request: CatalogSharingRequest): Promise<void> {
+    await client.put(`/quiz/catalogs/${catalogId}/sharing`, request)
 }
 
 export const getCatalog = catalogs.get

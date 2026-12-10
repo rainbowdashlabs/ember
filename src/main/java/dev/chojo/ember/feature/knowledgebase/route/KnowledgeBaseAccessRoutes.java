@@ -31,6 +31,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.function.Function;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
@@ -175,12 +176,23 @@ public class KnowledgeBaseAccessRoutes implements Routes {
                 req.folderId(),
                 req.shared(),
                 req.everyStation() ? ShareScope.ALL_PARTNERS : ShareScope.SPECIFIC,
-                req.partnerIds() != null ? req.partnerIds() : List.of());
+                req.partnerIds() != null ? req.partnerIds() : List.of(),
+                req.groupUids());
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
+    /**
+     * Who one wiki entry is for.
+     *
+     * @param groupUids the federation groups named, each one the station is a member of; absent for none
+     */
     public record AudienceRequest(
-            Integer fileId, Integer folderId, boolean shared, boolean everyStation, List<Integer> partnerIds) {}
+            Integer fileId,
+            Integer folderId,
+            boolean shared,
+            boolean everyStation,
+            List<Integer> partnerIds,
+            @Nullable List<UUID> groupUids) {}
 
     @OpenApi(
             path = "/api/v1/kb/folders/{id}/restrictions",

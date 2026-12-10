@@ -11,6 +11,7 @@ import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.cluster.entity.StationKind;
 import dev.chojo.ember.feature.federation.service.PartnersLeftBehind;
 import dev.chojo.ember.feature.federation.service.StationKeyTransfer;
+import dev.chojo.ember.feature.federationgroup.transport.GroupsOnTheMove;
 import dev.chojo.ember.feature.quiz.service.StationAiKeyTransfer;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.tracking.DataTracking;
@@ -66,6 +67,7 @@ public class StationExportService {
     private final StationRepository stationRepository;
     private final StationKeyTransfer keyTransfer;
     private final PartnersLeftBehind partnersLeftBehind;
+    private final GroupsOnTheMove groupsOnTheMove;
     private final StationAiKeyTransfer aiKeyTransfer;
     private final Api apiConfig;
 
@@ -74,11 +76,13 @@ public class StationExportService {
             StationRepository stationRepository,
             StationKeyTransfer keyTransfer,
             PartnersLeftBehind partnersLeftBehind,
+            GroupsOnTheMove groupsOnTheMove,
             StationAiKeyTransfer aiKeyTransfer,
             Api apiConfig) {
         this.stationRepository = stationRepository;
         this.keyTransfer = keyTransfer;
         this.partnersLeftBehind = partnersLeftBehind;
+        this.groupsOnTheMove = groupsOnTheMove;
         this.aiKeyTransfer = aiKeyTransfer;
         this.apiConfig = apiConfig;
         DataTracking tracking;
@@ -401,6 +405,7 @@ public class StationExportService {
         var data = exportTable(stationId, tableName, offset, limit);
         if ("station".equals(tableName)) {
             data.put(PartnersLeftBehind.FIELD, partnersLeftBehind.of(stationId));
+            data.put(GroupsOnTheMove.FIELD, groupsOnTheMove.of(stationId));
             keyTransfer.seal(stationId, token).ifPresent(sealedKey -> data.put(StationKeyTransfer.FIELD, sealedKey));
             aiKeyTransfer
                     .seal(stationId, token)

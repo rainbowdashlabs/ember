@@ -10,6 +10,8 @@ import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.TestProtocolRefusal;
+import dev.chojo.ember.feature.federation.entity.ShareScope;
+import dev.chojo.ember.feature.federation.share.ShareAudience;
 import dev.chojo.ember.feature.protocol.entity.TestProtocol;
 import dev.chojo.ember.feature.protocol.entity.TestProtocolItem;
 import dev.chojo.ember.feature.protocol.entity.TestProtocolRun;
@@ -46,6 +48,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * HTTP route definitions for test protocols owned by the current station. The federated consumer
@@ -229,14 +232,15 @@ public class TestProtocolRoutes implements Routes {
             summary = "List which of the station's protocols its partners may see",
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = ProtocolSharing.class)))
     private void listSharing(Context ctx) {
-        ctx.json(new ProtocolSharing(
-                service.findSharedProtocolIds(StationSession.from(ctx).stationId())));
+        int stationId = StationSession.from(ctx).stationId();
+        ctx.json(
+                new ProtocolSharing(service.findSharedProtocolIds(stationId), service.findSharingAudiences(stationId)));
     }
 
     @OpenApi(
             path = "/api/v1/protocols/{id}/sharing",
             methods = HttpMethod.PUT,
-            summary = "Share a protocol with every partner, or stop sharing it",
+            summary = "Share a protocol with every partner or with partners and federation groups, or stop sharing it",
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = ProtocolSharingRequest.class)),
             responses = @OpenApiResponse(status = "204"))
@@ -244,7 +248,8 @@ public class TestProtocolRoutes implements Routes {
         int id = ctx.pathParamAsClass("id", Integer.class).get();
         guards.requireProtocol(ctx, id);
         var req = ctx.bodyAsClass(ProtocolSharingRequest.class);
-        service.setShared(StationSession.from(ctx).stationId(), id, req.shared());
+        service.setShared(
+                StationSession.from(ctx).stationId(), id, req.shared(), req.scope(), req.partnerIds(), req.groupUids());
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
@@ -673,15 +678,24 @@ public class TestProtocolRoutes implements Routes {
      * Which of the station's protocols its federation partners may see.
      *
      * @param protocolIds the shared protocols, each once
+     * @param audiences   who each shared protocol reaches
      */
-    public record ProtocolSharing(List<Integer> protocolIds) {}
+    public record ProtocolSharing(List<Integer> protocolIds, List<ShareAudience> audiences) {}
 
     /**
-     * Whether a protocol is to be shared with every partner of its station.
+     * Whether and with whom a protocol is to be shared.
      *
-     * @param shared whether partners may see it
+     * @param shared     whether partners may see it
+     * @param scope      every partner, or the partners and groups given; absent to keep whom a shared one
+     *                   reaches, or every partner for a new share
+     * @param partnerIds the partners named
+     * @param groupUids  the federation groups named, each one the station is a member of
      */
-    public record ProtocolSharingRequest(boolean shared) {}
+    public record ProtocolSharingRequest(
+            boolean shared,
+            @Nullable ShareScope scope,
+            @Nullable List<Integer> partnerIds,
+            @Nullable List<UUID> groupUids) {}
 
     /**
      * A section of a protocol as it is created or changed.

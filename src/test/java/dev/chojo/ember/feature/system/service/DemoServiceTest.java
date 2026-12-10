@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.account.service.AuthService;
 import dev.chojo.ember.feature.account.service.AvatarService;
 import dev.chojo.ember.feature.accountlink.service.TestAccountLinks;
 import dev.chojo.ember.feature.attendance.service.AttendanceTemplateGuards;
+import dev.chojo.ember.feature.board.repository.FederatedBoardRepository;
 import dev.chojo.ember.feature.board.service.BoardAttachmentService;
 import dev.chojo.ember.feature.board.service.BoardService;
 import dev.chojo.ember.feature.board.service.BoardTicketService;
@@ -72,7 +73,12 @@ import dev.chojo.ember.feature.federation.service.InventoryShareService;
 import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.federation.service.OutboundHttp;
 import dev.chojo.ember.feature.federation.service.RemoteUrlValidator;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
+import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
+import dev.chojo.ember.feature.federationgroup.repository.GroupMembershipRepository;
+import dev.chojo.ember.feature.federationgroup.service.GroupFixture;
+import dev.chojo.ember.feature.federationgroup.transport.GroupDeparture;
 import dev.chojo.ember.feature.feed.entity.StationFeedLevel;
 import dev.chojo.ember.feature.feed.repository.StationCalendarFeedRepository;
 import dev.chojo.ember.feature.feed.service.FeedCategoryFilter;
@@ -329,7 +335,8 @@ class DemoServiceTest extends DemoTestBase {
                 federationFanout,
                 federationEntityResolver,
                 mock(KbPdfExportService.class),
-                new KbAccessService(knowledgeBaseRepo, memberGroupRepo, userTagRepo, privateTags));
+                new KbAccessService(knowledgeBaseRepo, memberGroupRepo, userTagRepo, privateTags),
+                new ShareGroupTargets());
         var quizQuestionService = new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo);
         var quizService = new QuizService(
                 new QuizCatalogService(quizCatalogRepo),
@@ -344,7 +351,8 @@ class DemoServiceTest extends DemoTestBase {
                 stationRepo,
                 federationFanout,
                 federationEntityResolver,
-                federationTransport);
+                federationTransport,
+                new ShareGroupTargets());
         var imageVariantStorage = new StorageService(new StorageBackendResolver(kbBackend), kbBackend);
         var imageVariantWriter = new ImageVariants(imageVariantStorage);
         var avatarService = new AvatarService(imageVariantWriter);
@@ -363,7 +371,8 @@ class DemoServiceTest extends DemoTestBase {
                         new DomainEventBus(Set.of())),
                 clusterRepo,
                 new ModuleAvailability(stationRepo, clusterRepo),
-                new DomainEventBus(Set.of()));
+                new DomainEventBus(Set.of()),
+                mock(GroupDeparture.class));
 
         var groupService = newMemberGroupService();
         var tagService = new UserTagService(
@@ -427,7 +436,8 @@ class DemoServiceTest extends DemoTestBase {
                 memberNameResolver,
                 federationFanout,
                 federationEntityResolver,
-                federationTransport);
+                federationTransport,
+                new ShareGroupTargets());
         var lendingService = new LendingService(
                 lendingRepo,
                 federationTransport,
@@ -437,7 +447,12 @@ class DemoServiceTest extends DemoTestBase {
                 clusterRepo,
                 itemCustodyService,
                 borrowedGearService,
-                new InventoryShareService(new InventoryShareRepository(), federationService, inventoryRepo, artRepo),
+                new InventoryShareService(
+                        new InventoryShareRepository(),
+                        federationService,
+                        inventoryRepo,
+                        artRepo,
+                        new ShareGroupTargets()),
                 artRepo,
                 lineTargetService,
                 new EquipmentAvailabilityService(
@@ -447,7 +462,7 @@ class DemoServiceTest extends DemoTestBase {
                         occurrenceCalendar),
                 noOpBus,
                 new InventorySearchService(new InventorySearchRepository(), stationRepo));
-        var federatedBoardService = new FederatedBoardService(federatedBoardRepo, privateTags);
+        var federatedBoardService = new FederatedBoardService(federatedBoardRepo, privateTags, new ShareGroupTargets());
 
         var lostAndFoundService =
                 new LostAndFoundService(lostAndFoundRepo, mock(Notifier.class), mock(LostAndFoundImageService.class));
@@ -637,7 +652,12 @@ class DemoServiceTest extends DemoTestBase {
                 imageVariantWriter, inventoryRepo, artRepo, new InventorySetRepository(), stationRepo);
         var lendingSeeder = new DemoLendingSeeder(
                 lendingService,
-                new InventoryShareService(new InventoryShareRepository(), federationService, inventoryRepo, artRepo),
+                new InventoryShareService(
+                        new InventoryShareRepository(),
+                        federationService,
+                        inventoryRepo,
+                        artRepo,
+                        new ShareGroupTargets()),
                 inventoryRepo,
                 artRepo,
                 new InventorySetService(new InventorySetRepository(), inventoryRepo, artRepo, inventoryPictures),
@@ -650,6 +670,17 @@ class DemoServiceTest extends DemoTestBase {
                 federatedBoardService,
                 federationService,
                 memberIdentityFactory,
+                demoClock);
+        var federationGroupSeeder = new DemoFederationGroupSeeder(
+                new GroupFixture(stationRepo, clusterRepo).service(),
+                stationRepo,
+                stationMemberRepo,
+                eventServices.crud(),
+                eventFederationService.shares(),
+                newsService,
+                newsFederationService,
+                boardService,
+                federatedBoardService,
                 demoClock);
         var procedureSeeder = new DemoProcedureSeeder(procedureRepo, restrictionService, procedureService);
         var selfCheckSeeder = new DemoSelfCheckSeeder(selfCheckRepo, inventoryRepo, itemCustodyService, demoClock);
@@ -753,6 +784,7 @@ class DemoServiceTest extends DemoTestBase {
                         settingsSeeder,
                         checklistSeederLocal,
                         boardSeeder,
+                        federationGroupSeeder,
                         pageSeeder,
                         lendingSeeder,
                         finance.seeder(),
@@ -1537,5 +1569,38 @@ class DemoServiceTest extends DemoTestBase {
                         .findRecent(Recipient.clusterMember(admin.id()), HiddenNotifications.NONE)
                         .size(),
                 "The administrator should have been told about the cluster's own business");
+    }
+
+    /**
+     * The demo stations and the partner station form a federation group with one pair of members marked as not
+     * paired, and an appointment, a news entry and a board shared with the group reach its members through it.
+     */
+    @Test
+    @Order(8)
+    void theDemoFederationGroupSharesWithItsMembers() {
+        var groups = new FederationGroupRepository();
+        var group = groups.findAll().stream()
+                .filter(candidate -> DemoFederationGroupSeeder.GROUP_NAME.equals(candidate.name()))
+                .findFirst()
+                .orElseThrow();
+        var memberships = new GroupMembershipRepository();
+        assertEquals(4, memberships.findMembers(group.id()).size());
+        assertEquals(1, memberships.findExclusions(group.id()).size());
+
+        var host = stationRepo.findByUid(group.hostStationUid()).orElseThrow();
+        var partner = stationRepo.findByUid(DemoUids.station("jf-partnerwache")).orElseThrow();
+        var row = new FederationRepository()
+                .findPartnerByStationAndRemoteUid(host.id(), partner.uid())
+                .orElseThrow();
+        assertTrue(groups.findHolding(row.id()).stream().anyMatch(holding -> holding.id() == group.id()));
+
+        var events = new EventFederationRepository().findSharedEventGroups(row.id(), host.id());
+        assertTrue(events.values().stream().anyMatch(via -> via.contains(group.uid())));
+        var news = new NewsFederationRepository().findSharedNewsGroups(row.id(), host.id());
+        assertTrue(news.values().stream().anyMatch(via -> via.contains(group.uid())));
+        var boards = new FederatedBoardRepository();
+        assertTrue(boards.findSharedBoardIds(row.id()).stream().anyMatch(boardId -> boards.findReach(boardId, row.id())
+                .map(reach -> reach.viaGroups().contains(group.uid()))
+                .orElse(false)));
     }
 }

@@ -45,6 +45,7 @@ import dev.chojo.ember.feature.federation.service.LendingUidClashes;
 import dev.chojo.ember.feature.federation.service.MovedStationSwitchover;
 import dev.chojo.ember.feature.federation.service.PartnersLeftBehind;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
+import dev.chojo.ember.feature.federationgroup.transport.GroupsOnTheMove;
 import dev.chojo.ember.feature.finance.entity.ChangeActorKind;
 import dev.chojo.ember.feature.finance.entity.DuesJoinRule;
 import dev.chojo.ember.feature.finance.entity.DuesStatus;
@@ -214,6 +215,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.Mockito.mock;
 
 /**
  * End-to-end acceptance pass for the cross-instance transfer flow described in storage-backends
@@ -285,6 +287,7 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                         new FederationRepository(), org.mockito.Mockito.mock(FederationHttpClient.class)),
                 TestStationKeys.transfer(),
                 TestStationKeys.partnersLeftBehind(),
+                mock(GroupsOnTheMove.class),
                 new LendingUidClashes(new LendingRepository()),
                 TestStationKeys.aiKeyTransfer(),
                 TestRemoteUrlValidator.permissive(),
@@ -315,7 +318,8 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                                 TestStationKeys.partnerFixup(new FederationRepository(), null),
                                 TestStationKeys.store(),
                                 new LendingRepository(),
-                                inventoryRepo)));
+                                inventoryRepo),
+                        mock(GroupsOnTheMove.class)));
         var assetRoutes = new StationTransferAssetRoutes(
                 exportService,
                 descriptorService,
@@ -1989,6 +1993,7 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                     stationRepo,
                     TestStationKeys.transfer(),
                     TestStationKeys.partnersLeftBehind(),
+                    mock(GroupsOnTheMove.class),
                     TestStationKeys.aiKeyTransfer(),
                     new Api());
         }

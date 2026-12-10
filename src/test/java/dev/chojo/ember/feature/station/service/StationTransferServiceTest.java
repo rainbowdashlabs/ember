@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.station.service;
 
 import dev.chojo.ember.feature.federation.service.MovedStationSwitchover;
+import dev.chojo.ember.feature.federationgroup.transport.GroupsOnTheMove;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,7 +39,7 @@ class StationTransferServiceTest {
         stations = mock(StationRepository.class);
         exports = mock(StationExportService.class);
         switchover = mock(MovedStationSwitchover.class);
-        service = new StationTransferService(stations, exports, switchover);
+        service = new StationTransferService(stations, exports, switchover, mock(GroupsOnTheMove.class));
         station = mock(Station.class);
         when(station.uid()).thenReturn(STATION_UID);
         when(stations.findById(9)).thenReturn(Optional.of(station));

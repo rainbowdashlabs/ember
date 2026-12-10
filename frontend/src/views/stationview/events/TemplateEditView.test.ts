@@ -205,6 +205,6 @@ describe('TemplateEditView', () => {
         await body.props('save')()
 
         expect(api.events.setTemplateFieldDefaults).toHaveBeenCalledWith(31, [])
-        expect(api.events.setTemplateFederationShare).toHaveBeenCalledWith(31, ShareScope.ALL_PARTNERS, undefined)
+        expect(api.events.setTemplateFederationShare).toHaveBeenCalledWith(31, ShareScope.ALL_PARTNERS, undefined, undefined)
     })
 })

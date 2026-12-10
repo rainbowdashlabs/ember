@@ -16,8 +16,10 @@ import dev.chojo.ember.feature.protocol.entity.TestProtocolSection;
 import io.javalin.router.JavalinDefaultRoutingApi;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Server-to-server test protocol endpoints served to federation partners, through the serving
@@ -47,7 +49,19 @@ public class RemoteTestProtocolRoutes implements Routes {
                 .serve(GET_PROTOCOL));
     }
 
-    public record RemoteProtocolSummary(int id, String name, String description, String updatedAt) {}
+    /**
+     * A shared protocol as a partner's list shows it.
+     *
+     * @param viaGroups the uids of the federation groups the share is aimed at that hold the pair with the
+     *                  partner, also where the share targets the partner directly; empty for a share with every
+     *                  partner; null from a partner that does not send it yet
+     */
+    public record RemoteProtocolSummary(
+            int id,
+            String name,
+            String description,
+            String updatedAt,
+            @Nullable List<UUID> viaGroups) {}
 
     public record RemoteProtocolDetail(
             TestProtocol protocol, List<TestProtocolSection> sections, List<TestProtocolItem> items) {}

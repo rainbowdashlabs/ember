@@ -132,8 +132,9 @@ public class EventTemplateSharingRoutes implements Routes {
         int id = requireOwnedTemplate(ctx);
         ctx.json(shareService
                 .find(id)
-                .map(found -> new FederationShareResponse(true, found.share().scope(), found.partnerIds()))
-                .orElseGet(() -> new FederationShareResponse(false, null, null)));
+                .map(found ->
+                        new FederationShareResponse(true, found.share().scope(), found.partnerIds(), found.groupUids()))
+                .orElseGet(() -> new FederationShareResponse(false, null, null, null)));
     }
 
     @OpenApi(
@@ -152,8 +153,12 @@ public class EventTemplateSharingRoutes implements Routes {
         var session = requireFederate(ctx);
         var req = ctx.bodyAsClass(SetFederationShareRequest.class);
         var share = shareService.set(
-                session.stationId(), id, req.scope(), req.partnerIds() != null ? req.partnerIds() : List.of());
-        ctx.json(new FederationShareResponse(true, share.share().scope(), share.partnerIds()));
+                session.stationId(),
+                id,
+                req.scope(),
+                req.partnerIds() != null ? req.partnerIds() : List.of(),
+                req.groupUids());
+        ctx.json(new FederationShareResponse(true, share.share().scope(), share.partnerIds(), share.groupUids()));
     }
 
     @OpenApi(

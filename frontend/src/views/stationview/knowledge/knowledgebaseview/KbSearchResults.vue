@@ -9,6 +9,7 @@ import Spinner from '@/components/feedback/Spinner.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import RowLink from '@/components/navigation/RowLink.vue'
 import StationBadge from '@/components/badge/StationBadge.vue'
+import ViaGroupBadges from '@/components/federationgroup/ViaGroupBadges.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import KbItemActions from './KbItemActions.vue'
 import type {KbItem} from './useKbItems'
@@ -41,6 +42,7 @@ defineProps<{
                             <div class="flex items-center gap-2">
                                 <span class="text-sm font-medium">{{ item.title }}</span>
                                 <StationBadge v-if="item.stationName" :station-name="item.stationName"/>
+                                <ViaGroupBadges :via-groups="item.viaGroups"/>
                             </div>
                             <p
                                 v-if="item.snippet"

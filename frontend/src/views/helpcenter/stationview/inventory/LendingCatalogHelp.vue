@@ -8,6 +8,7 @@ import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
+import GroupBadgeHelp from '@/views/helpcenter/stationview/federationgroupshelp/GroupBadgeHelp.vue'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import type {ProductSummary} from '@/api/generated/schema'
@@ -19,7 +20,7 @@ const {t} = useI18n()
 function sample(name: string, stationName: string, kinds: number, pieces: number, free: number, distanceKm: number): ProductSummary {
   return {
     stationId: '00000000-0000-0000-0000-000000000001', stationName, distanceKm,
-    product: {inventoryId: kinds + pieces, name, teaser: '', pictureKey: null, icon: null, color: null, kinds, pieces, free, matched: [], rank: 0, sets: []},
+    product: {inventoryId: kinds + pieces, name, teaser: '', pictureKey: null, icon: null, color: null, kinds, pieces, free, matched: [], rank: 0, sets: [], viaGroups: []},
   }
 }
 
@@ -60,6 +61,8 @@ const tentSet = computed(() => ({setId: 1, name: t('helpCenter.inventoryLendingC
         </ul>
       </NeutralContainer>
     </HelpSection>
+
+    <GroupBadgeHelp/>
 
     <HelpTip>{{ t('helpCenter.inventoryLendingCatalog.tip') }}</HelpTip>
   </HelpArticle>

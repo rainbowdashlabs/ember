@@ -22,6 +22,7 @@ const selectedMemberIds = defineModel<number[]>('selectedMemberIds', {required: 
 const federationShared = defineModel<boolean>('federationShared', {required: true})
 const federationScope = defineModel<string>('federationScope', {required: true})
 const federationPartnerIds = defineModel<number[]>('federationPartnerIds', {required: true})
+const federationGroupUids = defineModel<string[]>('federationGroupUids', {default: () => []})
 const federationVisibilityRole = defineModel<string>('federationVisibilityRole', {required: true})
 
 defineProps<{
@@ -48,6 +49,7 @@ defineProps<{
       v-model:shared="federationShared"
       v-model:scope="federationScope"
       v-model:partner-ids="federationPartnerIds"
+      v-model:group-uids="federationGroupUids"
       v-model:visibility-role="federationVisibilityRole"
       :partners="partners"
       :can-federate="canFederate"

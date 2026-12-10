@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.account.service.AuthService;
 import dev.chojo.ember.feature.accountlink.service.TestAccountLinks;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.federationgroup.transport.GroupDeparture;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.ExemptionKind;
@@ -90,7 +91,8 @@ class FinanceOnboardingTest extends RepositoryTestBase {
                         new DomainEventBus(Set.of())),
                 clusterRepo,
                 new ModuleAvailability(stationRepo, clusterRepo),
-                bus);
+                bus,
+                mock(GroupDeparture.class));
         setup = new FinanceSetupService(
                 new FinanceHolderRepository(),
                 new FinanceAccountRepository(),

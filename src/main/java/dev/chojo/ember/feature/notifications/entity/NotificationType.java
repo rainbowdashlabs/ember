@@ -171,6 +171,16 @@ public enum NotificationType {
             NotificationParams.FederationRequestAnswered.class, "notification.federationRequestAccepted"),
     FEDERATION_REQUEST_DECLINED(
             NotificationParams.FederationRequestAnswered.class, "notification.federationRequestDeclined"),
+    FEDERATION_GROUP_REQUEST_RECEIVED(
+            NotificationParams.FederationGroupRequestReceived.class, "notification.federationGroupRequestReceived"),
+    FEDERATION_GROUP_REQUEST_ACCEPTED(
+            NotificationParams.FederationGroupNotice.class, "notification.federationGroupRequestAccepted"),
+    FEDERATION_GROUP_REQUEST_DECLINED(
+            NotificationParams.FederationGroupNotice.class, "notification.federationGroupRequestDeclined"),
+    FEDERATION_GROUP_REMOVED(NotificationParams.FederationGroupNotice.class, "notification.federationGroupRemoved"),
+    FEDERATION_GROUP_DISSOLVED(NotificationParams.FederationGroupNotice.class, "notification.federationGroupDissolved"),
+    FEDERATION_GROUP_HOST_CHANGED(
+            NotificationParams.FederationGroupHostChanged.class, "notification.federationGroupHostChanged"),
     NAME_CHANGE_REQUESTED(NotificationParams.NameChangeRequested.class, "notification.nameChangeRequested"),
     NAME_CHANGE_APPROVED(NotificationParams.NameChangeApproved.class, "notification.nameChangeApproved"),
     NAME_CHANGE_DENIED(NotificationParams.NameChangeDenied.class, "notification.nameChangeDenied"),

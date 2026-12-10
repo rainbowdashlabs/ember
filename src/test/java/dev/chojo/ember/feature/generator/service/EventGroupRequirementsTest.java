@@ -176,7 +176,7 @@ class EventGroupRequirementsTest extends GeneratorTestBase {
         requirements.setForEvent(wiring.owner(), event.id(), List.of(forAppointments("Fotoerlaubnis geteilt")));
 
         assertDoesNotThrow(() -> refusingPartners().requireJoinable(group.id(), event.id()));
-        new EventGroupPartnerRepository().setShare(group.id(), ShareScope.ALL_PARTNERS, List.of());
+        new EventGroupPartnerRepository().setShare(group.id(), ShareScope.ALL_PARTNERS, List.of(), List.of());
         assertThrows(RefusalResponse.class, () -> refusingPartners().requireJoinable(group.id(), event.id()));
     }
 

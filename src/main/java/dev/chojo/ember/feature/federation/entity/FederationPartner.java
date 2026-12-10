@@ -29,10 +29,11 @@ public record FederationPartner(
         @Nullable String remoteHost,
         @Nullable String partnerStationName,
         boolean clusterManaged,
-        boolean clusterHome) {
+        boolean clusterHome,
+        boolean direct) {
 
     /**
-     * A pair the two stations made themselves, which is every pair that is not a cluster's doing.
+     * A pair the two stations made themselves, which is every pair that is not a cluster's or a group's doing.
      */
     public FederationPartner(
             int id,
@@ -61,7 +62,8 @@ public record FederationPartner(
                 remoteHost,
                 partnerStationName,
                 false,
-                false);
+                false,
+                true);
     }
 
     public static RowMapping<FederationPartner> map() {
@@ -79,7 +81,8 @@ public record FederationPartner(
                 row.getString("remote_host"),
                 row.getString("partner_station_name"),
                 row.getBoolean("cluster_managed"),
-                row.getBoolean("cluster_home"));
+                row.getBoolean("cluster_home"),
+                row.getBoolean("direct"));
     }
 
     /**

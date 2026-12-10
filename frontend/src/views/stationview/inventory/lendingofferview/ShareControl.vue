@@ -63,6 +63,9 @@ function pick(event: Event) {
 
 function label(option: ShareChoice): string {
   if (option === 'some' && props.share?.scope === 'SPECIFIC') {
+    if (props.share.groups.length > 0) {
+      return t('lendingOffer.choice.someCountGroups', {groups: props.share.groups.length, count: props.share.partnerIds.length})
+    }
     return t('lendingOffer.choice.someCount', {count: props.share.partnerIds.length})
   }
   if (option === 'inherit' && props.underKind) return t('lendingOffer.choice.inheritKind')

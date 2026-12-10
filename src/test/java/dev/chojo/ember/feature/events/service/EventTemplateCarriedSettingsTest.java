@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.events.service;
 
+import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.attendance.entity.AttendanceFieldConfig;
 import dev.chojo.ember.feature.attendance.service.AttendanceTemplateGuards;
@@ -17,6 +18,8 @@ import dev.chojo.ember.feature.events.repository.EventFederationRepository;
 import dev.chojo.ember.feature.events.repository.EventTemplateRepository;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
+import dev.chojo.ember.feature.federationgroup.service.GroupFixture;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -48,7 +51,8 @@ class EventTemplateCarriedSettingsTest extends RepositoryTestBase {
         templates = new EventTemplateService(templateRepository, attendanceRepo, memberEligibility, guards);
         fieldDefaults = new EventFieldDefaultService(
                 eventFieldDefaultRepo, eventRepo, templateRepository, attendanceRepo, guards);
-        shares = new EventTemplateShareService(new EventFederationRepository(), new FederationRepository());
+        shares = new EventTemplateShareService(
+                new EventFederationRepository(), new FederationRepository(), new ShareGroupTargets());
         station = stationRepo.create("TemplateCarriedStation");
         otherStation = stationRepo.create("TemplateCarriedOtherStation");
     }
@@ -195,6 +199,27 @@ class EventTemplateCarriedSettingsTest extends RepositoryTestBase {
         var found = shares.find(template).orElseThrow();
         assertEquals(ShareScope.SPECIFIC, found.share().scope());
         assertEquals(List.of(ours.id()), found.partnerIds());
+    }
+
+    /** A template names the federation groups of its station, and the appointments made from it start with them. */
+    @Test
+    void aTemplateNamesTheFederationGroupsOfItsStationOnly() {
+        var groups = new GroupFixture(stationRepo, clusterRepo);
+        var own = groups.groupOf(station);
+        var foreign = groups.groupOf(otherStation);
+        int template = templateOn(null);
+
+        var share = shares.set(station.id(), template, ShareScope.SPECIFIC, List.of(), List.of(own));
+        assertEquals(List.of(own), share.groupUids());
+        assertEquals(List.of(own), shares.find(template).orElseThrow().groupUids());
+
+        var refusal = assertThrows(
+                RefusalResponse.class,
+                () -> shares.set(station.id(), template, ShareScope.SPECIFIC, List.of(), List.of(foreign)));
+        assertEquals(FederationRefusal.SHARE_GROUP_NOT_JOINED, refusal.refusal());
+
+        shares.set(station.id(), template, ShareScope.ALL_PARTNERS, List.of(), List.of(own));
+        assertTrue(shares.find(template).orElseThrow().groupUids().isEmpty());
     }
 
     @Test

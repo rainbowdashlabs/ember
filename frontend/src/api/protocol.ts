@@ -73,9 +73,9 @@ export async function getSharing(): Promise<ProtocolSharing> {
     return res.data
 }
 
-/** Shares a protocol with every partner of the station, or stops sharing it. */
-export async function setSharing(protocolId: number, shared: boolean): Promise<void> {
-    await client.put(`/protocols/${protocolId}/sharing`, {shared} satisfies ProtocolSharingRequest)
+/** Shares a protocol with every partner, with chosen federation groups and partners, or stops sharing it. */
+export async function setSharing(protocolId: number, request: ProtocolSharingRequest): Promise<void> {
+    await client.put(`/protocols/${protocolId}/sharing`, request)
 }
 
 export async function createSection(protocolId: number, data: ProtocolSectionRequest): Promise<TestProtocolSection> {

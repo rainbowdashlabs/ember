@@ -32,6 +32,7 @@ import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSet;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSetPart;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteSetTile;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.EmptyReason;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
 import dev.chojo.ember.feature.inventory.entity.FieldConfig;
 import dev.chojo.ember.feature.inventory.entity.InventoryItemMetadata;
@@ -111,7 +112,8 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
     static void setUp() {
         federationRepo = new FederationRepository();
         federation = TestFederationServices.of(federationRepo, stationRepo);
-        shares = new InventoryShareService(new InventoryShareRepository(), federation, inventoryRepo, artRepo);
+        shares = new InventoryShareService(
+                new InventoryShareRepository(), federation, inventoryRepo, artRepo, new ShareGroupTargets());
         availability = new EquipmentAvailabilityService(
                 new EquipmentAvailabilityRepository(), new EquipmentNeedRepository(), eventRepo, occurrenceCalendar);
         httpClient = mock(FederationHttpClient.class);
@@ -918,7 +920,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                         eq(RemoteProducts.class)))
                 .thenReturn(new RemoteProducts(
                         List.of(new RemoteProductSummary(
-                                77, "Zelte", "", null, null, null, 1, 0, 4, List.of(), 0, List.of())),
+                                77, "Zelte", "", null, null, null, 1, 0, 4, List.of(), 0, List.of(), List.of())),
                         true));
         when(httpClient.post(
                         eq("https://catalog-elsewhere.example.com"),
