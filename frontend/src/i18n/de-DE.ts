@@ -3439,6 +3439,7 @@ export default {
                 RECEIPT: 'Erstattungsbeleg',
                 COLLECTIVE: 'Sammelrechnung',
             },
+            featureMark: 'Ausgestellt über {label}',
             category: 'Kategorie',
             newOutgoing: 'Neue Ausgangsrechnung',
             newIssue: 'Rechnung ausstellen',

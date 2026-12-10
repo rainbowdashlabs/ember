@@ -22,6 +22,7 @@ import dev.chojo.ember.feature.generator.entity.MemberView;
 import dev.chojo.ember.feature.generator.entity.MissingValue;
 import dev.chojo.ember.feature.generator.entity.PdfContent;
 import dev.chojo.ember.feature.generator.entity.Placeholder;
+import dev.chojo.ember.feature.generator.entity.PlaceholderContributor;
 import dev.chojo.ember.feature.generator.entity.PlaceholderTokens;
 import dev.chojo.ember.feature.generator.entity.ResolvedValues;
 import dev.chojo.ember.feature.generator.entity.SignatureRole;
@@ -571,6 +572,22 @@ public class DocumentGeneratorService {
      * @return the values and what is missing, ready for {@link #render(Prepared)}
      */
     public Prepared prepareFinance(DocumentTemplate template, int stationId, GenerationContext context) {
+        return prepareFinance(template, stationId, context, PlaceholderContributor.NONE);
+    }
+
+    /**
+     * Draws an invoice or a donation receipt from a finance template as {@link #prepareFinance(DocumentTemplate, int,
+     * GenerationContext)} does, with the values the feature issuing it adds for the keys the document itself leaves
+     * without one.
+     *
+     * @param template  the finance template
+     * @param stationId the station that issues the document
+     * @param context   who draws it, who issues it and what it states
+     * @param extra     the values the issuing feature adds
+     * @return the values and what is missing, ready for {@link #render(Prepared)}
+     */
+    public Prepared prepareFinance(
+            DocumentTemplate template, int stationId, GenerationContext context, PlaceholderContributor extra) {
         var source = sourceOf(template);
         var view = NOBODY_IN_PARTICULAR;
         var keys = new LinkedHashSet<>(source.valueKeys(view));
@@ -578,7 +595,7 @@ public class DocumentGeneratorService {
         var read = new LinkedHashSet<>(keys);
         read.removeAll(asked);
         read.addAll(QuestionAnswers.suggestionKeys(source.questions()));
-        var values = resolver.forFinance(stationId, read, source.language(), context);
+        var values = resolver.forFinance(stationId, read, source.language(), context, extra);
         var today = today(stationId);
         var answers = QuestionAnswers.answers(
                 source.questions(),

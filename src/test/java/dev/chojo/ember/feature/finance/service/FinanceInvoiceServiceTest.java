@@ -260,16 +260,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
      */
     @Test
     void anOpenInvoiceDrawsAPaymentCodeForItsBookkeepers() {
-        var codes = new InvoicePaymentCodes(
-                new FinanceAccessService(
-                        new FinanceAccountRepository(),
-                        new FinanceFundRepository(),
-                        restrictionService,
-                        new FinanceBudgetRepository()),
-                new FinanceAddressBookRepository(),
-                new PaymentCodeService(),
-                financeBankReads(),
-                new FinanceReimbursementRepository());
+        var codes = invoicePaymentCodes();
         var arrived = invoices.upload(
                 financeActor(stationSession(keeper)),
                 null,
@@ -302,16 +293,7 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
      */
     @Test
     void thePaymentCodeTakesTheAddressBookFirst() {
-        var codes = new InvoicePaymentCodes(
-                new FinanceAccessService(
-                        new FinanceAccountRepository(),
-                        new FinanceFundRepository(),
-                        restrictionService,
-                        new FinanceBudgetRepository()),
-                new FinanceAddressBookRepository(),
-                new PaymentCodeService(),
-                financeBankReads(),
-                new FinanceReimbursementRepository());
+        var codes = invoicePaymentCodes();
         var keeperSession = stationSession(keeper);
         var entry = new FinanceAddressBookRepository()
                 .create(

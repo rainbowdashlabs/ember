@@ -250,6 +250,7 @@ import dev.chojo.ember.feature.finance.route.FinanceDuesFeeRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceDuesRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceEventBudgetRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceFundRoutes;
+import dev.chojo.ember.feature.finance.route.FinanceInvoiceFeatureRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceInvoiceRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceOverviewRoutes;
 import dev.chojo.ember.feature.finance.route.FinancePartyRoutes;
@@ -270,6 +271,7 @@ import dev.chojo.ember.feature.finance.service.FinanceLeavers;
 import dev.chojo.ember.feature.finance.service.FinanceLeavingCheck;
 import dev.chojo.ember.feature.finance.service.FinancePartnerClaimService;
 import dev.chojo.ember.feature.finance.service.ForwardedReimbursements;
+import dev.chojo.ember.feature.finance.service.InvoiceFeatureLinks;
 import dev.chojo.ember.feature.form.handler.FormDeletedHandler;
 import dev.chojo.ember.feature.form.handler.FormPublishedHandler;
 import dev.chojo.ember.feature.form.route.FormRoutes;
@@ -823,6 +825,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(FinanceClaimRoutes.class);
         routesBinder.addBinding().to(FinanceYearRoutes.class);
         routesBinder.addBinding().to(FinanceInvoiceRoutes.class);
+        routesBinder.addBinding().to(FinanceInvoiceFeatureRoutes.class);
         routesBinder.addBinding().to(FinanceReimbursementRoutes.class);
         routesBinder.addBinding().to(FinanceDuesRoutes.class);
         routesBinder.addBinding().to(FinanceDuesFeeRoutes.class);
@@ -1167,6 +1170,8 @@ public class EmberModule extends AbstractModule {
         feedDetailsBinder.addBinding().to(WaitingListFeedDetails.class);
         feedDetailsBinder.addBinding().to(FormFeedDetails.class);
         feedDetailsBinder.addBinding().to(ProcedureFeedDetails.class);
+
+        Multibinder.newSetBinder(binder(), InvoiceFeatureLinks.class);
 
         Multibinder<FormerMemberCheck> formerMemberChecks = Multibinder.newSetBinder(binder(), FormerMemberCheck.class);
         formerMemberChecks.addBinding().to(FinanceLeavingCheck.class);

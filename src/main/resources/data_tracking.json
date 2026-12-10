@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:aea95baaac4a5572f9a14151122742b653ed7ab25cb00602b47b269c6af49935",
-  "generatedAt": "2026-12-10T15:07:55Z",
+  "schemaHash": "sha256:5a3ed83f29d9003bad262d14526b33d4f120dae9ff1f0fe82e6df6a45ea133e4",
+  "generatedAt": "2026-12-10T15:10:34Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -21169,6 +21169,54 @@
         ]
       },
       "description": "An invoice kept with a station's finances: the document it is, its number, dates and VAT. What is owed, by whom, on which account and what was paid are kept on the claim the invoice owns, or, for an invoice issued for dues, on the dues' claim it bills. It arrives in the inbox as a draft and is checked into an open invoice once its account, amount and category are known."
+    },
+    "finance_invoice_feature_link": {
+      "feature": "finance",
+      "scope": "STATION",
+      "tableHash": "sha256:22a737eb85bec43275ae6975f34c074620ae616bb2055248295992f54d4db32f",
+      "columns": [
+        {
+          "name": "invoice_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the outgoing invoice; the row goes with the invoice."
+        },
+        {
+          "name": "feature",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The key of the feature that issued the invoice, which finds the page the invoice belongs to."
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What the list of outgoing invoices shows beside the invoice, in the station's language."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "invoice_id",
+          "refTable": "finance_invoice",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Holds no member or account; only the feature that issued an invoice and the label shown with it"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Holds no member or account; kept under the bookkeeping duty with its invoice"
+      },
+      "description": "The feature an outgoing invoice was issued by, such as the rental of gear. The station's own list of outgoing invoices shows the label with a link the feature provides; a partner station never sees it. Kept with its invoice."
     },
     "finance_member_bank": {
       "feature": "finance",

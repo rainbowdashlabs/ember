@@ -34969,6 +34969,27 @@
         } ]
       }
     },
+    "/api/v1/finance/invoice-feature-marks" : {
+      "get" : {
+        "summary" : "List the marks of the outgoing invoices other features issued that the caller reads",
+        "tags" : [ "Finance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/InvoiceFeatureMark"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/finance/invoices" : {
       "post" : {
         "summary" : "Put a file into the invoice inbox",
@@ -94143,6 +94164,25 @@
             "format" : "int32"
           }
         }
+      },
+      "InvoiceFeatureMark" : {
+        "type" : "object",
+        "properties" : {
+          "invoiceId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "feature" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "link" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "invoiceId", "feature", "label", "link" ]
       },
       "InvoiceLine" : {
         "type" : "object",

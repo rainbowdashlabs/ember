@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
 import dev.chojo.ember.feature.generator.entity.ExemptionStatement;
 import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
+import dev.chojo.ember.feature.generator.entity.PlaceholderContributor;
 import dev.chojo.ember.feature.generator.entity.PlaceholderKey;
 import dev.chojo.ember.feature.generator.entity.PronounKey;
 import dev.chojo.ember.feature.generator.entity.ResolvedValues;
@@ -263,6 +264,27 @@ public class PlaceholderResolver {
      */
     public ResolvedValues forFinance(
             int stationId, Set<String> keys, DocumentLanguage language, GenerationContext context) {
+        return forFinance(stationId, keys, language, context, PlaceholderContributor.NONE);
+    }
+
+    /**
+     * The values of an invoice or a donation receipt a finance template draws, as {@link #forFinance(int, Set,
+     * DocumentLanguage, GenerationContext)} reads them, with the keys left without a value then asked of the feature
+     * that issues the document.
+     *
+     * @param stationId the station the document is drawn at
+     * @param keys      the keys the template uses, a date with the format written after it
+     * @param language  the language the template writes in
+     * @param context   who draws it, who issues it and what it states
+     * @param extra     the values the issuing feature adds
+     * @return the values by the keys that name them, and the keys without one
+     */
+    public ResolvedValues forFinance(
+            int stationId,
+            Set<String> keys,
+            DocumentLanguage language,
+            GenerationContext context,
+            PlaceholderContributor extra) {
         var place = new StationFacts(new Place(
                 stations.findById(stationId).orElse(null),
                 clusters.findByStation(stationId).orElse(null)));
@@ -284,6 +306,11 @@ public class PlaceholderResolver {
                             .isPresent();
             if (read.filter(value -> !value.isEmpty() || emptyIsAValue).isPresent()) {
                 values.put(key, read.get());
+                continue;
+            }
+            var added = extra.value(key, language).map(String::strip).filter(value -> !value.isEmpty());
+            if (added.isPresent()) {
+                values.put(key, added.get());
             } else {
                 missing.add(key);
             }

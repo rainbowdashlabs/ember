@@ -13,6 +13,7 @@ import {
     InvoiceOrigin,
     InvoiceStatus,
     type FinanceInvoiceHolder,
+    type InvoiceFeatureMark,
     type ReadableAccount,
     type ReadableFund,
 } from '@/api/generated/schema'
@@ -24,6 +25,7 @@ const api = await vi.hoisted(async () => (await import('@/test/finance')).financ
     listFunds: vi.fn(async () => []),
     listInvoiceHolders: vi.fn(async (): Promise<FinanceInvoiceHolder[]> => []),
     issueFinanceInvoice: vi.fn(async () => ({})),
+    listInvoiceFeatureMarks: vi.fn(async (): Promise<InvoiceFeatureMark[]> => []),
 }))
 
 const ledger = vi.hoisted(() => ({
@@ -81,6 +83,24 @@ describe('InvoicesView', () => {
         api.listReadableAccounts.mockResolvedValue([])
         api.listMyFunds.mockResolvedValue([])
         ledger.invoices.mockResolvedValue([INBOX, OVERDUE, PAID, ISSUED, DUES, RECEIPT])
+        api.listInvoiceFeatureMarks.mockResolvedValue([])
+    })
+
+    it('marks an outgoing invoice another feature issued with its label, linked where the reader may follow it', async () => {
+        api.listInvoiceFeatureMarks.mockResolvedValue([
+            {invoiceId: 4, feature: 'lending', label: 'Vermietung', link: '/lending/requests/9'},
+            {invoiceId: 5, feature: 'gone', label: 'Alt', link: null},
+        ])
+        const wrapper = await page()
+        await openTab(wrapper, 'Ausgehend')
+
+        const linked = wrapper.get('[data-testid="finance-invoice-feature-4"]')
+        expect(linked.text()).toBe('Vermietung')
+        expect(linked.attributes('href')).toBe('/lending/requests/9')
+        expect(linked.attributes('title')).toBe('Ausgestellt über Vermietung')
+        const unlinked = wrapper.get('[data-testid="finance-invoice-feature-5"]')
+        expect(unlinked.text()).toBe('Alt')
+        expect(unlinked.attributes('href')).toBeUndefined()
     })
 
     it('opens a sorter on the inbox and lists incoming invoices with receipts and outgoing ones in their tabs', async () => {

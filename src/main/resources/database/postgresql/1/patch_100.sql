@@ -2647,3 +2647,18 @@ COMMENT ON COLUMN ember_schema.lending_invoicing.account_id IS 'The finance acco
 COMMENT ON COLUMN ember_schema.lending_invoicing.fund_id IS 'The fund of that account the invoices belong to; its holder issues them and decides whether VAT applies.';
 COMMENT ON COLUMN ember_schema.lending_invoicing.category_id IS 'The income category the invoices are booked under.';
 COMMENT ON COLUMN ember_schema.lending_invoicing.updated_at IS 'When the setting was last written.';
+
+-- An outgoing invoice another feature issued through finance, such as the rental of gear, carries that feature's mark for the list of outgoing invoices.
+
+CREATE TABLE ember_schema.finance_invoice_feature_link
+(
+    invoice_id INTEGER PRIMARY KEY REFERENCES ember_schema.finance_invoice (id) ON DELETE CASCADE,
+    feature    TEXT NOT NULL,
+    label      TEXT NOT NULL
+);
+
+COMMENT ON TABLE ember_schema.finance_invoice_feature_link IS
+    'The feature an outgoing invoice was issued by, such as the rental of gear. The station''s own list of outgoing invoices shows the label with a link the feature provides; a partner station never sees it. Kept with its invoice.';
+COMMENT ON COLUMN ember_schema.finance_invoice_feature_link.invoice_id IS 'References the outgoing invoice; the row goes with the invoice.';
+COMMENT ON COLUMN ember_schema.finance_invoice_feature_link.feature IS 'The key of the feature that issued the invoice, which finds the page the invoice belongs to.';
+COMMENT ON COLUMN ember_schema.finance_invoice_feature_link.label IS 'What the list of outgoing invoices shows beside the invoice, in the station''s language.';

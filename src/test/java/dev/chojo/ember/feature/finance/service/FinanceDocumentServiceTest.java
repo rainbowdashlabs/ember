@@ -27,6 +27,8 @@ import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.ChangeAction;
 import dev.chojo.ember.feature.finance.entity.ChangeActor;
 import dev.chojo.ember.feature.finance.entity.ChangeSubject;
+import dev.chojo.ember.feature.finance.entity.ClaimDirection;
+import dev.chojo.ember.feature.finance.entity.ClaimState;
 import dev.chojo.ember.feature.finance.entity.DocumentBooking;
 import dev.chojo.ember.feature.finance.entity.DuesEntryAction;
 import dev.chojo.ember.feature.finance.entity.DuesPlanDraft;
@@ -35,6 +37,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceClaim;
 import dev.chojo.ember.feature.finance.entity.FinanceDocument;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentKind;
 import dev.chojo.ember.feature.finance.entity.FinanceDocumentRecipient;
@@ -45,9 +48,14 @@ import dev.chojo.ember.feature.finance.entity.FinanceOwnInvoice;
 import dev.chojo.ember.feature.finance.entity.FinanceParty;
 import dev.chojo.ember.feature.finance.entity.FinanceStatementDecision;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
+import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.InvoiceAction;
+import dev.chojo.ember.feature.finance.entity.InvoiceClaimState;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceFeatureLink;
+import dev.chojo.ember.feature.finance.entity.InvoiceFeatureMark;
+import dev.chojo.ember.feature.finance.entity.InvoiceIssueExtras;
 import dev.chojo.ember.feature.finance.entity.InvoiceOrigin;
 import dev.chojo.ember.feature.finance.entity.InvoicePositionDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
@@ -57,6 +65,7 @@ import dev.chojo.ember.feature.finance.entity.PartnerBilling;
 import dev.chojo.ember.feature.finance.entity.PartnerSignUp;
 import dev.chojo.ember.feature.finance.entity.PartnerSignUpPayment;
 import dev.chojo.ember.feature.finance.entity.PartnerSignUpState;
+import dev.chojo.ember.feature.finance.entity.PaymentOrder;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.entity.ReceiptKind;
 import dev.chojo.ember.feature.finance.entity.StatementAction;
@@ -72,6 +81,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceFeatureLinkRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinancePartnerBillingRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
@@ -82,6 +92,7 @@ import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceDue
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceInvoiceIssue;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceReceiptDonor;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceReceiptIssue;
+import dev.chojo.ember.feature.generator.entity.PlaceholderContributor;
 import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.service.GeneratorTestBase;
 import dev.chojo.ember.feature.generator.service.TemplateRequestBuilder;
@@ -113,10 +124,12 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -258,7 +271,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 texts,
                 stationRepo,
                 claimService(bookingService),
-                new GuardianPolicy(stationMemberRepo));
+                new GuardianPolicy(stationMemberRepo),
+                new FinanceInvoiceFeatureLinkRepository());
         documentGuards = new FinanceDocumentGuards(documents, new FinanceDocumentRepository(), stationMemberRepo);
         setup = new FinanceSetupService(
                 holders, accounts, bookings, restrictionService, mock(FinanceReceiptTemplates.class), financeChanges());
@@ -393,6 +407,143 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
     @AfterAll
     static void cleanup() {
         stationRepo.delete(wiring.station().id());
+    }
+
+    /**
+     * A feature issuing an invoice through finance adds its own values to the template, which prints them where the
+     * invoice leaves a key without one (here a member's name, which a finance document reads from nobody), and marks
+     * the invoice: the list of outgoing invoices shows the mark to whoever
+     * reads the invoice, with the link the feature gives, and without a link where no feature answers for it.
+     */
+    @Test
+    void anotherFeatureAddsValuesAndItsMarkToAnInvoice() {
+        int stationId = wiring.station().id();
+        PlaceholderContributor guest =
+                (key, language) -> key.equals("member.fullName") ? Optional.of("Gustav Gast") : Optional.empty();
+        var rental = new InvoiceFeatureLink("lending", "Vermietung");
+        var issued = drawnFrom(
+                TemplateFinanceKind.INVOICE,
+                "Mietrechnung",
+                "Rechnung {{finance.number}} an {{member.fullName}}",
+                () -> {
+                    assertRefused(
+                            FinanceRefusal.FINANCE_DOCUMENT_INCOMPLETE,
+                            () -> documents.issueInvoice(session(keeper), invoice(2500)));
+                    return documents.issueInvoice(
+                            session(keeper), invoice(2500), new InvoiceIssueExtras(guest, rental));
+                });
+        assertTrue(wiring.textOf(issued.documentId()).contains("Gustav Gast"));
+        var orphan = documents.issueInvoice(
+                session(keeper),
+                invoice(700),
+                new InvoiceIssueExtras(PlaceholderContributor.NONE, new InvoiceFeatureLink("gone", "Alt")));
+        var plainInvoice = documents.issueInvoice(session(keeper), invoice(800));
+        var unlinked = documents.issueInvoice(
+                session(keeper), invoice(900), new InvoiceIssueExtras(PlaceholderContributor.NONE, rental));
+
+        var linkRepo = new FinanceInvoiceFeatureLinkRepository();
+        assertEquals(rental, linkRepo.outgoingOf(stationId).get(issued.invoiceId()));
+        assertFalse(linkRepo.outgoingOf(stationId).containsKey(plainInvoice.invoiceId()));
+        InvoiceFeatureLinks lending = new InvoiceFeatureLinks() {
+            @Override
+            public String feature() {
+                return "lending";
+            }
+
+            @Override
+            public Map<Integer, String> links(StationSession session, Collection<Integer> invoiceIds) {
+                return invoiceIds.stream()
+                        .filter(id -> id != unlinked.invoiceId())
+                        .collect(Collectors.toMap(id -> id, id -> "/lending/requests/" + id));
+            }
+        };
+        var marks = new FinanceInvoiceFeatureMarks(linkRepo, invoiceService, Set.of(lending));
+
+        var seen = marks.marks(session(keeper)).stream()
+                .collect(Collectors.toMap(InvoiceFeatureMark::invoiceId, mark -> mark));
+        assertEquals(
+                new InvoiceFeatureMark(
+                        issued.invoiceId(), "lending", "Vermietung", "/lending/requests/" + issued.invoiceId()),
+                seen.get(issued.invoiceId()));
+        assertEquals(new InvoiceFeatureMark(orphan.invoiceId(), "gone", "Alt", null), seen.get(orphan.invoiceId()));
+        assertEquals(
+                new InvoiceFeatureMark(unlinked.invoiceId(), "lending", "Vermietung", null),
+                seen.get(unlinked.invoiceId()));
+        assertFalse(seen.containsKey(plainInvoice.invoiceId()));
+        assertTrue(marks.marks(session(other)).isEmpty());
+    }
+
+    /**
+     * The feature that issued an invoice reads where it stands without keeping the books: open with its open rest,
+     * partly paid, settled, and cancelled; an invoice of another station or an incoming one reads as nothing. The
+     * payment code for what is open carries the holder and the account's IBAN, the open rest, and the invoice number
+     * where the claim has no reference of its own; a settled or cancelled invoice draws none, and neither does an
+     * account without an IBAN. A claim the station owes, or one whose account another station holds, draws no code
+     * either.
+     */
+    @Test
+    void theIssuingFeatureReadsWhereItsInvoiceStands() {
+        int stationId = wiring.station().id();
+        var claims = claimService(bookingService);
+        var issued = documents.issueInvoice(session(keeper), invoice(5000));
+        int invoiceId = issued.invoiceId();
+
+        assertEquals(
+                new InvoiceClaimState(invoiceId, 5000, 0, 5000, ClaimState.OPEN, false),
+                claims.stateOfInvoice(stationId, invoiceId).orElseThrow());
+        assertTrue(claims.stateOfInvoice(stationId + 1, invoiceId).isEmpty());
+        assertTrue(claims.ofOutgoingInvoice(stationId + 1, invoiceId).isEmpty());
+
+        payments.pay(session(keeper), invoiceView(invoiceId), ISSUED, 2000L, null);
+        assertEquals(
+                new InvoiceClaimState(invoiceId, 5000, 2000, 3000, ClaimState.OPEN, false),
+                claims.stateOfInvoice(stationId, invoiceId).orElseThrow());
+
+        var codes = mock(PaymentCodeService.class);
+        when(codes.png(any())).thenReturn(new byte[] {1});
+        var drawn = new InvoicePaymentCodes(
+                access,
+                new FinanceAddressBookRepository(),
+                codes,
+                financeBankReads(),
+                new FinanceReimbursementRepository(),
+                new FinanceAccountRepository(),
+                new FinanceHolderRepository());
+        var claim = claims.ofOutgoingInvoice(stationId, invoiceId).orElseThrow();
+        assertEquals(1, drawn.codeForReceivable(claim).length);
+        verify(codes)
+                .png(new PaymentOrder("Förderverein", new Iban(giro.iban()), giro.bic(), 3000L, issued.reference()));
+        assertTrue(invoicePaymentCodes().codeForReceivable(claim).length > 100);
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_PAYABLE,
+                () -> drawn.codeForReceivable(copyOf(claim, ClaimDirection.PAYABLE, claim.stationId())));
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_PAYABLE,
+                () -> drawn.codeForReceivable(copyOf(claim, claim.direction(), claim.stationId() + 1)));
+
+        var noIban = documents.issueInvoice(
+                session(keeper),
+                new FinanceInvoiceIssue(plain.id(), fees.id(), recipient(), charge(900), "x", ISSUED, null, null));
+        assertRefused(
+                FinanceRefusal.PAYEE_WITHOUT_IBAN,
+                () -> drawn.codeForReceivable(
+                        claims.ofOutgoingInvoice(stationId, noIban.invoiceId()).orElseThrow()));
+
+        payments.pay(session(keeper), invoiceView(invoiceId), ISSUED, 3000L, null);
+        var settled = claims.stateOfInvoice(stationId, invoiceId).orElseThrow();
+        assertEquals(ClaimState.SETTLED, settled.state());
+        assertEquals(0, settled.openCents());
+        assertRefused(
+                FinanceRefusal.INVOICE_NOT_PAYABLE,
+                () -> drawn.codeForReceivable(
+                        claims.ofOutgoingInvoice(stationId, invoiceId).orElseThrow()));
+
+        var dropped = documents.issueInvoice(session(keeper), invoice(1200));
+        invoiceService.setCancelled(financeActor(session(keeper)), invoiceView(dropped.invoiceId()), true);
+        assertTrue(claims.stateOfInvoice(stationId, dropped.invoiceId())
+                .orElseThrow()
+                .cancelled());
+        assertTrue(claims.ofOutgoingInvoice(stationId, dropped.invoiceId()).isEmpty());
     }
 
     /** Invoices count up per holder and year and stay open on their account until paid. */
@@ -2330,6 +2481,35 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 .map(entry -> new String(entry.getValue(), StandardCharsets.UTF_8))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    /** A claim as it is, but owed the other way or held by another station. */
+    private static FinanceClaim copyOf(FinanceClaim claim, ClaimDirection direction, int stationId) {
+        return new FinanceClaim(
+                claim.id(),
+                stationId,
+                claim.duesEntryId(),
+                claim.invoiceId(),
+                direction,
+                claim.accountId(),
+                claim.fundId(),
+                claim.categoryId(),
+                claim.partnerAccountId(),
+                claim.amountCents(),
+                claim.memberId(),
+                claim.counterpartyId(),
+                claim.partyName(),
+                claim.label(),
+                claim.reference(),
+                claim.purpose(),
+                claim.dueOn(),
+                claim.releaseKind(),
+                claim.releaseNote(),
+                claim.paidCents(),
+                claim.state(),
+                claim.originPartnerId(),
+                claim.originRef(),
+                claim.duesPlanId());
     }
 
     private static InvoiceView invoiceView(int invoiceId) {

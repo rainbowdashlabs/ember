@@ -28,6 +28,7 @@ import type {
     CounterpartyDraft,
     FinanceDocument,
     FinanceDocumentMail,
+    InvoiceFeatureMark,
     FinanceDuesEntry,
     FinanceDuesFee,
     FinanceDuesFeeChange,
@@ -105,6 +106,12 @@ export async function setAccountArchived(id: number, archived: boolean): Promise
 /** The accounts the reader keeps the books of or reads, each with which of the two it is. */
 export async function listReadableAccounts(): Promise<ReadableAccount[]> {
     const res = await client.get<ReadableAccount[]>('/finance/accounts')
+    return res.data
+}
+
+/** The marks of the outgoing invoices other features issued that the reader reads, each with its label and link. */
+export async function listInvoiceFeatureMarks(): Promise<InvoiceFeatureMark[]> {
+    const res = await client.get<InvoiceFeatureMark[]>('/finance/invoice-feature-marks')
     return res.data
 }
 

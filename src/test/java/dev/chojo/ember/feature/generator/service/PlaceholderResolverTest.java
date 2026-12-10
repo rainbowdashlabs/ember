@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
 import dev.chojo.ember.feature.generator.entity.ExemptionStatement;
 import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
+import dev.chojo.ember.feature.generator.entity.PlaceholderContributor;
 import dev.chojo.ember.feature.generator.entity.SubjectRole;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
 import dev.chojo.ember.feature.members.entity.PronounSet;
@@ -36,6 +37,7 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -325,6 +327,43 @@ class PlaceholderResolverTest extends RepositoryTestBase {
                         language,
                         GenerationContext.forFinance(manager.id(), DocumentIssuer.NONE, facts))
                 .values();
+    }
+
+    /**
+     * A feature issuing a finance document adds values for the keys the document leaves without one; a key the
+     * document fills keeps its own value, and a key nobody knows stays missing.
+     */
+    @Test
+    void aFinanceDocumentTakesTheValuesItsIssuingFeatureAdds() {
+        var facts = new FinanceFacts(
+                "RE-2026-0002",
+                LocalDate.of(2026, 10, 2),
+                null,
+                100,
+                "Saalmiete",
+                "Kegelclub",
+                "",
+                null,
+                List.of(),
+                new FinanceFacts.Issuer("Verein", "Musterstadt", null, null, null, null, null, null, null, null, null),
+                null,
+                null,
+                null);
+        PlaceholderContributor added = (key, language) -> switch (key) {
+            case "member.fullName" -> Optional.of(" Gustav Gast ");
+            case "finance.number" -> Optional.of("überschrieben");
+            default -> Optional.empty();
+        };
+        var resolved = resolver.forFinance(
+                station.id(),
+                Set.of("member.fullName", "finance.number", "member.birthDate"),
+                DocumentLanguage.DE,
+                GenerationContext.forFinance(manager.id(), DocumentIssuer.NONE, facts),
+                added);
+
+        assertEquals("Gustav Gast", resolved.values().get("member.fullName"));
+        assertEquals("RE-2026-0002", resolved.values().get("finance.number"));
+        assertEquals(List.of("member.birthDate"), resolved.missing());
     }
 
     private static Map<String, String> receipt(DocumentLanguage language, List<FinanceFacts.Donation> donations) {

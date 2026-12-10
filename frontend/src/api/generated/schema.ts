@@ -42241,6 +42241,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/invoice-feature-marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the marks of the outgoing invoices other features issued that the caller reads */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InvoiceFeatureMark"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/invoices": {
         parameters: {
             query?: never;
@@ -97023,6 +97059,13 @@ export interface components {
             /** Format: int32 */
             vatRatePermille?: number | null;
         };
+        InvoiceFeatureMark: {
+            feature: string;
+            /** Format: int32 */
+            invoiceId: number;
+            label: string;
+            link: string | null;
+        };
         InvoiceLine: {
             name: string;
             /** Format: int64 */
@@ -107482,6 +107525,7 @@ export type InvoiceAction = components['schemas']['InvoiceAction'];
 export type InvoiceCancelRequest = components['schemas']['InvoiceCancelRequest'];
 export type InvoiceDirection = components['schemas']['InvoiceDirection'];
 export type InvoiceDraft = components['schemas']['InvoiceDraft'];
+export type InvoiceFeatureMark = components['schemas']['InvoiceFeatureMark'];
 export type InvoiceLine = components['schemas']['InvoiceLine'];
 export type InvoiceOrigin = components['schemas']['InvoiceOrigin'];
 export type InvoicePositionDraft = components['schemas']['InvoicePositionDraft'];
