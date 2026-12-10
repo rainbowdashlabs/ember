@@ -17,7 +17,7 @@ Queries run through [SADU](https://docs.chojo.dev/sadu). Statements are text blo
 
 ## Refusals
 
-A refusal is the named, translated answer for something a request may not do. **(enforced)**
+A refusal is the named, translated response to something a request may not do. **(enforced)**
 
 - One enum per area in `api/refusal/` (`InventoryRefusal`, ...), constants as `NAME(number, HttpStatus.X, "Sentence")`. The code is the area prefix plus the number, e.g. `I-335`.
 - Throw with `X.raise()`, `.raise(String)` or `.raise(RefusalDetail)`. A detail is a value (`RefusalDetail.text`, `count`, `room`, `range`), never an English sentence.
@@ -32,9 +32,32 @@ A refusal is the named, translated answer for something a request may not do. **
 | `api/StationSession.from(ctx)` | The session of a route at a station. `UserSession.from(ctx)` only for routes without a station. **(enforced)** |
 | `api/RouteSupport` | `pathInt`, `pathUuid`, `requireSameStation`, `requireOwnedOrNotFound` instead of parsing path parameters and comparing station ids by hand. **(enforced)** |
 | `api/FileResponse.send` with `util/SafeContentDisposition` | File downloads with safe headers. |
-| `api/RateLimits.enforce` with `util/LeakyBucket` | Rate limits that answer with a refusal and Retry-After. |
+| `api/LogoUploads.require` | Checking an uploaded logo before reading it: present, at most 2 MB, PNG, JPEG, WebP or GIF. Used for station and federation group logos. |
+| `api/RateLimits.enforce` with `util/LeakyBucket` | Rate limits that respond with a refusal and Retry-After. |
 | `conf/ConfigChanges.apply` | Saving configuration from a route; restores the old values when the file cannot be written. **(enforced)** |
 | `*Guards` classes in a feature's service package | Access decisions beyond the route's permissions. |
+
+## Security and access
+
+The mechanisms behind them are explained in the [security section](../security/README.md).
+
+| Helper | Use it for |
+|---|---|
+| `api/auth/AccessGate`, `api/auth/SessionGate`, `api/auth/CsrfGuard` | Admitting a request: session cookie, CSRF header, roles. Routes only declare roles. |
+| `api/auth/StepUpGuard.require(session, category)` | A fresh proof for one sensitive branch of a route; whole routes declare a `StepUpCategory` role instead. |
+| `api/auth/StationFree`, `api/auth/ModuleFree` | Marking the deliberate exceptions to the station and module checks, with the reason. **(enforced)** |
+| `auth/PasswordHasher`, `auth/TokenHasher` | Hashing passwords and stored bearer tokens. |
+| `feature/federation/service/OutboundHttp` | Calling an address somebody else supplied. |
+| `feature/federation/service/StationSigner` | Signing as a station; the key never leaves it. **(enforced)** |
+
+## Sharing and audiences
+
+| Helper | Use it for |
+|---|---|
+| `feature/federation/share/ShareReachSql` | Whether a share reaches a partner (`reaches`), the groups it came through (`viaGroups`), the target tables of every kind. See [Sharing a feature with partners](../guides/sharing.md). |
+| `feature/federation/share/ShareGroupTargets`, `ReceivedGroups` | Group uids to local ids when sharing; the groups to keep when reading. |
+| `feature/restriction/RestrictionSql` | The audience predicates `visibleFor`, `unrestricted`, `restrictedFlag`, `admits`. See [Audience restrictions](../guides/restrictions.md). |
+| `feature/restriction/service/RestrictionService` | Reading and writing an entry's audience (`setAudience`, `audienceOf`). |
 
 ## Events, notifications, background work
 
