@@ -19,7 +19,7 @@ import type {KindOffer, LineCheck, NeedCoverage, Reservation, ReservationAsk, Se
 import {ownStockForAppointment} from '@/components/lending/catalogSource'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
-import {offerReservation, setReservation} from './lendingcollectview/ownReservations'
+import {offerReservation, setReservation, unreserved} from './lendingcollectview/ownReservations'
 import {canPickSet, entryKey, setsMessage, withPicked, withSet, type PickedSet} from './lendingcollectview/collectSets'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useAsyncAction} from '@/composables/useAsyncAction'
@@ -37,7 +37,11 @@ const setOffers = ref<SetOffer[]>([])
 const picked = ref<PickedSet[]>([])
 const messagesMissing = ref('')
 const emptyReason = ref<string | null>(null)
-const open = ref<NeedCoverage[]>([])
+const lines = ref<NeedCoverage[]>([])
+/** The lines still lacking something, which the partners' offers are matched against. */
+const open = computed(() => lines.value.filter(line => line.missing > 0))
+/** The lines own gear can still be reserved for: anything of them nothing firm answers yet. */
+const reservable = computed(() => lines.value.filter(line => unreserved(line) > 0))
 const entries = ref<CollectedEntry[]>([])
 const checks = ref<LineCheck[]>([])
 const sent = ref('')
@@ -48,7 +52,7 @@ const reserved = ref<Reservation[]>([])
 /** The line an own offer is reserved for, a substitute's included; empty to take the line asking for its gear. */
 const forLine = ref('')
 const forLineId = useId()
-const chosenLine = computed(() => open.value.find(line => String(line.need.id) === forLine.value) ?? null)
+const chosenLine = computed(() => reservable.value.find(line => String(line.need.id) === forLine.value) ?? null)
 
 /** The station's own gear for the appointment's date, which is reserved at once rather than asked for. */
 const ownSource = computed(() => (eventId.value && date.value ? ownStockForAppointment(eventId.value, date.value) : null))
@@ -97,10 +101,10 @@ async function loadOwn() {
  */
 async function loadOccasion(id: number, day: string) {
   try {
-    open.value = (await equipment.coverage(id, day)).filter(line => line.missing > 0)
+    lines.value = await equipment.coverage(id, day)
     occasion.value = (await eventsApi.getEvent(id)).name ?? ''
   } catch (e) {
-    open.value = []
+    lines.value = []
     occasion.value = ''
     reportCaughtError(e, 'lending appointment')
   }
@@ -219,12 +223,12 @@ const {failure: reserveFailure, run: reserveAll} = useAsyncAction(async (parts: 
 
 /** Reserves as many of an own offer as its line still lacks, for the line chosen or the one asking for it. */
 function reserveOffer(offer: KindOffer) {
-  return reserveAll([offerReservation(offer, chosenLine.value, open.value)])
+  return reserveAll([offerReservation(offer, chosenLine.value, reservable.value)])
 }
 
 /** Reserves one whole own set, all its parts or none. */
 function reserveSet(set: SetOffer) {
-  return reserveAll(setReservation(set, open.value))
+  return reserveAll(setReservation(set, reservable.value))
 }
 
 const {failure: releaseFailure, run: release} = useAsyncAction(async (reservationId: number) => {
@@ -286,11 +290,11 @@ function remove(key: string) {
 
     <div class="grid gap-6 md:grid-cols-2">
       <NeutralContainer v-if="ownSource" class="md:col-span-2 space-y-3" data-testid="own-offers">
-        <div v-if="open.length > 0" class="space-y-1">
+        <div v-if="reservable.length > 0" class="space-y-1">
           <FieldLabel :for="forLineId">{{ t('lendingCollect.forLine') }}</FieldLabel>
           <SelectInput :id="forLineId" v-model="forLine" class="w-full sm:w-72" data-testid="own-for-line">
             <option value="">{{ t('lendingCollect.forLineMatching') }}</option>
-            <option v-for="line in open" :key="line.need.id" :value="String(line.need.id)">{{ line.label }}</option>
+            <option v-for="line in reservable" :key="line.need.id" :value="String(line.need.id)">{{ line.label }}</option>
           </SelectInput>
         </div>
         <PartnerOffers
@@ -300,6 +304,7 @@ function remove(key: string) {
             :empty-reason="null"
             :source="ownSource"
             :texts="OWN_TEXTS"
+            testid="own-stock-offers"
             @pick="reserveOffer"
             @pick-set="reserveSet"
         />

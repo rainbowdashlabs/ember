@@ -26,6 +26,8 @@ const props = defineProps<{
   emptyReason: string | null
   /** Where the offers and their photos come from; the page's source where none is given. */
   source?: CatalogSource
+  /** What the panel is found by in tests; the partners' panel where none is given. */
+  testid?: string
   /** The translation keys of the heading, the sets' heading and the text for nothing free; the partners' where none are given. */
   texts?: {title: string; setsTitle: string; nothingFree: string}
 }>()
@@ -50,7 +52,7 @@ function emptyReasonText(reason: string | null): string {
 </script>
 
 <template>
-  <div class="space-y-3" data-testid="partner-offers">
+  <div class="space-y-3" :data-testid="testid ?? 'partner-offers'">
     <SubHeader>{{ t(texts.title) }}</SubHeader>
 
     <p v-if="offers.length === 0 && sets.length === 0" class="text-sm text-(--text-muted)" data-testid="offers-empty">

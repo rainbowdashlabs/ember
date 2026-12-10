@@ -251,9 +251,10 @@ public class EquipmentReservationService {
             }
             return new LoanService.BlockTarget(part.inventoryId(), null, itemIds, null);
         }
-        LineTarget target = LineTarget.of(null, part.artId(), part.inventoryId());
-        if (target == null) throw EquipmentRefusal.RESERVATION_EMPTY.raise();
         Integer inventoryId = part.inventoryId();
+        Integer artId = part.artId();
+        if (artId == null && inventoryId == null) throw EquipmentRefusal.RESERVATION_EMPTY.raise();
+        LineTarget target = artId != null ? LineTarget.art(artId) : LineTarget.inventory(inventoryId);
         if (part.artId() == null && inventoryId != null && heldOneByOne(stationId, inventoryId)) {
             var singles = availability.freePiecesBeside(stationId, target, from, to, aside).stream()
                     .filter(this::withoutKind)

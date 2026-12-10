@@ -107,8 +107,9 @@ class EquipmentReservationServiceTest extends RepositoryTestBase {
         assertEquals(refusal, assertThrows(RefusalResponse.class, call).refusal());
     }
 
+    /** A number of benches, named as the page names an offer: by its inventory and its kind. */
     private static ReservationAsk benches(int quantity, @Nullable Integer needId) {
-        return new ReservationAsk(null, bench, quantity, null, needId);
+        return new ReservationAsk(benches, bench, quantity, null, needId);
     }
 
     private static int benchesFree(StationEvent event, LocalDate day) {
