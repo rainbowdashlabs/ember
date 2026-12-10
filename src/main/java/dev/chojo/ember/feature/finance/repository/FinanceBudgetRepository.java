@@ -58,6 +58,53 @@ public class FinanceBudgetRepository {
     }
 
     /**
+     * What is ordered against each budget of a station and not paid yet, from the procurements naming it.
+     *
+     * <p>A procurement counts once it is ordered or delivered, unless the reimbursement of a member paid for it, whose
+     * payment is a booking already. Without an invoice, and while its invoice waits in the inbox, its price counts. Once
+     * an open or paid invoice is named, the open rest of that invoice counts instead. For a cancelled invoice, the price
+     * counts less what was already paid on the invoice, since that payment is a booking the budget uses. Both the open
+     * rest and what was paid are shared out over the procurements naming the invoice by their prices, or evenly where
+     * none has a price. So nothing counts twice and nothing drops out.
+     *
+     * @param stationId the station
+     * @return the ordered amount in euro cents by budget id; budgets nothing is ordered against are left out
+     */
+    public Map<Integer, Long> orderedByBudget(int stationId) {
+        var ordered = new HashMap<Integer, Long>();
+        query("""
+                WITH weights AS (SELECT invoice_id, sum(COALESCE(price_cents, 0)) AS priced, count(*) AS named
+                                 FROM equipment_procurement
+                                 WHERE station_id = :station_id AND invoice_id IS NOT NULL
+                                 GROUP BY invoice_id)
+                SELECT p.finance_budget_id AS budget_id,
+                       CAST(round(sum(CASE
+                           WHEN i.id IS NULL OR i.status = 'INBOX' OR i.amount_cents IS NULL
+                               THEN CAST(COALESCE(p.price_cents, 0) AS NUMERIC)
+                           WHEN i.status = 'CANCELLED'
+                               THEN GREATEST(COALESCE(p.price_cents, 0) - i.paid_cents * share.part, 0)
+                           ELSE GREATEST(i.amount_cents - i.paid_cents, 0) * share.part
+                           END)) AS BIGINT) AS ordered_cents
+                FROM equipment_procurement p
+                         LEFT JOIN %s i ON i.id = p.invoice_id AND i.station_id = :station_id
+                         LEFT JOIN weights w ON w.invoice_id = p.invoice_id
+                         CROSS JOIN LATERAL (SELECT CASE
+                             WHEN w.priced > 0 THEN CAST(COALESCE(p.price_cents, 0) AS NUMERIC) / w.priced
+                             WHEN w.named > 0 THEN CAST(1 AS NUMERIC) / w.named
+                             ELSE CAST(0 AS NUMERIC) END AS part) share
+                WHERE p.station_id = :station_id
+                  AND p.finance_budget_id IS NOT NULL
+                  AND p.reimbursement_id IS NULL
+                  AND (p.ordered_at IS NOT NULL OR p.fulfilled_at IS NOT NULL OR p.invoice_id IS NOT NULL)
+                GROUP BY p.finance_budget_id;""", FinanceInvoiceSql.INVOICES)
+                .single(call().bind("station_id", stationId))
+                .map(row -> Map.entry(row.getInt("budget_id"), row.getLong("ordered_cents")))
+                .all()
+                .forEach(entry -> ordered.put(entry.getKey(), entry.getValue()));
+        return ordered;
+    }
+
+    /**
      * One budget.
      *
      * @param id the budget

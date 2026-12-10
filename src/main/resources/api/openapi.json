@@ -49865,6 +49865,27 @@
         }
       }
     },
+    "/api/v1/procurement/budget-choices" : {
+      "get" : {
+        "summary" : "The budgets the caller may order procurements against: those they own or read, of this financial year and later ones",
+        "tags" : [ "Procurement" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/EventBudgetChoice"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/procurement/open" : {
       "get" : {
         "summary" : "List open (unfulfilled) procurement requests for the current station",
@@ -49878,6 +49899,27 @@
                   "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/ProcurementResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/procurement/reimbursement-choices" : {
+      "get" : {
+        "summary" : "The paid reimbursements the caller may name as what paid for the gear of a procurement",
+        "tags" : [ "Procurement" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GearReimbursement"
                   }
                 }
               }
@@ -49914,6 +49956,52 @@
             "format" : "int32"
           }
         } ]
+      }
+    },
+    "/api/v1/procurement/{id}/budget" : {
+      "put" : {
+        "summary" : "Order a procurement against a budget the caller owns or reads, or against none",
+        "tags" : [ "Procurement" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProcurementResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProcurementBudgetRequest"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/procurement/{id}/fulfill" : {
@@ -50255,6 +50343,100 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/procurement/{id}/reimbursement" : {
+      "put" : {
+        "summary" : "Name the paid reimbursement that paid for a procurement's gear, sharing its amount out as prices",
+        "tags" : [ "Procurement" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProcurementResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProcurementReimbursementRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Let a procurement name no reimbursement any more; its price stays",
+        "tags" : [ "Procurement" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
       }
     },
     "/api/v1/profile-changes/all" : {
@@ -67861,9 +68043,13 @@
           "otherPartsCents" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "orderedCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
           }
         },
-        "required" : [ "plannedCents", "reservedCents", "freeCents", "usedCents", "leftCents", "otherPartsCents" ]
+        "required" : [ "plannedCents", "reservedCents", "freeCents", "usedCents", "leftCents", "otherPartsCents", "orderedCents" ]
       },
       "BudgetView" : {
         "type" : "object",
@@ -82800,6 +82986,33 @@
         },
         "required" : [ "status" ]
       },
+      "GearReimbursement" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "memberName" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "paidOn" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "id", "memberName", "description", "amountCents", "paidOn" ]
+      },
       "GenerateDatesRequest" : {
         "type" : "object",
         "properties" : {
@@ -95160,6 +95373,38 @@
           }
         }
       },
+      "ProcurementBudget" : {
+        "type" : "object",
+        "properties" : {
+          "readable" : {
+            "type" : "boolean"
+          },
+          "budgetId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "categoryName" : {
+            "type" : [ "string", "null" ]
+          },
+          "year" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "readable", "budgetId", "name", "categoryName", "year" ]
+      },
+      "ProcurementBudgetRequest" : {
+        "type" : "object",
+        "properties" : {
+          "budgetId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
       "ProcurementInvoice" : {
         "type" : "object",
         "properties" : {
@@ -95205,6 +95450,24 @@
           "priceCents" : {
             "type" : [ "integer", "null" ],
             "format" : "int64"
+          }
+        }
+      },
+      "ProcurementReimbursement" : {
+        "type" : "object",
+        "properties" : {
+          "paid" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "paid" ]
+      },
+      "ProcurementReimbursementRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reimbursementId" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -95296,9 +95559,23 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "budget" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ProcurementBudget"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "reimbursement" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ProcurementReimbursement"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "id", "inventoryId", "inventoryName", "memberId", "memberName", "memberIdentity", "sizeId", "sizeLabel", "notes", "requestedAt", "fulfilledAt", "stock", "movementId", "owner", "orderedAt", "orderedByName", "replaces", "priceCents", "invoice" ]
+        "required" : [ "id", "inventoryId", "inventoryName", "memberId", "memberName", "memberIdentity", "sizeId", "sizeLabel", "notes", "requestedAt", "fulfilledAt", "stock", "movementId", "owner", "orderedAt", "orderedByName", "replaces", "priceCents", "invoice", "budget", "reimbursement" ]
       },
       "ProcurementStage" : {
         "type" : "string",

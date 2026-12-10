@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:c07ac81c61588864be60f32d56b8920b36e46d75ade4ae63aea4becd6ae958c9",
-  "generatedAt": "2026-12-09T23:23:58Z",
+  "schemaHash": "sha256:232845fe51ce755cec6a0d354d238a21b59d749128785063ba6f64f71034a256",
+  "generatedAt": "2026-12-10T01:43:54Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -9817,7 +9817,7 @@
     "equipment_procurement": {
       "feature": "inventory",
       "scope": "STATION",
-      "tableHash": "sha256:59239698d7baae545d831b2bbfbcf2c0d68618d8fa362d8dd020b87f7eb7a8fb",
+      "tableHash": "sha256:5be66da1384f48134b79e237bb4156ab738656625b28800808930bb8d695e5a5",
       "columns": [
         {
           "name": "id",
@@ -9930,9 +9930,29 @@
           "nullable": false,
           "verified": true,
           "description": "Whether the price was set by hand. A price set by hand is kept when the invoice's amount is shared out again; the other procurements of the invoice share what is left."
+        },
+        {
+          "name": "finance_budget_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the budget the procurement is ordered against, chosen by whoever manages procurements among the budgets they read; NULL for none, and once the budget is removed. While ordered and not paid, its price counts as ordered on the budget."
+        },
+        {
+          "name": "reimbursement_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the paid reimbursement of the member who bought the gear, linked by its handler or a bookkeeper of its whole account; NULL for none, and once the reimbursement is removed. Its amount is shared out as the prices of the procurements naming it. Never set together with an invoice."
         }
       ],
       "foreignKeys": [
+        {
+          "column": "finance_budget_id",
+          "refTable": "finance_budget",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
         {
           "column": "inventory_id",
           "refTable": "inventory",
@@ -9960,6 +9980,12 @@
         {
           "column": "ordered_by",
           "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "reimbursement_id",
+          "refTable": "finance_reimbursement",
           "refColumn": "id",
           "onDelete": "SET NULL"
         },

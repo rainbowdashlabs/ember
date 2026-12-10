@@ -958,13 +958,25 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
         assertArrayEquals(
                 seeded.paidCopy(), documents.readPaidCopy(invoiceDocument).orElseThrow());
 
-        var bootsOrder = procurementRepo.findByStation(destination).getFirst();
+        var orders = procurementRepo.findByStation(destination);
+        var bootsOrder = orders.stream()
+                .filter(order -> order.invoiceId() != null)
+                .findFirst()
+                .orElseThrow();
         assertEquals(invoice.id(), bootsOrder.invoiceId(), "the procurement names the invoice as it arrived");
         assertEquals(4590L, bootsOrder.priceCents());
 
         var reimbursement =
                 new FinanceReimbursementRepository().findByStation(destination).getFirst();
         assertEquals(invoice.id(), reimbursement.invoiceId());
+        assertEquals(
+                reimbursement.id(),
+                orders.stream()
+                        .filter(order -> order.invoiceId() == null)
+                        .findFirst()
+                        .orElseThrow()
+                        .reimbursementId(),
+                "the second pair names the arrived reimbursement");
         assertEquals(member, reimbursement.memberId());
         assertEquals(giro.id(), reimbursement.accountId());
         assertNotNull(reimbursement.fundId(), "the fund it is assigned to comes along");
@@ -1099,6 +1111,14 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
                 .findFirst()
                 .orElseThrow();
         assertEquals(frame.id(), part.parentId());
+        assertEquals(
+                part.id(),
+                procurementRepo.findByStation(destination).stream()
+                        .filter(order -> order.invoiceId() != null)
+                        .findFirst()
+                        .orElseThrow()
+                        .budgetId(),
+                "the boots are ordered against the arrived part");
         var eventBudgets = new FinanceEventBudgetRepository();
         var camp =
                 new FinanceReimbursementRepository().findByStation(destination).getFirst();

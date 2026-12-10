@@ -117,8 +117,10 @@ export interface BudgetUsageLine {
     used: number
     /** What the side plans, in cents. */
     planned: number
+    /** What procurements ordered against it and is not paid yet, in cents; zero where nothing is or it is withheld. */
+    ordered: number
     text: string
-    /** Whether the spending went beyond what is planned. Income beyond its plan is no warning. */
+    /** Whether what was spent and what is ordered went beyond what is planned. Income beyond its plan is no warning. */
     warning: boolean
 }
 
@@ -127,8 +129,9 @@ type Translate = (key: string, named?: Record<string, unknown>) => string
 
 /**
  * How far a budget has come per side: what was spent of the spending planned and what came in of the income
- * expected, the bookings of its parts included. A side with nothing planned and nothing used is left out, and so is
- * a side whose use is withheld. Spending beyond the plan calls for a warning.
+ * expected, the bookings of its parts included, with what is ordered against the spending and not paid yet. A side
+ * with nothing planned, used or ordered is left out, and so is a side whose use is withheld. Spending and orders
+ * beyond the plan call for a warning.
  *
  * @param spending its spending side
  * @param income   its income side
@@ -139,12 +142,15 @@ export function budgetUsage(spending: BudgetSide, income: BudgetSide, t: Transla
     const lines: BudgetUsageLine[] = []
     const add = (side: 'spending' | 'income', of: BudgetSide) => {
         const used = of.usedCents
-        if (used === null || used === undefined || (of.plannedCents === 0 && used === 0)) return
+        const ordered = of.orderedCents ?? 0
+        if (used === null || used === undefined || (of.plannedCents === 0 && used === 0 && ordered === 0)) return
+        const text = t(keys[side], {used: formatCents(used), planned: formatCents(of.plannedCents)})
         lines.push({
             side,
             used,
             planned: of.plannedCents,
-            text: t(keys[side], {used: formatCents(used), planned: formatCents(of.plannedCents)}),
+            ordered,
+            text: ordered > 0 ? `${text}, ${t('finance.budgets.usageOrdered', {ordered: formatCents(ordered)})}` : text,
             warning: side === 'spending' && (of.leftCents ?? 0) < 0,
         })
     }

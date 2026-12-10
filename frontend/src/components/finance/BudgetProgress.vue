@@ -12,7 +12,8 @@ import {formatCents} from './money'
 
 /**
  * How far one side of a budget has come, as a bar: spending in the primary colour turning red once more went out
- * than planned, income in green. Above it stand the side's name and what was spent or came in of the plan.
+ * or is ordered than planned, income in green. Above it stand the side's name and what was spent or came in of the
+ * plan, and below it what is ordered against it and not paid yet.
  */
 const props = defineProps<{
   line: BudgetUsageLine
@@ -35,5 +36,8 @@ const variant = computed(() => {
       </span>
     </div>
     <ProgressBar :value="line.used" :max="line.planned" :variant="variant" size="sm" :label="line.text"/>
+    <p v-if="line.ordered > 0" class="text-xs text-(--text-muted)" :data-testid="`${testId}-ordered`">
+      {{ t('finance.budgets.ordered', {amount: formatCents(line.ordered)}) }}
+    </p>
   </div>
 </template>

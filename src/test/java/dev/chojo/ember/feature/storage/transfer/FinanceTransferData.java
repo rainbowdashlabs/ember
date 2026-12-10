@@ -112,7 +112,8 @@ import java.util.UUID;
  * with its mailbox. The bank account is shared with a partner station to keep its books, the gear budget is given to
  * it, an account and a budget that partner shares with the station have the member and the group named for them, and a
  * change the partner's people made is recorded on the bank account. The member's boots were ordered as a procurement
- * that names the paid invoice and carries its price. The cash box has two funds: the first it started with takes the
+ * that names the paid invoice, carries its price and is ordered against the boots part of the gear budget, and a second
+ * pair was paid for by the reimbursement. The cash box has two funds: the first it started with takes the
  * transfer, the youth fund has a share of the opening balance, a viewer named by tag and a booking of its own. A summer
  * camp spends the gear budget, an event group spends its part, and the reimbursement names the camp.
  *
@@ -405,6 +406,9 @@ record FinanceTransferData(
         var bootsOrder = procurements.create(stationId, boots.id(), memberId, null, null, null, null, null);
         procurements.setInvoice(bootsOrder.id(), invoice.id());
         procurements.setPrice(bootsOrder.id(), 4590L);
+        procurements.setBudget(bootsOrder.id(), part.id());
+        var reimbursedOrder = procurements.create(stationId, boots.id(), memberId, null, null, null, null, null);
+        procurements.setReimbursement(reimbursedOrder.id(), reimbursementId);
 
         int plan = dues.createPlan(stationId, giro.id(), fees.id(), "Beitrag 2026", YEAR, 6000, DAY, memberId);
         int entry = dues.createEntry(plan, memberId, "Dora Donor", 6000).orElseThrow();

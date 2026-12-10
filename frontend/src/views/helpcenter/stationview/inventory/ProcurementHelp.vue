@@ -91,6 +91,8 @@ const {t} = useI18n()
       <p>{{ t('helpCenter.inventoryProcurement.invoiceText') }}</p>
       <p>{{ t('helpCenter.inventoryProcurement.handInText') }}</p>
       <p>{{ t('helpCenter.inventoryProcurement.visibilityText') }}</p>
+      <p>{{ t('helpCenter.inventoryProcurement.budgetText') }}</p>
+      <p>{{ t('helpCenter.inventoryProcurement.reimbursementText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.inventoryProcurement.costsTitle')">

@@ -149,25 +149,27 @@ interface SampleView {
     reservedIncome?: number
     spent?: number
     received?: number
+    /** What procurements ordered against the spending and is not paid yet. */
+    ordered?: number
     accountName?: string | null
     owners?: RestrictionAudience
     mayChange?: boolean
     maySplit?: boolean
 }
 
-function side(planned: number, reserved: number, used: number): BudgetSide {
-    return {plannedCents: planned, reservedCents: reserved, freeCents: planned - reserved, usedCents: used, leftCents: planned - used, otherPartsCents: 0}
+function side(planned: number, reserved: number, used: number, ordered = 0): BudgetSide {
+    return {plannedCents: planned, reservedCents: reserved, freeCents: planned - reserved, usedCents: used, leftCents: planned - used - ordered, otherPartsCents: 0, orderedCents: ordered}
 }
 
 function budget(sample: SampleBudget, view: SampleView = {}): BudgetView {
     const planned: FinanceBudget = {
         stationId: STATION, parentId: null, accountId: null, fundId: null, name: '', year: SAMPLE_YEAR, spendingCents: 0, incomeCents: 0, ...sample,
     }
-    const {reservedSpending = 0, reservedIncome = 0, spent = 0, received = 0, ...rest} = view
+    const {reservedSpending = 0, reservedIncome = 0, spent = 0, received = 0, ordered = 0, ...rest} = view
     return {
         budget: planned,
         year: {year: SAMPLE_YEAR, start: `${SAMPLE_YEAR}-01-01`, end: `${SAMPLE_YEAR + 1}-01-01`},
-        spending: side(planned.spendingCents, reservedSpending, spent),
+        spending: side(planned.spendingCents, reservedSpending, spent, ordered),
         income: side(planned.incomeCents, reservedIncome, received),
         accountName: null, owners: audience(), mayChange: true, maySplit: true, ...rest,
     }
@@ -180,7 +182,7 @@ function budget(sample: SampleBudget, view: SampleView = {}): BudgetView {
  */
 export const SAMPLE_BUDGETS: readonly BudgetView[] = [
     budget({id: 1, categoryId: 1, incomeCents: 420000}, {received: 310000}),
-    budget({id: 2, categoryId: 2, spendingCents: 250000}, {reservedSpending: 65000, spent: 215200, owners: audience({groupIds: [1]})}),
+    budget({id: 2, categoryId: 2, spendingCents: 250000}, {reservedSpending: 65000, spent: 215200, ordered: 18900, owners: audience({groupIds: [1]})}),
     budget({id: 3, categoryId: 3, spendingCents: 60000, parentId: 2, name: 'Neue Stiefel'}, {spent: 72000}),
     budget({id: 4, categoryId: 2, spendingCents: 5000, parentId: 2, accountId: 2}, {spent: 3200, accountName: 'Kasse Getränke'}),
     budget({id: 5, categoryId: 4, spendingCents: 150000, incomeCents: 90000, accountId: 1, name: 'Sommerfest'},

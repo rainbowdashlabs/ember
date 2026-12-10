@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.finance.repository;
 
+import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import dev.chojo.ember.feature.finance.entity.FinanceReimbursement;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.PartnerPayee;
@@ -17,6 +18,7 @@ import dev.chojo.ember.feature.finance.entity.WaitingReimbursement;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,6 +73,24 @@ public class FinanceReimbursementRepository {
                 WHERE r.station_id = :station_id
                 ORDER BY r.created_at DESC, r.id DESC;""")
                 .single(call().bind("station_id", stationId))
+                .map(FinanceReimbursement.map())
+                .all();
+    }
+
+    /**
+     * Some reimbursements of a station.
+     *
+     * @param stationId the station
+     * @param ids       the reimbursements; ids of another station are left out
+     * @return the reimbursements found
+     */
+    public List<FinanceReimbursement> findByIds(int stationId, Collection<Integer> ids) {
+        if (ids.isEmpty()) return List.of();
+        return query(SELECT + """
+
+                WHERE r.station_id = :station_id
+                  AND r.id = ANY(:ids);""")
+                .single(call().bind("station_id", stationId).bind("ids", List.copyOf(ids), PostgreSqlTypes.INTEGER))
                 .map(FinanceReimbursement.map())
                 .all();
     }

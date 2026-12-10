@@ -43,6 +43,7 @@ function keepSample() {
       <p>{{ t('helpCenter.financeFunds.budgetText') }}</p>
       <p>{{ t('helpCenter.financeBudgets.cardText') }}</p>
       <p>{{ t('helpCenter.financeBudgets.usageText') }}</p>
+      <p>{{ t('helpCenter.financeBudgets.orderedText') }}</p>
       <p>{{ t('helpCenter.financeBudgets.usageIncomeText') }}</p>
       <p>{{ t('helpCenter.financeBudgets.usageHiddenText') }}</p>
       <p>{{ t('helpCenter.financeBudgets.totalsText') }}</p>

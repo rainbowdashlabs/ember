@@ -10,6 +10,7 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.events.route.EventVisibility;
 import dev.chojo.ember.feature.events.service.EventGroupGuards;
+import dev.chojo.ember.feature.finance.entity.BudgetLabel;
 import dev.chojo.ember.feature.finance.entity.BudgetView;
 import dev.chojo.ember.feature.finance.entity.EventBudget;
 import dev.chojo.ember.feature.finance.entity.EventBudgetChoice;
@@ -42,7 +43,8 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
- * The budgets appointments and event groups spend, and the appointments a reimbursement may name.
+ * The budgets appointments and event groups spend, the budgets procurements are ordered against, and the appointments a
+ * reimbursement may name.
  *
  * <p>Whoever edits appointments chooses the budget of an appointment or event group: one of its financial year that
  * they own or read. The year is the one the appointment starts in, for a group the one its first part starts in. A part
@@ -52,6 +54,9 @@ import java.util.stream.Collectors;
  * <p>Everybody who sees the appointment sees the budget as far as the budget plan shows it to them: the plan to its
  * owners and to whoever reads it, its use only where the plan shows the use. Whoever may choose is told that a budget
  * is chosen even where they do not see it, so they can replace it.
+ *
+ * <p>Whoever manages procurements orders one against a budget they own, or any budget as a finance manager, of the
+ * financial year running today or a later one. Everybody who sees procurements learns that a budget is named, and its name only where they read it.
  *
  * <p>The appointment or group arrives already loaded and checked against the caller's station by
  * {@link FinanceEventBudgetGuards}.
@@ -167,6 +172,70 @@ public class FinanceEventBudgetService {
     }
 
     /**
+     * The budgets the caller may order a procurement against: those they own, with the parts below them, or any budget
+     * for a finance manager, of the financial year running today and of later years. Reading a budget is not enough,
+     * since what is ordered against a budget is its owners' to answer for.
+     *
+     * @param session the caller, who manages procurements
+     * @return the budgets, by name
+     */
+    public List<EventBudgetChoice> procurementChoices(StationSession session) {
+        int running = runningYear(session.stationId());
+        var actor = access.actorOf(session);
+        var owned = budgets.ownedIds(actor);
+        var choosable = budgets.budgets(actor, null).stream()
+                .filter(view -> owned.contains(view.budget().id()))
+                .filter(view -> view.budget().year() >= running)
+                .toList();
+        return choicesAmong(session, choosable);
+    }
+
+    /**
+     * A budget the caller may order a procurement against, as {@link #procurementChoices} offers it. Any other budget,
+     * one they only read, one they do not see, or one of a year already over, is refused as not being there.
+     *
+     * @param session  the caller
+     * @param budgetId the budget
+     * @return the budget
+     */
+    public FinanceBudget requireProcurementChoice(StationSession session, int budgetId) {
+        var actor = access.actorOf(session);
+        if (!budgets.ownedIds(actor).contains(budgetId)) throw FinanceRefusal.BUDGET_NOT_HERE.raise();
+        return budgets.findBudget(budgetId)
+                .filter(budget -> budget.stationId() == session.stationId())
+                .filter(budget -> budget.year() >= runningYear(session.stationId()))
+                .orElseThrow(FinanceRefusal.BUDGET_NOT_HERE::raise);
+    }
+
+    private int runningYear(int stationId) {
+        return categories
+                .settings(stationId)
+                .yearOf(StationFormat.today(stations.findById(stationId).orElse(null)))
+                .year();
+    }
+
+    /**
+     * What the budgets the caller owns or reads are called, for showing the budget a procurement is ordered against.
+     *
+     * @param session the caller
+     * @return the labels by budget id
+     */
+    public Map<Integer, BudgetLabel> readableLabels(StationSession session) {
+        var names = new HashMap<Integer, String>();
+        categories.findByStation(session.stationId()).forEach(category -> names.put(category.id(), category.name()));
+        var labels = new HashMap<Integer, BudgetLabel>();
+        budgets.readable(access.actorOf(session))
+                .forEach(budget -> labels.put(
+                        budget.id(),
+                        new BudgetLabel(
+                                budget.id(),
+                                budget.name(),
+                                Objects.requireNonNullElse(names.get(budget.categoryId()), ""),
+                                budget.year())));
+        return labels;
+    }
+
+    /**
      * The budgets an actor reads, for narrowing what a reimbursement shows of its appointment's budget.
      *
      * @param actor who reads
@@ -244,10 +313,13 @@ public class FinanceEventBudgetService {
     }
 
     private List<EventBudgetChoice> choicesIn(StationSession session, int year) {
+        return choicesAmong(session, budgets.budgets(access.actorOf(session), year));
+    }
+
+    private List<EventBudgetChoice> choicesAmong(StationSession session, List<BudgetView> readable) {
         var lines = new BudgetLines(budgetRepository.findByStation(session.stationId()));
         var names = new HashMap<Integer, String>();
         categories.findByStation(session.stationId()).forEach(category -> names.put(category.id(), category.name()));
-        var readable = budgets.budgets(access.actorOf(session), year);
         return readable.stream()
                 .map(view -> choiceOf(view, names, lines.sharesCategory(view.budget(), readable)))
                 .sorted(Comparator.comparing(FinanceEventBudgetService::labelOf, String.CASE_INSENSITIVE_ORDER))

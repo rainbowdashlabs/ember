@@ -128,7 +128,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
             FinanceStatementService statements,
             FinanceShareService shares,
             FinanceOwnDonationService ownDonations,
-            GeneratorTestBase.Wiring wiring) {}
+            GeneratorTestBase.Wiring wiring,
+            FinanceInvoiceService invoices) {}
 
     /**
      * The finance demo on a federation of its own, for a test that seeds no partner.
@@ -453,6 +454,6 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 new GuardianPolicy(stationMemberRepo),
                 payees,
                 documents);
-        return new FinanceDemo(seeder, partnerSeeder, access, statements, shares, ownDonations, wiring);
+        return new FinanceDemo(seeder, partnerSeeder, access, statements, shares, ownDonations, wiring, invoices);
     }
 }

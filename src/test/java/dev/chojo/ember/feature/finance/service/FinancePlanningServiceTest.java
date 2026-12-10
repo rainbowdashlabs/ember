@@ -908,6 +908,7 @@ class FinancePlanningServiceTest extends RepositoryTestBase {
 
         var withPart = budgets.budgets(financeActor(stationSession(reader)), 2031);
         assertNull(viewOf(withPart, stationWide.id()).spending().usedCents());
+        assertNull(viewOf(withPart, stationWide.id()).spending().orderedCents(), "what is ordered is withheld alike");
         assertTrue(ids(withPart).stream().noneMatch(id -> id == part.id()));
     }
 

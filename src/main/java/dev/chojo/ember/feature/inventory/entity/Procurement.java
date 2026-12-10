@@ -34,6 +34,9 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param invoiceId      the incoming invoice it was bought on, or {@code null} while none is named
  * @param priceCents     what it cost in euro cents, or {@code null} while no price is known
  * @param priceSet       whether the price was set by hand, which sharing out the invoice's amount leaves as it is
+ * @param budgetId       the budget it is ordered against, or {@code null} for none
+ * @param reimbursementId the paid reimbursement of the member who bought it, or {@code null} for none; never set
+ *                       together with an invoice
  */
 public record Procurement(
         int id,
@@ -51,7 +54,9 @@ public record Procurement(
         @Nullable Integer replacesItemId,
         @Nullable Integer invoiceId,
         @Nullable Long priceCents,
-        boolean priceSet) {
+        boolean priceSet,
+        @Nullable Integer budgetId,
+        @Nullable Integer reimbursementId) {
     /**
      * Creates a row mapping for database result set conversion.
      */
@@ -72,7 +77,9 @@ public record Procurement(
                 row.getObject("replaces_item_id", Integer.class),
                 row.getObject("invoice_id", Integer.class),
                 row.getObject("price_cents", Long.class),
-                row.getBoolean("price_set"));
+                row.getBoolean("price_set"),
+                row.getObject("finance_budget_id", Integer.class),
+                row.getObject("reimbursement_id", Integer.class));
     }
 
     /** How far it has come while open: planned until somebody marks it ordered. */

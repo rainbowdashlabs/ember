@@ -23,13 +23,16 @@ import {formatCents} from '@/components/finance/money'
 import MoneyInput from '@/components/finance/MoneyInput.vue'
 import {INVOICE_MAX_BYTES} from '@/components/finance/uploads'
 import {useAsyncAction} from '@/composables/useAsyncAction'
+import ProcurementBudgetField from './ProcurementBudgetField.vue'
 import ProcurementInvoiceLine from './ProcurementInvoiceLine.vue'
+import ProcurementReimbursementField from './ProcurementReimbursementField.vue'
 
 /**
- * The price of an order and the invoice it was bought on. The price is the order's own and is set by hand.
- * Where the station keeps its finances, an incoming invoice the reader sees there can be named, which shares
- * its amount out as the prices of every order naming it, or the invoice is handed in from here, which puts it
- * into the finance inbox for the people who check invoices.
+ * What an order costs: its price, the budget it is ordered against, and what paid for it. The price is the order's
+ * own and is set by hand. Where the station keeps its finances, a budget the reader owns or reads can be chosen, an
+ * incoming invoice the reader sees there can be named, which shares its amount out as the prices of every order
+ * naming it, or the invoice is handed in from here, which puts it into the finance inbox for the people who check
+ * invoices. Gear a member bought names their paid reimbursement instead of an invoice.
  */
 const modelValue = defineModel<boolean>({required: true})
 
@@ -108,6 +111,8 @@ watch(modelValue, open => {
       </LabelledField>
 
       <template v-if="withFinances">
+        <ProcurementBudgetField :entry="entry" :running="running" @act="run"/>
+
         <div v-if="entry.invoice" class="flex items-center justify-between gap-2 flex-wrap">
           <ProcurementInvoiceLine :invoice="entry.invoice"/>
           <SecondaryButton :disabled="running" data-testid="procurement-invoice-unlink" @click="unlink">
@@ -131,6 +136,8 @@ watch(modelValue, open => {
         <FileUploadField :max-size="INVOICE_MAX_BYTES" accept="application/pdf,image/*,.xml,application/xml,text/xml"
                          :label="t('procurement.invoiceHandIn')" :hint="t('procurement.invoiceHandInHint')"
                          :disabled="running" data-testid="procurement-invoice-hand-in" @select="handIn"/>
+
+        <ProcurementReimbursementField :entry="entry" :running="running" @act="run"/>
       </template>
 
       <ButtonRow align="end">

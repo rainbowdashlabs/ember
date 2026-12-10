@@ -76,7 +76,8 @@ import java.util.function.Predicate;
  * allowed to read the budget plan once the station opens its budgets to members or the public. Otherwise it is
  * shown only to readers of at least one account, and for a budget kept for one account only to the readers of that
  * account. Which bookings make up that use is shown only to the readers of their accounts. How a booking is
- * counted against a budget is set out in {@code BudgetUsage}.
+ * counted against a budget is set out in {@code BudgetUsage}. Beside the use stands what procurements ordered against
+ * the budget and is not paid yet, shown alike and taken off what is left; a public page leaves it out.
  */
 @Singleton
 public class FinanceBudgetService {
@@ -140,6 +141,7 @@ public class FinanceBudgetService {
                 .toList();
         var counted = usedIn(stationId, tree, shown, settings);
         var used = counted.used();
+        var ordered = budgets.orderedByBudget(stationId);
         var showsUse = usageShownTo(actor, tree, counted.places(), hidden);
         return shown.stream()
                 .map(budget -> viewOf(
@@ -150,6 +152,7 @@ public class FinanceBudgetService {
                         tree,
                         settings,
                         used,
+                        ordered,
                         showsUse.test(budget),
                         manager,
                         owned,
@@ -230,6 +233,24 @@ public class FinanceBudgetService {
     }
 
     /**
+     * The budgets an actor answers for, which others may charge only through them: every budget of the station for a
+     * finance manager, otherwise the budgets they own with every part below them.
+     *
+     * @param actor who charges
+     * @return the ids of those budgets
+     */
+    public Set<Integer> ownedIds(FinanceActor actor) {
+        var tree = new Tree(budgets.findByStation(actor.stationId()));
+        var owned = new HashSet<Integer>();
+        if (actor.manager()) {
+            tree.all().forEach(budget -> owned.add(budget.id()));
+            return owned;
+        }
+        actor.ownedBudgets().forEach(id -> owned.addAll(tree.subtreeOf(id)));
+        return owned;
+    }
+
+    /**
      * Which budgets the caller sees the use of. A station that opens its budgets to its members shows the use of every
      * budget to every member allowed to read the plan. Otherwise the use sums up money booked on accounts and funds,
      * so it stays with whoever reads all of them: the use of a budget shows only where the caller reads every account,
@@ -274,8 +295,8 @@ public class FinanceBudgetService {
                 .map(budget -> new RunningBudget(
                         budget,
                         year,
-                        sideOf(budget, tree, used, true, BudgetSide.Kind.SPENDING, Set.of()),
-                        sideOf(budget, tree, used, true, BudgetSide.Kind.INCOME, Set.of())))
+                        sideOf(budget, tree, used, null, true, BudgetSide.Kind.SPENDING, Set.of()),
+                        sideOf(budget, tree, used, null, true, BudgetSide.Kind.INCOME, Set.of())))
                 .toList();
     }
 
@@ -304,13 +325,15 @@ public class FinanceBudgetService {
 
     /**
      * One side of a budget: what it plans, what its parts set aside, and where shown what the bookings of the budget
-     * and of every part below it took, so a budget shows how far its whole plan has come. Parts the reader may not see
-     * add their plan as further parts, and their use is left out.
+     * and of every part below it took and what procurements ordered against them, so a budget shows how far its whole
+     * plan has come. Parts the reader may not see add their plan as further parts, and their use is left out. What is
+     * ordered counts on the spending side and is left out where no orders are given, as on a public page.
      */
     private static BudgetSide sideOf(
             FinanceBudget budget,
             Tree tree,
             Map<Integer, BudgetUsage.Use> used,
+            @Nullable Map<Integer, Long> ordered,
             boolean showsUse,
             BudgetSide.Kind side,
             Set<Integer> hidden) {
@@ -329,8 +352,24 @@ public class FinanceBudgetService {
                                 used.getOrDefault(id, BudgetUsage.Use.NONE).on(side))
                         .sum()
                 : null;
-        Long left = spent == null ? null : planned - spent;
-        return new BudgetSide(planned, reserved, free, spent, left, others);
+        Long orderedOnSide = orderedOn(budget, tree, ordered, showsUse, side, hidden);
+        Long left = spent == null ? null : planned - spent - Objects.requireNonNullElse(orderedOnSide, 0L);
+        return new BudgetSide(planned, reserved, free, spent, left, others, orderedOnSide);
+    }
+
+    /** What procurements ordered against a budget and the parts below it, on its spending side where its use shows. */
+    private static @Nullable Long orderedOn(
+            FinanceBudget budget,
+            Tree tree,
+            @Nullable Map<Integer, Long> ordered,
+            boolean showsUse,
+            BudgetSide.Kind side,
+            Set<Integer> hidden) {
+        if (ordered == null || !showsUse) return null;
+        if (side != BudgetSide.Kind.SPENDING) return 0L;
+        return tree.subtreeOf(budget.id(), hidden).stream()
+                .mapToLong(id -> ordered.getOrDefault(id, 0L))
+                .sum();
     }
 
     /**
@@ -780,6 +819,7 @@ public class FinanceBudgetService {
             Tree tree,
             FinanceSettings settings,
             Map<Integer, BudgetUsage.Use> used,
+            Map<Integer, Long> ordered,
             boolean showsUse,
             boolean manager,
             Set<Integer> owned,
@@ -801,8 +841,8 @@ public class FinanceBudgetService {
                 budget,
                 accountName,
                 budget.yearIn(settings),
-                sideOf(budget, tree, used, showsUse, BudgetSide.Kind.SPENDING, hidden),
-                sideOf(budget, tree, used, showsUse, BudgetSide.Kind.INCOME, hidden),
+                sideOf(budget, tree, used, ordered, showsUse, BudgetSide.Kind.SPENDING, hidden),
+                sideOf(budget, tree, used, ordered, showsUse, BudgetSide.Kind.INCOME, hidden),
                 owners,
                 manager || ownsAbove,
                 manager || ownsHere);

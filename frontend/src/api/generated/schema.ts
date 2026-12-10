@@ -61667,6 +61667,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/procurement/{id}/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Order a procurement against a budget the caller owns or reads, or against none */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ProcurementBudgetRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProcurementResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/procurement/{id}/fulfill": {
         parameters: {
             query?: never;
@@ -62046,6 +62097,140 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/procurement/{id}/reimbursement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Name the paid reimbursement that paid for a procurement's gear, sharing its amount out as prices */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ProcurementReimbursementRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProcurementResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Let a procurement name no reimbursement any more; its price stays */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/budget-choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The budgets the caller may order procurements against: those they own or read, of this financial year and later ones */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EventBudgetChoice"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/procurement/open": {
         parameters: {
             query?: never;
@@ -62070,6 +62255,42 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["ProcurementResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/reimbursement-choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The paid reimbursements the caller may name as what paid for the gear of a procurement */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GearReimbursement"][];
                     };
                 };
             };
@@ -82366,6 +82587,8 @@ export interface components {
             /** Format: int64 */
             leftCents: number | null;
             /** Format: int64 */
+            orderedCents: number | null;
+            /** Format: int64 */
             otherPartsCents: number;
             /** Format: int64 */
             plannedCents: number;
@@ -87494,6 +87717,15 @@ export interface components {
             reason?: string;
             status: components["schemas"]["TrackingStatus"];
         };
+        GearReimbursement: {
+            /** Format: int64 */
+            amountCents: number;
+            description: string;
+            /** Format: int32 */
+            id: number;
+            memberName: string;
+            paidOn: components["schemas"]["LocalDate"] | null;
+        };
         GenerateDatesRequest: {
             /** Format: int32 */
             dayOfWeek?: number | null;
@@ -91813,6 +92045,19 @@ export interface components {
             name?: string;
             party?: components["schemas"]["RestrictionAudience"] | null;
         };
+        ProcurementBudget: {
+            /** Format: int32 */
+            budgetId: number | null;
+            categoryName: string | null;
+            name: string | null;
+            readable: boolean;
+            /** Format: int32 */
+            year: number | null;
+        };
+        ProcurementBudgetRequest: {
+            /** Format: int32 */
+            budgetId?: number | null;
+        };
         ProcurementInvoice: {
             /** Format: int64 */
             amountCents: number | null;
@@ -91833,7 +92078,15 @@ export interface components {
             /** Format: int64 */
             priceCents?: number | null;
         };
+        ProcurementReimbursement: {
+            paid: boolean;
+        };
+        ProcurementReimbursementRequest: {
+            /** Format: int32 */
+            reimbursementId?: number;
+        };
         ProcurementResponse: {
+            budget: components["schemas"]["ProcurementBudget"] | null;
             fulfilledAt: components["schemas"]["Instant"] | null;
             /** Format: int32 */
             id: number;
@@ -91853,6 +92106,7 @@ export interface components {
             owner: components["schemas"]["ItemOwner"];
             /** Format: int64 */
             priceCents: number | null;
+            reimbursement: components["schemas"]["ProcurementReimbursement"] | null;
             replaces: components["schemas"]["ReplacedPiece"] | null;
             requestedAt: components["schemas"]["Instant"];
             /** Format: int32 */
@@ -97924,6 +98178,7 @@ export type GalleryAspectMode = components['schemas']['GalleryAspectMode'];
 export type GalleryItem = components['schemas']['GalleryItem'];
 export type GdprDeletionContext = components['schemas']['GdprDeletionContext'];
 export type GdprExportContext = components['schemas']['GdprExportContext'];
+export type GearReimbursement = components['schemas']['GearReimbursement'];
 export type GenerateDatesRequest = components['schemas']['GenerateDatesRequest'];
 export type GeneratedDocumentEntry = components['schemas']['GeneratedDocumentEntry'];
 export type GeneratedDocumentResponse = components['schemas']['GeneratedDocumentResponse'];
@@ -98520,9 +98775,13 @@ export type ProcedureTemplate = components['schemas']['ProcedureTemplate'];
 export type ProcedureTemplateDetail = components['schemas']['ProcedureTemplateDetail'];
 export type ProcedureTemplateItem = components['schemas']['ProcedureTemplateItem'];
 export type ProcedureTemplateRequest = components['schemas']['ProcedureTemplateRequest'];
+export type ProcurementBudget = components['schemas']['ProcurementBudget'];
+export type ProcurementBudgetRequest = components['schemas']['ProcurementBudgetRequest'];
 export type ProcurementInvoice = components['schemas']['ProcurementInvoice'];
 export type ProcurementInvoiceRequest = components['schemas']['ProcurementInvoiceRequest'];
 export type ProcurementPriceRequest = components['schemas']['ProcurementPriceRequest'];
+export type ProcurementReimbursement = components['schemas']['ProcurementReimbursement'];
+export type ProcurementReimbursementRequest = components['schemas']['ProcurementReimbursementRequest'];
 export type ProcurementResponse = components['schemas']['ProcurementResponse'];
 export type ProcurementStage = components['schemas']['ProcurementStage'];
 export type ProductDetail = components['schemas']['ProductDetail'];

@@ -18,10 +18,13 @@ import org.jspecify.annotations.Nullable;
  *                      for spending the money that went out, for income the money that came in, each net of what
  *                      went the other way on a category taking money one way only; null when the reader may not see
  *                      it
- * @param leftCents     what is left of the plan after that use, below zero when used beyond it; null whenever the use
- *                      is withheld
+ * @param leftCents     what is left of the plan after that use and what is ordered against it, below zero when used
+ *                      beyond it; null whenever the use is withheld
  * @param otherPartsCents what the parts the reader may not see set aside, which the reader sees as further parts; their
  *                        use is left out of {@code usedCents}
+ * @param orderedCents  what procurements ordered against it and every part below it that is not paid yet, on the
+ *                      spending side only, zero on the income side; null whenever the use is withheld, and on a public
+ *                      page
  */
 public record BudgetSide(
         long plannedCents,
@@ -29,10 +32,11 @@ public record BudgetSide(
         long freeCents,
         @Nullable Long usedCents,
         @Nullable Long leftCents,
-        long otherPartsCents) {
+        long otherPartsCents,
+        @Nullable Long orderedCents) {
 
     /**
-     * One side of a budget whose parts the reader all sees.
+     * One side of a budget whose parts the reader all sees, with nothing ordered against it.
      *
      * @param plannedCents  what the budget plans on this side
      * @param reservedCents what its parts set aside from it
@@ -42,7 +46,7 @@ public record BudgetSide(
      */
     public BudgetSide(
             long plannedCents, long reservedCents, long freeCents, @Nullable Long usedCents, @Nullable Long leftCents) {
-        this(plannedCents, reservedCents, freeCents, usedCents, leftCents, 0);
+        this(plannedCents, reservedCents, freeCents, usedCents, leftCents, 0, usedCents == null ? null : 0L);
     }
 
     /** Spending or income. */

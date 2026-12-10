@@ -48,6 +48,7 @@ import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.restriction.RestrictionSelection;
 import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -198,6 +199,9 @@ class FinanceEventBudgetServiceTest extends RepositoryTestBase {
         assertFalse(forTreasurer.mayChoose());
         var forOwner = service.ofEvent(stationSession(owner), link(event));
         assertNull(Objects.requireNonNull(forOwner.budget()).spending().usedCents(), "the owner sees the plan only");
+        assertNull(
+                Objects.requireNonNull(forOwner.budget()).spending().orderedCents(),
+                "what is ordered is withheld with the use");
         var forEditor = service.ofEvent(stationSession(editor, StationPermission.EVENT_EDIT), link(event));
         assertTrue(forEditor.linked());
         assertNull(forEditor.budget());
@@ -383,6 +387,63 @@ class FinanceEventBudgetServiceTest extends RepositoryTestBase {
                 () -> service.requireNameable(stationSession(bystander), foreign.id()));
         assertRefused(
                 GeneralRefusal.NOT_YOURS_TO_OPEN, () -> service.requireNameable(stationSession(stranger), fair.id()));
+    }
+
+    /**
+     * A procurement is ordered against a budget its manager owns, with the parts below it, or against any budget by a
+     * finance manager, of the running financial year and later ones. A budget they only read is no choice and is
+     * refused, and so are a past budget and one of another station.
+     */
+    @Test
+    void procurementsAreChargedToOwnedBudgetsOnly() {
+        int running = new FinanceCategoryRepository()
+                .settings(station.id())
+                .yearOf(StationFormat.today(station))
+                .year();
+        var owned = budget(gear, "Westen F7", running);
+        var part = budgetRepo.create(
+                station.id(),
+                new BudgetDraft(gear.id(), giro.id(), owned.id(), "Helme F7", running, 100, 0, null, giroFund));
+        var later = budget(gear, "Nachkauf F7", running + 1);
+        var past = budget(gear, "Altbestand F7", running - 1);
+        var readOnly = budget(gear, "Gelesen F7", running);
+        for (var ownedByOwner : List.of(owned, later, past)) {
+            restrictionService.setAudience(RestrictionType.FINANCE_BUDGET_OWNERS, ownedByOwner.id(), only(owner));
+        }
+        var ownerSession = stationSession(owner);
+        var reader = stationSession(treasurer);
+        var manager = stationSession(treasurer, StationPermission.FINANCE_MANAGER);
+
+        var offered = service.procurementChoices(ownerSession).stream()
+                .map(EventBudgetChoice::budgetId)
+                .toList();
+        assertTrue(offered.containsAll(List.of(owned.id(), part.id(), later.id())));
+        assertFalse(offered.contains(past.id()), "a past year is over");
+        assertFalse(offered.contains(readOnly.id()), "a budget of somebody else is not the owner's to charge");
+        assertEquals(
+                owned.id(),
+                service.requireProcurementChoice(ownerSession, owned.id()).id());
+        assertEquals(
+                part.id(),
+                service.requireProcurementChoice(ownerSession, part.id()).id());
+        assertRefused(FinanceRefusal.BUDGET_NOT_HERE, () -> service.requireProcurementChoice(ownerSession, past.id()));
+        assertRefused(
+                FinanceRefusal.BUDGET_NOT_HERE, () -> service.requireProcurementChoice(ownerSession, readOnly.id()));
+
+        assertTrue(
+                service.procurementChoices(reader).stream().noneMatch(choice -> choice.budgetId() == readOnly.id()),
+                "reading a budget is not enough");
+        assertRefused(FinanceRefusal.BUDGET_NOT_HERE, () -> service.requireProcurementChoice(reader, readOnly.id()));
+        assertRefused(FinanceRefusal.BUDGET_NOT_HERE, () -> service.requireProcurementChoice(reader, owned.id()));
+
+        assertTrue(service.procurementChoices(manager).stream().anyMatch(choice -> choice.budgetId() == readOnly.id()));
+        assertEquals(
+                readOnly.id(),
+                service.requireProcurementChoice(manager, readOnly.id()).id());
+        assertRefused(
+                FinanceRefusal.BUDGET_NOT_HERE,
+                () -> service.requireProcurementChoice(
+                        stationSession(stranger, StationPermission.FINANCE_MANAGER), readOnly.id()));
     }
 
     private static EventBudgetLink link(StationEvent event) {

@@ -28,7 +28,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
 public class ProcurementRepository {
     private static final String EQUIPMENT_PROCUREMENT_COLUMNS =
             "id, station_id, inventory_id, member_id, size_id, notes, requested_at, fulfilled_at, movement_id, owner_kind, ordered_at, "
-                    + "ordered_by, replaces_item_id, invoice_id, price_cents, price_set";
+                    + "ordered_by, replaces_item_id, invoice_id, price_cents, price_set, finance_budget_id, reimbursement_id";
 
     /**
      * Creates a new procurement request, linked to the swap whose replacement it brings where there is one.
@@ -188,6 +188,66 @@ public class ProcurementRepository {
     }
 
     /**
+     * Names the paid reimbursement of the member who bought a procurement, or clears it.
+     *
+     * @param id              the procurement
+     * @param reimbursementId the reimbursement, or {@code null} to name none
+     * @return {@code true} when the procurement changed
+     */
+    public boolean setReimbursement(int id, @Nullable Integer reimbursementId) {
+        return query("UPDATE equipment_procurement SET reimbursement_id = :reimbursement_id WHERE id = :id;")
+                .single(call().bind("id", id).bind("reimbursement_id", reimbursementId))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Names the budget a procurement is ordered against, or clears it.
+     *
+     * @param id       the procurement
+     * @param budgetId the budget, or {@code null} to name none
+     * @return {@code true} when the procurement changed
+     */
+    public boolean setBudget(int id, @Nullable Integer budgetId) {
+        return query("UPDATE equipment_procurement SET finance_budget_id = :budget_id WHERE id = :id;")
+                .single(call().bind("id", id).bind("budget_id", budgetId))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Locks a reimbursement for sharing its amount out and reads that amount, so two procurements linked to it at the
+     * same time share it one after the other. The amount is its receipt's while the receipt is kept.
+     *
+     * @param reimbursementId the reimbursement
+     * @return its amount in euro cents, empty for a reimbursement that is gone
+     */
+    public Optional<Long> lockReimbursedAmount(int reimbursementId) {
+        return query("""
+                SELECT COALESCE(c.amount_cents, r.amount_cents) AS amount_cents
+                FROM finance_reimbursement r LEFT JOIN finance_claim c ON c.invoice_id = r.invoice_id
+                WHERE r.id = :id
+                FOR UPDATE OF r;""")
+                .single(call().bind("id", reimbursementId))
+                .map(row -> row.getLong("amount_cents"))
+                .first();
+    }
+
+    /**
+     * The procurements that name a reimbursement.
+     *
+     * @param reimbursementId the reimbursement
+     * @return the procurements, the oldest first
+     */
+    public List<Procurement> findByReimbursement(int reimbursementId) {
+        return query("""
+                SELECT %s FROM equipment_procurement WHERE reimbursement_id = :reimbursement_id ORDER BY id;""", EQUIPMENT_PROCUREMENT_COLUMNS)
+                .single(call().bind("reimbursement_id", reimbursementId))
+                .map(Procurement.map())
+                .all();
+    }
+
+    /**
      * Locks an invoice for sharing its amount out and reads that amount, so two procurements linked to it at the same
      * time share it one after the other. Only an incoming invoice with a known amount is shared out.
      *
@@ -206,7 +266,7 @@ public class ProcurementRepository {
     }
 
     /**
-     * Sets a procurement's share of its invoice, leaving it a price not set by hand.
+     * Sets a procurement's share of its invoice or reimbursement, leaving it a price not set by hand.
      *
      * @param id         the procurement
      * @param priceCents the share in euro cents
@@ -220,7 +280,8 @@ public class ProcurementRepository {
     }
 
     /**
-     * Sets what a procurement cost by hand. A price set by hand is kept when its invoice's amount is shared out again;
+     * Sets what a procurement cost by hand. A price set by hand is kept when the amount of its invoice or reimbursement
+     * is shared out again;
      * clearing it hands the procurement back to the sharing.
      *
      * @param id         the procurement

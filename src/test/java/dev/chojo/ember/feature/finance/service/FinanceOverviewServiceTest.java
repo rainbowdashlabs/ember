@@ -529,6 +529,7 @@ class FinanceOverviewServiceTest extends RepositoryTestBase {
             assertEquals("Ausrüstung", shown.categoryName());
             assertEquals(17_000L, shown.spending().usedCents());
             assertEquals(3_000L, shown.spending().leftCents());
+            assertNull(shown.spending().orderedCents(), "a public page leaves out what is ordered");
             assertTrue(overview.publicBudgets(station.id()).stream()
                     .noneMatch(budget -> budget.spending().plannedCents() == 21_000));
 

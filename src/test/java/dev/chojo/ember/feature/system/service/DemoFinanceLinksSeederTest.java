@@ -29,9 +29,15 @@ import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.FinanceBudgetService;
 import dev.chojo.ember.feature.finance.service.FinanceEventBudgetGuards;
 import dev.chojo.ember.feature.finance.service.FinanceEventBudgetService;
+import dev.chojo.ember.feature.finance.service.FinanceInboxArrivals;
+import dev.chojo.ember.feature.finance.service.FinanceReimbursementService;
+import dev.chojo.ember.feature.inventory.entity.InventoryType;
+import dev.chojo.ember.feature.inventory.service.ProcurementInvoiceService;
+import dev.chojo.ember.feature.inventory.service.ProcurementPrices;
 import dev.chojo.ember.feature.mail.service.EmailService;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.station.entity.StationFormat;
+import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -47,7 +53,8 @@ import static org.mockito.Mockito.mock;
 /**
  * The links of the demo's finances to the rest of the organisation: on every demo station the summer camp spends the
  * camp budget of the financial year it takes place in, which the camp's page shows with its plan and use to the
- * station's administrator, and seeding twice leaves one link and one budget.
+ * station's administrator, two open procurements are ordered against the gear budget, and seeding twice leaves one
+ * link and one budget.
  */
 class DemoFinanceLinksSeederTest extends DemoTestBase {
     private static final FinanceBudgetRepository budgetRepo = new FinanceBudgetRepository();
@@ -59,6 +66,8 @@ class DemoFinanceLinksSeederTest extends DemoTestBase {
     private static DemoFinanceLinksSeeder seeder;
     private static FinanceEventBudgetService eventBudgets;
     private static DemoSessions sessions;
+    private static FinanceBudgetService budgets;
+    private static FinanceAccessService access;
 
     @BeforeAll
     static void seedTheLinks() {
@@ -84,12 +93,16 @@ class DemoFinanceLinksSeederTest extends DemoTestBase {
                                 new StationCalendarFeedRepository(),
                                 new FeedCategoryFilter(new EventCategoryService(eventCategoryRepo))))
                 .seed(run);
-        financeDemo(run.primaryStation().station(), Clock.systemUTC(), mock(EmailService.class))
-                .seeder()
-                .seed(run);
-        var access = new FinanceAccessService(
+        var finance = financeDemo(run.primaryStation().station(), Clock.systemUTC(), mock(EmailService.class));
+        finance.seeder().seed(run);
+        for (var station : run.stations()) {
+            var bags = inventoryRepo.create(station.stationId(), "Sporttasche", InventoryType.INTERNAL, true);
+            procurementRepo.create(station.stationId(), bags.id(), null, null, "Sporttasche fehlt", null, null, null);
+            procurementRepo.create(station.stationId(), bags.id(), null, null, "Sporttasche fehlt", null, null, null);
+        }
+        access = new FinanceAccessService(
                 new FinanceAccountRepository(), new FinanceFundRepository(), restrictionService, budgetRepo);
-        var budgets = new FinanceBudgetService(
+        budgets = new FinanceBudgetService(
                 budgetRepo,
                 categoryRepo,
                 new FinanceAccountRepository(),
@@ -108,6 +121,14 @@ class DemoFinanceLinksSeederTest extends DemoTestBase {
                 new EventVisibility(events.crud(), events.restriction(), new GuardianPolicy(stationMemberRepo)),
                 mock(EventGroupGuards.class));
         sessions = new DemoSessions(accountRepo, stationMemberRepo, memberPermissionResolver);
+        var procurementFinances = new ProcurementInvoiceService(
+                procurementRepo,
+                finance.invoices(),
+                new ProcurementPrices(procurementRepo),
+                new ModuleAvailability(stationRepo, clusterRepo),
+                mock(FinanceInboxArrivals.class),
+                mock(FinanceReimbursementService.class),
+                eventBudgets);
         seeder = new DemoFinanceLinksSeeder(
                 new FinanceHolderRepository(),
                 eventBudgets,
@@ -117,7 +138,10 @@ class DemoFinanceLinksSeederTest extends DemoTestBase {
                 categoryRepo,
                 new FinanceAccountRepository(),
                 eventRepo,
-                sessions);
+                sessions,
+                procurementRepo,
+                procurementFinances,
+                finance.invoices());
         seeder.seed(run);
     }
 
@@ -156,7 +180,39 @@ class DemoFinanceLinksSeederTest extends DemoTestBase {
         }
     }
 
-    /** A second run leaves the camp's budget as it is and sets no further budget aside. */
+    /**
+     * Two open procurements are ordered against the gear budget of the financial year running today, one bought on the
+     * outfitter's open invoice, and the budget plan shows the administrator what is ordered against it.
+     */
+    @Test
+    void procurementsAreOrderedAgainstTheGearBudget() {
+        for (var station : run.stations()) {
+            var ordered = procurementRepo.findByStation(station.stationId()).stream()
+                    .filter(order -> order.budgetId() != null)
+                    .toList();
+            assertEquals(2, ordered.size());
+            assertTrue(ordered.stream().allMatch(order -> order.orderedAt() != null));
+            assertEquals(
+                    1,
+                    ordered.stream().filter(order -> order.invoiceId() != null).count(),
+                    "one is bought on the outfitter's invoice");
+            int budgetId = Objects.requireNonNull(ordered.getFirst().budgetId());
+            var manager = sessions.of(station.station(), station.adminMember().id());
+            var view = budgets.budgets(access.actorOf(manager), null).stream()
+                    .filter(found -> found.budget().id() == budgetId)
+                    .findFirst()
+                    .orElseThrow();
+            assertEquals(
+                    "Ausrüstung",
+                    categoryRepo
+                            .findById(view.budget().categoryId())
+                            .orElseThrow()
+                            .name());
+            assertTrue(Objects.requireNonNull(view.spending().orderedCents()) > 0, "the plan shows what is ordered");
+        }
+    }
+
+    /** A second run leaves the camp's budget and the ordered procurements as they are and sets no budget aside. */
     @Test
     void seedingTwiceLeavesOneLink() {
         var before = run.stations().stream()

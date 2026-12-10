@@ -11,17 +11,19 @@ import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
- * Shares the amount of an invoice out as the prices of the procurements naming it.
+ * Shares the amount of an invoice or of a reimbursement out as the prices of the procurements naming it.
  *
  * <p>A price set by hand stays as it is. The procurements without one share what is left of the amount once the
  * prices set by hand are taken off, never less than nothing: evenly, the cents left over going one each to the
  * oldest, so their prices add up to that rest exactly. Only an incoming invoice with a known amount is shared out.
  *
- * <p>The invoice's row is locked while it is shared out, so two writers sharing the same invoice at once, such as two
- * procurements linked to it at the same moment, take turns and the second one sees the first one's link.
+ * <p>The row of the invoice or reimbursement is locked while it is shared out, so two writers sharing the same one at
+ * once, such as two procurements linked to it at the same moment, take turns and the second one sees the first one's
+ * link.
  *
  * <p>It reaches the procurements only, so the handlers that price them once an invoice changes stay clear of the
  * services the event bus is built for.
@@ -42,11 +44,24 @@ public class ProcurementPrices {
      * @param invoiceId the invoice
      */
     public void shareOut(int invoiceId) {
-        Transactions.run(() -> procurements.lockAmountToShare(invoiceId).ifPresent(amount -> share(invoiceId, amount)));
+        Transactions.run(() -> procurements
+                .lockAmountToShare(invoiceId)
+                .ifPresent(amount -> share(procurements.findByInvoice(invoiceId), amount)));
     }
 
-    private void share(int invoiceId, long amountCents) {
-        var named = procurements.findByInvoice(invoiceId);
+    /**
+     * Spreads a reimbursement's amount over the procurements naming it whose price was not set by hand, joining the
+     * running transaction like {@link #shareOut(int)}.
+     *
+     * @param reimbursementId the reimbursement
+     */
+    public void shareOutReimbursement(int reimbursementId) {
+        Transactions.run(() -> procurements
+                .lockReimbursedAmount(reimbursementId)
+                .ifPresent(amount -> share(procurements.findByReimbursement(reimbursementId), amount)));
+    }
+
+    private void share(List<Procurement> named, long amountCents) {
         long setByHand = named.stream()
                 .filter(Procurement::priceSet)
                 .mapToLong(procurement -> Objects.requireNonNullElse(procurement.priceCents(), 0L))

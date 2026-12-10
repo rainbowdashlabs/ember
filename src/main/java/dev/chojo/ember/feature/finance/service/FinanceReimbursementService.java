@@ -69,6 +69,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * Reimbursements: a member asks for money they laid out for the station back.
@@ -287,6 +288,57 @@ public class FinanceReimbursementService {
         var reader = reader(session);
         if (!reader.mine(reimbursement) && !reader.works(reimbursement)) return Optional.empty();
         return Optional.of(reader.marked(reimbursement));
+    }
+
+    /**
+     * The paid reimbursements the caller may name as what paid for the gear of a procurement: the ones they handle and
+     * the ones on an account whose books they keep as a whole, never their own and never one paid by a partner station.
+     *
+     * @param session the caller
+     * @return the reimbursements, the newest first
+     */
+    public List<FinanceReimbursement> gearChoices(StationSession session) {
+        var reader = reader(session);
+        return reimbursements.findByStation(session.stationId()).stream()
+                .filter(reader::linksGear)
+                .toList();
+    }
+
+    /**
+     * A reimbursement of the caller's station the caller may name as what paid for the gear of a procurement, as
+     * {@link #gearChoices} offers it. One the caller neither handles nor keeps the whole account of is answered as not
+     * being there, so its id shows nothing about whether it exists or is paid; their own is refused as not theirs to
+     * link. Only then is it checked to be paid here.
+     *
+     * @param session         the caller
+     * @param reimbursementId the reimbursement
+     * @return the reimbursement
+     */
+    public FinanceReimbursement requireGearLinkable(StationSession session, int reimbursementId) {
+        var reimbursement = reimbursements
+                .findById(session.stationId(), reimbursementId)
+                .orElseThrow(FinanceRefusal.REIMBURSEMENT_NOT_HERE::raise);
+        var reader = reader(session);
+        if (reader.mine(reimbursement)) throw FinanceRefusal.GEAR_REIMBURSEMENT_NOT_YOURS.raise();
+        if (!reader.reachesGear(reimbursement)) throw FinanceRefusal.REIMBURSEMENT_NOT_HERE.raise();
+        if (reimbursement.status() != ReimbursementStatus.PAID || reimbursement.forwarded()) {
+            throw FinanceRefusal.REIMBURSEMENT_NOT_PAID.raise();
+        }
+        return reimbursement;
+    }
+
+    /**
+     * Whether each of some reimbursements of a station is paid, which is all of them that procurement readers learn.
+     *
+     * @param stationId the station
+     * @param ids       the reimbursements procurements name
+     * @return whether each is paid, by id; reimbursements that are gone are left out
+     */
+    public Map<Integer, Boolean> paidStates(int stationId, Set<Integer> ids) {
+        if (ids.isEmpty()) return Map.of();
+        return reimbursements.findByIds(stationId, ids).stream()
+                .collect(Collectors.toMap(
+                        FinanceReimbursement::id, reimbursement -> reimbursement.status() == ReimbursementStatus.PAID));
     }
 
     /**
@@ -930,6 +982,24 @@ public class FinanceReimbursementService {
 
         boolean handles(FinanceReimbursement reimbursement) {
             return !mine(reimbursement) && handlesAnybodys(reimbursement);
+        }
+
+        /**
+         * Whether the reader may name a reimbursement as what paid for gear: it is paid here, it is not their own, and
+         * they handle it or keep the books of its whole account.
+         */
+        boolean linksGear(FinanceReimbursement reimbursement) {
+            return reimbursement.status() == ReimbursementStatus.PAID
+                    && !reimbursement.forwarded()
+                    && !mine(reimbursement)
+                    && reachesGear(reimbursement);
+        }
+
+        /** Whether the reader handles a reimbursement or keeps the books of its whole account, paid or not. */
+        boolean reachesGear(FinanceReimbursement reimbursement) {
+            Integer accountId = reimbursement.accountId();
+            return handlesAnybodys(reimbursement)
+                    || (accountId != null && actor.keptAccountIds().contains(accountId));
         }
 
         FinanceReimbursement marked(FinanceReimbursement reimbursement) {

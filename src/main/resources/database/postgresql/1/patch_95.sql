@@ -1681,3 +1681,18 @@ COMMENT ON COLUMN ember_schema.event_group.finance_budget_id IS
     'References the budget of the financial year of the group''s first part that the event group spends, chosen by whoever edits appointments; NULL for none, and once the budget is removed.';
 COMMENT ON COLUMN ember_schema.finance_reimbursement.event_id IS
     'References the appointment the money was laid out for, named by the member who filed it; NULL for none, and once the appointment is removed. Its budget is shown to whoever sorts the reimbursement.';
+
+-- A procurement can be ordered against a budget, and gear a member bought can name the reimbursement that paid for it.
+
+ALTER TABLE ember_schema.equipment_procurement
+    ADD COLUMN finance_budget_id INTEGER REFERENCES ember_schema.finance_budget (id) ON DELETE SET NULL,
+    ADD COLUMN reimbursement_id  INTEGER REFERENCES ember_schema.finance_reimbursement (id) ON DELETE SET NULL,
+    ADD CONSTRAINT equipment_procurement_one_payment CHECK (invoice_id IS NULL OR reimbursement_id IS NULL);
+
+CREATE INDEX idx_equipment_procurement_finance_budget ON ember_schema.equipment_procurement (finance_budget_id) WHERE finance_budget_id IS NOT NULL;
+CREATE INDEX idx_equipment_procurement_reimbursement ON ember_schema.equipment_procurement (reimbursement_id) WHERE reimbursement_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.equipment_procurement.finance_budget_id IS
+    'References the budget the procurement is ordered against, chosen by whoever manages procurements among the budgets they read; NULL for none, and once the budget is removed. While ordered and not paid, its price counts as ordered on the budget.';
+COMMENT ON COLUMN ember_schema.equipment_procurement.reimbursement_id IS
+    'References the paid reimbursement of the member who bought the gear, linked by its handler or a bookkeeper of its whole account; NULL for none, and once the reimbursement is removed. Its amount is shared out as the prices of the procurements naming it. Never set together with an invoice.';

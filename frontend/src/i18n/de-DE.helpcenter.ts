@@ -3516,6 +3516,12 @@ volumes:
                 + 'Ist mehr ausgegeben als geplant, wird der Balken rot. Jede Buchung zählt bei dem genauesten Budget ihres '
                 + 'Geschäftsjahres, das zu ihrer Kategorie und ihrem Konto passt. Ein Budget zeigt dazu alles, was bei seinen '
                 + 'Teilen gebucht ist, so siehst du am obersten Budget, wie weit der ganze Plan ist.',
+            orderedText: 'Unter dem Balken steht, was Beschaffungen gegen das Budget bestellt haben und noch nicht bezahlt ist: '
+                + 'der Preis einer bestellten Beschaffung ohne Rechnung, und sobald eine Rechnung verknüpft ist, der noch offene '
+                + 'Teil dieser Rechnung. Was schon bezahlt ist, steht als Buchung unter ausgegeben, so zählt nichts doppelt. '
+                + 'Was übrig bleibt, rechnet das Bestellte mit ein. Vom Bestellten zum Ausgegebenen wechselt ein Betrag nur, '
+                + 'wenn die Zahlung auf Kategorie, Konto und Geschäftsjahr des Budgets gebucht wird. Eine Beschaffung, die ohne '
+                + 'Rechnung geliefert wurde, bleibt bestellt, bis eine Rechnung verknüpft ist.',
             usageIncomeText: 'Bei einer Kategorie für beide Richtungen zählt Geld, das hinausgeht, als Ausgabe und Geld, das '
                 + 'hereinkommt, als Einnahme. Bei einer Kategorie für nur eine Richtung wird verrechnet: Eine Erstattung senkt '
                 + 'die Ausgaben, eine Rückzahlung die Einnahmen. Die Buchungen selbst siehst du nur bei den Konten, die du '
@@ -4050,10 +4056,10 @@ volumes:
             swapText: 'Eine Beschaffung kann aus einem Tausch entstehen, wenn im Lager kein passender Ersatz liegt. Sie führt dann zu diesem Tausch. '
                 + 'Markierst du sie als erledigt oder gibst ein Stück aus dem Lager aus, wird das Teil zum Ersatz dieses Tauschs, '
                 + 'statt eine eigene Ausgabe zu starten. Brichst du den Tausch ab, bleibt die Bestellung als eigene Beschaffung.',
-            priceTitle: 'Preis und Rechnung',
-            priceText: 'Unter „Preis und Rechnung“ bekommt eine Beschaffung ihren Preis. Er gehört zur Beschaffung und '
+            priceTitle: 'Kosten',
+            priceText: 'Unter „Kosten“ bekommt eine Beschaffung ihren Preis. Er gehört zur Beschaffung und '
                 + 'ist für alle sichtbar, die die Beschaffungen sehen.',
-            invoiceText: 'Führt die Wache ihre Finanzen in Ember, lässt sich eine eingehende Rechnung verknüpfen, die '
+            invoiceText: 'Führt die Organisation ihre Finanzen in Ember, lässt sich eine eingehende Rechnung verknüpfen, die '
                 + 'offen oder bezahlt ist und die du in den Finanzen einsehen kannst. Belege von Erstattungen lassen sich '
                 + 'nicht verknüpfen. Eine Rechnung kann mehrere '
                 + 'Beschaffungen abdecken. Ihr Betrag wird dann gleichmäßig auf alle verteilt. Ein von Hand gesetzter '
@@ -4065,6 +4071,16 @@ volumes:
             visibilityText: 'Wer die Rechnung in den Finanzen einsehen kann, sieht sie mit Absender, Nummer und Betrag '
                 + 'und gelangt mit einem Klick zu ihr. Alle anderen sehen nur, ob sie offen, bezahlt oder storniert ist, '
                 + 'und solange sie im Posteingang liegt nur „Rechnung eingereicht“.',
+            budgetText: 'Führt die Organisation ihre Finanzen in Ember, wird unter „Kosten“ auch das Budget gewählt, gegen das '
+                + 'die Beschaffung bestellt ist. Zur Wahl stehen die Budgets dieses und späterer Geschäftsjahre, die du '
+                + 'verantwortest, mit ihren Teilen; die Finanzverwaltung wählt jedes Budget. Ein Budget nur einzusehen reicht '
+                + 'nicht, denn für Bestelltes stehen die Verantwortlichen ein. Ein schon gewähltes Budget bleibt beim Speichern '
+                + 'erhalten. Ist die Beschaffung bestellt, zählt sie im Haushaltsplan als bestellt, bis sie bezahlt ist. Den Namen des Budgets sehen nur diejenigen, die es im Haushaltsplan sehen; alle anderen '
+                + 'sehen nur, dass eines gewählt ist.',
+            reimbursementText: 'Hat ein Mitglied die Ausrüstung selbst gekauft und eine Erstattung dafür bekommen, wird statt '
+                + 'einer Rechnung die bezahlte Erstattung verknüpft. Ihr Betrag wird wie bei einer Rechnung als Preis verteilt. '
+                + 'Verknüpfen kann, wer die Erstattung bearbeitet oder die Bücher ihres ganzen Kontos führt. Alle anderen sehen '
+                + 'nur den Preis und ob die Erstattung bezahlt ist, nie den Beleg.',
             costsTitle: 'Kosten',
             costsText: 'Unter der Übersicht stehen die Kosten je Inventar: was bestellt und noch nicht geliefert ist, '
                 + 'und was im laufenden Geschäftsjahr geliefert wurde. Beschaffungen ohne Preis werden als „ohne Preis“ '

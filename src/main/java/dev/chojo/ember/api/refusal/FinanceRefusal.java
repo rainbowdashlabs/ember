@@ -840,7 +840,16 @@ public enum FinanceRefusal implements Refusal {
 
     /** A budget chosen for an appointment or event group that belongs to another financial year. */
     BUDGET_NOT_OF_EVENT_YEAR(
-            381, HttpStatus.CONFLICT, "An appointment spends a budget of the financial year it takes place in");
+            381, HttpStatus.CONFLICT, "An appointment spends a budget of the financial year it takes place in"),
+
+    /** Naming a reimbursement that is not paid as what paid for the gear of a procurement. */
+    REIMBURSEMENT_NOT_PAID(400, HttpStatus.CONFLICT, "Only a paid reimbursement can pay for the gear of a procurement"),
+
+    /** Naming a reimbursement as what paid for gear without handling it or keeping the books of its whole account. */
+    GEAR_REIMBURSEMENT_NOT_YOURS(
+            401,
+            HttpStatus.FORBIDDEN,
+            "Gear is linked to a reimbursement by whoever handles it or keeps the books of its whole account");
 
     private final Definition definition;
 

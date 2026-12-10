@@ -20,6 +20,9 @@ import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
+import dev.chojo.ember.feature.finance.entity.BudgetDraft;
+import dev.chojo.ember.feature.finance.entity.BudgetSide;
+import dev.chojo.ember.feature.finance.entity.BudgetView;
 import dev.chojo.ember.feature.finance.entity.CategoryDirection;
 import dev.chojo.ember.feature.finance.entity.CategoryDraft;
 import dev.chojo.ember.feature.finance.entity.ChangeAction;
@@ -29,6 +32,7 @@ import dev.chojo.ember.feature.finance.entity.ClaimPaymentLine;
 import dev.chojo.ember.feature.finance.entity.CounterpartyDraft;
 import dev.chojo.ember.feature.finance.entity.FinanceAccount;
 import dev.chojo.ember.feature.finance.entity.FinanceCategory;
+import dev.chojo.ember.feature.finance.entity.FinanceReimbursement;
 import dev.chojo.ember.feature.finance.entity.HolderDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceAction;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
@@ -66,6 +70,7 @@ import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -85,7 +90,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /** Invoices: the inbox, checking, cancelling, removing, who reads which, and staying out of the documents. */
 class FinanceInvoiceServiceTest extends RepositoryTestBase {
@@ -99,6 +106,9 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     private static final ProcurementPrices PRICES = new ProcurementPrices(new ProcurementRepository());
     private static ProcurementInvoiceService procurementInvoices;
     private static FinanceInboxArrivals inboxArrivals;
+    private static final FinanceReimbursementService gearReimbursements = mock(FinanceReimbursementService.class);
+    private static FinanceBudgetService budgetService;
+    private static final FinanceEventBudgetService procurementBudgets = mock(FinanceEventBudgetService.class);
     private static FinanceInvoicePaymentService payments;
     private static FinanceBookingService bookingService;
     private static FinanceBookingGuards bookingGuards;
@@ -154,7 +164,22 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         invoiceGuards = new FinanceInvoiceGuards(invoices, financeAccess());
         inboxArrivals = mock(FinanceInboxArrivals.class);
         procurementInvoices = new ProcurementInvoiceService(
-                procurementRepo, invoices, PRICES, new ModuleAvailability(stationRepo, clusterRepo), inboxArrivals);
+                procurementRepo,
+                invoices,
+                PRICES,
+                new ModuleAvailability(stationRepo, clusterRepo),
+                inboxArrivals,
+                gearReimbursements,
+                procurementBudgets);
+        budgetService = new FinanceBudgetService(
+                new FinanceBudgetRepository(),
+                categoryRepo,
+                accounts,
+                bookings,
+                access,
+                restrictionService,
+                stationRepo,
+                financeChanges());
         var bookingService = new FinanceBookingService(
                 bookings,
                 accounts,
@@ -1442,6 +1467,170 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
         var afterRemoval = procurementRepo.findById(order.id()).orElseThrow();
         assertNull(afterRemoval.invoiceId());
         assertEquals(8990L, afterRemoval.priceCents());
+    }
+
+    /**
+     * Gear a member bought takes its price from their paid reimbursement, which takes the place of an invoice the
+     * procurement named; several procurements share it like an invoice, and naming an invoice again lets the
+     * reimbursement go. A reimbursement the caller may not link is refused and changes nothing.
+     */
+    @Test
+    void gearPaidByAReimbursementTakesItsAmount() {
+        var vests = inventoryRepo.create(station.id(), "Westen F7", InventoryType.INTERNAL, false);
+        var first = procurementRepo.create(station.id(), vests.id(), null, null, null, null, null, null);
+        var second = procurementRepo.create(station.id(), vests.id(), null, null, null, null, null, null);
+        int reimbursementId = reimbursementRow(9_000L);
+        var paid = mock(FinanceReimbursement.class);
+        when(paid.id()).thenReturn(reimbursementId);
+        var keeperSession = stationSession(keeper);
+        when(gearReimbursements.requireGearLinkable(keeperSession, reimbursementId))
+                .thenReturn(paid);
+        when(gearReimbursements.requireGearLinkable(keeperSession, reimbursementId + 1))
+                .thenThrow(FinanceRefusal.GEAR_REIMBURSEMENT_NOT_YOURS.raise());
+        var invoiceId = openInvoice(10_000L).invoice().id();
+        procurementInvoices.link(keeperSession, first, invoiceId);
+
+        procurementInvoices.linkReimbursement(keeperSession, reloaded(first), reimbursementId);
+        assertNull(reloaded(first).invoiceId(), "the reimbursement takes the place of the invoice");
+        assertEquals(reimbursementId, reloaded(first).reimbursementId());
+        assertEquals(9_000L, reloaded(first).priceCents());
+        procurementInvoices.linkReimbursement(keeperSession, second, reimbursementId);
+        assertEquals(4_500L, reloaded(first).priceCents());
+        assertEquals(4_500L, reloaded(second).priceCents());
+
+        assertRefused(
+                FinanceRefusal.GEAR_REIMBURSEMENT_NOT_YOURS,
+                () -> procurementInvoices.linkReimbursement(keeperSession, reloaded(first), reimbursementId + 1));
+        assertEquals(reimbursementId, reloaded(first).reimbursementId());
+
+        procurementInvoices.unlinkReimbursement(reloaded(second));
+        assertNull(reloaded(second).reimbursementId());
+        assertEquals(4_500L, reloaded(second).priceCents(), "the price stays with the procurement");
+        assertEquals(9_000L, reloaded(first).priceCents(), "the procurement left takes the whole amount");
+
+        procurementInvoices.link(keeperSession, reloaded(first), invoiceId);
+        assertNull(reloaded(first).reimbursementId(), "naming an invoice lets the reimbursement go");
+        assertEquals(10_000L, reloaded(first).priceCents());
+    }
+
+    /**
+     * A procurement ordered against a budget counts its price as ordered there. Once an invoice is named, the open rest
+     * of the invoice counts instead, shared out by the prices of its procurements, and what was paid on it is a booking
+     * the budget uses. Once the invoice is cancelled, the price counts again less its share of what was paid. A planned
+     * procurement and one a reimbursement paid for count nothing, and what is ordered comes off what is left of the plan.
+     */
+    @Test
+    void orderedProcurementsCountAgainstTheirBudgetOnce() {
+        var ordered =
+                categories.create(station.id(), new CategoryDraft(null, "Bestellt F7", CategoryDirection.EXPENSE));
+        var payDay = LocalDate.of(2026, 5, 4);
+        int year = new FinanceCategoryRepository()
+                .settings(station.id())
+                .yearOf(payDay)
+                .year();
+        var budget = new FinanceBudgetRepository()
+                .create(
+                        station.id(),
+                        new BudgetDraft(ordered.id(), account.id(), null, "Bestellt", year, 100_000, 0, null));
+        var helmets = inventoryRepo.create(station.id(), "Helme F7", InventoryType.INTERNAL, false);
+        var byHand = orderedAgainst(helmets.id(), budget.id(), 2_000L);
+        var planned = procurementRepo.create(station.id(), helmets.id(), null, null, null, null, null, null);
+        procurementRepo.setPrice(planned.id(), 5_000L);
+        procurementRepo.setBudget(planned.id(), budget.id());
+        var reimbursed = orderedAgainst(helmets.id(), budget.id(), 7_000L);
+        procurementRepo.setReimbursement(reimbursed.id(), reimbursementRow(7_000L));
+        var invoiced = orderedAgainst(helmets.id(), budget.id(), null);
+        var withoutBudget = procurementRepo.create(station.id(), helmets.id(), null, null, null, null, null, null);
+        var keeperSession = stationSession(keeper);
+        var open = invoices.approve(
+                financeActor(keeperSession),
+                invoices.update(
+                        financeActor(keeperSession),
+                        upload(keeperSession),
+                        draft(account.id(), ordered.id(), 10_000L)));
+        procurementInvoices.link(keeperSession, invoiced, open.invoice().id());
+        procurementInvoices.link(keeperSession, withoutBudget, open.invoice().id());
+
+        var before = sideOf(budget.id(), year);
+        assertEquals(2_000L + 5_000L, before.orderedCents(), "the price, and half of the open invoice");
+        assertEquals(0L, before.usedCents());
+        assertEquals(100_000L - 7_000L, before.leftCents());
+
+        payments.pay(keeperSession, open, payDay, 4_000L, null);
+        var after = sideOf(budget.id(), year);
+        assertEquals(2_000L + 3_000L, after.orderedCents(), "half of what is still open on the invoice");
+        assertEquals(4_000L, after.usedCents(), "the payment is booked against the budget");
+        assertEquals(100_000L - 4_000L - 5_000L, after.leftCents());
+        assertEquals(0L, viewOf(budget.id(), year).income().orderedCents(), "nothing is ordered on the income side");
+        assertNull(byHand.invoiceId());
+
+        invoices.setCancelled(
+                financeActor(keeperSession),
+                invoiceGuards.requireInvoice(keeperSession, open.invoice().id()),
+                true);
+        var cancelled = sideOf(budget.id(), year);
+        assertEquals(
+                2_000L + 5_000L - 2_000L,
+                cancelled.orderedCents(),
+                "a cancelled invoice gives back the price less its share of what was paid");
+        assertEquals(4_000L, cancelled.usedCents(), "the payment stays booked against the budget");
+    }
+
+    /**
+     * A procurement is ordered against a budget the service lets the caller charge; saving the budget it already names
+     * keeps it without asking again, so a budget chosen by somebody else or of a year that is over stays, and any other
+     * refused budget leaves it as it was.
+     */
+    @Test
+    void aProcurementKeepsItsBudgetWhenSavedAgain() {
+        var kept = categories.create(station.id(), new CategoryDraft(null, "Behalten F7", CategoryDirection.EXPENSE));
+        var budgetRepo = new FinanceBudgetRepository();
+        var past = budgetRepo.create(
+                station.id(), new BudgetDraft(kept.id(), account.id(), null, "Alt", 2020, 100, 0, null));
+        var other = budgetRepo.create(
+                station.id(), new BudgetDraft(kept.id(), account.id(), null, "Neu", 2020, 100, 0, null));
+        var lamps = inventoryRepo.create(station.id(), "Lampen F7", InventoryType.INTERNAL, false);
+        var order = procurementRepo.create(station.id(), lamps.id(), null, null, null, null, null, null);
+        procurementRepo.setBudget(order.id(), past.id());
+        var buyer = stationSession(member, StationPermission.INVENTORY_PROCUREMENT);
+        when(procurementBudgets.requireProcurementChoice(buyer, other.id()))
+                .thenThrow(FinanceRefusal.BUDGET_NOT_HERE.raise());
+
+        procurementInvoices.chooseBudget(buyer, reloaded(order), past.id());
+        assertEquals(past.id(), reloaded(order).budgetId());
+        verify(procurementBudgets, never()).requireProcurementChoice(buyer, past.id());
+        assertRefused(
+                FinanceRefusal.BUDGET_NOT_HERE,
+                () -> procurementInvoices.chooseBudget(buyer, reloaded(order), other.id()));
+        assertEquals(past.id(), reloaded(order).budgetId());
+        procurementInvoices.chooseBudget(buyer, reloaded(order), null);
+        assertNull(reloaded(order).budgetId());
+    }
+
+    private static BudgetSide sideOf(int budgetId, int year) {
+        return viewOf(budgetId, year).spending();
+    }
+
+    private static BudgetView viewOf(int budgetId, int year) {
+        return budgetService.budgets(financeActor(stationSession(keeper)), year).stream()
+                .filter(view -> view.budget().id() == budgetId)
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static Procurement orderedAgainst(int inventoryId, int budgetId, @Nullable Long priceCents) {
+        var procurement = procurementRepo.create(station.id(), inventoryId, null, null, null, null, null, null);
+        procurementRepo.setOrdered(procurement.id(), keeper.id());
+        procurementRepo.setBudget(procurement.id(), budgetId);
+        if (priceCents != null) procurementRepo.setPrice(procurement.id(), priceCents);
+        return reloaded(procurement);
+    }
+
+    /** A reimbursement of the member whose receipt still waits in the inbox, so its own amount counts. */
+    private static int reimbursementRow(long amountCents) {
+        var receipt = upload(stationSession(keeper));
+        return new FinanceReimbursementRepository()
+                .create(station.id(), member.id(), receipt.invoice().id(), "Westen", amountCents, null);
     }
 
     /**

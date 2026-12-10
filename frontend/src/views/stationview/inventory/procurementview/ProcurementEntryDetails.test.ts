@@ -90,4 +90,18 @@ describe('ProcurementEntryDetails', () => {
         expect(without.find('[data-testid="procurement-invoice"]').exists()).toBe(false)
         expect(without.find('[data-testid="procurement-price-shown"]').exists()).toBe(true)
     })
+
+    it('shows the budget by name to its readers, that one is chosen to everybody else, and whether the reimbursement is paid', () => {
+        const readable = testOrder({budget: {readable: true, budgetId: 7, name: 'Westen', categoryName: 'Ausrüstung', year: 2026}, reimbursement: {paid: true}})
+        const hidden = testOrder({budget: {readable: false, budgetId: null, name: null, categoryName: null, year: null}})
+        const shown = mount(ProcurementEntryDetails, {global: {plugins: [i18n]}, props: {entry: readable, withFinances: true}})
+        const withheld = mount(ProcurementEntryDetails, {global: {plugins: [i18n]}, props: {entry: hidden, withFinances: true}})
+        const without = mount(ProcurementEntryDetails, {global: {plugins: [i18n]}, props: {entry: readable}})
+
+        expect(shown.find('[data-testid="procurement-budget"]').text()).toContain('Westen (Ausrüstung)')
+        expect(shown.find('[data-testid="procurement-reimbursement-paid"]').exists()).toBe(true)
+        expect(withheld.find('[data-testid="procurement-budget"]').text()).toContain('procurement.budgetChosen')
+        expect(without.find('[data-testid="procurement-budget"]').exists()).toBe(false)
+        expect(without.find('[data-testid="procurement-reimbursement"]').exists()).toBe(false)
+    })
 })

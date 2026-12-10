@@ -12,6 +12,7 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.api.refusal.InventoryRefusal;
+import dev.chojo.ember.feature.finance.entity.BudgetLabel;
 import dev.chojo.ember.feature.finance.entity.FinanceActor;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
@@ -97,7 +98,9 @@ class ProcurementRoutesTest {
                 null,
                 null,
                 null,
-                false);
+                false,
+                null,
+                null);
         var forTheStore = new Procurement(
                 2,
                 STATION,
@@ -114,7 +117,9 @@ class ProcurementRoutesTest {
                 null,
                 null,
                 null,
-                false);
+                false,
+                null,
+                null);
         when(procurements.findByStation(STATION)).thenReturn(List.of(forMara, forTheStore));
         when(procurements.create(anyInt(), anyInt(), any(), any(), any(), any(), any()))
                 .thenReturn(forMara);
@@ -203,7 +208,9 @@ class ProcurementRoutesTest {
                 null,
                 null,
                 null,
-                false);
+                false,
+                null,
+                null);
         when(procurements.createForSwap(STATION, 31)).thenReturn(forTheSwap);
         when(procurements.createForSwap(STATION, 32)).thenThrow(InventoryRefusal.MOVEMENT_REPLACEMENT_IN_STOCK.raise());
         when(procurements.waitingSwapOf(forTheSwap))
@@ -272,7 +279,9 @@ class ProcurementRoutesTest {
                 null,
                 null,
                 null,
-                false);
+                false,
+                null,
+                null);
         var theirs = new Procurement(
                 6,
                 999,
@@ -289,7 +298,9 @@ class ProcurementRoutesTest {
                 null,
                 null,
                 null,
-                false);
+                false,
+                null,
+                null);
         when(procurements.findById(4)).thenReturn(Optional.of(ours));
         when(procurements.findById(6)).thenReturn(Optional.of(theirs));
         var harness = RouteHarness.serving(new ProcurementRoutes(
@@ -358,7 +369,9 @@ class ProcurementRoutesTest {
                 null,
                 21,
                 3_333L,
-                false);
+                false,
+                null,
+                null);
         var keptElsewhere = new Procurement(
                 5,
                 STATION,
@@ -375,7 +388,9 @@ class ProcurementRoutesTest {
                 null,
                 22,
                 null,
-                false);
+                false,
+                null,
+                null);
         var invoice = invoiceOf(21, 10_000L);
         var hidden = invoiceOf(22, 500L);
         when(procurements.findByStation(STATION)).thenReturn(List.of(bought, keptElsewhere));
@@ -467,7 +482,9 @@ class ProcurementRoutesTest {
                 null,
                 21,
                 3_333L,
-                false);
+                false,
+                null,
+                null);
         when(procurements.findById(4)).thenReturn(Optional.of(bought));
         when(procurements.ownerOf(any())).thenReturn(ItemOwner.STATION);
         when(procurementInvoices.linkedInvoices(any())).thenReturn(Map.of());
@@ -573,6 +590,182 @@ class ProcurementRoutesTest {
         withoutProcurements.run((server, client) -> assertEquals(
                 GeneralRefusal.MODULE_SWITCHED_OFF,
                 refusalOf(client.get(PREFIX + "/finance/invoices/21/procurements", offReader))));
+    }
+
+    /**
+     * An order names its budget by name only to a reader of that budget, and of the reimbursement that paid for it only
+     * whether it is paid. Whoever may order chooses the budget and links or unlinks the reimbursement; readers of orders
+     * do neither, an order of another station is not there, and with the finances off choosing and linking answer as
+     * switched off while unlinking still works.
+     */
+    @Test
+    void anOrderShowsItsBudgetAndReimbursementByReach() {
+        var procurements = mock(ProcurementService.class);
+        var procurementInvoices = mock(ProcurementInvoiceService.class);
+        var reimbursed = new Procurement(
+                4,
+                STATION,
+                INVENTORY,
+                null,
+                null,
+                "",
+                Instant.EPOCH,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                4_500L,
+                false,
+                7,
+                9);
+        var hiddenBudget = new Procurement(
+                5,
+                STATION,
+                INVENTORY,
+                null,
+                null,
+                "",
+                Instant.EPOCH,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                false,
+                8,
+                null);
+        when(procurements.findByStation(STATION)).thenReturn(List.of(reimbursed, hiddenBudget));
+        when(procurements.findById(4)).thenReturn(Optional.of(reimbursed));
+        when(procurements.findById(6))
+                .thenReturn(Optional.of(new Procurement(
+                        6,
+                        STATION + 1,
+                        INVENTORY,
+                        null,
+                        null,
+                        "",
+                        Instant.EPOCH,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        false,
+                        null,
+                        null)));
+        when(procurements.ownerOf(any())).thenReturn(ItemOwner.STATION);
+        when(procurementInvoices.financesOn(any())).thenReturn(true);
+        when(procurementInvoices.budgetLabels(any(), any()))
+                .thenReturn(Map.of(7, new BudgetLabel(7, "Westen", "Ausrüstung", 2026)));
+        when(procurementInvoices.reimbursementsPaid(any(), any())).thenReturn(Map.of(9, true));
+        var routes = new ProcurementRoutes(
+                procurements,
+                mock(StationMemberService.class),
+                mock(MemberNameResolver.class),
+                mock(InventoryService.class),
+                mock(MemberIdentityFactory.class),
+                mock(MovementGuards.class),
+                procurementInvoices,
+                mock(FinanceInvoiceGuards.class));
+        var harness = RouteHarness.serving(routes);
+        var buyer = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_PROCUREMENT));
+        var reader = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_READ));
+
+        harness.run((server, client) -> {
+            var listed = json(client.get(PREFIX + "/procurement", reader));
+            var named = listed.path(0).path("budget");
+            assertTrue(named.path("readable").asBoolean());
+            assertEquals(7, named.path("budgetId").asInt());
+            assertEquals("Westen", named.path("name").asString());
+            assertEquals("Ausrüstung", named.path("categoryName").asString());
+            assertTrue(listed.path(0).path("reimbursement").path("paid").asBoolean());
+            assertEquals(1, listed.path(0).path("reimbursement").size(), "nothing beyond whether it is paid");
+            var hidden = listed.path(1).path("budget");
+            assertFalse(hidden.path("readable").asBoolean());
+            assertTrue(hidden.path("budgetId").isNull());
+            assertTrue(hidden.path("name").isNull());
+            assertTrue(listed.path(1).path("reimbursement").isNull());
+
+            assertEquals(
+                    403,
+                    client.put(PREFIX + "/procurement/4/budget", body("{\"budgetId\": 7}"), reader)
+                            .code());
+            assertEquals(
+                    200,
+                    client.put(PREFIX + "/procurement/4/budget", body("{\"budgetId\": 7}"), buyer)
+                            .code());
+            verify(procurementInvoices).chooseBudget(any(), eq(reimbursed), eq(7));
+            assertEquals(
+                    200,
+                    client.get(PREFIX + "/procurement/budget-choices", buyer).code());
+            assertEquals(
+                    403,
+                    client.get(PREFIX + "/procurement/budget-choices", reader).code());
+            assertEquals(
+                    200,
+                    client.get(PREFIX + "/procurement/reimbursement-choices", buyer)
+                            .code());
+            assertEquals(
+                    403,
+                    client.get(PREFIX + "/procurement/reimbursement-choices", reader)
+                            .code());
+            assertEquals(
+                    403,
+                    client.put(PREFIX + "/procurement/4/reimbursement", body("{\"reimbursementId\": 9}"), reader)
+                            .code());
+            assertEquals(
+                    200,
+                    client.put(PREFIX + "/procurement/4/reimbursement", body("{\"reimbursementId\": 9}"), buyer)
+                            .code());
+            verify(procurementInvoices).linkReimbursement(any(), eq(reimbursed), eq(9));
+            assertEquals(
+                    204,
+                    client.delete(PREFIX + "/procurement/4/reimbursement", null, buyer)
+                            .code());
+            verify(procurementInvoices).unlinkReimbursement(reimbursed);
+
+            assertEquals(
+                    404,
+                    client.put(PREFIX + "/procurement/6/budget", body("{\"budgetId\": 7}"), buyer)
+                            .code());
+            assertEquals(
+                    404,
+                    client.put(PREFIX + "/procurement/6/reimbursement", body("{\"reimbursementId\": 9}"), buyer)
+                            .code());
+            assertEquals(
+                    404,
+                    client.delete(PREFIX + "/procurement/6/reimbursement", null, buyer)
+                            .code());
+        });
+
+        var withoutFinances = RouteHarness.serving(routes).withModulesOff(StationModule.FINANCE);
+        var offBuyer = withoutFinances.as(TestSessions.member(STATION, StationPermission.INVENTORY_PROCUREMENT));
+        withoutFinances.run((server, client) -> {
+            assertEquals(
+                    GeneralRefusal.MODULE_SWITCHED_OFF,
+                    refusalOf(client.put(PREFIX + "/procurement/4/budget", body("{\"budgetId\": 7}"), offBuyer)));
+            assertEquals(
+                    GeneralRefusal.MODULE_SWITCHED_OFF,
+                    refusalOf(client.get(PREFIX + "/procurement/reimbursement-choices", offBuyer)));
+            assertEquals(
+                    GeneralRefusal.MODULE_SWITCHED_OFF,
+                    refusalOf(client.put(
+                            PREFIX + "/procurement/4/reimbursement", body("{\"reimbursementId\": 9}"), offBuyer)));
+            assertEquals(
+                    204,
+                    client.delete(PREFIX + "/procurement/4/reimbursement", null, offBuyer)
+                            .code(),
+                    "letting a reimbursement go needs no finances");
+        });
     }
 
     /** Hands in an invoice file for order 4 as a multipart form. */

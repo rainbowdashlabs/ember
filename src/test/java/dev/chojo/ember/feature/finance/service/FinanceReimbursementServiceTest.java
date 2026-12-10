@@ -89,6 +89,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -400,6 +401,49 @@ class FinanceReimbursementServiceTest extends RepositoryTestBase {
                 () -> reimbursements.assign(session(keeper), own, account.id(), null, null));
         reimbursements.reject(session(second), own, "Aufgeräumt");
         reimbursements.reject(session(keeper), moved, "Aufgeräumt");
+    }
+
+    /**
+     * A paid reimbursement pays for gear when linked by whoever handles it or keeps the books of its whole account, never
+     * by the member who filed it, and one not paid yet is refused. Anybody else finds it not there, paid or not, so its
+     * id shows nothing. Procurement readers learn only whether it is paid.
+     */
+    @Test
+    void aPaidReimbursementPaysForGear() {
+        var onYouth = assigned(account.id(), youth.id());
+        var approved = reimbursements.approve(session(warden), onYouth, null, gear.id(), 4590);
+        assertRefused(
+                FinanceRefusal.REIMBURSEMENT_NOT_PAID,
+                () -> reimbursements.requireGearLinkable(session(warden), onYouth.id()));
+        assertRefused(
+                FinanceRefusal.REIMBURSEMENT_NOT_HERE,
+                () -> reimbursements.requireGearLinkable(session(other), onYouth.id()));
+        reimbursements.pay(session(warden), approved, LocalDate.now(), null, null);
+
+        assertTrue(reimbursements.gearChoices(session(warden)).stream().anyMatch(found -> found.id() == onYouth.id()));
+        assertEquals(
+                onYouth.id(),
+                reimbursements
+                        .requireGearLinkable(session(warden), onYouth.id())
+                        .id());
+        assertEquals(
+                onYouth.id(),
+                reimbursements
+                        .requireGearLinkable(session(keeper), onYouth.id())
+                        .id());
+        assertRefused(
+                FinanceRefusal.GEAR_REIMBURSEMENT_NOT_YOURS,
+                () -> reimbursements.requireGearLinkable(session(member), onYouth.id()));
+        for (var refused : List.of(member, other, viewer)) {
+            assertTrue(reimbursements.gearChoices(session(refused)).stream()
+                    .noneMatch(found -> found.id() == onYouth.id()));
+        }
+        for (var outsider : List.of(other, viewer, stranger)) {
+            assertRefused(
+                    FinanceRefusal.REIMBURSEMENT_NOT_HERE,
+                    () -> reimbursements.requireGearLinkable(session(outsider), onYouth.id()));
+        }
+        assertEquals(Map.of(onYouth.id(), true), reimbursements.paidStates(station.id(), Set.of(onYouth.id())));
     }
 
     /** The accounts and funds a sorter may assign to are every account and fund of the station not archived. */
