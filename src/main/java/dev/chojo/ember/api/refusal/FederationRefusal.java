@@ -695,7 +695,18 @@ public enum FederationRefusal implements Refusal {
 
     /** A guest's answer that is missing or does not fit its question. */
     LENDING_RENTAL_ANSWER_INVALID(
-            187, HttpStatus.BAD_REQUEST, "An answer is missing or does not fit its question, so nothing was sent");
+            187, HttpStatus.BAD_REQUEST, "An answer is missing or does not fit its question, so nothing was sent"),
+
+    /** A public rental address that leads to no station renting out right now. */
+    LENDING_RENTAL_NOT_OPEN(188, HttpStatus.NOT_FOUND, "No organisation rents out gear at this address"),
+
+    /** Days of a rental question that are missing, the wrong way round or too many at once. */
+    LENDING_RENTAL_WINDOW_INVALID(
+            189, HttpStatus.BAD_REQUEST, "Give a first and a last day, at most 62 days apart, the first one first"),
+
+    /** Rows of a rental question that cannot be read, or too many of them. */
+    LENDING_RENTAL_LINES_INVALID(
+            190, HttpStatus.BAD_REQUEST, "Name between one and 50 rows, each with how many of it are wanted");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

@@ -89,7 +89,8 @@ public class LendingRentalRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = SettingsView.class)))
     private void settings(Context ctx) {
         int stationId = StationSession.from(ctx).stationId();
-        ctx.json(new SettingsView(service.settings(stationId), service.canOpen(stationId)));
+        ctx.json(new SettingsView(
+                service.settings(stationId), service.canOpen(stationId), service.longestRetentionDays()));
     }
 
     @OpenApi(
@@ -103,7 +104,7 @@ public class LendingRentalRoutes implements Routes {
     private void update(Context ctx) {
         int stationId = StationSession.from(ctx).stationId();
         var saved = service.update(stationId, ctx.bodyAsClass(SettingsChange.class));
-        ctx.json(new SettingsView(saved, service.canOpen(stationId)));
+        ctx.json(new SettingsView(saved, service.canOpen(stationId), service.longestRetentionDays()));
     }
 
     @OpenApi(
@@ -166,9 +167,10 @@ public class LendingRentalRoutes implements Routes {
      * The rental settings with whether the station can open the rental now.
      *
      * @param settings the settings
-     * @param canOpen  whether the station can send mail, which opening needs
+     * @param canOpen              whether the station can send mail, which opening needs
+     * @param longestRetentionDays the most days the instance lets a station keep its guests
      */
-    public record SettingsView(RentalSettings settings, boolean canOpen) {}
+    public record SettingsView(RentalSettings settings, boolean canOpen, int longestRetentionDays) {}
 
     /**
      * The questions for guests in their new order.

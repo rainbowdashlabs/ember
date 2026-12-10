@@ -1088,6 +1088,9 @@ volumes:
                         databaseLevel: 'Niedrigste Stufe, die in die Datenbank geschrieben wird. Konsole und Datei bekommen weiterhin alles.',
                         retentionDays: 'Wie viele Tage Log in der Datenbank bleibt. Ältere Zeilen werden stündlich gelöscht.',
                     },
+                    lending: {
+                        guestRetentionDays: 'Wie viele Tage nach ihrer letzten Ausleihe Gäste der Vermietung mit ihren Antworten gespeichert bleiben. Eine Organisation kann für sich weniger einstellen, nie mehr. Zwischen einem Tag und zehn Jahren.',
+                    },
                     knowledgeBase: {
                         trashRetentionDays: 'Wie viele Tage ein gelöschter Wiki-Eintrag im Papierkorb bleibt. Zwischen einem Tag und einem Jahr.',
                     },
