@@ -34,6 +34,9 @@ Each guide lists every place a change touches, with one real example from the co
 | [Station moves](guides/station-moves.md) | Moving a station to another instance: what the data tracking decides, the extras that travel, known limits |
 | [Outgoing channels](guides/outgoing.md) | Calls to user-supplied addresses, mail and mail import, web push, change notices to partners, AI providers |
 | [Releases](guides/releases.md) | Release branches, release sync, publishing by label, what follows a release |
+| [Writing the changelog](guides/changelog.md) | Audience, sections, the shape and voice of an entry, words that do not belong, the German twin |
+| [Writing a help article](guides/help-center.md) | One article per screen, real components with sample data, where the parts go, the voice |
+| [Writing rules](guides/writing.md) | No em dash, things do not speak, English sources, doc comments only, German wording |
 
 ## Ground rules
 
