@@ -284,6 +284,10 @@ function override(field: AppointmentField) {
       <RegistrationFieldsEditor v-model="registrationFields" :all-members="props.allMembers" compact untitled/>
     </FormSection>
 
+    <FormSection v-if="$slots.fee" :title="t('formSections.fee')" data-testid="form-section-fee">
+      <slot name="fee"/>
+    </FormSection>
+
     <FormSection
         :title="t('formSections.documents')"
         :summary="documentsSummary(props.documentCount ?? 0, props.fileCount ?? 0, t)"

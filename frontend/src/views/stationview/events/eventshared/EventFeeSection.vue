@@ -52,6 +52,8 @@ const props = defineProps<{
   others?: readonly EventFeeDate[]
   /** What asking a fee needs, where the page already loaded it; left out, the section loads its own. */
   setup?: EventFeeSetup
+  /** Whether the section sits inside a titled section of a form, which then draws neither a box nor a heading. */
+  embedded?: boolean
 }>()
 
 const pending = defineModel<DuesPlanDraft | null>('pending', {default: null})
@@ -100,8 +102,8 @@ function collect(draft: DuesPlanDraft) {
 </script>
 
 <template>
-  <NeutralContainer v-if="mayAsk || anyFee" class="space-y-3" data-testid="event-fee-section">
-    <SubHeader>{{ t('finance.dues.event.title') }}</SubHeader>
+  <component :is="embedded ? 'div' : NeutralContainer" v-if="mayAsk || anyFee" class="space-y-3" data-testid="event-fee-section">
+    <SubHeader v-if="!embedded">{{ t('finance.dues.event.title') }}</SubHeader>
     <FailureAlert :failure="failure"/>
     <MutedText v-if="series" tag="p" size="sm" data-testid="event-fee-section-series">{{ t('finance.dues.event.seriesHint') }}</MutedText>
     <template v-else>
@@ -129,5 +131,5 @@ function collect(draft: DuesPlanDraft) {
     <DuesPlanDialog v-if="mayAsk && !series" v-model="open" :reach="reach" :plan="editing" :accounts="bookkeeping" :partners="partners"
                     :categories="categories" :choices="choices" :today="today" :event="event" :defaults="defaults"
                     :collect="saved || editing ? undefined : collect" :pending="editingPending ? pending : null" :on-saved="reload"/>
-  </NeutralContainer>
+  </component>
 </template>

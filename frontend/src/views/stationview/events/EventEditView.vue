@@ -381,6 +381,12 @@ const bodyHandlers = {
           v-bind="bodyProps"
           v-on="bodyHandlers"
       >
+        <template v-if="offersFee" #fee>
+          <EventFeeSection v-model:pending="fee.pending.value" :event-id="isEdit ? eventId : null"
+                           :date="isEdit ? openedDay : startDay" :event-name="form.state.name" embedded
+                           :owner="isEdit ? {kind: 'event', id: eventId!} : null" :series="isRecurringEvent(form.state.eventType)"/>
+        </template>
+
         <DocumentRequirementsEditor
             v-model="documentRequirements.chosen.value"
             compact
@@ -397,10 +403,6 @@ const bodyHandlers = {
                               :station-uid="stationUid" :failure="attachments.failure.value"
                               @add="attachments.add" @save="attachments.save" @remove="attachments.remove"
                               @reorder="attachments.reorder"/>
-
-        <EventFeeSection v-if="offersFee" v-model:pending="fee.pending.value" :event-id="isEdit ? eventId : null"
-                         :date="isEdit ? openedDay : startDay" :event-name="form.state.name"
-                         :owner="isEdit ? {kind: 'event', id: eventId!} : null" :series="isRecurringEvent(form.state.eventType)"/>
       </EventEditBody>
     </div>
 

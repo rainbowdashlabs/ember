@@ -5504,6 +5504,7 @@ export default {
         reminders: 'Erinnerungen',
         audience: 'Wer sich anmelden darf und wer sieht',
         questions: 'Fragen zur Anmeldung',
+        fee: 'Teilnahmebeitrag',
         documents: 'Dokumente und Dateien',
         sharing: 'Partnerwachen',
         nothingSet: 'nicht festgelegt',
