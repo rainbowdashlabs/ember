@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 /** @vitest-environment happy-dom */
-import {enableAutoUnmount, flushPromises, shallowMount} from '@vue/test-utils'
+import {enableAutoUnmount, flushPromises, mount, shallowMount} from '@vue/test-utils'
 import {createI18n} from 'vue-i18n'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import type {OwnLoanDetail, OwnLoanView as OwnLoan} from '@/api/generated/schema'
@@ -14,6 +14,8 @@ import RemoteAttachmentsCard from '@/components/attachments/RemoteAttachmentsCar
 import type {RemoteAttachmentReader} from '@/components/attachments/attachment'
 import OwnLoanLines from './ownloanview/OwnLoanLines.vue'
 import OwnLoanMessages from './ownloanview/OwnLoanMessages.vue'
+import LendingStatusBadge from './lendingrequestview/LendingStatusBadge.vue'
+import OwnLoanSummary from './ownloanview/OwnLoanSummary.vue'
 import OwnLoanView from './OwnLoanView.vue'
 
 enableAutoUnmount(afterEach)
@@ -36,7 +38,7 @@ const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {},
 function loan(overrides: Partial<OwnLoan> = {}): OwnLoan {
     return {
         id: 9, status: 'REQUESTED', dateFrom: '2030-06-12', dateTo: '2030-06-13', occasion: 'Zeltlager', borrowerMemberId: 11,
-        borrowerName: 'Mia', estimateCents: 500, createdAt: '2030-06-01T00:00:00Z', canWithdraw: true, ...overrides,
+        borrowerName: 'Mia', estimateCents: 500, createdAt: '2030-06-01T00:00:00Z', canWithdraw: true, overdue: false, ...overrides,
     }
 }
 
@@ -88,5 +90,11 @@ describe('OwnLoanView', () => {
         expect(api.withdrawOwnLoan).toHaveBeenCalledWith(9)
         expect(api.getOwnLoan).toHaveBeenCalledTimes(2)
         expect(wrapper.find('[data-testid="own-loan-withdraw"]').exists()).toBe(false)
+    })
+
+    it('marks the loan as overdue once its gear is out past its last day', () => {
+        const summary = mount(OwnLoanSummary, {props: {loan: loan({status: 'LENT', overdue: true})}, global: {plugins: [i18n]}})
+
+        expect(summary.findComponent(LendingStatusBadge).props('overdue')).toBe(true)
     })
 })

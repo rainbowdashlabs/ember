@@ -19,7 +19,7 @@ const {t} = useI18n()
 const loan = computed<OwnLoanView>(() => ({
   id: 1, status: 'APPROVED', dateFrom: '2026-12-12', dateTo: '2026-12-14', occasion: t('helpCenter.inventoryLendingOwnLoan.sampleOccasion'),
   borrowerMemberId: 1, borrowerName: t('helpCenter.inventoryLendingOwnLoan.sampleName'), estimateCents: 4500,
-  createdAt: '2026-12-01T10:00:00Z', canWithdraw: false,
+  createdAt: '2026-12-01T10:00:00Z', canWithdraw: false, overdue: false,
 }))
 const lines = computed<OwnLoanLine[]>(() => [
   {label: t('helpCenter.inventoryLendingOwnLoan.sampleLine'), quantity: 1, priceCents: 1500, priceUnit: 'PER_DAY', priceNote: null},
@@ -36,6 +36,7 @@ const lines = computed<OwnLoanLine[]>(() => [
       <p>{{ t('helpCenter.inventoryLendingOwnLoan.messagesText') }}</p>
       <p>{{ t('helpCenter.inventoryLendingOwnLoan.withdrawText') }}</p>
       <p>{{ t('helpCenter.inventoryLendingOwnLoan.documentsText') }}</p>
+      <p>{{ t('helpCenter.inventoryLendingOwnLoan.overdueText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.inventoryLendingOwnLoan.exampleTitle')">

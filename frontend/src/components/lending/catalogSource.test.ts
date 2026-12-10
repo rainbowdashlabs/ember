@@ -50,7 +50,7 @@ function refusal(status: number): AxiosError {
 
 const OWN_LOAN: OwnLoanView = {
     id: 9, status: 'REQUESTED', dateFrom: '2030-06-12', dateTo: '2030-06-12', occasion: '', borrowerMemberId: 11,
-    borrowerName: 'Mia', estimateCents: null, createdAt: '2030-06-01T00:00:00Z', canWithdraw: true,
+    borrowerName: 'Mia', estimateCents: null, createdAt: '2030-06-01T00:00:00Z', canWithdraw: true, overdue: false,
 }
 
 function holding(...lines: CartLineView[]): CartView {
