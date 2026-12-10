@@ -26,6 +26,7 @@ import RentalNotifySection from './lendingrentalview/RentalNotifySection.vue'
 import RentalEmbedSection from './lendingrentalview/RentalEmbedSection.vue'
 import RentalQuestionsSection from './lendingrentalview/RentalQuestionsSection.vue'
 import RentalInvoicingSection from './lendingrentalview/RentalInvoicingSection.vue'
+import RentalAgreementSection from './lendingrentalview/RentalAgreementSection.vue'
 import {StationModule} from '@/api/generated/schema'
 import {rentalFieldChangeOf, rentalFieldDraftOf, type RentalFieldDraft} from './lendingrentalview/rentalFieldDraft'
 import {embedOriginsFit, rentalSettingsChangeOf, rentalSettingsDraftOf, type RentalSettingsDraft} from './lendingrentalview/rentalSettingsDraft'
@@ -33,8 +34,8 @@ import {embedOriginsFit, rentalSettingsChangeOf, rentalSettingsDraftOf, type Ren
 /**
  * How the station rents gear out to the public: whether the rental is open, the terms and the privacy notice
  * guests agree to, the limits of a request, who hears of a new request, the sites that may show the catalog, and
- * the questions every guest answers. Saving the settings writes all of them at once; the questions are saved on
- * their own.
+ * the questions every guest answers, and the rental agreement guests sign. Saving the settings writes all of them at
+ * once; the questions and the rental agreement are saved on their own.
  */
 const {t} = useI18n()
 const {sessionInfo, isModuleEnabled} = useSession()
@@ -141,6 +142,7 @@ function removeField(index: number) {
           <SaveButton :action="saveSettings" :disabled="!savable" data-testid="rental-settings-save">{{ t('lendingRental.save') }}</SaveButton>
         </ButtonRow>
         <RentalQuestionsSection v-model="fields" :save-fields="saveFields" @delete="removeField"/>
+        <RentalAgreementSection/>
         <RentalInvoicingSection v-if="isModuleEnabled(StationModule.FINANCE)"/>
       </div>
     </AsyncSection>

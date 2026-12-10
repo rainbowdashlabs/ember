@@ -10,7 +10,7 @@ import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import ToggleSetting from '@/components/input/toggle/ToggleSetting.vue'
-import {PdfFieldKind, type FontFamilyOption, type PdfField, type Placeholder} from '@/api/generated/schema'
+import {PdfFieldKind, type FontFamilyOption, type PdfField, type Placeholder, type SignatureRole} from '@/api/generated/schema'
 import FieldFontSettings from './FieldFontSettings.vue'
 import FieldTextLayout from './FieldTextLayout.vue'
 import PdfSignatureSettings from './PdfSignatureSettings.vue'
@@ -29,6 +29,8 @@ const field = defineModel<PdfField>({required: true})
 defineProps<{
   placeholders: Placeholder[]
   legal: boolean
+  /** The signers a signature field offers. */
+  signers: readonly SignatureRole[]
   fonts: readonly FontFamilyOption[]
   defaultFamily: string
 }>()
@@ -55,7 +57,7 @@ function append(choice: PlaceholderChoice) {
       <DeleteButton @click="emit('remove')"/>
     </div>
     <PdfSignatureSettings v-if="field.kind === PdfFieldKind.SIGNATURE" v-model="field" :placeholders="placeholders"
-                          :legal="legal"/>
+                          :legal="legal" :signers="signers"/>
     <FillInSettings v-else-if="field.kind === PdfFieldKind.FILL_IN"
                     :signer="field.role" :label="field.text ?? ''" :required="field.required"
                     :max-length="field.maxLength"

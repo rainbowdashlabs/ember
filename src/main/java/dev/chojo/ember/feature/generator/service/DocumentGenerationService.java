@@ -53,7 +53,7 @@ import java.util.Map;
  * document carries the issuer's signature field, so whatever signs it later knows who signs there.
  *
  * <p>A document about no member, such as the rental agreement of a loan, is filed bound to nobody as a kind kept
- * apart from every document list ({@link #fileAboutNoMember}); its log entry records whom it is for instead of a
+ * apart from every document list ({@link #drawAboutNoMember}, {@link #fileAboutNoMember}); its log entry records whom it is for instead of a
  * member, and the station's generation log leaves it out.
  *
  * <p>A manager may pick another issuer for one document ({@link DocumentIssuerService}); every other way
@@ -524,12 +524,26 @@ public class DocumentGenerationService {
     }
 
     /**
-     * Draws a document about no member and files it bound to nobody, as a kind kept apart from every document list,
-     * with its entry in the generation log recording whom it is for. The feature that asks for it links the document
-     * and serves it to whoever may read it there; the station need not keep documents, as for an invoice.
+     * Draws a document about no member and signs it for its issuer where the issuer agreed to it. It may wait for
+     * outside services, so a caller filing inside a transaction calls this first and files with
+     * {@link #fileAboutNoMember} inside it.
+     *
+     * @param prepared the values it is drawn from, complete as the caller required
+     * @return the document to file
+     */
+    public IssuerSigning.Signed drawAboutNoMember(DocumentGeneratorService.Prepared prepared) {
+        return signForIssuer(prepared, generator.render(prepared));
+    }
+
+    /**
+     * Files a document about no member drawn before ({@link #drawAboutNoMember}) bound to nobody, as a kind kept
+     * apart from every document list, with its entry in the generation log recording whom it is for. The feature that
+     * asks for it links the document and serves it to whoever may read it there; the station need not keep documents,
+     * as for an invoice. Nothing here draws, so a caller may hold a transaction around it.
      *
      * @param template    the template, one that draws documents about no member
-     * @param prepared    the values it is drawn from, complete as the caller required
+     * @param prepared    the values it was drawn from
+     * @param signed      the document drawn from them, signed for its issuer where that applies
      * @param generatedBy the member who draws it, or null where nobody does
      * @param subjectName the name of whom it is for, such as the borrower of a loan
      * @param kind        what it is filed as, a kind kept apart
@@ -539,11 +553,11 @@ public class DocumentGenerationService {
     public GeneratedDocumentResponse fileAboutNoMember(
             DocumentTemplate template,
             DocumentGeneratorService.Prepared prepared,
+            IssuerSigning.Signed signed,
             @Nullable Integer generatedBy,
             String subjectName,
             DocumentKind kind,
             GenerationOrigin origin) {
-        var signed = signForIssuer(prepared, generator.render(prepared));
         var rendered = signed.rendered();
         int stationId = prepared.stationId();
         var document = documents.storeKeptApart(

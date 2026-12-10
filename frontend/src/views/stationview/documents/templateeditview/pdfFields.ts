@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {FontStyle, PdfFieldKind, SignatureRole, TextAlign, type PdfField} from '@/api/generated/schema'
-import {freeSignerOf} from '@/components/documents/signers'
+import {FILL_IN_SIGNERS, freeSignerOf, SIGNERS} from '@/components/documents/signers'
 import {fieldRectOf, keptOnCanvas, scaleOf, screenBoxOf, type PageGeometry, type ScreenBox} from './pdfViewport'
 
 /** How large a new field is, in points as the reader sees the page. */
@@ -18,21 +18,29 @@ const NEW_SIZE: Readonly<Record<PdfFieldKind, {width: number; height: number}>> 
 /** The text size a new text field starts at, in points. */
 export const DEFAULT_FONT_SIZE = 10
 
-/** The first signer whose field asks nobody already asked to sign, or null where none is left. */
-export function freeSigner(fields: readonly PdfField[]): SignatureRole | null {
-    return freeSignerOf(fields.filter(field => field.kind === PdfFieldKind.SIGNATURE).map(field => field.role))
+/**
+ * The first signer on offer whose field asks nobody already asked to sign, or null where none is left.
+ *
+ * @param fields  the fields placed so far
+ * @param signers the signers the template offers
+ */
+export function freeSigner(fields: readonly PdfField[], signers: readonly SignatureRole[] = SIGNERS): SignatureRole | null {
+    return freeSignerOf(fields.filter(field => field.kind === PdfFieldKind.SIGNATURE).map(field => field.role), signers)
 }
 
-/** The signer of the first signature field, who a new field to fill in goes with, or null where none is placed. */
+/**
+ * The signer of the first signature field who may also fill in, who a new field to fill in goes with, or null
+ * where none is placed.
+ */
 export function firstSigner(fields: readonly PdfField[]): SignatureRole | null {
-    return fields.find(field => field.kind === PdfFieldKind.SIGNATURE && field.role)?.role ?? null
+    return fields.find(field => field.kind === PdfFieldKind.SIGNATURE && field.role && FILL_IN_SIGNERS.includes(field.role))?.role ?? null
 }
 
 /**
  * A new field in the middle of the part of the page in view, upright to the reader whichever way the
  * page is turned. Zoomed in, that is the part scrolled to, so the field lands where the reader is
  * looking rather than somewhere off screen; without a view it is the middle of the whole page. A
- * signature field takes the first signer without one, a field to fill in the signer of the first
+ * signature field takes the first signer on offer without one, a field to fill in the signer of the first
  * signature field, or the participant where none is placed yet.
  */
 export function newField(
@@ -41,6 +49,7 @@ export function newField(
     geometry: PageGeometry,
     fields: readonly PdfField[],
     view: ScreenBox = {left: 0, top: 0, width: geometry.width, height: geometry.height},
+    signers: readonly SignatureRole[] = SIGNERS,
 ): PdfField {
     const scale = scaleOf(geometry)
     const size = NEW_SIZE[kind]
@@ -58,7 +67,7 @@ export function newField(
         fontSize: DEFAULT_FONT_SIZE,
         align: TextAlign.LEFT,
         wrap: false,
-        role: roleOf(kind, fields),
+        role: roleOf(kind, fields, signers),
         fontFamily: null,
         fontStyle: FontStyle.REGULAR,
         withoutLine: false,
@@ -70,8 +79,8 @@ export function newField(
     }
 }
 
-function roleOf(kind: PdfFieldKind, fields: readonly PdfField[]): SignatureRole | null {
-    if (kind === PdfFieldKind.SIGNATURE) return freeSigner(fields)
+function roleOf(kind: PdfFieldKind, fields: readonly PdfField[], signers: readonly SignatureRole[]): SignatureRole | null {
+    if (kind === PdfFieldKind.SIGNATURE) return freeSigner(fields, signers)
     if (kind === PdfFieldKind.FILL_IN) return firstSigner(fields) ?? SignatureRole.PARTICIPANT
     return null
 }

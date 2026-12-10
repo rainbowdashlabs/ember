@@ -7,8 +7,10 @@ package dev.chojo.ember.feature.generator.service;
 
 import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.feature.generator.entity.MemberView;
 import dev.chojo.ember.feature.generator.entity.Placeholder;
 import dev.chojo.ember.feature.generator.entity.PlaceholderCategory;
+import dev.chojo.ember.feature.generator.entity.SignatureRole;
 import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.entity.TemplateSort;
 import dev.chojo.ember.feature.members.entity.StationMember;
@@ -20,6 +22,8 @@ import java.util.List;
 import java.util.Objects;
 
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.letter;
+import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.row;
+import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.signature;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -214,6 +218,44 @@ class RentalAgreementTemplateTest extends GeneratorTestBase {
         assertFalse(listed.contains(agreement.id()));
         var template = wiring.templates().requireInUse(wiring.station().id(), agreement.id());
         assertFalse(wiring.templates().fitFor(wiring.station().id(), lena.id()).meantFor(template, lena.id()));
+    }
+
+    /**
+     * The borrower signs a rental agreement beside the issuer and nowhere else: a member's template asks no borrower,
+     * and a rental agreement asks no member or guardian.
+     */
+    @Test
+    void theBorrowerSignsRentalAgreementsOnly() {
+        var owner = wiring.owner();
+        refused(FederationRefusal.LENDING_AGREEMENT_SIGNERS, () -> wiring.templates()
+                .create(
+                        owner,
+                        letter("Bescheinigung Mieter")
+                                .body(List.of(row(signature(SignatureRole.BORROWER, "Mieter"))))
+                                .build(),
+                        editor.id()));
+        refused(FederationRefusal.LENDING_AGREEMENT_SIGNERS, () -> wiring.templates()
+                .create(
+                        owner,
+                        letter("Mietvertrag Mitglied")
+                                .body(List.of(row(signature(SignatureRole.PARTICIPANT, "Mitglied"))))
+                                .financeKind(TemplateFinanceKind.RENTAL_AGREEMENT)
+                                .build(),
+                        editor.id()));
+
+        var agreement = wiring.templates()
+                .create(
+                        owner,
+                        letter("Mietvertrag Unterschrift")
+                                .body(List.of(
+                                        row(signature(SignatureRole.BORROWER, "Mieter")),
+                                        row(signature(SignatureRole.ISSUER, "Organisation"))))
+                                .financeKind(TemplateFinanceKind.RENTAL_AGREEMENT)
+                                .build(),
+                        editor.id());
+        var template = wiring.templates().requireInUse(wiring.station().id(), agreement.id());
+        assertTrue(wiring.generator().sourceOf(template).asksBorrowerToSign());
+        assertFalse(wiring.generator().sourceOf(template).asksMemberSideToSign(MemberView.EVERYBODY));
     }
 
     private static List<String> keys(List<Placeholder> placeholders) {

@@ -24,6 +24,7 @@ import PdfFieldCanvas from './PdfFieldCanvas.vue'
 import PdfFieldSettings from './PdfFieldSettings.vue'
 import PdfFieldToolbar from './PdfFieldToolbar.vue'
 import PdfUploadField from './PdfUploadField.vue'
+import {signersOf} from '@/components/documents/signers'
 import {newField} from './pdfFields'
 import type {PageGeometry} from './pdfViewport'
 import type {TemplateDraft} from './templateDraft'
@@ -31,6 +32,9 @@ import type {TemplateDraft} from './templateDraft'
 /**
  * The PDF of a PDF template and what is laid over it: its pages with the fields placed on them, the
  * settings of the field chosen, and the PDF's own form fields.
+ *
+ * <p>A signature field offers the signers the kind of template takes: only the person who borrows and the person
+ * who issues it on a rental agreement.
  *
  * <p>Fields are drawn and moved on the page as the reader sees it, however the page is turned. A
  * field left on a page that a newer upload of the PDF no longer has is named, so it can be moved or
@@ -65,6 +69,7 @@ const pdf = computed(() => props.saved?.pdf ?? null)
 const pageTotal = computed(() => pdf.value?.inspection.pages.length ?? 0)
 const stranded = computed(() => draft.value.fields.filter(field => field.rect.page > pageTotal.value).length)
 const chosen = computed(() => selected.value === null ? null : draft.value.fields[selected.value] ?? null)
+const signers = computed(() => signersOf(draft.value.financeKind))
 
 watch(() => pdf.value?.id, () => {
   page.value = 1
@@ -86,7 +91,7 @@ function chooseFormFieldEntry(name: string) {
 function add(kind: PdfFieldKind) {
   if (!geometry.value) return
   const view = fieldCanvas.value?.visibleBox()
-  draft.value.fields = [...draft.value.fields, newField(kind, page.value, geometry.value, draft.value.fields, view)]
+  draft.value.fields = [...draft.value.fields, newField(kind, page.value, geometry.value, draft.value.fields, view, signers.value)]
   selected.value = draft.value.fields.length - 1
 }
 
@@ -133,7 +138,7 @@ function removeChosen() {
                         @select="index => selected = index" @change="change"
                         @choose-form-field="name => chosenFormField = name"/>
         <PdfFieldSettings v-if="chosen" :model-value="chosen" :placeholders="placeholders" :legal="draft.legal"
-                          :fonts="fonts" :default-family="defaultFamily" @update:model-value="changeChosen"
+                          :signers="signers" :fonts="fonts" :default-family="defaultFamily" @update:model-value="changeChosen"
                           @remove="removeChosen"/>
         <MutedText v-else size="sm" tag="p">{{ t('documentTemplates.chooseField') }}</MutedText>
       </div>

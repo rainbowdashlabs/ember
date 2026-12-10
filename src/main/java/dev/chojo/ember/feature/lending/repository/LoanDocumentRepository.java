@@ -70,4 +70,35 @@ public class LoanDocumentRepository {
                 .map(LoanDocument.map())
                 .first();
     }
+
+    /**
+     * The document of a kind filed last with a loan, such as its current rental agreement.
+     *
+     * @param loanId the loan
+     * @param kind   what the document is for the loan
+     * @return the document, empty where none of that kind is filed
+     */
+    public Optional<LoanDocument> findLatest(int loanId, LoanDocumentKind kind) {
+        return query(
+                        SELECT
+                                + "WHERE l.request_id = :request_id AND l.kind = :kind ORDER BY l.created_at DESC, l.id DESC LIMIT 1;")
+                .single(call().bind("request_id", loanId).bind("kind", kind))
+                .map(LoanDocument.map())
+                .first();
+    }
+
+    /**
+     * Holds a loan until the running transaction ends, so the documents filed with it and their signatures are read
+     * and changed by one caller at a time.
+     *
+     * @param loanId the loan
+     * @return whether the loan is there
+     */
+    public boolean lockLoan(int loanId) {
+        return query("SELECT id FROM lending_request WHERE id = :id FOR UPDATE;")
+                .single(call().bind("id", loanId))
+                .map(row -> row.getInt("id"))
+                .first()
+                .isPresent();
+    }
 }

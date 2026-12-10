@@ -45,6 +45,7 @@ import java.time.LocalDate;
 import java.util.Base64;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -292,17 +293,32 @@ public class DocumentGeneratorService {
         /**
          * @param view what of a letter the member sees
          * @return whether the member's document carries a signature field for somebody other than the
-         *         issuer: the member or a guardian
+         *         issuer and the borrower of a loan: the member or a guardian
          */
         public boolean asksMemberSideToSign(MemberView view) {
             return switch (content) {
                 case LetterContent letter -> {
-                    var issuer = SignatureRole.ISSUER.fieldNames(view.guardians());
-                    yield LetterLayout.signatureFields(letter, view).stream().anyMatch(name -> !issuer.contains(name));
+                    var notMemberSide = new HashSet<>(SignatureRole.ISSUER.fieldNames(view.guardians()));
+                    notMemberSide.addAll(SignatureRole.BORROWER.fieldNames(view.guardians()));
+                    yield LetterLayout.signatureFields(letter, view).stream()
+                            .anyMatch(name -> !notMemberSide.contains(name));
                 }
                 case PdfContent pdf ->
                     pdf.layout().fields().stream()
-                            .anyMatch(field -> field.role() != null && field.role() != SignatureRole.ISSUER);
+                            .anyMatch(field -> field.role() != null
+                                    && field.role() != SignatureRole.ISSUER
+                                    && field.role() != SignatureRole.BORROWER);
+            };
+        }
+
+        /** @return whether the document carries the signature field of the borrower of a loan */
+        public boolean asksBorrowerToSign() {
+            return switch (content) {
+                case LetterContent letter ->
+                    LetterLayout.signatureFields(letter, MemberView.EVERYBODY).stream()
+                            .anyMatch(SignatureRole.BORROWER.fieldNames(0)::contains);
+                case PdfContent pdf ->
+                    pdf.layout().fields().stream().anyMatch(field -> field.role() == SignatureRole.BORROWER);
             };
         }
 

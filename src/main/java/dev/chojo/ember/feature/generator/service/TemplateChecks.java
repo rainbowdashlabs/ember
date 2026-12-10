@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.generator.entity.DocumentTemplateKind;
 import dev.chojo.ember.feature.generator.entity.LetterContent;
 import dev.chojo.ember.feature.generator.entity.PdfContent;
 import dev.chojo.ember.feature.generator.entity.PdfFieldKind;
+import dev.chojo.ember.feature.generator.entity.SignatureRole;
 import dev.chojo.ember.feature.generator.entity.TemplateContent;
 import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.entity.TemplateSigning;
@@ -165,6 +166,7 @@ public class TemplateChecks {
         String fileNamePattern = pattern(request.fileNamePattern(), defaultFileName(name, financeKind));
         var content = content(owner, request, existing);
         if (financeKind.drawsFinance() && signs(content)) throw FinanceRefusal.FINANCE_TEMPLATE_SIGNING.raise();
+        requireSignersFit(financeKind, content);
         if (financeKind != TemplateFinanceKind.INVOICE && listsPositions(content)) {
             throw FinanceRefusal.FINANCE_POSITIONS_OUTSIDE_INVOICE.raise();
         }
@@ -232,6 +234,19 @@ public class TemplateChecks {
                     .raise();
         }
         return kind;
+    }
+
+    /**
+     * Refuses a borrower's signature outside a rental agreement, and a member's or a guardian's in one: a rental
+     * agreement is about a guest, who signs as borrower beside the issuer.
+     */
+    private static void requireSignersFit(TemplateFinanceKind kind, TemplateContent content) {
+        boolean agreement = kind == TemplateFinanceKind.RENTAL_AGREEMENT;
+        boolean misfit = MemberNeutralTemplates.signers(content)
+                .anyMatch(role -> agreement
+                        ? role != SignatureRole.BORROWER && role != SignatureRole.ISSUER
+                        : role == SignatureRole.BORROWER);
+        if (misfit) throw FederationRefusal.LENDING_AGREEMENT_SIGNERS.raise();
     }
 
     /**

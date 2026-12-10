@@ -4356,7 +4356,10 @@ volumes:
             embedTitle: 'Auf anderen Webseiten einbinden',
             embedText: 'Der Katalog lässt sich in die Webseite eines Vereins oder einer Gemeinde einbinden. Trage dazu die Adresse der Webseite ein, etwa https://www.feuerwehr-beispiel.de, speichere und kopiere den Ausschnitt in die Seite. Andere Webseiten können den Katalog nicht anzeigen.',
             embedSnippetText: 'Der Ausschnitt besteht aus einem Rahmen und einem kurzen Skript. Der Rahmen zeigt den Katalog, das Skript passt seine Höhe an, damit nichts abgeschnitten wird. Eine Anfrage, die ein Gast im Rahmen beginnt, bestätigt und verfolgt er auch dort.',
-            tip: 'Die Einstellungen werden mit „Einstellungen speichern“ alle zusammen gespeichert. Die Fragen an Gäste haben ihren eigenen Knopf.',
+            agreementTitle: 'Mietvertrag',
+            agreementText: 'Unter Mietvertrag wird die Vorlage gewählt, aus der zu jeder Ausleihe an einen Gast ein Mietvertrag entsteht. Zur Wahl stehen Vorlagen der Art „Mietvertrag“ mit einer Unterschriftszeile für die ausleihende Person. Eine solche Vorlage wird unter Dokumente → Vorlagen angelegt.',
+            agreementSignText: 'Der Gast unterschreibt den Vertrag über den Link in seiner Mail. Ist „Vor der Ausgabe unterschreiben lassen“ an, wird die Ausrüstung erst ausgegeben, wenn der Vertrag unterschrieben ist. In der Ausleihe zeigt die Karte des Mietvertrags, ob und wie unterschrieben wurde. Solange er offen ist, lässt er sich dort neu erstellen.',
+            tip: 'Die Einstellungen werden mit „Einstellungen speichern“ alle zusammen gespeichert. Die Fragen an Gäste und der Mietvertrag haben ihren eigenen Knopf.',
         },
         inventoryLendingOwn: {
             title: 'Ausleihen',

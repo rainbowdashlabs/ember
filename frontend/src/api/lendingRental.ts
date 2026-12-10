@@ -4,7 +4,16 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import client from './client'
-import type {FieldChange, InvoicingChange, InvoicingView, RentalField, SettingsChange, SettingsView} from './generated/schema'
+import type {
+    AgreementSettingsChange,
+    AgreementSettingsView,
+    FieldChange,
+    InvoicingChange,
+    InvoicingView,
+    RentalField,
+    SettingsChange,
+    SettingsView,
+} from './generated/schema'
 
 /** How the station rents gear out to the public, and whether it can open the rental now. */
 export async function getRentalSettings(): Promise<SettingsView> {
@@ -51,4 +60,14 @@ export async function saveLendingInvoicing(change: InvoicingChange): Promise<Inv
 /** Stops invoicing the station's loans; invoices already issued stay with the finances. */
 export async function clearLendingInvoicing(): Promise<InvoicingView> {
     return (await client.delete<InvoicingView>('/lending/invoicing')).data
+}
+
+/** Which template the rental agreements of guest loans are drawn from, with the templates to choose from. */
+export async function getRentalAgreementSettings(): Promise<AgreementSettingsView> {
+    return (await client.get<AgreementSettingsView>('/lending/rental/agreement')).data
+}
+
+/** Sets the rental agreement template and whether a guest loan is handed out only once its agreement is signed. */
+export async function saveRentalAgreementSettings(change: AgreementSettingsChange): Promise<AgreementSettingsView> {
+    return (await client.put<AgreementSettingsView>('/lending/rental/agreement', change)).data
 }

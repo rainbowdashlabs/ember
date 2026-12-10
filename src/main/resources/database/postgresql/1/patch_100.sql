@@ -2747,3 +2747,68 @@ ALTER TABLE ember_schema.lending_guest_pending
 
 COMMENT ON COLUMN ember_schema.lending_guest_pending.billing_address IS
     'The billing address the guest gave, asked while the station invoices its loans; copied onto the loan on confirmation.';
+
+-- Lending: the rental agreement a guest signs by link or in front of a witness, and the template the station draws it from.
+
+ALTER TABLE ember_schema.document_template_field
+    DROP CONSTRAINT document_template_field_role_check,
+    ADD CONSTRAINT document_template_field_role_check
+        CHECK (role IN ('PARTICIPANT', 'GUARDIAN_1', 'GUARDIAN_2', 'EACH_GUARDIAN', 'ANY_GUARDIAN', 'ISSUER', 'BORROWER'));
+
+CREATE TABLE ember_schema.lending_agreement_settings
+(
+    station_id            INTEGER     NOT NULL PRIMARY KEY REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    template_id           INTEGER     NULL REFERENCES ember_schema.document_template (id) ON DELETE SET NULL,
+    signed_before_handout BOOLEAN     NOT NULL DEFAULT TRUE,
+    updated_at            TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+COMMENT ON TABLE ember_schema.lending_agreement_settings IS
+    'Whether a station has its guests sign a rental agreement, one row per station that set it up.';
+COMMENT ON COLUMN ember_schema.lending_agreement_settings.station_id IS 'References the station that lends.';
+COMMENT ON COLUMN ember_schema.lending_agreement_settings.template_id IS
+    'References the station''s rental agreement template every guest loan''s agreement is drawn from when the loan is approved. NULL draws none.';
+COMMENT ON COLUMN ember_schema.lending_agreement_settings.signed_before_handout IS
+    'Whether a guest loan is only handed out once its rental agreement is signed. Has no effect without a template.';
+COMMENT ON COLUMN ember_schema.lending_agreement_settings.updated_at IS 'When the setting last changed.';
+
+CREATE TABLE ember_schema.lending_agreement_signature
+(
+    id                SERIAL PRIMARY KEY,
+    request_id        INTEGER     NOT NULL REFERENCES ember_schema.lending_request (id) ON DELETE CASCADE,
+    document_id       INTEGER     NOT NULL UNIQUE REFERENCES ember_schema.member_document (id) ON DELETE CASCADE,
+    way               TEXT        NOT NULL CHECK (way IN ('LINK', 'WITNESSED')),
+    signed_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    signer_name       TEXT        NOT NULL,
+    statement         TEXT        NOT NULL,
+    picture           BYTEA       NOT NULL,
+    mail              TEXT        NULL,
+    submitter_hash    TEXT        NULL,
+    witness_member_id INTEGER     NULL REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    sealed_sha256     TEXT        NOT NULL CHECK (sealed_sha256 ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT lending_agreement_signature_link CHECK (way <> 'LINK' OR mail IS NOT NULL)
+);
+
+CREATE INDEX idx_lending_agreement_signature_request ON ember_schema.lending_agreement_signature (request_id);
+CREATE INDEX idx_lending_agreement_signature_witness ON ember_schema.lending_agreement_signature (witness_member_id)
+    WHERE witness_member_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.lending_agreement_signature IS
+    'The borrower''s signature on the rental agreement of a guest loan: how and when it was given, what the borrower confirmed and the picture drawn. The agreement is sealed with the station''s key once signed; this row is the evidence beside it.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.request_id IS 'References the loan the agreement belongs to.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.document_id IS
+    'References the agreement that was signed, a document of kind RENTAL_AGREEMENT whose current version is the sealed, signed one.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.way IS
+    'How it was signed: LINK by the guest on the page the station mailed them, WITNESSED on site in front of a member.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.signed_at IS 'When the borrower signed.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.signer_name IS 'The name the borrower signed under, as they gave it.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.statement IS 'The statement the borrower confirmed with the signature.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.picture IS 'The signature as drawn, a cleaned PNG, which the sealed agreement shows in the borrower''s field.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.mail IS
+    'The confirmed mail address the link was sent to, for a signature by link; NULL otherwise.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.submitter_hash IS
+    'The hashed network address the signature by link came from, never the address itself; NULL otherwise.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.witness_member_id IS
+    'References the member in front of whom the borrower signed, for a witnessed signature; NULL otherwise and once that member was deleted.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.sealed_sha256 IS 'The SHA-256 of the sealed, signed agreement, lowercase hex.';

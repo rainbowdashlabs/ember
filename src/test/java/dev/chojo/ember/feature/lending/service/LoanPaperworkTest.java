@@ -24,6 +24,7 @@ import dev.chojo.ember.feature.inventory.entity.ItemOwner;
 import dev.chojo.ember.feature.lending.entity.LoanBorrower;
 import dev.chojo.ember.feature.lending.entity.LoanDocumentKind;
 import dev.chojo.ember.feature.lending.entity.LoanLine;
+import dev.chojo.ember.feature.lending.repository.LendingAgreementRepository;
 import dev.chojo.ember.feature.lending.repository.LendingGuestRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.repository.LoanDocumentRepository;
@@ -85,6 +86,7 @@ class LoanPaperworkTest extends GeneratorTestBase {
                 guests,
                 views,
                 new LoanDocumentRepository(),
+                new LendingAgreementRepository(),
                 stationRepo,
                 wiring.templates(),
                 wiring.generator(),

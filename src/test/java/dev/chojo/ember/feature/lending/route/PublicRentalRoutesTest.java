@@ -8,11 +8,15 @@ package dev.chojo.ember.feature.lending.route;
 import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.api.refusal.GeneralRefusal;
+import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductList;
 import dev.chojo.ember.feature.lending.service.GuestRentalService;
 import dev.chojo.ember.feature.lending.service.PublicCatalogService;
 import dev.chojo.ember.feature.lending.service.PublicRentalRateLimiter;
 import dev.chojo.ember.feature.lending.service.PublicRentalService;
+import dev.chojo.ember.feature.lending.service.RentalAgreements;
+import dev.chojo.ember.feature.lending.service.RentalAgreements.GuestAgreementView;
+import dev.chojo.ember.feature.lending.service.RentalAgreements.GuestSigning;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -49,7 +53,11 @@ class PublicRentalRoutesTest {
         var limiter = mock(PublicRentalRateLimiter.class);
         when(limiter.tryAvailability(anyString())).thenReturn(Optional.empty(), Optional.of(30L));
         var harness = RouteHarness.serving(new PublicRentalRoutes(
-                catalog, limiter, mock(PublicRentalService.class), mock(GuestRentalService.class)));
+                catalog,
+                limiter,
+                mock(PublicRentalService.class),
+                mock(GuestRentalService.class),
+                mock(RentalAgreements.class)));
 
         harness.run((server, client) -> {
             assertEquals(
@@ -84,7 +92,8 @@ class PublicRentalRoutesTest {
                 catalog,
                 mock(PublicRentalRateLimiter.class),
                 mock(PublicRentalService.class),
-                mock(GuestRentalService.class)));
+                mock(GuestRentalService.class),
+                mock(RentalAgreements.class)));
 
         harness.run((server, client) -> {
             var open = client.get(PREFIX + "/public/station/verein/rental/embed-origins");
@@ -109,8 +118,8 @@ class PublicRentalRoutesTest {
         var limiter = mock(PublicRentalRateLimiter.class);
         when(limiter.tryRequest(anyString(), anyInt())).thenReturn(Optional.empty());
         when(limiter.tryConfirm(anyString())).thenReturn(Optional.empty(), Optional.of(60L));
-        var harness = RouteHarness.serving(
-                new PublicRentalRoutes(catalog, limiter, requests, mock(GuestRentalService.class)));
+        var harness = RouteHarness.serving(new PublicRentalRoutes(
+                catalog, limiter, requests, mock(GuestRentalService.class), mock(RentalAgreements.class)));
 
         harness.run((server, client) -> {
             var sent = client.post(
@@ -136,5 +145,42 @@ class PublicRentalRoutesTest {
         assertEquals(
                 Optional.empty(),
                 new PublicRentalRateLimiter(Clock.systemUTC(), false).tryAvailability("198.51.100.7"));
+    }
+
+    /**
+     * The guest reads and signs the rental agreement by the link's token alone; the signature goes to the loan the
+     * token belongs to with the caller's network address, and a caller signing too often is held back.
+     */
+    @Test
+    void theGuestSignsTheAgreementByTheLink() {
+        var guests = mock(GuestRentalService.class);
+        var loan = mock(LendingRequest.class);
+        when(guests.loanOf("abc")).thenReturn(loan);
+        var agreements = mock(RentalAgreements.class);
+        when(agreements.forGuest(loan))
+                .thenReturn(new GuestAgreementView(12, "Mietvertrag", "Ich stimme zu.", null, null, true, true));
+        var limiter = mock(PublicRentalRateLimiter.class);
+        when(limiter.tryManage(anyString())).thenReturn(Optional.empty());
+        when(limiter.tryConfirm(anyString())).thenReturn(Optional.empty(), Optional.of(60L));
+        var harness = RouteHarness.serving(new PublicRentalRoutes(
+                mock(PublicCatalogService.class), limiter, mock(PublicRentalService.class), guests, agreements));
+        String signing =
+                "{\"documentId\": 12, \"signerName\": \"Erika\", \"confirmed\": true, \"picture\": \"aGFsbG8=\"}";
+
+        harness.run((server, client) -> {
+            var read = client.get(PREFIX + "/public/rental/abc/agreement");
+            assertEquals(200, read.code());
+            assertEquals(
+                    "Mietvertrag", json(read).path("agreement").path("title").asString());
+            assertEquals(
+                    204,
+                    client.post(PREFIX + "/public/rental/abc/agreement/signature", body(signing))
+                            .code());
+            assertEquals(
+                    429,
+                    client.post(PREFIX + "/public/rental/abc/agreement/signature", body(signing))
+                            .code());
+        });
+        verify(agreements).signAsGuest(eq(loan), eq(new GuestSigning(12, "Erika", true, "aGFsbG8=")), anyString());
     }
 }

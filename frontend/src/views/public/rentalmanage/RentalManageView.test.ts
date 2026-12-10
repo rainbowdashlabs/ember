@@ -11,6 +11,7 @@ import LoanMessageThread from '@/components/lending/LoanMessageThread.vue'
 import RemoteAttachmentsCard from '@/components/attachments/RemoteAttachmentsCard.vue'
 import type {GuestRentalView} from '@/api/publicRentalManage'
 import OwnLoanLines from '@/views/stationview/inventory/ownloanview/OwnLoanLines.vue'
+import RentalManageAgreement from './RentalManageAgreement.vue'
 import RentalManageChange from './RentalManageChange.vue'
 import RentalManageView from './RentalManageView.vue'
 
@@ -68,6 +69,7 @@ describe('RentalManageView', () => {
         expect(button(wrapper, 'rental-manage-delete').exists()).toBe(false)
         expect(button(wrapper, 'rental-confirm').exists()).toBe(false)
         expect(wrapper.findComponent(RemoteAttachmentsCard).exists()).toBe(false)
+        expect(wrapper.findComponent(RentalManageAgreement).props('token')).toBe('tok-1')
     })
 
     it('confirms a waiting request only by its button and reads it again, with no thread before', async () => {
@@ -75,6 +77,7 @@ describe('RentalManageView', () => {
         const wrapper = await page()
         expect(rental.confirmRentalRequest).not.toHaveBeenCalled()
         expect(wrapper.findComponent(LoanMessageThread).exists()).toBe(false)
+        expect(wrapper.findComponent(RentalManageAgreement).exists()).toBe(false)
 
         await button(wrapper, 'rental-confirm').trigger('click')
         await flushPromises()

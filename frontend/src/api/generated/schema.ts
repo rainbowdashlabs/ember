@@ -56265,6 +56265,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lending/rental/agreement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which template guest loans' rental agreements are drawn from, with the templates to choose from */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgreementSettingsView"];
+                    };
+                };
+            };
+        };
+        /** Sets the rental agreement template and whether a guest loan waits for its signed agreement */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AgreementSettingsChange"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgreementSettingsView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lending/rental/fields": {
         parameters: {
             query?: never;
@@ -56570,6 +56639,93 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/requests/{id}/agreement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The rental agreement of a guest loan, with the borrower's signature once given */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoanAgreementResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Draws the rental agreement of a guest loan again from the station's template, while unsigned */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoanDocument"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -73021,6 +73177,210 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/rental/{token}/agreement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The rental agreement of the guest's loan, and whether the guest may sign it now */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GuestAgreementResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/rental/{token}/agreement/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Downloads the rental agreement of the guest's loan, sealed with the signature once signed */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/rental/{token}/agreement/signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Signs the rental agreement of the guest's loan with the drawn signature */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["GuestSigning"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -89549,6 +89909,31 @@ export interface components {
             totalStations: number;
             window: components["schemas"]["StatisticsWindow"];
         };
+        AgreementSettingsChange: {
+            signedBeforeHandout?: boolean;
+            /** Format: int32 */
+            templateId?: number | null;
+        };
+        AgreementSettingsView: {
+            signedBeforeHandout: boolean;
+            /** Format: int32 */
+            templateId: number | null;
+            templates: components["schemas"]["AgreementTemplateChoice"][];
+        };
+        AgreementSignature: {
+            /** Format: int32 */
+            documentId: number;
+            /** Format: int32 */
+            loanId: number;
+            mail: string | null;
+            sealedSha256: string;
+            signedAt: components["schemas"]["Instant"];
+            signerName: string;
+            statement: string;
+            way: components["schemas"]["AgreementSigningWay"];
+            /** Format: int32 */
+            witnessMemberId: number | null;
+        };
         AgreementSigner: {
             documentName: string;
             /** Format: int32 */
@@ -89561,6 +89946,14 @@ export interface components {
             /** Format: int32 */
             templateId: number;
             withdrawnAt: components["schemas"]["Instant"] | null;
+        };
+        /** @enum {string} */
+        AgreementSigningWay: "LINK" | "WITNESSED";
+        AgreementTemplateChoice: {
+            asksBorrowerToSign: boolean;
+            /** Format: int32 */
+            id: number;
+            name: string;
         };
         AgreementWithdrawalRequest: {
             reason?: string | null;
@@ -94417,7 +94810,7 @@ export interface components {
             name?: string;
         };
         /** @enum {string} */
-        FieldRole: "PARTICIPANT" | "GUARDIAN" | "ANY_GUARDIAN" | "ISSUER";
+        FieldRole: "PARTICIPANT" | "GUARDIAN" | "ANY_GUARDIAN" | "ISSUER" | "BORROWER";
         FieldSet: {
             /** Format: int32 */
             id: number;
@@ -96472,6 +96865,19 @@ export interface components {
             firstName?: string;
             lastName?: string;
         };
+        GuestAgreementResponse: {
+            agreement: components["schemas"]["GuestAgreementView"] | null;
+        };
+        GuestAgreementView: {
+            canSign: boolean;
+            /** Format: int32 */
+            documentId: number;
+            required: boolean;
+            signedAt: components["schemas"]["Instant"] | null;
+            signerName: string | null;
+            statement: string;
+            title: string;
+        };
         GuestChange: {
             dateFrom?: components["schemas"]["LocalDate"] | null;
             dateTo?: components["schemas"]["LocalDate"] | null;
@@ -96542,6 +96948,13 @@ export interface components {
             stationName: string;
             stationSlug: string | null;
             stationUid: string;
+        };
+        GuestSigning: {
+            confirmed?: boolean;
+            /** Format: int32 */
+            documentId?: number;
+            picture?: string | null;
+            signerName?: string | null;
         };
         HandOutRequest: {
             /** Format: int32 */
@@ -98174,6 +98587,19 @@ export interface components {
             next: string | null;
             /** Format: int32 */
             total: number;
+        };
+        LoanAgreementResponse: {
+            agreement: components["schemas"]["LoanAgreementView"] | null;
+        };
+        LoanAgreementView: {
+            canDraw: boolean;
+            /** Format: int32 */
+            documentId: number | null;
+            filedAt: components["schemas"]["Instant"] | null;
+            requiredForHand: boolean;
+            signature: components["schemas"]["AgreementSignature"] | null;
+            statement: string | null;
+            title: string | null;
         };
         LoanCharge: {
             quantity: number;
@@ -104417,7 +104843,7 @@ export interface components {
             purpose: string | null;
         };
         /** @enum {string} */
-        SignatureRole: "PARTICIPANT" | "GUARDIAN_1" | "GUARDIAN_2" | "EACH_GUARDIAN" | "ANY_GUARDIAN" | "ISSUER";
+        SignatureRole: "PARTICIPANT" | "GUARDIAN_1" | "GUARDIAN_2" | "EACH_GUARDIAN" | "ANY_GUARDIAN" | "ISSUER" | "BORROWER";
         SignatureSettingsResponse: {
             autoSignConsentedAt: components["schemas"]["Instant"] | null;
             hasImage: boolean;
@@ -106788,7 +107214,12 @@ export type AdminOverview = components['schemas']['AdminOverview'];
 export type AdminStationSummary = components['schemas']['AdminStationSummary'];
 export type AdminStationUsage = components['schemas']['AdminStationUsage'];
 export type AdminStatistics = components['schemas']['AdminStatistics'];
+export type AgreementSettingsChange = components['schemas']['AgreementSettingsChange'];
+export type AgreementSettingsView = components['schemas']['AgreementSettingsView'];
+export type AgreementSignature = components['schemas']['AgreementSignature'];
 export type AgreementSigner = components['schemas']['AgreementSigner'];
+export type AgreementSigningWay = components['schemas']['AgreementSigningWay'];
+export type AgreementTemplateChoice = components['schemas']['AgreementTemplateChoice'];
 export type AgreementWithdrawalRequest = components['schemas']['AgreementWithdrawalRequest'];
 export type AgreementWithdrawalResponse = components['schemas']['AgreementWithdrawalResponse'];
 export type AiCredentialRequest = components['schemas']['AiCredentialRequest'];
@@ -107683,6 +108114,8 @@ export type GrowthDay = components['schemas']['GrowthDay'];
 export type GrowthSeries = components['schemas']['GrowthSeries'];
 export type GuardianCondition = components['schemas']['GuardianCondition'];
 export type GuardianEntry = components['schemas']['GuardianEntry'];
+export type GuestAgreementResponse = components['schemas']['GuestAgreementResponse'];
+export type GuestAgreementView = components['schemas']['GuestAgreementView'];
 export type GuestChange = components['schemas']['GuestChange'];
 export type GuestDetail = components['schemas']['GuestDetail'];
 export type GuestLine = components['schemas']['GuestLine'];
@@ -107692,6 +108125,7 @@ export type GuestMessageText = components['schemas']['GuestMessageText'];
 export type GuestRentalLine = components['schemas']['GuestRentalLine'];
 export type GuestRentalState = components['schemas']['GuestRentalState'];
 export type GuestRentalView = components['schemas']['GuestRentalView'];
+export type GuestSigning = components['schemas']['GuestSigning'];
 export type HandOutRequest = components['schemas']['HandOutRequest'];
 export type HandOutSelfChecksRequest = components['schemas']['HandOutSelfChecksRequest'];
 export type HandoverRequest = components['schemas']['HandoverRequest'];
@@ -107896,6 +108330,8 @@ export type LinkState = components['schemas']['LinkState'];
 export type LinkStatus = components['schemas']['LinkStatus'];
 export type LinkType = components['schemas']['LinkType'];
 export type ListKeysResponse = components['schemas']['ListKeysResponse'];
+export type LoanAgreementResponse = components['schemas']['LoanAgreementResponse'];
+export type LoanAgreementView = components['schemas']['LoanAgreementView'];
 export type LoanCharge = components['schemas']['LoanCharge'];
 export type LoanDocument = components['schemas']['LoanDocument'];
 export type LoanDocumentKind = components['schemas']['LoanDocumentKind'];
@@ -109129,6 +109565,11 @@ export const Actual = {
     THE_CLUSTERS: "THE_CLUSTERS",
 } as const;
 
+export const AgreementSigningWay = {
+    LINK: "LINK",
+    WITNESSED: "WITNESSED",
+} as const;
+
 export const AiVendor = {
     CLAUDE: "CLAUDE",
     DEEPSEEK: "DEEPSEEK",
@@ -109668,6 +110109,7 @@ export const FieldOrigin = {
 
 export const FieldRole = {
     ANY_GUARDIAN: "ANY_GUARDIAN",
+    BORROWER: "BORROWER",
     GUARDIAN: "GUARDIAN",
     ISSUER: "ISSUER",
     PARTICIPANT: "PARTICIPANT",
@@ -110974,6 +111416,7 @@ export const SignatureImageSource = {
 
 export const SignatureRole = {
     ANY_GUARDIAN: "ANY_GUARDIAN",
+    BORROWER: "BORROWER",
     EACH_GUARDIAN: "EACH_GUARDIAN",
     GUARDIAN_1: "GUARDIAN_1",
     GUARDIAN_2: "GUARDIAN_2",

@@ -24,6 +24,7 @@ import dev.chojo.ember.feature.lending.service.LendingRequestViewService.Enriche
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.EnrichedMessage;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.LendingRequestResponse;
 import dev.chojo.ember.feature.lending.service.LoanService;
+import dev.chojo.ember.feature.lending.service.RentalAgreements;
 import dev.chojo.ember.feature.members.entity.NameParts;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
@@ -57,17 +58,20 @@ public class LendingRoutes implements Routes {
     private final FederatedLendingService federatedLending;
     private final LendingRequestViewService views;
     private final GuestDetails guests;
+    private final RentalAgreements agreements;
 
     @Inject
     public LendingRoutes(
             LoanService service,
             FederatedLendingService federatedLending,
             LendingRequestViewService views,
-            GuestDetails guests) {
+            GuestDetails guests,
+            RentalAgreements agreements) {
         this.service = service;
         this.federatedLending = federatedLending;
         this.views = views;
         this.guests = guests;
+        this.agreements = agreements;
     }
 
     @Override
@@ -300,6 +304,7 @@ public class LendingRoutes implements Routes {
         var session = StationSession.from(ctx);
         int id = pathInt(ctx, "id");
         views.requireOwner(id, session.stationId());
+        agreements.requireSignedBeforeHandout(session.stationId(), id);
         service.markLent(id, session.stationId());
         ctx.json(views.describe(
                 service.findRequest(id).orElseThrow(FederationRefusal.LENDING_REQUEST_NOT_HERE_AFTER_LENDING::raise),

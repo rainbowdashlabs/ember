@@ -46524,6 +46524,57 @@
         } ]
       }
     },
+    "/api/v1/lending/rental/agreement" : {
+      "get" : {
+        "summary" : "Which template guest loans' rental agreements are drawn from, with the templates to choose from",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgreementSettingsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "summary" : "Sets the rental agreement template and whether a guest loan waits for its signed agreement",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgreementSettingsView"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AgreementSettingsChange"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lending/rental/fields" : {
       "post" : {
         "summary" : "Adds a question for guests",
@@ -46729,6 +46780,86 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/lending/requests/{id}/agreement" : {
+      "post" : {
+        "summary" : "Draws the rental agreement of a guest loan again from the station's template, while unsigned",
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoanDocument"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "get" : {
+        "summary" : "The rental agreement of a guest loan, with the borrower's signature once given",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoanAgreementResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
       }
     },
     "/api/v1/lending/requests/{id}/approve" : {
@@ -58870,6 +59001,176 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/GuestChange"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/rental/{token}/agreement" : {
+      "get" : {
+        "summary" : "The rental agreement of the guest's loan, and whether the guest may sign it now",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GuestAgreementResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too Many Requests",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/public/rental/{token}/agreement/file" : {
+      "get" : {
+        "summary" : "Downloads the rental agreement of the guest's loan, sealed with the signature once signed",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too Many Requests",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/public/rental/{token}/agreement/signature" : {
+      "post" : {
+        "summary" : "Signs the rental agreement of the guest's loan with the drawn signature",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too Many Requests",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GuestSigning"
               }
             }
           }
@@ -71811,6 +72112,73 @@
         },
         "required" : [ "emailPending", "emailSending", "emailSentToday", "emailFailed", "emailSent", "mailProviderBlocks", "totalAccounts", "totalStations", "totalClusters", "totalMembers", "activeSessions", "pendingApplications", "sessionsThisMonth", "totalInventoryItems", "totalEvents", "totalAttendanceSessions", "totalAttendanceEntries", "totalProfileFields", "totalGroups", "accountsVerified", "accountsUnverified", "stationsSetupComplete", "stationsSetupPending", "accountsWith2fa", "eventsUpcoming", "totalEventRegistrations", "window", "emailByDay", "emailByStatus", "signUpsByDay", "topStationsByMembers", "activeByDay", "growth", "attendanceByMonth", "federation", "peopleByType" ]
       },
+      "AgreementSettingsChange" : {
+        "type" : "object",
+        "properties" : {
+          "templateId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "signedBeforeHandout" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "AgreementSettingsView" : {
+        "type" : "object",
+        "properties" : {
+          "templateId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "signedBeforeHandout" : {
+            "type" : "boolean"
+          },
+          "templates" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AgreementTemplateChoice"
+            }
+          }
+        },
+        "required" : [ "templateId", "signedBeforeHandout", "templates" ]
+      },
+      "AgreementSignature" : {
+        "type" : "object",
+        "properties" : {
+          "loanId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "documentId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "way" : {
+            "$ref" : "#/components/schemas/AgreementSigningWay"
+          },
+          "signedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "signerName" : {
+            "type" : "string"
+          },
+          "statement" : {
+            "type" : "string"
+          },
+          "mail" : {
+            "type" : [ "string", "null" ]
+          },
+          "witnessMemberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "sealedSha256" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "loanId", "documentId", "way", "signedAt", "signerName", "statement", "mail", "witnessMemberId", "sealedSha256" ]
+      },
       "AgreementSigner" : {
         "type" : "object",
         "properties" : {
@@ -71853,6 +72221,26 @@
           }
         },
         "required" : [ "memberId", "partnerMember", "name", "templateId", "documentName", "state", "signedAt", "withdrawnAt", "refused" ]
+      },
+      "AgreementSigningWay" : {
+        "type" : "string",
+        "enum" : [ "LINK", "WITNESSED" ]
+      },
+      "AgreementTemplateChoice" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "asksBorrowerToSign" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "name", "asksBorrowerToSign" ]
       },
       "AgreementWithdrawalRequest" : {
         "type" : "object",
@@ -86274,7 +86662,7 @@
       },
       "FieldRole" : {
         "type" : "string",
-        "enum" : [ "PARTICIPANT", "GUARDIAN", "ANY_GUARDIAN", "ISSUER" ]
+        "enum" : [ "PARTICIPANT", "GUARDIAN", "ANY_GUARDIAN", "ISSUER", "BORROWER" ]
       },
       "FieldSet" : {
         "type" : "object",
@@ -92139,6 +92527,51 @@
           }
         }
       },
+      "GuestAgreementResponse" : {
+        "type" : "object",
+        "properties" : {
+          "agreement" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/GuestAgreementView"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "agreement" ]
+      },
+      "GuestAgreementView" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "statement" : {
+            "type" : "string"
+          },
+          "signedAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "signerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "canSign" : {
+            "type" : "boolean"
+          },
+          "required" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "documentId", "title", "statement", "signedAt", "signerName", "canSign", "required" ]
+      },
       "GuestChange" : {
         "type" : "object",
         "properties" : {
@@ -92367,6 +92800,24 @@
           }
         },
         "required" : [ "state", "stationUid", "stationSlug", "stationName", "guestName", "dateFrom", "dateTo", "occasion", "billingAddress", "lines", "estimateCents", "canConfirm", "canChange", "canWithdraw", "hasDocuments", "canDeleteData" ]
+      },
+      "GuestSigning" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "signerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "confirmed" : {
+            "type" : "boolean"
+          },
+          "picture" : {
+            "type" : [ "string", "null" ]
+          }
+        }
       },
       "HandOutRequest" : {
         "type" : "object",
@@ -96876,6 +97327,55 @@
           }
         },
         "required" : [ "keys", "next", "total" ]
+      },
+      "LoanAgreementResponse" : {
+        "type" : "object",
+        "properties" : {
+          "agreement" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LoanAgreementView"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "agreement" ]
+      },
+      "LoanAgreementView" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "filedAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "statement" : {
+            "type" : [ "string", "null" ]
+          },
+          "signature" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AgreementSignature"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "requiredForHand" : {
+            "type" : "boolean"
+          },
+          "canDraw" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "documentId", "title", "filedAt", "statement", "signature", "requiredForHand", "canDraw" ]
       },
       "LoanCharge" : {
         "type" : "object",
@@ -115446,7 +115946,7 @@
       },
       "SignatureRole" : {
         "type" : "string",
-        "enum" : [ "PARTICIPANT", "GUARDIAN_1", "GUARDIAN_2", "EACH_GUARDIAN", "ANY_GUARDIAN", "ISSUER" ]
+        "enum" : [ "PARTICIPANT", "GUARDIAN_1", "GUARDIAN_2", "EACH_GUARDIAN", "ANY_GUARDIAN", "ISSUER", "BORROWER" ]
       },
       "SignatureSettingsResponse" : {
         "type" : "object",

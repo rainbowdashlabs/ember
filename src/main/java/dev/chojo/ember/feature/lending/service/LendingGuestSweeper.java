@@ -22,7 +22,8 @@ import java.util.List;
  * Forgets guests once they are done: a request a guest never confirmed goes after two days, and a guest with the
  * answers they gave goes a while after their last loan ended. The loans stay, with the name copied onto them, and
  * lose the guest's link. A rental agreement filed with a loan stays with it as the station's record of the contract,
- * with what it printed of the guest.
+ * with what it printed of the guest, and so does the guest's signature on it with its evidence: the confirmed mail
+ * address, the name signed under, the drawn picture and the hashed network address.
  */
 @Singleton
 public class LendingGuestSweeper implements TaskSource {

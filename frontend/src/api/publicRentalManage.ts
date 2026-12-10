@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import client from './client'
-import type {GuestChange, GuestMessage, GuestRentalView, RemoteLendingDocument} from './generated/schema'
+import type {GuestAgreementView, GuestAgreementResponse, GuestChange, GuestMessage, GuestRentalView, GuestSigning, RemoteLendingDocument} from './generated/schema'
 
 export type {GuestRentalState, GuestRentalView} from './generated/schema'
 
@@ -48,4 +48,19 @@ export function guestRentalDocumentUrl(token: string, documentId: number): strin
 /** Deletes the guest's data at once; the link is unknown afterwards. */
 export async function deleteGuestData(token: string): Promise<void> {
     await client.post(`${base(token)}/data-deleted`)
+}
+
+/** The rental agreement of the guest's loan, or null where the loan has none. */
+export async function getGuestAgreement(token: string): Promise<GuestAgreementView | null> {
+    return (await client.get<GuestAgreementResponse>(`${base(token)}/agreement`)).data.agreement
+}
+
+/** The rental agreement as a PDF, sealed with the guest's signature once signed. */
+export function guestAgreementFileUrl(token: string): string {
+    return `${base(token)}/agreement/file`
+}
+
+/** Signs the rental agreement with the confirmed statement, the name signed under and the drawn picture. */
+export async function signGuestAgreement(token: string, signing: GuestSigning): Promise<void> {
+    await client.post(`${base(token)}/agreement/signature`, signing)
 }

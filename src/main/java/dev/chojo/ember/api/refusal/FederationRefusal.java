@@ -790,7 +790,39 @@ public enum FederationRefusal implements Refusal {
     LENDING_AGREEMENT_GUESTS_ONLY(205, HttpStatus.CONFLICT, "Only a loan to a guest has a rental agreement"),
 
     /** A document read through a loan it is not filed with. */
-    LENDING_LOAN_DOCUMENT_UNKNOWN(206, HttpStatus.NOT_FOUND, "That document is not filed with this loan");
+    LENDING_LOAN_DOCUMENT_UNKNOWN(206, HttpStatus.NOT_FOUND, "That document is not filed with this loan"),
+
+    /** A borrower's signature outside a rental agreement, or a member's or a guardian's in one. */
+    LENDING_AGREEMENT_SIGNERS(
+            207,
+            HttpStatus.BAD_REQUEST,
+            "Only a rental agreement asks the borrower to sign, beside the issuer; it asks no member or guardian"),
+
+    /** A rental agreement template chosen for the rental that asks the borrower for no signature. */
+    LENDING_AGREEMENT_TEMPLATE_UNSIGNED(
+            208, HttpStatus.BAD_REQUEST, "The rental agreement template needs a signature line for the borrower"),
+
+    /** Handing out a guest loan whose rental agreement is not signed yet, where the station asks for it. */
+    LENDING_AGREEMENT_UNSIGNED(
+            209, HttpStatus.CONFLICT, "The rental agreement has to be signed before the gear is handed out"),
+
+    /** Signing a rental agreement that is signed already. */
+    LENDING_AGREEMENT_SIGNED_ALREADY(221, HttpStatus.CONFLICT, "The rental agreement is signed already"),
+
+    /** Signing or reading the rental agreement of a loan that has none. */
+    LENDING_AGREEMENT_MISSING(222, HttpStatus.NOT_FOUND, "This loan has no rental agreement"),
+
+    /** A signature without the confirmed statement or without the name it is given under. */
+    LENDING_AGREEMENT_NOT_CONFIRMED(
+            223, HttpStatus.BAD_REQUEST, "Confirm the statement and give the name to sign under"),
+
+    /** Signing the rental agreement of a loan that is no longer agreed or out. */
+    LENDING_AGREEMENT_CLOSED(
+            224, HttpStatus.CONFLICT, "The loan is no longer agreed or handed out, so its agreement is not signed"),
+
+    /** Signing a rental agreement that was drawn again since it was read. */
+    LENDING_AGREEMENT_REPLACED(
+            225, HttpStatus.CONFLICT, "The rental agreement was drawn again; read the new one and sign that");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

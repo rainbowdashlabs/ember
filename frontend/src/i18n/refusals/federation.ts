@@ -203,4 +203,12 @@ export default {
     'X-204': 'Werte, die der Mietvertrag verwendet, fehlen',
     'X-205': 'Nur eine Ausleihe an einen Gast hat einen Mietvertrag',
     'X-206': 'Dieses Dokument gehört nicht zu dieser Ausleihe',
+    'X-207': 'Nur ein Mietvertrag fragt nach der Unterschrift der ausleihenden Person, neben der ausstellenden Person. Mitglieder und Erziehungsberechtigte unterschreiben ihn nicht',
+    'X-208': 'Die Vorlage für den Mietvertrag braucht eine Unterschriftszeile für die ausleihende Person',
+    'X-209': 'Der Mietvertrag muss unterschrieben sein, bevor die Ausrüstung ausgegeben wird',
+    'X-221': 'Der Mietvertrag ist schon unterschrieben',
+    'X-222': 'Zu dieser Ausleihe gibt es keinen Mietvertrag',
+    'X-223': 'Bestätige die Erklärung und gib den Namen an, unter dem du unterschreibst',
+    'X-224': 'Die Ausleihe ist nicht mehr zugesagt oder ausgegeben, deshalb wird ihr Mietvertrag nicht mehr unterschrieben',
+    'X-225': 'Der Mietvertrag wurde neu erstellt. Lies den neuen und unterschreibe diesen',
 }

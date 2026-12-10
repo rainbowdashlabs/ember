@@ -346,7 +346,9 @@ import dev.chojo.ember.feature.legal.route.ConsentRoutes;
 import dev.chojo.ember.feature.lending.handler.GuestLoanMessageMailHandler;
 import dev.chojo.ember.feature.lending.handler.GuestLoanStatusMailHandler;
 import dev.chojo.ember.feature.lending.handler.LoanChargeSeedHandler;
+import dev.chojo.ember.feature.lending.handler.RentalAgreementApprovalHandler;
 import dev.chojo.ember.feature.lending.route.InventoryShareRoutes;
+import dev.chojo.ember.feature.lending.route.LendingAgreementRoutes;
 import dev.chojo.ember.feature.lending.route.LendingCalendarRoutes;
 import dev.chojo.ember.feature.lending.route.LendingCartRoutes;
 import dev.chojo.ember.feature.lending.route.LendingGuestRoutes;
@@ -905,6 +907,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(LendingTermsRoutes.class);
         routesBinder.addBinding().to(LendingGuestRoutes.class);
         routesBinder.addBinding().to(LoanPaperworkRoutes.class);
+        routesBinder.addBinding().to(LendingAgreementRoutes.class);
         routesBinder.addBinding().to(LendingRentalRoutes.class);
         routesBinder.addBinding().to(LendingInvoicingRoutes.class);
         routesBinder.addBinding().to(LoanChargeRoutes.class);
@@ -1108,6 +1111,7 @@ public class EmberModule extends AbstractModule {
         eventBinder.addBinding().to(LendingStatusChangedHandler.class);
         eventBinder.addBinding().to(GuestLoanStatusMailHandler.class);
         eventBinder.addBinding().to(LoanChargeSeedHandler.class);
+        eventBinder.addBinding().to(RentalAgreementApprovalHandler.class);
         eventBinder.addBinding().to(GuestLoanMessageMailHandler.class);
         eventBinder.addBinding().to(LendingMessageSentHandler.class);
         eventBinder.addBinding().to(MentionedInCommentHandler.class);

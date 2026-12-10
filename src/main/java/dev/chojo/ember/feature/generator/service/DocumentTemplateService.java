@@ -481,6 +481,19 @@ public class DocumentTemplateService {
     }
 
     /**
+     * The station's own templates in use that draw rental agreements, by name.
+     *
+     * @param station the station
+     * @return the templates
+     */
+    public List<DocumentTemplate> rentalAgreementTemplates(Owner.Station station) {
+        return templates.findByOwner(station, false).stream()
+                .filter(template -> template.financeKind() == TemplateFinanceKind.RENTAL_AGREEMENT)
+                .sorted(Comparator.comparing(DocumentTemplate::name, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    /**
      * The station's templates in use that draw finance documents, one per kind at most, for the editor to show
      * which kinds are taken.
      *

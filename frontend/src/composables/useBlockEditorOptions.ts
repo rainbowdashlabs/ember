@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {computed, inject, provide, toValue, type Component, type ComputedRef, type InjectionKey, type MaybeRefOrGetter} from 'vue'
-import type {CellContentType, FontFamilyOption, MemberGroup, UserTag} from '@/api/generated/schema'
+import type {CellContentType, FontFamilyOption, MemberGroup, SignatureRole, UserTag} from '@/api/generated/schema'
 import type {EditorTokens} from '@/components/input/markdowneditor/editorTokens'
 
 /** What a block's visibility is chosen from: the station's groups and tags. */
@@ -52,6 +52,8 @@ export interface BlockEditorOptions {
      * no font where left out.
      */
     textFonts?: readonly FontFamilyOption[]
+    /** The signers a signature line offers, every signer of a member's document where left out. */
+    signers?: readonly SignatureRole[]
 }
 
 const DEFAULT_MAX_COLUMNS = 4

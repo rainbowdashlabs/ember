@@ -22,6 +22,7 @@ import dev.chojo.ember.feature.lending.entity.DocumentFile;
 import dev.chojo.ember.feature.lending.entity.LendingGuest;
 import dev.chojo.ember.feature.lending.entity.LoanDocument;
 import dev.chojo.ember.feature.lending.entity.LoanDocumentKind;
+import dev.chojo.ember.feature.lending.repository.LendingAgreementRepository;
 import dev.chojo.ember.feature.lending.repository.LendingGuestRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.repository.LoanDocumentRepository;
@@ -52,6 +53,7 @@ public class LoanPaperwork {
     private final LendingGuestRepository guests;
     private final LendingRequestViewService views;
     private final LoanDocumentRepository papers;
+    private final LendingAgreementRepository agreements;
     private final StationRepository stations;
     private final DocumentTemplateService templates;
     private final DocumentGeneratorService generator;
@@ -65,6 +67,7 @@ public class LoanPaperwork {
             LendingGuestRepository guests,
             LendingRequestViewService views,
             LoanDocumentRepository papers,
+            LendingAgreementRepository agreements,
             StationRepository stations,
             DocumentTemplateService templates,
             DocumentGeneratorService generator,
@@ -75,6 +78,7 @@ public class LoanPaperwork {
         this.guests = guests;
         this.views = views;
         this.papers = papers;
+        this.agreements = agreements;
         this.stations = stations;
         this.templates = templates;
         this.generator = generator;
@@ -117,8 +121,9 @@ public class LoanPaperwork {
 
     /**
      * Draws the rental agreement of a loan to a guest from one of the station's rental agreement templates in use and
-     * files it with the loan, bound to no member. Drawing, filing and linking happen in one transaction, so a document
-     * no loan reaches is never left behind.
+     * files it with the loan, bound to no member. It is drawn and signed for its issuer first; filing and linking then
+     * happen in one transaction that holds the loan, so a document no loan reaches is never left behind and a loan
+     * whose current agreement is signed gets no new one.
      *
      * @param stationId   the station that lends
      * @param loanId      the loan, one of the station's to a guest
@@ -126,8 +131,8 @@ public class LoanPaperwork {
      * @param generatedBy the member who draws it, or null where nobody does
      * @return the agreement as the loan lists it
      * @throws dev.chojo.ember.api.refusal.RefusalResponse when the loan is not the station's, is no loan to a guest,
-     *                                                     the template draws no rental agreements here, or a value it
-     *                                                     uses is missing
+     *                                                     the template draws no rental agreements here, a value it
+     *                                                     uses is missing, or the current agreement is signed (X-221)
      */
     public LoanDocument fileAgreement(int stationId, int loanId, int templateId, @Nullable Integer generatedBy) {
         var loan = requireOwnLoan(stationId, loanId);
@@ -141,10 +146,17 @@ public class LoanPaperwork {
         var context = GenerationContext.forLoan(generatedBy, template.issuer(), facts);
         var prepared = generator.prepareLoan(template, stationId, context);
         generator.requireComplete(prepared, FederationRefusal.LENDING_AGREEMENT_INCOMPLETE);
+        var signed = generations.drawAboutNoMember(prepared);
         return Transactions.call(() -> {
+            papers.lockLoan(loan.id());
+            boolean currentSigned = papers.findLatest(loan.id(), LoanDocumentKind.RENTAL_AGREEMENT)
+                    .flatMap(current -> agreements.findByDocument(current.documentId()))
+                    .isPresent();
+            if (currentSigned) throw FederationRefusal.LENDING_AGREEMENT_SIGNED_ALREADY.raise();
             var filed = generations.fileAboutNoMember(
                     template,
                     prepared,
+                    signed,
                     generatedBy,
                     facts.borrowerName(),
                     DocumentKind.RENTAL_AGREEMENT,

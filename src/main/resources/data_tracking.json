@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:77fd04578397f040fe58c890cd1be6d60decfa786e0f71b94d24985e2c2cfb73",
-  "generatedAt": "2026-12-10T15:18:25Z",
+  "schemaHash": "sha256:4b5c8ad045212b8cffead9012943ab827a73b93b5a1bfc33c2a89fa42c9db785",
+  "generatedAt": "2026-12-10T15:20:59Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -28305,6 +28305,218 @@
         "reason": "KB structure data, not per-member"
       },
       "description": "Tags for organizing KB files and folders."
+    },
+    "lending_agreement_settings": {
+      "feature": "lending",
+      "scope": "STATION",
+      "tableHash": "sha256:7d376b22cce2818a1cac86124a3e28203937e78fd9b6dccdd7d168de29922474",
+      "columns": [
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station that lends."
+        },
+        {
+          "name": "template_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the station's rental agreement template every guest loan's agreement is drawn from when the loan is approved. NULL draws none."
+        },
+        {
+          "name": "signed_before_handout",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether a guest loan is only handed out once its rental agreement is signed. Has no effect without a template."
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the setting last changed."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "template_id",
+          "refTable": "document_template",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ],
+        "optionalReferences": [
+          "template_id"
+        ],
+        "rationale": "The rental agreement setting moves with the station; its template is remapped with the station's templates."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "A station setting, not data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "Whether a station has its guests sign a rental agreement, one row per station that set it up."
+    },
+    "lending_agreement_signature": {
+      "feature": "lending",
+      "scope": "STATION",
+      "tableHash": "sha256:c9001dd15059fe22406dfc4c638ff9a13a65052ca7064ca149ebdee66d8a0f8c",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "request_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the loan the agreement belongs to."
+        },
+        {
+          "name": "document_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the agreement that was signed, a document of kind RENTAL_AGREEMENT whose current version is the sealed, signed one."
+        },
+        {
+          "name": "way",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "How it was signed: LINK by the guest on the page the station mailed them, WITNESSED on site in front of a member."
+        },
+        {
+          "name": "signed_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the borrower signed."
+        },
+        {
+          "name": "signer_name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name the borrower signed under, as they gave it."
+        },
+        {
+          "name": "statement",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The statement the borrower confirmed with the signature."
+        },
+        {
+          "name": "picture",
+          "type": "bytea",
+          "nullable": false,
+          "verified": true,
+          "description": "The signature as drawn, a cleaned PNG, which the sealed agreement shows in the borrower's field."
+        },
+        {
+          "name": "mail",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The confirmed mail address the link was sent to, for a signature by link; NULL otherwise."
+        },
+        {
+          "name": "submitter_hash",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The hashed network address the signature by link came from, never the address itself; NULL otherwise."
+        },
+        {
+          "name": "witness_member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member in front of whom the borrower signed, for a witnessed signature; NULL otherwise and once that member was deleted."
+        },
+        {
+          "name": "sealed_sha256",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The SHA-256 of the sealed, signed agreement, lowercase hex."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "document_id",
+          "refTable": "member_document",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "request_id",
+          "refTable": "lending_request",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "witness_member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        }
+      ],
+      "customScope": {
+        "viaTable": "lending_request",
+        "viaColumn": "id",
+        "refColumn": "request_id",
+        "distinct": false
+      },
+      "stationTransfer": {
+        "status": "TRACKED",
+        "optionalReferences": [
+          "witness_member_id"
+        ],
+        "rationale": "The signature on a rental agreement moves with its loan and the agreement; the witness moves with the station."
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "witness_member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "witness_member_id",
+            "strategy": "NULL",
+            "reason": "FK ON DELETE SET NULL keeps the signature, the witness unlinked. The guest's mail, name, picture and hashed network address stay as the station's record of the contract when the guest's data is deleted"
+          }
+        ]
+      },
+      "description": "The borrower's signature on the rental agreement of a guest loan: how and when it was given, what the borrower confirmed and the picture drawn. The agreement is sealed with the station's key once signed; this row is the evidence beside it."
     },
     "lending_cart": {
       "feature": "lending",

@@ -26,6 +26,9 @@ import type {
     LendingRequestDetail,
     LendingRequestResponse,
     LentOutItem,
+    LoanAgreementResponse,
+    LoanAgreementView,
+    LoanDocument,
     LoanPiece,
     PieceCheck,
     SetShareRequest,
@@ -168,6 +171,21 @@ export async function declineRequest(id: number, reason?: string): Promise<Lendi
 export async function markLent(id: number): Promise<LendingRequestResponse> {
     const res = await client.post<LendingRequestResponse>(`/lending/requests/${id}/lent`)
     return res.data
+}
+
+/** The rental agreement of a guest loan with the borrower's signature once given, or null where it has none. */
+export async function getLoanAgreement(id: number): Promise<LoanAgreementView | null> {
+    return (await client.get<LoanAgreementResponse>(`/lending/requests/${id}/agreement`)).data.agreement
+}
+
+/** Draws the rental agreement of a guest loan again from the station's template, while it is unsigned. */
+export async function redrawLoanAgreement(id: number): Promise<LoanDocument> {
+    return (await client.post<LoanDocument>(`/lending/requests/${id}/agreement`)).data
+}
+
+/** A document of a loan as a file, sealed with its signatures once signed. */
+export function loanPaperworkFileUrl(id: number, documentId: number): string {
+    return `/lending/requests/${id}/paperwork/${documentId}/file`
 }
 
 export async function closeRequest(id: number): Promise<LendingRequestResponse> {

@@ -309,6 +309,18 @@ public class GuestRentalService {
                 price == null ? null : price.note());
     }
 
+    /**
+     * The confirmed loan a link belongs to.
+     *
+     * @param token the token of the link
+     * @return the loan
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the link belongs to nothing, or to a request still
+     *                                                     waiting for its confirmation
+     */
+    public LendingRequest loanOf(String token) {
+        return requireLoan(token);
+    }
+
     private LendingRequest requireLoan(String token) {
         if (!(resolve(token) instanceof Held.Loan found)) {
             throw FederationRefusal.LENDING_RENTAL_NOT_CONFIRMED.raise();

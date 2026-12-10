@@ -26,14 +26,17 @@ import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmAction} from '@/composables/useConfirmAction'
 import OwnLoanLines from '@/views/stationview/inventory/ownloanview/OwnLoanLines.vue'
+import {GuestRentalState} from '@/api/generated/schema'
+import RentalManageAgreement from './RentalManageAgreement.vue'
 import RentalManageChange from './RentalManageChange.vue'
 import RentalManageSummary from './RentalManageSummary.vue'
 
 /**
  * A guest's request as the mailed link opens it, on the public page or inside a station's frame: where it stands,
  * the days and the gear with their prices, confirming it while it waits for that, changing it while the station has
- * not answered, the messages with the station, the gear's documents while the guest has it, withdrawing it, and
- * deleting the guest's data once nothing is running. Opening it changes nothing.
+ * not answered, the rental agreement to sign once the request is confirmed, the messages with the station, the gear's
+ * documents while the guest has it, withdrawing it, and deleting the guest's data once nothing is running. Opening it
+ * changes nothing.
  */
 const props = defineProps<{
   token: string
@@ -109,6 +112,7 @@ function changed() {
         </NeutralContainer>
         <OwnLoanLines :lines="lines"/>
         <RentalManageChange v-if="rental.canChange && changing" :token="token" :rental="rental" @changed="changed"/>
+        <RentalManageAgreement v-if="rental.state !== GuestRentalState.WAITING" :token="token"/>
         <RemoteAttachmentsCard v-if="rental.hasDocuments" :reader="documents" :title="t('inventory.documents.title')"
                                data-testid="rental-manage-documents"/>
         <LoanMessageThread v-if="rental.state !== 'WAITING'" :channel="channel" :mine-label="t('publicRentalManage.fromGuest')"

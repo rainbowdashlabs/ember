@@ -140,6 +140,19 @@ public class DocumentGenerationRepository {
     }
 
     /**
+     * @param documentId a document filed from a template
+     * @return the entry the document was filed with, empty where it was filed otherwise or its entry is gone
+     */
+    public Optional<DocumentGeneration> findByDocument(int documentId) {
+        return query(
+                        "SELECT %s FROM document_generation WHERE document_id = :document_id ORDER BY id DESC LIMIT 1;",
+                        COLUMNS)
+                .single(call().bind("document_id", documentId))
+                .map(DocumentGeneration.map())
+                .first();
+    }
+
+    /**
      * @param generationId the entry
      * @return the people whose data went into the document, the member first
      */

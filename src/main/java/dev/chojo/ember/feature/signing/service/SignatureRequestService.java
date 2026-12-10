@@ -699,6 +699,8 @@ public class SignatureRequestService {
      * @param field the field, pending for the member
      * @param me    the member
      * @return the capacity, never {@link SignerCapacity#WITNESSED}
+     * @throws IllegalStateException for a borrower's field, which belongs to a rental agreement and is never pending
+     *                               for a member
      */
     public static SignerCapacity capacityOf(RequestedSignature field, int me) {
         return switch (field.role()) {
@@ -708,6 +710,7 @@ public class SignatureRequestService {
                         : SignerCapacity.MEMBER_THROUGH_ACCOUNT;
             case ISSUER -> SignerCapacity.ACCOUNT_HOLDER;
             case GUARDIAN, ANY_GUARDIAN -> SignerCapacity.GUARDIAN;
+            case BORROWER -> throw new IllegalStateException("A borrower's field is never pending for a member");
         };
     }
 }

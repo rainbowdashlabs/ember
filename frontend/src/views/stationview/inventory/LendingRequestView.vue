@@ -30,6 +30,7 @@ import LendingRequestHeader from './lendingrequestview/LendingRequestHeader.vue'
 import LendingRequestInfo from './lendingrequestview/LendingRequestInfo.vue'
 import LendingGuestCard from './lendingrequestview/LendingGuestCard.vue'
 import LoanChargesPanel from './lendingrequestview/LoanChargesPanel.vue'
+import LendingAgreementCard from './lendingrequestview/LendingAgreementCard.vue'
 import LendingItemsTable from './lendingrequestview/LendingItemsTable.vue'
 import LendingActionsBar from './lendingrequestview/LendingActionsBar.vue'
 import LendingItemAssignment from './lendingrequestview/LendingItemAssignment.vue'
@@ -129,7 +130,7 @@ function toggleItem(itemId: number) {
   selectedItemIds.value = s
 }
 
-const {running: assigning, run: handleAssignAndLend} = useAsyncAction(async () => {
+const {running: assigning, run: handleAssignAndLend, failure: assignFailure} = useAsyncAction(async () => {
   const items = availableItems.value
       .filter(i => selectedItemIds.value.has(i.itemId))
       .map(i => ({requestItemId: i.requestItemId, itemId: i.itemId}))
@@ -219,6 +220,8 @@ function handleClose() {
       <LendingRequestInfo :detail="detail"/>
       <LendingGuestCard v-if="detail.guest" :guest="detail.guest"/>
       <LoanChargesPanel v-if="showsCharges" :request-id="detail.request.request.id"/>
+      <LendingAgreementCard v-if="detail.guest && hasPermission(StationPermission.INVENTORY_LENDING_MANAGER)"
+                            :key="detail.request.request.status" :request-id="detail.request.request.id"/>
       <LendingItemsTable :detail="detail"/>
       <LendingActionsBar
           :detail="detail"
@@ -229,6 +232,7 @@ function handleClose() {
           @close="handleClose"/>
       <ReturnCheckPanel v-if="checkingReturn" :request-id="detail.request.request.id" @done="returnChecked" @cancel="checkingReturn = false"/>
       <BorrowAgainPanel v-if="canBorrowAgain" :request-id="detail.request.request.id"/>
+      <FailureAlert :failure="assignFailure" class="mb-4"/>
       <LendingItemAssignment
           v-if="detail.request.allowedSteps.includes(LendingStatus.LENT)"
           :loading="loadingItems"
