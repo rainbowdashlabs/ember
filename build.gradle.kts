@@ -155,14 +155,18 @@ val peopleServicePackages = listOf(
     "generator", "documents", "signing",
 ).map { "dev.chojo.ember.feature.$it.service.*" }
 
+/** The service tests of the finance feature, run as a suite of their own for the same reason. */
+val financeServicePackages = listOf("dev.chojo.ember.feature.finance.service.*")
+
 val testSuites = listOf(
     TestSuite("testRepositories", "Runs the repository tests", listOf("*.repository.*")),
-    TestSuite("testServices", "Runs the service tests the people suite leaves", listOf("*.service.*"), excludes = peopleServicePackages),
+    TestSuite("testServices", "Runs the service tests the people suite leaves", listOf("*.service.*"), excludes = peopleServicePackages + financeServicePackages),
     TestSuite(
         "testPeopleServices",
         "Runs the service tests of accounts, members, appointments, documents and signing",
         peopleServicePackages,
     ),
+    TestSuite("testFinanceServices", "Runs the service tests of the finance feature", financeServicePackages),
     TestSuite("testTracking", "Runs the data tracking verification tests", listOf("dev.chojo.ember.tracking.*"), forks = 1),
     TestSuite(
         "testOther",
