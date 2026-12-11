@@ -29669,6 +29669,12 @@
           "onDelete": "CASCADE"
         }
       ],
+      "arrayReferences": [
+        {
+          "column": "notify_member_ids",
+          "refTable": "station_member"
+        }
+      ],
       "stationTransfer": {
         "status": "TRACKED",
         "ignoredColumns": [
