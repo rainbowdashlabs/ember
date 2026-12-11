@@ -17,8 +17,8 @@ import type {TemplateDraft} from './templateDraft'
 
 /**
  * Who issues the template's documents: a current member of the station with what they do there. Their
- * official name and the function fill the placeholders "Ausstellende Person: Name" and "Ausstellende
- * Person: Funktion", and the issuer's signature line is theirs, in every document, self service
+ * official name and the function fill the placeholders "Ausstellende Person: Vor- und Nachname" and
+ * "Ausstellende Person: Funktion", and the issuer's signature line is theirs, in every document, self service
  * included. A manager may pick somebody else for one document.
  *
  * <p>An issuer who left the station is still named here and shown as missing in every document until

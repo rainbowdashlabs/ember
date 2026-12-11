@@ -11,7 +11,8 @@ import dev.chojo.ember.feature.members.entity.PronounSet;
 import java.util.Locale;
 
 /**
- * The place a pronoun for the member stands in a sentence, which picks its form.
+ * The place a pronoun for a person stands in a sentence, which picks its form, and the salutation before the
+ * person's surname.
  */
 public enum PronounRole {
     /** Er, she: the one doing something. */
@@ -21,7 +22,9 @@ public enum PronounRole {
     /** Ihm, her: the one something is given to. */
     DATIVE("Wem", "To whom"),
     /** Sein, his: the one something belongs to. */
-    POSSESSIVE("Wessen", "Whose");
+    POSSESSIVE("Wessen", "Whose"),
+    /** Frau, Herr: what stands before the surname; nothing where the answer has none. */
+    SALUTATION("Anrede", "Salutation");
 
     private final String germanQuestion;
     private final String englishQuestion;
@@ -69,6 +72,7 @@ public enum PronounRole {
             case OBJECT -> words.objectWord();
             case DATIVE -> words.dativeWord();
             case POSSESSIVE -> words.possessiveWord();
+            case SALUTATION -> words.salutationWord();
         };
     }
 

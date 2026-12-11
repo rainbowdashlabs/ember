@@ -31,6 +31,8 @@ export function placeholderOf(key: string, category: PlaceholderCategory, path: 
         informal: false,
         eventOnly: false,
         dateKind: null,
+        values: [],
+        offered: true,
         ...extra,
     }
 }
@@ -89,18 +91,25 @@ export function datesOf(language: DocumentLanguage, answers: Record<string, Date
     return dates
 }
 
-/** A catalogue as a station sends it, in its order: the member, pronouns, a guardian, appointment, signature. */
+/**
+ * A catalogue as a station sends it, in its order: the member with their pronouns, a key templates wrote before
+ * that is known but no longer offered, a guardian, the appointment and whoever creates the document.
+ */
 export const CATALOGUE: Placeholder[] = [
     placeholderOf('member.firstName', PlaceholderCategory.MEMBER, ['Mitglied', 'Stammdaten', 'Vorname']),
     placeholderOf('member.calledName', PlaceholderCategory.MEMBER, ['Mitglied', 'Stammdaten', 'Rufname'], {informal: true}),
     placeholderOf('profile.1', PlaceholderCategory.MEMBER, ['Mitglied', 'Profil', 'Schule']),
     placeholderOf('profile.2', PlaceholderCategory.MEMBER, ['Mitglied', 'Profil', 'Medizinisches', 'Allergien']),
-    placeholderOf('pronoun.subject', PlaceholderCategory.PRONOUNS, ['Pronomen', 'Wer (er / sie)', 'er / sie / Vorname']),
-    placeholderOf('pronoun.possessive.start.e', PlaceholderCategory.PRONOUNS,
-        ['Pronomen', 'Wessen (sein / ihr)', 'Am Satzanfang', 'Seine / Ihre / Vornamens'],
+    placeholderOf('member.pronoun.subject', PlaceholderCategory.MEMBER, ['Mitglied', 'Pronomen', 'Wer (er / sie)', 'er / sie / Vorname']),
+    placeholderOf('member.pronoun.possessive.start.e', PlaceholderCategory.MEMBER,
+        ['Mitglied', 'Pronomen', 'Wessen (sein / ihr)', 'Am Satzanfang', 'Seine / Ihre / Vornamens'],
         {label: 'Seine / Ihre / Vornamens (Satzanfang)'}),
+    placeholderOf('pronoun.subject', PlaceholderCategory.MEMBER, ['Mitglied', 'Pronomen', 'Wer (er / sie)', 'er / sie / Vorname'],
+        {offered: false}),
     placeholderOf('guardian1.profile.2', PlaceholderCategory.GUARDIAN1,
         ['Erziehungsberechtigte 1', 'Profil', 'Medizinisches', 'Allergien'],
         {label: 'Erziehungsberechtigte 1: Allergien'}),
     placeholderOf('event.name', PlaceholderCategory.APPOINTMENT, ['Termin', 'Termin'], {eventOnly: true}),
+    placeholderOf('generatedBy.email', PlaceholderCategory.CREATOR, ['Erstellt von', 'Stammdaten', 'E-Mail-Adresse'],
+        {label: 'Erstellt von: E-Mail-Adresse'}),
 ]

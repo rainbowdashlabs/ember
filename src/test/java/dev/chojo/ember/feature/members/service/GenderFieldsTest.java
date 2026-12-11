@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class GenderFieldsTest extends RepositoryTestBase {
     private static final AtomicInteger NAMES = new AtomicInteger();
     private static final Map<String, PronounSet> MALE = PronounPreset.MALE.byLanguage();
-    private static final PronounSet SILENT = new PronounSet(" ", null, null, "");
+    private static final PronounSet SILENT = new PronounSet(" ", null, null, "", "");
 
     private static GenderFields genders;
 
@@ -192,7 +192,8 @@ class GenderFieldsTest extends RepositoryTestBase {
     @Test
     void aPronounLongerThanAPronounIsRefused() {
         var station = station();
-        var tooLong = Map.of("x", Map.of("de", new PronounSet("x".repeat(PronounSet.MAX_WORD + 1), null, null, null)));
+        var tooLong =
+                Map.of("x", Map.of("de", new PronounSet("x".repeat(PronounSet.MAX_WORD + 1), null, null, null, null)));
 
         var refused = assertThrows(
                 RefusalResponse.class,

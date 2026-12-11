@@ -18,9 +18,9 @@ import java.util.Map;
  */
 public enum PronounPreset {
     /** Er, he. */
-    MALE(new PronounSet("er", "ihn", "ihm", "sein"), new PronounSet("he", "him", null, "his")),
+    MALE(new PronounSet("er", "ihn", "ihm", "sein", "Herr"), new PronounSet("he", "him", null, "his", "Mr")),
     /** Sie, she. */
-    FEMALE(new PronounSet("sie", "sie", "ihr", "ihr"), new PronounSet("she", "her", null, "her"));
+    FEMALE(new PronounSet("sie", "sie", "ihr", "ihr", "Frau"), new PronounSet("she", "her", null, "her", "Ms"));
 
     private final PronounSet german;
     private final PronounSet english;
