@@ -711,6 +711,25 @@ public class LendingRepository {
     }
 
     /**
+     * The lines among the given ones that asked for a kind or a piece which was deleted since: the line still knows
+     * what it was offered, but no longer points at it.
+     *
+     * @param lineIds the lines
+     * @return the ids of those lines
+     */
+    public Set<Integer> findLinesWhoseGearIsGone(Collection<Integer> lineIds) {
+        if (lineIds.isEmpty()) return Set.of();
+        return Set.copyOf(query("""
+                        SELECT id FROM lending_request_item
+                        WHERE id = ANY(:ids::INT[])
+                          AND ((offered_art_id IS NOT NULL AND art_id IS NULL)
+                            OR (offered_item_id IS NOT NULL AND item_id IS NULL));""")
+                .single(call().bind("ids", List.copyOf(lineIds), PostgreSqlTypes.INTEGER))
+                .map(row -> row.getInt("id"))
+                .all());
+    }
+
+    /**
      * The lines of several requests at once.
      *
      * @param requestIds the requests

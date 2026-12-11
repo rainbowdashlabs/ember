@@ -535,6 +535,11 @@ class DemoRentalSeederTest extends DemoTestBase {
                         .filter(charge -> "Wochen".equals(charge.unit()))
                         .toList();
                 assertEquals(2, weeks.size(), "one charge per kind and unit: " + loan.borrowerName());
+                assertTrue(
+                        weeks.stream().anyMatch(charge -> charge.text().endsWith(DemoShelves.BEER_BENCH))
+                                && weeks.stream()
+                                        .anyMatch(charge -> charge.text().endsWith(DemoShelves.BEER_TABLE)),
+                        "the charges name the benches and the tables: " + loan.borrowerName());
                 var signature = signatureOf(loan, loanDocuments, agreementRecords);
                 assertTrue(signature.isPresent(), "signed: " + loan.borrowerName());
                 assertTrue(

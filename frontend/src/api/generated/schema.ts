@@ -95256,8 +95256,9 @@ export interface components {
             registration: components["schemas"]["EventFederationRegistration"];
         };
         EnrichedItem: {
-            inventoryName: string;
+            inventoryName: string | null;
             item: components["schemas"]["LendingRequestItem"];
+            name: string;
         };
         EnrichedMemberChangeSummary: {
             identity: components["schemas"]["MemberIdentity"];

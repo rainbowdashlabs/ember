@@ -88,6 +88,22 @@ public class InventoryRepository {
     }
 
     /**
+     * The names of several pieces at once.
+     *
+     * @param ids the pieces
+     * @return each name found, by the piece's id
+     */
+    public Map<Integer, String> findItemNamesByIds(Collection<Integer> ids) {
+        if (ids.isEmpty()) return Map.of();
+        return query("SELECT id, name FROM inventory_item WHERE id = ANY(:ids::INT[]);")
+                .single(call().bind("ids", List.copyOf(ids), PostgreSqlTypes.INTEGER))
+                .map(row -> Map.entry(row.getInt("id"), row.getString("name")))
+                .all()
+                .stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+    }
+
+    /**
      * Finds all inventories belonging to a station.
      *
      * @param stationId the station ID

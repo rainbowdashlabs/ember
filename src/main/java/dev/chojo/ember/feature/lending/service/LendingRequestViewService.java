@@ -280,7 +280,7 @@ public class LendingRequestViewService {
     }
 
     /**
-     * The lines of a request, each with the name of the inventory it asks from.
+     * The lines of a request, each with what it lends and the inventory that is found in.
      *
      * @param request the request
      * @return the lines, described
@@ -289,7 +289,7 @@ public class LendingRequestViewService {
         var lines = loans.findRequestItems(request.id());
         var namer = loans.lineNamer(List.of(request), lines);
         return lines.stream()
-                .map(item -> new EnrichedItem(item, namer.nameOf(request, item)))
+                .map(item -> new EnrichedItem(item, namer.nameOf(request, item), namer.contextOf(request, item)))
                 .toList();
     }
 
@@ -397,7 +397,16 @@ public class LendingRequestViewService {
     public record EnrichedMessage(
             LendingMessage message, @Nullable String senderName, String senderStationName) {}
 
-    public record EnrichedItem(LendingRequestItem item, String inventoryName) {}
+    /**
+     * A line of a request as its page shows it.
+     *
+     * @param item          the line
+     * @param name          what it lends: the piece, the kind or the inventory as a whole
+     * @param inventoryName the inventory the piece or kind is found in, or {@code null} where the line asks for the
+     *                      inventory as a whole or the inventory is not known here
+     */
+    public record EnrichedItem(
+            LendingRequestItem item, String name, @Nullable String inventoryName) {}
 
     public record AvailableItemDetail(
             int itemId,

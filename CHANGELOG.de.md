@@ -53,6 +53,7 @@ Organisationen führen ihre Finanzen in Ember: Konten, Buchungen, Rechnungen und
 - **Große Zahlen beim Umzug einer Organisation.** In manchen Fällen gingen beim Umzug einer Organisation auf einen anderen Server große Zahlen verloren, etwa Dateigrößen über 2 GB. Sie kommen jetzt unverändert an.
 - **Neue Termine galten als eingeschränkt.** In manchen Fällen galt ein neu angelegter Termin als nur für einen Teil der Organisation bestimmt und ließ sich deshalb nicht sofort mit Partnern teilen. Ein neuer Termin gilt jetzt für alle, solange keine Zielgruppe festgelegt ist.
 - **Versiegeln mit manchen Zeitstempeldiensten.** In manchen Fällen ließ sich ein unterschriebenes Dokument nicht versiegeln, weil der Zeitstempel zusammen mit den Zertifikaten mehr Platz brauchte, als im Dokument dafür frei war. Siegel und Zeitstempel bekommen jetzt genug Platz.
+- **Zeilen einer Ausleihe mit dem Namen ihres Inventars.** Wurden Tische und Bänke aus einem Inventar verliehen, standen in Anfragen und Mails beide Zeilen unter dem Namen des Inventars. Eine Zeile trägt jetzt den Namen der Art oder des Gegenstands, den sie verleiht, mit dem Inventar daneben.
 
 ## v26.28.2
 

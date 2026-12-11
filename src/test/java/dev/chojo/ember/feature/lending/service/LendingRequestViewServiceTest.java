@@ -37,9 +37,11 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -394,18 +396,28 @@ class LendingRequestViewServiceTest {
         var elsewhere = request(5, HERE, PARTNER, LendingStatus.APPROVED, LocalDate.of(2030, 1, 1));
         var here = request(6, PARTNER, HERE, LendingStatus.APPROVED, LocalDate.of(2030, 1, 1));
         var foreign = new Inventory(2, 99, "Fremd", InventoryType.INTERNAL, false, true, false, null, null, null, "");
-        var namer = new LoanService.LineNamer(Map.of(HERE, STATION), Map.of(2, foreign));
+        var namer = new LoanService.LineNamer(Map.of(HERE, STATION), Map.of(2, foreign), Map.of(), Map.of(), Set.of());
 
         assertEquals("Zelte (Nord)", namer.nameOf(elsewhere, line), "the lender is on another instance");
         assertEquals("Zelte (Nord)", namer.nameOf(here, line), "the inventory is another station's");
         assertEquals("?", namer.nameOf(here, new LendingRequestItem(2, 6, 2, null, null, 1, null, null)));
+        assertNull(namer.contextOf(elsewhere, line), "no context from another instance");
+        assertNull(namer.contextOf(here, line), "no context from another station's inventory");
     }
 
+    /**
+     * A line goes by what it lends, the kind or the piece, with the inventory it is found in as context, and by the
+     * name it was made with where its kind is gone; a line counting copies of the inventory as a whole goes by the
+     * inventory and has no context.
+     */
     @Test
-    void theLinesCarryTheNameOfTheirInventory() {
-        var line = new LendingRequestItem(1, 5, 2, null, null, 1, null, null);
+    void theLinesGoByWhatTheyLendWithTheirInventoryAsContext() {
+        var whole = new LendingRequestItem(1, 5, 2, null, null, 1, null, null);
+        var benches = new LendingRequestItem(2, 5, 2, null, 7, 6, null, "alt");
+        var piece = new LendingRequestItem(3, 5, 2, 9, null, 1, null, "alt");
         var request = request(5, PARTNER, HERE, LendingStatus.APPROVED, LocalDate.of(2030, 1, 1));
-        when(lending.findRequestItems(5)).thenReturn(List.of(line));
+        var goneKind = new LendingRequestItem(4, 5, 2, null, null, 2, null, "Festzeltgarnitur");
+        when(lending.findRequestItems(5)).thenReturn(List.of(whole, benches, piece, goneKind));
         when(lending.lineNamer(any(), any()))
                 .thenReturn(new LoanService.LineNamer(
                         Map.of(HERE, STATION),
@@ -414,17 +426,29 @@ class LendingRequestViewServiceTest {
                                 new Inventory(
                                         2,
                                         STATION,
-                                        "Zelte",
+                                        "Bierzeltgarnituren",
                                         InventoryType.INTERNAL,
                                         false,
-                                        true,
+                                        false,
                                         false,
                                         null,
                                         null,
                                         null,
-                                        ""))));
+                                        "")),
+                        Map.of(7, "Bierbank"),
+                        Map.of(9, "Biertisch BT-01"),
+                        Set.of(4)));
 
-        assertEquals("Zelte", service.describeItems(request).getFirst().inventoryName());
+        var items = service.describeItems(request);
+
+        assertEquals(
+                List.of("Bierzeltgarnituren", "Bierbank", "Biertisch BT-01", "Festzeltgarnitur"),
+                items.stream().map(LendingRequestViewService.EnrichedItem::name).toList());
+        assertEquals(
+                Arrays.asList(null, "Bierzeltgarnituren", "Bierzeltgarnituren", "Bierzeltgarnituren"),
+                items.stream()
+                        .map(LendingRequestViewService.EnrichedItem::inventoryName)
+                        .toList());
     }
 
     @Test

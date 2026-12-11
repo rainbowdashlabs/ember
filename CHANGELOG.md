@@ -53,6 +53,7 @@ Organisations keep their finances in Ember: accounts, bookings, invoices and bud
 - **Large numbers moved with an organisation.** In some cases an organisation moved to another server lost large numbers on the way, such as file sizes above 2 GB. They now arrive unchanged.
 - **New appointments read as restricted.** In some cases a newly created appointment was treated as meant for only part of the organisation, so it could not be shared with partners right away. A new appointment is now read as open to everybody unless an audience is set.
 - **Sealing with some timestamp services.** In some cases a signed document could not be sealed, because the timestamp together with the certificates took more room than the document kept for it. Seals and timestamps now keep enough room.
+- **Loan lines named after their inventory.** A loan of tables and benches from one inventory showed both lines under the inventory's name in requests and mails. A line now carries the name of the kind or piece it lends, with its inventory beside it.
 
 ## v26.28.2
 

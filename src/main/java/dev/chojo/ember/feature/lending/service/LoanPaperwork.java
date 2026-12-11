@@ -96,8 +96,7 @@ public class LoanPaperwork {
      */
     public LoanFacts factsOf(LendingRequest loan) {
         var lines = views.describeItems(loan).stream()
-                .map(line ->
-                        new LoanFacts.Line(line.inventoryName(), line.item().quantity()))
+                .map(line -> new LoanFacts.Line(line.name(), line.item().quantity()))
                 .toList();
         var pieces = loans.findHeldPieces(loan.id()).stream()
                 .map(piece -> new LoanFacts.Piece(piece.name(), piece.internalId()))

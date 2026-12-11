@@ -29,7 +29,10 @@ const {t} = useI18n()
       </thead>
       <tbody>
       <tr v-for="enriched in detail.items" :key="enriched.item.id" class="border-b border-[var(--border)] last:border-0">
-        <td class="py-1">{{ enriched.inventoryName }}</td>
+        <td class="py-1">
+          {{ enriched.name }}
+          <MutedText v-if="enriched.inventoryName" data-testid="lending-item-inventory"> · {{ enriched.inventoryName }}</MutedText>
+        </td>
         <td class="py-1">{{ enriched.item.quantity }}</td>
       </tr>
       </tbody>

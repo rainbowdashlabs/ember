@@ -1031,8 +1031,8 @@ public class LoanService {
     }
 
     /**
-     * The line summaries of several requests, such as "2x Funk, 1x Zelte", with their lines and the
-     * inventories they name read once for all of them.
+     * The line summaries of several requests, such as "2x Funk, 1x Bierbank", with their lines and the
+     * inventories, kinds and pieces they ask for read once for all of them.
      *
      * @param requests the requests
      * @return each request's summary by its id
@@ -1055,7 +1055,7 @@ public class LoanService {
 
     /**
      * The namer for the lines of some requests, with the lending stations on this instance and the
-     * inventories the lines name read once.
+     * inventories, kinds and pieces the lines ask for read once.
      *
      * @param requests the requests
      * @param lines    their lines
@@ -1071,33 +1071,91 @@ public class LoanService {
                 .map(LendingRequestItem::inventoryId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        return new LineNamer(lendersHere, inventoryRepository.findByIds(inventoryIds));
+        var artIds = lines.stream()
+                .map(LendingRequestItem::artId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        var itemIds = lines.stream()
+                .map(LendingRequestItem::itemId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        return new LineNamer(
+                lendersHere,
+                inventoryRepository.findByIds(inventoryIds),
+                artRepository.findNamesByIds(artIds),
+                inventoryRepository.findItemNamesByIds(itemIds),
+                repository.findLinesWhoseGearIsGone(
+                        lines.stream().map(LendingRequestItem::id).toList()));
     }
 
     /**
-     * Names the line of a request by the inventory it draws from, where the lending station is on this
-     * instance and that inventory is its own. Otherwise the inventory id is the lending station's own
-     * numbering, which means nothing here, and the line goes by what the lending station called it.
+     * A line of a request goes by what it lends: the piece, the kind, or the inventory where the line counts copies
+     * of the inventory as a whole, as they are called now, where the lending station is on this instance and the
+     * inventory is its own. The inventory is the context a piece or a kind is found in, not its name: a line of
+     * benches is "Bierbank", not the shelf "Bierzeltgarnituren" it stands on. A line whose kind or piece is gone goes
+     * by the name it was given when it was made. Otherwise the ids are the lending station's own numbering, which
+     * means nothing here, and the line goes by what the lending station called it.
      *
      * @param lendersHere the lending stations on this instance, by uid
-     * @param inventories the inventories the lines name, by id
+     * @param inventories the inventories the lines ask from, by id
+     * @param artNames    the names of the kinds the lines ask for, by id
+     * @param itemNames   the names of the pieces the lines ask for, by id
+     * @param gearGone    the lines whose kind or piece was deleted since, by id
      */
-    public record LineNamer(Map<UUID, Integer> lendersHere, Map<Integer, Inventory> inventories) {
+    public record LineNamer(
+            Map<UUID, Integer> lendersHere,
+            Map<Integer, Inventory> inventories,
+            Map<Integer, String> artNames,
+            Map<Integer, String> itemNames,
+            Set<Integer> gearGone) {
         /**
          * The name of one line.
          *
          * @param request the request
          * @param line    one of its lines
-         * @return the name, {@code "?"} where nothing names it
+         * @return the name, {@code "?"} where nothing is known to call it
          */
         public String nameOf(LendingRequest request, LendingRequestItem line) {
+            var inventory = ownInventory(request, line);
+            if (inventory.isPresent())
+                return articleOf(line).orElse(inventory.get().name());
+            return labelOf(line).orElse("?");
+        }
+
+        /**
+         * The inventory a line's piece or kind is found in, as context beside its name, where the lending station is
+         * on this instance, the inventory is its own and the line asks for something within it.
+         *
+         * @param request the request
+         * @param line    one of its lines
+         * @return the inventory's name, or {@code null} where the line asks for the inventory as a whole or the
+         *     inventory is not known here
+         */
+        public @Nullable String contextOf(LendingRequest request, LendingRequestItem line) {
+            var inventory = ownInventory(request, line);
+            if (inventory.isEmpty() || articleOf(line).isEmpty()) return null;
+            return inventory.get().name();
+        }
+
+        private Optional<Inventory> ownInventory(LendingRequest request, LendingRequestItem line) {
             Integer lender = lendersHere.get(request.owningStationUid());
             Integer inventoryId = line.inventoryId();
-            if (lender != null && inventoryId != null) {
-                Inventory inventory = inventories.get(inventoryId);
-                if (inventory != null && inventory.stationId() == lender) return inventory.name();
-            }
-            return line.label() == null || line.label().isBlank() ? "?" : line.label();
+            if (lender == null || inventoryId == null) return Optional.empty();
+            return Optional.ofNullable(inventories.get(inventoryId))
+                    .filter(inventory -> inventory.stationId() == lender);
+        }
+
+        /** The piece or the kind a line asks for as it is called now, or as the line was made where it is gone. */
+        private Optional<String> articleOf(LendingRequestItem line) {
+            Integer itemId = line.itemId();
+            if (itemId != null && itemNames.containsKey(itemId)) return Optional.of(itemNames.get(itemId));
+            Integer artId = line.artId();
+            if (artId != null && artNames.containsKey(artId)) return Optional.of(artNames.get(artId));
+            return gearGone.contains(line.id()) ? labelOf(line) : Optional.empty();
+        }
+
+        private static Optional<String> labelOf(LendingRequestItem line) {
+            return Optional.ofNullable(line.label()).filter(label -> !label.isBlank());
         }
     }
 

@@ -84254,11 +84254,14 @@
           "item" : {
             "$ref" : "#/components/schemas/LendingRequestItem"
           },
-          "inventoryName" : {
+          "name" : {
             "type" : "string"
+          },
+          "inventoryName" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "item", "inventoryName" ]
+        "required" : [ "item", "name", "inventoryName" ]
       },
       "EnrichedMemberChangeSummary" : {
         "type" : "object",

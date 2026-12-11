@@ -16,7 +16,9 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
@@ -94,6 +96,22 @@ public class InventoryArtRepository {
                 .single(call().bind("merge_key", mergeKey))
                 .map(InventoryArt.map())
                 .all();
+    }
+
+    /**
+     * The names of several kinds at once.
+     *
+     * @param ids the kinds
+     * @return each name found, by the kind's id
+     */
+    public Map<Integer, String> findNamesByIds(Collection<Integer> ids) {
+        if (ids.isEmpty()) return Map.of();
+        return query("SELECT id, name FROM inventory_art WHERE id = ANY(:ids::INT[]);")
+                .single(call().bind("ids", List.copyOf(ids), PostgreSqlTypes.INTEGER))
+                .map(row -> Map.entry(row.getInt("id"), row.getString("name")))
+                .all()
+                .stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     /**

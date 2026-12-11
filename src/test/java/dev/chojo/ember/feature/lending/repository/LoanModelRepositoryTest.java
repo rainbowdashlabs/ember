@@ -25,6 +25,8 @@ import org.junit.jupiter.api.Test;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -166,6 +168,44 @@ class LoanModelRepositoryTest extends RepositoryTestBase {
                 SQLException.class,
                 () -> execute(
                         "UPDATE lending_request_item SET price_week_cents = -1 WHERE id = %d;".formatted(line.id())));
+    }
+
+    /**
+     * The current names of the kinds and pieces lines ask for are read at once, and a line whose kind was deleted is
+     * found as one whose gear is gone, while it keeps the name it was made with.
+     */
+    @Test
+    void theNamesOfALinesGearAreReadAndGoneGearIsFound() {
+        var loan = memberLoan(member);
+        int bench = artRepo.create(inventoryId, "Bierbank", "", 0).id();
+        int table = inventoryRepo
+                .createItem(inventoryId, "BT-01", "Biertisch", null, null)
+                .id();
+        var benches = lendingRepo.addRequestItem(
+                loan.id(),
+                inventoryId,
+                null,
+                bench,
+                6,
+                null,
+                new LendingRepository.OfferedIds(inventoryId, bench, null));
+        var whole = lendingRepo.addRequestItem(
+                loan.id(), inventoryId, null, null, 1, null, new LendingRepository.OfferedIds(inventoryId, null, null));
+
+        assertEquals(Map.of(bench, "Bierbank"), artRepo.findNamesByIds(List.of(bench)));
+        assertEquals(Map.of(table, "Biertisch"), inventoryRepo.findItemNamesByIds(List.of(table)));
+        assertEquals(Set.of(), lendingRepo.findLinesWhoseGearIsGone(List.of(benches.id(), whole.id())));
+
+        artRepo.delete(bench);
+
+        assertEquals(Set.of(benches.id()), lendingRepo.findLinesWhoseGearIsGone(List.of(benches.id(), whole.id())));
+        assertEquals(
+                "Bierbank",
+                lendingRepo.findItemsByRequest(loan.id()).stream()
+                        .filter(line -> line.id() == benches.id())
+                        .findFirst()
+                        .orElseThrow()
+                        .label());
     }
 
     @Test
