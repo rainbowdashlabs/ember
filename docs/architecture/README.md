@@ -7,6 +7,7 @@
 | [A request, end to end](request-flow.md) | One click followed from the button to the database and back |
 | [Federation groups](federation-groups.md) | Host and member copies, sealed rosters, push and pull, the pairs groups make, handover, station moves |
 | [Associations](associations.md) | The home station, its own people, and what an association sets or locks for its stations |
+| [Guardians](guardians.md) | The link between a guardian and a ward, how it is made, what it lets a guardian do, and how documents name guardians |
 
 ## Station and organisation
 

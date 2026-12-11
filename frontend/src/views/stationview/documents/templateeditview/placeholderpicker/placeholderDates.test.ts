@@ -24,6 +24,18 @@ describe('the labels of keys', () => {
         expect(labels.get('member.firstName')).toBe('Vorname')
         expect(labels.get('member.shoeSize')).toBeUndefined()
     })
+
+    it('call a function by the words of the catalogue\'s language and the labels of its keys', () => {
+        const german = placeholderLabels([...CATALOGUE, BIRTH_DATE], datesOf(DocumentLanguage.EN), DocumentLanguage.DE)
+        const english = placeholderLabels([...CATALOGUE, BIRTH_DATE], datesOf(DocumentLanguage.DE), DocumentLanguage.EN)
+
+        expect(german.get('coalesce(member.firstName, member.shoeSize)')).toBe('Formel mit: Vorname, member.shoeSize')
+        expect(german.get('join(" ", member.firstName, member.birthDate|T.M.)'))
+            .toBe('Formel mit: Vorname, Geburtsdatum (3.10.)')
+        expect(english.get('coalesce(member.firstName, member.shoeSize)')).toBe('formula on: Vorname, member.shoeSize')
+        expect(english.get('if(member.firstName == "x", member.lastName)'))
+            .toBe('if on: Vorname, member.lastName')
+    })
 })
 
 describe('the example day in a format', () => {

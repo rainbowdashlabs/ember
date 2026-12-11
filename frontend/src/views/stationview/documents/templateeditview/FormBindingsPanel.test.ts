@@ -7,12 +7,14 @@ import {describe, expect, it} from 'vitest'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import {FormFieldKind, type FormField} from '@/api/generated/schema'
 import FormBindingsPanel from './FormBindingsPanel.vue'
+import TemplateFormulaInput from './placeholderpicker/TemplateFormulaInput.vue'
 
 const NAMED: FormField = {
     name: 'Text1', kind: FormFieldKind.TEXT, rect: {page: 2, x: 10, y: 20, width: 100, height: 12},
     tooltip: 'Name des Kindes', value: 'Max Mustermann',
 }
 const BARE: FormField = {name: 'Text2', kind: FormFieldKind.TEXT, rect: null, tooltip: null, value: null}
+const BOX: FormField = {name: 'Weiblich', kind: FormFieldKind.CHECK, rect: null, tooltip: null, value: null}
 
 async function mountPanel(chosen: string | null = null) {
     return mountSuspended(FormBindingsPanel, {
@@ -50,5 +52,25 @@ describe('FormBindingsPanel', () => {
         await panel.findAll('[data-testid="binding-input"]')[1]!.trigger('focusin')
 
         expect(panel.emitted('choose')).toEqual([['Text2']])
+    })
+
+    it('asks a check box, and only a check box, for the condition that ticks it', async () => {
+        const panel = await mountSuspended(FormBindingsPanel, {
+            props: {
+                modelValue: [{fieldName: 'Weiblich', text: '{{profile.16}}', checkCondition: null}],
+                formFields: [NAMED, BOX], placeholders: [], legal: false, chosen: null,
+            },
+            global: {stubs: {PlaceholderTextInput: {template: '<input data-testid="binding-input"/>'}}},
+        })
+        const [text, box] = panel.findAll('[data-testid="form-binding"]')
+
+        expect(text!.find('[data-testid="check-rule"]').exists()).toBe(false)
+        await box!.get('[data-testid="check-rule"]').setValue('condition')
+        box!.getComponent(TemplateFormulaInput).vm.$emit('update:modelValue', 'profile.16 == "weiblich"')
+        await panel.vm.$nextTick()
+
+        expect(panel.emitted('update:modelValue')?.at(-1)).toEqual([
+            [{fieldName: 'Weiblich', text: '{{profile.16}}', checkCondition: 'profile.16 == "weiblich"'}],
+        ])
     })
 })

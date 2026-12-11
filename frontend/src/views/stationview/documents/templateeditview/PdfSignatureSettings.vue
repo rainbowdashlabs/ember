@@ -6,15 +6,13 @@
 <script lang="ts" setup>
 import {useI18n} from 'vue-i18n'
 import LabelledField from '@/components/input/LabelledField.vue'
-import TextInput from '@/components/input/text/TextInput.vue'
 import ToggleSetting from '@/components/input/toggle/ToggleSetting.vue'
 import SignerSelect from '@/components/documents/SignerSelect.vue'
 import SignatureStatementInput from '@/components/documents/SignatureStatementInput.vue'
 import type {PdfField, Placeholder} from '@/api/generated/schema'
 import PlaceholderPopover from './placeholderpicker/PlaceholderPopover.vue'
+import PlaceholderTextInput from './placeholderpicker/PlaceholderTextInput.vue'
 import FieldTextLayout from './FieldTextLayout.vue'
-import {withPlaceholder} from '@/util/placeholderText'
-import type {PlaceholderChoice} from './placeholderpicker/placeholderKey'
 
 /**
  * What a signature field on a PDF does: who signs, whether a line is drawn to sign on, its text, and what
@@ -36,10 +34,6 @@ const {t} = useI18n()
 function setText(text: string | undefined) {
   field.value = {...field.value, text: text ?? ''}
 }
-
-function append(choice: PlaceholderChoice) {
-  setText(withPlaceholder(field.value.text ?? '', choice.key))
-}
 </script>
 
 <template>
@@ -49,9 +43,10 @@ function append(choice: PlaceholderChoice) {
                    :hint="t('documentTemplates.signatureLineHint')" data-testid="pdf-signature-line"
                    @update:model-value="drawn => field = {...field, withoutLine: !drawn}"/>
     <LabelledField :label="t('documentTemplates.signatureText')" :help="t('documentTemplates.signatureTextHelp')">
-      <TextInput :model-value="field.text ?? ''" data-testid="pdf-field-text" @update:model-value="setText"/>
+      <PlaceholderTextInput :model-value="field.text ?? ''" :placeholders="placeholders" :legal="legal"
+                            :aria-label="t('documentTemplates.signatureText')" test-id="pdf-field-text"
+                            @update:model-value="setText"/>
     </LabelledField>
-    <PlaceholderPopover :placeholders="placeholders" :legal="legal" @pick="append"/>
     <ToggleSetting :model-value="field.printText" :label="t('documentTemplates.signaturePrintText')"
                    :hint="t('documentTemplates.signaturePrintTextHint')" data-testid="pdf-signature-print-text"
                    @update:model-value="printText => field = {...field, printText}"/>

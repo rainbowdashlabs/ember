@@ -10,8 +10,9 @@ Tests are split into suites by package, so CI can run them in parallel and a loc
 | `testServices` | `*.service.*`, except the people features and finance below |
 | `testPeopleServices` | services of account, account links, passkeys, two-factor, members, events, attendance, waiting list, generator, documents, signing |
 | `testFinanceServices` | services of finance |
+| `testPeopleRoutes` | routes of the same people features as `testPeopleServices` |
 | `testTracking` | the data tracking checks |
-| `testOther` | everything else: routes, utilities, configuration, and the architecture rules |
+| `testOther` | everything else: the other routes, utilities, configuration, and the architecture rules |
 
 ```bash
 ./toolchain.sh be-test1 'ItemDefectServiceTest' testServices   # one class
@@ -20,7 +21,7 @@ Tests are split into suites by package, so CI can run them in parallel and a loc
 ./toolchain.sh be-test                                         # every suite
 ```
 
-A pattern has to name the suite its tests live in; Gradle fails a suite where the pattern matches nothing. A route test (`*RoutesTest`) is in `testOther`, a service test in `testServices`, `testPeopleServices` or `testFinanceServices`.
+A pattern has to name the suite its tests live in; Gradle fails a suite where the pattern matches nothing. A route test (`*RoutesTest`) is in `testPeopleRoutes` for the people features and in `testOther` otherwise, a service test in `testServices`, `testPeopleServices` or `testFinanceServices`.
 
 ## Which test for which change
 

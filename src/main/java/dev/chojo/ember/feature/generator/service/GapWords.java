@@ -7,6 +7,9 @@ package dev.chojo.ember.feature.generator.service;
 
 import dev.chojo.ember.feature.generator.entity.BuiltInPlaceholder;
 import dev.chojo.ember.feature.generator.entity.DatePreset;
+import dev.chojo.ember.feature.generator.entity.PersonField;
+import dev.chojo.ember.feature.generator.entity.PersonPlaceholder;
+import dev.chojo.ember.feature.generator.entity.PersonRole;
 import dev.chojo.ember.feature.generator.entity.Placeholder;
 import dev.chojo.ember.feature.generator.entity.PlaceholderKey;
 import dev.chojo.ember.feature.generator.entity.PossessiveEnding;
@@ -50,17 +53,17 @@ public final class GapWords {
 
     private static Map<String, String> words() {
         var words = new LinkedHashMap<String, String>();
-        String fullName = BuiltInPlaceholder.MEMBER_FULL_NAME.key();
-        String birthDate = BuiltInPlaceholder.MEMBER_BIRTH_DATE.key();
-        String joinDate = BuiltInPlaceholder.MEMBER_JOIN_DATE.key();
+        String fullName = PersonPlaceholder.key(PersonRole.MEMBER, PersonField.FULL_NAME);
+        String birthDate = PersonPlaceholder.key(PersonRole.MEMBER, PersonField.BIRTH_DATE);
+        String joinDate = PersonPlaceholder.key(PersonRole.MEMBER, PersonField.JOIN_DATE);
         String station = BuiltInPlaceholder.STATION_NAME.key();
-        String generatedBy = BuiltInPlaceholder.GENERATED_BY.key();
+        String generatedBy = PersonPlaceholder.key(PersonRole.CREATOR, PersonField.FULL_NAME);
         List.of("vorname nachname", "vor- und nachname", "name").forEach(word -> words.put(word, fullName));
-        words.put("vorname", BuiltInPlaceholder.MEMBER_FIRST_NAME.key());
-        words.put("nachname", BuiltInPlaceholder.MEMBER_LAST_NAME.key());
+        words.put("vorname", PersonPlaceholder.key(PersonRole.MEMBER, PersonField.FIRST_NAME));
+        words.put("nachname", PersonPlaceholder.key(PersonRole.MEMBER, PersonField.LAST_NAME));
         List.of("geburtsdatum", "geb.-datum", "geb. datum", "geb.datum", "geboren am")
                 .forEach(word -> words.put(word, birthDate));
-        words.put("alter", BuiltInPlaceholder.MEMBER_AGE.key());
+        words.put("alter", PersonPlaceholder.key(PersonRole.MEMBER, PersonField.AGE));
         List.of(
                         "eintrittsdatum",
                         "eintritt",
@@ -86,11 +89,13 @@ public final class GapWords {
         words.put("seinem/ihrem", pronoun(PronounRole.POSSESSIVE, PossessiveEnding.EM));
         words.put("seiner/ihrer", pronoun(PronounRole.POSSESSIVE, PossessiveEnding.ER));
         words.put("seines/ihres", pronoun(PronounRole.POSSESSIVE, PossessiveEnding.ES));
+        words.put("frau/herr", pronoun(PronounRole.SALUTATION, PossessiveEnding.NONE));
+        words.put("herr/frau", pronoun(PronounRole.SALUTATION, PossessiveEnding.NONE));
         return Map.copyOf(words);
     }
 
     private static String pronoun(PronounRole role, PossessiveEnding ending) {
-        return new PronounKey(role, false, ending).key();
+        return new PronounKey(PersonRole.MEMBER, role, false, ending).key();
     }
 
     /**
@@ -117,7 +122,12 @@ public final class GapWords {
         var pronoun = PronounKey.parse(key);
         boolean capital = Character.isUpperCase(words.charAt(0));
         if (pronoun.isEmpty() || !capital) return key;
-        return new PronounKey(pronoun.get().role(), true, pronoun.get().ending()).key();
+        return new PronounKey(
+                        PersonRole.MEMBER,
+                        pronoun.get().role(),
+                        true,
+                        pronoun.get().ending())
+                .key();
     }
 
     private static @Nullable String idNumber(String lower, Map<String, String> fields) {

@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.generator.service.pdf;
 import dev.chojo.ember.feature.generator.entity.FieldRect;
 import dev.chojo.ember.feature.generator.entity.FormBinding;
 import dev.chojo.ember.feature.generator.entity.TextAlign;
+import dev.chojo.ember.util.YesWords;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.interactive.form.PDCheckBox;
@@ -24,7 +25,8 @@ import java.util.regex.Pattern;
  * Fills the form fields a PDF brings and flattens all of them into the page.
  *
  * <p>A check box bound to a text is ticked through its own appearance, so it looks the way the form
- * draws it. A text field is emptied instead and its text is handed back to be drawn like any field
+ * draws it; whether it is ticked follows {@link FormBinding#checkText()} and {@link YesWords}. A text field is emptied instead
+ * and its text is handed back to be drawn like any field
  * drawn on the page: the font the form names may lack a glyph, and only the stamper falls back to
  * another font character by character. The text keeps the field's size, its alignment and whether it
  * runs onto several lines.
@@ -74,7 +76,7 @@ final class FormFiller {
                 texts.addAll(textsOf(document, text, filled));
                 empty(text);
             } else if (field instanceof PDCheckBox box) {
-                if (YesWords.saysYes(filled)) {
+                if (YesWords.saysYes(fill.apply(binding.checkText()))) {
                     box.check();
                 } else {
                     box.unCheck();

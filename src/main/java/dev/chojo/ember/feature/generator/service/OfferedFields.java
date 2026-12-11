@@ -10,8 +10,10 @@ import dev.chojo.ember.feature.cluster.entity.ClusterProfileField;
 import dev.chojo.ember.feature.cluster.entity.ClusterProfileFieldAssignment;
 import dev.chojo.ember.feature.members.entity.ProfileField;
 import dev.chojo.ember.feature.members.entity.ProfileFieldAssignment;
+import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
 import dev.chojo.ember.feature.members.entity.ProfileFieldScope;
 import dev.chojo.ember.feature.question.FieldType;
+import dev.chojo.ember.feature.question.QuestionKind;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Comparator;
@@ -54,8 +56,31 @@ public record OfferedFields(List<SectionedField> member, List<SectionedField> gu
      * @param id        the question
      * @param name      what it is called
      * @param fieldType what kind of answer it takes
+     * @param options   the answers a choice or a gender field offers, as they are stored and printed; empty
+     *                  for every other type
      */
-    public record Question(int id, String name, FieldType fieldType) {}
+    public record Question(int id, String name, FieldType fieldType, List<String> options) {
+
+        /**
+         * @param id        the question
+         * @param name      what it is called
+         * @param fieldType what kind of answer it takes
+         * @param config    its settings, which hold the answers of a choice
+         * @return the question with the answers it offers where it is a choice
+         */
+        static Question of(int id, String name, FieldType fieldType, ProfileFieldConfig config) {
+            boolean choice =
+                    fieldType.kind().filter(kind -> kind == QuestionKind.CHOICE).isPresent();
+            List<String> options = choice
+                    ? Objects.requireNonNullElse(config.options(), List.<String>of()).stream()
+                            .filter(Objects::nonNull)
+                            .filter(option -> !option.isBlank())
+                            .distinct()
+                            .toList()
+                    : List.of();
+            return new Question(id, name, fieldType, options);
+        }
+    }
 
     /**
      * A profile question as a template can name it.
@@ -95,7 +120,7 @@ public record OfferedFields(List<SectionedField> member, List<SectionedField> gu
     public static OfferedFields of(List<ProfileField> fields, List<ProfileFieldAssignment> assignments) {
         return sorted(
                 fields.stream()
-                        .map(field -> new Question(field.id(), field.name(), field.fieldType()))
+                        .map(field -> Question.of(field.id(), field.name(), field.fieldType(), field.config()))
                         .toList(),
                 assignments.stream()
                         .map(assignment -> new Asking(
@@ -133,7 +158,7 @@ public record OfferedFields(List<SectionedField> member, List<SectionedField> gu
     }
 
     private static Question question(ClusterProfileField field) {
-        return new Question(field.id(), field.name(), field.fieldType());
+        return Question.of(field.id(), field.name(), field.fieldType(), field.config());
     }
 
     private static OfferedFields sorted(List<Question> fields, List<Asking> assignments) {

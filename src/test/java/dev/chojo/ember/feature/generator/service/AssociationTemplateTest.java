@@ -114,6 +114,7 @@ class AssociationTemplateTest extends RepositoryTestBase {
     private static StationMember southManager;
     private static int author;
     private static int passField;
+    private static int rankField;
 
     @BeforeAll
     static void setup() {
@@ -147,6 +148,20 @@ class AssociationTemplateTest extends RepositoryTestBase {
         clusterProfileFieldRepo.assignToRole(passField, ProfileFieldScope.MEMBER, 0, null, null, null);
         clusterProfileFieldRepo.assignToRole(passField, ProfileFieldScope.GUARDIAN, 0, null, null, null);
         clusterProfileFieldRepo.setValue(lena.id(), passField, StringNode.valueOf("JF-4711"));
+        rankField = clusterProfileFieldRepo
+                .create(
+                        cluster.id(),
+                        "Dienstgrad",
+                        FieldType.CHOICE,
+                        ProfileFieldConfig.parse("{\"options\":[\"Feuerwehrmann\",\"Löschmeister\"]}"),
+                        false,
+                        false,
+                        null,
+                        false,
+                        false,
+                        null)
+                .id();
+        clusterProfileFieldRepo.assignToRole(rankField, ProfileFieldScope.MEMBER, 1, null, null, null);
 
         wire();
     }
@@ -314,6 +329,55 @@ class AssociationTemplateTest extends RepositoryTestBase {
         assertTrue(alone.stream().noneMatch(key -> key.contains("associationProfile.")));
     }
 
+    /** The answers of a choice of the association are listed alike in its own catalogue and at its stations. */
+    @Test
+    void aChoiceOfTheAssociationListsItsAnswersWhereverItIsNamed() {
+        var answers = List.of("Feuerwehrmann", "Löschmeister");
+        String key = "associationProfile." + rankField;
+
+        assertEquals(answers, valuesOf(templates.catalogue(association).placeholders(), key));
+        assertEquals(
+                answers,
+                valuesOf(templates.catalogue(new Owner.Station(north.id())).placeholders(), key));
+    }
+
+    /**
+     * A station asking a question by the same name as its association has both distinguished in the picker,
+     * while the association's own templates and the recognition of gaps in an import keep the plain name.
+     */
+    @Test
+    void aStationAndAnAssociationQuestionOfOneNameAreDistinguished() {
+        var twin = stationInAssociation("Vorlagen Wache Doppelt");
+        int own = profileFieldRepo
+                .create(twin.id(), "Dienstgrad", FieldType.TEXT, ProfileFieldConfig.empty(), false, false, null)
+                .id();
+        profileFieldRepo.assignToRole(own, ProfileFieldScope.MEMBER, 0, null, null, null);
+
+        var atStation = templates.catalogue(new Owner.Station(twin.id())).placeholders();
+
+        assertEquals("Dienstgrad (Profil)", labelOf(atStation, "profile." + own));
+        assertEquals("Dienstgrad (Profil des Verbands)", labelOf(atStation, "associationProfile." + rankField));
+        assertEquals(
+                "Dienstgrad",
+                labelOf(templates.catalogue(association).placeholders(), "associationProfile." + rankField));
+    }
+
+    private static String labelOf(List<Placeholder> placeholders, String key) {
+        return placeholders.stream()
+                .filter(placeholder -> placeholder.key().equals(key))
+                .findFirst()
+                .orElseThrow()
+                .label();
+    }
+
+    private static List<String> valuesOf(List<Placeholder> placeholders, String key) {
+        return placeholders.stream()
+                .filter(placeholder -> placeholder.key().equals(key))
+                .findFirst()
+                .orElseThrow()
+                .values();
+    }
+
     private static List<String> keys(List<Placeholder> placeholders) {
         return placeholders.stream().map(Placeholder::key).toList();
     }
@@ -411,7 +475,7 @@ class AssociationTemplateTest extends RepositoryTestBase {
                         association,
                         letter("Mit Aussteller", "x").issuer(manager.id(), null).build(),
                         author));
-        var issuerMissing = new MissingValue("issuer.fullName", "Ausstellende Person: Name");
+        var issuerMissing = new MissingValue("issuer.fullName", "Ausstellende Person: Vor- und Nachname");
         assertTrue(generation
                 .preview(as(manager), templateId, lena.id(), null)
                 .missing()

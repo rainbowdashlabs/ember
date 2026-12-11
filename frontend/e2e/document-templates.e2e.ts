@@ -78,7 +78,7 @@ async function setUpCertificate(page: Page, name: string) {
     await addRow(body, 1)
     await writeText(body, [
         'Hiermit bestätigen wir, dass ', '{member.fullName}', ' aktives Mitglied ist. ',
-        '{pronoun.subject.start}', ' nimmt regelmäßig teil.',
+        '{member.pronoun.subject.start}', ' nimmt regelmäßig teil.',
     ])
     await expect(body.locator('.placeholder-chip')).toHaveCount(2)
 

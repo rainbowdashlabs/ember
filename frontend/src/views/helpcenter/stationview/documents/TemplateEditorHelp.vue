@@ -41,9 +41,24 @@ const {t} = useI18n()
     <HelpSection :title="t('helpCenter.documentTemplateEditor.bodyTitle')">
       <p>{{ t('helpCenter.documentTemplateEditor.bodyText') }}</p>
       <p>{{ t('helpCenter.documentTemplateEditor.placeholdersText') }}</p>
+      <p>{{ t('helpCenter.documentTemplateEditor.placeholderNamesText') }}</p>
       <p>{{ t('helpCenter.documentTemplateEditor.fontText') }}</p>
       <p>{{ t('helpCenter.documentTemplateEditor.alignText') }}</p>
       <p>{{ t('helpCenter.documentTemplateEditor.importText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.documentTemplateEditor.functionsTitle')">
+      <p>{{ t('helpCenter.documentTemplateEditor.functionsText') }}</p>
+      <p>{{ t('helpCenter.documentTemplateEditor.functionsMissingText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.documentTemplateEditor.conditionsTitle')">
+      <p>{{ t('helpCenter.documentTemplateEditor.conditionsText') }}</p>
+      <p>{{ t('helpCenter.documentTemplateEditor.conditionsFunctionsText') }}</p>
+      <p>{{ t('helpCenter.documentTemplateEditor.conditionsMissingText') }}</p>
+      <p>{{ t('helpCenter.documentTemplateEditor.ifText') }}</p>
+      <p>{{ t('helpCenter.documentTemplateEditor.ifMissingText') }}</p>
+      <p>{{ t('helpCenter.documentTemplateEditor.conditionsLimitsText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.documentTemplateEditor.datesTitle')">
@@ -64,6 +79,7 @@ const {t} = useI18n()
 
     <HelpSection :title="t('helpCenter.documentTemplateEditor.pdfTitle')">
       <p>{{ t('helpCenter.documentTemplateEditor.pdfText') }}</p>
+      <p>{{ t('helpCenter.documentTemplateEditor.pdfCheckText') }}</p>
       <p>{{ t('helpCenter.documentTemplateEditor.pdfFieldsText') }}</p>
       <p>{{ t('helpCenter.documentTemplateEditor.pdfFormText') }}</p>
       <p>{{ t('helpCenter.documentTemplateEditor.pdfVersionText') }}</p>
@@ -74,6 +90,7 @@ const {t} = useI18n()
       <p>{{ t('helpCenter.documentTemplateEditor.questionsSuggestionText') }}</p>
       <p>{{ t('helpCenter.documentTemplateEditor.questionsCheckText') }}</p>
       <p>{{ t('helpCenter.documentTemplateEditor.questionsLimitsText') }}</p>
+      <p>{{ t('helpCenter.documentTemplateEditor.questionsUnusedText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.documentTemplateEditor.wordFormTitle')">

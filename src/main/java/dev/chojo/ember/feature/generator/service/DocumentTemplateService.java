@@ -365,7 +365,7 @@ public class DocumentTemplateService {
             Owner owner, DocumentTemplateRequest request, int authorId, boolean managesFinances) {
         requireFinanceKindAllowed(request, null, managesFinances);
         requireAudienceAllowed(owner, request);
-        var draft = checks.draft(owner, request, null);
+        var draft = checks.draft(owner, request, null, List.of());
         requireFinanceKindFree(owner, draft.financeKind(), null);
         var template = Transactions.call(() -> write(owner, draft, request.audience(), authorId));
         log.info("Document template {} created for {}", template.id(), owner);
@@ -382,7 +382,7 @@ public class DocumentTemplateService {
      */
     public DocumentTemplate createStarter(Owner.Station station, DocumentTemplateRequest request) {
         requireAudienceAllowed(station, request);
-        var draft = checks.draft(station, request, null);
+        var draft = checks.draft(station, request, null, List.of());
         requireFinanceKindFree(station, draft.financeKind(), null);
         var template = Transactions.call(() -> write(station, draft, request.audience(), null));
         log.info("Starter document template {} created for {}", template.id(), station);
@@ -451,7 +451,7 @@ public class DocumentTemplateService {
         requireMayChange(existing, managesFinances);
         requireFinanceKindAllowed(request, existing, managesFinances);
         requireAudienceAllowed(owner, request);
-        var draft = checks.draft(owner, request, existing);
+        var draft = checks.draft(owner, request, existing, questionsOf(existing));
         if (!existing.archived()) requireFinanceKindFree(owner, draft.financeKind(), templateId);
         var template = Transactions.call(() -> {
             var written = templates

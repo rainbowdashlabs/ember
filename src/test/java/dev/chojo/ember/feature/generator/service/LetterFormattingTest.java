@@ -21,6 +21,8 @@ import dev.chojo.ember.feature.storage.backend.StorageBackendResolver;
 import dev.chojo.ember.feature.storage.service.StorageService;
 import dev.chojo.ember.owner.Owner;
 import dev.chojo.ember.repository.RepositoryTestBase;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -184,6 +186,24 @@ class LetterFormattingTest extends RepositoryTestBase {
         assertEquals(2, fresh.convertedTexts());
     }
 
+    /** An empty salutation leaves no blank in front of the name, and a given one prints with its blank. */
+    @Test
+    void anEmptySalutationLeavesNoBlankBeforeTheName() throws IOException {
+        var greeting = row("Hallo {{member.pronoun.salutation}} {{member.lastName}}, schön.");
+        var letter = new LetterContent(List.of(), List.of(), List.of(greeting), LetterPage.defaults());
+
+        assertTrue(printed(letter, Map.of("member.pronoun.salutation", "", "member.lastName", "Weber"))
+                .contains("Hallo Weber, schön."));
+        assertTrue(printed(letter, Map.of("member.pronoun.salutation", "Frau", "member.lastName", "Weber"))
+                .contains("Hallo Frau Weber, schön."));
+    }
+
+    private static String printed(LetterContent letter, Map<String, String> values) throws IOException {
+        try (var document = Loader.loadPDF(renderer.render(job(letter, values)))) {
+            return new PDFTextStripper().getText(document).replace("\r", "");
+        }
+    }
+
     private static String aligned(String alignment, String markdown) {
         return "<div data-align=\"" + alignment + "\">\n\n" + markdown + "\n\n</div>";
     }
@@ -217,6 +237,10 @@ class LetterFormattingTest extends RepositoryTestBase {
     }
 
     private static LetterRenderer.LetterJob job(LetterContent letter) {
+        return job(letter, Map.of());
+    }
+
+    private static LetterRenderer.LetterJob job(LetterContent letter, Map<String, String> values) {
         return new LetterRenderer.LetterJob(
                 station,
                 station.stationId(),
@@ -224,7 +248,7 @@ class LetterFormattingTest extends RepositoryTestBase {
                 letter,
                 MemberView.EVERYBODY,
                 DocumentLanguage.DE,
-                Map.of(),
+                values,
                 Map.of(),
                 false,
                 SignerCaptions.roles(DocumentLanguage.DE),

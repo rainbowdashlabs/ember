@@ -94,7 +94,9 @@ class LetterImportServiceTest extends RepositoryTestBase {
         assertTrue(body.contains("dass {{member.fullName}}, geboren am {{member.birthDate}}"), body);
         assertTrue(body.contains("seit {{member.joinDate|monthYear}} Mitglied"), body);
         assertTrue(body.contains("{{member.firstName}} kommt"), body);
-        assertTrue(body.contains("engagiert {{pronoun.subject}} sich. {{pronoun.subject.start}} besucht"), body);
+        assertTrue(
+                body.contains("engagiert {{member.pronoun.subject}} sich. {{member.pronoun.subject.start}} besucht"),
+                body);
         assertTrue(body.contains("die {{profile." + schoolField + "}}."), body);
         assertTrue(body.contains("\\[Uhrzeit\\]"), body);
         assertTrue(body.contains("[Link](https://example.org)"), body);

@@ -16,7 +16,7 @@ import dev.chojo.ember.feature.generator.entity.PlaceholderTokens;
 import dev.chojo.ember.feature.generator.entity.ResolvedValues;
 import dev.chojo.ember.feature.generator.entity.TemplateQuestion;
 import dev.chojo.ember.feature.generator.entity.TemplateQuestionKind;
-import dev.chojo.ember.feature.generator.service.pdf.YesWords;
+import dev.chojo.ember.util.YesWords;
 import org.jspecify.annotations.Nullable;
 
 import java.time.DateTimeException;

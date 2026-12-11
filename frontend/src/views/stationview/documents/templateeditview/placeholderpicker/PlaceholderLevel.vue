@@ -31,6 +31,7 @@ function choose(node: PlaceholderNode) {
     <li v-for="node in nodes" :key="`${node.kind}:${node.name}`">
       <PlaceholderRow :name="node.name" :branch="node.kind === 'branch'"
                       :data-testid="node.kind === 'leaf' ? `placeholder-${node.placeholder.key}` : 'placeholder-branch'"
+                      :written="node.kind === 'leaf' ? `{{${node.placeholder.key}}}` : undefined"
                       @choose="choose(node)"/>
     </li>
   </ul>
