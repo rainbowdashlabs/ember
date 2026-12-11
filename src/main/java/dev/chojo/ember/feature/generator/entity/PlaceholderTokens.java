@@ -37,7 +37,8 @@ import java.util.regex.Pattern;
  * <p>The functions are {@code coalesce} with at least two keys and {@code join} with a quoted separator and
  * at least two keys, written in lower case. {@code check} takes a whole formula ({@link TemplateFormula})
  * up to its closing parenthesis, quotes and nested parentheses respected; it stands for the condition of a
- * check field. Anything else written like a function, an unknown name, a
+ * check field. {@code if} takes two or three formulas between its commas: a condition, what it fills in
+ * where that holds, and what it fills in otherwise. Anything else written like a function, an unknown name, a
  * missing quote, a key too few, is read as {@link PlaceholderExpression.Malformed} and refused when the
  * template is saved. A text between double braces that is neither a key nor starts like a function stays
  * text, as it always did.
@@ -120,7 +121,7 @@ public final class PlaceholderTokens {
                 if (missing.contains(key.written())) out.add(key.written());
             } else if (!expression.keys().isEmpty()) {
                 onlyWithin.addAll(expression.keys());
-                boolean lacking = expression.lacks(missing::contains);
+                boolean lacking = expression.lacks(missing::contains, values::get);
                 if (lacking && expression.valueIn(values::get).isEmpty()) out.add(expression.token());
             }
         }
@@ -239,7 +240,9 @@ public final class PlaceholderTokens {
     }
 
     private static Found function(String text, int start, int afterParenthesis, String name) {
-        if (name.equals(PlaceholderExpression.Check.NAME)) return check(text, start, afterParenthesis);
+        if (name.equals(PlaceholderExpression.Check.NAME) || name.equals(PlaceholderExpression.If.NAME)) {
+            return formulaFunction(text, start, afterParenthesis, name);
+        }
         var reader = new CallReader(text, afterParenthesis);
         var expression = reader.read(name);
         if (expression == null || reader.at - start > MAX_LENGTH) {
@@ -249,25 +252,68 @@ public final class PlaceholderTokens {
         return new Found(start, reader.at, expression);
     }
 
-    /** A condition: the formula up to its closing parenthesis, then the closing braces. */
-    private static Found check(String text, int start, int afterParenthesis) {
+    /**
+     * A function whose arguments are formulas, {@code check} or {@code if}: everything up to its closing
+     * parenthesis, then the closing braces, read into the expression it stands for.
+     */
+    private static Found formulaFunction(String text, int start, int afterParenthesis, String name) {
         int close = closingParenthesis(text, afterParenthesis);
         if (close >= 0) {
             int end = close + 1;
             while (end < text.length() && Character.isWhitespace(text.charAt(end))) end++;
             if (text.startsWith(CLOSE, end) && end - start <= MAX_LENGTH) {
+                int after = end + CLOSE.length();
+                String inner = text.substring(afterParenthesis, close);
                 try {
-                    var formula = TemplateFormula.parse(text.substring(afterParenthesis, close));
-                    return new Found(start, end + CLOSE.length(), new PlaceholderExpression.Check(formula));
+                    var expression = name.equals(PlaceholderExpression.Check.NAME)
+                            ? new PlaceholderExpression.Check(TemplateFormula.parse(inner))
+                            : conditional(inner);
+                    if (expression != null) return new Found(start, after, expression);
                 } catch (FormulaException e) {
-                    int malformed = end + CLOSE.length();
-                    return new Found(
-                            start, malformed, new PlaceholderExpression.Malformed(text.substring(start, malformed)));
+                    return new Found(start, after, new PlaceholderExpression.Malformed(text.substring(start, after)));
                 }
+                return new Found(start, after, new PlaceholderExpression.Malformed(text.substring(start, after)));
             }
         }
         int end = malformedEnd(text, start);
         return new Found(start, end, new PlaceholderExpression.Malformed(text.substring(start, end)));
+    }
+
+    /** The arguments of {@code if}: a condition, a then and an optional otherwise, or null for another count. */
+    private static PlaceholderExpression.@Nullable If conditional(String inner) {
+        var parts = topLevelParts(inner);
+        if (parts.size() < 2 || parts.size() > 3) return null;
+        return new PlaceholderExpression.If(
+                inner.strip(),
+                TemplateFormula.parse(parts.get(0)),
+                TemplateFormula.parse(parts.get(1)),
+                parts.size() == 3 ? TemplateFormula.parse(parts.get(2)) : null);
+    }
+
+    /** The parts of an argument list between its commas, those within quotes and parentheses left whole. */
+    private static List<String> topLevelParts(String inner) {
+        var parts = new ArrayList<String>();
+        int depth = 0;
+        boolean quoted = false;
+        int from = 0;
+        for (int at = 0; at < inner.length(); at++) {
+            char c = inner.charAt(at);
+            if (quoted) {
+                if (c == '\\') at++;
+                else if (c == '"') quoted = false;
+            } else if (c == '"') {
+                quoted = true;
+            } else if (c == '(') {
+                depth++;
+            } else if (c == ')') {
+                depth--;
+            } else if (c == ',' && depth == 0) {
+                parts.add(inner.substring(from, at));
+                from = at + 1;
+            }
+        }
+        parts.add(inner.substring(from));
+        return parts;
     }
 
     /** The parenthesis closing the one just before {@code from}, outside quotes, or -1 where there is none. */

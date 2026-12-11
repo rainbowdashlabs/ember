@@ -39,14 +39,19 @@ export function writtenPlaceholderKey(base: string, format: string | null): stri
     return format === null ? base : `${base}${FORMAT_SEPARATOR}${format}`
 }
 
+/** The functions whose arguments are formulas: a text picked by a condition, and the condition of a check. */
+export type FormulaFunctionName = 'if' | 'check'
+
 /**
- * What one placeholder of a document template stands for: a key, a function of keys, or text written like a
- * function that the server refuses.
+ * What one placeholder of a document template stands for: a key, a function of keys, a function of formulas
+ * (`source` is what stands between its parentheses, as the server writes it), or text written like a function
+ * that the server refuses.
  */
 export type PlaceholderExpression =
     | {kind: 'key', written: string}
     | {kind: 'coalesce', keys: string[]}
     | {kind: 'join', separator: string, keys: string[]}
+    | {kind: 'formula', name: FormulaFunctionName, source: string, keys: string[]}
     | {kind: 'malformed', raw: string}
 
 /** One placeholder where it stands in a text. */
@@ -70,8 +75,67 @@ interface Argument {
     quoted: boolean
 }
 
+/** Where the parenthesis closing the one just before `from` stands, outside quotes, or -1 where there is none. */
+function closingParenthesis(text: string, from: number): number {
+    let depth = 1
+    let quoted = false
+    for (let at = from; at < text.length; at++) {
+        const char = text[at]
+        if (quoted) {
+            if (char === '\\') at++
+            else if (char === '"') quoted = false
+        } else if (char === '"') {
+            quoted = true
+        } else if (char === '(') {
+            depth++
+        } else if (char === ')' && --depth === 0) {
+            return at
+        }
+    }
+    return -1
+}
+
+/** How many parts an argument list has between its own commas, those in quotes and parentheses left whole. */
+function topLevelPartCount(inner: string): number {
+    let parts = 1
+    let depth = 0
+    let quoted = false
+    for (let at = 0; at < inner.length; at++) {
+        const char = inner[at]
+        if (quoted) {
+            if (char === '\\') at++
+            else if (char === '"') quoted = false
+        } else if (char === '"') quoted = true
+        else if (char === '(') depth++
+        else if (char === ')') depth--
+        else if (char === ',' && depth === 0) parts++
+    }
+    return parts
+}
+
+/**
+ * Reads `if(...)` or `check(...)` up to its closing parenthesis and braces, or null where it is malformed. Only
+ * its shape is checked here, an `if` of two or three parts; the server judges whether each part reads as a
+ * formula.
+ */
+function readFormulaCall(text: string, from: number, name: FormulaFunctionName): {end: number, expression: PlaceholderExpression} | null {
+    const close = closingParenthesis(text, from)
+    if (close < 0) return null
+    let at = close + 1
+    while (at < text.length && /\s/.test(text[at]!)) at++
+    if (!text.startsWith('}}', at)) return null
+    const inner = text.slice(from, close)
+    if (inner.trim() === '') return null
+    if (name === 'if' && ![2, 3].includes(topLevelPartCount(inner))) return null
+    return {
+        end: at + 2,
+        expression: {kind: 'formula', name, source: name === 'if' ? inner.trim() : inner, keys: formulaKeys(inner)},
+    }
+}
+
 /** Reads the arguments of a function and its closing braces, or null where they are malformed. */
 function readCall(text: string, from: number, name: string): {end: number, expression: PlaceholderExpression} | null {
+    if (name === 'if' || name === 'check') return readFormulaCall(text, from, name)
     let at = from
     const skipSpace = () => {
         SPACE_AT.lastIndex = at
@@ -138,7 +202,7 @@ function functionOf(name: string, args: Argument[]): PlaceholderExpression | nul
 
 /**
  * Every placeholder of a document template text, as the server reads them: `{{key}}`, `{{key|format}}`,
- * `{{coalesce(a, b)}}` and `{{join(" ", a, b)}}`. Text between double braces that starts like a function
+ * `{{coalesce(a, b)}}`, `{{join(" ", a, b)}}` and `{{if(condition, then, otherwise)}}`. Text between double braces that starts like a function
  * but is none is malformed and runs to the next closing braces; any other text between them stays text.
  *
  * @param text a text of a template
@@ -184,6 +248,7 @@ export function placeholderToken(expression: PlaceholderExpression): string {
         case 'key': return expression.written
         case 'coalesce': return `coalesce(${expression.keys.join(', ')})`
         case 'join': return `join("${expression.separator.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}", ${expression.keys.join(', ')})`
+        case 'formula': return `${expression.name}(${expression.source})`
         case 'malformed': return expression.raw
     }
 }
@@ -193,7 +258,8 @@ export function placeholderExpressionKeys(expression: PlaceholderExpression): st
     switch (expression.kind) {
         case 'key': return [expression.written]
         case 'coalesce':
-        case 'join': return expression.keys
+        case 'join':
+        case 'formula': return expression.keys
         case 'malformed': return []
     }
 }
@@ -203,20 +269,28 @@ export function placeholderExpressionKeys(expression: PlaceholderExpression): st
  *
  * @property coalesce the words for the first of several values that is there
  * @property join     the words for the values that are there, joined by a separator
+ * @property if       the words for a text picked by a condition on these values
+ * @property check    the words for the condition of a check on these values
  */
 export interface PlaceholderFunctionWords {
     coalesce: (labels: string) => string
     join: (separator: string, labels: string) => string
+    if: (labels: string) => string
+    check: (labels: string) => string
 }
 
 const FUNCTION_WORDS: Record<DocumentLanguage, PlaceholderFunctionWords> = {
     [DocumentLanguage.DE]: {
         coalesce: labels => `erstes von: ${labels}`,
         join: (separator, labels) => `verbunden mit „${separator}“: ${labels}`,
+        if: labels => `wenn mit: ${labels}`,
+        check: labels => `Bedingung mit: ${labels}`,
     },
     [DocumentLanguage.EN]: {
         coalesce: labels => `first of: ${labels}`,
         join: (separator, labels) => `joined with “${separator}”: ${labels}`,
+        if: labels => `if on: ${labels}`,
+        check: labels => `condition on: ${labels}`,
     },
 }
 

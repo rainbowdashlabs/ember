@@ -239,6 +239,15 @@ class FormulaTest {
         assertEquals(Optional.of("0.25"), text("1 / 4", Map.of()));
     }
 
+    /** A formula knows whether it counts to the day it is evaluated on. */
+    @Test
+    void aFormulaKnowsWhetherItCountsToToday() {
+        assertTrue(Formula.parse("age([d]) > 1", ReferenceSyntax.BRACKETED).countsToToday());
+        assertFalse(
+                Formula.parse("age([d], [e]) > 1", ReferenceSyntax.BRACKETED).countsToToday());
+        assertFalse(Formula.parse("[d] > 1", ReferenceSyntax.BRACKETED).countsToToday());
+    }
+
     /** A caller's references come back by name, each once, in the order written. */
     @Test
     void referencesAreListedOnce() {

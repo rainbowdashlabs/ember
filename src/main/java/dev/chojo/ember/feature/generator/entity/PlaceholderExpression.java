@@ -5,9 +5,7 @@
  */
 package dev.chojo.ember.feature.generator.entity;
 
-import dev.chojo.ember.util.formula.Evaluation;
 import dev.chojo.ember.util.formula.Formula;
-import dev.chojo.ember.util.formula.Value;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -28,6 +26,8 @@ import java.util.stream.Collectors;
  * <p>Every expression has a token, the one spelling of it a filled document looks it up by: the key
  * itself, or the function written with one space after each comma. A function is missing only where it
  * fills in nothing while one of its values is missing ({@link PlaceholderTokens#missing}).
+ *
+ * <p>{@code {{if(condition, then, otherwise)}}} prints one of two texts by a condition ({@link If}).
  *
  * <p>{@link Check} is how the condition of a check field stands among the texts of a template, so its keys are
  * resolved, checked and reported missing like any other. The editor does not offer it; written into a text by
@@ -63,9 +63,10 @@ public sealed interface PlaceholderExpression {
      * missing: one of them for a function of values.
      *
      * @param missing whether a key has no value
+     * @param valueOf the value of a key, or null where it has none
      * @return whether it lacks what it needs
      */
-    default boolean lacks(Predicate<String> missing) {
+    default boolean lacks(Predicate<String> missing, Function<String, @Nullable String> valueOf) {
         return keys().stream().anyMatch(missing);
     }
 
@@ -183,24 +184,78 @@ public sealed interface PlaceholderExpression {
 
         @Override
         public List<String> keys() {
-            return formula.references();
+            return TemplateFormula.keysOf(formula);
         }
 
         @Override
         public Optional<String> valueIn(Function<String, @Nullable String> valueOf) {
-            boolean holds = formula.evaluate(Evaluation.of(key -> Value.of(valueOf.apply(key))))
-                    .holds();
+            boolean holds =
+                    formula.evaluate(TemplateFormula.evaluation(valueOf)).holds();
             return holds ? Optional.of(TICKED) : Optional.empty();
         }
 
         @Override
         public String label(Function<String, String> labelOf, DocumentLanguage language) {
-            return language.pick("Bedingung mit: ", "condition on: ") + labels(keys(), labelOf);
+            return language.pick("Bedingung mit: ", "condition on: ")
+                    + labels(TemplateFormula.written(keys()), labelOf);
         }
 
         @Override
-        public boolean lacks(Predicate<String> missing) {
-            return !keys().isEmpty() && keys().stream().allMatch(missing);
+        public boolean lacks(Predicate<String> missing, Function<String, @Nullable String> valueOf) {
+            var written = TemplateFormula.written(keys());
+            return !written.isEmpty() && written.stream().allMatch(missing);
+        }
+    }
+
+    /**
+     * A text that depends on a condition, written {@code if(condition, then)} or
+     * {@code if(condition, then, otherwise)}: what {@code then} fills in where the condition holds, what
+     * {@code otherwise} fills in where it does not, and nothing without an otherwise. Each part is a formula
+     * ({@link TemplateFormula}), such as a text in quotes, a key or a function.
+     *
+     * <p>A missing value in the condition only makes it not hold, so it is not reported. The expression is
+     * missing where the part it takes reads a key that has no value, as a key placed there on its own would
+     * be.
+     *
+     * @param source    the arguments as written, between the parentheses
+     * @param condition what decides
+     * @param then      what it fills in where the condition holds
+     * @param otherwise what it fills in where it does not, or null for nothing
+     */
+    record If(
+            String source,
+            Formula condition,
+            Formula then,
+            @Nullable Formula otherwise) implements PlaceholderExpression {
+        /** How the function is written. */
+        public static final String NAME = "if";
+
+        @Override
+        public String token() {
+            return NAME + "(" + source + ")";
+        }
+
+        @Override
+        public List<String> keys() {
+            return TemplateFormula.keysOf(condition, then, otherwise);
+        }
+
+        @Override
+        public Optional<String> valueIn(Function<String, @Nullable String> valueOf) {
+            var evaluation = TemplateFormula.evaluation(valueOf);
+            var taken = condition.evaluate(evaluation).holds() ? then : otherwise;
+            return taken == null ? Optional.empty() : taken.evaluate(evaluation).text();
+        }
+
+        @Override
+        public String label(Function<String, String> labelOf, DocumentLanguage language) {
+            return language.pick("wenn mit: ", "if on: ") + labels(TemplateFormula.written(keys()), labelOf);
+        }
+
+        @Override
+        public boolean lacks(Predicate<String> missing, Function<String, @Nullable String> valueOf) {
+            var taken = condition.evaluate(TemplateFormula.evaluation(valueOf)).holds() ? then : otherwise;
+            return taken != null && taken.references().stream().anyMatch(missing);
         }
     }
 

@@ -129,7 +129,11 @@ export function placeholderLabels(placeholders: readonly Placeholder[], dates: P
             if (expression.kind === 'key') return keyLabel(token)
             if (expression.kind === 'malformed') return undefined
             const named = expression.keys.map(key => keyLabel(key) ?? key).join(', ')
-            return expression.kind === 'coalesce' ? words.coalesce(named) : words.join(expression.separator, named)
+            switch (expression.kind) {
+                case 'coalesce': return words.coalesce(named)
+                case 'join': return words.join(expression.separator, named)
+                case 'formula': return words[expression.name](named)
+            }
         },
     }
 }

@@ -30,8 +30,11 @@ public sealed interface Value {
     /** A day as an ISO date, alone or followed by a time. */
     Pattern DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}(T.*)?");
 
-    /** A day as a German date prints it, such as {@code 1.6.2014} or {@code 01.06.2014}. */
-    Pattern GERMAN_DATE = Pattern.compile("(\\d{1,2})\\.(\\d{1,2})\\.(\\d{4})");
+    /**
+     * A day as a German date prints it, such as {@code 1.6.2014} or {@code 01.06.2014}, alone or followed by a
+     * time, such as {@code 11.12.2026 18:00}.
+     */
+    Pattern GERMAN_DATE = Pattern.compile("(\\d{1,2})\\.(\\d{1,2})\\.(\\d{4})(\\s+\\d{1,2}:\\d{2}(:\\d{2})?)?");
 
     /**
      * @param text a value as it is stored or written, or null where there is none

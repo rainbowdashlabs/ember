@@ -88,3 +88,29 @@ describe('formula keys', () => {
         expect(formulaKeys('')).toEqual([])
     })
 })
+
+/** Functions of formulas, read with the same spelling the server looks them up by. */
+describe('formula functions', () => {
+    it('reads an if whole, with the keys of all its parts and its spelling as the server has it', () => {
+        const text = 'A {{ if( profile.16 == "w, x)", concat("Frau ", member.lastName), "Hallo" ) }} B'
+        const [found] = templatePlaceholders(text)
+
+        expect(found?.expression).toEqual({
+            kind: 'formula',
+            name: 'if',
+            source: 'profile.16 == "w, x)", concat("Frau ", member.lastName), "Hallo"',
+            keys: ['profile.16', 'member.lastName'],
+        })
+        expect(placeholderToken(found!.expression)).toBe('if(profile.16 == "w, x)", concat("Frau ", member.lastName), "Hallo")')
+        expect(text.slice(found!.end)).toBe(' B')
+        expect(templateKeys(text)).toEqual(['profile.16', 'member.lastName'])
+    })
+
+    it('reads a check as written and an if of too few or too many parts as malformed', () => {
+        expect(expressionsOf('{{check( a == 1 )}}')).toEqual([{kind: 'formula', name: 'check', source: ' a == 1 ', keys: ['a']}])
+        expect(expressionsOf('{{if(a)}}')[0]?.kind).toBe('malformed')
+        expect(expressionsOf('{{if(a, b, c, d)}}')[0]?.kind).toBe('malformed')
+        expect(expressionsOf('{{if(a, "b)}}')[0]?.kind).toBe('malformed')
+    })
+})
+

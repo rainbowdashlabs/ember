@@ -1103,4 +1103,24 @@ class PdfTemplateServiceTest extends RepositoryTestBase {
 
         assertFalse(TestPdfs.darkAt(TestPdfs.picture(Base64.getDecoder().decode(labelled.pdfBase64())), 110, 510));
     }
+
+    /** A text field prints the part of an if that its condition picks; an unknown key inside an if is refused. */
+    @Test
+    void aTextFieldPrintsThePartAnIfPicks() throws IOException {
+        var template = withFields(
+                uploaded("Wenn PDF", TestPdfs.plain(1)),
+                request(
+                        "Wenn PDF",
+                        text(NAME, "{{if(member.firstName == \"Lena\", \"Hallo Lena\", \"Hallo Gast\")}}"),
+                        text(new FieldRect(1, 100, 500, 250, 20), "{{if(age(member.birthDate) >= 0, \"geboren\")}}")));
+
+        var preview = generation.preview(as(manager), template.id(), lena.id(), null);
+
+        String text = Objects.requireNonNull(PdfText.extract(Base64.getDecoder().decode(preview.pdfBase64())));
+        assertTrue(text.contains("Hallo Lena"), text);
+        assertFalse(text.contains("Hallo Gast"), text);
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_PLACEHOLDER_UNKNOWN,
+                () -> withFields(template, request("Wenn PDF", text(NAME, "{{if(member.nothing == \"x\", \"a\")}}"))));
+    }
 }

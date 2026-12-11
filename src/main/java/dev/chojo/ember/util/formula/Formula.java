@@ -22,11 +22,13 @@ public final class Formula {
     private final String source;
     private final Expression root;
     private final Map<String, Integer> references;
+    private final boolean countsToToday;
 
-    private Formula(String source, Expression root, Map<String, Integer> references) {
+    private Formula(String source, Expression root, Map<String, Integer> references, boolean countsToToday) {
         this.source = source;
         this.root = root;
         this.references = references;
+        this.countsToToday = countsToToday;
     }
 
     /**
@@ -37,7 +39,7 @@ public final class Formula {
      */
     public static Formula parse(String source, ReferenceSyntax syntax) {
         var parsed = Parser.parse(Lexer.tokens(source, syntax));
-        return new Formula(source, parsed.root(), parsed.references());
+        return new Formula(source, parsed.root(), parsed.references(), parsed.countsToToday());
     }
 
     /**
@@ -65,6 +67,14 @@ public final class Formula {
     /** @return the names of the references it reads, each once, in the order written */
     public List<String> references() {
         return List.copyOf(references.keySet());
+    }
+
+    /**
+     * @return whether it counts a span to the day it is evaluated on ({@link Evaluation#today()}), as
+     *     {@code age(date)} does, so a caller knows to hand that day over
+     */
+    public boolean countsToToday() {
+        return countsToToday;
     }
 
     /**

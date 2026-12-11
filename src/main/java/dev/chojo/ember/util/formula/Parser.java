@@ -28,6 +28,7 @@ final class Parser {
     private final Map<String, Integer> references = new LinkedHashMap<>();
     private int index;
     private int depth;
+    private boolean countsToToday;
 
     private Parser(List<Token> tokens) {
         this.tokens = tokens;
@@ -37,10 +38,11 @@ final class Parser {
      * The tree of a formula and the names it refers to.
      *
      * @param root       the tree
-     * @param references the names of its references, each once, in the order written, with where each
-     *                   first stands
+     * @param references    the names of its references, each once, in the order written, with where each
+     *                      first stands
+     * @param countsToToday whether it counts a span to the day it is evaluated on, as {@code age(date)} does
      */
-    record Parsed(Expression root, Map<String, Integer> references) {}
+    record Parsed(Expression root, Map<String, Integer> references, boolean countsToToday) {}
 
     /**
      * @param tokens the tokens of a formula, ending with {@link Token.End}
@@ -51,7 +53,7 @@ final class Parser {
         var parser = new Parser(tokens);
         var root = parser.conditional();
         if (!(parser.peek() instanceof Token.End)) throw parser.unexpected();
-        return new Parsed(root, Collections.unmodifiableMap(parser.references));
+        return new Parsed(root, Collections.unmodifiableMap(parser.references), parser.countsToToday);
     }
 
     private Expression conditional() {
@@ -170,6 +172,7 @@ final class Parser {
         if (arguments.size() < function.minArguments() || arguments.size() > function.maxArguments()) {
             throw new FormulaException(FormulaError.ARGUMENT_COUNT, position, name);
         }
+        if (function == FormulaFunction.AGE && arguments.size() == 1) countsToToday = true;
         return new Expression.Call(function, List.copyOf(arguments));
     }
 

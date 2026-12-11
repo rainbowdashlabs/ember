@@ -211,4 +211,90 @@ class PlaceholderTokensTest {
         assertEquals("☒", PlaceholderTokens.fill(text, Map.of("member.birthDate", "01.06.2014")));
         assertEquals("", PlaceholderTokens.fill(text, Map.of("member.birthDate", "01.06.2016")));
     }
+
+    /** if prints its then where the condition holds, its otherwise where not, and nothing without one. */
+    @Test
+    void ifPicksItsText() {
+        String text = "{{if(profile.16 == \"weiblich\", \"Sehr geehrte Frau\", concat(\"Hallo \", member.firstName))}}"
+                + "|{{ if( member.age >= 18 , \"volljährig\" ) }}|";
+
+        assertEquals(
+                "Sehr geehrte Frau|volljährig|",
+                PlaceholderTokens.fill(text, Map.of("profile.16", "Weiblich", "member.age", "18")));
+        assertEquals(
+                "Hallo Lena||", PlaceholderTokens.fill(text, Map.of("member.firstName", "Lena", "member.age", "17")));
+        assertEquals(List.of("profile.16", "member.firstName", "member.age"), PlaceholderTokens.occurrences(text));
+    }
+
+    /** Commas and parentheses within quotes and nested functions stay inside their part. */
+    @Test
+    void ifSplitsOnlyAtItsOwnCommas() {
+        String text = "{{if(in(a, \"x, y\", \"z)\"), join(\", \", b, c), \"(nein, sonst)\")}}";
+
+        assertEquals("B, C", PlaceholderTokens.fill(text, Map.of("a", "x, y", "b", "B", "c", "C")));
+        assertEquals("(nein, sonst)", PlaceholderTokens.fill(text, Map.of("a", "q")));
+    }
+
+    /** An if with too few or too many parts, or a part that cannot be read, is malformed. */
+    @Test
+    void anUnreadableIfIsMalformed() {
+        for (String text : List.of("{{if(a)}}", "{{if(a, b, c, d)}}", "{{if(a ==, b)}}", "{{if(a, \"b)}}")) {
+            assertTrue(PlaceholderTokens.expressions(text).getFirst() instanceof PlaceholderExpression.Malformed, text);
+        }
+    }
+
+    /**
+     * An if is missing only where the part it takes reads a key without a value; a missing value in its
+     * condition sends it to its otherwise and is not reported.
+     */
+    @Test
+    void anIfIsMissingOnlyWhereThePartItTakesIs() {
+        var expressions = PlaceholderTokens.expressions(
+                "{{if(g == \"w\", \"Frau\", \"Person\")}} {{if(h == \"x\", k, l)}} {{if(n, \"ja\")}}");
+
+        assertEquals(
+                List.of("if(h == \"x\", k, l)"),
+                PlaceholderTokens.missing(List.of("g", "l", "n"), Map.of("h", "y", "k", "K"), expressions));
+        assertEquals(List.of(), PlaceholderTokens.missing(List.of("l"), Map.of("h", "x", "k", "K"), expressions));
+    }
+
+    /** An if is labelled by the keys a person wrote. */
+    @Test
+    void anIfIsLabelledByItsKeys() {
+        Function<String, String> labels = key -> key.toUpperCase(java.util.Locale.ROOT);
+        var conditional =
+                PlaceholderTokens.expressions("{{if(age(b) >= 18, a)}}").getFirst();
+
+        assertEquals("wenn mit: B, A", conditional.label(labels, DocumentLanguage.DE));
+        assertEquals(List.of("b", "a", "today"), conditional.keys());
+    }
+
+    /** Ages count to the day of the document, which a formula counting to today asks for as a key. */
+    @Test
+    void agesCountToTheDayOfTheDocument() {
+        String text = "{{if(age(member.birthDate) >= 18, \"volljährig\", \"minderjährig\")}}";
+
+        assertEquals(List.of("member.birthDate", "today"), PlaceholderTokens.occurrences(text));
+        assertEquals(
+                "minderjährig",
+                PlaceholderTokens.fill(text, Map.of("member.birthDate", "12.12.2008", "today", "11.12.2026")));
+        assertEquals(
+                "volljährig",
+                PlaceholderTokens.fill(text, Map.of("member.birthDate", "12.12.2008", "today", "12.12.2026")));
+    }
+
+    /** A date printed with its time, as an appointment's start is, still reads as its day. */
+    @Test
+    void anAppointmentStartReadsAsItsDay() {
+        String text = "{{if(age(member.birthDate, event.start) < 18, \"Einverständnis der Eltern\")}}";
+
+        assertEquals(
+                "Einverständnis der Eltern",
+                PlaceholderTokens.fill(
+                        text, Map.of("member.birthDate", "12.12.2008", "event.start", "11.12.2026 18:00")));
+        assertEquals(
+                "",
+                PlaceholderTokens.fill(
+                        text, Map.of("member.birthDate", "11.12.2008", "event.start", "11.12.2026 18:00")));
+    }
 }
