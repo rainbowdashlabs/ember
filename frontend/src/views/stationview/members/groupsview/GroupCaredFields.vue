@@ -55,7 +55,7 @@ const rows = computed(() => cared.value.map(entry => ({
     <MutedText v-if="rows.length === 0" tag="p" size="sm">{{ t('membersConfig.caretakers.groupNone') }}</MutedText>
     <ul v-else class="space-y-1">
       <li v-for="row in rows" :key="row.fieldId" class="flex items-center gap-2">
-        <RouterLink v-if="configures" to="/station/members/config" class="min-w-0 truncate">{{ row.name }}</RouterLink>
+        <RouterLink v-if="configures" to="/org/members/config" class="min-w-0 truncate">{{ row.name }}</RouterLink>
         <span v-else class="min-w-0 truncate">{{ row.name }}</span>
         <SecondaryBadge>{{ row.writes ? t('membersConfig.caretakers.edit') : t('membersConfig.caretakers.read') }}</SecondaryBadge>
       </li>

@@ -219,7 +219,7 @@ describe('STATION_NAV', () => {
         it('shows the member list to a reader who may only list members', () => {
             const members = section(nav([StationPermission.MEMBER_LIST]), 'members')
 
-            expect(members?.to).toBe('/station/members/list')
+            expect(members?.to).toBe('/org/members/list')
         })
 
         it('opens the first page the reader may see when the landing page is not theirs', () => {
