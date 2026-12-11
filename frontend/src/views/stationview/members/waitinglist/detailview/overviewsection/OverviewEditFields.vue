@@ -45,7 +45,7 @@ function groupLabel(group: MemberGroup): string {
   return ruleOwners.isGroupRuled(group.id) ? `${group.name} (${t('memberRules.keptByRule')})` : group.name ?? ''
 }
 
-const fieldInfos = computed(() => props.fields.map(f => ({ name: f.name, type: fieldTypeLabel(t, f.fieldType) })))
+const fieldInfos = computed(() => props.fields.map(f => ({ name: f.name, type: fieldTypeLabel(t, f.fieldType), values: f.config?.options ?? [] })))
 </script>
 
 <template>

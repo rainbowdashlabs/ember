@@ -282,6 +282,8 @@ class FormulaTest {
     void aFormulaThatCannotBeReadShowsWhyAndWhere() {
         assertError(FormulaError.UNCLOSED_TEXT, 4, "1 + \"offen");
         assertError(FormulaError.UNEXPECTED_CHARACTER, 2, "1 # 2");
+        assertError(FormulaError.UNEXPECTED_CHARACTER, 4, "1 + \uFF11");
+        assertError(FormulaError.UNEXPECTED_CHARACTER, 4, "1 + \u0661");
         assertError(FormulaError.UNKNOWN_FUNCTION, 0, "wenn(1, 2)");
         assertError(FormulaError.ARGUMENT_COUNT, 0, "empty(1, 2)");
         assertError(FormulaError.ARGUMENT_COUNT, 0, "if(true)");

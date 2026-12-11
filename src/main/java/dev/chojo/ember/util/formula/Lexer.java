@@ -51,7 +51,7 @@ final class Lexer {
                 position++;
             } else if (c == '"') {
                 text();
-            } else if (Character.isDigit(c) || (c == '.' && digitAt(position + 1))) {
+            } else if (isAsciiDigit(c) || (c == '.' && digitAt(position + 1))) {
                 number();
             } else if (!reference() && !word() && !symbol()) {
                 throw new FormulaException(FormulaError.UNEXPECTED_CHARACTER, position, String.valueOf(c));
@@ -60,8 +60,13 @@ final class Lexer {
         tokens.add(new Token.End(formula.length()));
     }
 
+    /** A digit as a number is written in a formula; other scripts' digits are characters a formula does not know. */
+    private static boolean isAsciiDigit(char c) {
+        return c >= '0' && c <= '9';
+    }
+
     private boolean digitAt(int index) {
-        return index < formula.length() && Character.isDigit(formula.charAt(index));
+        return index < formula.length() && isAsciiDigit(formula.charAt(index));
     }
 
     private void text() {
