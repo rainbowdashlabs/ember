@@ -35,6 +35,7 @@ import static dev.chojo.ember.api.RouteHarness.json;
 import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -53,6 +54,12 @@ class MemberGroupingRoutesTest {
     private GroupMembershipService memberships;
     private UserTagService tags;
     private RouteHarness harness;
+
+    private static final UserTag PUBLIC_TAG = new UserTag(5, STATION_ID, "Atemschutz", null, TagVisibility.BADGE, 0);
+
+    private static StationMember formerMember() {
+        return new StationMember(9, STATION_ID, null, 2, true, null, "Ole", StationUserType.MEMBER, null);
+    }
 
     private static StationMember member(int stationId) {
         return new StationMember(7, stationId, null, 1, false, null, "Mara", StationUserType.MEMBER, null);
@@ -93,6 +100,8 @@ class MemberGroupingRoutesTest {
         when(tags.findMembers(5)).thenReturn(List.of(member(STATION_ID)));
         var privateTags = mock(PrivateTags.class);
         when(privateTags.visibleTo(any(), any(UserTag.class))).thenReturn(true);
+        when(privateTags.visibleTo(any(), anyList()))
+                .thenAnswer(call -> PrivateTags.withoutPrivate(call.getArgument(1)));
         harness = RouteHarness.serving(
                 new MemberGroupRoutes(
                         groups,
@@ -107,7 +116,7 @@ class MemberGroupingRoutesTest {
     @Test
     void groupMembersAreNamedAndSet() {
         var session =
-                TestSessions.member(STATION_ID, StationPermission.MEMBER_MANAGE_GROUP, StationPermission.MEMBER_READ);
+                TestSessions.member(STATION_ID, StationPermission.MEMBER_MANAGE_GROUP, StationPermission.MEMBER_LIST);
 
         harness.run((server, client) -> {
             assertEquals(
@@ -133,7 +142,7 @@ class MemberGroupingRoutesTest {
     @Test
     void tagMembersAreNamedAndSet() {
         var session =
-                TestSessions.member(STATION_ID, StationPermission.MEMBER_MANAGE_TAGS, StationPermission.MEMBER_READ);
+                TestSessions.member(STATION_ID, StationPermission.MEMBER_MANAGE_TAGS, StationPermission.MEMBER_LIST);
 
         harness.run((server, client) -> {
             assertEquals(
@@ -154,6 +163,36 @@ class MemberGroupingRoutesTest {
         });
 
         verify(tags).setMembers(eq(5), eq(List.of()), any());
+        verify(tags).findTagsForMember(7);
+    }
+
+    /**
+     * A reader who may only list members reads a member's groups and the tags the private tag rule
+     * leaves them, and neither of somebody who has left.
+     */
+    @Test
+    void aListOnlyReaderReadsGroupsAndVisibleTagsOfTodaysMembers() {
+        when(memberService.findById(9)).thenReturn(Optional.of(formerMember()));
+        when(tags.findTagsForMember(7))
+                .thenReturn(
+                        List.of(PUBLIC_TAG, new UserTag(6, STATION_ID, "Vertraulich", null, TagVisibility.PRIVATE, 1)));
+        var lister = harness.as(TestSessions.member(STATION_ID, StationPermission.MEMBER_LIST));
+
+        harness.run((server, client) -> {
+            assertEquals(
+                    200,
+                    client.get(PREFIX + "/station-members/7/groups", lister).code());
+            var visible = json(client.get(PREFIX + "/station-members/7/tags", lister));
+            assertEquals(1, visible.size(), "the private tag is left out");
+            assertEquals("Atemschutz", visible.get(0).path("name").asString());
+            assertEquals(
+                    GeneralRefusal.NOT_HERE_OR_NOT_YOURS,
+                    refusalOf(client.get(PREFIX + "/station-members/9/groups", lister)));
+            assertEquals(
+                    GeneralRefusal.NOT_HERE_OR_NOT_YOURS,
+                    refusalOf(client.get(PREFIX + "/station-members/9/tags", lister)));
+        });
+
         verify(tags).findTagsForMember(7);
     }
 }

@@ -6,7 +6,6 @@
 package dev.chojo.ember.feature.events.service;
 
 import dev.chojo.ember.api.MemberIdentity;
-import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.feature.events.entity.EventGroupPartState;
 import dev.chojo.ember.feature.events.entity.EventGroupRegistration;
 import dev.chojo.ember.feature.events.entity.EventRegistrationField;
@@ -18,6 +17,7 @@ import dev.chojo.ember.feature.members.entity.MemberTableColumn;
 import dev.chojo.ember.feature.members.entity.MemberTableColumnKind;
 import dev.chojo.ember.feature.members.entity.MemberTablePeople;
 import dev.chojo.ember.feature.members.entity.MemberTableQuestion;
+import dev.chojo.ember.feature.members.service.FieldReader;
 import dev.chojo.ember.feature.members.service.MemberTableService;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.entity.StationFormat;
@@ -75,12 +75,11 @@ public class EventGroupSignUpTable {
      *
      * @param station            the station holding the event group
      * @param eventGroupId       the event group
-     * @param permissions        the reader's own permissions, already expanded
+     * @param reader             the reader
      * @param readsHiddenAnswers whether the reader may see the questions kept for organisers
      * @return the table
      */
-    public MemberTable table(
-            Station station, int eventGroupId, Set<StationPermission> permissions, boolean readsHiddenAnswers) {
+    public MemberTable table(Station station, int eventGroupId, FieldReader reader, boolean readsHiddenAnswers) {
         eventGroups.requireEventGroup(station.id(), eventGroupId);
         var asked = askedQuestions(eventGroupId, readsHiddenAnswers);
         var signUps = registrations.findByEventGroup(eventGroupId).stream()
@@ -90,7 +89,7 @@ public class EventGroupSignUpTable {
         columns.add(MemberTableColumn.builtin("name"));
         columns.add(MemberTableColumn.builtin("registrationStatus"));
         asked.keySet().forEach(fieldId -> columns.add(MemberTableColumn.registrationField(fieldId)));
-        var local = memberTables.build(station, peopleOf(signUps, asked.keySet()), columns, permissions, asked);
+        var local = memberTables.build(station, peopleOf(signUps, asked.keySet()), columns, reader, asked);
 
         var parts = registrations.partStates(eventGroupId);
         var chosen =

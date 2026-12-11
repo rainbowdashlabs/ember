@@ -82,6 +82,7 @@ const roleIdsModel = useModelProxy(() => props.groupRoleIds, emit, 'groupRoleIds
           <MutedText v-if="groupRoles.length === 0" size="sm">{{ t('memberGroups.noPermissions') }}</MutedText>
         </div>
         <MutedText v-else size="sm">{{ t('memberGroups.noPermissionAccess') }}</MutedText>
+        <slot name="permissions-extra"/>
       </template>
     </template>
   </div>

@@ -39,6 +39,10 @@ const tabs = [
       <p>{{ t('helpCenter.membersList.whatIsText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.membersList.listOnlyTitle')">
+      <p>{{ t('helpCenter.membersList.listOnlyText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.membersList.tabsTitle')">
       <p>{{ t('helpCenter.membersList.tabAll') }}</p>
       <p>{{ t('helpCenter.membersList.tabTrial') }}</p>

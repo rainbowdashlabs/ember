@@ -389,6 +389,34 @@ class RuleKeptMembershipsTest extends RepositoryTestBase {
     }
 
     /**
+     * A caretaker writing the field they look after takes the permissions of a group whose rule reads it, the
+     * same as the management.
+     */
+    @Test
+    void aCaretakerChangingAnAnswerAPermissionGroupReadsTakesItsPermissions() {
+        int cared = profileFieldRepo
+                .create(station.id(), "Juleica-Kurs", FieldType.BOOLEAN, ProfileFieldConfig.empty(), false, true, null)
+                .id();
+        profileFieldRepo.assignToRole(cared, ProfileFieldScope.MEMBER, 0, null, null, null);
+        var admins = ruledGroup("Jugendverwaltung");
+        memberRuleRepo.replace(
+                station.id(),
+                RuleOwner.group(admins.id()),
+                RuleNode.all(RuleNode.field(cared, RuleOperator.IS_YES, RuleValue.empty())));
+        var admin = stationMemberRepo
+                .findPermissionByName(StationPermission.STATION_ADMINISTRATOR)
+                .orElseThrow();
+        memberGroupRepo.addGroupPermission(admins.id(), admin.id());
+        var yes = List.of(new FieldValueEntry(cared, "\"true\"", FieldOrigin.STATION));
+        var caretaker = ProfileWriter.caretaker(Set.of(cared), Set.of(StationPermission.MEMBER_LIST));
+
+        assertRefused(
+                MemberRefusal.GROUP_GRANTS_MORE_THAN_YOURS_THROUGH_RULE,
+                () -> profileFieldService.setValues(child.id(), yes, manager.id(), caretaker));
+        assertTrue(profileFieldRepo.findValue(child.id(), cared).isEmpty());
+    }
+
+    /**
      * The management writes answers members cannot, but changing one that an admin group's rule reads moves people
      * into that group, which takes the group's permissions; an answer left as it was takes nothing.
      */

@@ -42,6 +42,7 @@ import dev.chojo.ember.feature.members.entity.MemberTable;
 import dev.chojo.ember.feature.members.entity.MemberTableCellType;
 import dev.chojo.ember.feature.members.entity.MemberTableColumn;
 import dev.chojo.ember.feature.members.entity.NameParts;
+import dev.chojo.ember.feature.members.service.FieldReader;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.members.service.MemberNameResolver;
 import dev.chojo.ember.feature.members.service.MemberTableRenderer;
@@ -706,8 +707,7 @@ public class EventRegistrationRoutes implements Routes {
         authority.requireMayHandleSignUps(session, event);
         var questions = eventMemberTableService.offerableQuestions(eventId, readsHiddenAnswers(session, event));
         ctx.json(new TableColumnsResponse(
-                memberTableService.offerableColumns(
-                        session.stationId(), session.user().permissions()),
+                memberTableService.offerableColumns(FieldReader.elsewhere(session)),
                 questions.entrySet().stream()
                         .map(entry -> new QuestionColumn(
                                 entry.getKey(),
@@ -807,7 +807,7 @@ public class EventRegistrationRoutes implements Routes {
                 eventId,
                 tableDate(ctx),
                 columns,
-                session.user().permissions(),
+                FieldReader.elsewhere(session),
                 readsHiddenAnswers(session, event));
     }
 

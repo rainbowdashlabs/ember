@@ -79,7 +79,12 @@ class MemberGroupRoutesTest extends RepositoryTestBase {
                 memberships,
                 newStationMemberService(accountRepo, mock(AuthService.class)),
                 new MemberViewService(
-                        accountRepo, stationMemberRepo, memberIdentityFactory, memberNameResolver, profileFieldService),
+                        accountRepo,
+                        stationMemberRepo,
+                        memberIdentityFactory,
+                        memberNameResolver,
+                        profileFieldService,
+                        fieldAccess),
                 new UserTypeChangeService(stationMemberRepo, memberships, new DomainEventBus(Set.of())),
                 new GroupRulesService(memberGroupRepo, sets, memberships, new DomainEventBus(Set.of())));
         harness = RouteHarness.serving(groupRoutes, new MemberGroupSetRoutes(new MemberGroupSetService(sets)))

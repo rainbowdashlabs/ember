@@ -13,7 +13,7 @@ import {
 import {useSavedFilters} from './useSavedFilters'
 import {useMemberListTabs} from './useMemberListTabs'
 import {useAddressFilter} from './useAddressFilter'
-import {holdsAnswer, memberColumns, roleOf} from './memberColumns'
+import {cellFields, holdsAnswer, memberColumns, roleOf} from './memberColumns'
 import {toCellValue} from '@/components/table/tableColumn'
 import {useExport, type ExportColumn, type ExportFormatName} from '@/composables/useExport'
 import {useDataTable} from '@/composables/useDataTable'
@@ -55,6 +55,11 @@ export interface MemberListPort {
      * an association most rows would have nothing under either.
      */
     stationLocalColumns?: boolean
+    /**
+     * Whether the reader may only list members: the register's columns are left out, and an answer shows
+     * wherever the server sent one, since it sends only the answers of members a question is asked of.
+     */
+    listsOnly?: boolean
     /** Narrows the people further than the tabs and filters do, such as to one station. */
     keeps?: (member: RosterMember) => boolean
 }
@@ -107,7 +112,10 @@ export function useMemberListConfig(port: MemberListPort) {
      */
     const answerCells = computed(() => new Map(members.value.map(member => {
         const role = roleOf(memberRolesMap.value.get(member.id) ?? [])
-        const asked = fields.value.filter(field => isAskedOf(field.id, role))
+        const asked = cellFields(
+          fields.value, !!port.listsOnly,
+          fieldId => isAskedOf(fieldId, role),
+          fieldId => getFieldValue(member.id, fieldId) !== '')
         return [member.id, new Map(asked.map(field => [field.id, toCellValue(getFieldValue(member.id, field.id))]))]
     })))
 
@@ -117,6 +125,7 @@ export function useMemberListConfig(port: MemberListPort) {
         tagsOf: getMemberTags,
         answerOf: (memberId, fieldId) => answerCells.value.get(memberId)?.get(fieldId) ?? null,
         stationLocalColumns: port.stationLocalColumns ?? true,
+        registerColumns: !port.listsOnly,
     }))
 
     const table = useDataTable<RosterMember>({

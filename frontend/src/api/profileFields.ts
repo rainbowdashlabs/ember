@@ -9,6 +9,8 @@ import {
     FieldType,
     ProfileFieldScope,
     type AssignmentRequest,
+    type Caretaker,
+    type FieldCare,
     type FieldSet,
     type FieldSetRequest,
     type MergedField,
@@ -192,6 +194,21 @@ export async function listAssignments(): Promise<ProfileFieldAssignment[]> {
  */
 export async function assignField(fieldId: number, assignment: AssignmentRequest): Promise<void> {
     await client.put(`/profile-fields/${fieldId}/assignments`, assignment)
+}
+
+/** One group looking after a question as a screen chooses it: always naming the group and how far it reaches. */
+export type CaretakerChoice = Pick<FieldCare, 'groupId' | 'access'>
+
+/** The member groups looking after a question, each with whether it writes the answers too. */
+export async function getCaretakers(fieldId: number): Promise<FieldCare[]> {
+    const res = await client.get<FieldCare[]>(`/profile-fields/${fieldId}/caretakers`)
+    return res.data
+}
+
+/** Replaces the member groups looking after a question; none leaves it to the member management. */
+export async function setCaretakers(fieldId: number, caretakers: Caretaker[]): Promise<FieldCare[]> {
+    const res = await client.put<FieldCare[]>(`/profile-fields/${fieldId}/caretakers`, {caretakers})
+    return res.data
 }
 
 /** Stops asking an audience this question. The definition and its answers stay. */

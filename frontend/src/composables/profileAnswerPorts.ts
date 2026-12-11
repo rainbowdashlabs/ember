@@ -59,7 +59,10 @@ export const stationManagerAnswers: ProfileAnswersPort = {
     canEdit: field => !field.readonlyAtStation,
 }
 
-/** The member on their own profile: what is neither read-only to them nor kept by the association. */
+/**
+ * Whoever the server locks the form for: the member on their own profile, and somebody whose groups look after
+ * some of a member's questions. What is neither locked for them nor kept by the association is theirs to write.
+ */
 export const ownProfileAnswers: ProfileAnswersPort = {
     load: stationSnapshot,
     async save(memberId, answers) {

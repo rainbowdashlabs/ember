@@ -12,7 +12,7 @@ import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import {StationPermission} from '@/api/generated/schema'
-import { STATION_MEMBER_SOURCE, type RosterMember } from './listview/useMemberData'
+import { LISTED_MEMBER_SOURCE, STATION_MEMBER_SOURCE, type RosterMember } from './listview/useMemberData'
 import { useConfirmAction } from '@/composables/useConfirmAction'
 import type {Failure} from '@/util/failure'
 import { useSession } from '@/composables/useSession'
@@ -23,9 +23,13 @@ import BulkGenerateModal from '@/components/documents/bulk/BulkGenerateModal.vue
 const { t } = useI18n()
 const { hasPermission, canEditMemberAccounts } = useSession()
 
+/** Whether the reader sees who is a member and nothing of the register behind them. */
+const listsOnly = !hasPermission(StationPermission.MEMBER_READ)
+
 /** A station lists its own roll and reaches its own member screens. */
 const port: MemberListPort = {
-  source: STATION_MEMBER_SOURCE,
+  source: listsOnly ? LISTED_MEMBER_SOURCE : STATION_MEMBER_SOURCE,
+  listsOnly,
   routes: {detail: 'members-detail', edit: 'members-edit'},
   canExport: computed(() => hasPermission(StationPermission.MEMBER_EXPORT)),
   canEdit: computed(() => canEditMemberAccounts()),

@@ -4692,6 +4692,10 @@ export default {
         },
     },
     memberDetail: {
+        tabCared: 'Betreute Felder',
+        caredHint: 'Hier stehen die Felder, die eine deiner Gruppen betreut. Vom übrigen Profil siehst du nichts.',
+        caredWriteHint: 'Diese Felder pflegt eine deiner Gruppen, du kannst sie hier ändern.',
+        noCaredFields: 'Keine deiner Gruppen betreut ein Feld, das diesem Mitglied gestellt wird.',
         back: 'Zurück',
         edit: 'Bearbeiten',
         tabProfile: 'Profil',
@@ -5762,6 +5766,25 @@ export default {
         shownIfOutsideGroup: '{name} (außerhalb der Gruppe)',
         shownIfOutsideGroupHint: 'Diese Bedingung steht außerhalb der Feldgruppe. Wähle eine Frage derselben Gruppe oder „Immer anzeigen“, sonst wird das Speichern abgelehnt.',
         shownIfBadge: 'Nur bei {name}',
+        caretakers: {
+            label: 'Betreut von',
+            hint: 'Wer in einer dieser Gruppen ist, sieht dieses Feld bei allen Mitgliedern, denen es gestellt wird, und mit Bearbeiten pflegt er es auch. Vom übrigen Profil sieht er nichts.',
+            read: 'Lesen',
+            edit: 'Lesen und bearbeiten',
+            accessOf: 'Zugriff von {group}',
+            remove: '{group} entfernen',
+            choose: 'Gruppen wählen',
+            unlisted: 'Diese Gruppe darf die Mitgliederliste nicht einsehen. Ohne diese Berechtigung sieht sie das Feld nicht.',
+            grantList: 'Mitgliederliste freigeben',
+            grantFailed: 'Die Berechtigung konnte der Gruppe nicht gegeben werden.',
+            needsList: 'Die Gruppen brauchen die Berechtigung „Mitgliederliste einsehen“, sonst sehen sie das Feld nicht.',
+            limitedToRead: 'Bearbeiten kannst du einer Gruppe nur geben, wenn du selbst Mitglieder bearbeiten darfst.',
+            limitedToKeep: 'Neue Gruppen kannst du nur eintragen, wenn du selbst Mitglieder einsehen darfst. Bestehende kannst du einschränken oder entfernen.',
+            unreadable: 'Die betreuenden Gruppen konnten nicht geladen werden. Beim Speichern bleiben sie unverändert.',
+            groupTitle: 'Betreute Felder',
+            groupHint: 'Die Mitglieder dieser Gruppe sehen diese Felder bei allen, denen sie gestellt werden.',
+            groupNone: 'Diese Gruppe betreut keine Felder.',
+        },
         sets: {
             title: 'Feldgruppen',
             hint: 'Eine Feldgruppe bündelt Felder, die zusammengehören, etwa eine Adresse. Ihre Felder werden immer gemeinsam einer Zielgruppe gestellt und stehen in jedem Formular zusammen. Auflösen behält die Felder.',
@@ -5829,8 +5852,8 @@ export default {
         fieldRequired: 'Pflichtfeld',
         fieldRequiredHint: 'Gilt für alle, die gefragt werden. Einzelne Zielgruppen können es anders halten.',
         fieldReadonly: 'Nur lesen',
-        fieldReadonlyHint: 'Nur Nutzer mit Mitgliederverwaltung können dieses Feld bearbeiten. '
-            + 'Gilt für alle, die gefragt werden.',
+        fieldReadonlyHint: 'Nur Nutzer mit Mitgliederverwaltung und Gruppen, die das Feld mit Bearbeiten betreuen, '
+            + 'können dieses Feld bearbeiten. Gilt für alle, die gefragt werden.',
         writability: {
             column: 'Antwort änderbar von',
             hint: 'Wer die Antwort auf diese Frage ändern darf',
@@ -5839,7 +5862,7 @@ export default {
             OWNER_ONLY: 'Nur Verband',
             station: {
                 EVERYONE: 'Dieser Zielgruppe selbst',
-                NOT_MEMBER: 'Nur der Mitgliederverwaltung',
+                NOT_MEMBER: 'Mitgliederverwaltung und betreuende Gruppen',
             },
         },
         fieldNotifyOnChange: 'Bei Änderung benachrichtigen',
@@ -5868,6 +5891,8 @@ export default {
             remindManagement: 'Mitgliederverwaltung erinnern',
             remindManagementHint: 'Alle mit dem Recht Mitgliederverwaltung bekommen eine gesammelte Erinnerung '
                 + 'pro Feld.',
+            remindCaretakers: 'Betreuende Gruppen erinnern',
+            remindCaretakersHint: 'Wer in einer Gruppe ist, die dieses Feld bearbeitet, und die Mitgliederliste einsehen darf, bekommt dieselbe gesammelte Erinnerung wie die Mitgliederverwaltung.',
         },
         fieldOverview: 'In Übersicht anzeigen',
         fieldKeepOnArchive: 'Bei Archivierung behalten',
@@ -6235,6 +6260,10 @@ export default {
             toggle: 'Von wem gesammelt werden darf',
             everybody: 'Ohne Auswahl sammeln Zeuginnen und Zeugen von allen Mitgliedern und Probemitgliedern der Organisation.',
             narrowed: 'Zeuginnen und Zeugen sammeln nur von den Mitgliedern und Probemitgliedern, die zu dieser Auswahl passen.',
+        },
+        MEMBER_LIST: {
+            label: 'Mitgliederliste einsehen',
+            desc: 'Kann sehen, wer Mitglied ist: Name, Art, Bild, Gruppen und öffentliche Tags. Vom Profil nur die Felder, die eine eigene Gruppe betreut.',
         },
         MEMBER_READ: {
             label: 'Mitglieder einsehen',

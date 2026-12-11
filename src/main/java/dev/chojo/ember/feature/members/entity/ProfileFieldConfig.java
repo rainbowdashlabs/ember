@@ -52,6 +52,7 @@ import java.util.Optional;
  *                         new date is entered; nothing means once
  * @param remindMember     whether the member, and whoever looks after them, is reminded
  * @param remindManagement whether the member management is reminded
+ * @param remindCaretakers whether the members of the groups looking after the field with writing are reminded
  * @param pronouns         for a gender field, the pronouns each answer stands for, keyed by the answer and
  *                         then by language code ({@link DocumentLanguage#code()}). An answer or a language without
  *                         pronouns uses the member's first name.
@@ -72,9 +73,10 @@ public record ProfileFieldConfig(
         @Nullable Integer repeatEveryDays,
         @Nullable Boolean remindMember,
         @Nullable Boolean remindManagement,
+        @Nullable Boolean remindCaretakers,
         @Nullable Map<String, Map<String, PronounSet>> pronouns) {
     private static final ProfileFieldConfig EMPTY = new ProfileFieldConfig(
-            null, false, false, null, null, false, null, null, null, null, null, null, null, null, null, null);
+            null, false, false, null, null, false, null, null, null, null, null, null, null, null, null, null, null);
 
     /**
      * The pronouns one answer of a gender field stands for in one language.
@@ -132,6 +134,7 @@ public record ProfileFieldConfig(
                 repeatEveryDays,
                 remindMember,
                 remindManagement,
+                remindCaretakers,
                 pronouns);
     }
 

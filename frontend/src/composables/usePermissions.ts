@@ -26,6 +26,7 @@ const PERMISSION_GROUPS = {
     memberManagement: [StationPermission.MEMBER_MANAGER],
     memberAccess: [
         StationPermission.MEMBER_MANAGER,
+        StationPermission.MEMBER_LIST,
         StationPermission.MEMBER_READ,
         StationPermission.MEMBER_EDIT,
         StationPermission.MEMBER_NOTES,

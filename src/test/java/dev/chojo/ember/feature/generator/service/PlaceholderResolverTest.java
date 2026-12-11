@@ -361,7 +361,7 @@ class PlaceholderResolverTest extends RepositoryTestBase {
             @Nullable List<String> options,
             @Nullable Map<String, Map<String, PronounSet>> pronouns) {
         var config = new ProfileFieldConfig(
-                null, false, false, options, null, false, null, null, null, null, null, null, null, null, null,
+                null, false, false, options, null, false, null, null, null, null, null, null, null, null, null, null,
                 pronouns);
         return profileFieldRepo
                 .create(station.id(), name, type, config, false, false, null)

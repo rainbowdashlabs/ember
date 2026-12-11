@@ -21,8 +21,10 @@ import dev.chojo.ember.feature.members.entity.MemberWithName;
 import dev.chojo.ember.feature.members.entity.Permission;
 import dev.chojo.ember.feature.members.entity.RichMember;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.service.FieldReader;
 import dev.chojo.ember.feature.members.service.FormerMemberService;
 import dev.chojo.ember.feature.members.service.MemberIdentityFactory;
+import dev.chojo.ember.feature.members.service.MemberListGuards;
 import dev.chojo.ember.feature.members.service.MemberPickerService;
 import dev.chojo.ember.feature.members.service.MemberPickerService.MemberSearchResult;
 import dev.chojo.ember.feature.members.service.MemberSetupMailService;
@@ -51,6 +53,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 import static dev.chojo.ember.api.RouteSupport.pathUuid;
@@ -62,6 +66,28 @@ import static dev.chojo.ember.api.RouteSupport.requireOwnedOrNotFound;
  */
 @Singleton
 public class StationMemberRoutes implements Routes {
+    /**
+     * The rights that read the member list: who is a member today, and with it the people the other
+     * screens pick from.
+     */
+    private static final List<StationPermission> ROSTER_READERS = List.of(
+            StationPermission.MEMBER_LIST,
+            StationPermission.ATTENDANCE_READ,
+            StationPermission.EVENT_EDIT,
+            StationPermission.INVENTORY_READ,
+            StationPermission.POLL_VIEW_RESULTS,
+            StationPermission.PROTOCOL_TESTER,
+            StationPermission.TEST_RESULT_READ);
+
+    /**
+     * The rights that read the member list with former members in it: every right the list admits except
+     * the one that only lists who is a member today, which the register replaces.
+     */
+    private static final Set<StationPermission> FORMER_ROSTER_READERS = Stream.concat(
+                    ROSTER_READERS.stream().filter(permission -> permission != StationPermission.MEMBER_LIST),
+                    Stream.of(StationPermission.MEMBER_READ))
+            .collect(Collectors.toUnmodifiableSet());
+
     private final StationMemberService memberService;
     private final MemberViewService memberViews;
     private final MemberPickerService pickerService;
@@ -140,24 +166,15 @@ public class StationMemberRoutes implements Routes {
                 StationPermission.PAGE_EDIT,
                 StationPermission.INVENTORY_ASSIGN,
                 StationPermission.INVENTORY_EDIT,
-                StationPermission.MEMBER_READ);
-        routes.get(
-                prefix + "/station-members",
-                this::listByStation,
-                StationPermission.MEMBER_READ,
-                StationPermission.ATTENDANCE_READ,
-                StationPermission.EVENT_EDIT,
-                StationPermission.INVENTORY_READ,
-                StationPermission.POLL_VIEW_RESULTS,
-                StationPermission.PROTOCOL_TESTER,
-                StationPermission.TEST_RESULT_READ);
+                StationPermission.MEMBER_LIST);
+        routes.get(prefix + "/station-members", this::listByStation, ROSTER_READERS.toArray(StationPermission[]::new));
         routes.get(
                 prefix + "/station-members/by-uid/{uid}",
                 this::getByUid,
                 StationPermission.PAGE_EDIT,
                 StationPermission.INVENTORY_ASSIGN,
                 StationPermission.INVENTORY_EDIT,
-                StationPermission.MEMBER_READ);
+                StationPermission.MEMBER_LIST);
         routes.get(
                 prefix + "/station-members/former",
                 this::listFormer,
@@ -169,11 +186,11 @@ public class StationMemberRoutes implements Routes {
                 StationPermission.MEMBER_READ,
                 StationPermission.POLL_CREATE,
                 StationPermission.EVENT_EDIT);
-        routes.get(prefix + "/station-members/rich", this::listRichMembers, StationPermission.MEMBER_READ);
+        routes.get(prefix + "/station-members/rich", this::listRichMembers, StationPermission.MEMBER_LIST);
         routes.get(
                 prefix + "/station-members/{id}",
                 this::get,
-                StationPermission.MEMBER_READ,
+                StationPermission.MEMBER_LIST,
                 StationPermission.TEST_RESULT_READ);
         routes.put(prefix + "/station-members/{id}/nickname", this::setNickname, StationPermission.LOGIN);
         routes.post(prefix + "/station-members", this::create, StationPermission.MEMBER_EDIT);
@@ -299,7 +316,8 @@ public class StationMemberRoutes implements Routes {
     private void listByStation(Context ctx) {
         var session = StationSession.from(ctx);
         int stationId = session.stationId();
-        boolean includeFormer = "true".equals(ctx.queryParam("includeFormer"));
+        boolean includeFormer = "true".equals(ctx.queryParam("includeFormer"))
+                && FORMER_ROSTER_READERS.stream().anyMatch(session::hasPermission);
         ctx.json(
                 asSeenBy(session, memberViews.withCompleteness(memberService.findByStation(stationId, includeFormer))));
     }
@@ -317,8 +335,7 @@ public class StationMemberRoutes implements Routes {
     private void listRichMembers(Context ctx) {
         var session = StationSession.from(ctx);
         boolean includeFormer = "true".equals(ctx.queryParam("includeFormer"));
-        ctx.json(memberViews.richMembers(
-                session.stationId(), includeFormer, session.user().permissions()));
+        ctx.json(memberViews.richMembers(FieldReader.onMemberScreens(session), includeFormer));
     }
 
     @OpenApi(
@@ -334,7 +351,9 @@ public class StationMemberRoutes implements Routes {
     private void get(Context ctx) {
         int id = pathInt(ctx, "id");
         var member = requireOwnedMember(ctx, id);
-        ctx.json(asSeenBy(StationSession.from(ctx), memberViews.withCompleteness(member)));
+        var session = StationSession.from(ctx);
+        if (!session.hasPermission(StationPermission.TEST_RESULT_READ)) MemberListGuards.requireListed(session, member);
+        ctx.json(asSeenBy(session, memberViews.withCompleteness(member)));
     }
 
     /**

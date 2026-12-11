@@ -304,6 +304,31 @@ public class ProfileFieldService {
         public FieldKey key() {
             return new FieldKey(origin, id);
         }
+
+        /**
+         * The same question as one reader meets it: locked where they may not write it, and shown behind
+         * another question only where they see that one too.
+         *
+         * @param locked         whether the reader may only read the answer
+         * @param shownIfFieldId the question it is shown behind for this reader, or null to always show it
+         * @return the question as that reader meets it
+         */
+        public MergedField seenAs(boolean locked, @Nullable Integer shownIfFieldId) {
+            return new MergedField(
+                    id,
+                    name,
+                    fieldType,
+                    config,
+                    required,
+                    position,
+                    width,
+                    locked,
+                    role,
+                    origin,
+                    readonlyAtStation,
+                    shownIfFieldId,
+                    fieldSet);
+        }
     }
 
     /**
