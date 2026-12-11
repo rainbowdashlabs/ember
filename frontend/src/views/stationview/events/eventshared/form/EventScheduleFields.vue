@@ -8,13 +8,11 @@ import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
-import DateTimeInput from '@/components/input/datetime/DateTimeInput.vue'
-import FieldHint from '@/components/typography/FieldHint.vue'
+import DateTimeRangeInput from '@/components/input/datetime/DateTimeRangeInput.vue'
 import {needsDayOfWeek} from '@/api/events'
 import {EventType} from '@/api/generated/schema'
 import {weekdayName} from '@/util/format'
 import RepeatEndField from '../RepeatEndField.vue'
-import {endsBeforeStart} from '../../eventeditview/eventFormState'
 
 /**
  * When an appointment takes place: start and end, and whether and how it repeats. The appointment form
@@ -38,8 +36,6 @@ defineProps<{
 
 const {t} = useI18n()
 
-const endsBeforeItStarts = computed(() => endsBeforeStart(startTime.value, endTime.value))
-
 /** Whether the appointment repeats, in any rhythm. */
 const recurring = computed(() => eventType.value !== EventType.ONE_TIME)
 
@@ -50,16 +46,8 @@ function setRecurring(repeats: boolean) {
 </script>
 
 <template>
-  <div class="space-y-1">
-    <div class="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3">
-      <DateTimeInput v-model="startTime" :label="t('events.startTime')" data-testid="event-start"/>
-      <span class="text-sm text-(--text-muted)">{{ t('events.until') }}</span>
-      <DateTimeInput v-model="endTime" :label="t('events.endTime')" :min="startTime" data-testid="event-end"/>
-    </div>
-    <FieldHint v-if="endsBeforeItStarts" data-testid="event-end-before-start" class="text-error">
-      {{ t('events.endBeforeStart') }}
-    </FieldHint>
-  </div>
+  <DateTimeRangeInput v-model:start="startTime" v-model:end="endTime"
+                      :start-label="t('events.startTime')" :end-label="t('events.endTime')" test-id="event"/>
 
   <div v-if="!eventGroupPart" class="flex flex-wrap items-center gap-3">
     <label class="flex items-center gap-2 text-sm font-medium" data-testid="event-type-toggle">

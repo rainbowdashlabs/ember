@@ -11,12 +11,11 @@ import SectionHeader from '@/components/typography/SectionHeader.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
-import DateTimeInput from '@/components/input/datetime/DateTimeInput.vue'
+import DateTimeRangeInput from '@/components/input/datetime/DateTimeRangeInput.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import {instantToLocalInput, localInputToInstant} from '@/util/format'
-import {useEndFollowsStart} from '@/composables/useEndFollowsStart'
 
 /**
  * When the sheet about to be opened runs, and what it is called.
@@ -45,7 +44,6 @@ const emit = defineEmits<{
 const title = ref('')
 const start = ref('')
 const end = ref('')
-useEndFollowsStart(start, end)
 
 watch(open, (isOpen) => {
   if (!isOpen) return
@@ -72,16 +70,9 @@ function create() {
         <FieldLabel>{{ t('attendanceSession.title') }}</FieldLabel>
         <TextInput v-model="title" data-testid="new-session-title"/>
       </div>
-      <div class="grid gap-3 sm:grid-cols-2">
-        <div class="space-y-1">
-          <FieldLabel>{{ t('attendanceSession.startTime') }}</FieldLabel>
-          <DateTimeInput v-model="start" data-testid="new-session-start"/>
-        </div>
-        <div class="space-y-1">
-          <FieldLabel>{{ t('attendanceSession.endTime') }}</FieldLabel>
-          <DateTimeInput v-model="end" data-testid="new-session-end"/>
-        </div>
-      </div>
+      <DateTimeRangeInput v-model:start="start" v-model:end="end"
+                          :start-label="t('attendanceSession.startTime')" :end-label="t('attendanceSession.endTime')"
+                          test-id="new-session"/>
 
       <ButtonRow pair align="end">
         <SecondaryButton data-cancel @click="open = false">{{ t('common.cancel') }}</SecondaryButton>

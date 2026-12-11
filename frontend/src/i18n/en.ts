@@ -21,6 +21,7 @@ export default {
     common: {
         datePart: 'Date',
         timePart: 'Time',
+        endBeforeStart: 'The end lies before the start.',
         send: 'Send',
         continue: 'Continue',
         loading: 'Loading...',

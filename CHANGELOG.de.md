@@ -6,11 +6,14 @@ Prüfungsläufe wählen ihre Prüflinge nach Rolle, Gruppe und Tag mit einem Und
 
 ### Verbesserungen
 
+- **Beginn und Ende überall gleich.** Termine, Terminreihen, Anwesenheitslisten, Formulare und Quiz-Tests fragen Beginn und Ende auf dieselbe Weise ab. Ein leeres Ende übernimmt den Beginn, ein geänderter Beginn verschiebt das Ende mit, und ein Ende vor dem Beginn wird angezeigt.
 - **Betreuerschlüssel mit erster Gruppe.** Die abgerechnete Anwesenheitsauswertung legt fest, wie viele Betreuer für die erste Gruppe Kinder abrechenbar sind, für jede weitere angefangene Gruppe kommt einer dazu. Standard sind zehn Kinder pro Betreuer und zwei Betreuer für die erste Gruppe: bis zehn Kinder zwei, ab elf drei und ab einundzwanzig vier. Gespeicherte Filter rechnen weiter ab wie bisher. Eine Anwesenheitsliste kann alle anwesenden Betreuer mit ihren vollen Stunden abrechnen, unabhängig von der Zahl der Kinder, etwa bei einer Schulung nur für Betreuer.
 - **Prüflinge eines Prüfungslaufs.** Rolle, Gruppe und Tag eines Prüfungslaufs werden mit einem Und/Oder-Schalter verknüpft, wie bei anderen Auswahlen von Personen. Bisher galt immer Oder, ohne dass das zu sehen war. Einzeln gewählte Mitglieder sind immer dabei. Solange ein Lauf offen ist, kommen weitere Mitglieder auf dem gleichen Weg dazu, und ein Mitglied lässt sich aus dem Lauf entfernen. Dabei werden die eingetragenen Ergebnisse gelöscht, und die Rückfrage weist darauf hin.
 
 ### Fehlerbehebungen
 
+- **Vorbelegung bei Terminreihen bot verknüpfte Felder an.** Die Feld-Vorbelegung einer Terminreihe listete auch Felder der Anwesenheitsliste, die schon ein Feld der Terminreihe ausfüllt. Diese Felder erscheinen dort nicht mehr, wie schon im Terminformular.
+- **Abgeschnittene Zeiten bei Terminen einer Terminreihe.** Beginn und Ende der Termine einer Terminreihe waren so schmal, dass Datum und Uhrzeit abgeschnitten wurden. Sie nehmen jetzt je eine halbe Zeile ein, und ein leeres Ende übernimmt den Beginn, wie im Terminformular.
 - **Beitrittsdatum von Mitgliedern aus der Warteliste.** Wer aus einer Warteliste aufgenommen wurde, behielt den Beginn der Probezeit als Beitrittsdatum, sodass die Probezeit als Mitgliedschaft zählte. Die Aufnahme setzt das Beitrittsdatum jetzt auf den Tag der Aufnahme.
 - **Große Zahlen beim Umzug einer Organisation.** In manchen Fällen gingen beim Umzug einer Organisation auf einen anderen Server große Zahlen verloren, etwa Dateigrößen über 2 GB. Sie kommen jetzt unverändert an.
 - **Hinweise in Dialogen.** Die Erklärung hinter einem Info-Symbol war in Dialogen abgeschnitten und erschien im Browser am Desktop doppelt. Sie öffnet sich jetzt vollständig über dem Symbol, und nur einmal.
