@@ -209,11 +209,17 @@ describe('STATION_NAV', () => {
 
     describe('one kind per entry', () => {
         it('opens a section on its first page, which is the page the section is about', () => {
-            const members = section(nav([StationPermission.MEMBER_READ, StationPermission.MEMBER_EDIT]), 'members')
+            const members = section(nav([StationPermission.MEMBER_LIST, StationPermission.MEMBER_READ, StationPermission.MEMBER_EDIT]), 'members')
 
             expect(members?.kind).toBe('group')
             expect(members?.to).toBe('/org/members/list')
             expect(members?.kind === 'group' && members.children[0]?.label).toBe('sidebar.memberList')
+        })
+
+        it('shows the member list to a reader who may only list members', () => {
+            const members = section(nav([StationPermission.MEMBER_LIST]), 'members')
+
+            expect(members?.to).toBe('/org/members/list')
         })
 
         it('opens the first page the reader may see when the landing page is not theirs', () => {

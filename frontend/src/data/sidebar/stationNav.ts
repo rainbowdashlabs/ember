@@ -186,7 +186,7 @@ export const STATION_NAV: Entry[] = [
         visible: ({session}) => session.hasAnyMemberPermission() || session.hasAnyWaitlistPermission(),
         badge: ({counts}) => counts.pendingChanges + counts.waitingListEntries,
         children: [
-            {kind: 'page', key: 'members-list', label: 'sidebar.memberList', icon: 'users', to: '/org/members/list', visible: can(StationPermission.MEMBER_READ)},
+            {kind: 'page', key: 'members-list', label: 'sidebar.memberList', icon: 'users', to: '/org/members/list', visible: can(StationPermission.MEMBER_LIST)},
             {kind: 'page', key: 'members-create', label: 'sidebar.create', icon: 'user-plus', to: '/org/members/create', onboarding: 'nav.members.create', visible: can(StationPermission.MEMBER_EDIT)},
             {kind: 'page', key: 'members-groups', label: 'sidebar.groups', icon: 'layer-group', to: '/org/members/groups', onboarding: 'nav.members.groups', visible: can(StationPermission.MEMBER_MANAGE_GROUP)},
             {kind: 'page', key: 'members-tags', label: 'sidebar.tags', icon: 'hashtag', to: '/org/members/tags', visible: can(StationPermission.MEMBER_MANAGE_TAGS)},

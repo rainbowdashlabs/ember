@@ -226,6 +226,7 @@ import dev.chojo.ember.feature.media.service.ImageVariants;
 import dev.chojo.ember.feature.media.service.MediaLibraryService;
 import dev.chojo.ember.feature.members.entity.FieldOrigin;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.FieldCareRepository;
 import dev.chojo.ember.feature.members.repository.MemberGroupRepository;
 import dev.chojo.ember.feature.members.repository.MemberRuleRepository;
 import dev.chojo.ember.feature.members.repository.ProfileFieldChangeRepository;
@@ -236,6 +237,8 @@ import dev.chojo.ember.feature.members.repository.StationFieldSetRepository;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.members.repository.UserSettingsRepository;
 import dev.chojo.ember.feature.members.repository.UserTagRepository;
+import dev.chojo.ember.feature.members.service.FieldAccess;
+import dev.chojo.ember.feature.members.service.FieldReader;
 import dev.chojo.ember.feature.members.service.GenderFields;
 import dev.chojo.ember.feature.members.service.GroupMembershipService;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
@@ -388,6 +391,7 @@ public abstract class RepositoryTestBase {
     protected static InventoryService inventoryService;
 
     protected static ProfileFieldService profileFieldService;
+    protected static FieldAccess fieldAccess;
     protected static ProfileFieldCore profileFieldCore;
     protected static MemberPermissionResolver memberPermissionResolver;
 
@@ -418,6 +422,7 @@ public abstract class RepositoryTestBase {
     protected static MemberGroupRepository memberGroupRepo;
     protected static MemberRuleRepository memberRuleRepo;
     protected static ProfileFieldRepository profileFieldRepo;
+    protected static FieldCareRepository fieldCareRepo;
     protected static DocumentRepository memberDocumentRepo;
     protected static MailRuleRepository mailRuleRepo;
     protected static RegistrationCodeRepository registrationCodeRepo;
@@ -677,6 +682,17 @@ public abstract class RepositoryTestBase {
      * quota service comes after the storage usage repository it reads, and the cluster inventory service
      * after the member name resolver it reads holders' names through.
      */
+    /**
+     * A reader of a screen other rights open, who looks after no field.
+     *
+     * @param stationId   the station read at
+     * @param permissions the reader's permissions
+     * @return the reader
+     */
+    protected static FieldReader elsewhere(int stationId, StationPermission... permissions) {
+        return new FieldReader(stationId, 0, Set.of(permissions), false);
+    }
+
     @BeforeAll
     static void setupDatabase() throws Exception {
         TestContainers.startExclusively(PG);
@@ -767,6 +783,7 @@ public abstract class RepositoryTestBase {
         memberGroupRepo = new MemberGroupRepository();
         memberRuleRepo = new MemberRuleRepository();
         profileFieldRepo = new ProfileFieldRepository();
+        fieldCareRepo = new FieldCareRepository();
         memberDocumentRepo = new DocumentRepository();
         mailRuleRepo = new MailRuleRepository();
         registrationCodeRepo = new RegistrationCodeRepository();
@@ -809,6 +826,8 @@ public abstract class RepositoryTestBase {
                 stationMemberRepo, memberGroupRepo, new ModuleAvailability(stationRepo, clusterRepo));
         profileFieldCore = newProfileFieldCore(mock(Notifier.class), new DomainEventBus(Set.of()));
         profileFieldService = newProfileFieldService(profileFieldCore);
+        fieldAccess = new FieldAccess(
+                profileFieldRepo, fieldCareRepo, profileFieldService, new GuardianPolicy(stationMemberRepo));
         clusterStationGroupRepo = new ClusterStationGroupRepository();
         inventoryService = new InventoryService(
                 inventoryRepo,

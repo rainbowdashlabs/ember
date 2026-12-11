@@ -370,6 +370,7 @@ import dev.chojo.ember.feature.members.handler.AudienceDisplayHandler;
 import dev.chojo.ember.feature.members.handler.AudienceRuleHandler;
 import dev.chojo.ember.feature.members.handler.MemberDisplayChangedHandler;
 import dev.chojo.ember.feature.members.handler.MembersAddedToGroupHandler;
+import dev.chojo.ember.feature.members.route.FieldCareRoutes;
 import dev.chojo.ember.feature.members.route.InviteCandidateRoutes;
 import dev.chojo.ember.feature.members.route.ManagedMemberRoutes;
 import dev.chojo.ember.feature.members.route.MemberCardRoutes;
@@ -687,6 +688,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(ItemOwnerRoutes.class);
         routesBinder.addBinding().to(ProfileFieldRoutes.class);
         routesBinder.addBinding().to(ProfileFieldSetRoutes.class);
+        routesBinder.addBinding().to(FieldCareRoutes.class);
         routesBinder.addBinding().to(MemberTableRoutes.class);
         routesBinder.addBinding().to(DocumentRoutes.class);
         routesBinder.addBinding().to(DocumentTemplateRoutes.class);
