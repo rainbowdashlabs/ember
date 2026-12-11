@@ -77,8 +77,6 @@ public class DemoFinancePartnerSeeder implements DemoSeeder {
     /** The address of the Partnerwache's member who reads the shared account. */
     static final String PARTNER_VIEWER = "team2@partner.ember";
 
-    private static final String GIRO = "Girokonto";
-
     private static final String YOUTH_FUND = "Jugendfeuerwehr";
 
     /** The demo setting up the keeping station's side of the share, recorded in the change log. */
@@ -179,7 +177,7 @@ public class DemoFinancePartnerSeeder implements DemoSeeder {
         }
         shares.share(giro.get(), ours.id(), FinanceShareLevel.MANAGER, DEMO);
         var shared = partners.sharedAccounts(partnerStationId).stream()
-                .filter(account -> GIRO.equals(account.name()))
+                .filter(account -> DemoFinanceSeeder.GIRO.equals(account.name()))
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("The Partnerwache does not see the shared giro account"));
         partners.setRoles(
@@ -285,7 +283,7 @@ public class DemoFinancePartnerSeeder implements DemoSeeder {
     private Optional<FinanceAccount> giroOf(int stationId) {
         return setup.accounts(stationId).stream()
                 .map(found -> found.account())
-                .filter(account -> GIRO.equals(account.name()))
+                .filter(account -> DemoFinanceSeeder.GIRO.equals(account.name()))
                 .findFirst();
     }
 

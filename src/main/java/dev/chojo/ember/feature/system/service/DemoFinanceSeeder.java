@@ -125,6 +125,9 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
     /** What the association is called, by which a second run recognises a station already seeded. */
     static final String HOLDER = "Förderverein der Jugendfeuerwehr";
 
+    /** What the association's bank account is called, by which the seeders after this one find it. */
+    static final String GIRO = "Girokonto";
+
     private static final String ADDRESS = "Musterstraße 1\n12345 Musterstadt";
     private static final List<String> STATION_IBANS = List.of("DE89370400440532013000", "DE02500105170137075030");
     private static final String SUPPLIER_IBAN = "DE88100900001234567892";
@@ -380,13 +383,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             giro = setup.createAccount(
                             stationId,
                             new AccountDraft(
-                                    holder.id(),
-                                    "Girokonto",
-                                    AccountKind.BANK,
-                                    iban,
-                                    null,
-                                    "Sparkasse Musterstadt",
-                                    false),
+                                    holder.id(), GIRO, AccountKind.BANK, iban, null, "Sparkasse Musterstadt", false),
                             members(treasurer),
                             readers,
                             ChangeActor.of(keeper))
@@ -925,7 +922,7 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
         return template(name, kind, rows(List.of(List.of(cell(100, text(body))))));
     }
 
-    private static DocumentTemplateRequest template(String name, TemplateFinanceKind kind, List<BlockRowRequest> body) {
+    static DocumentTemplateRequest template(String name, TemplateFinanceKind kind, List<BlockRowRequest> body) {
         return new DocumentTemplateRequest(
                 DocumentTemplateKind.LETTER,
                 name,

@@ -612,6 +612,7 @@ import dev.chojo.ember.feature.system.service.DemoPhotoConsentSeeder;
 import dev.chojo.ember.feature.system.service.DemoProcedureSeeder;
 import dev.chojo.ember.feature.system.service.DemoProtocolSeeder;
 import dev.chojo.ember.feature.system.service.DemoQuizSeeder;
+import dev.chojo.ember.feature.system.service.DemoRentalSeeder;
 import dev.chojo.ember.feature.system.service.DemoSeeder;
 import dev.chojo.ember.feature.system.service.DemoSelfCheckSeeder;
 import dev.chojo.ember.feature.system.service.DemoService;
@@ -1039,6 +1040,7 @@ public class EmberModule extends AbstractModule {
         demoSeederBinder.addBinding().to(DemoFinanceSeeder.class);
         demoSeederBinder.addBinding().to(DemoFinancePartnerSeeder.class);
         demoSeederBinder.addBinding().to(DemoFinanceLinksSeeder.class);
+        demoSeederBinder.addBinding().to(DemoRentalSeeder.class);
         demoSeederBinder.addBinding().to(DemoNotificationSeeder.class);
         demoSeederBinder.addBinding().to(DemoSetupSeeder.class);
         demoSeederBinder.addBinding().to(DemoFreshStationSeeder.class);

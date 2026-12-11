@@ -68,7 +68,6 @@ public class DemoFinanceLinksSeeder implements DemoPerStationSeeder {
     private static final String OUTFITTER = "Feuerwehrbedarf Müller GmbH";
     private static final long GEAR_SPENDING_CENTS = 150_000;
     private static final long PRICE_BY_HAND_CENTS = 3_490;
-    private static final String GIRO = "Girokonto";
     private static final long CAMP_SPENDING_CENTS = 120_000;
     private static final long CAMP_INCOME_CENTS = 80_000;
 
@@ -253,7 +252,7 @@ public class DemoFinanceLinksSeeder implements DemoPerStationSeeder {
 
     private Optional<Integer> giroOf(int stationId) {
         return accounts.findByStation(stationId).stream()
-                .filter(found -> GIRO.equals(found.name()))
+                .filter(found -> DemoFinanceSeeder.GIRO.equals(found.name()))
                 .map(FinanceAccount::id)
                 .findFirst();
     }
