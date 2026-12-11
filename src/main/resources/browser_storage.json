@@ -172,7 +172,7 @@
       "necessity": "REQUIRED",
       "retention": "UNTIL_LOGOUT",
       "purpose": {
-        "de": "Die Wache, die Sie zuletzt gewählt haben. Ein neuer Tab beginnt in dieser Wache, wenn Sie mehreren Wachen angehören.",
+        "de": "Die Organisation, die Sie zuletzt gewählt haben. Ein neuer Tab beginnt in dieser Organisation, wenn Sie mehreren Organisationen angehören.",
         "en": "The station you selected last. A new tab starts in it if you belong to more than one station."
       }
     },
@@ -191,7 +191,7 @@
       "necessity": "REQUIRED",
       "retention": "UNTIL_TAB_CLOSES",
       "purpose": {
-        "de": "Die Wache, in der dieser Tab arbeitet. So kann jeder Tab eine andere Ihrer Wachen zeigen, ohne dass ein Wechsel in einem Tab die anderen umstellt.",
+        "de": "Die Organisation, in der dieser Tab arbeitet. So kann jeder Tab eine andere Ihrer Organisationen zeigen, ohne dass ein Wechsel in einem Tab die anderen umstellt.",
         "en": "The station this tab works in. Each tab can show a different one of your stations, and switching in one tab leaves the others where they are."
       }
     },
@@ -201,7 +201,7 @@
       "necessity": "REQUIRED",
       "retention": "UNTIL_TAB_CLOSES",
       "purpose": {
-        "de": "Der Verband, in dem dieser Tab arbeitet, aus demselben Grund wie die Wache des Tabs.",
+        "de": "Der Verband, in dem dieser Tab arbeitet, aus demselben Grund wie die Organisation des Tabs.",
         "en": "The cluster this tab works in, for the same reason as the tab's station."
       }
     },
@@ -282,7 +282,7 @@
       "necessity": "COMFORT",
       "retention": "UNTIL_CLEARED",
       "purpose": {
-        "de": "Der Bereich, in dem Sie zuletzt gearbeitet haben (Wache, Verband oder Verwaltung), zusammen mit dem Konto, zu dem er gehört. Rufen Sie die Startseite auf, während Sie angemeldet sind, bringt Sie die Anwendung dorthin zurück.",
+        "de": "Der Bereich, in dem Sie zuletzt gearbeitet haben (Organisation, Verband oder Verwaltung), zusammen mit dem Konto, zu dem er gehört. Rufen Sie die Startseite auf, während Sie angemeldet sind, bringt Sie die Anwendung dorthin zurück.",
         "en": "The area you last worked in (station, cluster or administration), together with the account it belongs to. If you open the start page while signed in, the application takes you back there."
       }
     },
@@ -300,7 +300,7 @@
       "necessity": "COMFORT",
       "retention": "UNTIL_CLEARED",
       "purpose": {
-        "de": "Ob Sie die Wachen in der Verwaltung der Instanz als Kacheln oder als Tabelle ansehen.",
+        "de": "Ob Sie die Organisationen in der Verwaltung der Instanz als Kacheln oder als Tabelle ansehen.",
         "en": "Whether you view the stations in the instance administration as tiles or as a table."
       }
     },
@@ -390,7 +390,7 @@
       "necessity": "COMFORT",
       "retention": "UNTIL_CLEARED",
       "purpose": {
-        "de": "Welche Spalten Sie in den Tabellen eingeblendet haben, je Tabelle und Wache.",
+        "de": "Welche Spalten Sie in den Tabellen eingeblendet haben, je Tabelle und Organisation.",
         "en": "Which columns you have shown in the tables, per table and station."
       }
     },

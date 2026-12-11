@@ -7,16 +7,16 @@ export default {
         title: 'Help Center',
         link: 'Hilfe',
         adminHelp: 'Admin Hilfe',
-        stationHelp: 'Wach Hilfe',
+        stationHelp: 'Organisationshilfe',
         clusterHelp: 'Verband Hilfe',
         search: 'Hilfe durchsuchen...',
         noSearchResults: 'Keine Ergebnisse gefunden.',
         notLoggedIn: 'Du bist nicht angemeldet. Wähle eine Rolle, um die passende Ansicht zu sehen.',
         stationMoved: {
-            title: 'Wache verschoben',
-            subtitle: 'Was es bedeutet, wenn die Wache umgezogen ist.',
+            title: 'Organisation verschoben',
+            subtitle: 'Was es bedeutet, wenn die Organisation umgezogen ist.',
             whatIs: 'Was ist passiert?',
-            whatIsText: 'Diese Wache wurde mit allen Daten auf eine andere Ember-Instanz übertragen. Auf dieser Instanz bleibt nur eine schreibgeschützte Kopie, die nicht mehr für die tägliche Arbeit gedacht ist.',
+            whatIsText: 'Diese Organisation wurde mit allen Daten auf eine andere Ember-Instanz übertragen. Auf dieser Instanz bleibt nur eine schreibgeschützte Kopie, die nicht mehr für die tägliche Arbeit gedacht ist.',
             whereToGo: 'Wo gehe ich jetzt hin?',
             whereToGoText: 'Folge dem Link auf der Info-Seite zur Zielinstanz und melde dich dort mit deinem bisherigen Konto an. Deine Daten findest du unverändert vor.',
             deleteTitle: 'Lokale Kopie löschen',
@@ -24,7 +24,7 @@ export default {
         },
         setup: {
             overviewTitle: 'Einrichtungs-Assistent',
-            overviewSubtitle: 'So machst du deine Wache startklar.',
+            overviewSubtitle: 'So machst du deine Organisation startklar.',
             whatIs: 'Was ist das?',
             whatIsText: 'Der Einrichtungs-Assistent führt dich beim ersten Login durch die wichtigsten Einstellungen - Adresse, Module, Berechtigungen, Gruppen - damit du sofort Mitglieder einladen und loslegen kannst.',
             requiredVsOptional: 'Pflicht- und Optional-Schritte',
@@ -52,9 +52,9 @@ export default {
         },
         setupAddress: {
             title: 'Schritt: Adresse und Standort',
-            subtitle: 'Wo deine Wache steht.',
+            subtitle: 'Wo deine Organisation steht.',
             whatIs: 'Was ist das?',
-            whatIsText: 'Hier trägst du die Adresse deiner Wache ein und setzt einen Punkt auf der Karte. Das ist ein Pflicht-Schritt - ohne ihn kannst du den Assistenten nicht abschließen.',
+            whatIsText: 'Hier trägst du die Adresse deiner Organisation ein und setzt einen Punkt auf der Karte. Das ist ein Pflicht-Schritt - ohne ihn kannst du den Assistenten nicht abschließen.',
             howTo: 'Wie benutze ich das?',
             howToStep1: 'Fülle Straße, Hausnummer, Postleitzahl und Ort aus.',
             howToStep2: 'Setze den Punkt auf der Karte genau auf euer Wachen-Gebäude.',
@@ -63,12 +63,12 @@ export default {
             exampleTitle: 'So sieht die Seite aus',
             exampleText: 'Ein Formular für die Adresse und darunter eine Karte, auf die du klickst.',
             whyTitle: 'Warum ist das wichtig?',
-            whyText: 'Der Punkt auf der Karte wird für die Suche nach Wachen in der Nähe gebraucht. Ohne ihn finden dich andere Wachen nicht, und die Entfernungs-Suche bleibt leer.',
+            whyText: 'Der Punkt auf der Karte wird für die Suche nach Organisationen in der Nähe gebraucht. Ohne ihn finden dich andere Organisationen nicht, und die Entfernungs-Suche bleibt leer.',
             tip: 'Klicke auf der Karte lieber einmal zu genau als zu ungenau - du kannst den Punkt jederzeit wieder verschieben.',
         },
         setupModules: {
             title: 'Schritt: Module aktivieren',
-            subtitle: 'Welche Bereiche deine Wache nutzt.',
+            subtitle: 'Welche Bereiche deine Organisation nutzt.',
             whatIs: 'Was ist das?',
             whatIsText: 'Ember besteht aus Bereichen wie Inventar, Termine oder Wiki. Hier schaltest du an, was ihr wirklich braucht. Ausgeschaltete Bereiche verschwinden komplett aus der Seitenleiste.',
             howTo: 'Wie benutze ich das?',
@@ -93,7 +93,7 @@ export default {
             exampleText: 'Links die Liste der Typen, rechts die Rechte des gerade gewählten Typs.',
             lockedTitle: 'Graue Haken',
             lockedText: 'Manche Rechte gehören fest zu einem Typ und lassen sich nicht abwählen - eine Leitung ist zum Beispiel immer Verwalterin. Diese Haken sind grau und nicht anklickbar.',
-            tip: 'Schau dir vor allem die Leitung genau an. Wer hier Rechte bekommt, kann die ganze Wache umstellen.',
+            tip: 'Schau dir vor allem die Leitung genau an. Wer hier Rechte bekommt, kann die ganze Organisation umstellen.',
         },
         setupGroups: {
             title: 'Schritt: Mitgliedergruppen',
@@ -111,10 +111,10 @@ export default {
             tip: 'Zwei oder drei Gruppen reichen für den Anfang völlig. Du kannst jederzeit weitere anlegen.',
         },
         setupMail: {
-            title: 'Schritt: E-Mail-Versand der Wache',
+            title: 'Schritt: E-Mail-Versand der Organisation',
             subtitle: 'Ein eigener Absender für eure Benachrichtigungen.',
             whatIs: 'Was ist das?',
-            whatIsText: 'Hier kannst du einen eigenen E-Mail-Versand für deine Wache hinterlegen. Der Schritt ist freiwillig - du darfst ihn ohne schlechtes Gewissen überspringen.',
+            whatIsText: 'Hier kannst du einen eigenen E-Mail-Versand für deine Organisation hinterlegen. Der Schritt ist freiwillig - du darfst ihn ohne schlechtes Gewissen überspringen.',
             howTo: 'Wie benutze ich das?',
             howToStep1: 'Wähle oben einen Anbieter aus. Bleibt „NONE" stehen, wird nichts eingerichtet.',
             howToStep2: 'Trage Absenderadresse und Absendername ein - das sieht der Empfänger.',
@@ -127,9 +127,9 @@ export default {
         },
         setupBranding: {
             title: 'Schritt: Erscheinungsbild',
-            subtitle: 'Logo und Farben deiner Wache.',
+            subtitle: 'Logo und Farben deiner Organisation.',
             whatIs: 'Was ist das?',
-            whatIsText: 'Hier gibst du Ember das Aussehen deiner Wache: ein Logo, eine Grundeinstellung für hell oder dunkel und wahlweise eigene Farben. Dieser Schritt ist freiwillig.',
+            whatIsText: 'Hier gibst du Ember das Aussehen deiner Organisation: ein Logo, eine Grundeinstellung für hell oder dunkel und wahlweise eigene Farben. Dieser Schritt ist freiwillig.',
             howTo: 'Wie benutze ich das?',
             howToStep1: 'Wähle oben, ob deine Mitglieder Aussehen und Gefühl selbst ändern dürfen.',
             howToStep2: 'Schalte eigene Farben an, wenn ihr Vereinsfarben nutzen wollt, und stelle sie ein.',
@@ -157,7 +157,7 @@ export default {
         },
         setupKbSeed: {
             title: 'Schritt: Wiki starten',
-            subtitle: 'Die erste Seite im Wiki deiner Wache.',
+            subtitle: 'Die erste Seite im Wiki deiner Organisation.',
             whatIs: 'Was ist das?',
             whatIsText: 'Das Wiki ist die Sammelstelle für alles zum Nachlesen. Hier legst du eine erste Seite an, damit es nicht leer bleibt. Der Schritt ist freiwillig.',
             howTo: 'Wie benutze ich das?',
@@ -172,9 +172,9 @@ export default {
         },
         setupFederation: {
             title: 'Schritt: Sichtbarkeit im Verzeichnis',
-            subtitle: 'Ob andere Wachen dich finden dürfen.',
+            subtitle: 'Ob andere Organisationen dich finden dürfen.',
             whatIs: 'Was ist das?',
-            whatIsText: 'Wachen können sich gegenseitig finden und Inhalte teilen. Hier entscheidest du, wo deine Wache im Verzeichnis auftaucht: öffentlich auf /discovery und bei anderen Ember-Instanzen, nur für Angemeldete dieser Instanz oder gar nicht. Der Schritt zeigt dir genau, welche Angaben eine öffentliche Listung weitergibt. Der Schritt ist freiwillig.',
+            whatIsText: 'Organisationen können sich gegenseitig finden und Inhalte teilen. Hier entscheidest du, wo deine Organisation im Verzeichnis auftaucht: öffentlich auf /discovery und bei anderen Ember-Instanzen, nur für Angemeldete dieser Instanz oder gar nicht. Der Schritt zeigt dir genau, welche Angaben eine öffentliche Listung weitergibt. Der Schritt ist freiwillig.',
             howTo: 'Wie benutze ich das?',
             howToStep1: 'Wähle „Öffentlich gelistet", „Nur auf dieser Instanz" oder „Versteckt". Unter jeder Wahl steht, was sie bedeutet.',
             howToStep2: 'Lies, welche Angaben eine öffentliche Listung zeigt, und schreib eine kurze Beschreibung, die andere im Verzeichnis sehen.',
@@ -182,8 +182,8 @@ export default {
             exampleTitle: 'So sieht die Seite aus',
             exampleText: 'Eine Auswahl für die Sichtbarkeit mit Erklärungen, die Liste der Angaben einer öffentlichen Listung, ein Textfeld für die Beschreibung und ein Schalter für das Wiki.',
             defaultTitle: 'Voreinstellung',
-            defaultText: 'Neue Wachen stehen zunächst auf „Öffentlich gelistet". Andere Ember-Instanzen holen die Angaben dann regelmäßig ab und zeigen eure Wache auf ihren Discovery-Seiten. Möchtest du das nicht, stelle hier um; später geht das jederzeit unter Föderation → Einstellungen.',
-            tip: 'Versteckt heißt wirklich versteckt: Andere Wachen können dich dann nicht suchen und dir auch keine Partnerschaft anbieten.',
+            defaultText: 'Neue Organisationen stehen zunächst auf „Öffentlich gelistet". Andere Ember-Instanzen holen die Angaben dann regelmäßig ab und zeigen eure Organisation auf ihren Discovery-Seiten. Möchtest du das nicht, stelle hier um; später geht das jederzeit unter Föderation → Einstellungen.',
+            tip: 'Versteckt heißt wirklich versteckt: Andere Organisationen können dich dann nicht suchen und dir auch keine Partnerschaft anbieten.',
         },
         setupInvites: {
             title: 'Schritt: Mitglieder einladen',
@@ -214,7 +214,7 @@ export default {
             exampleText: 'Ein kurzer Glückwunsch und zwei Schaltflächen in der Mitte.',
             missingTitle: 'Wenn noch etwas fehlt',
             missingText: 'Sind Pflicht-Schritte offen, erscheint ein roter Hinweis und der Assistent bringt dich zum ersten fehlenden Schritt zurück. Ist der E-Mail-Versand nicht eingerichtet, siehst du dazu nur einen blauen Hinweis - abschließen kannst du trotzdem.',
-            tip: 'Der erste Schritt ist ein kurzer Rundgang durch die Bereiche deiner Wache. Du kannst ihn jederzeit unterbrechen und später auf der Startseite fortsetzen.',
+            tip: 'Der erste Schritt ist ein kurzer Rundgang durch die Bereiche deiner Organisation. Du kannst ihn jederzeit unterbrechen und später auf der Startseite fortsetzen.',
         },
         scanShared: {
             title: 'Barcode scannen',
@@ -266,7 +266,7 @@ export default {
             protocolManager: 'Nur für Protokoll-Verwalter',
             pageEdit: 'Nur für Seiten-Bearbeiter',
             pageManager: 'Nur für Seiten-Verwalter',
-            stationAdministrator: 'Nur für die Administration der Wache',
+            stationAdministrator: 'Nur für die Administration der Organisation',
             documentEditMember: 'Nur für Verwalter von Mitgliederdokumenten',
         },
         welcome: {
@@ -315,12 +315,12 @@ export default {
                 + 'Frage übersprungen und die Aktion sofort ausgeführt. Praktisch, wenn du mehrere Einträge '
                 + 'nacheinander wegräumst.',
             shortcutsSkipSafety: 'Ausgenommen sind die Sicherheitsstopps, die immer fragen: dein eigenes Konto löschen, '
-                + 'der letzte Schritt beim Löschen eines Mitglieds, ein Einmalpasswort ersetzen, eine Wache '
+                + 'der letzte Schritt beim Löschen eines Mitglieds, ein Einmalpasswort ersetzen, eine Organisation '
                 + 'importieren, Signaturschlüssel wiederherstellen und die Frage beim Verlassen ungespeicherter '
                 + 'Änderungen.',
             shortcutsSkipInput: 'Ebenso fragen Dialoge immer, in denen du einen Grund, eine Notiz oder eine Auswahl angibst.',
             otherPagesText: 'Neben den Grundlagen gibt es detaillierte Hilfe-Seiten zu jedem Bereich der Anwendung:',
-            goToStation: 'Wachen-Hilfe',
+            goToStation: 'Organisationshilfe',
             goToAdmin: 'Admin-Hilfe',
             tip: 'Du kannst das Hilfe-Center jederzeit über das Ember-Logo oben rechts in der Leiste '
                 + 'erreichen. Es geht in einem neuen Tab auf, deine Arbeit bleibt also stehen.',
@@ -341,14 +341,14 @@ export default {
                 subtitle: 'So legst du deine Unterschrift für Dokumente an.',
                 whatIs: 'Wofür ist die Unterschrift?',
                 whatIsText: 'Wenn du in Ember ein Dokument unterschreibst, kommt ein Bild deiner Unterschrift in dein Feld. So zeigt auch ein ausgedrucktes Dokument, wer unterschrieben hat.',
-                whatIsText2: 'Die Unterschrift gehört zu deinem Konto und gilt an jeder Wache. Niemand sonst kann sie in ein Dokument setzen.',
+                whatIsText2: 'Die Unterschrift gehört zu deinem Konto und gilt in jeder Organisation. Niemand sonst kann sie in ein Dokument setzen.',
                 howTo: 'Wie lege ich sie an?',
                 step1: 'Öffne die Einstellungen deines Kontos und dort den Bereich Unterschrift.',
                 step2: 'Zeichne im weißen Feld mit dem Finger, einem Stift oder der Maus. Oder wähle Name tippen, dann setzt Ember deinen Namen in eine Schreibschrift.',
                 step3: 'Klicke auf Unterschrift speichern. Du kannst auch ein Foto deiner Unterschrift auf Papier hochladen. Ember schneidet sie aus und macht den Hintergrund durchsichtig.',
                 exampleTitle: 'So sieht das aus',
                 consentTitle: 'Briefe automatisch unterschreiben',
-                consentText: 'Manche Briefe stellst du für die Wache aus, zum Beispiel Urkunden. Schaltest du den Schalter ein, setzt Ember deine Unterschrift in diese Briefe, sobald jemand sie erstellt. Danach versiegelt Ember den Brief für die Wache.',
+                consentText: 'Manche Briefe stellst du für die Organisation aus, zum Beispiel Urkunden. Schaltest du den Schalter ein, setzt Ember deine Unterschrift in diese Briefe, sobald jemand sie erstellt. Danach versiegelt Ember den Brief für die Organisation.',
                 consentText2: 'Das gilt nur für Vorlagen, die dich selbst als ausstellende Person nennen. Ohne Zustimmung oder ohne gespeicherte Unterschrift bleibt das Feld leer und der Brief unversiegelt.',
                 withoutTitle: 'Ohne gespeicherte Unterschrift',
                 withoutText: 'Du musst keine Unterschrift speichern. Dann fragt Ember dich beim Unterschreiben jedes Mal nach einer, und du kannst sie dort auch für das nächste Mal speichern.',
@@ -359,65 +359,65 @@ export default {
                 title: 'Sicherheit bei Nachrichten',
                 subtitle: 'Wer dir schreiben kann, was Erziehungsberechtigte festlegen und was mit deinen Nachrichten passiert.',
                 whoTitle: 'Wer kann mir schreiben?',
-                whoText: 'Dir schreiben können nur Leute, die mit dir in mindestens einer Wache sind. Dort kennt man sich meistens.',
-                whoStays: 'Gibt es eine Unterhaltung schon, bleibt sie, auch wenn ihr später keine gemeinsame Wache mehr habt.',
-                whoPartners: 'Leute aus Partnerwachen können dir nicht schreiben, denn sie haben hier kein Konto.',
-                whoNames: 'In Nachrichten steht immer der Name aus deinem Konto, kein Spitzname aus einer Wache.',
+                whoText: 'Dir schreiben können nur Leute, die mit dir in mindestens einer Organisation sind. Dort kennt man sich meistens.',
+                whoStays: 'Gibt es eine Unterhaltung schon, bleibt sie, auch wenn ihr später keine gemeinsame Organisation mehr habt.',
+                whoPartners: 'Leute aus Partnerorganisationen können dir nicht schreiben, denn sie haben hier kein Konto.',
+                whoNames: 'In Nachrichten steht immer der Name aus deinem Konto, kein Spitzname aus einer Organisation.',
                 guardianTitle: 'Kinder mit Erziehungsberechtigten',
-                guardianText: 'Hat jemand in einer Wache Erziehungsberechtigte, sind Nachrichten zuerst aus. Erst wenn eine erziehungsberechtigte Person sie erlaubt, kann das Kind schreiben und angeschrieben werden. Schaltet sie es wieder ab, verschwinden die Unterhaltungen, gelöscht wird aber nichts. Ist keine erziehungsberechtigte Person mehr eingetragen, gilt dasselbe wie für alle anderen.',
+                guardianText: 'Hat jemand in einer Organisation Erziehungsberechtigte, sind Nachrichten zuerst aus. Erst wenn eine erziehungsberechtigte Person sie erlaubt, kann das Kind schreiben und angeschrieben werden. Schaltet sie es wieder ab, verschwinden die Unterhaltungen, gelöscht wird aber nichts. Ist keine erziehungsberechtigte Person mehr eingetragen, gilt dasselbe wie für alle anderen.',
                 blockTitle: 'Blockieren',
                 blockText: 'Blockierst du jemanden, kann die Person keine direkte Unterhaltung mit dir mehr starten und dich in keine Gruppe holen. In gemeinsamen Gruppen sind ihre Nachrichten eingeklappt, und ihre Reaktionen siehst du nicht. Die Person erfährt davon nichts.',
                 reportTitle: 'Melden',
-                reportText: 'Direkte Unterhaltungen und Gruppen gehören den Leuten, die darin schreiben, und keiner Wache. Dort kann man nichts melden. Wenn dich jemand bedrängt, blockiere die Person und sprich mit jemandem, dem du vertraust.',
-                reportStationText: 'Wachenchats gehören dagegen der Wache. Dort kannst du eine Nachricht melden. Die Meldung geht an die, die die Chats moderieren. Sie sehen die Nachricht mit dem, was davor und danach geschrieben wurde, und können sie für die Wache entfernen.',
-                stationTitle: 'Wachenchats',
-                stationText: 'Eine Wache kann Chats für alle eröffnen oder für die, die sie auswählt, etwa eine Gruppe zusammen mit ihrer Leitung. Wer dazugehört, ist automatisch dabei, und wer geht, ist draußen. Verlassen kannst du so einen Chat nicht, aber stummschalten. Kinder sind erst dabei, wenn eine erziehungsberechtigte Person Nachrichten erlaubt hat. Die Wache kann auch die Erziehungsberechtigten dazuholen.',
+                reportText: 'Direkte Unterhaltungen und Gruppen gehören den Leuten, die darin schreiben, und keiner Organisation. Dort kann man nichts melden. Wenn dich jemand bedrängt, blockiere die Person und sprich mit jemandem, dem du vertraust.',
+                reportStationText: 'Organisationschats gehören dagegen der Organisation. Dort kannst du eine Nachricht melden. Die Meldung geht an die, die die Chats moderieren. Sie sehen die Nachricht mit dem, was davor und danach geschrieben wurde, und können sie für die Organisation entfernen.',
+                stationTitle: 'Organisationschats',
+                stationText: 'Eine Organisation kann Chats für alle eröffnen oder für die, die sie auswählt, etwa eine Gruppe zusammen mit ihrer Leitung. Wer dazugehört, ist automatisch dabei, und wer geht, ist draußen. Verlassen kannst du so einen Chat nicht, aber stummschalten. Kinder sind erst dabei, wenn eine erziehungsberechtigte Person Nachrichten erlaubt hat. Die Organisation kann auch die Erziehungsberechtigten dazuholen.',
                 storedTitle: 'Wo liegen meine Nachrichten?',
                 storedText: 'Nachrichten sind nicht Ende-zu-Ende-verschlüsselt. Das heißt: Sie liegen lesbar auf dem Server dieser Ember-Installation, so wie alles andere in Ember auch. Schreib keine Passwörter oder Geheimnisse hinein.',
-                deletedText: 'Löschst du dein Konto, bleiben deine Nachrichten für die anderen stehen, mit „Gelöschtes Konto" als Absender. Eine Unterhaltung, in der niemand mehr ist, wird ganz gelöscht, ein Wachenchat bleibt bei der Wache. Im Datenexport deines Kontos stehen deine eigenen Nachrichten, nicht die der anderen.',
+                deletedText: 'Löschst du dein Konto, bleiben deine Nachrichten für die anderen stehen, mit „Gelöschtes Konto" als Absender. Eine Unterhaltung, in der niemand mehr ist, wird ganz gelöscht, ein Organisationschat bleibt bei der Organisation. Im Datenexport deines Kontos stehen deine eigenen Nachrichten, nicht die der anderen.',
                 tip: 'Du entscheidest selbst, wem du antwortest. Kennst du jemanden nicht, musst du nicht zurückschreiben.',
             },
-            sidebarAccountLinks: 'Konto mit einer Wache verknüpfen',
+            sidebarAccountLinks: 'Konto mit einer Organisation verknüpfen',
             accountLinks: {
-                title: 'Konto mit einer Wache verknüpfen',
-                subtitle: 'Warum eine Wache dich fragt, bevor sie dein Konto bekommt.',
+                title: 'Konto mit einer Organisation verknüpfen',
+                subtitle: 'Warum eine Organisation dich fragt, bevor sie dein Konto bekommt.',
                 whatIs: 'Worum geht es?',
-                whatIsText: 'Dein Konto gehört dir. Eine Wache kann deine Adresse einladen oder bei einem Umzug mitbringen. Gibt es zu der Adresse schon ein Konto, fragt Ember dich zuerst. Bis du zustimmst, kann die Wache dein Konto nicht erreichen.',
+                whatIsText: 'Dein Konto gehört dir. Eine Organisation kann deine Adresse einladen oder bei einem Umzug mitbringen. Gibt es zu der Adresse schon ein Konto, fragt Ember dich zuerst. Bis du zustimmst, kann die Organisation dein Konto nicht erreichen.',
                 askedTitle: 'Wann wirst du gefragt?',
                 askedText: 'Nach deiner nächsten Anmeldung erscheint ein Fenster mit der Anfrage. Kann deine Installation Mails versenden, bekommst du zusätzlich eine Mail mit einem Link. Der Link öffnet die Anfrage nur, wenn du mit diesem Konto angemeldet bist. Zugestimmt ist damit noch nichts.',
                 howTo: 'Wie antworte ich?',
-                step1: 'Lies, welche Wache fragt und für welches Mitglied.',
-                step2: 'Klicke auf Zustimmen, wenn du dazugehören möchtest. Die Wache bekommt dann Bescheid.',
-                step3: 'Klicke auf Ablehnen, wenn du die Wache nicht kennst. Das Mitglied bleibt dann ohne Konto.',
+                step1: 'Lies, welche Organisation fragt und für welches Mitglied.',
+                step2: 'Klicke auf Zustimmen, wenn du dazugehören möchtest. Die Organisation bekommt dann Bescheid.',
+                step3: 'Klicke auf Ablehnen, wenn du die Organisation nicht kennst. Das Mitglied bleibt dann ohne Konto.',
                 step4: 'Mit Später schließt du das Fenster. Die Anfrage findest du unter Konto bei Verknüpfungen. Nach 30 Tagen ohne Antwort verfällt sie.',
                 exampleTitle: 'So sieht eine Anfrage aus',
                 exampleStation: 'Jugendfeuerwehr Musterstadt',
                 exampleMember: 'Lena Weber',
                 exampleInviter: 'Jonas Becker',
-                stationTitle: 'Was sieht die Wache?',
+                stationTitle: 'Was sieht die Organisation?',
                 stationText: 'Beim Mitglied steht, ob die Anfrage wartet, abgelehnt wurde oder abgelaufen ist. Solange sie wartet, fehlen dort alle Aktionen für das Konto.',
                 associationTitle: 'Anfragen von Verbänden',
                 associationText: 'Auch ein Verband fragt zuerst, wenn er eine Adresse aufnimmt, zu der es schon ein Konto gibt. Die Anfrage nennt den Verband und die Rolle, die er dir anbietet. Erst wenn du zustimmst, gehörst du mit dieser Rolle zum Verband. Lehnst du ab, entsteht nichts. Bis dahin erreicht der Verband dein Konto nicht.',
                 exampleAssociation: 'Kreisverband Musterland',
                 sharedTitle: 'Konten, die mehreren gehören',
-                sharedText: 'Gehört dein Konto mehreren Wachen oder einem Verband, darf keine Wache deine Adresse oder deine Anmeldung ändern. Das machst nur du selbst. Hat ein Umzug ein Konto für dich angelegt, gilt das auch, bis du es über den Link in deiner Mail eingerichtet hast. Kann dich keine Mail erreichen, weil deine Installation keine Mails versendet oder weder du noch eine erziehungsberechtigte Person eine Adresse hat, reicht es, dich mit dem mitgebrachten Passwort anzumelden und es durch ein neues zu ersetzen.',
+                sharedText: 'Gehört dein Konto mehreren Organisationen oder einem Verband, darf keine Organisation deine Adresse oder deine Anmeldung ändern. Das machst nur du selbst. Hat ein Umzug ein Konto für dich angelegt, gilt das auch, bis du es über den Link in deiner Mail eingerichtet hast. Kann dich keine Mail erreichen, weil deine Installation keine Mails versendet oder weder du noch eine erziehungsberechtigte Person eine Adresse hat, reicht es, dich mit dem mitgebrachten Passwort anzumelden und es durch ein neues zu ersetzen.',
                 findableTitle: 'Über den Namen gefunden werden',
-                findableText: 'Wer mit dir eine Wache oder einen Verband teilt, kann dich über deinen Namen finden und fragen. Mit „Für alle Wachen auffindbar“ kann das jede Wache dieser Instanz. Deine Adresse sieht dabei niemand. Aufgenommen wirst du erst, wenn du zustimmst. Nach einer Absage fragt dich die Wache 30 Tage lang nicht erneut.',
-                tip: 'Kennst du die Wache nicht, lehne die Anfrage ab. Niemand bekommt dadurch Zugriff auf dein Konto.',
+                findableText: 'Wer mit dir eine Organisation oder einen Verband teilt, kann dich über deinen Namen finden und fragen. Mit „Für alle Organisationen auffindbar“ kann das jede Organisation dieser Instanz. Deine Adresse sieht dabei niemand. Aufgenommen wirst du erst, wenn du zustimmst. Nach einer Absage fragt dich die Organisation 30 Tage lang nicht erneut.',
+                tip: 'Kennst du die Organisation nicht, lehne die Anfrage ab. Niemand bekommt dadurch Zugriff auf dein Konto.',
             },
             seals: {
                 title: 'Dokumente prüfen',
                 subtitle: 'So prüfst du, ob ein versiegeltes Dokument echt und unverändert ist.',
                 whatIs: 'Was ist ein Siegel?',
-                whatIsText: 'Manche Dokumente versiegelt deine Wache in Ember. Das Siegel ist eine einfache elektronische Signatur der Wache. Es zeigt, welche Wache das Dokument ausgestellt hat und dass seitdem niemand etwas daran geändert hat.',
+                whatIsText: 'Manche Dokumente versiegelt deine Organisation in Ember. Das Siegel ist eine einfache elektronische Signatur der Organisation. Es zeigt, welche Organisation das Dokument ausgestellt hat und dass seitdem niemand etwas daran geändert hat.',
                 whatIsText2: 'Ein Siegel ist keine Unterschrift einer Person. Es belegt auch nicht, ob der Inhalt stimmt.',
                 howTo: 'Wie prüfe ich ein Dokument?',
-                step1: 'Öffne die Seite Dokument prüfen. Du erreichst sie über den Link hier oder über Dokument prüfen unten auf den öffentlichen Seiten einer Wache. Ein Konto brauchst du nicht.',
+                step1: 'Öffne die Seite Dokument prüfen. Du erreichst sie über den Link hier oder über Dokument prüfen unten auf den öffentlichen Seiten einer Organisation. Ein Konto brauchst du nicht.',
                 openPage: 'Zur Seite Dokument prüfen',
                 step2: 'Ziehe das PDF in das Feld oder klicke auf PDF auswählen. Die Datei darf höchstens 25 MB groß sein.',
                 step3: 'Ember prüft die Datei sofort und zeigt dir das Ergebnis. Gespeichert wird die Datei dabei nicht.',
                 resultsTitle: 'Was bedeuten die Ergebnisse?',
-                resultSealedHere: 'Grün: Eine Wache dieser Installation hat das Dokument versiegelt, und es ist unverändert.',
+                resultSealedHere: 'Grün: Eine Organisation dieser Installation hat das Dokument versiegelt, und es ist unverändert.',
                 resultAltered: 'Rot mit Kreuz: Der versiegelte Inhalt wurde verändert oder die Datei ist beschädigt. Verlass dich nicht auf sie.',
                 resultModifiedAfterSealing: 'Rot mit Warnzeichen: Der versiegelte Inhalt ist unverändert, aber die Datei wurde danach geändert. Was sie zeigt, ist nicht genau das, was versiegelt wurde.',
                 resultNotIssuedHere: 'Blau: Das Siegel stammt nicht von dieser Installation. Die Seite kann es deshalb nicht prüfen.',
@@ -426,20 +426,20 @@ export default {
                 resultNone: 'Trägt das PDF gar kein Siegel, steht das auch dort.',
                 exampleTitle: 'So sieht das aus',
                 revokedTitle: 'Gesperrter Schlüssel',
-                revokedText: 'Manchmal sperrt eine Wache ihren Schlüssel später. Hat ein Zeitstempel das Siegel vor der Sperre bestätigt, bleibt es gültig. Die Seite zeigt dir dann, dass der Schlüssel erst später gesperrt wurde und das Siegel von davor stammt.',
+                revokedText: 'Manchmal sperrt eine Organisation ihren Schlüssel später. Hat ein Zeitstempel das Siegel vor der Sperre bestätigt, bleibt es gültig. Die Seite zeigt dir dann, dass der Schlüssel erst später gesperrt wurde und das Siegel von davor stammt.',
                 heldTitle: 'Liegt die Datei bei Ember?',
                 heldText: 'Unter dem Ergebnis steht, ob diese Installation genau diese Datei aufbewahrt. Wenn nicht, ist das kein schlechtes Zeichen. Eine Kopie kann auch woanders liegen.',
                 evidenceTitle: 'Wer hat unterschrieben?',
                 evidenceText: 'Bei einem unterschriebenen Dokument zeigt die Seite außerdem, wer welches Feld wann und womit unterschrieben hat, und ob mehrere Felder in einem Schritt bestätigt wurden. Diese Angaben trägt die Datei unsichtbar bei sich. Ob sie unverändert sind, zeigt die Prüfung des Siegels. Den ausführlichen Nachweis zum Ausdrucken lädst du in Ember neben dem Dokument herunter.',
                 compareTitle: 'Selbst nachprüfen',
-                compareText: 'Klappe die Einzelheiten auf. Dort steht der SHA-256-Fingerabdruck unter Ausgestellt von. Vergleiche ihn mit dem Fingerabdruck unten auf den öffentlichen Seiten der Wache. Stimmen beide überein, stammt das Siegel von dieser Installation.',
+                compareText: 'Klappe die Einzelheiten auf. Dort steht der SHA-256-Fingerabdruck unter Ausgestellt von. Vergleiche ihn mit dem Fingerabdruck unten auf den öffentlichen Seiten der Organisation. Stimmen beide überein, stammt das Siegel von dieser Installation.',
                 compareText2: 'Ein Fingerabdruck ist eine lange Folge aus Zahlen und Buchstaben. Jede Zertifizierungsstelle hat ihren eigenen.',
                 offlineTitle: 'Ohne Ember prüfen',
-                offlineText: 'Das Siegel steckt im PDF selbst. Deshalb lässt es sich auch in einem PDF-Programm wie dem Adobe Acrobat Reader prüfen, ohne Internet und auch dann, wenn es die Wache in Ember nicht mehr gibt.',
-                offlineStep1: 'Lade auf den öffentlichen Seiten der Wache unten das Zertifikat herunter. Prüfe, dass sein Fingerabdruck mit dem auf der Seite übereinstimmt.',
+                offlineText: 'Das Siegel steckt im PDF selbst. Deshalb lässt es sich auch in einem PDF-Programm wie dem Adobe Acrobat Reader prüfen, ohne Internet und auch dann, wenn es die Organisation in Ember nicht mehr gibt.',
+                offlineStep1: 'Lade auf den öffentlichen Seiten der Organisation unten das Zertifikat herunter. Prüfe, dass sein Fingerabdruck mit dem auf der Seite übereinstimmt.',
                 offlineStep2: 'Füge das Zertifikat in deinem PDF-Programm als vertrauenswürdig hinzu. Im Acrobat Reader geht das unter Einstellungen, Unterschriften, Identitäten und vertrauenswürdige Zertifikate.',
                 offlineStep3: 'Öffne das Dokument. Das Programm zeigt in der Leiste der Unterschriften, ob das Siegel gültig ist und ob das Dokument seitdem geändert wurde.',
-                offlineText2: 'Ohne diesen Schritt meldet das Programm, dass es die Identität nicht kennt. Das heißt nur, dass es der Wache noch nicht vertraut. Eine Änderung am Dokument zeigt diese Meldung nicht an.',
+                offlineText2: 'Ohne diesen Schritt zeigt das Programm an, dass es die Identität nicht kennt. Das heißt nur, dass es der Organisation noch nicht vertraut. Eine Änderung am Dokument zeigt diese Meldung nicht an.',
                 limitsTitle: 'Was beweist ein unterschriebenes Dokument nicht?',
                 limitsText: 'Eine Unterschrift in Ember ist eine einfache elektronische Unterschrift. Sie zeigt, welches Konto unterschrieben hat und dass das Dokument danach unverändert blieb. Wer gerade am Gerät saß, kann sie nicht beweisen.',
                 limitsText2: 'Verlangt ein Gesetz die Schriftform, ersetzt sie die Unterschrift auf Papier nicht. Für solche Dokumente braucht es weiter ein unterschriebenes Blatt Papier.',
@@ -507,14 +507,14 @@ export default {
                 },
                 concepts: 'Wichtige Begriffe',
                 conceptsText: 'Damit du die Hilfe-Seiten besser verstehst, hier die wichtigsten Begriffe:',
-                conceptStation: 'Wache (Station)',
-                conceptStationText: 'Eine Wache ist deine Jugendfeuerwehr oder Gruppe. Jede Wache hat eigene Mitglieder, Einstellungen und Daten.',
+                conceptStation: 'Organisation (Station)',
+                conceptStationText: 'Eine Organisation ist deine Jugendfeuerwehr oder Gruppe. Jede Organisation hat eigene Mitglieder, Einstellungen und Daten.',
                 conceptAccount: 'Konto (Account)',
-                conceptAccountText: 'Dein persönliches Benutzerkonto mit E-Mail und Passwort. Ein Konto kann Mitglied in mehreren Wachen sein. Jeder Tab im Browser bleibt in der Wache, die er gerade zeigt. So lassen sich zwei Wachen nebeneinander öffnen. Die Adresse einer Seite enthält ihre Wache, ein kopierter Link öffnet also dieselbe Wache.',
+                conceptAccountText: 'Dein persönliches Benutzerkonto mit E-Mail und Passwort. Ein Konto kann Mitglied in mehreren Organisationen sein. Jeder Tab im Browser bleibt in der Organisation, die er gerade zeigt. So lassen sich zwei Organisationen nebeneinander öffnen. Die Adresse einer Seite enthält ihre Organisation, ein kopierter Link öffnet also dieselbe Organisation.',
                 conceptMember: 'Mitglied (Member)',
-                conceptMemberText: 'Deine Mitgliedschaft in einer bestimmten Wache. Hier werden deine Rollen, Gruppen und Profildaten gespeichert.',
+                conceptMemberText: 'Deine Mitgliedschaft in einer bestimmten Organisation. Hier werden deine Rollen, Gruppen und Profildaten gespeichert.',
                 conceptGroup: 'Gruppe (Group)',
-                conceptGroupText: 'Eine Einteilung innerhalb der Wache, z.B. nach Alter oder Erfahrung. Gruppen können eigene Rollen haben.',
+                conceptGroupText: 'Eine Einteilung innerhalb der Organisation, z.B. nach Alter oder Erfahrung. Gruppen können eigene Rollen haben.',
                 privacy: 'Datenschutz',
                 privacyText: 'Ember nimmt Datenschutz ernst:',
                 privacy1: 'Alle Daten bleiben auf dem Server, den du oder dein Betreiber kontrolliert.',
@@ -557,20 +557,20 @@ export default {
                     },
                     admin: {
                         name: 'Administrator',
-                        desc: 'Systemweite Verwaltung (nicht wachengebunden). Kann Wachen erstellen, Instanz-Einstellungen ändern und alle Wachen verwalten.',
+                        desc: 'Systemweite Verwaltung (nicht organisationsgebunden). Kann Organisationen erstellen, Instanz-Einstellungen ändern und alle Organisationen verwalten.',
                         example: 'Beispiel: Die Person, die den Server betreibt.',
                     },
                 },
                 hierarchy: 'Benutzertypen und ihre Rechte',
-                hierarchyText: 'Jeder Benutzertyp einer Wache bringt Standard-Berechtigungen mit. Der Administrator steht außerhalb der Wachen und verwaltet die ganze Instanz.',
+                hierarchyText: 'Jeder Benutzertyp einer Organisation bringt Standard-Berechtigungen mit. Der Administrator steht außerhalb der Organisationen und verwaltet die ganze Instanz.',
                 defaults: {
                     trial: 'keine',
-                    member: 'Nutzer (Zugriff auf die Wache)',
+                    member: 'Nutzer (Zugriff auf die Organisation)',
                     guardian: 'Anmelden und die zugeordneten Mitglieder verwalten',
                     team: 'Anmelden',
-                    manager: 'Anmelden und Stationsadministrator, also alle Berechtigungen der Wache',
+                    manager: 'Anmelden und Stationsadministrator, also alle Berechtigungen der Organisation',
                 },
-                hierarchyText2: 'Welche Berechtigungen ein Benutzertyp zusätzlich mitbringt, legt jede Wache unter Mitglieder → Typberechtigungen selbst fest.',
+                hierarchyText2: 'Welche Berechtigungen ein Benutzertyp zusätzlich mitbringt, legt jede Organisation unter Mitglieder → Typberechtigungen selbst fest.',
                 management: 'Einzelne Berechtigungen',
                 managementText: 'Neben den Benutzertypen können einzelne Berechtigungen gezielt vergeben werden. Jeder Bereich hat eine Berechtigung, die alles darin umfasst, und darunter feinere Stufen:',
                 groups: 'Gruppen und Berechtigungen',
@@ -579,14 +579,14 @@ export default {
                 categoryManagers: 'Verwalter einer Terminkategorie',
                 categoryManagersText: 'Eine Terminkategorie kann eigene Verwalter haben. Sie kümmern sich um die Termine dieser Kategorie und deren Anmeldungen, ohne die Berechtigungen „Termine erstellen“ oder „Anmeldungen verwalten“ zu haben. Für alle anderen Termine gelten diese Berechtigungen wie gewohnt; „Termine erstellen“ schließt „Anmeldungen verwalten“ ein.',
                 categoryManagersExample: 'Beispiel aus der Demo: Die Gruppe „Betreuer“ verwaltet die Kategorie „Wettbewerbe“. Lisa Weber hat keine Terminberechtigung und betreut trotzdem den Kreiswettbewerb.',
-                owner: 'Wachen-Eigentümer',
-                ownerText: 'Ein Verwalter kann als Eigentümer der Wache festgelegt werden. Der Eigentümer hat besondere Rechte:',
+                owner: 'Organisationseigentümer',
+                ownerText: 'Ein Verwalter kann als Eigentümer der Organisation festgelegt werden. Der Eigentümer hat besondere Rechte:',
                 owner1: 'Dem Eigentümer kann die Berechtigung Stationsadministrator nicht entzogen werden.',
-                owner2: 'Nur der Eigentümer kann die Wache löschen.',
+                owner2: 'Nur der Eigentümer kann die Organisation löschen.',
                 owner3: 'Der Eigentümer kann die Eigentümerschaft an einen anderen Verwalter übertragen.',
                 owner4: 'Nur der Eigentümer kann den Beitritt zu einem Verbund beantragen oder zurückziehen.',
                 cluster: 'Rollen im Verbund',
-                clusterText: 'Ein Verbund hat eigene Rollen, unabhängig von den Wachen darunter: Verbund-Nutzer, die dort eine Aufgabe übernehmen, und Verbund-Administratoren, die den Verbund leiten. Wer auf einer Wache des Verbunds Mitglied oder Verwalter ist, gehört dadurch noch nicht zum Verbund.',
+                clusterText: 'Ein Verbund hat eigene Rollen, unabhängig von den Organisationen darunter: Verbund-Nutzer, die dort eine Aufgabe übernehmen, und Verbund-Administratoren, die den Verbund leiten. Wer in einer Organisation des Verbunds Mitglied oder Verwalter ist, gehört dadurch noch nicht zum Verbund.',
                 tip: 'Tipp: Vergib nur so viele Berechtigungen, wie nötig. Nutze einzelne Berechtigungen und Gruppen, um Aufgaben zu verteilen, ohne vollen Zugriff zu geben.',
             },
             modules: {
@@ -607,19 +607,19 @@ export default {
                 },
                 active: 'Aktiv',
                 toggle: 'Module ein-/ausschalten',
-                toggleText: 'Als Verwalter findest du die Modul-Einstellungen unter Wache verwalten. Dort kannst du einzelne Module per Schalter aktivieren oder deaktivieren:',
+                toggleText: 'Als Verwalter findest du die Modul-Einstellungen unter „Organisation verwalten“. Dort kannst du einzelne Module per Schalter aktivieren oder deaktivieren:',
                 toggleText2: 'Deaktivierte Module sind komplett ausgeblendet. Keine Daten gehen verloren - wenn du ein Modul wieder aktivierst, sind alle Daten noch da.',
                 navigation: 'Navigation in Ember',
                 navigationText: 'Ember hat links eine Seitenleiste mit Seiten und Bereichen. Ein Bereich hat einen Pfeil: Ein Klick zeigt nur noch diesen Bereich mit allen seinen Seiten und öffnet seine erste Seite. „Alle Bereiche“ oben führt zur ganzen Liste zurück, ebenso die Escape-Taste. Öffnest du eine Seite über einen Link oder die Schnellsuche, zeigt die Seitenleiste gleich den Bereich, zu dem sie gehört. So findest du dich zurecht:',
-                nav1: 'Übersicht - Deine Startseite mit Benachrichtigungen und allem, was gerade wichtig ist. Die Statistiken der Wache stehen unter Monitoring.',
+                nav1: 'Übersicht - Deine Startseite mit Benachrichtigungen und allem, was gerade wichtig ist. Die Statistiken der Organisation stehen unter Monitoring.',
                 nav2: 'Die einzelnen Module (Mitglieder, Inventar, Anwesenheit etc.) - je nach aktivierten Modulen. Die Hauptseite eines Bereichs, etwa die Mitgliederliste, ist immer sein erster Eintrag.',
                 nav3: 'Profil - Dein Profil, Abwesenheiten und Benachrichtigungen.',
-                nav4: 'Verwalten - Einstellungen der Wache (nur für Verwalter).',
+                nav4: 'Verwalten - Einstellungen der Organisation (nur für Verwalter).',
                 nav5: 'Das Ember-Logo oben links führt zur Startseite von Ember. Rufst du die Startseite '
                     + 'stattdessen über die Adresszeile auf, während du angemeldet bist, landest du wieder '
-                    + 'in dem Bereich, in dem du zuletzt gearbeitet hast: Wache, Verband oder Verwaltung.',
+                    + 'in dem Bereich, in dem du zuletzt gearbeitet hast: Organisation, Verband oder Verwaltung.',
                 nav6: 'Unten in der Seitenleiste steht, wo du gerade bist. Ein Klick listet alle deine Orte: deine '
-                    + 'Wachen, deine Verbände, dein Konto und, wenn du die Instanz verwaltest, die Administration, '
+                    + 'Organisationen, deine Verbände, dein Konto und, wenn du die Instanz verwaltest, die Administration, '
                     + 'jeweils mit der Zahl dessen, was dort auf dich wartet, und wechselt dorthin.',
                 nav7: 'Unten rechts sitzen runde Knöpfe: der Fehlerbericht, das Hilfe-Center zur gerade offenen Seite '
                     + 'und, solange eine Einführung offen ist, der Knopf zum Weitermachen.',
@@ -633,36 +633,36 @@ export default {
                 subtitle: 'Was geteilte Inhalte von anderen Feuerwehren bedeuten.',
                 whatIs: 'Was ist Föderation?',
                 whatIsText: 'Deine Feuerwehr kann sich mit anderen Feuerwehren verbinden. Das nennt man Föderation.',
-                whatIsText2: 'Wenn zwei Wachen verbunden sind, können sie Lernmaterialien, Quizze und mehr miteinander teilen. So müsst ihr nicht alles selbst erstellen.',
+                whatIsText2: 'Wenn zwei Organisationen verbunden sind, können sie Lernmaterialien, Quizze und mehr miteinander teilen. So müsst ihr nicht alles selbst erstellen.',
                 whatShared: 'Was kann geteilt werden?',
                 shared1: 'Wiki - Dateien und Dokumente zum Lernen',
                 shared2: 'Quiz-Kataloge - Fragen und Fragenkataloge',
                 shared3: 'Prüfungsprotokolle - Vorlagen für Prüfungen',
                 shared4: 'Inventar - Ausrüstung ausleihen',
-                shared5: 'Termine - Termine der Partnerwache sehen, sich anmelden, kommentieren und Anhänge laden',
+                shared5: 'Termine - Termine der Partnerorganisation sehen, sich anmelden, kommentieren und Anhänge laden',
                 shared6: 'Boards - Aufgaben und Tickets gemeinsam nutzen',
-                shared7: 'Neuigkeiten - Beiträge der Partnerwache lesen',
+                shared7: 'Neuigkeiten - Beiträge der Partnerorganisation lesen',
                 howRecognize: 'Wie erkenne ich geteilte Inhalte?',
-                howRecognizeText: 'Geteilte Inhalte haben ein kleines Badge mit dem Namen der anderen Wache. So siehst du sofort, woher etwas kommt.',
+                howRecognizeText: 'Geteilte Inhalte haben ein kleines Badge mit dem Namen der anderen Organisation. So siehst du sofort, woher etwas kommt.',
                 dummySharedFile: 'Erste-Hilfe-Grundlagen',
-                dummySharedDesc: 'Geteilte Wiki-Datei von der Partnerwache.',
+                dummySharedDesc: 'Geteilte Wiki-Datei von der Partnerorganisation.',
                 dummyOwnFile: 'Brandbekämpfung Theorie',
-                dummyOwnHint: 'Eigene Datei ohne Badge - gehört zu deiner Wache.',
-                badgeHint: 'Inhalte mit Badge kommen von einer Partnerwache. Eigene Inhalte haben kein Badge.',
+                dummyOwnHint: 'Eigene Datei ohne Badge - gehört zu deiner Organisation.',
+                badgeHint: 'Inhalte mit Badge kommen von einer Partnerorganisation. Eigene Inhalte haben kein Badge.',
                 viewTitle: 'Geteilte Inhalte ansehen',
-                viewText: 'Du kannst geteilte Inhalte genauso ansehen wie die Inhalte deiner eigenen Wache. Einfach anklicken und lesen.',
+                viewText: 'Du kannst geteilte Inhalte genauso ansehen wie die Inhalte deiner eigenen Organisation. Einfach anklicken und lesen.',
                 copyTitle: 'Inhalte kopieren',
-                copyText: 'Wiki-Dateien, Quiz-Kataloge und Prüfungsprotokolle kannst du auf deine Wache kopieren, wenn du sie auf deiner Wache bearbeiten darfst. Klicke dazu auf den Kopieren-Button. Andere geteilte Inhalte nutzt du direkt bei der Partnerwache.',
+                copyText: 'Wiki-Dateien, Quiz-Kataloge und Prüfungsprotokolle kannst du in deine Organisation kopieren, wenn du sie in deiner Organisation bearbeiten darfst. Klicke dazu auf den Kopieren-Button. Andere geteilte Inhalte nutzt du direkt bei der Partnerorganisation.',
                 dummyCopyFile: 'Knoten & Stiche Übersicht',
-                dummyCopyDesc: 'Quiz-Katalog zum Kopieren auf deine Wache.',
-                copyHint: 'Mit dem Kopieren-Button übernimmst du den Inhalt auf deine eigene Wache.',
+                dummyCopyDesc: 'Quiz-Katalog zum Kopieren in deine Organisation.',
+                copyHint: 'Mit dem Kopieren-Button übernimmst du den Inhalt in deine eigene Organisation.',
                 editTitle: 'Kopierte Inhalte bearbeiten',
-                editText: 'Sobald du etwas kopiert hast, gehört es zu deiner Wache. Du kannst es dann frei bearbeiten.',
-                editText2: 'Änderungen am Original bei der anderen Wache betreffen deine Kopie nicht. Die Kopie ist unabhängig.',
+                editText: 'Sobald du etwas kopiert hast, gehört es zu deiner Organisation. Du kannst es dann frei bearbeiten.',
+                editText2: 'Änderungen am Original bei der anderen Organisation betreffen deine Kopie nicht. Die Kopie ist unabhängig.',
                 setupTitle: 'Wer richtet Föderation ein?',
-                setupText: 'Partnerschaften richtet ein, wer die Berechtigung Föderationseinstellungen hat; Verwalter haben sie immer. Eine Wache lädt die andere mit einem Code ein, die andere nimmt an. Anfragen lassen sich annehmen oder ablehnen, Partnerschaften pausieren und wieder aufnehmen, und für jeden Partner legst du fest, was geteilt wird. Die Partnerwache kann auch auf einer anderen Ember-Instanz laufen.',
-                setupText2: 'Gehört deine Wache zu einem Verbund, wird sie beim Beitritt automatisch mit der Wache des Verbunds verbunden, und mit den anderen Wachen des Verbunds, wenn der Verbund das eingeschaltet hat.',
-                tip: 'Wenn du geteilte Wiki-Dateien, Quiz-Kataloge oder Prüfungsprotokolle siehst, die dich interessieren: Kopiere sie auf deine Wache, damit du sie jederzeit bearbeiten und anpassen kannst.',
+                setupText: 'Partnerschaften richtet ein, wer die Berechtigung Föderationseinstellungen hat; Verwalter haben sie immer. Eine Organisation lädt die andere mit einem Code ein, die andere nimmt an. Anfragen lassen sich annehmen oder ablehnen, Partnerschaften pausieren und wieder aufnehmen, und für jeden Partner legst du fest, was geteilt wird. Die Partnerorganisation kann auch auf einer anderen Ember-Instanz laufen.',
+                setupText2: 'Gehört deine Organisation zu einem Verbund, wird sie beim Beitritt automatisch mit der Organisation des Verbunds verbunden, und mit den anderen Organisationen des Verbunds, wenn der Verbund das eingeschaltet hat.',
+                tip: 'Wenn du geteilte Wiki-Dateien, Quiz-Kataloge oder Prüfungsprotokolle siehst, die dich interessieren: Kopiere sie in deine Organisation, damit du sie jederzeit bearbeiten und anpassen kannst.',
             },
             hosting: {
                 title: 'Ember selbst betreiben',
@@ -672,7 +672,7 @@ export default {
                 installer: 'In einem Befehl installieren',
                 installerText: 'Das Installationsskript fragt die Handvoll Dinge ab, die sich zwischen '
                     + 'Installationen unterscheiden, schreibt die Compose-Datei, startet alles und zeigt am '
-                    + 'Ende die Zugangsdaten des angelegten Administrators. Eine Wache legt es nicht an: Die '
+                    + 'Ende die Zugangsdaten des angelegten Administrators. Eine Organisation legt es nicht an: Die '
                     + 'erste gründest du nach der ersten Anmeldung selbst und gibst ihr ihren Namen. So '
                     + 'startest du es:',
                 installerPageText: 'Wer lieber klickt als tippt, stellt die Installation vorher zusammen und '
@@ -779,7 +779,7 @@ volumes:
                 noMail: 'Solange kein Mailversand eingerichtet ist',
                 noMailText: 'Rückfragen, die Ember sonst per E-Mail stellt, kann es dann nicht stellen. Statt auf '
                     + 'eine Antwort zu warten, die nie kommen kann, führt Ember die Handlung sofort aus: ein neues '
-                    + 'Konto gilt als bestätigt, eine geänderte Adresse wird direkt übernommen, und eine Wache wird '
+                    + 'Konto gilt als bestätigt, eine geänderte Adresse wird direkt übernommen, und eine Organisation wird '
                     + 'ohne Rückfrage gelöscht. Sobald ein Mailversand eingerichtet ist, wird wieder nachgefragt. '
                     + 'Links zum Setzen eines Passworts sind davon nicht betroffen: sie übergeben ein Passwort, '
                     + 'statt etwas zu bestätigen, und werden weiterhin nur per E-Mail verschickt.',
@@ -788,14 +788,14 @@ volumes:
                 dataDir: 'Datenverzeichnis',
                 dataDirText: 'Das data/ Verzeichnis im Container (im Beispiel oben auf ./data des Hosts gemappt) enthält alle Dateien, die nicht in der Datenbank gespeichert werden:',
                 dataLegal: 'Rechtliche Dokumente (Datenschutz, Einwilligung, Nutzungsbedingungen, Impressum) als Markdown. Werden beim ersten Start aus dem Container kopiert und können auf dem Host mit einem Editor bearbeitet werden.',
-                dataStation: 'Alle Wachen-Dateien - Seiten-Anhänge, Wiki-Dateien, Board-Anhänge, Fundsachen-Bilder, Quiz-Bilder, Wiki-Icons und -Bilder. Eine Wache pro Unterordner.',
+                dataStation: 'Alle Organisationsdateien - Seiten-Anhänge, Wiki-Dateien, Board-Anhänge, Fundsachen-Bilder, Quiz-Bilder, Wiki-Icons und -Bilder. Eine Organisation pro Unterordner.',
                 dataAccount: 'Konto-bezogene Dateien - derzeit nur Profilbilder. Pro Konto ein Unterordner.',
                 dataInst: 'Instanz-weite Dateien - Logo-Fragmente und ähnliche Branding-Bilder.',
-                dataDiscovery: 'Schlüsselpaar für die Föderation. Geht der private Schlüssel verloren, müssen alle Partner-Wachen die Verbindung neu aufbauen.',
-                dataSecrets: 'Der Schlüssel in encryption.key, mit dem Ember gespeicherte Geheimnisse verschlüsselt: die Föderations-Schlüssel der Wachen, Anmeldedaten für ausgelagerten Speicher, Postfach-Passwörter und die Siegel-Schlüssel, mit denen die Wachen PDFs versiegeln, samt der Zertifizierungsstelle, die sie ausstellt. Ember erzeugt ihn beim ersten Start, wenn storage.credentialEncryptionKey nicht gesetzt ist, und legt ihn bewusst nicht in der Datenbank ab: ein Datenbank-Dump allein enthält so nichts Verwendbares. Geht die Datei verloren, sind diese Geheimnisse nicht mehr lesbar und alle Föderationen müssen neu aufgebaut werden. Auch die Siegel-Schlüssel lassen sich dann nicht mehr öffnen, und keine Wache kann versiegeln. Neue Siegel-Schlüssel gibt es erst, wenn ein Administrator die alten unter Einstellungen → Sicherheit → Siegel-Schlüssel aufgibt. Von selbst tut Ember das nie, weil ein nur falsch eingetragener Schlüssel genauso aussieht. Schon versiegelte Dokumente bleiben über die im Dokument eingebettete Zertifikatskette gültig, einen alten Siegel-Schlüssel kann Ember aber nicht mehr sperren.',
+                dataDiscovery: 'Schlüsselpaar für die Föderation. Geht der private Schlüssel verloren, müssen alle Partnerorganisationen die Verbindung neu aufbauen.',
+                dataSecrets: 'Der Schlüssel in encryption.key, mit dem Ember gespeicherte Geheimnisse verschlüsselt: die Föderations-Schlüssel der Organisationen, Anmeldedaten für ausgelagerten Speicher, Postfach-Passwörter und die Siegel-Schlüssel, mit denen die Organisationen PDFs versiegeln, samt der Zertifizierungsstelle, die sie ausstellt. Ember erzeugt ihn beim ersten Start, wenn storage.credentialEncryptionKey nicht gesetzt ist, und legt ihn bewusst nicht in der Datenbank ab: ein Datenbank-Dump allein enthält so nichts Verwendbares. Geht die Datei verloren, sind diese Geheimnisse nicht mehr lesbar und alle Föderationen müssen neu aufgebaut werden. Auch die Siegel-Schlüssel lassen sich dann nicht mehr öffnen, und keine Organisation kann versiegeln. Neue Siegel-Schlüssel gibt es erst, wenn ein Administrator die alten unter Einstellungen → Sicherheit → Siegel-Schlüssel aufgibt. Von selbst tut Ember das nie, weil ein nur falsch eingetragener Schlüssel genauso aussieht. Schon versiegelte Dokumente bleiben über die im Dokument eingebettete Zertifikatskette gültig, einen alten Siegel-Schlüssel kann Ember aber nicht mehr sperren.',
                 dataMaps: 'Karten-Tile-Cache. Reine Caches, dürfen verloren gehen - werden bei Bedarf neu geladen.',
                 dataDirText2: 'Beim ersten Start werden Vorlagen für die rechtlichen Dokumente automatisch aus dem Container kopiert, wenn sie noch nicht vorhanden sind.',
-                dataDirText3: 'Wache-Inhalte können wahlweise auf einem entfernten Speicher (S3, SMB, SFTP) liegen statt auf der lokalen Festplatte. Dann sind die Dateien dort und nicht im data/ Verzeichnis. Die Einstellung erfolgt entweder über die Admin-Oberfläche (Instanz-Standard) oder pro Wache durch deren Verwalter.',
+                dataDirText3: 'Organisationsinhalte können wahlweise auf einem entfernten Speicher (S3, SMB, SFTP) liegen statt auf der lokalen Festplatte. Dann sind die Dateien dort und nicht im data/ Verzeichnis. Die Einstellung erfolgt entweder über die Admin-Oberfläche (Instanz-Standard) oder pro Organisation durch deren Verwalter.',
                 reverseProxy: 'Reverse Proxy',
                 reverseProxyText: 'Der Frontend-Container lauscht auf Port 3000 und reicht /api selbst an das Backend (Port 8080) weiter. Für den Produktivbetrieb solltest du einen Reverse Proxy davor schalten:',
                 proxy1: 'Nginx, Caddy oder Traefik als Reverse Proxy verwenden und auf Port 3000 des Frontends zeigen lassen.',
@@ -816,10 +816,10 @@ volumes:
                 backupConfigTitle: 'Konfigurations-Ordner',
                 backupConfig: 'Der auf den Container gemappte config/ Ordner. Enthält die config.yaml mit allen Einstellungen und den Schlüsseln, die Ember beim ersten Start erzeugt, sowie verschlüsselte Anmeldedaten für ausgelagerten Speicher (S3, SMB, SFTP), falls die Admin-Oberfläche zum Setzen verwendet wurde.',
                 backupDataTitle: 'Daten-Ordner',
-                backupData: 'Der auf den Container gemappte data/ Ordner. Enthält alles aus dem Datenverzeichnis oben - rechtliche Dokumente, hochgeladene Dateien (sofern lokal gespeichert), den Discovery-Schlüssel, den Verschlüsselungs-Schlüssel in data/secrets/ und Logo-Fragmente. Ein Datenbank-Backup ohne diesen Ordner ist nur zur Hälfte brauchbar: die verschlüsselten Föderations-Schlüssel, Siegel-Schlüssel und Anmeldedaten darin lassen sich ohne data/secrets/encryption.key nicht mehr lesen. Wenn Wache-Dateien auf S3/SMB/SFTP liegen, brauchst du zusätzlich ein Backup beim jeweiligen Anbieter.',
+                backupData: 'Der auf den Container gemappte data/ Ordner. Enthält alles aus dem Datenverzeichnis oben - rechtliche Dokumente, hochgeladene Dateien (sofern lokal gespeichert), den Discovery-Schlüssel, den Verschlüsselungs-Schlüssel in data/secrets/ und Logo-Fragmente. Ein Datenbank-Backup ohne diesen Ordner ist nur zur Hälfte brauchbar: die verschlüsselten Föderations-Schlüssel, Siegel-Schlüssel und Anmeldedaten darin lassen sich ohne data/secrets/encryption.key nicht mehr lesen. Wenn Organisationsdateien auf S3/SMB/SFTP liegen, brauchst du zusätzlich ein Backup beim jeweiligen Anbieter.',
                 backupSecretsTitle: 'Schlüssel',
                 backupSecrets: 'Token-Pepper und 2FA-Schlüssel erzeugt Ember beim ersten Start selbst und schreibt sie in die config.yaml. Den Verschlüsselungs-Schlüssel legt Ember als data/secrets/encryption.key im Daten-Ordner an, sofern storage.credentialEncryptionKey nicht gesetzt ist; ein gesetzter Wert hat immer Vorrang. Setzt du Schlüssel per Umgebungsvariable, sichere sie zusätzlich außerhalb des Servers (z.B. im Passwort-Manager). Ohne den 2FA-Schlüssel ist keine Authenticator-App mehr lesbar, ohne den Verschlüsselungs-Schlüssel weder eine gespeicherte Speicher-Anmeldung noch ein Föderations- oder Siegel-Schlüssel, und ohne den Token-Pepper sind alle Sitzungen ungültig.',
-                backupsRemoteText: 'Hinweis: Wenn Wache-Dateien auf einem entfernten Speicher (S3, SMB, SFTP) liegen, sind sie nicht im data/ Ordner. Sorge dafür, dass der Anbieter dort sein eigenes Backup hat oder erstelle es selbst.',
+                backupsRemoteText: 'Hinweis: Wenn Organisationsdateien auf einem entfernten Speicher (S3, SMB, SFTP) liegen, sind sie nicht im data/ Ordner. Sorge dafür, dass der Anbieter dort sein eigenes Backup hat oder erstelle es selbst.',
                 tip: 'Teste Updates und Backup-Wiederherstellung zuerst in einer Testumgebung, bevor du dich im Notfall darauf verlassen musst.',
             },
             configuration: {
@@ -831,13 +831,13 @@ volumes:
                 fileDb: 'Datenbank (database.*)',
                 fileDbText: 'Host, Port, Datenbankname, Benutzername und Passwort für PostgreSQL.',
                 fileMail: 'E-Mail-Versand (mailing.*)',
-                fileMailText: 'Die Liste der Mailanbieter der Instanz, Sammelmail-Intervall und Webhook-Schlüssel. Die Anbieter pflegst du am einfachsten unter Administration → E-Mail. Jede Wache kann zusätzlich eigene Anbieter eintragen.',
+                fileMailText: 'Die Liste der Mailanbieter der Instanz, Sammelmail-Intervall und Webhook-Schlüssel. Die Anbieter pflegst du am einfachsten unter Administration → E-Mail. Jede Organisation kann zusätzlich eigene Anbieter eintragen.',
                 fileUrl: 'Base URL (api.baseUrl)',
                 fileUrlText: 'Die öffentliche URL deiner Instanz (z.B. https://ember.deine-feuerwehr.de). Wird für Links in E-Mails und in der Föderation verwendet.',
                 fileAuth: 'Authentifizierung (auth.*)',
                 fileAuthText: 'Sitzungsdauer, Token-Gültigkeit, Token-Länge, Pepper für Token-Hashing, Zwei-Faktor-Anmeldung, Passkeys und Have-I-Been-Pwned-Anbindung. Pepper und 2FA-Schlüssel erzeugt Ember beim ersten Start selbst.',
                 fileStorage: 'Speicher (storage.*)',
-                fileStorageText: 'Standard-Kontingente pro Wache, Kompressions-Schalter, Bildvarianten und der Backend-Typ (lokal, S3, SMB oder SFTP). Auch der AES-Schlüssel zur Verschlüsselung von wache-eigenen Speicher-Anmeldedaten, den Ember beim ersten Start selbst erzeugt.',
+                fileStorageText: 'Standard-Kontingente pro Organisation, Kompressions-Schalter, Bildvarianten und der Backend-Typ (lokal, S3, SMB oder SFTP). Auch der AES-Schlüssel zur Verschlüsselung von organisationseigenen Speicher-Anmeldedaten, den Ember beim ersten Start selbst erzeugt.',
                 fileMetrics: 'Metriken (metrics.*)',
                 fileMetricsText: 'Wie lange Zugriffs- und Traffic-Statistiken aufbewahrt werden und in welchem Intervall sie aus dem Speicher in die Datenbank geschrieben werden.',
                 fileNetwork: 'Netzwerk (network.*)',
@@ -860,7 +860,7 @@ volumes:
                 envGroupTwoFactor: 'Zwei-Faktor-Authentifizierung (Backend)',
                 envGroupTwoFactorNote: 'Globale 2FA-Einstellungen sowie TOTP-, Backup-Code-, WebAuthn- und Passkey-Konfiguration. Die allgemeinen 2FA-Felder heißen als Umgebungsvariable TWOFACTORSETTINGS_*; TOTP und Backup-Codes lassen sich nur in der config.yaml setzen.',
                 envGroupStorage: 'Speicher: Kontingente & Schlüssel (Backend)',
-                envGroupStorageNote: 'Standard-Kontingente und Größenlimits für hochgeladene Dateien, dazu der Schlüssel für die Speicher-Anmeldedaten der Wachen.',
+                envGroupStorageNote: 'Standard-Kontingente und Größenlimits für hochgeladene Dateien, dazu der Schlüssel für die Speicher-Anmeldedaten der Organisationen.',
                 envGroupStorageCompress: 'Speicher: Kompression & Bildvarianten (Backend)',
                 envGroupStorageCompressNote: 'Optionale verlustfreie Kompression beim Upload, sowie die Generierung kleinerer Bildvarianten (für schnelleres Laden öffentlicher Seiten).',
                 envGroupStorageBackend: 'Speicher-Backend: Verbindungsdaten (Backend)',
@@ -874,7 +874,7 @@ volumes:
                 envGroupDocuments: 'Erstellte Dokumente (Backend)',
                 envGroupDocumentsNote: 'Die Standardschrift erstellter Dokumente. Ohne sie druckt Ember in Liberation Sans.',
                 envGroupSigning: 'Siegel und Zeitstempel (Backend)',
-                envGroupSigningNote: 'Zeitstempel für die Siegel, mit denen die Wachen Dokumente versiegeln. Für den Zeitstempel eines Siegels fragt Ember öffentliche Zeitstempeldienste der Reihe nach und schickt ihnen nur einen Hashwert des Dokuments. Außerdem lädt Ember die öffentlichen Sperrlisten der Zeitstempeldienste und fragt deren Statusdienste (OCSP) nach dem Stand ihrer Zertifikate. Dabei geht nur die Seriennummer eines Zertifikats hinaus, keine Daten aus dem Dokument. Ein Zeitstempel zählt nur, wenn sein Zertifikat zur Stammzertifizierungsstelle führt, die für diesen Dienst hinterlegt ist; sonst fragt Ember den nächsten Dienst. Für die voreingestellten Dienste bringt Ember diese Stammzertifikate mit. Ein selbst ergänzter Dienst braucht sein Stammzertifikat als Datei unter signing.timestampRoots, sonst wird er nie gefragt. Für eine Instanz ohne Internetzugang die Zeitstempel abschalten. Wer ein versiegeltes Dokument prüfen will, lädt es ohne Anmeldung auf der Seite /verify hoch (Dokument prüfen, auch unten auf den öffentlichen Seiten einer Wache verlinkt); die Datei wird dabei nicht gespeichert. Unabhängig von dieser Installation vergleicht man den SHA-256-Fingerabdruck der Zertifizierungsstelle im Dokument mit dem auf der öffentlichen Seite der Wache. Zertifikat und Sperrliste der Zertifizierungsstelle sind ohne Anmeldung abrufbar, unter /api/v1/public/signing/ca/ mit der Seriennummer und der Endung .crt oder .crl. Die Adresse der Sperrliste steht auch in jedem Siegel-Zertifikat einer Wache.',
+                envGroupSigningNote: 'Zeitstempel für die Siegel, mit denen die Organisationen Dokumente versiegeln. Für den Zeitstempel eines Siegels fragt Ember öffentliche Zeitstempeldienste der Reihe nach und schickt ihnen nur einen Hashwert des Dokuments. Außerdem lädt Ember die öffentlichen Sperrlisten der Zeitstempeldienste und fragt deren Statusdienste (OCSP) nach dem Stand ihrer Zertifikate. Dabei geht nur die Seriennummer eines Zertifikats hinaus, keine Daten aus dem Dokument. Ein Zeitstempel zählt nur, wenn sein Zertifikat zur Stammzertifizierungsstelle führt, die für diesen Dienst hinterlegt ist; sonst fragt Ember den nächsten Dienst. Für die voreingestellten Dienste bringt Ember diese Stammzertifikate mit. Ein selbst ergänzter Dienst braucht sein Stammzertifikat als Datei unter signing.timestampRoots, sonst wird er nie gefragt. Für eine Instanz ohne Internetzugang die Zeitstempel abschalten. Wer ein versiegeltes Dokument prüfen will, lädt es ohne Anmeldung auf der Seite /verify hoch (Dokument prüfen, auch unten auf den öffentlichen Seiten einer Organisation verlinkt); die Datei wird dabei nicht gespeichert. Unabhängig von dieser Installation vergleicht man den SHA-256-Fingerabdruck der Zertifizierungsstelle im Dokument mit dem auf der öffentlichen Seite der Organisation. Zertifikat und Sperrliste der Zertifizierungsstelle sind ohne Anmeldung abrufbar, unter /api/v1/public/signing/ca/ mit der Seriennummer und der Endung .crt oder .crl. Die Adresse der Sperrliste steht auch in jedem Siegel-Zertifikat einer Organisation.',
                 envGroupDefaultFont: 'Standardschrift (Container)',
                 envGroupDefaultFontNote: 'Diese Variablen liest der Backend-Container beim Start, bevor Ember startet. Er lädt die Schrift Berlin Type herunter, prüft die Datei und legt den normalen und den fetten Schnitt im Verzeichnis der Standardschrift ab (DOCUMENTS_DEFAULTFONTDIR, im Docker-Image /app/data/default-font), dazu dieselben zwei Schnitte als Webschrift, in der der Editor einer Vorlage den Text zeigt. Liegen sie dort schon, lädt er nichts. Klappt der Download nicht, startet Ember trotzdem und druckt in Liberation Sans. Die Schrift ist nicht Teil von Ember und wird deshalb nicht mitgeliefert.',
                 envGroupFederation: 'Föderation (Backend)',
@@ -932,13 +932,13 @@ volumes:
                         senderName: 'Der Absendername, der neben der E-Mail-Adresse angezeigt wird.',
                         properties: 'Zusätzliche freie SMTP-Properties als Schlüssel-Wert-Paare (z.B. starttls-Schalter, Authentifizierungs-Mechanismen). Wird selten gebraucht - nur bei Sonderanforderungen des Mailservers nötig.',
                         dailySendLimit: 'Maximale Anzahl an E-Mails, die pro Tag versendet werden. Schützt vor versehentlichem Massenversand.',
-                        notificationDigestIntervalMinutes: 'Mindestabstand in Minuten zwischen zwei Sammelmails an dieselbe Wache. 0 schaltet die Sammelmail ab. Wird nur beim Start gelesen. Standard ist 60 Minuten.',
+                        notificationDigestIntervalMinutes: 'Mindestabstand in Minuten zwischen zwei Sammelmails an dieselbe Organisation. 0 schaltet die Sammelmail ab. Wird nur beim Start gelesen. Standard ist 60 Minuten.',
                         webhookSecret: 'Schlüssel in der Adresse, an die Anbieter Rückmeldungen zur Zustellung schicken. Leer schaltet die Rückmeldungen ab.',
                         providers: 'Die Mailanbieter der Instanz in der Reihenfolge, in der sie versucht werden, jeweils mit Anbieter, Server, Zugangsdaten, Absender, Versuchen und Tageslimit. Wird unter Administration → E-Mail gepflegt.',
                         fallbacks: 'Die weiteren Anbieter aus älteren Konfigurationen, die nach dem hier eingetragenen Einzelanbieter versucht wurden. Ember liest sie, bis die Anbieter einmal unter Administration → E-Mail gespeichert werden, und schreibt sie danach nicht mehr.',
                         attempts: 'Wie oft dieser Anbieter versucht wird, bevor der nächste übernimmt.',
                         sweegoWebhookSecret: 'Signaturschlüssel, den Sweego für seinen Webhook ausgibt. Ist er gesetzt, prüft Ember jede Rückmeldung von Sweego damit.',
-                        stationShare: 'Wie viel Prozent vom Tageslimit jedes Mailanbieters der Instanz alle Wachen zusammen nutzen dürfen, denen die Verwaltung die Anbieter der Instanz freigegeben hat. Der Rest bleibt für die Mails der Instanz selbst frei. Anbieter ohne Tageslimit begrenzt das nicht. Standard ist 50.',
+                        stationShare: 'Wie viel Prozent vom Tageslimit jedes Mailanbieters der Instanz alle Organisationen zusammen nutzen dürfen, denen die Verwaltung die Anbieter der Instanz freigegeben hat. Der Rest bleibt für die Mails der Instanz selbst frei. Anbieter ohne Tageslimit begrenzt das nicht. Standard ist 50.',
                     },
                     auth: {
                         tokenBytes: 'Länge der generierten Sicherheits-Token in Bytes. Ein höherer Wert ist sicherer, aber 32 Bytes sind bereits sehr sicher.',
@@ -996,24 +996,24 @@ volumes:
                     demo: {
                         dev: 'Aktiviert den Entwicklungsmodus der Demo. Es werden Demo-Konten erstellt, aber die Daten werden nicht automatisch zurückgesetzt.',
                         idleResetMinutes: 'Wie viele Minuten ohne Aktivität vergehen müssen, bevor die Demo-Daten automatisch zurückgesetzt werden.',
-                        enabled: 'Aktiviert den Demo-Modus. In diesem Modus werden bestimmte Aktionen (wie das Löschen von Wachen) blockiert und die Daten werden regelmäßig zurückgesetzt.',
+                        enabled: 'Aktiviert den Demo-Modus. In diesem Modus werden bestimmte Aktionen (wie das Löschen von Organisationen) blockiert und die Daten werden regelmäßig zurückgesetzt.',
                         federationForceHttp: 'Erzwingt, dass die Föderations-Kommunikation innerhalb derselben Instanz über HTTP statt über direkte Aufrufe läuft. Nur für Entwicklung und Tests relevant.',
                         stableSessionTokens: 'Gibt Demo-Konten eine Sitzung, die einen Neustart übersteht. Für Tests mit mehreren Browsern als dieselbe Person abschalten.',
                     },
                     theming: {
                         defaultTheme: 'Das Standard-Farbschema für neue Nutzer und nicht angemeldete Besucher (z.B. "ember").',
                         defaultFeel: 'Das Standard-Design für Ecken und Formen. "ROUNDED" verwendet abgerundete Ecken, "CORNERS" verwendet eckige.',
-                        lockFeel: 'Wenn auf true gesetzt, können Wachen das Design (rund/eckig) nicht mehr ändern - es gilt instanzweit das Standard-Design.',
+                        lockFeel: 'Wenn auf true gesetzt, können Organisationen das Design (rund/eckig) nicht mehr ändern - es gilt instanzweit das Standard-Design.',
                     },
                     storage: {
-                        defaultTotal: 'Standard-Gesamtkontingent pro Wache (Summe über alle Kategorien). Wird beim Anlegen einer neuen Wache angewendet und kann pro Wache überschrieben werden.',
-                        defaultKb: 'Standard-Kontingent für Wiki-Dateien pro Wache.',
-                        defaultBoard: 'Standard-Kontingent für Board-Anhänge pro Wache.',
-                        defaultImages: 'Standard-Kontingent für hochgeladene Bilder pro Wache (Fundsachen, Quiz-Bilder, Wiki-Bilder).',
-                        defaultPages: 'Standard-Kontingent für Seiten-Anhänge pro Wache.',
+                        defaultTotal: 'Standard-Gesamtkontingent pro Organisation (Summe über alle Kategorien). Wird beim Anlegen einer neuen Organisation angewendet und kann pro Organisation überschrieben werden.',
+                        defaultKb: 'Standard-Kontingent für Wiki-Dateien pro Organisation.',
+                        defaultBoard: 'Standard-Kontingent für Board-Anhänge pro Organisation.',
+                        defaultImages: 'Standard-Kontingent für hochgeladene Bilder pro Organisation (Fundsachen, Quiz-Bilder, Wiki-Bilder).',
+                        defaultPages: 'Standard-Kontingent für Seiten-Anhänge pro Organisation.',
                         defaultPerFile: 'Maximale Größe einer einzelnen hochgeladenen Datei.',
                         defaultPerImage: 'Maximale Größe eines einzelnen hochgeladenen Bildes.',
-                        warningThresholdPercent: 'Prozentsatz der Belegung, ab dem eine Warnung im Wache-Speicher angezeigt wird. Standard 80%.',
+                        warningThresholdPercent: 'Prozentsatz der Belegung, ab dem eine Warnung im Organisationsspeicher angezeigt wird. Standard 80%.',
                         compressPresentations: 'Komprimiert hochgeladene Präsentationen (PowerPoint, Impress) verlustfrei. Spart typisch 10–25% Plattenplatz.',
                         compressOfficeDocs: 'Erweitert die Präsentations-Kompression auf weitere Office-Dateien (Word, Excel, Writer, Calc). Gleiche verlustfreie Methode.',
                         compressPdfs: 'Komprimiert hochgeladene PDFs verlustfrei mit qpdf. Wird übersprungen, wenn qpdf nicht installiert ist.',
@@ -1064,13 +1064,13 @@ volumes:
                                 basePath: 'Optionales Präfix innerhalb des Buckets. Nützlich, wenn der Bucket mit anderen Anwendungen geteilt wird.',
                             },
                         },
-                        credentialEncryptionKey: 'AES-256-Schlüssel (base64) zur Verschlüsselung gespeicherter Geheimnisse: Föderations-Schlüssel der Wachen, wache-eigene Speicher-Anmeldedaten (S3, SMB, SFTP), Postfach-Passwörter und die Siegel-Schlüssel der Wachen samt ihrer Zertifizierungsstelle. Bleibt er leer, erzeugt Ember beim ersten Start einen Schlüssel in data/secrets/encryption.key (nicht in der Datenbank); ein hier gesetzter Wert hat Vorrang. Backup zwingend - bei Verlust sind alle damit verschlüsselten Daten nicht mehr entschlüsselbar.',
+                        credentialEncryptionKey: 'AES-256-Schlüssel (base64) zur Verschlüsselung gespeicherter Geheimnisse: Föderations-Schlüssel der Organisationen, organisationseigene Speicher-Anmeldedaten (S3, SMB, SFTP), Postfach-Passwörter und die Siegel-Schlüssel der Organisationen samt ihrer Zertifizierungsstelle. Bleibt er leer, erzeugt Ember beim ersten Start einen Schlüssel in data/secrets/encryption.key (nicht in der Datenbank); ein hier gesetzter Wert hat Vorrang. Backup zwingend - bei Verlust sind alle damit verschlüsselten Daten nicht mehr entschlüsselbar.',
                     },
                     metrics: {
                         requestStatsRetentionDays: 'Wie viele Tage einzelne API-Request-Logs aufbewahrt werden. Die Tabelle wächst linear mit dem Traffic - Standard ist 3 Tage.',
                         feedStatsRetentionDays: 'Wie viele Tage die vorab aggregierten Feed-Statistiken aufbewahrt werden. Tabelle ist klein, deshalb längere Aufbewahrung möglich.',
-                        trafficEnabled: 'Aktiviert die Erfassung der Wache-Traffic-Zähler. Schalte das nur ab, wenn der Hintergrund-Aufwand auf sehr kleinen Servern stört.',
-                        trafficRetentionDays: 'Wie viele Tage die vorab aggregierten Wache-Traffic-Zähler aufbewahrt werden.',
+                        trafficEnabled: 'Aktiviert die Erfassung der Organisations-Traffic-Zähler. Schalte das nur ab, wenn der Hintergrund-Aufwand auf sehr kleinen Servern stört.',
+                        trafficRetentionDays: 'Wie viele Tage die vorab aggregierten Organisations-Traffic-Zähler aufbewahrt werden.',
                         trafficFlushIntervalSeconds: 'Wie oft (in Sekunden) die im Speicher gesammelten Traffic-Zähler in die Datenbank geschrieben werden. Kürzer = weniger Verlust bei Crash, mehr DB-Last.',
                         webStatsEnabled: 'Aktiviert die Erfassung der öffentlichen Seitenaufrufe (anonym, keine Cookies, keine IPs gespeichert).',
                         webStatsRetentionDays: 'Wie viele Tage die Seitenaufruf-Statistik aufbewahrt wird. Standard hält ein Jahr.',
@@ -1101,14 +1101,14 @@ volumes:
                         repository: 'GitHub-Repository, aus dem die Versionen gelesen werden, als besitzer/name. Nur für eigene Builds aus einem Fork ändern.',
                     },
                     changelog: {
-                        announceUpdates: 'Ob Ember nach einem Update eine Meldung in die Neuigkeiten jeder Wache schreibt. Das Änderungsprotokoll bleibt auch ohne lesbar.',
+                        announceUpdates: 'Ob Ember nach einem Update eine Meldung in die Neuigkeiten jeder Organisation schreibt. Das Änderungsprotokoll bleibt auch ohne lesbar.',
                     },
                     messages: {
                         digestHour: 'Die Stunde des Tages (0 bis 23), zu der die tägliche E-Mail über ungelesene Nachrichten verschickt wird. Sie gilt in der Zeitzone des Servers; das mitgelieferte Image läuft ohne gesetzte Variable TZ in UTC.',
                     },
                     mailImport: {
-                        enabled: 'Ob Ember Postfächer der Wachen nach Dokumenten abruft. Aus schaltet den Abruf für die ganze Instanz ab.',
-                        minimumIntervalMinutes: 'Kürzester Abrufabstand in Minuten, den eine Wache für ein Postfach einstellen darf. Mindestens 15.',
+                        enabled: 'Ob Ember Postfächer der Organisationen nach Dokumenten abruft. Aus schaltet den Abruf für die ganze Instanz ab.',
+                        minimumIntervalMinutes: 'Kürzester Abrufabstand in Minuten, den eine Organisation für ein Postfach einstellen darf. Mindestens 15.',
                         maxAttachmentsPerCycle: 'Wie viele Anhänge ein Abruf eines Postfachs höchstens ablegt. Der Rest folgt beim nächsten Abruf.',
                         timeoutSeconds: 'Wie viele Sekunden auf einen Mailserver gewartet wird, bevor Ember aufgibt.',
                         logRetentionDays: 'Wie viele Tage das Protokoll des Imports aufbewahrt wird.',
@@ -1161,9 +1161,9 @@ volumes:
             onboardingTitle: 'Deine ersten Schritte',
             onboardingText: 'Auf der Startseite steht eine Liste mit Dingen, die du einmal erledigen solltest: '
                 + 'Ember kennenlernen, Profil ausfüllen, Benachrichtigungen einstellen, auf einen Termin antworten. '
-                + 'Der Rundgang „Ember kennenlernen" zeigt dir die Bereiche, die an deiner Wache eingeschaltet '
+                + 'Der Rundgang „Ember kennenlernen" zeigt dir die Bereiche, die in deiner Organisation eingeschaltet '
                 + 'sind und die du öffnen darfst. Die Liste verschwindet, sobald nichts mehr offen ist.',
-            onboardingOrder: 'Die Liste zeigt höchstens drei Aufgaben auf einmal. Verwaltest du die Wache, kommen ihre Aufgaben vor deinen eigenen. '
+            onboardingOrder: 'Die Liste zeigt höchstens drei Aufgaben auf einmal. Verwaltest du die Organisation, kommen ihre Aufgaben vor deinen eigenen. '
                 + 'Manche Aufgaben bauen auf anderen auf: Mitglieder lädst du zum Beispiel erst ein, wenn der '
                 + 'Mailversand eingerichtet ist. Eine solche Aufgabe erscheint, sobald die Aufgabe, auf der sie aufbaut, '
                 + 'erledigt oder übersprungen ist. Nimmst du eine übersprungene Aufgabe wieder auf, warten die Aufgaben dahinter '
@@ -1183,11 +1183,11 @@ volumes:
                 + 'nicht braucht, überspringt sie und kann sie später wieder aufnehmen. Wer sie gar nicht mehr '
                 + 'sehen will, verwirft sie unter „Übersprungen": dann verschwindet sie dauerhaft und kommt auch '
                 + 'nicht zurück, wenn die Sache später doch erledigt wird.',
-            onboardingShared: 'Aufgaben der Wache und der Instanz teilen sich alle, die sie verwalten. Was einer '
+            onboardingShared: 'Aufgaben der Organisation und der Instanz teilen sich alle, die sie verwalten. Was einer '
                 + 'erledigt, ist für alle erledigt, und daneben steht, wer es war.',
-            onboardingOtherStations: 'Bist du auf mehreren Wachen, fragt Ember die Schritte, die zeigen, wie Ember '
-                + 'funktioniert, nur einmal: Was du auf einer Wache erledigt oder übersprungen hast, gilt auch auf '
-                + 'den anderen. Die Profilfragen, die Benachrichtigungen und den Kalender stellst du auf jeder Wache '
+            onboardingOtherStations: 'Bist du in mehreren Organisationen, fragt Ember die Schritte, die zeigen, wie Ember '
+                + 'funktioniert, nur einmal: Was du in einer Organisation erledigt oder übersprungen hast, gilt auch in '
+                + 'den anderen. Die Profilfragen, die Benachrichtigungen und den Kalender stellst du in jeder Organisation '
                 + 'selbst ein.',
             teamManagerExtra: 'Zusätzlich für Team & Verwalter',
             teamManagerExtraText: 'Als Teammitglied oder Verwalter siehst du zusätzlich:',
@@ -1206,14 +1206,14 @@ volumes:
         },
         statistics: {
             title: 'Statistiken',
-            subtitle: 'Zahlen und Auswertungen für deine Wache.',
+            subtitle: 'Zahlen und Auswertungen für deine Organisation.',
             whatIs: 'Was sind die Statistiken?',
-            whatIsText: 'Auf der Statistik-Seite siehst du Auswertungen und Diagramme über deine Wache. Das hilft dir, einen Überblick zu bekommen, wie es läuft.',
+            whatIsText: 'Auf der Statistik-Seite siehst du Auswertungen und Diagramme über deine Organisation. Das hilft dir, einen Überblick zu bekommen, wie es läuft.',
             whatShown: 'Was wird angezeigt?',
             membersGroups: 'Mitglieder & Gruppen - Wie viele Mitglieder es gibt und wie sie auf Gruppen verteilt sind.',
             attendanceMonth: 'Anwesenheit nach Monat - Wie oft Leute bei Terminen anwesend waren.',
             sessionsMonth: 'Termine pro Monat - Wie viele Termine in den letzten Monaten stattgefunden haben.',
-            inventoryStatus: 'Inventar Status - Wie viel Ausrüstung zugewiesen, verfügbar, verloren oder gerade nicht auf der Wache ist, etwa verliehen, unterwegs oder beim Träger. Ein verlorener Gegenstand zählt nur als verloren.',
+            inventoryStatus: 'Inventar Status - Wie viel Ausrüstung zugewiesen, verfügbar, verloren oder gerade nicht bei der Organisation ist, etwa verliehen, unterwegs oder beim Träger. Ein verlorener Gegenstand zählt nur als verloren.',
             eventRegistrations: 'Anmeldungen - Wie viele Anmeldungen bestätigt, offen oder abgelehnt sind.',
             howToReadTitle: 'So liest du die Diagramme',
             howToReadText: 'Ein Balkendiagramm zeigt dir Zahlen als Balken nebeneinander. Je höher der Balken, desto größer die Zahl.',
@@ -1252,7 +1252,7 @@ volumes:
             title: 'Unterschreiben',
             subtitle: 'Alles, was auf deine Unterschrift wartet, in kleinen Schritten und mit einer Bestätigung.',
             whatIs: 'Was passiert hier?',
-            whatIsText: 'Hier unterschreibst du Dokumente, die die Wache für dich oder für ein Kind in deiner Obhut erstellt hat. '
+            whatIsText: 'Hier unterschreibst du Dokumente, die die Organisation für dich oder für ein Kind in deiner Obhut erstellt hat. '
                 + 'Alles, was gerade auf dich wartet, machst du in einem Durchgang: für dich, für jedes Kind und für ein Kind, das selbst unterschreibt.',
             reachText: 'Du kommst über die offenen Aufgaben hierher, nach der Anmeldung zu einem Termin, oder über einen Link aus einer E-Mail.',
             steps: 'Die Schritte',
@@ -1280,7 +1280,7 @@ volumes:
             mail: 'Erinnerungen und deine Kopie',
             procedure: 'Dokumente aus Abläufen',
             procedureText: 'Manche Dokumente gehören zu einem Ablauf, etwa der Aufnahmeantrag beim Eintritt. Dann steht der Name des Ablaufs in der Anfrage, in der Mail und bei deinen offenen Unterschriften. Ist der Ablauf in zwei Tagen fällig, bekommst du noch eine Erinnerung. Sobald alles unterschrieben ist, geht es im Ablauf von selbst weiter.',
-            mailReminder: 'Bittet die Wache um deine Unterschrift, bekommst du eine Benachrichtigung und eine E-Mail. Fehlt die Unterschrift nach einer Woche noch, '
+            mailReminder: 'Bittet die Organisation um deine Unterschrift, bekommst du eine Benachrichtigung und eine E-Mail. Fehlt die Unterschrift nach einer Woche noch, '
                 + 'erinnert Ember dich, und danach jede Woche, höchstens dreimal.',
             mailCopy: 'Sobald ein Dokument mit deiner Unterschrift versiegelt ist, bekommst du eine E-Mail als eigene Kopie, mit Links zum Dokument und zu seinem Signaturnachweis. '
                 + 'Das PDF hängt nur an, wenn die Vorlage es erlaubt, sonst liegt es in Ember bei deinen Dokumenten.',
@@ -1301,9 +1301,9 @@ volumes:
             whatIsText: 'Viele Probemitglieder und Kinder haben kein eigenes Konto. Mit dieser Seite sammelst du ihre Unterschriften direkt vor Ort, etwa die Fotoerlaubnis am Übungsabend. '
                 + 'Die Person unterschreibt auf deinem Tablet oder Handy. Danach bestätigst du mit deinem eigenen Konto, dass sie vor dir unterschrieben hat.',
             who: 'Wer darf das?',
-            whoText: 'Du brauchst die Berechtigung „Unterschriften vor Ort sammeln“. Du sammelst Unterschriften von Mitgliedern und Probemitgliedern deiner Wache. '
+            whoText: 'Du brauchst die Berechtigung „Unterschriften vor Ort sammeln“. Du sammelst Unterschriften von Mitgliedern und Probemitgliedern deiner Organisation. '
                 + 'Deine eigene Unterschrift und Felder, die du selbst unterschreiben würdest, kannst du nicht bezeugen.',
-            reachText: 'Die Wache kann eingrenzen, von wem gesammelt werden darf, zum Beispiel nur von Probemitgliedern oder von einer Gruppe. '
+            reachText: 'Die Organisation kann eingrenzen, von wem gesammelt werden darf, zum Beispiel nur von Probemitgliedern oder von einer Gruppe. '
                 + 'Das stellt ein, wer Mitglieder verwaltet: in den Berechtigungen direkt unter „Unterschriften vor Ort sammeln“. Die Auswahl gilt für alle, die die Berechtigung haben. Ohne Auswahl geht es bei allen Mitgliedern und Probemitgliedern.',
             steps: 'Die Schritte',
             stepPerson: '1. Person wählen - „Offen“ zeigt, bei wem gerade eine Unterschrift wartet, mit der Zahl und den Dokumenten. Unter „Alle“ stehen alle, von denen du sammeln darfst. Die Liste lässt sich durchsuchen, sortieren und nach Mitgliedstyp oder Gruppe filtern.',
@@ -1322,7 +1322,7 @@ volumes:
             tip: 'Halte das Gerät erst zurück, wenn die Person fertig ist. Deine Bestätigung bleibt fünf Minuten gültig.',
         },
         newsList: {
-            federatedTitle: 'Neuigkeiten von Partnerwachen',
+            federatedTitle: 'Neuigkeiten von Partnerorganisationen',
         },
         newsDetail: {
             title: 'Neuigkeit lesen',
@@ -1388,16 +1388,16 @@ volumes:
                 + 'das Feld: Dann führt der Weg über die Einladung, die an diese Adresse geht.',
             accessMessagesText: 'Der Schalter „Nachrichten erlauben" entscheidet, ob dein Kind Nachrichten schreiben '
                 + 'und bekommen darf. Solange er aus ist, sieht dein Kind keine Nachrichten, und niemand kann ihm '
-                + 'schreiben. Der Schalter gilt für das Konto, also für alle Wachen deines Kindes. Schaltest du ihn '
+                + 'schreiben. Der Schalter gilt für das Konto, also für alle Organisationen deines Kindes. Schaltest du ihn '
                 + 'wieder aus, verschwinden die Unterhaltungen. Gelöscht wird dabei nichts.',
             tip: 'Diese Seite ist nur sichtbar, wenn du als Erziehungsberechtigter zugewiesen bist. Wenn du sie nicht siehst, ist dir kein Mitglied zugeordnet.',
         },
         messages: {
             title: 'Nachrichten',
-            subtitle: 'Direkt und in Gruppen schreiben, mit Leuten aus deinen Wachen.',
+            subtitle: 'Direkt und in Gruppen schreiben, mit Leuten aus deinen Organisationen.',
             whatIs: 'Was sind Nachrichten?',
-            whatIsText: 'Mit Nachrichten schreibst du anderen direkt, ganz ohne E-Mail. Du schreibst einer Person oder mehreren in einer Gruppe. Deine Nachrichten gehören dir und nicht einer Wache. Du siehst sie also immer, egal welche Wache gerade ausgewählt ist.',
-            whoText: 'Schreiben kannst du allen, die mit dir in mindestens einer Wache sind. Leuten aus Partnerwachen kannst du nicht schreiben. Im Kurzprofil eines Mitglieds deiner Wache bringt dich „Nachricht" direkt in die Unterhaltung mit der Person.',
+            whatIsText: 'Mit Nachrichten schreibst du anderen direkt, ganz ohne E-Mail. Du schreibst einer Person oder mehreren in einer Gruppe. Deine Nachrichten gehören dir und nicht einer Organisation. Du siehst sie also immer, egal welche Organisation gerade ausgewählt ist.',
+            whoText: 'Schreiben kannst du allen, die mit dir in mindestens einer Organisation sind. Leuten aus Partnerorganisationen kannst du nicht schreiben. Im Kurzprofil eines Mitglieds deiner Organisation bringt dich „Nachricht" direkt in die Unterhaltung mit der Person.',
             howTo: 'So schreibst du eine Nachricht',
             step1: 'Klicke oben rechts auf die Sprechblasen. Die rote Zahl daneben zeigt, wie viele Nachrichten noch ungelesen sind.',
             step2: 'Klicke über der Liste auf den Stift und such die Person mit ihrem Namen.',
@@ -1406,7 +1406,7 @@ volumes:
             listTitle: 'Deine Unterhaltungen',
             listText: 'Links stehen alle deine Unterhaltungen, die neueste oben. Du siehst, mit wem du schreibst, den Anfang der letzten Nachricht und wann sie kam. Eine stumm geschaltete Unterhaltung ist grau.',
             conversationTitle: 'Eine Unterhaltung',
-            conversationText: 'Rechts steht die geöffnete Unterhaltung. Schreibt jemand mehrere Nachrichten kurz hintereinander, stehen sie ohne neuen Namen untereinander. Die rote Linie „Neu" zeigt, ab wo du noch nicht gelesen hast. Neue Nachrichten erscheinen von selbst. Ein Klick auf einen Namen oder ein Bild öffnet das Kurzprofil der Person, für jede Wache, die ihr teilt.',
+            conversationText: 'Rechts steht die geöffnete Unterhaltung. Schreibt jemand mehrere Nachrichten kurz hintereinander, stehen sie ohne neuen Namen untereinander. Die rote Linie „Neu" zeigt, ab wo du noch nicht gelesen hast. Neue Nachrichten erscheinen von selbst. Ein Klick auf einen Namen oder ein Bild öffnet das Kurzprofil der Person, für jede Organisation, die ihr teilt.',
             actionsTitle: 'Antworten, ändern und löschen',
             actionsText: 'Fährst du mit der Maus über eine Nachricht, erscheint diese Leiste. Damit antwortest du auf die Nachricht. Deine eigenen Nachrichten änderst oder löschst du hier. Ist das Feld leer, holt die Pfeiltaste nach oben deine letzte Nachricht zum Ändern.',
             reactionsText: 'Mit den sechs Emoji vorne in der Leiste reagierst du schnell. Der Smiley öffnet alle Emoji mit einer Suche. Unter der Nachricht steht dann jedes Emoji mit einer Zahl. Ein Klick darauf reagiert mit oder nimmt deine Reaktion zurück.',
@@ -1416,14 +1416,14 @@ volumes:
             ownerText: 'Wer die Gruppe startet, leitet sie. Nur diese Person benennt die Gruppe um und entfernt Leute. Verlässt sie die Gruppe, übernimmt die Person, die am längsten dabei ist. Solche Änderungen stehen als kleine graue Zeilen in der Unterhaltung.',
             quietTitle: 'Stummschalten, E-Mail und Blockieren',
             muteText: 'Über das Menü oben rechts in einer Unterhaltung schaltest du sie stumm. Dann zählt sie nicht mehr in der roten Zahl, und du bekommst keine E-Mail dazu.',
-            mailText: 'Einmal am Tag bekommst du eine E-Mail mit allem, was seit der letzten E-Mail neu und noch ungelesen ist, mit den ersten Zeilen jeder Unterhaltung. Aus Wachenchats kommen nur Nachrichten, die dich erwähnen, oder alle, wenn du das so einstellst. Ist nichts Neues da, kommt keine E-Mail. Über das Zahnrad über der Liste schaltest du sie ab oder wählst, was aus Wachenchats hineinkommt.',
+            mailText: 'Einmal am Tag bekommst du eine E-Mail mit allem, was seit der letzten E-Mail neu und noch ungelesen ist, mit den ersten Zeilen jeder Unterhaltung. Aus Organisationschats kommen nur Nachrichten, die dich erwähnen, oder alle, wenn du das so einstellst. Ist nichts Neues da, kommt keine E-Mail. Über das Zahnrad über der Liste schaltest du sie ab oder wählst, was aus Organisationschats hineinkommt.',
             blockText: 'Willst du von jemandem nichts mehr lesen, blockierst du die Person. Das geht über das Menü einer direkten Unterhaltung oder an einer ihrer Nachrichten. Die Person erfährt davon nichts. Über das Zahnrad hebst du eine Blockierung wieder auf.',
             privacyTitle: 'Was du wissen solltest',
-            noReportText: 'In direkten Unterhaltungen und Gruppen ist keine Wache zuständig, deshalb liest dort auch niemand von einer Wache mit, und melden kann man nichts. Wenn dich jemand bedrängt, blockiere die Person und sprich mit jemandem, dem du vertraust.',
-            stationTitle: 'Wachenchats',
-            stationText: 'Ein Wachenchat gehört der Wache. Sie eröffnet ihn für alle oder für die, die sie auswählt, und wer dazugehört, ist automatisch dabei. In der Liste erkennst du ihn am Bild der Wache und an „Wachenchat". Über „Wachenchats" über der Liste siehst du nur diese Chats.',
-            stationMembersText: 'Die Mitgliederliste eines Wachenchats kannst du nur ansehen. Namen stehen dort und an den Nachrichten in der Farbe ihrer Gruppe und mit ihrem Tag, so wie die Wache sie zeigt. Erziehungsberechtigte sind dort mit dem Namen der Person markiert, für die sie dabei sind. Verlassen kannst du den Chat nicht, aber stummschalten. Ein geschlossener Chat bleibt lesbar, nimmt aber nichts Neues mehr an.',
-            stationReportText: 'An einer fremden Nachricht im Wachenchat findest du „Melden". Die Meldung geht an die, die die Chats moderieren. Sie können eine Nachricht für die Wache entfernen, dann steht dort für alle „Von der Wache entfernt".',
+            noReportText: 'In direkten Unterhaltungen und Gruppen ist keine Organisation zuständig, deshalb liest dort auch niemand von einer Organisation mit, und melden kann man nichts. Wenn dich jemand bedrängt, blockiere die Person und sprich mit jemandem, dem du vertraust.',
+            stationTitle: 'Organisationschats',
+            stationText: 'Ein Organisationschat gehört der Organisation. Sie eröffnet ihn für alle oder für die, die sie auswählt, und wer dazugehört, ist automatisch dabei. In der Liste erkennst du ihn am Bild der Organisation und an „Organisationschat". Über „Organisationschats" über der Liste siehst du nur diese Chats.',
+            stationMembersText: 'Die Mitgliederliste eines Organisationschats kannst du nur ansehen. Namen stehen dort und an den Nachrichten in der Farbe ihrer Gruppe und mit ihrem Tag, so wie die Organisation sie zeigt. Erziehungsberechtigte sind dort mit dem Namen der Person markiert, für die sie dabei sind. Verlassen kannst du den Chat nicht, aber stummschalten. Ein geschlossener Chat bleibt lesbar, nimmt aber nichts Neues mehr an.',
+            stationReportText: 'An einer fremden Nachricht im Organisationschat findest du „Melden". Die Meldung geht an die, die die Chats moderieren. Sie können eine Nachricht für die Organisation entfernen, dann steht dort für alle „Von der Organisation entfernt".',
             noEncryptionText: 'Nachrichten sind nicht Ende-zu-Ende-verschlüsselt. Das heißt: Sie liegen lesbar auf dem Server, wie alles andere in Ember auch. Schreib deshalb keine Passwörter oder Geheimnisse in eine Nachricht.',
             tip: 'Hat ein Kind Erziehungsberechtigte, sieht es Nachrichten erst, wenn eine erziehungsberechtigte Person sie bei „Verwaltete Profile" erlaubt.',
             example: {
@@ -1438,29 +1438,29 @@ volumes:
                 answer: 'Gern, danke! Ich bin um zehn bei dir.',
                 groupName: 'Jugendgruppe',
                 groupLine: 'Denkt an die Jacken!',
-                stationChatName: 'Ganze Wache',
+                stationChatName: 'Ganze Organisation',
                 stationName: 'Wache Nord',
                 stationLine: 'Am Freitag ist Fahrzeugpflege.',
             },
         },
         stationChats: {
-            title: 'Wachenchats',
-            subtitle: 'Chats für die ganze Wache oder für ausgewählte Leute eröffnen und betreuen.',
-            whatIs: 'Was sind Wachenchats?',
-            whatIsText: 'Ein Wachenchat ist ein Chat, der der Wache gehört. Du eröffnest ihn für alle Mitglieder der Wache oder für die, die du auswählst: nach Mitgliedsart, Gruppe oder Tag. Die Mitglieder finden ihn bei ihren Nachrichten, mit dem Bild der Wache.',
-            membersText: 'Wer im Chat ist, musst du nicht pflegen. Kommt jemand in die Gruppe, bekommt den Tag oder kommt zur Wache, ist die Person dabei. Geht jemand, ist sie draußen. Leute auf Probe sind nur dabei, wenn deine Auswahl sie nennt. Kinder sind erst dabei, wenn eine erziehungsberechtigte Person Nachrichten erlaubt hat.',
+            title: 'Organisationschats',
+            subtitle: 'Chats für die ganze Organisation oder für ausgewählte Leute eröffnen und betreuen.',
+            whatIs: 'Was sind Organisationschats?',
+            whatIsText: 'Ein Organisationschat ist ein Chat, der der Organisation gehört. Du eröffnest ihn für alle Mitglieder der Organisation oder für die, die du auswählst: nach Mitgliedsart, Gruppe oder Tag. Die Mitglieder finden ihn bei ihren Nachrichten, mit dem Bild der Organisation.',
+            membersText: 'Wer im Chat ist, musst du nicht pflegen. Kommt jemand in die Gruppe, bekommt den Tag oder tritt der Organisation bei, ist die Person dabei. Geht jemand, ist sie draußen. Leute auf Probe sind nur dabei, wenn deine Auswahl sie enthält. Kinder sind erst dabei, wenn eine erziehungsberechtigte Person Nachrichten erlaubt hat.',
             howTo: 'So eröffnest du einen Chat',
             step1: 'Klicke auf „Chat eröffnen".',
-            step2: 'Gib dem Chat einen Namen und wähle, für wen er ist. Du wählst so aus wie bei einem Termin. Mit „oder" kommen etwa die Jugendgruppe und der Tag ihrer Leitung zusammen in einen Chat. Wählst du niemanden, ist der Chat für die ganze Wache ohne die Leute auf Probe. Du kannst für dieselben Leute auch mehrere Chats eröffnen.',
+            step2: 'Gib dem Chat einen Namen und wähle, für wen er ist. Du wählst so aus wie bei einem Termin. Mit „oder" kommen etwa die Jugendgruppe und der Tag ihrer Leitung zusammen in einen Chat. Wählst du niemanden, ist der Chat für die ganze Organisation ohne die Leute auf Probe. Du kannst für dieselben Leute auch mehrere Chats eröffnen.',
             step3: 'Entscheide, ob auch die Erziehungsberechtigten dabei sind. Dann klicke auf „Eröffnen".',
-            listTitle: 'Die Chats der Wache',
+            listTitle: 'Die Chats der Organisation',
             listText: 'Hier stehen alle Chats, die offenen zuerst. Unter dem Namen steht „Für:" mit der Zielgruppe und wie viele dabei sind. Mit „Bearbeiten" änderst du Namen, Zielgruppe und Erziehungsberechtigte, auch bei einem geschlossenen Chat. Ein geschlossener Chat trägt das Datum, seit dem er zu ist.',
             guardiansTitle: 'Erziehungsberechtigte aufnehmen',
-            guardiansText: 'Den Schalter gibt es für jeden Chat, auch für einen für die ganze Wache. Ist er an, sind die Erziehungsberechtigten der Mitglieder ebenfalls im Chat. Sie lesen und schreiben wie alle anderen. Das gilt auch, wenn ihr Kind selbst noch keine Nachrichten hat. In der Mitgliederliste steht bei ihnen, für wen sie dabei sind.',
+            guardiansText: 'Den Schalter gibt es für jeden Chat, auch für einen für die ganze Organisation. Ist er an, sind die Erziehungsberechtigten der Mitglieder ebenfalls im Chat. Sie lesen und schreiben wie alle anderen. Das gilt auch, wenn ihr Kind selbst noch keine Nachrichten hat. In der Mitgliederliste steht bei ihnen, für wen sie dabei sind.',
             closeTitle: 'Schließen und betreuen',
             closeText: 'Schließt du einen Chat, bleibt er für alle lesbar, nimmt aber nichts Neues mehr an. Mit „Wieder öffnen" geht er wieder auf. Wird eine Gruppe oder ein Tag aus seiner Zielgruppe gelöscht, oder ist niemand der einzeln Ausgewählten mehr da, schließt sich der Chat von selbst und zeigt das an. Gib ihm dann mit „Bearbeiten" eine neue Zielgruppe, danach lässt er sich wieder öffnen. Private Tags stehen nicht zur Auswahl, denn der Chat zeigt, wer dabei ist.',
-            moderateText: 'Mit der Berechtigung „Chats moderieren" kannst du in jedem Chat, in dem du bist, jede Nachricht für die Wache entfernen. Gemeldete Nachrichten findest du unter „Gemeldete Nachrichten".',
-            tip: 'Chats anlegen, ändern und schließen erlaubt die Berechtigung „Chats bearbeiten". „Wachenchats verwalten" umfasst sie und „Chats moderieren".',
+            moderateText: 'Mit der Berechtigung „Chats moderieren" kannst du in jedem Chat, in dem du bist, jede Nachricht für die Organisation entfernen. Gemeldete Nachrichten findest du unter „Gemeldete Nachrichten".',
+            tip: 'Chats anlegen, ändern und schließen erlaubt die Berechtigung „Chats bearbeiten". „Organisationschats verwalten" umfasst sie und „Chats moderieren".',
             example: {
                 youth: 'Jugendgruppe',
                 youthLeaders: 'Jugendleitung',
@@ -1470,22 +1470,22 @@ volumes:
         },
         messageReports: {
             title: 'Gemeldete Nachrichten',
-            subtitle: 'Nachrichten aus den Wachenchats ansehen, die jemand gemeldet hat.',
+            subtitle: 'Nachrichten aus den Organisationschats ansehen, die jemand gemeldet hat.',
             whatIs: 'Was steht hier?',
-            whatIsText: 'Mitglieder können in einem Wachenchat eine fremde Nachricht melden. Hier siehst du jede offene Meldung, die älteste zuerst. Private Unterhaltungen gehören keiner Wache und landen nie hier.',
+            whatIsText: 'Mitglieder können in einem Organisationschat eine fremde Nachricht melden. Hier siehst du jede offene Meldung, die älteste zuerst. Private Unterhaltungen gehören keiner Organisation und landen nie hier.',
             notifyText: 'Zu jeder neuen Meldung bekommst du eine Benachrichtigung. Wer selbst meldet, bekommt keine für die eigene Meldung.',
             howTo: 'Eine Meldung ansehen',
             howToText: 'Oben stehen der Chat, wer gemeldet hat und wann, und der Grund, falls einer angegeben wurde. Darunter steht die Nachricht so, wie sie beim Melden lautete. Im Verlauf siehst du, was davor und danach geschrieben wurde. Die gemeldete Nachricht ist dort markiert, auch wenn sie inzwischen geändert wurde.',
             decideTitle: 'Entscheiden',
-            removeText: '„Für die Wache entfernen" fragt noch einmal nach und entfernt die Nachricht dann. Für alle steht dort „Von der Wache entfernt". Wer sie entfernt hat, sehen nur die, die die Chats moderieren.',
+            removeText: '„Für die Organisation entfernen" fragt noch einmal nach und entfernt die Nachricht dann. Für alle steht dort „Von der Organisation entfernt". Wer sie entfernt hat, sehen nur die, die die Chats moderieren.',
             dismissText: '„Meldung verwerfen" lässt die Nachricht stehen. Beides erledigt alle offenen Meldungen zu dieser Nachricht. Löscht die schreibende Person ihre Nachricht selbst, verschwindet die Meldung auch.',
             emptyTitle: 'Keine Meldungen',
-            tip: 'Dafür brauchst du die Berechtigung „Chats moderieren". „Wachenchats verwalten" enthält sie.',
+            tip: 'Dafür brauchst du die Berechtigung „Chats moderieren". „Organisationschats verwalten" enthält sie.',
             example: {
                 reporterLast: 'Becker',
                 beforeLast: 'Wagner',
                 authorLast: 'Schmidt',
-                chat: 'Ganze Wache',
+                chat: 'Ganze Organisation',
                 reporter: 'Julia',
                 reason: 'Das ist beleidigend.',
                 reported: 'Ihr seid alle zu langsam.',
@@ -1508,7 +1508,7 @@ volumes:
                 + 'Gruppe stehen, listet die Datenschutzerklärung vollständig auf. Hast du die Speicherung '
                 + 'abgelehnt, bringt „Entscheidung ändern" auf der Anmeldeseite die Auswahl zurück.',
             themeTitle: 'Erscheinungsbild',
-            themeText: 'Hier kannst du dein Farbschema und den Modus (Hell/Dunkel) anpassen. Wenn die Wache es erlaubt, kannst du ein eigenes Farbschema wählen. Andernfalls siehst du eine Hinweismeldung.',
+            themeText: 'Hier kannst du dein Farbschema und den Modus (Hell/Dunkel) anpassen. Wenn die Organisation es erlaubt, kannst du ein eigenes Farbschema wählen. Andernfalls siehst du eine Hinweismeldung.',
             sidebarTitle: 'Seitenleiste',
             sidebarText: 'Unter „Konto → Erscheinungsbild" legst du fest, wie die Seitenleiste ihre Bereiche zeigt. '
                 + 'Normalerweise öffnet ein Bereich an Stelle der Liste, „Alle Bereiche" führt zurück. Mit „Alle '
@@ -1533,7 +1533,7 @@ volumes:
             title: 'Erscheinungsbild',
             subtitle: 'Farbschema, Modus und Stil anpassen.',
             whatIs: 'Was kann ich hier einstellen?',
-            whatIsText: 'Wähle ein Farbschema, den Modus (Hell/Dunkel) und den Stil (Abgerundet/Eckig). Wenn die Wache das erlaubt, kannst du dein eigenes Erscheinungsbild wählen.',
+            whatIsText: 'Wähle ein Farbschema, den Modus (Hell/Dunkel) und den Stil (Abgerundet/Eckig). Wenn die Organisation das erlaubt, kannst du dein eigenes Erscheinungsbild wählen.',
             tip: 'Deine Auswahl wird sofort gespeichert und auf allen Geräten übernommen.',
         },
         sessions: {
@@ -1572,12 +1572,12 @@ volumes:
             anotherDeviceNumberText: 'Zum Schluss wirst du nach der Zahl gefragt und wählst sie aus sechs aus. Wähle nur die Zahl, die du auf dem neuen Gerät wirklich vor dir siehst. Bekommst du einen QR-Code geschickt, kann dir niemand die Zahl zeigen, und genau daran erkennst du, dass etwas nicht stimmt.',
             anotherDeviceWrongNumberText: 'Eine falsch gewählte Zahl beendet die Anfrage. Das ist Absicht: So bleibt es bei einem einzigen Versuch, und das neue Gerät muss eine neue Anfrage stellen. Ohne Scanner gibst du statt des QR-Codes den Code ein, der auf dem neuen Gerät steht.',
             anotherDeviceSignIn: 'Du hast dabei zwei Möglichkeiten. Entweder legt das neue Gerät einen Passkey an, dann meldest du dich dort künftig ohne zweites Gerät an. Oder es wird nur angemeldet, ohne dass etwas gespeichert wird. Das zweite ist für geliehene oder fremde Geräte gedacht: es bleibt nichts zurück, und die Anmeldung endet mit der Sitzung.',
-            anotherDeviceGuardian: 'Betreust du Mitglieder, kannst du beim Freischalten auswählen, wen du anmeldest. So kommt ein Kind ohne eigenes Passwort an einem Gerät in der Wache hinein.',
+            anotherDeviceGuardian: 'Betreust du Mitglieder, kannst du beim Freischalten auswählen, wen du anmeldest. So kommt ein Kind ohne eigenes Passwort an einem Gerät in der Organisation hinein.',
             stepUpTitle: 'Sicherheitsbestätigung bei sensiblen Aktionen',
             stepUpText: 'Aktionen wie Passwortänderung, Kontoabmeldungen, das Entfernen von 2FA oder das Ändern von Rollen erfordern eine frische Bestätigung mit deinem zweiten Faktor. So bleibt eine gestohlene Sitzung allein nicht ausreichend, um sensible Vorgänge zu starten.',
             stepUpAnotherDevice: 'Hast du auf dem Gerät vor dir weder Passwort noch Passkey, kannst du stattdessen auf einem Gerät bestätigen, auf dem du schon angemeldet bist. Dort steht, was bestätigt wird, und du antwortest dort mit deinem Passkey oder Passwort. Ein Gerät, das selbst nur so angemeldet wurde, kann diese Bestätigung nicht geben.',
             lockedOutTitle: 'Was tun, wenn ich ausgesperrt bin?',
-            lockedOutText: 'Gerät verloren? Nutze einen Wiederherstellungscode beim Login. Hast du auch die nicht mehr, kontaktiere eine Wachen-Administration oder die Instanz-Administration - sie kann deine 2FA-Einrichtung zurücksetzen. Du wirst beim nächsten Login zur Neueinrichtung aufgefordert.',
+            lockedOutText: 'Gerät verloren? Nutze einen Wiederherstellungscode beim Login. Hast du auch die nicht mehr, kontaktiere eine Organisationsadministration oder die Instanz-Administration - sie kann deine 2FA-Einrichtung zurücksetzen. Du wirst beim nächsten Login zur Neueinrichtung aufgefordert.',
             tip: 'Wenn du nur ein Gerät als zweiten Faktor nutzt, drucke die Wiederherstellungscodes aus oder lege sie in einem Passwort-Manager ab. Idealerweise registrierst du zusätzlich einen zweiten Hardware-Schlüssel als Backup.',
         },
         notifications: {
@@ -1586,10 +1586,10 @@ volumes:
             whatIs: 'Wie funktionieren Benachrichtigungen?',
             whatIsText: 'Du kannst für jeden Benachrichtigungstyp einzeln festlegen, ob du per App und/oder per E-Mail informiert werden willst. E-Mail-Benachrichtigungen erfordern eine aktive E-Mail-Konfiguration.',
             typesTitle: 'Benachrichtigungstypen',
-            typesText: 'Die Typen sind Neuigkeiten, Kommentare, Erwähnungen, neue Termine, Kommentare zu Terminen, Anmeldungen, Gruppen, Profil, Beschaffung und Ablaufdaten. „Kommentare zu Terminen" betrifft nur, wer Termine verwaltet: Jeder neue Kommentar, der unter einem Termin eine Unterhaltung beginnt, landet bei dir, auch von Mitgliedern einer Partnerwache. Bist du im Kommentar erwähnt, bekommst du nur die Erwähnung.',
+            typesText: 'Die Typen sind Neuigkeiten, Kommentare, Erwähnungen, neue Termine, Kommentare zu Terminen, Anmeldungen, Gruppen, Profil, Beschaffung und Ablaufdaten. „Kommentare zu Terminen" betrifft nur, wer Termine verwaltet: Jeder neue Kommentar, der unter einem Termin eine Unterhaltung beginnt, landet bei dir, auch von Mitgliedern einer Partnerorganisation. Bist du im Kommentar erwähnt, bekommst du nur die Erwähnung.',
             matrixTitle: 'Benachrichtigungsmatrix',
-            matrixText: 'Für jeden Typ kannst du drei Kanäle einzeln aktivieren: App (erscheint auf der Übersicht), E-Mail und Feed. Die Tabelle zeigt jeden Typ mit Schaltern für jeden Kanal. Typen eines Moduls, das deine Wache ausgeschaltet hat, stehen nicht in der Tabelle; deine Einstellung dazu bleibt erhalten.',
-            matrixNoMail: 'Hat deine Wache keinen E-Mail-Versand eingerichtet und teilt die Instanz ihren auch nicht mit ihr, fehlen der Schalter für E-Mails und die Spalte „E-Mail“. Ein Hinweis oben zeigt dann, dass Benachrichtigungen nicht per E-Mail kommen können.',
+            matrixText: 'Für jeden Typ kannst du drei Kanäle einzeln aktivieren: App (erscheint auf der Übersicht), E-Mail und Feed. Die Tabelle zeigt jeden Typ mit Schaltern für jeden Kanal. Typen eines Moduls, das deine Organisation ausgeschaltet hat, stehen nicht in der Tabelle; deine Einstellung dazu bleibt erhalten.',
+            matrixNoMail: 'Hat deine Organisation keinen E-Mail-Versand eingerichtet und teilt die Instanz ihren auch nicht mit ihr, fehlen der Schalter für E-Mails und die Spalte „E-Mail“. Ein Hinweis oben zeigt dann, dass Benachrichtigungen nicht per E-Mail kommen können.',
             pushTitle: 'Push-Benachrichtigungen',
             pushText: 'Mit Push-Benachrichtigungen erscheinen Benachrichtigungen auf deinem Handy oder Computer, auch wenn Ember geschlossen ist. Du schaltest sie oben auf dieser Seite für das Gerät ein, auf dem du gerade bist; der Browser fragt dann einmal nach der Erlaubnis. Die Spalte „Push“ legt fest, welche Arten gepusht werden. Auf iPhone und iPad geht das nur, wenn Ember auf dem Home-Bildschirm liegt. Neue Nachrichten aus deinen Unterhaltungen kommen ebenfalls als Push, außer aus stummgeschalteten und solange du Ember offen hast; das schaltest du auf der Karte mit „Nachrichten per Push“ für dein ganzes Konto.',
             pushRemove: 'Abschalten kannst du sie hier mit „Entfernen“, in der Liste deiner Anmeldungen mit „Push entfernen“ oder in den Einstellungen des Browsers. Wer sich abmeldet, bekommt auf dem Gerät ebenfalls keine Pushes mehr. Der volle Text erscheint auch auf dem Sperrbildschirm, wenn du das in den Einstellungen deines Telefons nicht ausblendest.',
@@ -1684,7 +1684,7 @@ volumes:
             title: 'iCal-Kalender einrichten',
             subtitle: 'Deine Termine in einer externen Kalender-App anzeigen.',
             whatIs: 'Was ist ein iCal-Abo?',
-            whatIsText: 'iCal ist ein Standard-Format für Kalender. Wenn du die iCal-URL abonnierst, erscheinen deine Wach-Termine automatisch in deiner Kalender-App - und werden regelmäßig aktualisiert.',
+            whatIsText: 'iCal ist ein Standard-Format für Kalender. Wenn du die iCal-URL abonnierst, erscheinen die Termine deiner Organisation automatisch in deiner Kalender-App - und werden regelmäßig aktualisiert.',
             tokenTitle: 'Feed-Token erstellen',
             tokenText: 'Gehe zu Einstellungen → Benachrichtigungen und erstelle einen Feed-Token. Kopiere die iCal-URL. Termine, die du abgelehnt hast, werden automatisch ausgeblendet. Bei Terminen mit Anmeldung gilt das nach dem Anmeldeschluss auch für eine offene Antwort: nur ein zugesagter Platz bleibt im Kalender stehen. Solange die Anmeldung läuft, bleibt der Termin sichtbar.',
             stepsTitle: 'Allgemeine Schritte',
@@ -1706,20 +1706,20 @@ volumes:
             tip: 'Kalender-Apps aktualisieren Abos in der Regel alle paar Stunden. Kurzfristige Änderungen siehst du möglicherweise erst nach der nächsten Synchronisation.',
             categoriesTitle: 'Kategorien weglassen',
             categoriesText: 'Unter dem iCal-Abo wählst du Kategorien, die dein Kalender weglassen soll, zum Beispiel alles außer Übungen. Ohne Auswahl erscheinen alle Kategorien, Termine ohne Kategorie erscheinen immer. Termine, zu denen du oder jemand in deiner Obhut angemeldet ist, bleiben im Kalender, auch wenn ihre Kategorie weggelassen wird. Die Adresse bleibt dabei gleich.',
-            sharedTitle: 'Ein Kalender für die ganze Wache',
-            sharedText: 'Dein Abo zeigt deine eigenen Anmeldungen und gehört dir. Für einen gemeinsamen Kalender, etwa einen Bildschirm in der Wache, legt die Terminverwaltung einen Kalender-Feed der Wache an.',
+            sharedTitle: 'Ein Kalender für die ganze Organisation',
+            sharedText: 'Dein Abo zeigt deine eigenen Anmeldungen und gehört dir. Für einen gemeinsamen Kalender, etwa einen Bildschirm in der Organisation, legt die Terminverwaltung einen Kalender-Feed der Organisation an.',
         },
         modules: {
             title: 'Module',
-            subtitle: 'Funktionsmodule der Wache aktivieren und deaktivieren.',
+            subtitle: 'Funktionsmodule der Organisation aktivieren und deaktivieren.',
             whatIs: 'Was sind Module?',
             whatIsText: 'Module sind Funktionsbereiche wie Inventar, Termine, Neuigkeiten oder Quiz. Deaktivierte Module sind für alle Mitglieder unsichtbar. Das ist nützlich, wenn du bestimmte Funktionen nicht benötigst.',
             howToTitle: 'Module ein- und ausschalten',
             howToText: 'Jedes Modul hat einen Schalter, und unter seinem Namen steht, wofür es da ist. Ist der Schalter aktiv (grün), ist das Modul für alle Mitglieder sichtbar. Ist der Schalter aus (rot), wird das Modul ausgeblendet. Keine Daten gehen verloren.',
             partsTitle: 'Teile des Inventars',
-            partsText: 'Vorgänge, Verleih, Beschaffung, das Selbstprüfen der Ausrüstung und Inventarprüfungen haben eigene Schalter unter dem Inventar. So kann eine Wache zum Beispiel ihr Inventar führen, ohne Ausrüstung an Partnerwachen zu verleihen. Ist das Inventar selbst aus, sind auch alle seine Teile aus.',
+            partsText: 'Vorgänge, Verleih, Beschaffung, das Selbstprüfen der Ausrüstung und Inventarprüfungen haben eigene Schalter unter dem Inventar. So kann eine Organisation zum Beispiel ihr Inventar führen, ohne Ausrüstung an Partnerorganisationen zu verleihen. Ist das Inventar selbst aus, sind auch alle seine Teile aus.',
             effectsTitle: 'Was ein ausgeschaltetes Modul mitnimmt',
-            effectsText: 'Ein ausgeschaltetes Modul verschwindet ganz: Seine Seiten sind nicht mehr erreichbar, seine Benachrichtigungen werden weder angezeigt noch gezählt noch gemailt, und seine Berechtigungen stehen nicht mehr zur Auswahl und gelten nicht. Partnerwachen und öffentliche Seiten sehen nichts mehr davon. Vergebene Berechtigungen und vorhandene Benachrichtigungen bleiben gespeichert und sind wieder da, sobald das Modul eingeschaltet wird.',
+            effectsText: 'Ein ausgeschaltetes Modul verschwindet ganz: Seine Seiten sind nicht mehr erreichbar, seine Benachrichtigungen werden weder angezeigt noch gezählt noch gemailt, und seine Berechtigungen stehen nicht mehr zur Auswahl und gelten nicht. Partnerorganisationen und öffentliche Seiten sehen nichts mehr davon. Vergebene Berechtigungen und vorhandene Benachrichtigungen bleiben gespeichert und sind wieder da, sobald das Modul eingeschaltet wird.',
             clusterText: 'Schaltet der Verband ein Modul oder einen Teil davon ab, ist der Schalter gesperrt und nennt den Verband.',
             financeTitle: 'Finanzen',
             financeText: 'Bei einer neuen Organisation sind die Finanzen ausgeschaltet. Schaltest du sie zum ersten Mal ein, darf das Team danach Erstattungen beantragen. Diese Berechtigung kannst du unter Mitglieder → Typberechtigungen wieder wegnehmen; beim nächsten Einschalten kommt sie nicht zurück. Wer die Finanzen einrichtet, sieht neben den eingeschalteten Finanzen „Einrichten“ und kommt damit zur Einrichtung.',
@@ -1727,20 +1727,20 @@ volumes:
         },
         import: {
             title: 'Import / Export',
-            subtitle: 'Wach-Daten importieren, exportieren und transferieren.',
+            subtitle: 'Organisationsdaten importieren, exportieren und transferieren.',
             whatIs: 'Was kann ich hier tun?',
-            whatIsText: 'Du kannst Wach-Daten als Datei exportieren und auf einer anderen Instanz wieder importieren. Außerdem kannst du einen Transfer-Code erstellen, um die gesamte Wache auf eine andere Ember-Instanz zu übertragen.',
+            whatIsText: 'Du kannst Organisationsdaten als Datei exportieren und auf einer anderen Instanz wieder importieren. Außerdem kannst du einen Transfer-Code erstellen, um die gesamte Organisation auf eine andere Ember-Instanz zu übertragen.',
             importTitle: 'Daten importieren',
-            importText: 'Gib die URL der Quell-Instanz und den Transfer-Token ein, um die Daten einer anderen Wache zu importieren. Der Import überschreibt bestehende Daten.',
-            transferTitle: 'Wach-Transfer',
-            transferText: 'Ein Transfer-Code ermöglicht es, die Wache mit allen Daten auf eine andere Ember-Instanz zu verschieben. Der Code ist 24 Stunden gültig.',
+            importText: 'Gib die URL der Quell-Instanz und den Transfer-Token ein, um die Daten einer anderen Organisation zu importieren. Der Import überschreibt bestehende Daten.',
+            transferTitle: 'Organisationstransfer',
+            transferText: 'Ein Transfer-Code ermöglicht es, die Organisation mit allen Daten auf eine andere Ember-Instanz zu verschieben. Der Code ist 24 Stunden gültig.',
             tip: 'Der Transfer-Code ist 24 Stunden gültig. Stelle sicher, dass die Ziel-Instanz bereit ist, bevor du ihn erstellst.',
         },
         mailConfig: {
             title: 'E-Mail-Konfiguration',
-            subtitle: 'So richtest du den E-Mail-Versand für deine Wache ein.',
+            subtitle: 'So richtest du den E-Mail-Versand für deine Organisation ein.',
             whatIs: 'Was ist die E-Mail-Konfiguration?',
-            whatIsText: 'Hier legst du fest, wie deine Wache E-Mails an Mitglieder verschickt - zum Beispiel Benachrichtigungen über neue Termine, Neuigkeiten oder Einladungen zu Umfragen.',
+            whatIsText: 'Hier legst du fest, wie deine Organisation E-Mails an Mitglieder verschickt - zum Beispiel Benachrichtigungen über neue Termine, Neuigkeiten oder Einladungen zu Umfragen.',
             whatIsText2: 'Du brauchst einen E-Mail-Anbieter, damit E-Mails versendet werden können. Ohne Konfiguration werden keine Benachrichtigungen per E-Mail verschickt.',
             fallbackTitle: 'Ausweichanbieter',
             fallbackText: 'Unter der Konfiguration kannst du weitere Anbieter in einer Reihenfolge '
@@ -1749,7 +1749,7 @@ volumes:
             fallbackText2: 'Das hilft vor allem, wenn nicht deine Nachricht, sondern der '
                 + 'Absendeserver deines Anbieters abgelehnt wird - etwa weil er auf einer Sperrliste '
                 + 'gelandet ist. In dem Fall wird sofort der nächste Anbieter genommen, weil ein '
-                + 'weiterer Versuch über denselben Weg genauso abgelehnt würde. Deine Wache bleibt '
+                + 'weiterer Versuch über denselben Weg genauso abgelehnt würde. Deine Organisation bleibt '
                 + 'dabei bei ihren eigenen Anbietern; es wird nie still über den Versand der Instanz '
                 + 'ausgewichen.',
             providersTitle: 'Welche Anbieter gibt es?',
@@ -1771,8 +1771,8 @@ volumes:
             freeTitle: 'Kostenlose Tarife und Einschränkungen',
             freeText: 'Viele Anbieter haben einen kostenlosen Tarif, aber mit Einschränkungen:',
             freeBrevo: 'Brevo - 300 E-Mails pro Tag kostenlos. Kein monatliches Limit.',
-            freeSweego: 'Sweego - 500 E-Mails pro Tag kostenlos im Starttarif. Ideal für kleinere Wachen.',
-            freeTwilio: 'Twilio (SendGrid) - 100 E-Mails pro Tag kostenlos. Für größere Wachen schnell zu wenig.',
+            freeSweego: 'Sweego - 500 E-Mails pro Tag kostenlos im Starttarif. Ideal für kleinere Organisationen.',
+            freeTwilio: 'Twilio (SendGrid) - 100 E-Mails pro Tag kostenlos. Für größere Organisationen schnell zu wenig.',
             freeRapidmail: 'RapidMail - Kein kostenloser Tarif. Bezahltes Abonnement erforderlich.',
             senderTitle: 'Absender-Einstellungen',
             senderText: 'Für jeden Anbieter musst du eine Absender-Adresse und einen Absender-Namen festlegen:',
@@ -1794,10 +1794,10 @@ volumes:
             testTitle: 'Verbindung testen',
             testText: 'Mit dem Button „Verbindung testen" prüfst du, ob die Zugangsdaten stimmen. Mit „Test-Mail an mich senden" schickst du dir selbst eine echte Test-E-Mail an deine eigene Adresse, um den Versand von Anfang bis Ende zu prüfen.',
             instanceTitle: 'Mailanbieter der Instanz',
-            instanceText: 'Die Verwaltung der Instanz kann deiner Wache ihre eigenen Mailanbieter freigeben. Dann verschickt die Instanz eure Mails mit, sobald eure eigenen Anbieter für den Tag nichts mehr übrig haben. Hat deine Wache gar keinen eigenen Anbieter, gehen die Mails gleich über die Instanz.',
-            instanceText2: 'Im Kasten „Mailanbieter der Instanz" siehst du, ob die Freigabe besteht und wie viele Mails heute schon über die Instanz gingen, gegen die feste Höchstzahl der Wache, wo eine gesetzt ist. Ist sie oder der Anteil aller Wachen erreicht, warten weitere Mails bis zum nächsten Tag. In der Zustellung stehen die Anbieter der Instanz unter euren eigenen, mit dem Zeichen „Instanz".',
-            replyToText: 'Mails über die Instanz kommen von ihrer Adresse, aber mit dem Namen deiner Wache. Trag deshalb ganz oben auf der Seite eine Antwortadresse ein, damit Antworten bei euch ankommen. Sie gilt für alle Mails deiner Wache, auch über eure eigenen Anbieter.',
-            tip: 'Für kleine Wachen reicht oft der kostenlose Tarif von Brevo oder Sweego. Beide hosten in der EU und sind DSGVO-konform.',
+            instanceText: 'Die Verwaltung der Instanz kann deiner Organisation ihre eigenen Mailanbieter freigeben. Dann verschickt die Instanz eure Mails mit, sobald eure eigenen Anbieter für den Tag nichts mehr übrig haben. Hat deine Organisation gar keinen eigenen Anbieter, gehen die Mails gleich über die Instanz.',
+            instanceText2: 'Im Kasten „Mailanbieter der Instanz" siehst du, ob die Freigabe besteht und wie viele Mails heute schon über die Instanz gingen, gegen die feste Höchstzahl der Organisation, wo eine gesetzt ist. Ist sie oder der Anteil aller Organisationen erreicht, warten weitere Mails bis zum nächsten Tag. In der Zustellung stehen die Anbieter der Instanz unter euren eigenen, mit dem Zeichen „Instanz".',
+            replyToText: 'Mails über die Instanz kommen von ihrer Adresse, aber mit dem Namen deiner Organisation. Trag deshalb ganz oben auf der Seite eine Antwortadresse ein, damit Antworten bei euch ankommen. Sie gilt für alle Mails deiner Organisation, auch über eure eigenen Anbieter.',
+            tip: 'Für kleine Organisationen reicht oft der kostenlose Tarif von Brevo oder Sweego. Beide hosten in der EU und sind DSGVO-konform.',
         },
         mailVendor: {
             title: '{vendor} einrichten',
@@ -1936,7 +1936,7 @@ volumes:
                 + 'gewählte Frage gestellt wird. Dieselbe Frage kann mehreren Zielgruppen gestellt '
                 + 'werden, ohne zweimal zu existieren; so sammelt sie auch nur eine Antwort.',
             roleTrial: 'Probe - wer auf Probe dabei und noch kein Mitglied ist.',
-            roleMember: 'Mitglieder - alle Mitglieder der Wache.',
+            roleMember: 'Mitglieder - alle Mitglieder der Organisation.',
             roleGuardian: 'Erziehungsberechtigte - wer andere Mitglieder verwaltet.',
             roleTeam: 'Team - Teammitglieder.',
             roleStationManager: 'Leitung - Leitungsmitglieder.',
@@ -1959,7 +1959,7 @@ volumes:
             typeText: 'Text - Freies Textfeld.',
             typeNumber: 'Zahl - Nur Zahlen.',
             typeDate: 'Datum - Ein Datumsfeld.',
-            typeBirthDate: 'Geburtsdatum - Ein Datumsfeld, das als Geburtsdatum gilt. Davon kann es pro Wache nur eines geben; der Typ steht erst wieder zur Auswahl, wenn du das bestehende Feld gelöscht oder umgestellt hast.',
+            typeBirthDate: 'Geburtsdatum - Ein Datumsfeld, das als Geburtsdatum gilt. Davon kann es pro Organisation nur eines geben; der Typ steht erst wieder zur Auswahl, wenn du das bestehende Feld gelöscht oder umgestellt hast.',
             typeExpiryDate: 'Ablaufdatum - Ein Datum, das abläuft, etwa ein Erste-Hilfe-Kurs oder ein '
                 + 'Führerschein. Eingetragen wird der letzte gültige Tag. Kurz davor steht es gelb, danach rot, '
                 + 'und Ember erinnert rechtzeitig daran.',
@@ -1968,7 +1968,7 @@ volumes:
             typeGender: 'Geschlecht - Eine Auswahl, deren Antworten festlegen, mit welchen Pronomen Dokumente über '
                 + 'das Mitglied schreiben. Neu angelegt bringt sie männlich und weiblich mit, weitere Antworten '
                 + 'kommen dazu. Jede Antwort steht für er, sie, eigene Pronomen je Sprache oder den Vornamen. '
-                + 'Pro Wache gibt es ein Geschlechtsfeld, das eigene oder das des Verbands. Ein bestehendes '
+                + 'Pro Organisation gibt es ein Geschlechtsfeld, das eigene oder das des Verbands. Ein bestehendes '
                 + 'Auswahlfeld lässt sich zum Geschlecht umstellen; die gegebenen Antworten bleiben erhalten.',
             typeAge: 'Alter - Wird automatisch aus einem Datumsfeld berechnet. Weil niemand es einträgt, '
                 + 'ist es nie Pflicht und nie gesperrt; wird ein Pflichtfeld zum Alter, entfällt die Pflicht.',
@@ -2006,11 +2006,11 @@ volumes:
         },
         membersCreate: {
             title: 'Mitglied anlegen',
-            subtitle: 'Neue Mitglieder zur Wache einladen.',
+            subtitle: 'Neue Mitglieder zur Organisation einladen.',
             howTo: 'Wie lege ich ein neues Mitglied an?',
             howToText: 'Du kannst neue Mitglieder in mehreren Schritten anlegen. Wie ein Formular, das du Seite für Seite ausfüllst:',
             step1: 'Schritt 1: Rolle wählen',
-            roleMember: 'Mitglied - Ein normales Mitglied der Wache (z.B. ein Kind oder Jugendlicher).',
+            roleMember: 'Mitglied - Ein normales Mitglied der Organisation (z.B. ein Kind oder Jugendlicher).',
             roleMemberManager: 'Erziehungsberechtigter - Jemand, der andere Mitglieder verwaltet (z.B. ein Elternteil).',
             roleTeam: 'Team - Ein Teammitglied mit erweiterten Rechten (z.B. ein Betreuer).',
             step2: 'Schritt 2: Persönliche Daten',
@@ -2022,8 +2022,8 @@ volumes:
                 + 'Mail zugestellt werden könnte, und dann hilft nur eine nachgetragene Adresse.',
             findTitle: 'Eine Person mit Konto über ihren Namen finden',
             findText: 'Hat die Person schon ein Konto auf dieser Instanz, suchst du sie oben über ihren Namen. Ihre Adresse brauchst du dafür nicht. Groß- und Kleinschreibung und Akzente spielen keine Rolle. Ein Wort braucht mindestens drei Buchstaben.',
-            findWho: 'Gefunden werden Personen, die mit dir eine Wache oder einen Verband teilen. Alle anderen findest du erst, wenn sie „Für alle Wachen auffindbar“ eingeschaltet haben. Ihre Adresse siehst du nie.',
-            findAsk: 'Die ausgewählte Person wird gefragt, ob sie ihr Konto verknüpfen möchte. Bis sie zustimmt, hat das Mitglied kein Konto. Manche Personen sind ausgegraut: Sie sind schon an der Wache, wurden schon gefragt oder haben vor Kurzem abgelehnt. Dieselbe Person lässt sich höchstens einmal am Tag einladen.',
+            findWho: 'Gefunden werden Personen, die mit dir eine Organisation oder einen Verband teilen. Alle anderen findest du erst, wenn sie „Für alle Organisationen auffindbar“ eingeschaltet haben. Ihre Adresse siehst du nie.',
+            findAsk: 'Die ausgewählte Person wird gefragt, ob sie ihr Konto verknüpfen möchte. Bis sie zustimmt, hat das Mitglied kein Konto. Manche Personen sind ausgegraut: Sie sind schon in der Organisation, wurden schon gefragt oder haben vor Kurzem abgelehnt. Dieselbe Person lässt sich höchstens einmal am Tag einladen.',
             findExampleName: 'Anna Schmidt',
             findExampleStation: 'Wache Nord',
             findExampleOther: 'Jonas Becker',
@@ -2031,7 +2031,7 @@ volumes:
             oneTimePasswordTitle: 'Ohne Mailserver: das Einmalpasswort',
             oneTimePasswordText: 'Hat deine Instanz keinen Mailserver, kommt keine Mail mit Link an. Dann zeigt dir der Assistent den Schalter „Einmalpasswort erstellen". Ist er an, zeigt Ember nach dem Anlegen die Zugangsdaten.',
             oneTimePasswordHandOver: 'Kopiere oder drucke die Zugangsdaten und gib sie der Person selbst. Sie sind nur einmal zu sehen. Beim ersten Anmelden wählt die Person ein eigenes Passwort.',
-            oneTimePasswordShared: 'Gehört die Adresse schon zu einem Konto einer anderen Wache, wird kein Einmalpasswort erstellt. Ember zeigt dir dann, warum. Hier hilft die Administration der Instanz.',
+            oneTimePasswordShared: 'Gehört die Adresse schon zu einem Konto einer anderen Organisation, wird kein Einmalpasswort erstellt. Ember zeigt dir dann, warum. Hier hilft die Administration der Instanz.',
             step3: 'Schritt 3: Profilfelder',
             step3Text: 'Fülle die Profilfelder aus. Pflichtfelder sind mit einem * markiert.',
             step4: 'Schritt 4: Gruppen',
@@ -2049,9 +2049,9 @@ volumes:
         },
         membersList: {
             title: 'Mitgliederliste',
-            subtitle: 'Alle Mitglieder der Wache auf einen Blick.',
+            subtitle: 'Alle Mitglieder der Organisation auf einen Blick.',
             whatIs: 'Die Mitgliederliste',
-            whatIsText: 'Hier siehst du alle Mitglieder deiner Wache in einer Tabelle. Du kannst sie sortieren, filtern und durchsuchen.',
+            whatIsText: 'Hier siehst du alle Mitglieder deiner Organisation in einer Tabelle. Du kannst sie sortieren, filtern und durchsuchen.',
             tabsTitle: 'Tabs',
             tabAll: 'Alle - Zeigt alle Mitglieder.',
             tabTrial: 'Probe - Nur Probemitglieder.',
@@ -2145,7 +2145,7 @@ volumes:
             whatIs: 'Wofür Vorlagen da sind',
             whatIsText: 'Eine Vorlage ist ein Brief mit Briefkopf und Text, in dem Platzhalter für die Daten eines '
                 + 'Mitglieds stehen: Name, Geburtsdatum, Mitglied seit, Profilfelder, Erziehungsberechtigte und die '
-                + 'Wache. Daraus erstellt Ember für ein Mitglied ein fertiges PDF, zum Beispiel eine '
+                + 'Organisation. Daraus erstellt Ember für ein Mitglied ein fertiges PDF, zum Beispiel eine '
                 + 'Teilnahmebescheinigung.',
             whatIsPdfText: 'Eine PDF-Vorlage ist ein fertiges Formular, etwa eine Einverständniserklärung. Du lädst '
                 + 'es als PDF hoch und setzt Felder auf seine Seiten. Ember füllt sie für jedes Mitglied aus, das '
@@ -2161,7 +2161,7 @@ volumes:
                 + 'Erstellen für ein Mitglied nicht zur Wahl, ihnen fehlen ohne Termin die Angaben.',
             issuerText: 'Nennt das Dokument eine ausstellende Person, zeigt der Dialog, wen die Vorlage dafür '
                 + 'vorsieht. Mit „Andere ausstellende Person" wählst du für dieses eine Dokument ein anderes '
-                + 'Mitglied der Wache und seine Funktion, die Vorschau zeigt sie sofort. Die Vorlage bleibt, wie sie '
+                + 'Mitglied der Organisation und seine Funktion, die Vorschau zeigt sie sofort. Die Vorlage bleibt, wie sie '
                 + 'ist. Beim Erstellen für mehrere Mitglieder geht das genauso, nach der ersten Vorschau, und gilt dann '
                 + 'für die ganze Erstellung. Selbst erstellte und mitzubringende Dokumente stellt immer die Person '
                 + 'der Vorlage aus.',
@@ -2173,18 +2173,18 @@ volumes:
             cooldownText: 'Damit niemand dasselbe Dokument ständig neu erstellt, hat jede Vorlage eine Wartezeit, '
                 + 'normal 30 Tage. Danach ist es wieder möglich, und Ember zeigt bis dahin das Datum an.',
             associationTitle: 'Vorlagen des Verbands',
-            associationText: 'Gehört die Wache zu einem Verband, stehen dessen Vorlagen mit dem Zeichen „Vom Verband" '
-                + 'in der Liste. Die Wache erstellt sie für ihre Mitglieder wie eigene Vorlagen, geändert werden sie '
-                + 'nur im Verband. Platzhalter wie der Name der Wache füllt Ember mit den Daten der Wache des Mitglieds.',
+            associationText: 'Gehört die Organisation zu einem Verband, stehen dessen Vorlagen mit dem Zeichen „Vom Verband" '
+                + 'in der Liste. Die Organisation erstellt sie für ihre Mitglieder wie eigene Vorlagen, geändert werden sie '
+                + 'nur im Verband. Platzhalter wie der Name der Organisation füllt Ember mit den Daten der Organisation des Mitglieds.',
             associationSelfServiceText: 'Ob Mitglieder eine Vorlage des Verbands selbst erstellen, entscheidet die '
-                + 'Wache: Ein Klick auf die Vorlage öffnet die Einstellung, dort schaltet sie das Selbst-Erstellen ein '
+                + 'Organisation: Ein Klick auf die Vorlage öffnet die Einstellung, dort schaltet sie das Selbst-Erstellen ein '
                 + 'und wählt, für wen. Das geht nur, wenn der Verband die Vorlage dafür anbietet.',
             listTitle: 'Die Liste der Vorlagen',
             listText: 'Jede Vorlage steht als Kachel mit einem Bild ihrer ersten Seite da, die Platzhalter mit ihrem '
                 + 'Namen statt mit Daten. Abzeichen zeigen die Art und jede Einstellung, die an ist: rechtlich, für '
                 + 'Termine, Selbst erstellen, vom Verband, archiviert. Eine Vorlage für Finanzdokumente trägt ein '
                 + 'gelbes Abzeichen mit ihrer Art: Rechnung, Zuwendungsbestätigung oder Sammelbestätigung. Die Liste beginnt mit den Vorlagen, aus denen '
-                + 'an dieser Wache zuletzt ein Dokument erstellt wurde. Oben suchst du nach dem Namen, filterst nach '
+                + 'in dieser Organisation zuletzt ein Dokument erstellt wurde. Oben suchst du nach dem Namen, filterst nach '
                 + 'Brief oder PDF und sortierst nach Name oder Datum, immer über alle Vorlagen und nicht nur über die '
                 + 'gerade gezeigte Seite.',
             listPickerText: 'Wo eine Vorlage gewählt wird, beim Erstellen für ein Mitglied, für viele Mitglieder und '
@@ -2198,7 +2198,7 @@ volumes:
                 + 'oder PDF mit Feldern, Ablage, Selbst-Erstellen mit Wartezeit und Zielgruppe. Sie beginnt bei '
                 + 'Version 1. Erstellte Dokumente und Termine bleiben bei der alten Vorlage.',
             duplicateAssociationText: 'Auch eine Vorlage des Verbands lässt sich duplizieren. Die Kopie gehört dann '
-                + 'der Wache, die sie frei ändern kann. Bilder aus den Medien des Verbands fehlen in der Kopie, bis du '
+                + 'der Organisation, die sie frei ändern kann. Bilder aus den Medien des Verbands fehlen in der Kopie, bis du '
                 + 'sie ersetzt. Ember weist nach dem Duplizieren darauf hin.',
             archiveTitle: 'Archivieren statt löschen',
             archiveText: 'Vorlagen werden nicht gelöscht, sondern archiviert. Eine archivierte Vorlage erstellt '
@@ -2223,9 +2223,9 @@ volumes:
         },
         documentSelfService: {
             title: 'Selbst erstellen',
-            subtitle: 'Dokumente aus den Vorlagen der Wache für dich und deine Kinder erstellen',
+            subtitle: 'Dokumente aus den Vorlagen der Organisation für dich und deine Kinder erstellen',
             whatIs: 'Was ist das?',
-            whatIsText: 'Hier stehen die Vorlagen, die die Wache zum Selbst-Erstellen freigegeben hat, etwa eine '
+            whatIsText: 'Hier stehen die Vorlagen, die die Organisation zum Selbst-Erstellen freigegeben hat, etwa eine '
                 + 'Teilnahmebescheinigung. Ein erstelltes Dokument wird bei der Person abgelegt und steht danach unter '
                 + 'Meine Dokumente. In der Seitenleiste steht der Eintrag nur, wenn es für dich oder eines deiner '
                 + 'Kinder mindestens eine solche Vorlage gibt.',
@@ -2237,7 +2237,7 @@ volumes:
             childrenTitle: 'Für Kinder',
             childrenText: 'Erziehungsberechtigte sehen oben einen Reiter je Person: „Meine“ und eines für jedes Kind. '
                 + 'Die Vorlagen und Wartezeiten gelten je Person.',
-            tip: 'Steht hier nichts, hat die Wache gerade keine Vorlage zum Selbst-Erstellen freigegeben.',
+            tip: 'Steht hier nichts, hat die Organisation gerade keine Vorlage zum Selbst-Erstellen freigegeben.',
         },
         letterEdges: {
             title: 'Kopf- und Fußzeilen',
@@ -2282,11 +2282,11 @@ volumes:
             title: 'Seite und Schriften',
             subtitle: 'Womit neue Briefvorlagen beginnen',
             whatIs: 'Wofür diese Seite da ist',
-            whatIsText: 'Hier legst du fest, mit welcher Seite neue Briefvorlagen der Wache beginnen: Ränder, '
+            whatIsText: 'Hier legst du fest, mit welcher Seite neue Briefvorlagen der Organisation beginnen: Ränder, '
                 + 'Abstände zu Kopf- und Fußzeile, Schriftgröße und die Schriften für Text, Kopf- und Fußzeile. '
                 + 'So musst du sie nicht bei jeder neuen Vorlage von Hand einstellen.',
             whatIsAssociation: 'Hier legt der Verband fest, mit welcher Seite seine eigenen neuen Briefvorlagen '
-                + 'beginnen: Ränder, Abstände zu Kopf- und Fußzeile, Schriftgröße und Schriften. Die Wachen legen '
+                + 'beginnen: Ränder, Abstände zu Kopf- und Fußzeile, Schriftgröße und Schriften. Die Organisationen legen '
                 + 'ihre eigene Seite für ihre eigenen Vorlagen fest.',
             settingsTitle: 'Was sich einstellen lässt',
             settingsText: 'Der Rand oben reicht vom Papierrand bis zur Kopfzeile, der Rand unten von der Fußzeile '
@@ -2303,16 +2303,16 @@ volumes:
         },
         clusterLetterEdges: {
             title: 'Kopf- und Fußzeilen des Verbands',
-            subtitle: 'Briefköpfe und Fußzeilen, die der Verband für alle seine Wachen bereitstellt',
+            subtitle: 'Briefköpfe und Fußzeilen, die der Verband für alle seine Organisationen bereitstellt',
             whatIsText: 'Hier legt der Verband Briefköpfe und Fußzeilen an, auch in mehreren Varianten. Seine '
-                + 'eigenen Vorlagen und die Vorlagen jeder seiner Wachen können sie drucken.',
-            reachText: 'Die Wachen sehen die Varianten des Verbands, ändern können sie sie nicht. Bilder kommen '
-                + 'aus den Medien des Verbands. Verlässt eine Wache den Verband, behalten ihre Vorlagen die '
+                + 'eigenen Vorlagen und die Vorlagen jeder seiner Organisationen können sie drucken.',
+            reachText: 'Die Organisationen sehen die Varianten des Verbands, ändern können sie sie nicht. Bilder kommen '
+                + 'aus den Medien des Verbands. Verlässt eine Organisation den Verband, behalten ihre Vorlagen die '
                 + 'Varianten des Verbands als eigene Kopf- und Fußzeilen.',
         },
         documentFonts: {
             title: 'Schriftarten',
-            subtitle: 'Eigene Schriften für die Dokumentvorlagen der Wache',
+            subtitle: 'Eigene Schriften für die Dokumentvorlagen der Organisation',
             whatIs: 'Wofür Schriftarten da sind',
             whatIsText: 'Ohne eigene Schrift druckt Ember Dokumente in der Standardschrift Berlin Type. Hier lädst '
                 + 'du die Schrift eurer Briefe hoch, zum Beispiel die Hausschrift des Verbands. Danach kann jede '
@@ -2326,9 +2326,9 @@ volumes:
                 + 'Libertinus Serif, New Computer Modern und DejaVu Sans Mono nur für Briefe. In der Schriftauswahl '
                 + 'tragen sie die Herkunft „Mitgeliefert". Sie lassen sich nicht löschen und belegen keinen '
                 + 'Speicherplatz.',
-            reachText: 'Vorlagen der Wache sehen ihre eigenen Schriften, die des Verbands, die der Instanz und die '
+            reachText: 'Vorlagen der Organisation sehen ihre eigenen Schriften, die des Verbands, die der Instanz und die '
                 + 'mitgelieferten. Gibt es eine Schrift mit demselben Namen an mehreren Stellen, gilt die eigene der '
-                + 'Wache, dann die des Verbands, dann die der Instanz und zuletzt die mitgelieferte.',
+                + 'Organisation, dann die des Verbands, dann die der Instanz und zuletzt die mitgelieferte.',
             uploadTitle: 'Eine Schrift hochladen',
             uploadText: 'Wähle die Schriftdatei (.ttf oder .otf), gib den Familiennamen ein und wähle den Schnitt: '
                 + 'normal, fett, kursiv oder fett kursiv. Jeder Schnitt ist eine eigene Datei unter demselben '
@@ -2357,11 +2357,11 @@ volumes:
         },
         documentTemplateUse: {
             title: 'Vorlage des Verbands',
-            subtitle: 'Wie die Wache eine Vorlage ihres Verbands verwendet',
-            whatIs: 'Was die Wache hier festlegt',
-            whatIsText: 'Die Vorlage gehört dem Verband und wird dort geschrieben. Die Verwaltung der Wache erstellt '
-                + 'sie für Mitglieder auf deren Seite. Hier legt die Wache fest, für wen die Vorlage gilt, ob ihre '
-                + 'Mitglieder sie selbst erstellen und wer ihre Dokumente an der Wache ausstellt.',
+            subtitle: 'Wie die Organisation eine Vorlage ihres Verbands verwendet',
+            whatIs: 'Was die Organisation hier festlegt',
+            whatIsText: 'Die Vorlage gehört dem Verband und wird dort geschrieben. Die Verwaltung der Organisation erstellt '
+                + 'sie für Mitglieder auf deren Seite. Hier legt die Organisation fest, für wen die Vorlage gilt, ob ihre '
+                + 'Mitglieder sie selbst erstellen und wer ihre Dokumente in der Organisation ausstellt.',
             selfServiceTitle: 'Für wen und selbst erstellen lassen',
             selfServiceText: '„Für wen“ legt fest, für welche Mitglieder die Vorlage überhaupt erstellt wird: von der '
                 + 'Verwaltung, in Serien, vor Ort, bei Terminen und von den Mitgliedern selbst. Ohne Auswahl gilt sie für '
@@ -2370,8 +2370,8 @@ volumes:
             offeredText: 'Bietet der Verband die Vorlage nicht zum Selbst-Erstellen an, bleibt die Einstellung ohne '
                 + 'Wirkung, bis er es tut.',
             issuerTitle: 'Ausstellende Person',
-            issuerText: 'Der Verband hat keine eigenen Mitglieder, deshalb wählt die Wache hier, wer die Dokumente '
-                + 'der Vorlage an der Wache ausstellt, und dessen Funktion. Name und Funktion füllen die Platzhalter '
+            issuerText: 'Der Verband hat keine eigenen Mitglieder, deshalb wählt die Organisation hier, wer die Dokumente '
+                + 'der Vorlage in der Organisation ausstellt, und dessen Funktion. Name und Funktion füllen die Platzhalter '
                 + 'der ausstellenden Person, auch in selbst erstellten Dokumenten. Ist niemand gewählt, fehlen sie.',
         },
         documentTemplateEditor: {
@@ -2403,22 +2403,22 @@ volumes:
                 + 'sind in einer solchen Vorlage nicht erlaubt; ein Hinweis zeigt sie an, bevor du speicherst.',
             issuerTitle: 'Ausstellende Person',
             issuerText: 'Unter Allgemein wählst du, wer die Dokumente der Vorlage ausstellt: ein aktuelles Mitglied '
-                + 'der Wache und seine Funktion, etwa „Jugendfeuerwehrwartin". Die Platzhalter „Ausstellende Person: '
+                + 'der Organisation und seine Funktion, etwa „Jugendfeuerwehrwartin". Die Platzhalter „Ausstellende Person: '
                 + 'Name" und „Ausstellende Person: Funktion" stehen im eigenen Bereich Ausstellende Person. Sie füllen '
                 + 'sich in jedem Dokument der Vorlage mit dem amtlichen Namen und der Funktion, auch in selbst '
                 + 'erstellten. Die Unterschriftszeile der ausstellenden Person gehört ebenfalls dieser Person.',
-            issuerMissingText: 'Ist niemand gewählt, oder ist die gewählte Person kein Mitglied der Wache mehr, '
+            issuerMissingText: 'Ist niemand gewählt, oder ist die gewählte Person kein Mitglied der Organisation mehr, '
                 + 'fehlen Name und Funktion: Die Vorschau nennt sie als fehlend, Selbst-Erstellen wartet, bis jemand '
                 + 'gewählt ist, und die Verwaltung erstellt mit Linien zum Ausfüllen. Wird die Person gelöscht, ist '
-                + 'in der Vorlage niemand mehr gewählt. Beim Duplizieren an derselben Wache bleibt die ausstellende '
+                + 'in der Vorlage niemand mehr gewählt. Beim Duplizieren innerhalb derselben Organisation bleibt die ausstellende '
                 + 'Person erhalten.',
-            issuerAssociationText: 'Der Verband hat keine eigenen Mitglieder. Für seine Vorlagen wählt jede Wache '
+            issuerAssociationText: 'Der Verband hat keine eigenen Mitglieder. Für seine Vorlagen wählt jede Organisation '
                 + 'die ausstellende Person selbst, dort, wo sie die Vorlage freischaltet.',
             letterheadTitle: 'Brief, Kopf- und Fußzeile',
             letterheadText: 'Unter Brief stehen Kopfzeile, Text und Fußzeile so untereinander wie auf dem Papier. '
-                + 'Alle drei bestehen aus Zeilen mit Spalten, wie die Seiten der Wache: bis zu drei im Text, '
+                + 'Alle drei bestehen aus Zeilen mit Spalten, wie die Seiten der Organisation: bis zu drei im Text, '
                 + 'bis zu vier in Kopf- und Fußzeile. Eine Spalte '
-                + 'hält einen Text, ein Bild aus der Mediathek oder das Logo der Wache, eine Trennlinie mit oder '
+                + 'hält einen Text, ein Bild aus der Mediathek oder das Logo der Organisation, eine Trennlinie mit oder '
                 + 'ohne Beschriftung, einen Abstand, oder mehrere davon untereinander. Die Breite einer Spalte '
                 + 'ziehst du am Rand oder gibst sie im Menü ein. Über „Linien zwischen den Spalten" im Menü einer '
                 + 'Zeile steht zwischen ihren Spalten je eine senkrechte Linie. Soll nur zwischen zwei Spalten eine '
@@ -2438,7 +2438,7 @@ volumes:
                 + 'Text, Kopf- und Fußzeile erscheinen im Editor in der gewählten Schrift.',
             bodyTitle: 'Text, Platzhalter und Sichtbarkeit',
             bodyText: 'Einen Text schreibst du im gewohnten Editor. Darüber stehen die Bereiche der Platzhalter, '
-                + 'etwa Mitglied, Pronomen oder Wache. Wähle einen Bereich und klicke dich weiter, zum Beispiel '
+                + 'etwa Mitglied, Pronomen oder Organisation. Wähle einen Bereich und klicke dich weiter, zum Beispiel '
                 + 'Mitglied › Profil › Medizinisches › Allergien, oder suche direkt nach einem Feld. Ein Klick setzt '
                 + 'das Feld an der Stelle des Cursors ein. Im Text erscheint es als farbiges Feld mit seinem Namen. '
                 + 'Bei Titel, Dateiname und PDF-Feldern öffnet „Platzhalter einfügen" dieselbe Auswahl. Über '
@@ -2451,7 +2451,7 @@ volumes:
             placeholdersText: 'Beim Erstellen füllt Ember jedes Feld mit den Daten des Mitglieds, so wie sie gerade '
                 + 'eingetragen sind. Namen sind immer die amtlichen Namen, nur der Rufname ist eine Ausnahme.',
             fontText: 'Einzelne Wörter druckst du in einer anderen Schrift. Markiere sie und wähle im Menü des '
-                + 'Editors unter „Schriftart" eine Schrift. Zur Auswahl stehen alle Schriften der Wache, ihres '
+                + 'Editors unter „Schriftart" eine Schrift. Zur Auswahl stehen alle Schriften der Organisation, ihres '
                 + 'Verbands und der Instanz und die mitgelieferten, jede mit einer Zeile Beispieltext. Im Editor '
                 + 'erscheinen die Wörter in ihrer Schrift. Lässt sich eine Schrift dort nicht zeigen, etwa eine der '
                 + 'Schriften nur für Briefe, sind die Wörter gepunktet unterstrichen, und zeigst du mit der Maus '
@@ -2587,7 +2587,7 @@ volumes:
                 + 'verkleinere sie in Prozent und aktualisiere die Vorschau. Die Felder der Vorlage drucken in '
                 + 'derselben Schrift und Größe wie der Text an ihrer Stelle.',
             pronounsTitle: 'Pronomen und Sprache',
-            pronounsText: 'Pronomen folgen dem Geschlechtsfeld der Wache: Jede Antwort dort legt fest, welche Pronomen in '
+            pronounsText: 'Pronomen folgen dem Geschlechtsfeld der Organisation: Jede Antwort dort legt fest, welche Pronomen in '
                 + 'Dokumenten stehen, je Sprache, oder dass der Vorname steht. Ohne Antwort steht ebenfalls der '
                 + 'Vorname. Die Sprache der Vorlage stellst du unter Allgemein ein.',
             pronounsNameText: 'Pronomen-Platzhalter gibt es als er/sie, ihn/sie, ihm/ihr und sein/ihr, jeweils auch '
@@ -2608,7 +2608,7 @@ volumes:
         },
         documents: {
             title: 'Ablage',
-            subtitle: 'Die Ablage der Wache und die Dokumente einzelner Mitglieder',
+            subtitle: 'Die Ablage der Organisation und die Dokumente einzelner Mitglieder',
             whatIs: 'Wofür die Ablage da ist',
             whatIsText: 'Hier liegen Dateien, die zu Mitgliedern gehören: Einverständnisse, '
                 + 'Nachweise, Verträge. Ein Dokument kann zu mehreren Mitgliedern gehören, und es '
@@ -2622,19 +2622,19 @@ volumes:
             rightsOthers: 'Für andere hochladen, Dokumente Mitgliedern zuordnen, taggen '
                 + 'und löschen darf, wer „Mitgliederdokumente verwalten" hat. „Mitglieder '
                 + 'bearbeiten" allein reicht dafür nicht.',
-            rightsOwn: 'Die Ablage hat eigene Rechte, und sie trennen die Papiere der Wache von '
+            rightsOwn: 'Die Ablage hat eigene Rechte, und sie trennen die Papiere der Organisation von '
                 + 'denen der Mitglieder: „Dokumente einsehen" und „Dokumente verwalten" gelten für '
-                + 'die Ablage der Wache, „Mitgliederdokumente einsehen" und „Mitgliederdokumente '
+                + 'die Ablage der Organisation, „Mitgliederdokumente einsehen" und „Mitgliederdokumente '
                 + 'verwalten" für alles, was einer Person zugeordnet ist. „Dokumente" fasst die '
                 + 'vier zusammen. So lässt sich etwa dem Gerätewart die Ablage öffnen, ohne ihm '
                 + 'die Papiere der Mitglieder zu geben. Ebenso darf jemand Mitglieder einsehen oder '
                 + 'bearbeiten, ohne ihre Dokumente zu sehen.',
             rightsBound: 'Das Recht folgt dem einzelnen Dokument, nicht der Ablage: Ein Dokument, '
                 + 'das einem Mitglied zugeordnet ist, sieht nur, wer „Mitgliederdokumente '
-                + 'einsehen" hat. Ein Dokument ohne Zuordnung ist die Ablage der Wache und braucht '
+                + 'einsehen" hat. Ein Dokument ohne Zuordnung ist die Ablage der Organisation und braucht '
                 + '„Dokumente einsehen". Wer nur eines der beiden Rechte hat, sieht in der Ablage '
                 + 'nur den Teil, den es öffnet.',
-            moduleTitle: 'Wenn die Wache keine Ablage braucht',
+            moduleTitle: 'Wenn die Organisation keine Ablage braucht',
             moduleText: 'Die Ablage ist ein Modul. Unter Verwaltung → Module lässt sie sich '
                 + 'abschalten, dann verschwindet die Seite aus der Navigation. Der Datenexport '
                 + 'eines Mitglieds enthält seine Dokumente trotzdem: eine abgeschaltete Seite ist '
@@ -2655,10 +2655,10 @@ volumes:
                 + 'entsteht oder ob sie ausgelassen werden.',
             bulkRunText: 'Die Erstellung läuft im Hintergrund weiter, auch wenn du die Seite verlässt. Unter der '
                 + 'Liste der Ablage siehst du den Fortschritt und danach, für wen nichts abgelegt wurde und warum.',
-            unboundTitle: 'Die Ablage der Wache finden',
+            unboundTitle: 'Die Ablage der Organisation finden',
             unboundText: 'Auf der Seite gibt es den Schalter „Nur ohne Mitglied". Er zeigt genau '
                 + 'die Dokumente, die zu niemandem gehören, also Verträge, Prüfberichte und was '
-                + 'die Wache über sich selbst aufbewahrt. Den Schalter sieht, wer „Dokumente '
+                + 'die Organisation über sich selbst aufbewahrt. Den Schalter sieht, wer „Dokumente '
                 + 'einsehen" hat.',
             rightsHidden: 'Ein verborgenes Dokument sieht nur, wer „Mitgliederdokumente einsehen" '
                 + 'hat. Das Mitglied selbst sieht es nicht.',
@@ -2679,7 +2679,7 @@ volumes:
                 + 'gehalten werden, samt Dateien und einschließlich der verborgenen.',
             deletedText: 'Wird ein Mitglied ganz gelöscht, auch mit seinem Konto, bleibt ein '
                 + 'behaltenes Dokument mit seinem Namen stehen, gekennzeichnet als „gelöscht". Es '
-                + 'bleibt damit ein Mitgliederdokument und wird nicht zur Ablage der Wache.',
+                + 'bleibt damit ein Mitgliederdokument und wird nicht zur Ablage der Organisation.',
             pruneTitle: 'Aufräumen',
             pruneText: 'Der Schalter „Nur von Ausgeschiedenen" zeigt die Dokumente, deren Personen '
                 + 'alle ausgeschieden sind, archiviert oder gelöscht. Ein Dokument, das noch zu '
@@ -2697,7 +2697,7 @@ volumes:
             sealedVersionsText: '„Herunterladen" speichert die aktuelle Fassung. Unter „Versiegelte Fassungen" '
                 + 'speicherst du jede frühere Fassung einzeln, über das Symbol neben ihr.',
             sealedRecordText: 'Neben jeder Fassung gibt es den Nachweis: Er zeigt, wer wann und womit unterschrieben hat. '
-                + 'Das Dokument selbst zeigt nur die Unterschriften. Der Nachweis wird beim Herunterladen erstellt und von der Wache versiegelt, '
+                + 'Das Dokument selbst zeigt nur die Unterschriften. Der Nachweis wird beim Herunterladen erstellt und von der Organisation versiegelt, '
                 + 'zum Aufheben und Ausdrucken. „Mit Nachweis" gibt dir eine Kopie aus Dokument und Nachweis zum Weitergeben, aber keine neue Fassung.',
             sealedManageText: 'Wer Mitgliederdokumente verwalten darf, sieht im geöffneten Dokument jedes '
                 + 'Unterschriftsfeld. Wie das geht, steht unter Erstellte Dokumente.',
@@ -3671,12 +3671,12 @@ volumes:
         },
         documentsOverview: {
             title: 'Dokumente',
-            subtitle: 'Deine Dokumente, die Ablage der Wache und die Vorlagen',
+            subtitle: 'Deine Dokumente, die Ablage der Organisation und die Vorlagen',
             whatIs: 'Was du hier findest',
             whatIsText: 'Unter Meine Dokumente siehst du deine eigenen Dokumente. Bist du für Kinder '
                 + 'verantwortlich, stehen ihre Dokumente darunter, jeweils mit ihrem Namen.',
             createTitle: 'Selbst ein Dokument erstellen',
-            createText: 'Unter jeder Liste steht „Dokument erstellen" mit den Vorlagen, die die Wache dafür '
+            createText: 'Unter jeder Liste steht „Dokument erstellen" mit den Vorlagen, die die Organisation dafür '
                 + 'freigegeben hat. Ein Klick erstellt das PDF und legt es gleich in die Liste. Fehlen Angaben in '
                 + 'deinem Profil, zeigt Ember dir, welche.',
             profileText: 'Im Profil siehst du deine Dokumente weiterhin. Erstellt werden sie hier.',
@@ -3684,7 +3684,7 @@ volumes:
             exampleOffer: 'Teilnahmebescheinigung',
             pagesTitle: 'Die Seiten im Bereich Dokumente',
             pageOwn: 'Deine Dokumente und die deiner Kinder, mit allem, was du selbst erstellen kannst.',
-            pageStore: 'Die gesamte Ablage der Wache, mit Suche und Filtern.',
+            pageStore: 'Die gesamte Ablage der Organisation, mit Suche und Filtern.',
             pageTemplates: 'Briefe und PDF-Formulare, aus denen Dokumente für Mitglieder entstehen.',
             pageGenerated: 'Wer welches Dokument aus welcher Vorlage bekommen hat.',
             pageLetterEdges: 'Briefköpfe und Fußzeilen, die mehrere Briefvorlagen gemeinsam drucken.',
@@ -3767,13 +3767,13 @@ volumes:
             badgeText: 'Die rote Zahl neben „Änderungen" in der Seitenleiste zeigt an, wie viele unbestätigte Änderungen es gibt.',
             tip: 'Bestätige Änderungen zeitnah, damit die Daten immer aktuell sind.',
             namesTitle: 'Gewünschte Namen',
-            namesText: 'Ändert ein Mitglied seinen eigenen Namen, gilt der neue Name erst, wenn du ihn bestätigst. Solche Wünsche stehen oben unter „Gewünschte Namen". Mit Bestätigen bekommt das Mitglied den neuen Namen. Mit Ablehnen bleibt der alte Name, und du kannst eine Begründung dazuschreiben. Das Mitglied bekommt in beiden Fällen eine Benachrichtigung. Gehört das Mitglied zu mehreren Wachen, reicht die Entscheidung einer Wache.',
+            namesText: 'Ändert ein Mitglied seinen eigenen Namen, gilt der neue Name erst, wenn du ihn bestätigst. Solche Wünsche stehen oben unter „Gewünschte Namen". Mit Bestätigen bekommt das Mitglied den neuen Namen. Mit Ablehnen bleibt der alte Name, und du kannst eine Begründung dazuschreiben. Das Mitglied bekommt in beiden Fällen eine Benachrichtigung. Gehört das Mitglied zu mehreren Organisationen, reicht die Entscheidung einer Organisation.',
         },
         membersFormer: {
             title: 'Ehemalige Mitglieder',
             subtitle: 'Ehemalige Mitglieder einsehen und reaktivieren.',
             whatIs: 'Was sind ehemalige Mitglieder?',
-            whatIsText: 'Wenn jemand die Wache verlässt, wird das Mitglied als ehemalig markiert. Die Person kann sich dann nicht mehr anmelden und wird aus allen Gruppen entfernt. Die Profildaten bleiben aber erhalten.',
+            whatIsText: 'Wenn jemand die Organisation verlässt, wird das Mitglied als ehemalig markiert. Die Person kann sich dann nicht mehr anmelden und wird aus allen Gruppen entfernt. Die Profildaten bleiben aber erhalten.',
             markTitle: 'Mitglied als ehemalig markieren',
             markText: 'Das machst du auf der Detailseite des Mitglieds. Bevor du das tun kannst, müssen alle zugewiesenen Gegenstände zurückgegeben sein. '
                 + 'Der Dialog zeigt außerdem, was in den Finanzen noch offen ist: offene Posten, laufende Erstattungen und Konten, '
@@ -3788,15 +3788,15 @@ volumes:
             title: 'Beschädigte Ausrüstung',
             subtitle: 'Kaputte Stücke melden, auflisten und wieder freigeben.',
             whatIs: 'Was ist das?',
-            whatIsText: 'Hier stehen alle Stücke eurer Wache, die als beschädigt gemeldet sind. Du siehst, was kaputt ist, seit wann und wer es gemeldet hat. Ein Klick auf ein Stück öffnet seine Seite.',
-            leftOutText: 'Ein beschädigtes Stück wird nicht ausgegeben und nicht an Partnerwachen verliehen. In der Liste der freien Stücke fehlt es, bis es repariert ist.',
+            whatIsText: 'Hier stehen alle Stücke eurer Organisation, die als beschädigt gemeldet sind. Du siehst, was kaputt ist, seit wann und wer es gemeldet hat. Ein Klick auf ein Stück öffnet seine Seite.',
+            leftOutText: 'Ein beschädigtes Stück wird nicht ausgegeben und nicht an Partnerorganisationen verliehen. In der Liste der freien Stücke fehlt es, bis es repariert ist.',
             howTo: 'Wie melde ich ein Stück als beschädigt?',
             markText: 'Öffne die Seite des Stücks. Unter „Zustand“ klickst du auf „Als beschädigt melden“ und schreibst kurz dazu, was kaputt ist. Das dürfen alle, die das Inventar bearbeiten oder Inventurprüfungen machen.',
             notifyText: 'Sobald ein Stück als beschädigt markiert ist, bekommen alle eine Benachrichtigung, die das Inventar bearbeiten oder prüfen dürfen. Wer es selbst markiert hat, bekommt keine.',
-            swapText: 'Hat ein Mitglied ein Stück aus einem Inventar gleicher Stücke, etwa eine Jacke, wird beim Melden ein Tausch in derselben Größe gestartet, wenn eure Wache Bewegungen nutzt. So bekommt das Mitglied schnell ein heiles Stück. Läuft der Tausch, legt er fest, was mit dem kaputten Stück geschieht.',
+            swapText: 'Hat ein Mitglied ein Stück aus einem Inventar gleicher Stücke, etwa eine Jacke, wird beim Melden ein Tausch in derselben Größe gestartet, wenn eure Organisation Bewegungen nutzt. So bekommt das Mitglied schnell ein heiles Stück. Läuft der Tausch, legt er fest, was mit dem kaputten Stück geschieht.',
             emptyText: 'Ist nichts beschädigt, steht dort: „{empty}“',
             repairText: 'Ist das Stück wieder heil, klickst du auf „Repariert“. Lässt es sich nicht mehr reparieren, klickst du auf „Nicht mehr zu reparieren“. Dann gilt es als verloren, wie ein verschwundenes Stück.',
-            procureText: 'Nutzt eure Wache die Beschaffung, bestellst du mit „Nachbeschaffen“ gleich einen Ersatz. Die Zeile zeigt danach „Ersatz geplant“ oder „Ersatz bestellt“, ein Klick darauf öffnet die Beschaffung. Ist der Ersatz da, wird das beschädigte Stück als ersetzt ausgebucht und bleibt im Verlustbuch. Gehört das Stück zu einem laufenden Vorgang, etwa dem Tausch, den die Meldung gestartet hat, steht das an der Zeile und führt zum Vorgang. „Nachbeschaffen“ fehlt dann, bis der Vorgang vorbei ist.',
+            procureText: 'Nutzt eure Organisation die Beschaffung, bestellst du mit „Nachbeschaffen“ gleich einen Ersatz. Die Zeile zeigt danach „Ersatz geplant“ oder „Ersatz bestellt“, ein Klick darauf öffnet die Beschaffung. Ist der Ersatz da, wird das beschädigte Stück als ersetzt ausgebucht und bleibt im Verlustbuch. Gehört das Stück zu einem laufenden Vorgang, etwa dem Tausch, den die Meldung gestartet hat, steht das an der Zeile und führt zum Vorgang. „Nachbeschaffen“ fehlt dann, bis der Vorgang vorbei ist.',
             exampleTitle: 'So sieht die Liste aus',
             tip: 'Die Notiz kannst du jederzeit mit „Notiz ändern“ ergänzen, zum Beispiel wenn die Reparatur bestellt ist.',
             sampleJacket: 'Einsatzjacke Gr. 52',
@@ -3810,14 +3810,14 @@ volumes:
             title: 'Verlorene Ausrüstung',
             subtitle: 'Alles, was als verloren gemeldet ist, an einer Stelle.',
             whatIs: 'Was ist das?',
-            whatIsText: 'Unter Inventar → Organisation → Verloren stehen alle Stücke eurer Wache, die als verloren gemeldet sind. Du siehst, was es ist, aus welchem Inventar, wer es zuletzt hatte und seit wann es fehlt. Die Stücke, die am längsten fehlen, stehen oben.',
+            whatIsText: 'Unter Inventar → Abwicklung → Verloren stehen alle Stücke eurer Organisation, die als verloren gemeldet sind. Du siehst, was es ist, aus welchem Inventar, wer es zuletzt hatte und seit wann es fehlt. Die Stücke, die am längsten fehlen, stehen oben.',
             howText: 'Ein Stück gilt als verloren, wenn es auf seiner Seite als verloren gemeldet wird oder eine Inventurprüfung es nicht findet. Auch ein Stück, das sich nicht mehr reparieren lässt, landet hier.',
             notifyText: 'Sobald ein Stück als verloren markiert ist, bekommen alle eine Benachrichtigung, die das Inventar bearbeiten dürfen. Wer es selbst markiert hat, bekommt keine.',
             exampleTitle: 'So sieht die Liste aus',
             actionsTitle: 'Ersetzt oder wiedergefunden',
             replacedText: 'Mit „Ersetzt“ buchst du ein Stück aus, für das es Ersatz gibt. Es verschwindet aus dem Inventar und aus allen Zählungen und bleibt im Verlustbuch. Auf der Seite des Mitglieds steht unter „Ersetzte Verluste“, was es schon verloren hat. Der Ersatz ist immer ein neues Stück mit eigener Kennung.',
             foundText: 'Taucht das alte Stück doch wieder auf, klickst du auf „Wiedergefunden“. Dann liegt es wieder bei dem, der es zuletzt hatte, oder im Lager.',
-            procureText: 'Nutzt eure Wache die Beschaffung, bestellst du mit „Nachbeschaffen“ gleich den Ersatz. Inventar, Größe, Mitglied und eine Notiz sind schon ausgefüllt. Die Zeile zeigt danach „Ersatz geplant“ oder „Ersatz bestellt“, ein Klick darauf öffnet die Beschaffung. Ist der Ersatz da, wird das alte Stück von selbst als ersetzt ausgebucht. Das geht nur bei Inventaren gleicher Stücke.',
+            procureText: 'Nutzt eure Organisation die Beschaffung, bestellst du mit „Nachbeschaffen“ gleich den Ersatz. Inventar, Größe, Mitglied und eine Notiz sind schon ausgefüllt. Die Zeile zeigt danach „Ersatz geplant“ oder „Ersatz bestellt“, ein Klick darauf öffnet die Beschaffung. Ist der Ersatz da, wird das alte Stück von selbst als ersetzt ausgebucht. Das geht nur bei Inventaren gleicher Stücke.',
             tip: 'Beides dürfen alle, die das Inventar bearbeiten. Auf der Seite eines verlorenen Stücks stehen dieselben Knöpfe als „Als gefunden melden“ und „Als ersetzt ausbuchen“.',
         },
         inventoryOverview: {
@@ -3842,48 +3842,48 @@ volumes:
             exchangeTitle: 'Tausch anfragen',
             exchangeText: 'Wenn ein Gegenstand nicht mehr passt oder kaputt ist, kannst du einen Tausch anfragen. Klicke auf den Button beim Gegenstand und wähle den Grund: zu klein, zu groß, kaputt oder ein anderer Grund in eigenen Worten. Die gewünschte Größe ist danach schon vorgewählt, eine Größe größer, kleiner oder gleich, und steht neben deiner aktuellen Größe. Du kannst sie ändern und eine Anmerkung dazuschreiben.',
             runningTitle: 'Laufende Vorgänge',
-            runningText: 'Deine Liste zeigt, was du gerade hast. Läuft für ein Teil ein Vorgang, steht daran der letzte erledigte Schritt und auf wen gerade gewartet wird, genau wie unter den laufenden Vorgängen. Sobald du ein Teil an der Wache abgibst, verschwindet es aus deiner Liste und steht nur noch unter den laufenden Vorgängen. Der Ersatz erscheint in deiner Liste, wenn er dir übergeben wird. Die Zahl neben dem Inventar zählt wie die Wache: Ein Teil, das du für einen laufenden Tausch abgegeben hast, zählt noch mit. Was ein Vorgang dir bald bringt, steht als Karte „Kommt“ im passenden Inventar.',
+            runningText: 'Deine Liste zeigt, was du gerade hast. Läuft für ein Teil ein Vorgang, steht daran der letzte erledigte Schritt und auf wen gerade gewartet wird, genau wie unter den laufenden Vorgängen. Sobald du ein Teil bei der Organisation abgibst, verschwindet es aus deiner Liste und steht nur noch unter den laufenden Vorgängen. Der Ersatz erscheint in deiner Liste, wenn er dir übergeben wird. Die Zahl neben dem Inventar zählt wie die Organisation: Ein Teil, das du für einen laufenden Tausch abgegeben hast, zählt noch mit. Was ein Vorgang dir bald bringt, steht als Karte „Kommt“ im passenden Inventar.',
             withdrawTitle: 'Tausch zurücknehmen',
-            withdrawText: 'Solange du das Teil noch hast, kannst du deine Anfrage bei den laufenden Vorgängen selbst zurücknehmen. Danach entscheidet die Wache darüber, denn ab der Abgabe liegt das Teil bei ihr.',
+            withdrawText: 'Solange du das Teil noch hast, kannst du deine Anfrage bei den laufenden Vorgängen selbst zurücknehmen. Danach entscheidet die Organisation darüber, denn ab der Abgabe liegt das Teil bei ihr.',
             lostTitle: 'Als vermisst melden',
             lostText: 'Findest du einen Gegenstand nicht mehr, meldest du ihn selbst als vermisst. Er gilt ab diesem Moment als vermisst und bleibt dir zugeordnet, bis er ersetzt wird. In der Zählung neben dem Inventar zählt er aber nicht mehr mit, und einen Tausch kannst du für ihn nicht mehr anfragen. Betreust du jemanden, kannst du die Meldung auch für diese Person abgeben.',
-            lostNoteText: 'Manche Wachen verlangen dabei eine kurze Notiz, was passiert ist. Steht sie im Formular als Pflichtfeld, kommt die Meldung ohne sie nicht durch.',
-            lostReplacementText: 'Ein Ersatz kommt damit nicht automatisch. Ob welcher angefordert wird, entscheidet die Wache in einem zweiten Schritt.',
-            tip: 'Taucht ein vermisster Gegenstand wieder auf, kann die Wache die Meldung zurücknehmen.',
+            lostNoteText: 'Manche Organisationen verlangen dabei eine kurze Notiz, was passiert ist. Steht sie im Formular als Pflichtfeld, kommt die Meldung ohne sie nicht durch.',
+            lostReplacementText: 'Ein Ersatz kommt damit nicht automatisch. Ob welcher angefordert wird, entscheidet die Organisation in einem zweiten Schritt.',
+            tip: 'Taucht ein vermisster Gegenstand wieder auf, kann die Organisation die Meldung zurücknehmen.',
         },
         inventorySelfCheck: {
             title: 'Eigene Ausrüstung prüfen',
             subtitle: 'Von zu Hause aus sagen, was du noch hast.',
             whatIs: 'Worum es geht',
-            whatIsText: 'Die Wache muss wissen, ob deine Ausrüstung noch da ist und noch passt. Dafür musst du nicht mehr in die Wache kommen: Du bekommst eine Aufgabe, gehst deine Sachen durch und sagst zu jedem Stück, wie es aussieht.',
+            whatIsText: 'Die Organisation muss wissen, ob deine Ausrüstung noch da ist und noch passt. Dafür musst du nicht mehr in die Organisation kommen: Du bekommst eine Aufgabe, gehst deine Sachen durch und sagst zu jedem Stück, wie es aussieht.',
             whereText: 'Die Aufgabe steht auf deiner Startseite und in deiner Liste offener Aufgaben. Sie hält dich nirgends auf: Du kannst sie liegen lassen und dich normal weiter durch Ember bewegen.',
             answersTitle: 'Was du sagen kannst',
             answersHaveIt: 'Habe ich - der Normalfall.',
-            answersWrongRecord: 'Das ist nicht das, was ich habe - die Wache hat etwas anderes notiert als du tatsächlich hast. Was du wirklich hast, trägst du nicht selbst ein; das macht jemand von der Wache.',
-            answersWrongSize: 'Stimmt nur die Größe nicht, stell sie direkt am Stück um: Steht 128 da und du hast ein 134, wählst du 134 aus. Damit ist gesagt, dass die Erfassung nicht stimmt, und die Wache sieht die richtige Größe als Angabe statt als Satz, den jemand lesen muss.',
-            answersLost: 'Finde ich nicht mehr - das gilt sofort. Es ist keine Anfrage, und niemand muss sie beantworten. Taucht das Stück wieder auf, kann die Wache das zurücknehmen.',
-            answersExchange: 'Tauschen - der Tausch geht sofort an die Wache und wartet auf niemanden. Du wählst den Grund: zu klein, zu groß, kaputt oder ein anderer Grund in eigenen Worten. Zu klein und zu groß stellen die gewünschte Größe eine Größe weiter, kaputt lässt sie gleich. Neben der gewünschten steht deine aktuelle Größe, und du kannst die Vorauswahl jederzeit ändern.',
+            answersWrongRecord: 'Das ist nicht das, was ich habe - die Organisation hat etwas anderes notiert als du tatsächlich hast. Was du wirklich hast, trägst du nicht selbst ein; das macht jemand von der Organisation.',
+            answersWrongSize: 'Stimmt nur die Größe nicht, stell sie direkt am Stück um: Steht 128 da und du hast ein 134, wählst du 134 aus. Damit ist gesagt, dass die Erfassung nicht stimmt, und die Organisation sieht die richtige Größe als Angabe statt als Satz, den jemand lesen muss.',
+            answersLost: 'Finde ich nicht mehr - das gilt sofort. Es ist keine Anfrage, und niemand muss sie beantworten. Taucht das Stück wieder auf, kann die Organisation das zurücknehmen.',
+            answersExchange: 'Tauschen - der Tausch geht sofort an die Organisation und wartet auf niemanden. Du wählst den Grund: zu klein, zu groß, kaputt oder ein anderer Grund in eigenen Worten. Zu klein und zu groß stellen die gewünschte Größe eine Größe weiter, kaputt lässt sie gleich. Neben der gewünschten steht deine aktuelle Größe, und du kannst die Vorauswahl jederzeit ändern.',
             answersNeverHad: 'Hatte ich nie - für einen Platz, für den du nie etwas bekommen hast.',
-            answersHaveOne: 'Ich habe eins - du hast etwas, das niemand notiert hat. Steht eine Nummer darauf, kannst du sie eintippen; du musst aber nicht. Gibt es das Stück in Größen, kannst du die Größe dazusagen. Auch das ist freiwillig: Weißt du sie nicht, kommst du trotzdem durch, und die Wache sieht, dass keine genannt wurde.',
-            answersBorrowedText: 'Bei Material einer Partnerwache kannst du nur sagen, ob du es hast. Ein Verlust gehört dort auf die Ausleihe, über die es zu euch gekommen ist.',
-            answersOnMovementText: 'Läuft für ein Stück schon ein Vorgang, etwa ein Tausch, kannst du es hier weder als vermisst melden noch tauschen. Was damit passiert, regelt die Wache in diesem Vorgang.',
+            answersHaveOne: 'Ich habe eins - du hast etwas, das niemand notiert hat. Steht eine Nummer darauf, kannst du sie eintippen; du musst aber nicht. Gibt es das Stück in Größen, kannst du die Größe dazusagen. Auch das ist freiwillig: Weißt du sie nicht, kommst du trotzdem durch, und die Organisation sieht, dass keine genannt wurde.',
+            answersBorrowedText: 'Bei Material einer Partnerorganisation kannst du nur sagen, ob du es hast. Ein Verlust gehört dort auf die Ausleihe, über die es zu euch gekommen ist.',
+            answersOnMovementText: 'Läuft für ein Stück schon ein Vorgang, etwa ein Tausch, kannst du es hier weder als vermisst melden noch tauschen. Was damit passiert, regelt die Organisation in diesem Vorgang.',
             saveTitle: 'Zwischendurch aufhören',
-            saveText: 'Mit „Zwischenspeichern" wird festgehalten, was du bisher gesagt hast. Du kannst die Stiefel anziehen gehen und später weitermachen. Erst mit „Abgeben" geht die Aufgabe zur Wache.',
+            saveText: 'Mit „Zwischenspeichern" wird festgehalten, was du bisher gesagt hast. Du kannst die Stiefel anziehen gehen und später weitermachen. Erst mit „Abgeben" geht die Aufgabe zur Organisation.',
             afterTitle: 'Nach dem Abgeben',
-            afterText: 'Die Wache sieht sich deine Angaben an. Eine Angabe, die sich nicht klären lässt, kommt mit einer Begründung zurück; dann steht die Aufgabe wieder offen und du siehst genau diese eine Angabe erneut. Alles Übrige wird nicht noch einmal gefragt.',
+            afterText: 'Die Organisation sieht sich deine Angaben an. Eine Angabe, die sich nicht klären lässt, kommt mit einer Begründung zurück; dann steht die Aufgabe wieder offen und du siehst genau diese eine Angabe erneut. Alles Übrige wird nicht noch einmal gefragt.',
             guardianTitle: 'Für ein Kind antworten',
             guardianText: 'Betreust du jemanden, steht dessen Aufgabe neben deiner eigenen und trägt den Namen der Person. Du beantwortest sie genau so. Festgehalten wird, dass du geantwortet hast.',
-            tip: 'Prüft jemand von der Wache deine Sachen selbst, während deine Aufgabe offen ist, ersetzt diese Prüfung deine Aufgabe. Was du gesagt hast, bleibt sichtbar.',
+            tip: 'Prüft jemand von der Organisation deine Sachen selbst, während deine Aufgabe offen ist, ersetzt diese Prüfung deine Aufgabe. Was du gesagt hast, bleibt sichtbar.',
         },
         inventorySelfCheckReview: {
             title: 'Selbstauskunft prüfen',
             subtitle: 'Angabe für Angabe entscheiden, was daraus folgt.',
             whatIs: 'Worum es geht',
-            whatIsText: 'Eine Selbstauskunft wird nicht angezweifelt, sondern zugeordnet. Die Frage lautet nicht „stimmt das", sondern „auf welchen Eintrag zielt das, und was folgt daraus". Diese Frage kannst du aus den Unterlagen der Wache beantworten, ohne die Stiefel gesehen zu haben.',
+            whatIsText: 'Eine Selbstauskunft wird nicht angezweifelt, sondern zugeordnet. Die Frage lautet nicht „stimmt das", sondern „auf welchen Eintrag zielt das, und was folgt daraus". Diese Frage kannst du aus den Unterlagen der Organisation beantworten, ohne die Stiefel gesehen zu haben.',
             perRowTitle: 'Eine Angabe nach der anderen',
             perRowText: 'Jede Angabe steht für sich: übernehmen, richtigstellen oder zurückgeben. Unter jeder Angabe steht, was das Übernehmen bewirken würde.',
             correctTitle: 'Richtigstellen ist der Normalfall',
-            correctText: 'Sagt jemand, die Jacke sei weg, und die Wache hat die falsche Jacke notiert, ist die Aussage richtig und der Eintrag falsch. Dann stellst du den Eintrag richtig und übernimmst die Angabe. Zurückgeben würde von der Person verlangen, ein Problem zu lösen, das nur die Wache sehen kann.',
+            correctText: 'Sagt jemand, die Jacke sei weg, und die Organisation hat die falsche Jacke notiert, ist die Aussage richtig und der Eintrag falsch. Dann stellst du den Eintrag richtig und übernimmst die Angabe. Zurückgeben würde von der Person verlangen, ein Problem zu lösen, das nur die Organisation sehen kann.',
             correctFateText: 'Vor dem Übernehmen steht, was mit dem bisher erfassten Stück passiert: zurück ins Lager, zurück an den Verband, oder gelöscht, wenn es kein Lager gibt, in das es zurück könnte.',
             refuseTitle: 'Zurückgeben',
             refuseText: 'Nur für Angaben, die sich gar nicht klären lassen, etwa wenn jemand ein Stück nennt, das einer anderen Person gehört. Die Aufgabe geht mit genau dieser einen Angabe zurück; übernommene Angaben werden nicht erneut gefragt.',
@@ -3903,8 +3903,8 @@ volumes:
             shapeText: 'Jede Kette beginnt mit einer Anforderung und endet damit, dass die Stelle, bei der das Teil landet, den Erhalt bestätigt. Kürzer als zwei Schritte geht es deshalb nicht, und eine Kette, die unterwegs endet oder nicht festlegt, welches Teil angekommen ist, wird beim Speichern abgelehnt.',
             whichApplies: 'Welcher Ablauf gilt',
             groupedText: 'Die Ketten stehen nach Zweck gruppiert untereinander. Zugeklappt zeigt jede Karte nur, aus wie vielen Schritten die Kette besteht; der Pfeil klappt die Zeichnung und die Schritte auf.',
-            whichAppliesText: 'Drei Dinge entscheiden das: wofür der Vorgang läuft, wem das Teil gehört, und ob am anderen Ende das Lager der Wache oder ein Mitglied steht. Für jede dieser Kombinationen gibt es genau eine Kette, und welche Kombination eine Kette bedient, steht oben auf ihrer Karte.',
-            ownerText: 'Gehört das Teil dem Träger und führt der Träger sein Lager hier, gelten seine Ketten. Führt er es nicht hier, geht die Wache seine Schritte an seiner Stelle, und im Verlauf steht, dass sie behauptet und nicht bestätigt wurden. Anfragen an einen solchen Träger gibt es nicht, deshalb fehlen die Ketten für Anfragen dann in der Liste.',
+            whichAppliesText: 'Drei Dinge entscheiden das: wofür der Vorgang läuft, wem das Teil gehört, und ob am anderen Ende das Lager der Organisation oder ein Mitglied steht. Für jede dieser Kombinationen gibt es genau eine Kette, und welche Kombination eine Kette bedient, steht oben auf ihrer Karte.',
+            ownerText: 'Gehört das Teil dem Träger und führt der Träger sein Lager hier, gelten seine Ketten. Führt er es nicht hier, geht die Organisation seine Schritte an seiner Stelle, und im Verlauf steht, dass sie behauptet und nicht bestätigt wurden. Anfragen an einen solchen Träger gibt es nicht, deshalb fehlen die Ketten für Anfragen dann in der Liste.',
             editing: 'Schritte ändern',
             editingText: 'Ein Schritt lässt sich umbenennen und in allen Angaben ändern, solange gerade kein Vorgang auf dieser Kette unterwegs ist. Ein Schritt, der nicht mehr gebraucht wird, wird stillgelegt statt gelöscht, damit abgeschlossene Vorgänge weiter so lesbar bleiben, wie sie gegangen wurden.',
             orderText: 'Die Reihenfolge lässt sich mit den Pfeilen ändern. Ein vergessener Schritt muss also nicht ans Ende, sondern kann dorthin, wo er hingehört.',
@@ -3914,7 +3914,7 @@ volumes:
             restoreTitle: 'Eine Kette zurücksetzen',
             restoreText: 'Zu jeder Kombination gehört eine vorbereitete Kette. Der Pfeil auf der Karte setzt die Kette darauf zurück, nachdem du die Rückfrage bestätigt hast: die Schritte werden ersetzt, die Kombination bleibt.',
             restoreMovingText: 'Sind auf der Kette noch Vorgänge unterwegs, nennt die Rückfrage jeden einzeln: den Schritt, auf dem er jetzt steht, und den Schritt der neuen Kette, auf dem er weitergeht. Wo sich der nicht sicher zuordnen ließ, ist der Vorgang markiert und du wählst den Schritt selbst. Zurückgesetzt wird erst, wenn für jeden Vorgang einer feststeht.',
-            restoreOwnerText: 'Eine Kette, die der Träger vorgibt, lässt sich hier nicht zurücksetzen: sie gehört ihm und nicht der Wache. Eine Kette, die die Wache selbst geschrieben hat, steht für keine Kombination und hat deshalb auch keine Vorgabe, auf die sie zurückgehen könnte.',
+            restoreOwnerText: 'Eine Kette, die der Träger vorgibt, lässt sich hier nicht zurücksetzen: sie gehört ihm und nicht der Organisation. Eine Kette, die die Organisation selbst geschrieben hat, steht für keine Kombination und hat deshalb auch keine Vorgabe, auf die sie zurückgehen könnte.',
             problemsTitle: 'Wenn eine Kette nicht stimmt',
             problemsText: 'Was einer Kette fehlt, steht an der Kette selbst, und eine abgelehnte Änderung wird an derselben Stelle erklärt. Gespeichert wird immer nur die eine Kette, an der du gerade arbeitest; die übrigen bleiben so, wie du sie aufgeklappt hast.',
             tip: 'Beim ersten Öffnen liegen fertige Ketten bereit, eine je Kombination. Wer eine davon ersetzt, behält sie: ergänzt wird nur, wofür noch keine steht.',
@@ -3928,15 +3928,15 @@ volumes:
                 + 'darüber, damit niemand im Nachhinein raten muss, wo ein Teil geblieben ist.',
             purposeTitle: 'Die vier Arten',
             purposeIssue: 'Ausgabe - ein Teil geht an ein Mitglied oder ins Lager.',
-            purposeReturn: 'Rückgabe - ein Teil kommt zurück an die Wache oder an den Verband.',
+            purposeReturn: 'Rückgabe - ein Teil kommt zurück an die Organisation oder an den Verband.',
             purposeExchange: 'Tausch - ein Teil geht zurück und ein Ersatz kommt dafür.',
             purposeOrdered: 'Ein Tausch mit „Bestellt“ wartet auf eine Beschaffung, weil im Lager kein passender Ersatz lag.',
-            purposeRequest: 'Anfrage - die Wache bittet den Verband um ein Teil, das sie nicht hat. Das geht '
-                + 'nur, wenn der Verband sein Material in Ember führt. Sonst notiert die Wache die Anfrage als '
+            purposeRequest: 'Anfrage - die Organisation bittet den Verband um ein Teil, das sie nicht hat. Das geht '
+                + 'nur, wenn der Verband sein Material in Ember führt. Sonst notiert die Organisation die Anfrage als '
                 + 'Beschaffung.',
             noStatusTitle: 'Kein Status, sondern Schritte',
             noStatusText: 'Ein Vorgang hat keinen Status, den jemand setzt. Er hat einen Ablauf aus Schritten, und '
-                + 'auf einem davon steht er gerade. Jeder Schritt gehört einer Partei: der Wache, dem Mitglied oder '
+                + 'auf einem davon steht er gerade. Jeder Schritt gehört einer Partei: der Organisation, dem Mitglied oder '
                 + 'dem Träger. Wer dran ist, bestätigt seinen Schritt, und damit rückt der Vorgang genau eine '
                 + 'Stelle weiter.',
             noStatusRead: 'Ein Schritt ist nach dem Zustand benannt, den er herstellt. In der Zeile steht deshalb der '
@@ -3945,7 +3945,7 @@ volumes:
             noStatusWhere: 'Wo ein Vorgang steht, wird an den Teilen abgelesen. Deshalb gibt es kein Feld, das dem '
                 + 'Lager widerspricht, und deshalb legt „Richtigstellen" die Teile um, statt eine Stufe zu setzen.',
             ownerTitle: 'Wem das Teil gehört',
-            ownerText: 'Jede Zeile und jede Vorgangsseite nennt den Eigentümer beim Namen: die Wache oder den '
+            ownerText: 'Jede Zeile und jede Vorgangsseite zeigt den Eigentümer beim Namen: die Organisation oder den '
                 + 'Verband, wenn er in Ember geführt wird. Davon hängt ab, welchen Ablauf ein Vorgang nimmt und wohin '
                 + 'ein Teil am Ende zurückgeht.',
             createTitle: 'Einen Vorgang starten',
@@ -3976,8 +3976,8 @@ volumes:
             asMemberManagerText: 'Du siehst die Vorgänge deiner verwalteten Mitglieder, startest welche für sie '
                 + 'und bestätigst die Schritte, die bei ihnen liegen.',
             asManager: 'Als Verwalter',
-            asManagerText: 'Du siehst alle Vorgänge der Wache. Du kannst:',
-            managerAcknowledge: 'Den Schritt bestätigen, der bei der Wache liegt.',
+            asManagerText: 'Du siehst alle Vorgänge der Organisation. Du kannst:',
+            managerAcknowledge: 'Den Schritt bestätigen, der bei der Organisation liegt.',
             managerName: 'Das neue Teil benennen, sobald der Vorgang an dem Schritt steht, der danach fragt. Zur '
                 + 'Auswahl stehen dort nur freie Teile aus demselben Inventar und desselben Eigentümers: nichts, was '
                 + 'jemand trägt, was vermisst wird oder was ein anderer Vorgang schon zugesagt hat. Ist das Teil neu '
@@ -3995,7 +3995,7 @@ volumes:
             subtitle: 'Welches Mitglied hat welche Ausrüstung?',
             whatShown: 'Was zeigt diese Seite?',
             whatShownText: 'Hier siehst du eine Übersicht aller Mitglieder und ihrer zugewiesenen Ausrüstung. Du kannst nach Gruppen und Rollen filtern.',
-            procuringText: 'Nutzt eure Wache die Beschaffung, steht „Beschaffung“ in der Spalte eines Inventars, solange für das Mitglied dort eine Beschaffung geplant oder bestellt ist.',
+            procuringText: 'Nutzt eure Organisation die Beschaffung, steht „Beschaffung“ in der Spalte eines Inventars, solange für das Mitglied dort eine Beschaffung geplant oder bestellt ist.',
             customizeTitle: 'Anzeige anpassen',
             customizeText: 'Du kannst wählen, welche Inventare als Spalten angezeigt werden und welche Informationen (Name, interne ID, Größe) pro Gegenstand sichtbar sind.',
             filterTitle: 'Filter',
@@ -4013,12 +4013,12 @@ volumes:
             whatIsText: 'Ein Inventar ist eine Kategorie von Ausrüstung - zum Beispiel „Helme", „Jacken" oder „Stiefel". Innerhalb eines Inventars erstellst du einzelne Gegenstände.',
             createTitle: 'Inventar erstellen',
             createName: 'Gib einen Namen ein (z.B. „Schutzkleidung").',
-            createType: 'Wähle den Typ: Eigentum der Wache, Eigentum des Trägers, oder Gemischt, wo pro '
+            createType: 'Wähle den Typ: Eigentum der Organisation, Eigentum des Trägers, oder Gemischt, wo pro '
                 + 'Gegenstand entschieden wird. Gehört die Ausrüstung dem Träger, entstehen die einzelnen '
                 + 'Gegenstände erst bei der Zuweisung. Stellst du den Typ später um, werden die vorhandenen '
                 + 'Gegenstände auf den neuen Eigentümer umgestellt; nur geliehene Gegenstände behalten ihren. '
                 + 'In einem gemischten Inventar legst du den Eigentümer auch beim Ausgeben fest und kannst ihn '
-                + 'beim Bearbeiten eines Gegenstands ändern, solange er im Lager der Wache liegt.',
+                + 'beim Bearbeiten eines Gegenstands ändern, solange er im Lager der Organisation liegt.',
             createSizes: 'Aktiviere Größen, wenn die Gegenstände in verschiedenen Größen vorkommen (z.B. S, M, L).',
             kindsTitle: 'Einheitlich oder Sammlung',
             kindsText: 'Beim Anlegen wählst du, was das Inventar enthält. Ein einheitliches Inventar hält eine Sache '
@@ -4035,11 +4035,11 @@ volumes:
                 + 'einheitlich oder eine Sammlung ist. Bei einer Sammlung steht daneben, wie viele Arten in ihr angelegt sind.',
             shareTitle: 'Teilen ein- und ausschalten',
             shareText: 'Darfst du die Ausleihe verwalten, steht auf jeder Karte auch, ob das Inventar den '
-                + 'Partnerwachen angeboten wird. Der Knopf mit dem Teilen-Zeichen öffnet die Entscheidung: anbieten '
-                + 'oder zurückhalten, allen Partnerwachen oder nur bestimmten. „Eintrag entfernen“ macht es wieder '
+                + 'Partnerorganisationen angeboten wird. Der Knopf mit dem Teilen-Zeichen öffnet die Entscheidung: anbieten '
+                + 'oder zurückhalten, allen Partnerorganisationen oder nur bestimmten. „Eintrag entfernen“ macht es wieder '
                 + 'zu einem Inventar, über das nichts festgelegt ist, und damit zu einem, das niemand angeboten bekommt.',
             shareExternalText: 'Bei einem externen Inventar steht davon nichts. Die Sachen darin gehören dem Kreis '
-                + 'oder Verband über deiner Wache, und was deiner Wache nicht gehört, kann sie auch nicht verleihen.',
+                + 'oder Verband über deiner Organisation, und was deiner Organisation nicht gehört, kann sie auch nicht verleihen.',
             itemsTitle: 'Gegenstände hinzufügen',
             itemsText: 'Innerhalb eines Inventars kannst du einzelne Gegenstände anlegen. Jeder Gegenstand kann einen Namen, eine interne Kennung und eine Größe haben.',
             itemsExternal: 'Bei externen Inventaren werden Gegenstände automatisch erstellt, wenn sie einem Mitglied zugewiesen werden.',
@@ -4070,23 +4070,23 @@ volumes:
             title: 'Was ein Termin braucht',
             subtitle: 'Ausrüstung für einen Termin vormerken und Fehlendes leihen.',
             whatIs: 'Wozu ist das gut?',
-            whatIsText: 'Das Inventar weiß, was die Wache besitzt, und der Termin weiß, wer kommt. Keines von beiden wusste bisher, dass der Leistungsmarsch am Samstag vierzehn Garnituren und einen Anhänger braucht. Auf der Registerkarte Ausrüstung eines Termins steht genau das.',
+            whatIsText: 'Das Inventar weiß, was die Organisation besitzt, und der Termin weiß, wer kommt. Keines von beiden wusste bisher, dass der Leistungsmarsch am Samstag vierzehn Garnituren und einen Anhänger braucht. Auf der Registerkarte Ausrüstung eines Termins steht genau das.',
             seriesText: 'Bei einem wiederkehrenden Termin gilt eine Zeile für jeden seiner Termine. Ein einzelner Termin kann zusätzlich etwas eintragen, ohne die anderen anzufassen: der eine Dienst im Jahr, für den auch der Anhänger gebraucht wird.',
             linesTitle: 'Die Zeilen',
             linesText: 'Eine Zeile benennt ein bestimmtes Stück, fragt nach einer Anzahl einer Art aus einer Sammlung oder nach einer Anzahl aus einem ganzen einheitlichen Inventar.',
-            pickText: 'Gesucht wird durch Tippen: ein paar Buchstaben aus dem Namen genügen, und jeder Treffer zeigt gleich, in welchem Inventar er liegt und wie viele Stücke davon an der Wache sind. Eine Liste zum Durchscrollen gibt es nicht mehr, denn bei ein paar hundert Stücken war sie ohnehin nicht mehr zu lesen.',
-            tooManyText: 'Steht neben einer Art oder einem Inventar eine kleinere Zahl als die verlangte, weist der Dialog sofort darauf hin. Verboten wird es nicht: Was fehlt, lässt sich eintragen und danach bei den Partnerwachen suchen. Gezählt wird, was die Wache überhaupt besitzt; was an einem bestimmten Termin noch frei ist, steht neben der Zeile im Ausrüstungs-Reiter, weil eine Zeile für alle Termine gilt und nicht nur für einen.',
+            pickText: 'Gesucht wird durch Tippen: ein paar Buchstaben aus dem Namen genügen, und jeder Treffer zeigt gleich, in welchem Inventar er liegt und wie viele Stücke davon bei der Organisation sind. Eine Liste zum Durchscrollen gibt es nicht mehr, denn bei ein paar hundert Stücken war sie ohnehin nicht mehr zu lesen.',
+            tooManyText: 'Steht neben einer Art oder einem Inventar eine kleinere Zahl als die verlangte, weist der Dialog sofort darauf hin. Verboten wird es nicht: Was fehlt, lässt sich eintragen und danach bei den Partnerorganisationen suchen. Gezählt wird, was die Organisation überhaupt besitzt; was an einem bestimmten Termin noch frei ist, steht neben der Zeile im Ausrüstungs-Reiter, weil eine Zeile für alle Termine gilt und nicht nur für einen.',
             leadText: 'Ausrüstung ist länger weg als der Termin dauert. Die Funkgeräte werden am Vorabend geholt und kommen am Montag zurück, deshalb trägt jede Zeile ein, wie viele Stunden vorher sie schon aus dem Regal ist und wie lange danach noch. Ein Tag in jede Richtung ist der Normalfall und voreingestellt.',
             coverTitle: 'Was gedeckt ist',
-            coverText: 'Neben jeder Zeile steht, woher die Stücke kommen: eigene, geliehene und angefragte. Eine geliehene Kiste ist an der eigenen Wache eine ganz gewöhnliche Zeile und zählt deshalb mit, sonst würde eine Lücke gemeldet, die vor einer Woche geschlossen wurde.',
+            coverText: 'Neben jeder Zeile steht, woher die Stücke kommen: eigene, geliehene und angefragte. Eine geliehene Kiste ist in der eigenen Organisation eine ganz gewöhnliche Zeile und zählt deshalb mit, sonst würde eine Lücke gemeldet, die vor einer Woche geschlossen wurde.',
             overClaimText: 'Zwei Termine dürfen dasselbe Wochenende mit demselben Anhänger planen. Das wird angezeigt und nennt die beteiligten Termine, statt den zweiten zu verbieten: Planen heißt aufschreiben, und ein Werkzeug, das einen Konflikt nicht aufschreiben lässt, verschiebt ihn nur auf den Samstag.',
             borrowTitle: 'Fehlendes leihen',
-            borrowText: 'Fehlt etwas, führt ein Knopf auf die Seite, auf der sich zusammenstellen lässt, was die Partnerwachen anbieten. Angeboten wird dort nach Art gezählt und nicht nach ganzer Sammlung, damit „vier blaue“ auch vier blaue werden. Jedes Angebot zeigt das Foto, das die Partnerwache dafür hinterlegt hat, sonst ihr Symbol.',
-            sendText: 'Nichts wird zurückgehalten, solange die Liste wächst. Vor dem Senden wird noch einmal gezählt und angezeigt, was sich geändert hat. Die Liste geht als eine Anfrage je Wache hinaus, und der Knopf zeigt, wie viele das sind.',
-            tip: 'Die angefragte Wache sieht nur den Namen des Termins und den Zeitraum. Alles andere am Termin bleibt bei euch.',
-            setsTitle: 'Sets der Partnerwachen',
-            setsText: 'Unter den Angeboten stehen auch die Sets der Partnerwachen, zum Beispiel ein Zelt mit Bänken. Mit „Übernehmen“ kommen seine Teile in deine Liste, zusammengezählt mit Zeilen derselben Art. Ein Set lässt sich so oft übernehmen, wie Sets frei sind.',
-            setsMessageText: 'Beim Senden beginnt die Anfrage an die Wache mit einer ersten Nachricht wie „1x Zeltpaket“. So weiß die Wache, welche Sets gemeint sind.',
+            borrowText: 'Fehlt etwas, führt ein Knopf auf die Seite, auf der sich zusammenstellen lässt, was die Partnerorganisationen anbieten. Angeboten wird dort nach Art gezählt und nicht nach ganzer Sammlung, damit „vier blaue“ auch vier blaue werden. Jedes Angebot zeigt das Foto, das die Partnerorganisation dafür hinterlegt hat, sonst ihr Symbol.',
+            sendText: 'Nichts wird zurückgehalten, solange die Liste wächst. Vor dem Senden wird noch einmal gezählt und angezeigt, was sich geändert hat. Die Liste geht als eine Anfrage je Organisation hinaus, und der Knopf zeigt, wie viele das sind.',
+            tip: 'Die angefragte Organisation sieht nur den Namen des Termins und den Zeitraum. Alles andere am Termin bleibt bei euch.',
+            setsTitle: 'Sets der Partnerorganisationen',
+            setsText: 'Unter den Angeboten stehen auch die Sets der Partnerorganisationen, zum Beispiel ein Zelt mit Bänken. Mit „Übernehmen“ kommen seine Teile in deine Liste, zusammengezählt mit Zeilen derselben Art. Ein Set lässt sich so oft übernehmen, wie Sets frei sind.',
+            setsMessageText: 'Beim Senden beginnt die Anfrage an die Organisation mit einer ersten Nachricht wie „1x Zeltpaket“. So weiß die Organisation, welche Sets gemeint sind.',
             sampleStation: 'FF Nordstadt',
             sampleInventory: 'Festausstattung',
             sampleSet: 'Zeltpaket',
@@ -4109,7 +4109,7 @@ volumes:
             lastCheckTitle: 'Letzte Prüfung ansehen',
             lastCheckText: 'Klicke auf das Augen-Symbol neben einem Mitglied, um die Ergebnisse der letzten Prüfung einzusehen.',
             resultsTitle: 'Ergebnisse',
-            resultsText: 'Du kannst die Ergebnisse der letzten Prüfung jederzeit einsehen. Verlorene Gegenstände stehen automatisch unter Inventar → Organisation → Verloren.',
+            resultsText: 'Du kannst die Ergebnisse der letzten Prüfung jederzeit einsehen. Verlorene Gegenstände stehen automatisch unter Inventar → Abwicklung → Verloren.',
             tip: 'Passt für eine leere Stelle nichts aus dem Bestand, kannst du dort direkt eine Beschaffung vormerken.',
         },
         inventoryProcurement: {
@@ -4122,23 +4122,23 @@ volumes:
             createMember: 'Wähle das Mitglied, das den Gegenstand braucht.',
             createSize: 'Wähle optional eine Größe.',
             createNotes: 'Füge Notizen hinzu (z.B. „Eilig, alter Helm gerissen").',
-            createOwner: 'In einem gemischten Inventar wählst du, wem das Stück gehört: der Wache oder dem '
-                + 'Träger. In einem internen Inventar gehört es immer der Wache, in einem externen immer dem Träger.',
+            createOwner: 'In einem gemischten Inventar wählst du, wem das Stück gehört: der Organisation oder dem '
+                + 'Träger. In einem internen Inventar gehört es immer der Organisation, in einem externen immer dem Träger.',
             outsideTitle: 'Anfragen bei einem Träger ohne Ember',
-            outsideText: 'Führt der Träger deiner Wache sein Material nicht in Ember, kann er dort weder etwas '
+            outsideText: 'Führt der Träger deiner Organisation sein Material nicht in Ember, kann er dort weder etwas '
                 + 'schicken noch ablehnen. Eine Anfrage bei ihm notierst du dann über „Anfrage notieren“ in der '
                 + 'Übersicht des Inventars. Angeboten werden dabei nur externe und gemischte Inventare. Die Anfrage '
                 + 'steht als Beschaffung eines Stücks des Trägers in der Liste, mit dem Hinweis „Beim Träger '
                 + 'angefragt“. Ein Mitglied anzugeben ist dabei freiwillig.',
             outsideFulfilled: 'Kommt das Stück an, markierst du die Beschaffung als erledigt. Ember erfasst es als '
-                + 'Stück des Trägers, das bei deiner Wache liegt.',
+                + 'Stück des Trägers, das bei deiner Organisation liegt.',
             fulfilledTitle: 'Erledigt',
             fulfilledText: 'Ist die Ausrüstung angekommen, markiere die Beschaffung als erledigt. Ember erfasst das '
                 + 'Teil und startet die Ausgabe an das Mitglied: es liegt im Lager und ist vorgemerkt, bis jemand es '
                 + 'übergibt und den Schritt bestätigt. War die Bestellung für das Lager, bleibt das Teil dort. Erledigte '
                 + 'Beschaffungen stehen danach eingeklappt unter „Erledigt“ unter den offenen, die neuesten zuerst.',
             fromStockTitle: 'Aus dem Lager ausgeben',
-            fromStockText: 'Liegt ein passendes Stück (gleiches Inventar, gleiche Größe) bereits frei im Lager der Wache, '
+            fromStockText: 'Liegt ein passendes Stück (gleiches Inventar, gleiche Größe) bereits frei im Lager der Organisation, '
                 + 'zeigt die Beschaffung an, wie viele es sind. Mit „Aus dem Lager ausgeben" wählst du eines davon aus: '
                 + 'Ember startet die Ausgabe an das Mitglied als Vorgang und markiert die Beschaffung als erledigt, '
                 + 'ohne ein neues Teil zu erfassen.',
@@ -4147,7 +4147,7 @@ volumes:
             totalsTitle: 'Zu beschaffen',
             totalsText: 'Über der Liste steht, wie viel noch zu beschaffen ist: eine Zeile je Inventar und Größe, geplant und bestellt getrennt gezählt. Ein Klick auf eine Zeile zeigt nur deren Beschaffungen, „Alle zeigen“ wieder alle.',
             replaceTitle: 'Ersatz für Verlorenes und Beschädigtes',
-            replaceText: 'Unter Organisation → Verloren und → Beschädigt bestellt „Nachbeschaffen“ den Ersatz für ein Stück. An der Beschaffung steht das Stück, das sie ersetzt. Ist sie erledigt, wird das alte Stück als ersetzt ausgebucht und bleibt im Verlustbuch erhalten. Ein Stück hat immer nur eine offene Beschaffung als Ersatz.',
+            replaceText: 'Unter Abwicklung → Verloren und → Beschädigt bestellt „Nachbeschaffen“ den Ersatz für ein Stück. An der Beschaffung steht das Stück, das sie ersetzt. Ist sie erledigt, wird das alte Stück als ersetzt ausgebucht und bleibt im Verlustbuch erhalten. Ein Stück hat immer nur eine offene Beschaffung als Ersatz.',
             swapTitle: 'Bestellungen für einen Tausch',
             swapText: 'Eine Beschaffung kann aus einem Tausch entstehen, wenn im Lager kein passender Ersatz liegt. Sie führt dann zu diesem Tausch. '
                 + 'Markierst du sie als erledigt oder gibst ein Stück aus dem Lager aus, wird das Teil zum Ersatz dieses Tauschs, '
@@ -4185,24 +4185,24 @@ volumes:
         },
         inventoryLending: {
             title: 'Verleih-Übersicht',
-            subtitle: 'Was eure Wache verleiht und was sie ausleiht, auf einen Blick.',
+            subtitle: 'Was eure Organisation verleiht und was sie ausleiht, auf einen Blick.',
             whatIs: 'Was zeigt die Übersicht?',
             whatIsText: 'Die Übersicht ist die erste Seite des Verleihs. Sie zeigt, was ihr verleiht und was ihr ausleiht. Jede Anfrage steht in dem Block, der ihren nächsten Schritt zeigt.',
-            whatIsText2: 'Darunter stehen alle Anfragen in beide Richtungen in einer Tabelle. Mit den Filtern grenzt du sie nach Richtung, Status, Wache oder Tagen ein.',
+            whatIsText2: 'Darunter stehen alle Anfragen in beide Richtungen in einer Tabelle. Mit den Filtern grenzt du sie nach Richtung, Status, Organisation oder Tagen ein.',
             borrowTitle: 'Ausleihen',
             lend: 'Verleihen',
-            lendText: 'Unter „Wir verleihen“ sagst du bei neuen Anfragen gleich zu oder ab. Darunter steht, was diese Woche herausgegeben wird, was gerade unterwegs ist und was überfällig ist. Bei Überfälligem erinnert „Erinnern“ die andere Wache.',
-            borrowText: '„Wir leihen aus“ zeigt eure Anfragen, die noch auf Antwort warten, was ihr diese Woche abholt, welche Ausrüstung von Partnerwachen gerade bei euch ist und was ihr bald zurückgebt. Wer nur das Inventar lesen darf, sieht hier nur die Ausrüstung, die gerade bei euch ist.',
+            lendText: 'Unter „Wir verleihen“ sagst du bei neuen Anfragen gleich zu oder ab. Darunter steht, was diese Woche herausgegeben wird, was gerade unterwegs ist und was überfällig ist. Bei Überfälligem erinnert „Erinnern“ die andere Organisation.',
+            borrowText: '„Wir leihen aus“ zeigt eure Anfragen, die noch auf Antwort warten, was ihr diese Woche abholt, welche Ausrüstung von Partnerorganisationen gerade bei euch ist und was ihr bald zurückgebt. Wer nur das Inventar lesen darf, sieht hier nur die Ausrüstung, die gerade bei euch ist.',
             blocksText: 'Jeder Block zeigt bis zu fünf Einträge. Hat er mehr, öffnet „Alle anzeigen“ ihn ganz.',
             borrowedTitle: 'Geliehene Ausrüstung bei euch',
-            borrowedText: 'Was euch eine Partnerwache geliehen hat, liegt bei euch im Regal „Geliehene Ausrüstung“. Ihr könnt es in einen Behälter legen, an ein Mitglied ausgeben und mitprüfen. Ändern, weiterverleihen und löschen kann nur die Wache, der es gehört.',
-            borrowedSnapshot: 'Bezeichnung und Kennung werden bei der Übergabe kopiert und danach nicht nachgeführt. Fehlt in der Prüfung ein geliehenes Stück, wird das vermerkt, aber nicht als Verlust gemeldet. Sagt es der Wache über die Anfrage.',
+            borrowedText: 'Was euch eine Partnerorganisation geliehen hat, liegt bei euch im Regal „Geliehene Ausrüstung“. Ihr könnt es in einen Behälter legen, an ein Mitglied ausgeben und mitprüfen. Ändern, weiterverleihen und löschen kann nur die Organisation, der es gehört.',
+            borrowedSnapshot: 'Bezeichnung und Kennung werden bei der Übergabe kopiert und danach nicht nachgeführt. Fehlt in der Prüfung ein geliehenes Stück, wird das vermerkt, aber nicht als Verlust gemeldet. Sagt es der Organisation über die Anfrage.',
             borrowedReturn: 'Wird die Ausleihe als zurückgegeben eingetragen, verschwindet das Stück aus dem Regal. Die Anfrage bleibt auf beiden Seiten im Verlauf.',
             tableTitle: 'Alle Anfragen',
-            tableText: 'Ein Klick auf die Wache öffnet die Anfrage mit allen Details und den Nachrichten. Die neuesten Anfragen stehen oben.',
-            otherInstanceTitle: 'Partnerwachen auf anderen Instanzen',
-            otherInstanceText: 'Eine Partnerwache, die auf einer anderen Ember-Instanz läuft, leiht genauso wie eine auf eurer eigenen: Ihr seht, was sie anbietet, stellt eine Anfrage, und sie sagt zu, gibt die Ausrüstung heraus und nimmt sie zurück. Jede Wache führt die Anfrage bei sich, und jeder Schritt der einen erscheint auch bei der anderen.',
-            otherInstanceText2: 'Damit das klappt, müssen beide Instanzen eine Version haben, die das Ausleihen zwischen Instanzen kennt. Solange die Partnerwache noch nicht aktualisiert hat, taucht sie in den Angeboten nicht auf.',
+            tableText: 'Ein Klick auf die Organisation öffnet die Anfrage mit allen Details und den Nachrichten. Die neuesten Anfragen stehen oben.',
+            otherInstanceTitle: 'Partnerorganisationen auf anderen Instanzen',
+            otherInstanceText: 'Eine Partnerorganisation, die auf einer anderen Ember-Instanz läuft, leiht genauso wie eine auf eurer eigenen: Ihr seht, was sie anbietet, stellt eine Anfrage, und sie sagt zu, gibt die Ausrüstung heraus und nimmt sie zurück. Jede Organisation führt die Anfrage bei sich, und jeder Schritt der einen erscheint auch bei der anderen.',
+            otherInstanceText2: 'Damit das klappt, müssen beide Instanzen eine Version haben, die das Ausleihen zwischen Instanzen kennt. Solange die Partnerorganisation noch nicht aktualisiert hat, taucht sie in den Angeboten nicht auf.',
             statusTitle: 'Die 6 Status-Stufen',
             statusRequestedDesc: 'Angefragt - Die Anfrage wurde gestellt und wartet auf Antwort.',
             statusApprovedDesc: 'Genehmigt - Die Anfrage wurde angenommen.',
@@ -4210,7 +4210,7 @@ volumes:
             statusReturnedDesc: 'Zurückgegeben - Die Ausrüstung wurde zurückgebracht.',
             statusDeclinedDesc: 'Abgelehnt - Die Anfrage wurde abgelehnt.',
             statusClosedDesc: 'Abgeschlossen - Der Vorgang ist beendet.',
-            tip: 'Neue Ausrüstung von Partnerwachen findest du über „Katalog“ in der Seitenleiste. Dort legst du sie in die Anfrageliste.',
+            tip: 'Neue Ausrüstung von Partnerorganisationen findest du über „Katalog“ in der Seitenleiste. Dort legst du sie in die Anfrageliste.',
         },
         inventoryLendingCalendar: {
             title: 'Kalender',
@@ -4220,7 +4220,7 @@ volumes:
             barsText: 'Jede Anfrage ist ein Balken: umrandet, solange sie offen ist, gefüllt, wenn ihr zugesagt habt, dunkel, solange die Ausrüstung unterwegs ist, und rot, wenn sie überfällig ist. Ein überfälliger Balken reicht bis heute, denn die Ausrüstung fehlt, bis sie zurück ist. Ein Klick öffnet die Anfrage.',
             clashText: 'Ein roter Tag zeigt, dass an diesem Tag mehr angefragt und zugesagt ist, als ihr habt.',
             blockTitle: 'Sperrzeiten',
-            blockText: 'Ziehst du mit der Maus über die Tage eines Inventars oder einer Art, sperrst du es oder sie für diese Zeit. Ziehst du über die Daten oben, sperrst du die ganze Wache. Die Liste aller Sperrzeiten erreichst du über „Sperrzeiten als Liste“.',
+            blockText: 'Ziehst du mit der Maus über die Tage eines Inventars oder einer Art, sperrst du es oder sie für diese Zeit. Ziehst du über die Daten oben, sperrst du die ganze Organisation. Die Liste aller Sperrzeiten erreichst du über „Sperrzeiten als Liste“.',
             blockScopeText: 'Im Fenster legst du fest, was gesperrt wird: alles, eine Anzahl, egal welche, oder bestimmte Gegenstände. Bei einem Inventar mit Arten kannst du alles oder eine Anzahl auf eine Art beschränken. Bestimmte Gegenstände wählst du aus einer Liste mit Suche, zum Beispiel drei Spiele für das eigene Zeltlager.',
             blockDrawTitle: 'So sieht eine Sperre aus',
             blockDrawText: 'Was ganz gesperrt ist, ist schraffiert. Eine gesperrte Anzahl oder gesperrte Gegenstände stehen als gestrichelter Balken „Gesperrt · 4“ in der Zeile und zählen bei den roten Tagen mit.',
@@ -4229,30 +4229,30 @@ volumes:
         },
         inventoryLendingOffer: {
             title: 'Angebot',
-            subtitle: 'Was eure Wache Partnerwachen anbietet, mit Text und Foto.',
+            subtitle: 'Was eure Organisation Partnerorganisationen anbietet, mit Text und Foto.',
             whatIs: 'Was ist das?',
-            whatIsText: 'Hier siehst du eure Inventare so, wie Partnerwachen sie im Katalog sehen. Unter jedem Inventar stehen seine Arten. Bei einem Inventar aus verschiedenen Dingen steht jedes Stück einzeln da.',
+            whatIsText: 'Hier siehst du eure Inventare so, wie Partnerorganisationen sie im Katalog sehen. Unter jedem Inventar stehen seine Arten. Bei einem Inventar aus verschiedenen Dingen steht jedes Stück einzeln da.',
             shareText: 'In jeder Zeile wählst du, wem sie angeboten wird: niemandem, allen Partnern oder ausgewählten Partnern. Eine Art kann „Wie das Produkt“ bleiben, ein Stück „Wie die Art“. Beide lassen sich auch zurückhalten.',
             howTo: 'Wie pflege ich das Angebot?',
-            textText: 'Mit „Text und Foto“ schreibst du, was Partnerwachen lesen, und siehst gleich die Vorschau. Ein Foto lädst du im selben Fenster hoch. Ein Hinweis zeigt, wo noch Text oder Foto fehlen.',
+            textText: 'Mit „Text und Foto“ schreibst du, was Partnerorganisationen lesen, und siehst gleich die Vorschau. Ein Foto lädst du im selben Fenster hoch. Ein Hinweis zeigt, wo noch Text oder Foto fehlen.',
             bulkText: 'Hakst du mehrere Zeilen an, kannst du sie auf einmal anbieten oder zurückziehen. Ziehst du ein Inventar zurück, gilt das auch für seine Arten und Stücke. Einzelne Stücke eines Inventars aus gleichen Dingen behalten ihre Freigabe; die findest du auf der Seite des Inventars.',
-            viewAsText: 'Mit „Ansehen als“ wählst du eine Partnerwache. Grau wird dann alles, was ihr dieser Wache nicht anbietet. Was gerade verliehen oder gesperrt ist, bleibt angeboten und fehlt nur so lange im Katalog.',
+            viewAsText: 'Mit „Ansehen als“ wählst du eine Partnerorganisation. Grau wird dann alles, was ihr dieser Organisation nicht anbietet. Was gerade verliehen oder gesperrt ist, bleibt angeboten und fehlt nur so lange im Katalog.',
             exampleTitle: 'So sieht ein Inventar aus',
             tip: 'Die Filter oben zeigen nur Angebotenes, nur Nicht-Angebotenes oder alles ohne Beschreibung oder Foto.',
-            setsText: 'Unter einem Inventar aus verschiedenen Dingen stehen seine Sets, zum Beispiel ein Funkkoffer mit vier Geräten. Mit „Set anlegen“ machst du ein neues. Ein Set ist „Als Ganzes angeboten“, wenn eine Partnerwache alle seine Teile angeboten bekommt. Im Beispiel liegt der Koffer nicht im Angebot, deshalb ist das Set nicht ganz angeboten.',
+            setsText: 'Unter einem Inventar aus verschiedenen Dingen stehen seine Sets, zum Beispiel ein Funkkoffer mit vier Geräten. Mit „Set anlegen“ machst du ein neues. Ein Set ist „Als Ganzes angeboten“, wenn eine Partnerorganisation alle seine Teile angeboten bekommt. Im Beispiel liegt der Koffer nicht im Angebot, deshalb ist das Set nicht ganz angeboten.',
             sampleSet: 'Funkkoffer',
         },
         inventoryLendingCatalog: {
             title: 'Katalog',
-            subtitle: 'Ausrüstung von Partnerwachen finden.',
+            subtitle: 'Ausrüstung von Partnerorganisationen finden.',
             whatIs: 'Was ist das?',
-            whatIsText: 'Hier siehst du alles, was eure Partnerwachen anbieten. Jede Kachel ist ein Inventar einer Wache, zum Beispiel ihre Funkgeräte oder ihre Spiele.',
+            whatIsText: 'Hier siehst du alles, was eure Partnerorganisationen anbieten. Jede Kachel ist ein Inventar einer Organisation, zum Beispiel ihre Funkgeräte oder ihre Spiele.',
             searchText: 'Die Suche findet Namen und Beschreibungen von Inventaren, Arten und Einzelstücken. So findest du auch ein bestimmtes Spiel in einem Inventar voller Spiele.',
             howTo: 'Wie finde ich etwas?',
             daysText: 'Wähle zuerst die Tage, an denen ihr die Ausrüstung braucht. Dann zeigen die Kacheln, was an diesen Tagen frei ist. Ohne Tage zeigen sie, was heute frei ist.',
-            filterText: 'Mit „Wache“ zeigst du nur eine Partnerwache. „Nur Wachen in der Anfrageliste“ zeigt nur Wachen, bei denen schon etwas in der Anfrageliste liegt. So wird es eine Anfrage weniger.',
+            filterText: 'Mit „Organisation“ zeigst du nur eine Partnerorganisation. „Nur Organisationen in der Anfrageliste“ zeigt nur Organisationen, bei denen schon etwas in der Anfrageliste liegt. So wird es eine Anfrage weniger.',
             tileText: 'Ein Klick auf eine Kachel öffnet die Produktseite mit allen Arten, Einzelstücken und dem Kalender. Ein grünes Zeichen auf der Kachel zeigt, wie viel davon schon in der Anfrageliste liegt.',
-            setText: 'Manche Wachen bieten Sets an, zum Beispiel ein Zelt mit Bänken. Ein Set hat eine eigene Kachel direkt nach seinem Inventar, mit „Set aus …“ darunter. Sie zeigt, wie viele ganze Sets frei sind, und öffnet die Produktseite beim Set.',
+            setText: 'Manche Organisationen bieten Sets an, zum Beispiel ein Zelt mit Bänken. Ein Set hat eine eigene Kachel direkt nach seinem Inventar, mit „Set aus …“ darunter. Sie zeigt, wie viele ganze Sets frei sind, und öffnet die Produktseite beim Set.',
             exampleTitle: 'So sieht die Seite aus',
             tip: 'Die Tage und die Suche stehen in der Adresse. So kannst du einen Link wie „Funkgeräte am 12.“ weitergeben.',
             sampleSet: 'Zeltpaket',
@@ -4263,7 +4263,7 @@ volumes:
             subtitle: 'Zeiträume festlegen, in denen keine Ausrüstung verliehen werden kann.',
             whatIs: 'Was sind Sperrzeiten?',
             whatIsText: 'Eine Sperrzeit ist ein Zeitraum, in dem du keine Ausrüstung ausleihen kannst oder möchtest - zum Beispiel weil ihr die Ausrüstung selbst braucht.',
-            whatIsText2: 'Andere Wachen sehen dann beim Erstellen einer Anfrage, dass ihr in diesem Zeitraum nicht verleiht.',
+            whatIsText2: 'Andere Organisationen sehen dann beim Erstellen einer Anfrage, dass ihr in diesem Zeitraum nicht verleiht.',
             createTitle: 'Sperrzeit hinzufügen',
             createStep1: 'Klicke auf den Button „Sperrzeit hinzufügen".',
             createStep2: 'Wähle einen Zeitraum und optional einen Grund.',
@@ -4271,29 +4271,29 @@ volumes:
             listText: 'In jeder Zeile steht neben dem Inventar, was gesperrt ist: alle Gegenstände, eine Art, eine Anzahl oder die gesperrten Gegenstände. Ist eine Anzahl größer als das, was gerade da ist, steht zum Beispiel „nimmt alle 3“ dabei. Die Sperre nimmt dann alles, was da ist.',
             dummyTitle: 'Sperrzeiten',
             badgeTitle: 'Anzeige-Badges',
-            badgeFullText: 'Ein orangener Badge zeigt an, dass die gesamte Wache gesperrt ist.',
+            badgeFullText: 'Ein orangener Badge zeigt an, dass die gesamte Organisation gesperrt ist.',
             badgeInventoryText: 'Blaue Badges zeigen einzelne gesperrte Inventare an.',
             tip: 'Erstelle Sperrzeiten rechtzeitig, damit Anfragen für diesen Zeitraum gar nicht erst gestellt werden.',
         },
         inventoryLendingProduct: {
             documentsTitle: 'Dokumente',
             documentsText: 'Hat die verleihende Organisation Dokumente zu einer Art freigegeben, stehen sie hier mit dem Namen der Art. Die Dokumente eines einzelnen Stücks stehen in seiner Ansicht.',
-            title: 'Ausrüstung einer Partnerwache',
+            title: 'Ausrüstung einer Partnerorganisation',
             subtitle: 'Ein Angebot im Detail, mit Arten, Einzelstücken und Kalender.',
             whatIs: 'Was zeigt diese Seite?',
-            whatIsText: 'Hier siehst du ein Angebot einer Partnerwache genau an. Oben stehen Foto, Wache, Entfernung und die Beschreibung, die die Wache geschrieben hat.',
+            whatIsText: 'Hier siehst du ein Angebot einer Partnerorganisation genau an. Oben stehen Foto, Organisation, Entfernung und die Beschreibung, die die Organisation geschrieben hat.',
             whereText: 'Darunter steht, wo die Ausrüstung liegt. Über „Karte öffnen“ findest du den Weg. Wann und wo ihr abholt, klärt ihr später in den Nachrichten der Anfrage.',
             howTo: 'Wie lege ich etwas in die Anfrageliste?',
             kindsText: 'Bei „Arten“ steht, wie viele Stück jeder Art frei sind. Wähle mit Minus und Plus die Anzahl und klicke auf „In die Anfrageliste“.',
             piecesText: 'Bei „Einzelstücke“ ist jedes Stück etwas anderes, zum Beispiel ein Spiel. Du legst es einzeln in die Anfrageliste. Ein Klick auf das Stück zeigt sein Foto, seine Beschreibung und einen eigenen Kalender.',
-            valuesText: 'Unter einer Art und einem Einzelstück stehen die Angaben, die die Wache teilt, etwa „Länge: 2 m, 2,2 m“. Bei einer Art sind es die Werte ihrer Stücke, die häufigsten zuerst. Unterscheiden sich die Stücke einer Art darin, stehen sie einzeln unter der Art, und du kannst genau eines in die Anfrageliste legen.',
-            cartText: 'Liegt schon etwas dieser Wache in der Anfrageliste, zeigt ein Hinweis neben der Wache das an. So gehen mehrere Dinge in einer Anfrage an dieselbe Wache.',
+            valuesText: 'Unter einer Art und einem Einzelstück stehen die Angaben, die die Organisation teilt, etwa „Länge: 2 m, 2,2 m“. Bei einer Art sind es die Werte ihrer Stücke, die häufigsten zuerst. Unterscheiden sich die Stücke einer Art darin, stehen sie einzeln unter der Art, und du kannst genau eines in die Anfrageliste legen.',
+            cartText: 'Liegt schon etwas dieser Organisation in der Anfrageliste, zeigt ein Hinweis neben der Organisation das an. So gehen mehrere Dinge in einer Anfrage an dieselbe Organisation.',
             exampleTitle: 'So sieht die Seite aus',
             calendarTitle: 'Der Kalender',
             calendarText: 'Der Kalender zeigt für jeden Tag des Monats, wie viel frei ist. Grün heißt alles frei, gelb teilweise frei, grau nichts frei. Gestreifte Tage sind gesperrt.',
             calendarPick: 'Klicke auf einen ersten und einen letzten Tag. Dann gilt dieser Zeitraum für die ganze Ausleihe und die Zahlen passen sich an.',
             setsTitle: 'Sets',
-            setsText: 'Ein Set ist Ausrüstung, die die Wache zusammen verleiht, zum Beispiel zwei Funkgeräte mit einem Spiel für den Abend. Du siehst, was in einem Set steckt und wie viele ganze Sets frei sind. Im Kalender hat jedes Set eine eigene Zeile.',
+            setsText: 'Ein Set ist Ausrüstung, die die Organisation zusammen verleiht, zum Beispiel zwei Funkgeräte mit einem Spiel für den Abend. Du siehst, was in einem Set steckt und wie viele ganze Sets frei sind. Im Kalender hat jedes Set eine eigene Zeile.',
             setsCartText: 'Ein Set legst du als Ganzes in die Anfrageliste. Was schon darin liegt, wird abgezogen: Liegen dort zwei Funkgeräte, passen weniger Sets dazu. Kommst du über die Kachel eines Sets, ist es hier markiert.',
             tip: 'Ohne gewählte Tage zählen die Zahlen für heute. Die Tage kannst du auch erst in der Anfrageliste festlegen.',
             sampleStation: 'FF Nordstadt',
@@ -4306,19 +4306,19 @@ volumes:
         },
         inventoryLendingCart: {
             title: 'Anfrageliste',
-            subtitle: 'Alles sammeln, was ihr bei Partnerwachen ausleihen wollt.',
+            subtitle: 'Alles sammeln, was ihr bei Partnerorganisationen ausleihen wollt.',
             whatIs: 'Was ist die Anfrageliste?',
-            whatIsText: 'In der Anfrageliste sammelst du Ausrüstung von Partnerwachen. Beim Senden wird daraus eine Anfrage je Wache.',
+            whatIsText: 'In der Anfrageliste sammelst du Ausrüstung von Partnerorganisationen. Beim Senden wird daraus eine Anfrage je Organisation.',
             sharedText: 'Alle, die bei euch Ausrüstung anfragen dürfen, nutzen dieselbe Anfrageliste. Was jemand hineinlegt, sehen alle anderen auch.',
             howTo: 'Wie sende ich die Anfrageliste?',
-            linesText: 'Die Zeilen sind nach Wache sortiert. Bei einer Anzahl stellst du mit Minus und Plus ein, wie viele du brauchst. Mit dem Papierkorb nimmst du eine Zeile heraus.',
-            checkText: 'Beim Öffnen und nach jeder Änderung der Tage wird bei jeder Wache geprüft, ob noch alles frei ist, und ebenso, wenn du nach mehr als einer Minute zur Seite zurückkommst. Eine geänderte Anzahl rechnet die Seite mit dem zuletzt geprüften Stand nach, und beim Senden wird ohnehin noch einmal geprüft. Eine rote Zeile zeigt, was fehlt, zum Beispiel „Nur 2 von 3 frei“. Passe sie an oder nimm sie heraus.',
-            sendText: 'Hast du im Katalog schon Tage gewählt, stehen sie hier bereits. Sonst wähle den ersten Tag und, wenn es länger dauert, den letzten; ohne letzten Tag gilt die Anfrage für einen Tag. Schreib einen Anlass dazu. Die Notiz bekommt jede Wache als erste Nachricht. Dann klicke auf „Anfrage senden“.',
+            linesText: 'Die Zeilen sind nach Organisation sortiert. Bei einer Anzahl stellst du mit Minus und Plus ein, wie viele du brauchst. Mit dem Papierkorb nimmst du eine Zeile heraus.',
+            checkText: 'Beim Öffnen und nach jeder Änderung der Tage wird bei jeder Organisation geprüft, ob noch alles frei ist, und ebenso, wenn du nach mehr als einer Minute zur Seite zurückkommst. Eine geänderte Anzahl rechnet die Seite mit dem zuletzt geprüften Stand nach, und beim Senden wird ohnehin noch einmal geprüft. Eine rote Zeile zeigt, was fehlt, zum Beispiel „Nur 2 von 3 frei“. Passe sie an oder nimm sie heraus.',
+            sendText: 'Hast du im Katalog schon Tage gewählt, stehen sie hier bereits. Sonst wähle den ersten Tag und, wenn es länger dauert, den letzten; ohne letzten Tag gilt die Anfrage für einen Tag. Schreib einen Anlass dazu. Die Notiz bekommt jede Organisation als erste Nachricht. Dann klicke auf „Anfrage senden“.',
             setText: 'Ein Set steht als eigene Zeile in der Liste, mit „Set, angefragt werden seine Teile“ darunter. Beim Senden wird es zu seinen Teilen, zusammengezählt mit Zeilen derselben Art. Die erste Nachricht der Anfrage beginnt mit den Sets, etwa „2x Zeltpaket“, danach folgt die Notiz. „Erneut ausleihen“ holt später die Teile zurück, nicht das Set.',
             exampleTitle: 'So sieht die Anfrageliste aus',
             againTitle: 'Erneut ausleihen',
-            againText: 'Auf einer beantworteten Anfrage eurer Wache gibt es „Erneut ausleihen“. Damit kommen ihre Zeilen wieder in die Anfrageliste. Was die Wache nicht mehr anbietet, bleibt draußen und wird genannt.',
-            tip: 'Ist eine Wache gerade nicht erreichbar, wird ihre Zeile rot markiert. Gesendet wird erst, wenn sie wieder erreichbar ist oder ihre Zeilen herausgenommen sind.',
+            againText: 'Auf einer beantworteten Anfrage eurer Organisation gibt es „Erneut ausleihen“. Damit kommen ihre Zeilen wieder in die Anfrageliste. Was die Organisation nicht mehr anbietet, bleibt draußen und wird genannt.',
+            tip: 'Ist eine Organisation gerade nicht erreichbar, wird ihre Zeile rot markiert. Gesendet wird erst, wenn sie wieder erreichbar ist oder ihre Zeilen herausgenommen sind.',
             sampleStation: 'FF Nordstadt',
             sampleInventory: 'Funk',
             sampleKind: 'Handfunkgerät',
@@ -4329,29 +4329,29 @@ volumes:
         },
         inventoryLendingShares: {
             title: 'Ausleih-Angebot',
-            subtitle: 'Was eure Wache ihren Partnerwachen zur Ausleihe anbietet.',
+            subtitle: 'Was eure Organisation ihren Partnerorganisationen zur Ausleihe anbietet.',
             whatIs: 'Was ist das Angebot?',
-            whatIsText: 'Eine Partnerwache sieht nichts von eurer Ausrüstung, solange ihr sie nicht anbietet. Angeboten wird ein ganzes Inventar, eine Art darin oder ein einzelner Gegenstand, allen Partnerwachen oder nur bestimmten.',
-            whatIsText2: 'Auf dieser Seite steht alles, was ihr gesagt habt: was angeboten ist und was ihr wieder herausgenommen habt. Jede Zeile zeigt das Foto des Angebots, sonst sein Symbol, so wie es auch die Partnerwachen sehen.',
+            whatIsText: 'Eine Partnerorganisation sieht nichts von eurer Ausrüstung, solange ihr sie nicht anbietet. Angeboten wird ein ganzes Inventar, eine Art darin oder ein einzelner Gegenstand, allen Partnerorganisationen oder nur bestimmten.',
+            whatIsText2: 'Auf dieser Seite steht alles, was ihr gesagt habt: was angeboten ist und was ihr wieder herausgenommen habt. Jede Zeile zeigt das Foto des Angebots, sonst sein Symbol, so wie es auch die Partnerorganisationen sehen.',
             narrowestTitle: 'Der engste Eintrag entscheidet',
             narrowestText: 'Für einen Gegenstand zählt der engste Eintrag, der existiert:',
             narrowestItem: 'Gibt es einen Eintrag für den Gegenstand selbst, gilt dieser.',
             narrowestArt: 'Sonst gilt der Eintrag für seine Art.',
             narrowestInventory: 'Sonst gilt der Eintrag für sein Inventar.',
             narrowestNone: 'Gibt es keinen, ist der Gegenstand nicht angeboten.',
-            narrowestPartner: 'Deshalb reicht es, ein Inventar anzubieten und die guten Funkgeräte darin als Art zurückzuhalten. Ein Eintrag, der nur bestimmte Partnerwachen nennt, schlägt den Eintrag darüber ebenfalls: für alle anderen Wachen ist der Gegenstand damit nicht angeboten.',
+            narrowestPartner: 'Deshalb reicht es, ein Inventar anzubieten und die guten Funkgeräte darin als Art zurückzuhalten. Ein Eintrag, der nur bestimmte Partnerorganisationen nennt, schlägt den Eintrag darüber ebenfalls: für alle anderen Organisationen ist der Gegenstand damit nicht angeboten.',
             whereTitle: 'Wo ihr es einstellt',
             whereText: 'Auf der Seite eines Inventars und auf der Seite eines Gegenstands steht der Kasten „Ausleihe an Partner" mit dem aktuellen Stand und einem Button zum Ändern. Für eine Art steht der Button in der Liste der Arten, beim Bearbeiten des Inventars.',
             whereText2: 'Dafür wird die Berechtigung zum Verwalten der Ausleihe gebraucht.',
-            capabilityTitle: 'Ausleihe pro Partnerwache',
-            capabilityText: 'Über allem steht die Partnerschaft selbst. Ist die Ausleihe für eine Partnerwache abgeschaltet, sieht diese Wache nichts, egal was hier eingetragen ist.',
+            capabilityTitle: 'Ausleihe pro Partnerorganisation',
+            capabilityText: 'Über allem steht die Partnerschaft selbst. Ist die Ausleihe für eine Partnerorganisation abgeschaltet, sieht diese Organisation nichts, egal was hier eingetragen ist.',
             runningTitle: 'Laufende Anfragen',
-            runningText: 'Nehmt ihr ein Angebot zurück, findet die Partnerwache die Ausrüstung nicht mehr und kann nichts Neues anfragen. Eine bereits genehmigte Anfrage läuft aber zu Ende, samt Zuteilung und Übergabe.',
+            runningText: 'Nehmt ihr ein Angebot zurück, findet die Partnerorganisation die Ausrüstung nicht mehr und kann nichts Neues anfragen. Eine bereits genehmigte Anfrage läuft aber zu Ende, samt Zuteilung und Übergabe.',
             emptyTitle: 'Was die andere Seite sieht',
-            emptyText: 'Findet eine Partnerwache nichts, nennt die Antwort nur eine von zwei Lagen und nie mehr:',
-            emptyNothingShared: 'Es wird derzeit nichts mit ihrer Wache geteilt.',
+            emptyText: 'Findet eine Partnerorganisation nichts, zeigt die Antwort nur eine von zwei Lagen und nie mehr:',
+            emptyNothingShared: 'Es wird derzeit nichts mit ihrer Organisation geteilt.',
             emptyNothingFree: 'Es wird etwas geteilt, aber im gewählten Zeitraum ist nichts frei.',
-            tip: 'Welche Inventare ihr zurückhaltet, erfährt die andere Wache nie. Genau dafür ist das Angebot da.',
+            tip: 'Welche Inventare ihr zurückhaltet, erfährt die andere Organisation nie. Genau dafür ist das Angebot da.',
         },
         lendingBlocksCreate: {
             title: 'Sperrzeit erstellen',
@@ -4372,32 +4372,32 @@ volumes:
         },
         inventoryLendingRequest: {
             returnTitle: 'Rückgabe prüfen',
-            returnText: 'Kommt verliehene Ausrüstung zurück, klickt die verleihende Wache auf „Rückgabe prüfen“. Für jedes Stück wählst du „In Ordnung“, „Beschädigt“ oder „Fehlt“ und schreibst bei Bedarf dazu, was aufgefallen ist.',
-            returnMissing: 'Fehlende Stücke werden als verloren eingetragen. Beschädigte Stücke kommen wieder ins Regal und werden mit deiner Notiz als beschädigt gemeldet. Bis jemand sie als repariert meldet, werden sie weder ausgegeben noch verliehen, und unter Inventar → Beschädigt stehen sie mit der Notiz. Das Ergebnis geht als Nachricht an die andere Wache, damit beide Seiten dasselbe sehen.',
+            returnText: 'Kommt verliehene Ausrüstung zurück, klickt die verleihende Organisation auf „Rückgabe prüfen“. Für jedes Stück wählst du „In Ordnung“, „Beschädigt“ oder „Fehlt“ und schreibst bei Bedarf dazu, was aufgefallen ist.',
+            returnMissing: 'Fehlende Stücke werden als verloren eingetragen. Beschädigte Stücke kommen wieder ins Regal und werden mit deiner Notiz als beschädigt gemeldet. Bis jemand sie als repariert meldet, werden sie weder ausgegeben noch verliehen, und unter Inventar → Beschädigt stehen sie mit der Notiz. Das Ergebnis geht als Nachricht an die andere Organisation, damit beide Seiten dasselbe sehen.',
             sampleDamage: 'Leine gerissen',
             remindTitle: 'Erinnern',
-            remindText: 'Ist der letzte Tag vorbei und die Ausrüstung noch nicht zurück, erinnert „Erinnern“ die andere Wache mit einer Nachricht. Einen Tag nach dem letzten Tag geht so eine Erinnerung auch von selbst raus, einmal.',
+            remindText: 'Ist der letzte Tag vorbei und die Ausrüstung noch nicht zurück, erinnert „Erinnern“ die andere Organisation mit einer Nachricht. Einen Tag nach dem letzten Tag geht so eine Erinnerung auch von selbst raus, einmal.',
             againTitle: 'Erneut ausleihen',
-            againText: 'Bei einer beantworteten Anfrage eurer Wache legt „Erneut ausleihen“ ihre Zeilen wieder in die Anfrageliste.',
+            againText: 'Bei einer beantworteten Anfrage eurer Organisation legt „Erneut ausleihen“ ihre Zeilen wieder in die Anfrageliste.',
             title: 'Ausleih-Anfrage',
             subtitle: 'Eine einzelne Ausleih-Anfrage einsehen und bearbeiten.',
             whatIs: 'Was zeigt diese Seite?',
-            whatIsText: 'Hier siehst du alle Details einer einzelnen Ausleih-Anfrage: welche Ausrüstung, welcher Zeitraum, welche Wache und den aktuellen Status.',
+            whatIsText: 'Hier siehst du alle Details einer einzelnen Ausleih-Anfrage: welche Ausrüstung, welcher Zeitraum, welche Organisation und den aktuellen Status.',
             actionsTitle: 'Was kann ich tun?',
             actionApprove: 'Annehmen - Du stimmst der Anfrage zu. Die Ausrüstung wird für diesen Zeitraum reserviert.',
-            actionDecline: 'Ablehnen - Du lehnst die Anfrage ab. Die andere Wache wird benachrichtigt. Die anfragende Wache kann ihre Anfrage bis zur Übergabe mit „Zurückziehen“ selbst zurücknehmen. Ist die Ausrüstung übergeben, geht es nur noch über „Rückgabe prüfen“ weiter.',
+            actionDecline: 'Ablehnen - Du lehnst die Anfrage ab. Die andere Organisation wird benachrichtigt. Die anfragende Organisation kann ihre Anfrage bis zur Übergabe mit „Zurückziehen“ selbst zurücknehmen. Ist die Ausrüstung übergeben, geht es nur noch über „Rückgabe prüfen“ weiter.',
             actionLent: 'Als verliehen markieren - Du bestätigst, dass die Ausrüstung übergeben wurde.',
-            actionReturned: 'Rückgabe prüfen - Die verleihende Wache trägt ein, dass die Ausrüstung zurückgekommen ist, und wie.',
+            actionReturned: 'Rückgabe prüfen - Die verleihende Organisation trägt ein, dass die Ausrüstung zurückgekommen ist, und wie.',
             chatTitle: 'Chat',
             chatText: 'Ihr könnt direkt in der Anfrage miteinander schreiben - z.B. um Abholung zu koordinieren oder Fragen zu klären.',
             dummyTitle: 'Anfrage: Rettungsring',
             statusApproved: 'Genehmigt',
             statusReturned: 'Zurückgegeben',
-            colStation: 'Wache',
+            colStation: 'Organisation',
             colItem: 'Gegenstand',
             colFrom: 'Von',
             colTo: 'Bis',
-            tip: 'Nutze den Chat, um mit der anderen Wache in Kontakt zu bleiben - so gibt es keine Missverständnisse.',
+            tip: 'Nutze den Chat, um mit der anderen Organisation in Kontakt zu bleiben - so gibt es keine Missverständnisse.',
         },
         attendanceNew: {
             title: 'Neue Anwesenheit',
@@ -4429,7 +4429,7 @@ volumes:
                 + 'der aktuellen Zeit und der Dauer der letzten Erfassung dieser Vorlage vorbelegt, du kannst beide '
                 + 'aber frei setzen. Da beide Felder ein Datum tragen, lässt sich auch ein Zeltlager über mehrere '
                 + 'Tage erfassen, ganz ohne Termin.',
-            tip: 'Vorlagen erstellst du unter „Wache verwalten" → „Anwesenheits-Konfiguration".',
+            tip: 'Vorlagen erstellst du unter „Organisation verwalten" → „Anwesenheits-Konfiguration".',
         },
         attendancePast: {
             title: 'Vergangene Anwesenheiten',
@@ -4485,7 +4485,7 @@ volumes:
             addMemberText: 'Wenn jemand unerwartet erscheint, kannst du über Mitglied hinzufügen zusätzliche Personen zur Sitzung hinzufügen.',
             syncExportTitle: 'Synchronisieren & Export',
             sync: 'Synchronisieren - Aktualisiert die Mitgliederliste aus dem Termin (z.B. nach neuen Anmeldungen). Der Punkt steht im Menü mit den drei Punkten.',
-            export: 'PDF Export - Erstellt ein PDF der Anwesenheitsliste. Solange noch etwas zu prüfen ist, steht der Punkt im Menü mit den drei Punkten, danach als Button daneben. Wer die Wache inzwischen verlassen hat, steht nicht mehr auf dem Blatt und zählt nicht mit.',
+            export: 'PDF Export - Erstellt ein PDF der Anwesenheitsliste. Solange noch etwas zu prüfen ist, steht der Punkt im Menü mit den drei Punkten, danach als Button daneben. Wer die Organisation inzwischen verlassen hat, steht nicht mehr auf dem Blatt und zählt nicht mit.',
             signingTitle: 'Liste zum Unterschreiben drucken',
             signingText: 'Beim Export fragt Ember, wie das Blatt aussehen soll. Damit wird aus der Anwesenheitsliste ein Blatt, '
                 + 'das vor Ort unterschrieben wird:',
@@ -4493,7 +4493,7 @@ volumes:
             signingStatus: 'Status mit ausgeben: nur beim Blatt zum Unterschreiben. Jede Zeile zeigt dann zusätzlich den in Ember erfassten Status, und oben steht die Anzahl je Status.',
             signingTitleField: 'Titel des Dokuments: frei überschreibbar. Lässt du ihn leer, wird eine Linie gedruckt, auf die der Titel von Hand geschrieben wird.',
             signingBlankRows: 'Leerzeilen: zusätzliche nummerierte Zeilen für alle, die nicht auf der Liste stehen.',
-            signingInstanceUrl: 'Adresse der Instanz: nur für dieses Dokument ein- oder ausblenden. Die Voreinstellung steht in den Einstellungen der Wache.',
+            signingInstanceUrl: 'Adresse der Instanz: nur für dieses Dokument ein- oder ausblenden. Die Voreinstellung steht in den Einstellungen der Organisation.',
             toolbarTitle: 'Werkzeugleiste',
             toolbarText: 'Oben stehen der Weg zurück und die eine Aktion, für die du gekommen bist. Alles Weitere - Export, Synchronisieren und das Löschen der Erfassung - liegt im Menü mit den drei Punkten daneben.',
             headerTitle: 'Sitzungskopf bearbeiten',
@@ -4565,9 +4565,9 @@ volumes:
             title: 'Termine',
             subtitle: 'Kommende Termine und Anmeldung.',
             whatShown: 'Was zeigt diese Seite?',
-            whatShownText: 'Hier siehst du alle kommenden Termine deiner Wache - Übungsabende, Feste, Ausflüge und mehr. Ganz oben stehen die Termine für heute.',
+            whatShownText: 'Hier siehst du alle kommenden Termine deiner Organisation - Übungsabende, Feste, Ausflüge und mehr. Ganz oben stehen die Termine für heute.',
             registrationTitle: 'Termine mit Anmeldung',
-            registrationText: 'Manche Termine erfordern eine Anmeldung. Das siehst du am Hinweis „Anmeldung erforderlich". Klicke auf Anmelden, um dich anzumelden, oder auf Abmelden, wenn du keine Zeit hast. Dann erinnert dich Ember nicht mehr daran, dass die Anmeldung bald schließt. Richtet sich die Anmeldung nur an einen Teil der Wache, steht am Termin, für wen sie offen ist - fehlt dir der Anmelden-Knopf, gehörst du schlicht nicht zu denen, die sich anmelden dürfen, das ist kein Fehler.',
+            registrationText: 'Manche Termine erfordern eine Anmeldung. Das siehst du am Hinweis „Anmeldung erforderlich". Klicke auf Anmelden, um dich anzumelden, oder auf Abmelden, wenn du keine Zeit hast. Dann erinnert dich Ember nicht mehr daran, dass die Anmeldung bald schließt. Richtet sich die Anmeldung nur an einen Teil der Organisation, steht am Termin, für wen sie offen ist - fehlt dir der Anmelden-Knopf, gehörst du schlicht nicht zu denen, die sich anmelden dürfen, das ist kein Fehler.',
             statusPending: 'Offen - Du hast dich angemeldet, die Anmeldung wird noch geprüft.',
             statusAccepted: 'Bestätigt - Deine Anmeldung wurde bestätigt.',
             statusDenied: 'Abgelehnt - Deine Anmeldung wurde abgelehnt.',
@@ -4575,14 +4575,14 @@ volumes:
             asMemberManager: 'Als Erziehungsberechtigter',
             asMemberManagerText: 'Du kannst dich nicht nur selbst anmelden, sondern auch die von dir verwalteten Mitglieder. Klicke auf „Anmelden": es öffnet sich ein Fenster, in dem du ankreuzt, für wen die Anmeldung gilt. Alle sind vorausgewählt, weil für den ganzen Haushalt zu antworten der Normalfall ist. Beim Absagen läuft es genauso.',
             declineTitle: 'Abmelden',
-            declineText: 'Wenn du nicht kommen kannst, klicke auf Abmelden. So wissen die Verwalter Bescheid, und bei Terminen mit Anmeldung bekommst du keine Erinnerungen an den Anmeldeschluss mehr. Termine von Partnerwachen nehmen nur Anmeldungen an.',
+            declineText: 'Wenn du nicht kommen kannst, klicke auf Abmelden. So wissen die Verwalter Bescheid, und bei Terminen mit Anmeldung bekommst du keine Erinnerungen an den Anmeldeschluss mehr. Termine von Partnerorganisationen nehmen nur Anmeldungen an.',
             tabsTitle: 'Kommend und Vergangen',
             tabsText: 'Die Liste hat zwei Reiter. "Kommend" zeigt die nächsten Termine, "Vergangen" die zurückliegenden, das Neueste zuerst. Ein wiederkehrender Termin steht mit jedem einzelnen Datum in der Liste, auf beiden Reitern. Vergangene Termine kannst du ansehen, aber nicht mehr beantworten.',
             calendarText: 'Der Kalender ist kein Reiter: er zeigt wie bisher beide Richtungen und bleibt, wo er ist.',
             filterTitle: 'Filter',
             filterText: 'Oben auf der Seite kannst du Termine filtern. Nutze die Suche, wähle eine Kategorie, grenze den Zeitraum mit von und bis ein oder aktiviere „Handlungsbedarf", um nur Termine mit offener Anmeldung zu sehen. Reiter, Suche und Zeitraum stehen in der Adresse: Du kannst den Link kopieren und später genau diese Ansicht wieder öffnen.',
-            federatedTitle: 'Termine anderer Wachen',
-            federatedText: 'Wenn deine Wache mit anderen Wachen verbunden ist, siehst du auch deren öffentliche Termine. Du kannst dich dort ebenfalls anmelden.',
+            federatedTitle: 'Termine anderer Organisationen',
+            federatedText: 'Wenn deine Organisation mit anderen Organisationen verbunden ist, siehst du auch deren öffentliche Termine. Du kannst dich dort ebenfalls anmelden.',
             tip: 'Melde dich rechtzeitig an, damit die Planung stimmt. Du wirst per Benachrichtigung informiert, wenn neue Termine erstellt werden.',
         },
         eventsRegistrations: {
@@ -4777,7 +4777,7 @@ volumes:
             announceTitle: 'Als Neuigkeit ankündigen',
             announceText: 'Im Menü neben „Termin bearbeiten" liegt „Als Neuigkeit ankündigen". Damit öffnet sich der Neuigkeiten-Editor mit einem fertigen Entwurf aus Blöcken: oben ein Terminblock mit Name, Zeit und Link, darunter die Beschreibung des Termins und ein Text mit dem, was der Terminblock nicht zeigt, etwa bis wann man sich anmelden kann, wie viele Plätze es gibt und die Angaben aus der Terminübersicht.',
             announceDateText: 'Der Terminblock zeigt genau den Tag, den du gerade ansiehst. Bei einem wöchentlichen Termin ist das wichtig, sonst weiß niemand, welcher Dienstag gemeint ist.',
-            announceAudienceText: 'Ist der Termin nur für bestimmte Gruppen sichtbar, startet die Neuigkeit mit derselben Auswahl. Solange sie steht, erreicht die Neuigkeit weder Partnerwachen noch die öffentliche Seite. Das Aufheben ist ein bewusster zweiter Schritt. Einen Terminblock bekommt so ein Entwurf nicht, denn ein Terminblock zeigt nur Termine, die alle Mitglieder sehen dürfen.',
+            announceAudienceText: 'Ist der Termin nur für bestimmte Gruppen sichtbar, startet die Neuigkeit mit derselben Auswahl. Solange sie steht, erreicht die Neuigkeit weder Partnerorganisationen noch die öffentliche Seite. Das Aufheben ist ein bewusster zweiter Schritt. Einen Terminblock bekommt so ein Entwurf nicht, denn ein Terminblock zeigt nur Termine, die alle Mitglieder sehen dürfen.',
             announceSnapshotText: 'Der Terminblock bleibt immer aktuell. Die Textblöcke darunter sind dagegen eine Abschrift: Ändert sich der Termin später, ändern sie sich nicht mit, genauso wie ein gedruckter Aushang.',
             cancelTitle: 'Termin absagen',
             cancelText: 'Unter Aktionen betrifft „Diesen Termin absagen" nur den Termin, den du gerade ansiehst. Bei einem wiederkehrenden Termin bleiben alle anderen Termine bestehen. Der Termin bekommt ein rotes Banner, und wer dafür angemeldet ist, wird benachrichtigt. Die Anmeldungen bleiben erhalten.',
@@ -4810,14 +4810,14 @@ volumes:
                 + 'Spätere Anmeldungen kommen auf eine weitere Sammelrechnung; wer sich nach der Abrechnung abmeldet, steht '
                 + 'als „Abgerechnet, abgemeldet“ da, und der Kassenwart klärt das von Hand. Wer die Anmeldungen bearbeitet, '
                 + 'sieht den Stand auch bei jeder Anmeldung einer Partnerorganisation, ohne Beträge.',
-            documentsToBringDownloadText: '„Herunterladen" füllt das Dokument mit den Daten der Person und des Termins aus und legt es zusätzlich bei ihren Dokumenten ab. Drucke es aus, unterschreibe es und bring es zum Termin mit. Ändert die Wache die Vorlage, wird beim nächsten Herunterladen ein neues Dokument erstellt.',
+            documentsToBringDownloadText: '„Herunterladen" füllt das Dokument mit den Daten der Person und des Termins aus und legt es zusätzlich bei ihren Dokumenten ab. Drucke es aus, unterschreibe es und bring es zum Termin mit. Ändert die Organisation die Vorlage, wird beim nächsten Herunterladen ein neues Dokument erstellt.',
             documentsToBringScanText: 'Statt das Papier mitzubringen, kannst du das unterschriebene Exemplar einscannen oder fotografieren und mit „Hochladen“ einreichen, für dich selbst und für jedes deiner Kinder. Danach bestätigt eine Meldung, dass der Scan angekommen ist. Dafür brauchst du kein Recht zum Hochladen von Dokumenten. Der Scan wird bei den Dokumenten der Person abgelegt und steht auf „Scan eingereicht, wartet auf Bestätigung", bis die Terminverwaltung ihn prüft. Solange er wartet, fragt niemand nach der Online-Unterschrift für dieses Dokument und es kommen keine Erinnerungen. Solange er wartet, heißt der Knopf „Ersetzen“: Ein neuer Scan ersetzt den wartenden. Mit „Scan zurückziehen“ wird ein wartender Scan entfernt, und die Unterschriften werden wieder angefragt. Ein bestätigter Scan lässt sich nicht mehr ersetzen.',
-            documentsToBringPartnersText: 'Ist der Termin mit Partnerwachen geteilt, bekommen auch deren angemeldete Mitglieder eine Kachel, mit dem Namen ihrer Wache. Sie unterschreiben bei ihrer eigenen Wache, das versiegelte Exemplar kommt hierher zurück und lässt sich mit „Herunterladen" speichern. „Wird bei der Partnerwache unterschrieben" heißt, dass die Partnerwache das Dokument übernommen hat. „Unterschrift fehlt" heißt, dass die Partnerwache nicht unterschreiben kann, etwa mit einer älteren Version von Ember; die Anmeldung gilt trotzdem, und mit „Papierexemplar bestätigen" lässt sich ein unterschriebenes Papierexemplar bestätigen.',
+            documentsToBringPartnersText: 'Ist der Termin mit Partnerorganisationen geteilt, bekommen auch deren angemeldete Mitglieder eine Kachel, mit dem Namen ihrer Organisation. Sie unterschreiben bei ihrer eigenen Organisation, das versiegelte Exemplar kommt hierher zurück und lässt sich mit „Herunterladen" speichern. „Wird bei der Partnerorganisation unterschrieben" heißt, dass die Partnerorganisation das Dokument übernommen hat. „Unterschrift fehlt" heißt, dass die Partnerorganisation nicht unterschreiben kann, etwa mit einer älteren Version von Ember; die Anmeldung gilt trotzdem, und mit „Papierexemplar bestätigen" lässt sich ein unterschriebenes Papierexemplar bestätigen.',
             documentsToBringWithdrawText: 'Eine Unterschrift lässt sich mit „Unterschrift widerrufen" zurücknehmen, auf der Terminseite oder beim Dokument unter „Meine Dokumente", wahlweise mit einem Grund. Das gilt auch für eine Unterschrift, die auf Papier bestätigt wurde. Das unterschriebene Dokument bleibt als Nachweis erhalten; bei einer Online-Unterschrift wird der Widerruf in einer neuen versiegelten Fassung vermerkt, bei einer auf Papier bestätigten beim Dokument, und ein neuer Scan lässt sich danach wieder hochladen. Bei einem Termin mit Anmeldung wird die Unterschrift neu angefragt, und die Anmeldung trägt den Hinweis „Vereinbarung widerrufen", bis neu unterschrieben ist. Wer den Termin betreut, wird benachrichtigt.',
             documentsToBringSigningText: 'Hat ein mitzubringendes Dokument Unterschriftsfelder, etwa für die teilnehmende Person und eine erziehungsberechtigte Person, wird es bei der Anmeldung gleich für die angemeldete Person erstellt, und die Unterschriften werden angefragt. Die Anmeldung endet dann auf einem Schritt „Dokumente unterschreiben": mit „Jetzt unterschreiben" alle Unterschriften in einem Durchgang erledigen, ein Dokument mit „Herunterladen" erst lesen oder zum Unterschreiben von Hand ausdrucken, das unterschriebene Exemplar als Scan hochladen oder „Später". Offene Unterschriften stehen danach bei den Aufgaben und unter „Mitzubringende Dokumente". Ein Feld für jemand anderen, etwa die zweite erziehungsberechtigte Person, wird bei dieser Person angefragt.',
-            documentsToBringPartnersChangesText: 'Widerruft ein Mitglied einer Partnerwache seine Unterschrift, kommt auch der Widerruf versiegelt hierher zurück. Das Dokument steht dann auf „Zurückgezogen", das unterschriebene Exemplar bleibt erhalten, die Anmeldung trägt den Hinweis „Unterschrift bei der Partnerwache widerrufen", und wer den Termin betreut, wird benachrichtigt. Kommt nach den Anmeldungen ein Dokument hinzu, erfahren die Partnerwachen davon und fragen ihre schon angemeldeten Mitglieder für die kommenden Tage danach. Fällt ein Dokument weg, ziehen sie die offenen Unterschriften dafür zurück. Ist eine Partnerwache gerade nicht erreichbar, wird es später noch einmal versucht.',
-            documentsToBringAgreementText: 'Bei einem Termin ohne Anmeldung fragt niemand nach der Unterschrift. Hat eines seiner Dokumente Unterschriftsfelder für dich oder dein Kind, steht dort „Online unterschreiben": Das Dokument wird für die Person erstellt, und du kommst gleich zur Unterschrift. Die Unterschrift gilt als Zusage. Hattest du für diesen Tag abgesagt, wird die Absage damit zurückgenommen. Wer die Anmeldungen verwaltet, sieht im Tab „Anwesenheit" unter „Zusagen per Unterschrift", wer unterschrieben hat und wer später doch abgesagt hat. Ist der Termin geteilt, unterschreiben Mitglieder von Partnerwachen auf der Terminseite bei ihrer eigenen Wache und stehen, sobald ihr unterschriebenes Exemplar hier ist, mit dem Namen ihrer Wache in derselben Liste.',
-            documentsToBringSigningStatusText: 'Jedes Unterschriftsfeld zeigt seinen Stand: „Unterschrieben", „Unterschrift offen", „Auf Papier bestätigt" oder „Erlassen". Das Feld der ausstellenden Person steht für Teilnehmende und Erziehungsberechtigte als „Wird von der Wache unterschrieben" da: Darum kümmert sich die Wache, es fehlt nichts von dir. Die Terminverwaltung sieht es als offen, bis es unterschrieben ist. Bestätigt die Terminverwaltung einen Scan, gelten alle noch offenen Felder des Dokuments als auf Papier bestätigt. Wer sich wieder abmeldet, für den werden die offenen Unterschriften zurückgezogen und nicht mehr erinnert; schon Unterschriebenes bleibt erhalten.',
+            documentsToBringPartnersChangesText: 'Widerruft ein Mitglied einer Partnerorganisation seine Unterschrift, kommt auch der Widerruf versiegelt hierher zurück. Das Dokument steht dann auf „Zurückgezogen", das unterschriebene Exemplar bleibt erhalten, die Anmeldung trägt den Hinweis „Unterschrift bei der Partnerorganisation widerrufen", und wer den Termin betreut, wird benachrichtigt. Kommt nach den Anmeldungen ein Dokument hinzu, erfahren die Partnerorganisationen davon und fragen ihre schon angemeldeten Mitglieder für die kommenden Tage danach. Fällt ein Dokument weg, ziehen sie die offenen Unterschriften dafür zurück. Ist eine Partnerorganisation gerade nicht erreichbar, wird es später noch einmal versucht.',
+            documentsToBringAgreementText: 'Bei einem Termin ohne Anmeldung fragt niemand nach der Unterschrift. Hat eines seiner Dokumente Unterschriftsfelder für dich oder dein Kind, steht dort „Online unterschreiben": Das Dokument wird für die Person erstellt, und du kommst gleich zur Unterschrift. Die Unterschrift gilt als Zusage. Hattest du für diesen Tag abgesagt, wird die Absage damit zurückgenommen. Wer die Anmeldungen verwaltet, sieht im Tab „Anwesenheit" unter „Zusagen per Unterschrift", wer unterschrieben hat und wer später doch abgesagt hat. Ist der Termin geteilt, unterschreiben Mitglieder von Partnerorganisationen auf der Terminseite bei ihrer eigenen Organisation und stehen, sobald ihr unterschriebenes Exemplar hier ist, mit dem Namen ihrer Organisation in derselben Liste.',
+            documentsToBringSigningStatusText: 'Jedes Unterschriftsfeld zeigt seinen Stand: „Unterschrieben", „Unterschrift offen", „Auf Papier bestätigt" oder „Erlassen". Das Feld der ausstellenden Person steht für Teilnehmende und Erziehungsberechtigte als „Wird von der Organisation unterschrieben" da: Darum kümmert sich die Organisation, es fehlt nichts von dir. Die Terminverwaltung sieht es als offen, bis es unterschrieben ist. Bestätigt die Terminverwaltung einen Scan, gelten alle noch offenen Felder des Dokuments als auf Papier bestätigt. Wer sich wieder abmeldet, für den werden die offenen Unterschriften zurückgezogen und nicht mehr erinnert; schon Unterschriebenes bleibt erhalten.',
             documentsReviewTitle: 'Dokumente der Teilnehmenden',
             documentsReviewText: 'Wer die Anmeldungen verwaltet, findet unter den mitzubringenden Dokumenten für jedes Dokument einen Bereich „Dokumente der Teilnehmenden". Dort hat jede angemeldete Person eine Kachel. Ein Klick auf die Überschrift klappt den Bereich zu oder auf.',
             documentsReviewGroupsText: 'Die Kacheln stehen in drei Gruppen. „Zu erledigen" heißt: Du bist dran, etwa bei einem Scan zum Prüfen. „Fehlt noch" heißt: Die Person muss noch etwas tun, die Erinnerungen laufen. „Erledigt" heißt: unterschrieben, auf Papier bestätigt oder erlassen. Die Zahl in Klammern zeigt, wie viele Personen in der Gruppe sind.',
@@ -4829,14 +4829,14 @@ volumes:
             commentsText: 'Unter dem Termin findest du einen Kommentarbereich. Hier können alle Mitglieder Fragen stellen oder Hinweise geben. Wer Termine verwaltet, bekommt zu jedem neuen Kommentar eine Benachrichtigung, nicht aber zu Antworten. Eine Antwort meldet Ember der Person, deren Kommentar beantwortet wird. Deine eigenen Kommentare kannst du ändern und löschen, und wer Termine verwaltet, kann auch die Kommentare anderer löschen.',
             notesTitle: 'Notizen',
             notesText: 'Verwalter können interne Notizen zum Termin hinterlegen. Diese sind nur für Verwalter sichtbar.',
-            federationTitle: 'Anmeldungen anderer Wachen',
-            federationText: 'Wenn der Termin für Partnerwachen freigegeben ist, siehst du auch Anmeldungen von Mitgliedern anderer Wachen. Unter „Föderierte Anmeldungen“ stehen neben jeder Anmeldung ihre Antworten auf die Fragen zur Anmeldung. Antworten auf Fragen, die nur die Leitung sehen soll, sieht nur, wer Termine bearbeiten darf.',
+            federationTitle: 'Anmeldungen anderer Organisationen',
+            federationText: 'Wenn der Termin für Partnerorganisationen freigegeben ist, siehst du auch Anmeldungen von Mitgliedern anderer Organisationen. Unter „Föderierte Anmeldungen“ stehen neben jeder Anmeldung ihre Antworten auf die Fragen zur Anmeldung. Antworten auf Fragen, die nur die Leitung sehen soll, sieht nur, wer Termine bearbeiten darf.',
             signupListsTitle: 'Checkliste oder Umfrage aus den Anmeldungen',
             probeVisitorsTitle: 'Kommen zur Probe',
             probeVisitorsText: 'Wer die Warteliste lesen darf, sieht hier, wer von der Warteliste zu diesem Termin zur Probe eingeladen ist und ihn gewählt hat: Name, die Uhrzeit, zu der die Person da sein soll, und die Warteliste. Der Name führt zum Eintrag. Diese Personen stehen auf keiner Teilnehmerliste, denn angemeldet haben sie sich nicht. Kommt niemand, fehlt der Abschnitt.',
-            signupListsSurveyText: 'Die Umfrage wird als Entwurf angelegt und ist auf genau diese Personen beschränkt. Sie erreicht niemanden, solange sie nicht veröffentlicht ist: erst die Fragen schreiben, dann veröffentlichen. Der Eintrag erscheint nur, wenn das Modul für Umfragen bei der Wache eingeschaltet ist.',
+            signupListsSurveyText: 'Die Umfrage wird als Entwurf angelegt und ist auf genau diese Personen beschränkt. Sie erreicht niemanden, solange sie nicht veröffentlicht ist: erst die Fragen schreiben, dann veröffentlichen. Der Eintrag erscheint nur, wenn das Modul für Umfragen bei der Organisation eingeschaltet ist.',
             signupListsText: 'Über dem Anmeldungen-Bereich sitzt ein Menü, das aus den Zusagen eine Checkliste oder eine Umfrage macht. Übernommen wird genau ein Termin, nämlich der, den die Seite gerade zeigt, und nur wer dort einen Platz hat. Wer sich später anmeldet, kommt nicht von selbst dazu: die Liste ist eine Momentaufnahme, und Nachzügler werden von Hand ergänzt.',
-            signupListsLimitsText: 'Drei Gruppen können nicht auf die Liste, und der Dialog zeigt vorher, um wie viele es geht: Zusagen von Partnerwachen, weil diese Personen hier keine Mitglieder sind, und Personen, die die Wache inzwischen verlassen haben. Bei einem Termin ohne Anmeldung gibt es gar keine Zusagen, dort erscheint das Menü deshalb nicht. Im Verbandsbereich fehlt es ebenfalls, weil Checklisten und Umfragen der Wache gehören.',
+            signupListsLimitsText: 'Drei Gruppen können nicht auf die Liste, und der Dialog zeigt vorher, um wie viele es geht: Zusagen von Partnerorganisationen, weil diese Personen hier keine Mitglieder sind, und Personen, die die Organisation inzwischen verlassen haben. Bei einem Termin ohne Anmeldung gibt es gar keine Zusagen, dort erscheint das Menü deshalb nicht. Im Verbandsbereich fehlt es ebenfalls, weil Checklisten und Umfragen der Organisation gehören.',
             nextOccurrenceTitle: 'Datum-bezogene Ansicht',
             nextOccurrenceText: 'Die Detailansicht ist immer an ein konkretes Datum gebunden. Bei wiederkehrenden Terminen wird das Datum entweder aus der URL übernommen (etwa wenn du aus einer Erinnerung kommst) oder fällt auf den nächsten Termin zurück. Beginn und Ende zeigen genau diesen Tag - kein separater „Nächster Termin"-Kasten mehr nötig. Abwesenheiten beziehen sich auf dasselbe Datum.',
             tip: 'Melde dich rechtzeitig an oder sag rechtzeitig ab, damit die Planung stimmt.',
@@ -4875,15 +4875,15 @@ volumes:
             fullTitle: 'Volle Termine und Nachrückliste',
             fullText: 'Hat die Terminreihe begrenzte Plätze, steht bei jedem Termin, wie viele belegt sind. Ein voller Termin heißt im Anmeldefenster „voll“. Wählst du ihn trotzdem, wartet deine ganze Anmeldung auf der Nachrückliste, denn sie wird nie geteilt. Wähle lieber einen freien Termin, wenn es einen gibt.',
             queueText: 'Auf der Nachrückliste siehst du deinen Platz in der Reihe. Wird ein Platz frei, rückst du von selbst nach und bekommst Bescheid. Mit „Nachrückliste verlassen“ nimmst du dich wieder heraus. Ist ein Block „genau einer“, wählst du einen seiner Termine, ein anderer Haken fällt dann weg.',
-            queueManageText: 'Über der Tabelle steht die Nachrückliste in ihrer Reihenfolge, auch mit Leuten von Partnerwachen. Mit den Pfeilen oder durch Ziehen änderst du sie, „Nachrücken“ gibt einer Person sofort ihre Plätze. Offene Anmeldungen setzt du mit „Auf die Nachrückliste setzen“ einzeln oder alle zusammen auf die Liste. Ist etwas voll, fragt Ember vor dem Bestätigen, ob es über die Plätze hinaus gehen soll.',
+            queueManageText: 'Über der Tabelle steht die Nachrückliste in ihrer Reihenfolge, auch mit Leuten von Partnerorganisationen. Mit den Pfeilen oder durch Ziehen änderst du sie, „Nachrücken“ gibt einer Person sofort ihre Plätze. Offene Anmeldungen setzt du mit „Auf die Nachrückliste setzen“ einzeln oder alle zusammen auf die Liste. Ist etwas voll, fragt Ember vor dem Bestätigen, ob es über die Plätze hinaus gehen soll.',
             memberFieldsTitle: 'Selbst eintragen',
             memberFieldsText: 'Nennt die Terminreihe Personen, etwa die Betreuer, und dürfen sich Mitglieder selbst eintragen, steht beim Feld „Für alle Termine eintragen“. Dann stehst du auf jedem Termin der Terminreihe und hast dort einen festen Platz. Auf der Seite eines einzelnen Termins trägst du dich nur für diesen ein oder aus: Bist du für alle eingetragen, fehlst du danach nur an diesem Termin.',
             changeTitle: 'Termine ändern oder abmelden',
             changeText: 'Mit „Termine ändern“ wählst du andere Termine, solange die Vorgaben erfüllt bleiben. Mit „Antworten ändern“ korrigierst du deine Antworten bis zum Anmeldeschluss. Mit „Abmelden“ meldest du dich von der ganzen Terminreihe ab, Termine, die schon vorbei sind, bleiben dabei, wie sie waren.',
             manageTitle: 'Für die Leitung',
             manageText: 'Wer Anmeldungen verwaltet, sieht unten alle Anmeldungen. Bestätigen und Ablehnen gilt für alle gewählten Termine auf einmal. Wer Termine leitet, kann dort auch jemanden anmelden, selbst wenn die Vorgaben nicht erfüllt sind. „Vorgaben nicht erfüllt“ zeigt das dann an.',
-            partnerText: 'Ist die Terminreihe mit Partnerwachen geteilt, stehen deren Anmeldungen in einer eigenen Liste darunter und werden genauso bestätigt oder abgelehnt.',
-            partnerDecidesText: 'Überlasst ihr einer Partnerwache die Entscheidung, steht bei ihren Anmeldungen „Die Partnerwache entscheidet selbst“. Bestätigen, Ablehnen, Auf die Nachrückliste setzen und Nachrücken gibt es für ihre Leute dann nicht. Die Reihenfolge der Nachrückliste änderst du weiterhin.',
+            partnerText: 'Ist die Terminreihe mit Partnerorganisationen geteilt, stehen deren Anmeldungen in einer eigenen Liste darunter und werden genauso bestätigt oder abgelehnt.',
+            partnerDecidesText: 'Überlasst ihr einer Partnerorganisation die Entscheidung, steht bei ihren Anmeldungen „Die Partnerorganisation entscheidet selbst“. Bestätigen, Ablehnen, Auf die Nachrückliste setzen und Nachrücken gibt es für ihre Leute dann nicht. Die Reihenfolge der Nachrückliste änderst du weiterhin.',
             attendanceText: 'Unter „Anwesenheit“ steht für jede bestätigte Person, wie viele Termine je Block sie laut den Anwesenheitslisten besucht hat und ob alle Blöcke erfüllt sind. Jeder Block hat eine eigene Spalte. Auch diese Tabelle sortierst und filterst du über die Spaltenüberschriften, etwa auf „Offen“ in „Alles erfüllt“. Mit „Anwesenheit exportieren“ nimmst du sie als CSV-Datei oder als PDF zum Ausdrucken mit.',
             editText: 'Wer Termine bearbeiten darf, kann die Terminreihe bearbeiten, absagen oder löschen. Oben stehen wie auf der Seite eines Termins „Zurück“, „Bearbeiten“ und das Menü „Aktionen“ mit „Absagen“ und „Löschen“. Eine Absage sagt alle kommenden Termine ab und lässt sich nicht zurücknehmen. Beim Löschen bleiben die Termine als einzelne Termine bestehen.',
             materialsTitle: 'Mitzubringen und Dateien',
@@ -4901,7 +4901,7 @@ volumes:
             notesText: 'Wer Termine bearbeiten darf, kann sich hier Notizen zur Terminreihe machen, etwa wer den Schlüssel hat. Nur diese Leute sehen die Notizen.',
             commentsTitle: 'Kommentare',
             commentsText: 'Unten im Reiter „Informationen“ können alle, die die Terminreihe sehen, Fragen stellen oder Hinweise geben. Wer Termine verwaltet, bekommt zu jedem neuen Kommentar eine Nachricht, nicht aber zu Antworten. Eine Antwort meldet Ember der Person, deren Kommentar beantwortet wird. Deine eigenen Kommentare kannst du ändern und löschen. Wer Termine verwaltet, kann auch die Kommentare anderer löschen.',
-            commentsPartnerText: 'Ist die Terminreihe mit Partnerwachen geteilt, schreiben deren Mitglieder in denselben Kommentarbereich.',
+            commentsPartnerText: 'Ist die Terminreihe mit Partnerorganisationen geteilt, schreiben deren Mitglieder in denselben Kommentarbereich.',
         },
         eventGroupNew: {
             title: 'Neue Terminreihe',
@@ -4911,7 +4911,7 @@ volumes:
             howTo: 'So legst du eine Terminreihe an',
             step1: 'Gib der Terminreihe einen Namen. Plätze, Anmeldeschluss und Bestätigung kannst du gleich oder später festlegen.',
             step2: 'Lege die Blöcke fest. Eine neue Terminreihe hat schon einen Block, in dem ein Termin reicht.',
-            step3: 'Speichere die Terminreihe. Ist die Freigabe für Partnerwachen schon gesetzt, wird sie mit demselben Speichern geteilt. Danach fügst du auf derselben Seite die Termine hinzu. Solange sie keinen Termin hat, steht sie unter Termine → Verwalten bei „Terminreihen ohne Termine“.',
+            step3: 'Speichere die Terminreihe. Ist die Freigabe für Partnerorganisationen schon gesetzt, wird sie mit demselben Speichern geteilt. Danach fügst du auf derselben Seite die Termine hinzu. Solange sie keinen Termin hat, steht sie unter Termine → Verwalten bei „Terminreihen ohne Termine“.',
             tip: 'Ein vorhandener Termin passt nur dazu, wenn er für alle gedacht ist oder für dieselben Leute wie die Terminreihe.',
             templateTitle: 'Aus Vorlage',
             templateText: 'Unter „Aus Vorlage“ wählst du eine Terminvorlage. Sie füllt Beschreibung, Kategorie, Anwesenheitsliste, Erinnerungen, Felder, Fragen, Dokumente zum Mitbringen und legt fest, wer sich anmelden darf. Felder, die nur für einen einzelnen Termin gelten, übernimmt die Terminreihe nicht, ein Hinweis nennt sie. An die Anwesenheitsliste gebundene Felder behalten ihre Bindung, wenn die Vorlage eine Anwesenheitsvorlage mitbringt. Bringt sie keine mit, bleiben diese Felder weg und stehen im selben Hinweis. Die Dateien der Vorlage werden angehängt, sobald du die Terminreihe speicherst. Eine Vorlage ergänzt, was schon im Formular steht; Felder und Fragen mit einem Namen, den es schon gibt, übernimmt sie nicht noch einmal.',
@@ -4925,10 +4925,10 @@ volumes:
             subtitle: 'Anmeldung, Blöcke, wer sich anmelden darf und Termine festlegen.',
             whatIs: 'Was stelle ich ein?',
             whatIsText: 'Gib der Terminreihe einen Namen und eine Beschreibung. Bei „Plätze“ legst du fest, wie viele Leute mitmachen können. Lass das Feld leer, wenn es keine Grenze gibt. Beim Anmeldeschluss endet die Anmeldung. Er ist ein fester Zeitpunkt oder eine Zeitspanne vor dem ersten Termin der Terminreihe. Eine Zeitspanne wandert mit, wenn sich der erste Termin verschiebt. Mit „Anmeldungen bestätigen“ entscheidet die Leitung über jede Anmeldung. Die Farbe markiert die Termine der Terminreihe mit einem Streifen am linken Rand; ohne eigene Farbe kommt eine aus der Palette. Unten speicherst du alles auf einmal.',
-            formText: 'Alles steht in einem Formular, in derselben Reihenfolge wie bei einem Termin: Name, Kategorie, Anwesenheitsvorlage und Farbe, Felder, Beschreibung und Erinnerungen, dann Anmeldung, Blöcke, wer sich anmelden darf, Fragen, Dokumente, Dateien und die Freigabe für Partnerwachen. Gespeichert wird unten im Formular, die Termine der Terminreihe kommen darunter nach dem ersten Speichern dazu.',
-            formSectionsText: 'Wie beim Termin stehen Felder, Erinnerungen, wer sich anmelden darf, Fragen, Dokumente und Dateien sowie die Partnerwachen in eingeklappten Abschnitten. Neben jedem steht in einer Zeile, was eingestellt ist. Ein Klick auf die Überschrift öffnet ihn.',
+            formText: 'Alles steht in einem Formular, in derselben Reihenfolge wie bei einem Termin: Name, Kategorie, Anwesenheitsvorlage und Farbe, Felder, Beschreibung und Erinnerungen, dann Anmeldung, Blöcke, wer sich anmelden darf, Fragen, Dokumente, Dateien und die Freigabe für Partnerorganisationen. Gespeichert wird unten im Formular, die Termine der Terminreihe kommen darunter nach dem ersten Speichern dazu.',
+            formSectionsText: 'Wie beim Termin stehen Felder, Erinnerungen, wer sich anmelden darf, Fragen, Dokumente und Dateien sowie die Partnerorganisationen in eingeklappten Abschnitten. Neben jedem steht in einer Zeile, was eingestellt ist. Ein Klick auf die Überschrift öffnet ihn.',
             minimumTitle: 'Mindestanzahl',
-            minimumText: 'Soll die Terminreihe nur stattfinden, wenn genug Leute mitmachen, trägst du eine Mindestanzahl bestätigter Anmeldungen ein. Dazu gibst du an, wie viele Tage vor dem ersten Termin sie erreicht sein muss. Geprüft wird ab Mitternacht dieses Tages, und ein abgesagter erster Termin zählt mit. Fehlen dann noch Anmeldungen, sagt Ember die ganze Terminreihe ab und schreibt allen Angemeldeten. Anmeldungen von Partnerwachen zählen mit. Lass das Feld leer, wenn es keine Mindestanzahl gibt.',
+            minimumText: 'Soll die Terminreihe nur stattfinden, wenn genug Leute mitmachen, trägst du eine Mindestanzahl bestätigter Anmeldungen ein. Dazu gibst du an, wie viele Tage vor dem ersten Termin sie erreicht sein muss. Geprüft wird ab Mitternacht dieses Tages, und ein abgesagter erster Termin zählt mit. Fehlen dann noch Anmeldungen, sagt Ember die ganze Terminreihe ab und schreibt allen Angemeldeten. Anmeldungen von Partnerorganisationen zählen mit. Lass das Feld leer, wenn es keine Mindestanzahl gibt.',
             setsTitle: 'Blöcke',
             setsText: 'Jeder Termin gehört zu einem Block. Bei jedem Block steht, wie viele seiner Termine mindestens gewählt werden müssen. Steht dort die Zahl aller Termine, sind sie alle Pflicht. Mehr, als der Block Termine hat, lässt sich nicht neu einstellen. Ein Block ohne Termine nimmt jede Zahl, sie gilt, sobald genug Termine dazukommen. Verliert ein Block, der alle seine Termine verlangt, einen Termin (herausgenommen, verschoben oder gelöscht), verlangt er danach die übrigen. Mit den Pfeilen links änderst du die Reihenfolge.',
             audienceTitle: 'Wer sich anmelden darf und wer die Terminreihe sieht',
@@ -4949,17 +4949,17 @@ volumes:
             tip: 'Anmeldung, Fragen und wer sich anmelden darf stellst du für die einzelnen Termine nicht am Termin ein, sondern hier an der Terminreihe.',
             setsMaximumText: 'Neben der Spalte „Termine mindestens“ steht „Termine höchstens“. Leer, als „beliebig“ angezeigt, heißt: so viele, wie man will. Steht bei einem Block 1 und 1, wählt man genau einen seiner Termine, etwa zwei gleiche Kurse an verschiedenen Tagen. Wird ein Termin zur Pflicht, steigt die Höchstzahl mit, wenn sie zu klein ist.',
             placesText: '„Plätze“ begrenzt, wie viele Personen bestätigt werden. „Plätze pro Termin“ gilt für jeden einzelnen Termin, ein Termin kann in seinem Editor eine eigene Zahl haben. Ist etwas voll, kommen weitere Anmeldungen auf die Nachrückliste. Darunter wählst du, ob nach Anmeldezeit oder nach Fairness-Punkten nachgerückt wird.',
-            sharingTitle: 'Partnerwachen',
-            sharingText: 'Im Abschnitt „Partnerwachen“ teilst du die Terminreihe mit allen Partnerwachen oder nur mit bestimmten. Alle Termine gehen mit, auch die, die später dazukommen.',
-            sharingPlacesText: 'Darunter steht unter „Plätze für Partnerwachen“ jede Partnerwache, mit der geteilt wird. Standardmäßig entscheidet ihr über jede Anmeldung ihrer Mitglieder. Mit „Wache entscheidet selbst“ bestätigt die Partnerwache ihre Leute selbst, und mit „Auf eine Platzzahl begrenzen“ bekommt sie dafür eine feste Zahl an Plätzen. Diese Plätze gelten für die ganze Terminreihe, nicht je Termin.',
-            sharingRemovedText: 'Teilst du die Terminreihe nicht mehr mit einer Partnerwache, fällt ihre Vereinbarung über die Plätze weg. Wird später wieder geteilt, entscheidet ihr zunächst wieder selbst.',
+            sharingTitle: 'Partnerorganisationen',
+            sharingText: 'Im Abschnitt „Partnerorganisationen“ teilst du die Terminreihe mit allen Partnerorganisationen oder nur mit bestimmten. Alle Termine gehen mit, auch die, die später dazukommen.',
+            sharingPlacesText: 'Darunter steht unter „Plätze für Partnerorganisationen“ jede Partnerorganisation, mit der geteilt wird. Standardmäßig entscheidet ihr über jede Anmeldung ihrer Mitglieder. Mit „Organisation entscheidet selbst“ bestätigt die Partnerorganisation ihre Leute selbst, und mit „Auf eine Platzzahl begrenzen“ bekommt sie dafür eine feste Zahl an Plätzen. Diese Plätze gelten für die ganze Terminreihe, nicht je Termin.',
+            sharingRemovedText: 'Teilst du die Terminreihe nicht mehr mit einer Partnerorganisation, fällt ihre Vereinbarung über die Plätze weg. Wird später wieder geteilt, entscheidet ihr zunächst wieder selbst.',
             examplePartner: 'Feuerwehr Nordstadt',
         },
         calendarFeeds: {
-            title: 'Kalender-Feeds der Wache',
-            subtitle: 'Termine der Wache in gemeinsamen Kalendern.',
-            whatIs: 'Was ist ein Kalender-Feed der Wache?',
-            whatIsText: 'Ein Kalender-Feed der Wache ist eine Kalender-Adresse, die keinem Mitglied gehört. Er eignet sich für gemeinsame Kalender wie einen Bildschirm in der Fahrzeughalle, den Kalender der Führung oder ein gemeinsames Postfach. Anders als dein eigenes Abo zeigt er keine Anmeldungen und keine Namen.',
+            title: 'Kalender-Feeds der Organisation',
+            subtitle: 'Termine der Organisation in gemeinsamen Kalendern.',
+            whatIs: 'Was ist ein Kalender-Feed der Organisation?',
+            whatIsText: 'Ein Kalender-Feed der Organisation ist eine Kalender-Adresse, die keinem Mitglied gehört. Er eignet sich für gemeinsame Kalender wie einen Bildschirm in der Fahrzeughalle, den Kalender der Führung oder ein gemeinsames Postfach. Anders als dein eigenes Abo zeigt er keine Anmeldungen und keine Namen.',
             levelsTitle: 'Sichtbarkeit',
             levelsText: '„Öffentlich" zeigt die Termine, die auch im öffentlichen Kalender stehen. „Mitglieder" zeigt alle Termine ohne Sichtbarkeitsbeschränkung. „Alles" zeigt auch eingeschränkte Termine. Bei „Alles" sieht jeder mit der Adresse diese Termine ohne Anmeldung, deshalb ist beim Wechsel auf „Alles" vor dem Speichern eine Bestätigung nötig.',
             categoriesTitle: 'Kategorien weglassen',
@@ -4967,7 +4967,7 @@ volumes:
             addressTitle: 'Adresse kopieren und erneuern',
             addressText: 'Mit dem Kopier-Symbol übernimmst du die Adresse, die du im Kalender als Abo einträgst. Ist eine Adresse in falsche Hände geraten, erzeugst du eine neue: Kalender mit der alten Adresse erhalten den Feed danach nicht mehr. Unter jedem Feed steht, wann ein Kalender ihn zuletzt abgerufen hat.',
             whoTitle: 'Wer darf Feeds verwalten?',
-            whoText: 'Alle mit der Berechtigung für Kalender-Feeds der Wache. Die Terminverwaltung hat sie immer, sie lässt sich aber auch einzeln vergeben.',
+            whoText: 'Alle mit der Berechtigung für Kalender-Feeds der Organisation. Die Terminverwaltung hat sie immer, sie lässt sich aber auch einzeln vergeben.',
             tip: 'Lege für jeden Ort einen eigenen Feed an. Dann musst du beim Erneuern einer Adresse nur einen Kalender neu einrichten.',
         },
         categories: {
@@ -5002,7 +5002,7 @@ volumes:
             listTitle: 'Vorlagenliste',
             listText: 'Auf der Übersicht siehst du alle Vorlagen mit Name und Titel. Mit dem Stift-Symbol bearbeitest du eine Vorlage, mit dem Papierkorb löschst du sie.',
             duplicateTitle: 'Vorlage duplizieren',
-            duplicateText: 'Das Kopier-Symbol legt eine Kopie der Vorlage an: mit allen Vorgaben, Anmelderegeln, Feldern, Erinnerungen, Sichtbarkeiten, Dateien und Feld-Vorbelegungen. Die Freigabe für Partnerwachen kommt nur mit, wenn du Termine föderieren darfst. Die Kopie heißt wie das Original mit dem Zusatz „(Kopie)" und öffnet sich sofort, damit du den abweichenden Teil änderst.',
+            duplicateText: 'Das Kopier-Symbol legt eine Kopie der Vorlage an: mit allen Vorgaben, Anmelderegeln, Feldern, Erinnerungen, Sichtbarkeiten, Dateien und Feld-Vorbelegungen. Die Freigabe für Partnerorganisationen kommt nur mit, wenn du Termine föderieren darfst. Die Kopie heißt wie das Original mit dem Zusatz „(Kopie)" und öffnet sich sofort, damit du den abweichenden Teil änderst.',
             createTitle: 'Neue Vorlage anlegen',
             createText: 'Die Schaltfläche oben rechts öffnet ein kleines Fenster. Dort brauchst du nur einen Namen - alles andere stellst du danach im Editor ein.',
             applyTitle: 'Vorlage anwenden',
@@ -5013,8 +5013,8 @@ volumes:
             title: 'Termin-Vorlage bearbeiten',
             subtitle: 'Alles einstellen, was eine Vorlage später vorausfüllt.',
             whatIs: 'Was ist das?',
-            whatIsText: 'Hier legst du fest, was eine Vorlage in ein neues Termin-Formular einträgt: Titel, Beschreibung, Kategorie, Termintyp, Anmeldung mit ihren Regeln, eigene Felder, Erinnerungen, die Freigabe für Partnerwachen, Vorbelegungen für den Anwesenheitsbogen und Dateien.',
-            sectionsText: 'Wie im Termin-Formular stehen wer sich anmelden darf, Erinnerungen, Felder, Fragen, die Freigabe für Partnerwachen sowie Dokumente und Dateien in eingeklappten Abschnitten. Neben jedem steht in einer Zeile, was die Vorlage dort einstellt. Ein Klick auf die Überschrift öffnet ihn.',
+            whatIsText: 'Hier legst du fest, was eine Vorlage in ein neues Termin-Formular einträgt: Titel, Beschreibung, Kategorie, Termintyp, Anmeldung mit ihren Regeln, eigene Felder, Erinnerungen, die Freigabe für Partnerorganisationen, Vorbelegungen für den Anwesenheitsbogen und Dateien.',
+            sectionsText: 'Wie im Termin-Formular stehen wer sich anmelden darf, Erinnerungen, Felder, Fragen, die Freigabe für Partnerorganisationen sowie Dokumente und Dateien in eingeklappten Abschnitten. Neben jedem steht in einer Zeile, was die Vorlage dort einstellt. Ein Klick auf die Überschrift öffnet ihn.',
             howTo: 'Wie benutze ich die Seite?',
             howToStep1: 'Oben steht der Name der Vorlage. Ihn siehst nur du in der Vorlagenliste.',
             howToStep2: 'Darunter füllst du die Vorgaben aus, die jeder Termin aus dieser Vorlage bekommt.',
@@ -5031,7 +5031,7 @@ volumes:
             audienceTitle: 'Wer sich anmelden darf und wer den Termin sieht',
             audienceText: 'Wie im Formular eines Termins ist ein Termin aus der Vorlage zunächst für alle offen. Mit „Wer sich anmelden darf“ und „Wer den Termin sehen darf“ fügst du die jeweilige Einschränkung hinzu, „Entfernen“ nimmt sie wieder weg. Beim Anwenden der Vorlage bekommt der Termin beide Angaben und lässt sich danach noch ändern.',
             shareTitle: 'Föderation',
-            shareText: 'Hier legst du fest, ob Termine aus dieser Vorlage mit Partnerwachen geteilt werden: mit allen oder nur mit ausgewählten. Ändern kannst du das nur mit dem Recht, Termine zu föderieren. Ohne dieses Recht ist der Block grau.',
+            shareText: 'Hier legst du fest, ob Termine aus dieser Vorlage mit Partnerorganisationen geteilt werden: mit allen oder nur mit ausgewählten. Ändern kannst du das nur mit dem Recht, Termine zu föderieren. Ohne dieses Recht ist der Block grau.',
             fieldDefaultsTitle: 'Feld-Vorbelegung',
             fieldDefaultsText: 'Für die Felder der gewählten Anwesenheitsvorlage legst du fest, womit sie vorausgefüllt werden: mit einem festen Wert oder mit Name, Beschreibung, Beginn oder Ende des Termins. Wählst du eine andere Anwesenheitsvorlage, fallen die Vorbelegungen der alten weg.',
             filesTitle: 'Dateien',
@@ -5076,8 +5076,8 @@ volumes:
             step3Text: 'Prüfe die generierten Termine in der Tabelle. Du kannst einzelne Termine noch anpassen oder löschen.',
             tip: 'Du kannst auch eine CSV-Datei mit vorbereiteten Daten importieren, um die Felder vorzufüllen.',
             templateTitle: 'Aus einer Vorlage',
-            templateText: 'Lädst du eine Vorlage, füllt sie das Formular wie bei einem einzelnen Termin, auch Plätze, Reihenfolge der Nachrückliste, Mindestanzahl und Anmeldeschluss. Darunter steht „Aus der Vorlage bekommt jeder Termin außerdem:“ mit dem, was jeder Termin mitbekommt: Erinnerungen, Fragen zur Anmeldung, Dokumente zum Mitbringen, Dateien, vorbelegte Felder der Anwesenheitsliste und die Freigabe für Partnerwachen.',
-            templateLeftOutText: 'Unter „Nicht übernommen:“ steht, was nicht mitkommt, etwa die Wiederholung einer Vorlage für wiederkehrende Termine, denn hier entstehen einzelne Termine. Die Termine entstehen alle zusammen oder gar nicht: Scheitert einer, wird keiner angelegt. Danach wird jeder Termin für die Partnerwachen freigegeben; klappt das nicht, zeigt die Seite das an.',
+            templateText: 'Lädst du eine Vorlage, füllt sie das Formular wie bei einem einzelnen Termin, auch Plätze, Reihenfolge der Nachrückliste, Mindestanzahl und Anmeldeschluss. Darunter steht „Aus der Vorlage bekommt jeder Termin außerdem:“ mit dem, was jeder Termin mitbekommt: Erinnerungen, Fragen zur Anmeldung, Dokumente zum Mitbringen, Dateien, vorbelegte Felder der Anwesenheitsliste und die Freigabe für Partnerorganisationen.',
+            templateLeftOutText: 'Unter „Nicht übernommen:“ steht, was nicht mitkommt, etwa die Wiederholung einer Vorlage für wiederkehrende Termine, denn hier entstehen einzelne Termine. Die Termine entstehen alle zusammen oder gar nicht: Scheitert einer, wird keiner angelegt. Danach wird jeder Termin für die Partnerorganisationen freigegeben; klappt das nicht, zeigt die Seite das an.',
             manualTip: 'Eine neue Zeile übernimmt Datum und Zeiten der Zeile davor. So trägst du mehrere Termine am selben Tag schnell ein.',
         },
         checklist: {
@@ -5100,7 +5100,7 @@ volumes:
             followsOccurrence: 'Es zählt ein einzelner Termin, nicht alle Termine eines wiederkehrenden Termins. Bei einem wöchentlichen Dienst wählst du das Datum mit aus.',
             followsRefresh: 'Wer sich später anmeldet, kommt beim nächsten Auffrischen dazu. Von selbst passiert das nicht.',
             followsCancel: 'Wer absagt, bleibt auf der Liste stehen und wird als nicht mehr passend gekennzeichnet. So gehen die Häkchen nicht verloren.',
-            followsGuests: 'Zusagen von Partnerwachen bleiben außen vor, weil sie hier keine Mitglieder sind.',
+            followsGuests: 'Zusagen von Partnerorganisationen bleiben außen vor, weil sie hier keine Mitglieder sind.',
             followsDeleted: 'Wird der Termin gelöscht, behält die Liste alle Zeilen und folgt danach nichts mehr.',
             followsSwitch: 'Über „Mitglieder bestimmen" kannst du jederzeit zwischen Merkmalen und einem Termin wechseln.',
             refreshTitle: 'Auffrischen',
@@ -5167,124 +5167,124 @@ volumes:
             pickTitle: 'Farbschema wählen',
             pickText: 'Klicke auf eines der Farbschemata, um es auszuwählen. Die Farben ändern sich sofort.',
             restrictedTitle: 'Einschränkungen',
-            restrictedText: 'Die Verwaltung deiner Wache kann festlegen, ob du ein eigenes Farbschema wählen darfst. Wenn diese Option deaktiviert ist, wird das Standard-Farbschema der Wache verwendet.',
-            restrictedControlled: 'Wenn das Farbschema oder der Stil von der Wache kontrolliert wird, siehst du eine entsprechende Hinweismeldung.',
+            restrictedText: 'Die Verwaltung deiner Organisation kann festlegen, ob du ein eigenes Farbschema wählen darfst. Wenn diese Option deaktiviert ist, wird das Standard-Farbschema der Organisation verwendet.',
+            restrictedControlled: 'Wenn das Farbschema oder der Stil von der Organisation kontrolliert wird, siehst du eine entsprechende Hinweismeldung.',
             tip: 'Auch wenn du kein eigenes Farbschema wählen kannst, bleibt der Hell/Dunkel-Modus immer verfügbar.',
         },
         themeManage: {
             title: 'Farbschema verwalten',
-            subtitle: 'Standard-Farbschema und Einstellungen für die Wache.',
+            subtitle: 'Standard-Farbschema und Einstellungen für die Organisation.',
             sidebarLabel: 'Farbschema',
             whatIs: 'Was sind die Farbschema-Einstellungen?',
-            whatIsText: 'Hier legst du das Standard-Farbschema für deine Wache fest. Dieses Farbschema wird für alle Mitglieder verwendet, die kein eigenes gewählt haben - oder wenn die freie Wahl deaktiviert ist.',
+            whatIsText: 'Hier legst du das Standard-Farbschema für deine Organisation fest. Dieses Farbschema wird für alle Mitglieder verwendet, die kein eigenes gewählt haben - oder wenn die freie Wahl deaktiviert ist.',
             defaultTitle: 'Standard-Farbschema setzen',
             defaultText: 'Wähle aus der Liste das Farbschema, das standardmäßig für alle Mitglieder gelten soll. Es gibt mehrere vordefinierte Farbschemata wie Ember, Midnight, Forest und mehr.',
             allowTitle: 'Eigenes Farbschema erlauben',
             allowText: 'Du kannst steuern, ob Mitglieder ihr eigenes Farbschema wählen dürfen:',
             allowOnText: 'Aktiviert - Mitglieder können in ihren Einstellungen ein eigenes Farbschema wählen.',
-            allowOffText: 'Deaktiviert - Alle Mitglieder sehen das Standard-Farbschema der Wache.',
+            allowOffText: 'Deaktiviert - Alle Mitglieder sehen das Standard-Farbschema der Organisation.',
             customTitle: 'Eigene Farben',
             customText: 'Neben den vordefinierten Farbschemata können eigene Farben definiert werden. Diese erscheinen dann als zusätzliche Option im Farbschema-Wähler.',
             customText2: 'Du kannst die Farben für den hellen und dunklen Modus getrennt definieren. Es gibt auch die Möglichkeit, eine Voreinstellung zu laden und darauf aufzubauen.',
-            tip: 'Wähle ein Farbschema, das zu eurer Wache passt. Mitglieder können immer noch zwischen Hell und Dunkel wechseln - unabhängig vom gewählten Farbschema.',
+            tip: 'Wähle ein Farbschema, das zu eurer Organisation passt. Mitglieder können immer noch zwischen Hell und Dunkel wechseln - unabhängig vom gewählten Farbschema.',
         },
         federation: {
             title: 'Föderation',
             subtitle: 'Ressourcen mit anderen Feuerwehren teilen.',
             sidebarLabel: 'Föderation',
             whatIs: 'Was ist die Föderation?',
-            whatIsText: 'Mit der Föderation kannst du deine Wache mit anderen Jugendfeuerwehren verbinden. So könnt ihr Inhalte wie Lernmaterial, Quiz-Kataloge oder Prüfungsbögen miteinander teilen.',
-            whatIsText2: 'Jede Verbindung wird über einen Einladungscode hergestellt. Beide Wachen müssen der Verbindung zustimmen.',
+            whatIsText: 'Mit der Föderation kannst du deine Organisation mit anderen Jugendfeuerwehren verbinden. So könnt ihr Inhalte wie Lernmaterial, Quiz-Kataloge oder Prüfungsbögen miteinander teilen.',
+            whatIsText2: 'Jede Verbindung wird über einen Einladungscode hergestellt. Beide Organisationen müssen der Verbindung zustimmen.',
             partnerListTitle: 'Partnerliste',
-            partnerListText: 'Auf der Föderationsseite siehst du alle verbundenen Partnerwachen. Jeder Partner zeigt den Namen der Wache, die Protokollversion und den aktuellen Status an.',
+            partnerListText: 'Auf der Föderationsseite siehst du alle verbundenen Partnerorganisationen. Jeder Partner zeigt den Namen der Organisation, die Protokollversion und den aktuellen Status an.',
             partnerListText2: 'Die Protokollversion ist die Ember-Version, mit der sich die Föderation zuletzt geändert hat, nicht die beim Partner installierte Version. Zwei aktuelle Instanzen zeigen deshalb oft eine ältere Nummer an. Aufgeklappt zeigt sie für das Grundprotokoll und jede Funktion den Stand des Partners neben dem eigenen, Abweichungen sind rot markiert.',
             statusTitle: 'Partner-Status',
             statusActive: 'Die Verbindung ist aktiv. Inhalte werden gemäß den Berechtigungen geteilt.',
             statusPending: 'Die Verbindung wurde angefragt, aber noch nicht von beiden Seiten bestätigt.',
             statusSuspended: 'Die Verbindung wurde pausiert. Es werden keine Inhalte mehr geteilt, bis sie fortgesetzt wird.',
             addPartnerTitle: 'Partner hinzufügen',
-            addPartnerText: 'So verbindest du deine Wache mit einer anderen:',
+            addPartnerText: 'So verbindest du deine Organisation mit einer anderen:',
             step1: 'Klicke auf "Partner hinzufügen".',
-            step2: 'Generiere einen Einladungscode und teile ihn mit der anderen Wache.',
-            step3: 'Die andere Wache gibt den Code ein und klickt auf "Verbinden".',
+            step2: 'Generiere einen Einladungscode und teile ihn mit der anderen Organisation.',
+            step3: 'Die andere Organisation gibt den Code ein und klickt auf "Verbinden".',
             step4: 'Die Verbindung ist hergestellt! Jetzt könnt ihr die Berechtigungen einstellen.',
-            acrossInstancesTitle: 'Wachen auf verschiedenen Instanzen',
-            acrossInstancesText: 'Der Einladungscode enthält die Adresse der Instanz, auf der er erzeugt wurde. Gibst du einen Code ein, der von woanders stammt, ruft deine Instanz die andere auf, löst den Code dort ein und legt danach beide Seiten die Verbindung an. Der Ablauf ist derselbe wie bei zwei Wachen auf einer Instanz, nur mit einem Anruf dazwischen.',
-            acrossInstancesText2: 'Damit das klappt, braucht es eine öffentlich über HTTPS erreichbare andere Instanz und auf beiden Seiten dieselbe Föderations-Version. Ein Einladungscode lässt sich genau einmal einlösen, danach braucht ihr einen neuen. Ein Verzeichnis-Code ohne Einladung schickt der anderen Wache stattdessen eine Anfrage, wie unten beschrieben.',
-            requestsTitle: 'Anfragen an Wachen anderer Instanzen',
-            requestsText: 'Eine Wache einer anderen Instanz fragst du genauso an wie eine Wache deiner eigenen: über "Verbinden" auf ihrer Kachel im Wachen-Verzeichnis oder mit dem Code, den "Code anfordern" dort zeigt. Deine Instanz schickt die Anfrage an die andere, deren Verwaltung bekommt eine Benachrichtigung und findet die Anfrage auf ihrer Föderations-Seite, mit der Instanz, von der sie kommt.',
-            requestsText2: 'Unter "Gesendete Anfragen" siehst du, was noch auf Antwort wartet und was abgelehnt wurde. Nimmt die andere Wache an, steht die Partnerschaft auf beiden Seiten und du wirst benachrichtigt. Lehnt sie ab, kann deine Wache sie erst nach 30 Tagen wieder fragen.',
-            requestsText3: 'Anfragen nimmt eine Instanz nur von Instanzen an, die sie aus dem Wachen-Verzeichnis kennt. Läuft die andere Instanz noch mit einer älteren Version von Ember oder kennt sie deine Instanz nicht, steht das in der Meldung. Dann hilft ein Einladungscode, den die andere Wache für dich erzeugt.',
-            acrossInstancesText3: 'Geht etwas schief, steht in der Meldung im Dialog, woran es lag: keine Antwort, zu lange gewartet, Code dort schon benutzt, Versionen passen nicht zueinander, Wache dort gelöscht, oder eine Adresse, die von hier aus nicht aufgerufen werden darf.',
+            acrossInstancesTitle: 'Organisationen auf verschiedenen Instanzen',
+            acrossInstancesText: 'Der Einladungscode enthält die Adresse der Instanz, auf der er erzeugt wurde. Gibst du einen Code ein, der von woanders stammt, ruft deine Instanz die andere auf, löst den Code dort ein und legt danach beide Seiten die Verbindung an. Der Ablauf ist derselbe wie bei zwei Organisationen auf einer Instanz, nur mit einem Anruf dazwischen.',
+            acrossInstancesText2: 'Damit das klappt, braucht es eine öffentlich über HTTPS erreichbare andere Instanz und auf beiden Seiten dieselbe Föderations-Version. Ein Einladungscode lässt sich genau einmal einlösen, danach braucht ihr einen neuen. Ein Verzeichnis-Code ohne Einladung schickt der anderen Organisation stattdessen eine Anfrage, wie unten beschrieben.',
+            requestsTitle: 'Anfragen an Organisationen anderer Instanzen',
+            requestsText: 'Eine Organisation einer anderen Instanz fragst du genauso an wie eine Organisation deiner eigenen: über "Verbinden" auf ihrer Kachel im Organisationsverzeichnis oder mit dem Code, den "Code anfordern" dort zeigt. Deine Instanz schickt die Anfrage an die andere, deren Verwaltung bekommt eine Benachrichtigung und findet die Anfrage auf ihrer Föderations-Seite, mit der Instanz, von der sie kommt.',
+            requestsText2: 'Unter "Gesendete Anfragen" siehst du, was noch auf Antwort wartet und was abgelehnt wurde. Nimmt die andere Organisation an, steht die Partnerschaft auf beiden Seiten und du wirst benachrichtigt. Lehnt sie ab, kann deine Organisation sie erst nach 30 Tagen wieder fragen.',
+            requestsText3: 'Anfragen nimmt eine Instanz nur von Instanzen an, die sie aus dem Organisationsverzeichnis kennt. Läuft die andere Instanz noch mit einer älteren Version von Ember oder kennt sie deine Instanz nicht, steht das in der Meldung. Dann hilft ein Einladungscode, den die andere Organisation für dich erzeugt.',
+            acrossInstancesText3: 'Geht etwas schief, steht in der Meldung im Dialog, woran es lag: keine Antwort, zu lange gewartet, Code dort schon benutzt, Versionen passen nicht zueinander, Organisation dort gelöscht, oder eine Adresse, die von hier aus nicht aufgerufen werden darf.',
             capabilitiesTitle: 'Berechtigungen verwalten',
-            capabilitiesText: 'Für jeden Partner kannst du einzeln festlegen, was geteilt wird. Es gibt zwei Richtungen: "Empfangen" bedeutet, dass du Inhalte der anderen Wache sehen kannst. "Senden" bedeutet, dass die andere Wache deine Inhalte sehen kann.',
+            capabilitiesText: 'Für jeden Partner kannst du einzeln festlegen, was geteilt wird. Es gibt zwei Richtungen: "Empfangen" bedeutet, dass du Inhalte der anderen Organisation sehen kannst. "Senden" bedeutet, dass die andere Organisation deine Inhalte sehen kann.',
             capabilitiesText2: 'Du kannst Wiki, Quiz-Kataloge, Prüfungsprotokolle und Inventar-Ausleihe einzeln aktivieren oder deaktivieren.',
             compatibilityTitle: 'Versions-Kompatibilität',
-            compatibilityText: 'Jede Funktion wird zwischen den Wachen einzeln auf Kompatibilität geprüft. Nutzen die beiden Wachen unterschiedliche Versionen, wird nur die betroffene Funktion pausiert - alle anderen laufen normal weiter.',
-            compatibilityText2: 'Pausierte Funktionen erkennst du am roten Abzeichen in der Partnerverwaltung. Die Schalter kannst du weiterhin ändern - so kannst du eine Freigabe auch dann zurückziehen, wenn die Funktion gerade pausiert ist. Sobald beide Wachen wieder dieselbe Version verwenden, läuft die Funktion automatisch weiter.',
+            compatibilityText: 'Jede Funktion wird zwischen den Organisationen einzeln auf Kompatibilität geprüft. Nutzen die beiden Organisationen unterschiedliche Versionen, wird nur die betroffene Funktion pausiert - alle anderen laufen normal weiter.',
+            compatibilityText2: 'Pausierte Funktionen erkennst du am roten Abzeichen in der Partnerverwaltung. Die Schalter kannst du weiterhin ändern - so kannst du eine Freigabe auch dann zurückziehen, wenn die Funktion gerade pausiert ist. Sobald beide Organisationen wieder dieselbe Version verwenden, läuft die Funktion automatisch weiter.',
             suspendTitle: 'Pausieren und Beenden',
             suspendText: 'Du kannst eine Partnerschaft jederzeit pausieren oder ganz beenden. Beim Pausieren bleiben die Einstellungen erhalten, aber es werden keine Inhalte mehr geteilt. Beim Beenden wird die Verbindung endgültig gelöscht.',
             publicWaitlistTitle: 'Wartelisten teilen',
-            publicWaitlistText: 'Du kannst öffentliche Wartelisten für Partnerwachen sichtbar machen. So können Bewerber bei einer befreundeten Wache auf der Liste landen, wenn bei euch kein Platz mehr frei ist.',
+            publicWaitlistText: 'Du kannst öffentliche Wartelisten für Partnerorganisationen sichtbar machen. So können Bewerber bei einer befreundeten Organisation auf der Liste landen, wenn bei euch kein Platz mehr frei ist.',
             publicBlogTitle: 'Blog teilen',
-            publicBlogText: 'Aktiviere die Blog-Föderation, damit eure Neuigkeiten auf den Wachenseiten der Partner erscheinen.',
-            tip: 'Sprich dich vorher mit der anderen Wache ab, welche Inhalte ihr teilen möchtet. So vermeidet ihr Überraschungen.',
+            publicBlogText: 'Aktiviere die Blog-Föderation, damit eure Neuigkeiten auf den Organisationsseiten der Partner erscheinen.',
+            tip: 'Sprich dich vorher mit der anderen Organisation ab, welche Inhalte ihr teilen möchtet. So vermeidet ihr Überraschungen.',
         },
         discovery: {
-            title: 'Wachen-Verzeichnis',
-            subtitle: 'Andere Wachen finden und Föderations-Verbindungen aufbauen.',
+            title: 'Organisationsverzeichnis',
+            subtitle: 'Andere Organisationen finden und Föderations-Verbindungen aufbauen.',
             whatIs: 'Was ist das Verzeichnis?',
-            whatIsText: 'Im Verzeichnis findest du andere Wachen auf dieser Ember-Instanz, die sich sichtbar gemacht haben. Du kannst direkt eine Föderations-Verbindung anfragen, ohne einen Einladungscode austauschen zu müssen. Dazu kommen die öffentlichen Wachen der anderen Ember-Instanzen, die diese Instanz kennt. Das Verzeichnis steht auch ohne Anmeldung unter /discovery bereit.',
+            whatIsText: 'Im Verzeichnis findest du andere Organisationen auf dieser Ember-Instanz, die sich sichtbar gemacht haben. Du kannst direkt eine Föderations-Verbindung anfragen, ohne einen Einladungscode austauschen zu müssen. Dazu kommen die öffentlichen Organisationen der anderen Ember-Instanzen, die diese Instanz kennt. Das Verzeichnis steht auch ohne Anmeldung unter /discovery bereit.',
             mapTitle: 'Die Karte',
-            mapText: 'Oben auf der Seite steht immer die Karte mit allen Wachen, die einen Standort hinterlegt haben, von dieser und von anderen Instanzen. Jede Markierung trägt den Namen ihrer Wache. Liegen Wachen so dicht beieinander, dass sich die Namen überdecken würden, fasst die Karte sie zu einer Markierung mit ihrer Anzahl zusammen, bis du hineinzoomst. Wachen ohne Standort stehen nur in der Liste.',
-            mapChooseText: 'Klickst du auf eine Markierung, öffnet sich die Kachel dieser Wache groß direkt unter der Karte, und die Karte rückt sie in die Mitte. "Auf der Karte" an einer Kachel in der Liste macht dasselbe. Die gewählte Wache steht in der Adresse der Seite, so kannst du einen Link genau zu ihr teilen. Das Suchfeld zwischen Karte und Liste filtert beide zugleich.',
+            mapText: 'Oben auf der Seite steht immer die Karte mit allen Organisationen, die einen Standort hinterlegt haben, von dieser und von anderen Instanzen. Jede Markierung trägt den Namen ihrer Organisation. Liegen Organisationen so dicht beieinander, dass sich die Namen überdecken würden, fasst die Karte sie zu einer Markierung mit ihrer Anzahl zusammen, bis du hineinzoomst. Organisationen ohne Standort stehen nur in der Liste.',
+            mapChooseText: 'Klickst du auf eine Markierung, öffnet sich die Kachel dieser Organisation groß direkt unter der Karte, und die Karte rückt sie in die Mitte. "Auf der Karte" an einer Kachel in der Liste macht dasselbe. Die gewählte Organisation steht in der Adresse der Seite, so kannst du einen Link genau zu ihr teilen. Das Suchfeld zwischen Karte und Liste filtert beide zugleich.',
             connectTitle: 'Verbindung anfragen',
-            connectText: 'Klicke bei einer Wache auf "Verbinden", um eine Föderations-Partnerschaft anzufragen. Den Button siehst du nur, wenn du angemeldet bist und an deiner Wache Föderationen verwalten darfst. Bei deiner eigenen Wache und bei Wachen, mit denen ihr schon verbunden seid, fehlt er.',
+            connectText: 'Klicke bei einer Organisation auf "Verbinden", um eine Föderations-Partnerschaft anzufragen. Den Button siehst du nur, wenn du angemeldet bist und in deiner Organisation Föderationen verwalten darfst. Bei deiner eigenen Organisation und bei Organisationen, mit denen ihr schon verbunden seid, fehlt er.',
             offersTitle: 'Was eine Kachel zeigt',
-            offersText: 'Jede Kachel zeigt Logo, Name, Beschreibung und, falls die Wache sie veröffentlicht, ihre Adresse. Darunter stehen Chips für das, was die Wache öffentlich anbietet: "Warteliste offen" führt direkt zur Anmeldung, "Wiki", "Kalender" und "Blog" zum jeweiligen Teil ihrer öffentlichen Seite. "Zur Wache" erscheint, sobald die Wache irgendetwas öffentlich zeigt.',
-            remoteTitle: 'Wachen anderer Instanzen',
-            remoteText: 'Eine Wache einer anderen Instanz sieht genauso aus wie eine Wache dieser Instanz. Der einzige Unterschied ist die Zeile unter dem Namen mit der Adresse ihres Servers. Ihre Chips und "Zur Wache" führen auf ihre eigene Instanz. Einen Einladungscode kannst du hier nur bei Wachen dieser Instanz anfordern.',
-            remoteListText: 'Gezeigt werden nur Wachen, die ihre Instanz öffentlich anbietet. Die Liste stammt aus einem Zwischenspeicher, den diese Instanz regelmäßig auffrischt: Eine neue oder geänderte Wache erscheint deshalb erst nach einer Weile, und Instanzen, die gesperrt sind oder nicht erreichbar, fehlen.',
+            offersText: 'Jede Kachel zeigt Logo, Name, Beschreibung und, falls die Organisation sie veröffentlicht, ihre Adresse. Darunter stehen Chips für das, was die Organisation öffentlich anbietet: "Warteliste offen" führt direkt zur Anmeldung, "Wiki", "Kalender" und "Blog" zum jeweiligen Teil ihrer öffentlichen Seite. "Zur Organisation" erscheint, sobald die Organisation irgendetwas öffentlich zeigt.',
+            remoteTitle: 'Organisationen anderer Instanzen',
+            remoteText: 'Eine Organisation einer anderen Instanz sieht genauso aus wie eine Organisation dieser Instanz. Der einzige Unterschied ist die Zeile unter dem Namen mit der Adresse ihres Servers. Ihre Chips und "Zur Organisation" führen auf ihre eigene Instanz. Einen Einladungscode kannst du hier nur bei Organisationen dieser Instanz anfordern.',
+            remoteListText: 'Gezeigt werden nur Organisationen, die ihre Instanz öffentlich anbietet. Die Liste stammt aus einem Zwischenspeicher, den diese Instanz regelmäßig auffrischt: Eine neue oder geänderte Organisation erscheint deshalb erst nach einer Weile, und Instanzen, die gesperrt sind oder nicht erreichbar, fehlen.',
             searchTitle: 'Suchen',
-            searchText: 'Über das Suchfeld findest du Wachen nach Name, Beschreibung, Ort, Verband oder Instanz. Die Suche reicht über die Wachen dieser und der anderen Instanzen, in der Liste wie auf der Karte.',
+            searchText: 'Über das Suchfeld findest du Organisationen nach Name, Beschreibung, Ort, Verband oder Instanz. Die Suche reicht über die Organisationen dieser und der anderen Instanzen, in der Liste wie auf der Karte.',
             exampleTitle: 'So sieht das Verzeichnis aus',
-            exampleText: 'Im Verzeichnis siehst du eine Kachel für jede sichtbare Wache. Deine eigene Wache ist markiert. Bereits verbundene Wachen zeigen ein grünes Badge, die anderen einen Verbinden-Button. Bei Wachen anderer Instanzen steht unter dem Namen die Adresse ihres Servers.',
+            exampleText: 'Im Verzeichnis siehst du eine Kachel für jede sichtbare Organisation. Deine eigene Organisation ist markiert. Bereits verbundene Organisationen zeigen ein grünes Badge, die anderen einen Verbinden-Button. Bei Organisationen anderer Instanzen steht unter dem Namen die Adresse ihres Servers.',
             sampleHost: 'ember.beispiel.de',
             samplePlace: 'Hauptstraße 1, Altenburg',
             groupsTitle: 'Föderationsgruppen im Verzeichnis',
-            groupsText: 'Über den Organisationen stehen die Föderationsgruppen, die im Verzeichnis sichtbar sind. Jede Gruppe zeigt ihr Logo, wer sie betreibt, auf welcher Instanz und wie viele Organisationen dabei sind. Du siehst sie nur, wenn du an deiner Organisation Föderationen verwalten darfst.',
+            groupsText: 'Über den Organisationen stehen die Föderationsgruppen, die im Verzeichnis sichtbar sind. Jede Gruppe zeigt ihr Logo, wer sie betreibt, auf welcher Instanz und wie viele Organisationen dabei sind. Du siehst sie nur, wenn du in deiner Organisation Föderationen verwalten darfst.',
             groupsText2: 'Mit "Beitritt anfragen" schickst du eine Anfrage mit einer kurzen Nachricht. Danach steht "Angefragt" an der Gruppe. "Nur mit Einladung" heißt, dass du einen Einladungscode brauchst. "Mitglied" führt zur Seite einer Gruppe, in der deine Organisation schon ist.',
             settingsTitle: 'Sichtbarkeits-Einstellungen',
-            settingsText: 'Als Manager kannst du unter Föderation → Einstellungen festlegen, ob eure Wache im Verzeichnis sichtbar ist: "Nicht sichtbar", "Nur auf dieser Instanz" oder "Öffentlich". Eine neu gegründete Wache ist zunächst öffentlich gelistet; Wachen, die es schon vorher gab, behalten ihre Einstellung. Du kannst auch eine Beschreibung hinzufügen und euer öffentliches Wiki im Verzeichnis verlinken.',
+            settingsText: 'Als Manager kannst du unter Föderation → Einstellungen festlegen, ob eure Organisation im Verzeichnis sichtbar ist: "Nicht sichtbar", "Nur auf dieser Instanz" oder "Öffentlich". Eine neu gegründete Organisation ist zunächst öffentlich gelistet; Organisationen, die es schon vorher gab, behalten ihre Einstellung. Du kannst auch eine Beschreibung hinzufügen und euer öffentliches Wiki im Verzeichnis verlinken.',
             tip: 'Die Sichtbarkeit im Verzeichnis und das öffentliche Wiki werden auf derselben Seite konfiguriert - scrolle nach unten zu den Einstellungen.',
         },
         federationSettings: {
             title: 'Einstellungen',
             subtitle: 'Sichtbarkeit im Verzeichnis und öffentliche Inhalte konfigurieren.',
             visibilityTitle: 'Sichtbarkeit',
-            visibilityText: 'Lege fest, ob eure Wache im Verzeichnis sichtbar ist: "Nicht sichtbar", "Nur auf dieser Instanz" oder "Öffentlich". Eine neu gegründete Wache ist zunächst öffentlich gelistet; Wachen, die es schon vorher gab, behalten ihre Einstellung. Du kannst auch eine Beschreibung hinzufügen und euer öffentliches Wiki verlinken.',
+            visibilityText: 'Lege fest, ob eure Organisation im Verzeichnis sichtbar ist: "Nicht sichtbar", "Nur auf dieser Instanz" oder "Öffentlich". Eine neu gegründete Organisation ist zunächst öffentlich gelistet; Organisationen, die es schon vorher gab, behalten ihre Einstellung. Du kannst auch eine Beschreibung hinzufügen und euer öffentliches Wiki verlinken.',
             publicKbTitle: 'Öffentliches Wiki',
             publicKbText: 'Hier kannst du das öffentliche Wiki aktivieren, das ohne Anmeldung zugänglich ist. Du kannst steuern, ob alle oder nur freigegebene Ordner sichtbar sind.',
             publicCalendarTitle: 'Öffentlicher Kalender',
-            publicCalendarText: 'Wenn du den öffentlichen Kalender aktivierst, können Besucher die Termine deiner Wache ohne Anmeldung sehen. Die Kalender-URL kannst du auf eurer Website verlinken.',
+            publicCalendarText: 'Wenn du den öffentlichen Kalender aktivierst, können Besucher die Termine deiner Organisation ohne Anmeldung sehen. Die Kalender-URL kannst du auf eurer Website verlinken.',
             tip: 'Tipp: Die öffentliche URL kannst du direkt auf eurer Website verlinken.',
         },
         federatedKb: {
             title: 'Geteiltes Wiki',
-            subtitle: 'Inhalte von Partnerwachen im Wiki.',
+            subtitle: 'Inhalte von Partnerorganisationen im Wiki.',
             sidebarLabel: 'Geteilte Inhalte',
             whatIs: 'Was sind geteilte Inhalte?',
-            whatIsText: 'Wenn deine Wache über die Föderation mit einer anderen Wache verbunden ist, kannst du deren freigegebenes Wiki sehen. So könnt ihr gegenseitig von euren Materialien profitieren.',
+            whatIsText: 'Wenn deine Organisation über die Föderation mit einer anderen Organisation verbunden ist, kannst du deren freigegebenes Wiki sehen. So könnt ihr gegenseitig von euren Materialien profitieren.',
             badgeTitle: 'Erkennung geteilter Dateien',
-            badgeText: 'Geteilte Dateien erkennst du an einem kleinen Abzeichen mit dem Namen der Partnerwache. Eigene Dateien haben kein solches Abzeichen.',
+            badgeText: 'Geteilte Dateien erkennst du an einem kleinen Abzeichen mit dem Namen der Partnerorganisation. Eigene Dateien haben kein solches Abzeichen.',
             filterTitle: 'Geteilte Inhalte ein-/ausblenden',
-            filterText: 'Im Wiki gibt es einen Toggle-Button mit dem Label "Geteilt". Wenn du ihn aktivierst, werden die Inhalte der Partnerwachen zusätzlich angezeigt.',
+            filterText: 'Im Wiki gibt es einen Toggle-Button mit dem Label "Geteilt". Wenn du ihn aktivierst, werden die Inhalte der Partnerorganisationen zusätzlich angezeigt.',
             filterHint: 'Klicke hier, um geteilte Inhalte ein- oder auszublenden.',
             copyTitle: 'Inhalte kopieren',
-            copyText: 'Du kannst eine geteilte Datei auf deine eigene Wache kopieren. Klicke dazu auf das Kopieren-Symbol neben der Datei. Die Kopie gehört dann dir und kann frei bearbeitet werden.',
-            stationFilterTitle: 'Nach Partnerwache filtern',
-            stationFilterText: 'Wenn du geteilte Inhalte aktiviert hast, kannst du zusätzlich nach einer bestimmten Partnerwache filtern. So siehst du nur die Inhalte einer bestimmten Wache.',
-            tip: 'Kopierte Dateien sind unabhängig vom Original. Änderungen an der Kopie haben keinen Einfluss auf die Originaldatei der Partnerwache.',
+            copyText: 'Du kannst eine geteilte Datei in deine eigene Organisation kopieren. Klicke dazu auf das Kopieren-Symbol neben der Datei. Die Kopie gehört dann dir und kann frei bearbeitet werden.',
+            stationFilterTitle: 'Nach Partnerorganisation filtern',
+            stationFilterText: 'Wenn du geteilte Inhalte aktiviert hast, kannst du zusätzlich nach einer bestimmten Partnerorganisation filtern. So siehst du nur die Inhalte einer bestimmten Organisation.',
+            tip: 'Kopierte Dateien sind unabhängig vom Original. Änderungen an der Kopie haben keinen Einfluss auf die Originaldatei der Partnerorganisation.',
         },
         waitingList: {
             title: 'Wartelisten',
@@ -5310,7 +5310,7 @@ volumes:
             entriesText: 'Jeder Eintrag zeigt den Namen, die Punktzahl und den Status.',
             statusTitle: 'Status eines Eintrags',
             statusFlowText: 'Ein Eintrag durchläuft die Stufen: Wartend, Eingeladen, Probe, Aufgenommen oder Zurückgezogen.',
-            statusAccountText: 'Ein Mitglied entsteht erst mit dem Start der Probezeit, also wenn die Person das erste Mal da ist. Eine Einladung ist bis dahin nur eine Nachricht: Wer absagt oder sich selbst von der Liste nimmt, hinterlässt nichts in der Wache.',
+            statusAccountText: 'Ein Mitglied entsteht erst mit dem Start der Probezeit, also wenn die Person das erste Mal da ist. Eine Einladung ist bis dahin nur eine Nachricht: Wer absagt oder sich selbst von der Liste nimmt, hinterlässt nichts in der Organisation.',
             trialGuardiansText: 'Mit dem Start der Probezeit bekommen auch die Erziehungsberechtigten ein Konto. Sie können sich schon in der Probezeit anmelden, das Kind von Terminen abmelden und sehen auf ihrer Startseite, wie oft es schon da war. Dort können sie die Probezeit auch selbst beenden. Dann wird der Eintrag von der Liste genommen, das Konto des Kindes gelöscht, das eines Erziehungsberechtigten nur, wenn er sonst niemanden betreut und nirgends sonst Mitglied ist, und du wirst benachrichtigt.',
             invitationTitle: 'Einladen und die Antwort',
             invitationText: 'Beim Einladen wählst du einen oder bis zu fünf Termine samt Datum, je Termin optional eine Uhrzeit, zu der die Person da sein soll, und eine persönliche Nachricht. Bei mehreren Terminen sucht sich die Person einen davon aus. Ohne Termin lässt sich nichts senden, und der Dialog zeigt vorher, an welche Adressen die E-Mail geht. Angemeldet wird für die Termine niemand. Über den Link in der E-Mail kann ohne Anmeldung geantwortet werden, jede Antwort optional mit einer Nachricht an euch:',
@@ -5356,7 +5356,7 @@ volumes:
             noMailRegistration: 'Eine Anmeldung über das öffentliche Formular muss nicht mehr bestätigt werden und steht sofort bei den ausstehenden Anmeldungen. Eine E-Mail-Adresse ist dort dann keine Pflicht mehr.',
             noMailInvitation: 'Einladungen werden nur noch vermerkt, verschickt werden sie nicht. Du lädst persönlich, telefonisch oder auf einem anderen Weg ein.',
             noMailConfirmation: 'Erinnerungen und Warnungen entfallen, und niemand wird wegen einer fehlenden Bestätigung von der Liste genommen.',
-            noMailWhere: 'Gedacht ist das für Wachen, deren Ember-Installation von außen nicht erreichbar ist: Links in einer E-Mail liessen sich dort nicht öffnen. Der Schalter steht beim Anlegen der Liste und danach jederzeit in den Einstellungen zur Verfügung.',
+            noMailWhere: 'Gedacht ist das für Organisationen, deren Ember-Installation von außen nicht erreichbar ist: Links in einer E-Mail liessen sich dort nicht öffnen. Der Schalter steht beim Anlegen der Liste und danach jederzeit in den Einstellungen zur Verfügung.',
             groupsTitle: 'Gruppen für Probezeit und Beitritt',
             groupsText: 'Die Gruppe für die Probezeit muss Mitglieder auf Probe aufnehmen, die Gruppe für den Beitritt '
                 + 'Mitglieder. Passt eine Gruppe nicht, lässt sich die Liste nicht speichern. Beim Beitritt verlässt '
@@ -5392,12 +5392,12 @@ volumes:
             createCatalogTraining: 'Für Training freigeben - dann können alle Mitglieder die Fragen üben',
             createCatalogDifficulty: 'Schwierigkeit für die KI - von 1 (Allgemeinwissen) bis 10 (Experte), danach richtet sich die KI beim Schreiben',
             catalogListTip: 'Tipp: Aktiviere „Für Training freigeben", damit Mitglieder die Fragen auch selbst üben können.',
-            catalogShareTitle: 'Mit Partnerwachen teilen',
-            catalogShareText: 'An jedem eigenen Katalog steht ein Teilen-Symbol. Es öffnet einen Dialog, in dem du den Katalog für alle Partnerwachen oder für ausgewählte Föderationsgruppen und Partner freigibst oder die Freigabe zurücknimmst. Geteilte Kataloge tragen in der Liste die Markierung „Mit Partnerwachen geteilt“.',
+            catalogShareTitle: 'Mit Partnerorganisationen teilen',
+            catalogShareText: 'An jedem eigenen Katalog steht ein Teilen-Symbol. Es öffnet einen Dialog, in dem du den Katalog für alle Partnerorganisationen oder für ausgewählte Föderationsgruppen und Partner freigibst oder die Freigabe zurücknimmst. Geteilte Kataloge tragen in der Liste die Markierung „Mit Partnerorganisationen geteilt“.',
             catalogPublicTitle: 'Auf der öffentlichen Website nutzen',
             catalogPublicText: 'Öffne den Katalog und schalte „Auf der öffentlichen Website nutzbar“ ein. Danach lässt sich der Katalog im Quiz-Block einer öffentlichen Seite auswählen, und Besucher bekommen Fragen daraus gestellt.',
             catalogCopyTitle: 'Kataloge von Partnern übernehmen',
-            catalogCopyText: 'Kataloge, die eine Partnerwache teilt, stehen mit ihrem Wachennamen in der Liste. Mit dem Kopieren-Symbol legst du eine eigene Kopie mit allen Fragen an.',
+            catalogCopyText: 'Kataloge, die eine Partnerorganisation teilt, stehen mit ihrem Organisationsnamen in der Liste. Mit dem Kopieren-Symbol legst du eine eigene Kopie mit allen Fragen an.',
             catalogDetailTitle: 'Katalog bearbeiten',
             catalogDetailSubtitle: 'Fragen und Kategorien verwalten',
             addQuestionsTitle: 'Fragen hinzufügen',
@@ -5529,7 +5529,7 @@ volumes:
                 providers: 'Unterstützte Anbieter',
                 providersText: 'Aktuell werden OpenAI, Google Gemini, Anthropic Claude, DeepSeek und Mistral unterstützt. Den API-Schlüssel legst du im Entwicklerbereich des jeweiligen Anbieters an, bei DeepSeek unter platform.deepseek.com und bei Mistral unter console.mistral.ai.',
                 apiKey: 'API-Schlüssel',
-                apiKeyText: 'Deinen API-Schlüssel speicherst du in deinem Konto. Er wird verschlüsselt abgelegt und nie wieder an den Browser geschickt, du siehst nur seine letzten vier Zeichen. Er gilt in jedem Browser, in dem du angemeldet bist. Hast du keinen eigenen, nutzt die KI den Schlüssel, den deine Wache hinterlegt hat.',
+                apiKeyText: 'Deinen API-Schlüssel speicherst du in deinem Konto. Er wird verschlüsselt abgelegt und nie wieder an den Browser geschickt, du siehst nur seine letzten vier Zeichen. Er gilt in jedem Browser, in dem du angemeldet bist. Hast du keinen eigenen, nutzt die KI den Schlüssel, den deine Organisation hinterlegt hat.',
                 tip: 'Tipp: Die KI liefert bessere Ergebnisse, wenn du einen guten Prompt mit Thema und Kontext angibst.',
             },
         },
@@ -5580,7 +5580,7 @@ volumes:
             sidebarLabel: 'Verwalten',
             subtitle: 'Boards erstellen, bearbeiten und löschen.',
             whatIs: 'Was ist diese Seite?',
-            whatIsText: 'Hier verwaltest du alle Boards deiner Wache. Du kannst neue Boards erstellen, bestehende löschen und zu den Einstellungen navigieren.',
+            whatIsText: 'Hier verwaltest du alle Boards deiner Organisation. Du kannst neue Boards erstellen, bestehende löschen und zu den Einstellungen navigieren.',
             createTitle: 'Board erstellen',
             createText: 'Klicke oben rechts auf „Board erstellen". Es öffnet sich ein Fenster mit diesen Feldern:',
             createName: 'Name - Der Anzeigename des Boards.',
@@ -5828,7 +5828,7 @@ volumes:
         },
         procedureList: {
             title: 'Abläufe',
-            subtitle: 'Alle Abläufe deiner Wache auf einen Blick.',
+            subtitle: 'Alle Abläufe deiner Organisation auf einen Blick.',
             whatIs: 'Was zeigt die Seite?',
             whatIsText: 'Hier stehen alle Abläufe mit Name, Zustand und Fälligkeitsdatum. Ein Klick auf eine Zeile öffnet den Ablauf.',
             howTo: 'Wie benutze ich die Seite?',
@@ -5862,7 +5862,7 @@ volumes:
             documentText: 'Mit dem Schalter „Dokument unterschreiben“ wählst du eine Dokumentvorlage, die das Mitglied oder seine Erziehungsberechtigten unterschreiben. Ist der Schritt an der Reihe, erstellt Ember das Dokument und fragt die Unterschriften an. Der Schritt hakt sich selbst ab, sobald das Dokument unterschrieben, auf Papier bestätigt oder erlassen ist. Ein Dokument auswählen kann nur, wer Dokumente für Mitglieder erstellen darf.',
             fromSignupsTitle: 'Ablauf aus den Anmeldungen',
             fromSignupsText: 'Wer für einen Termin zugesagt hat, muss nicht von Hand abgetippt werden. Im Termin öffnest du den Reiter „Anmeldungen“ und wählst im Menü „Aus den Anmeldungen“ den Eintrag „Ablauf aus den Anmeldungen“. Für jede zugesagte Person entsteht ein eigener Ablauf, in dem es um sie geht. Das Fälligkeitsdatum ist der Termin selbst.',
-            fromSignupsTemplateText: 'Eine Vorlage ist dabei nötig, denn die Schritte kommen aus ihr: eine Namensliste ohne Aufgaben hilft niemandem. Hat deine Wache noch keine Vorlage, weist der Dialog darauf hin und du legst zuerst unter Abläufe > Vorlagen eine an.',
+            fromSignupsTemplateText: 'Eine Vorlage ist dabei nötig, denn die Schritte kommen aus ihr: eine Namensliste ohne Aufgaben hilft niemandem. Hat deine Organisation noch keine Vorlage, weist der Dialog darauf hin und du legst zuerst unter Abläufe > Vorlagen eine an.',
             fromSignupsSharedText: 'Wer die Abläufe betreut, wählst du im Dialog einmal für alle. Vorbelegt ist die Betreuung aus der Vorlage. Die einzeln genannten Personen bekommen eine Benachrichtigung, nicht eine pro Ablauf. Gibt es für den Termin schon Abläufe aus den Anmeldungen, weist der Dialog darauf hin, listet sie auf und öffnet auf Wunsch den ersten. Neu anlegen geht trotzdem.',
             editTitle: 'Beim Bearbeiten',
             editText: 'Bearbeitest du einen bestehenden Ablauf, fehlt die Vorlagen-Auswahl und die Schaltfläche unten heißt „Speichern". Schon abgehakte Schritte bleiben abgehakt.',
@@ -5928,10 +5928,10 @@ volumes:
             tip: 'Baue Abhängigkeiten nur da ein, wo die Reihenfolge wirklich zählt. Zu viele Sperren machen einen Ablauf zäh.',
         },
         federatedBoardView: {
-            title: 'Board einer Partnerwache',
+            title: 'Board einer Partnerorganisation',
             subtitle: 'Ein geteiltes Board ansehen und mitarbeiten.',
             whatIs: 'Was zeigt die Seite?',
-            whatIsText: 'Hier siehst du ein Board, das eine Partnerwache mit euch teilt. Es sieht aus wie ein eigenes Board: Spalten nebeneinander, Karten darin. Unter dem Kopf steht, von welcher Wache es kommt.',
+            whatIsText: 'Hier siehst du ein Board, das eine Partnerorganisation mit euch teilt. Es sieht aus wie ein eigenes Board: Spalten nebeneinander, Karten darin. Unter dem Kopf steht, von welcher Organisation es kommt.',
             howTo: 'Wie benutze ich die Seite?',
             howToStep1: 'Klicke eine Karte an, um das Ticket zu öffnen.',
             howToStep2: 'Hast du Vollzugriff, ziehst du Karten in eine andere Spalte oder an eine andere Stelle. Dasselbe geht über das Menü oben rechts auf jeder Karte, auch mit der Tastatur.',
@@ -5941,129 +5941,129 @@ volumes:
             accessTitle: 'Nur Lesen oder Vollzugriff',
             accessText: 'Ein blaues Auge heißt: Du darfst nur schauen. Ein grüner Stift heißt: Du darfst Tickets anlegen, verschieben und bearbeiten. Nur bei Vollzugriff erscheint die Schaltfläche zum Erstellen.',
             overrideTitle: 'Zugriff zusätzlich einschränken',
-            overrideText: 'Board-Verwalter deiner Wache sehen eine Schaltfläche mit Schild-Symbol. Damit lässt sich festlegen, wer bei euch dieses geteilte Board überhaupt öffnen darf. Erweitern lässt sich der Zugriff damit nie.',
+            overrideText: 'Board-Verwalter deiner Organisation sehen eine Schaltfläche mit Schild-Symbol. Damit lässt sich festlegen, wer bei euch dieses geteilte Board überhaupt öffnen darf. Erweitern lässt sich der Zugriff damit nie.',
             tip: 'Auf dem Handy stehen die Spalten untereinander statt nebeneinander - wische einfach nach unten.',
         },
         federatedTicketDetail: {
-            title: 'Ticket einer Partnerwache',
+            title: 'Ticket einer Partnerorganisation',
             subtitle: 'Ein einzelnes Ticket auf einem geteilten Board.',
             whatIs: 'Was zeigt die Seite?',
             whatIsText: 'Das ist die Detailansicht eines Tickets auf einem geteilten Board. Sie sieht genauso aus wie bei euren eigenen Tickets: Beschreibung, Zustand, Priorität, Checklisten, Kommentare und Verlauf.',
             howTo: 'Wie benutze ich die Seite?',
             howToStep1: 'Lies die Beschreibung und schau in die Kommentare, was schon besprochen wurde.',
             howToStep2: 'Bei Vollzugriff kannst du Zustand, Priorität und Text ändern und selbst kommentieren. Deine eigenen Kommentare kannst du dort auch ändern und löschen.',
-            howToStep3: 'Der Zurück-Pfeil bringt dich auf das Board der Partnerwache zurück.',
+            howToStep3: 'Der Zurück-Pfeil bringt dich auf das Board der Partnerorganisation zurück.',
             readOnlyTitle: 'Wenn du nur lesen darfst',
-            readOnlyText: 'Teilt die Partnerwache das Board nur zum Lesen, sind alle Felder und Schaltflächen ausgeblendet. Du siehst dann den Stand, kannst aber nichts verändern.',
+            readOnlyText: 'Teilt die Partnerorganisation das Board nur zum Lesen, sind alle Felder und Schaltflächen ausgeblendet. Du siehst dann den Stand, kannst aber nichts verändern.',
             detailTitle: 'Ausführlich erklärt',
             detailText: 'Wie eine Ticket-Seite im Einzelnen aufgebaut ist, steht in der Hilfe zu euren eigenen Tickets. Auf einem geteilten Board gilt genau dasselbe.',
-            tip: 'Schreib bei geteilten Tickets dazu, für welche Wache du sprichst - auf der anderen Seite lesen Leute mit, die dich nicht kennen.',
+            tip: 'Schreib bei geteilten Tickets dazu, für welche Organisation du sprichst - auf der anderen Seite lesen Leute mit, die dich nicht kennen.',
         },
         federatedEventGroup: {
-            title: 'Terminreihe einer Partnerwache',
+            title: 'Terminreihe einer Partnerorganisation',
             subtitle: 'Eine geteilte Terminreihe ansehen und sich anmelden.',
             whatIs: 'Was zeigt die Seite?',
-            whatIsText: 'Partnerwachen können ganze Terminreihen mit euch teilen, etwa die Jugendflamme. Hier stehen die Termine nach Blöcken, und neben jedem Block steht, wie viele Termine mindestens gewählt werden müssen.',
+            whatIsText: 'Partnerorganisationen können ganze Terminreihen mit euch teilen, etwa die Jugendflamme. Hier stehen die Termine nach Blöcken, und neben jedem Block steht, wie viele Termine mindestens gewählt werden müssen.',
             signUpTitle: 'Anmelden',
-            signUpText: 'Die Anmeldung gilt für die ganze Terminreihe und geht an die Partnerwache. Es gelten ihre Vorgaben, Plätze und ihr Anmeldeschluss. Verwaltest du weitere Personen, etwa deine Kinder, meldest du sie hier genauso an.',
+            signUpText: 'Die Anmeldung gilt für die ganze Terminreihe und geht an die Partnerorganisation. Es gelten ihre Vorgaben, Plätze und ihr Anmeldeschluss. Verwaltest du weitere Personen, etwa deine Kinder, meldest du sie hier genauso an.',
             partsText: 'Einzelne Termine einer Terminreihe nehmen keine eigene Anmeldung an. Auf der Seite eines Termins führt der Balken oben hierher.',
-            signingText: 'Verlangt die Partnerwache Unterschriften, etwa für eine Einverständniserklärung, landen die Dokumente nach der Anmeldung bei deinen offenen Aufgaben, einmal für jeden gewählten Termin. Du unterschreibst sie hier bei deiner eigenen Wache.',
+            signingText: 'Verlangt die Partnerorganisation Unterschriften, etwa für eine Einverständniserklärung, landen die Dokumente nach der Anmeldung bei deinen offenen Aufgaben, einmal für jeden gewählten Termin. Du unterschreibst sie hier bei deiner eigenen Organisation.',
             commentsTitle: 'Kommentare',
-            commentsText: 'Unten steht der Kommentarbereich der Terminreihe. Was du dort schreibst, liest die Partnerwache und alle, die ihre Terminreihe sehen. Deine eigenen Kommentare kannst du ändern und löschen.',
+            commentsText: 'Unten steht der Kommentarbereich der Terminreihe. Was du dort schreibst, liest die Partnerorganisation und alle, die ihre Terminreihe sehen. Deine eigenen Kommentare kannst du ändern und löschen.',
             placesTitle: 'Selbst entscheiden',
-            placesText: 'Hat die Partnerwache eurer Wache die Entscheidung überlassen, steht über den Anmeldungen, dass ihr selbst entscheidet und, falls festgelegt, wie viele Plätze ihr für die ganze Terminreihe habt. Eine neue Anmeldung wartet dann, bis jemand bei euch sie bestätigt.',
-            confirmText: 'Wer bei euch Anmeldungen verwaltet, bestätigt eine wartende Anmeldung mit „Bestätigen“. Sind eure Plätze schon vergeben, lehnt die Partnerwache das ab, und die Anmeldung wartet weiter. Ist die Terminreihe voll, kommt die Anmeldung auf die Nachrückliste.',
+            placesText: 'Hat die Partnerorganisation eurer Organisation die Entscheidung überlassen, steht über den Anmeldungen, dass ihr selbst entscheidet und, falls festgelegt, wie viele Plätze ihr für die ganze Terminreihe habt. Eine neue Anmeldung wartet dann, bis jemand bei euch sie bestätigt.',
+            confirmText: 'Wer bei euch Anmeldungen verwaltet, bestätigt eine wartende Anmeldung mit „Bestätigen“. Sind eure Plätze schon vergeben, lehnt die Partnerorganisation das ab, und die Anmeldung wartet weiter. Ist die Terminreihe voll, kommt die Anmeldung auf die Nachrückliste.',
             toldTitle: 'Nachrichten',
-            toldText: 'Bestätigt die Partnerwache eine Anmeldung, lehnt sie ab, setzt sie auf die Nachrückliste oder rückt jemand nach, bekommen die Person und wer sich um sie kümmert eine Nachricht. Bestätigt eure Wache selbst, kommt dieselbe Nachricht.',
-            examplePlaces: 'Eure Wache entscheidet selbst, wer von euch mitkommt: 3 Plätze für die ganze Terminreihe stehen euch zu.',
+            toldText: 'Bestätigt die Partnerorganisation eine Anmeldung, lehnt sie ab, setzt sie auf die Nachrückliste oder rückt jemand nach, bekommen die Person und wer sich um sie kümmert eine Nachricht. Bestätigt eure Organisation selbst, kommt dieselbe Nachricht.',
+            examplePlaces: 'Eure Organisation entscheidet selbst, wer von euch mitkommt: 3 Plätze für die ganze Terminreihe stehen euch zu.',
             exampleMember: 'Mara Seeger',
-            tip: 'Ob ihr selbst entscheidet und wie viele Plätze ihr habt, legt die Partnerwache fest. Fragt dort nach, wenn ihr mehr Plätze braucht.',
+            tip: 'Ob ihr selbst entscheidet und wie viele Plätze ihr habt, legt die Partnerorganisation fest. Fragt dort nach, wenn ihr mehr Plätze braucht.',
         },
         federatedEventDetail: {
-            title: 'Termin einer Partnerwache',
+            title: 'Termin einer Partnerorganisation',
             subtitle: 'Einen geteilten Termin ansehen und sich anmelden.',
             whatIs: 'Was zeigt die Seite?',
-            whatIsText: 'Partnerwachen können Termine mit euch teilen - zum Beispiel eine gemeinsame Übung. Hier siehst du alle Angaben dazu und kannst dich anmelden, wenn eine Anmeldung verlangt wird.',
+            whatIsText: 'Partnerorganisationen können Termine mit euch teilen - zum Beispiel eine gemeinsame Übung. Hier siehst du alle Angaben dazu und kannst dich anmelden, wenn eine Anmeldung verlangt wird.',
             howTo: 'Wie benutze ich die Seite?',
-            howToStep1: 'Oben stehen Titel, Zeit, Ort und die weiteren Angaben der Partnerwache.',
-            howToStep2: 'Verlangt der Termin eine Anmeldung, wähle darunter die Person aus und melde sie an. Braucht er keine Anmeldung, aber eine Unterschrift, steht dort stattdessen die „Vereinbarung der Partnerwache".',
-            howToStep3: 'Ganz unten kannst du mitreden - Kommentare sehen beide Wachen.',
+            howToStep1: 'Oben stehen Titel, Zeit, Ort und die weiteren Angaben der Partnerorganisation.',
+            howToStep2: 'Verlangt der Termin eine Anmeldung, wähle darunter die Person aus und melde sie an. Braucht er keine Anmeldung, aber eine Unterschrift, steht dort stattdessen die „Vereinbarung der Partnerorganisation".',
+            howToStep3: 'Ganz unten kannst du mitreden - Kommentare sehen beide Organisationen.',
             registrationTitle: 'Anmelden und abmelden',
             registrationText: 'Verwaltest du weitere Personen, etwa deine Kinder, kannst du sie hier auswählen und für sie anmelden. Eine Anmeldung lässt sich mit derselben Schaltfläche wieder zurücknehmen.',
-            questionsText: 'Stellt die Partnerwache Fragen zur Anmeldung, beantwortest du sie beim Anmelden, genauso wie bei einem Termin der eigenen Wache. Pflichtfragen müssen beantwortet sein. Fragen, bei denen man ein Mitglied der Partnerwache auswählt, werden euch nicht gestellt.',
+            questionsText: 'Stellt die Partnerorganisation Fragen zur Anmeldung, beantwortest du sie beim Anmelden, genauso wie bei einem Termin der eigenen Organisation. Pflichtfragen müssen beantwortet sein. Fragen, bei denen man ein Mitglied der Partnerorganisation auswählt, werden euch nicht gestellt.',
             fullText: 'Sind alle Plätze des Termins belegt, steht „Voll“ neben der Anmeldung, und die Schaltfläche heißt „Auf die Nachrückliste“. Wird ein Platz frei, rückst du von selbst nach.',
             signingTitle: 'Dokumente unterschreiben',
-            signingText: 'Verlangt die Partnerwache für den Termin ein Dokument mit Unterschrift, etwa eine Einverständniserklärung, wird es bei der Anmeldung in die Dokumente der angemeldeten Person gelegt, und die Anmeldung endet auf dem Schritt „Dokumente für die Partnerwache unterschreiben". Unterschrieben wird hier bei der eigenen Wache, mit derselben Bestätigung wie bei allen anderen Unterschriften. Offene Unterschriften stehen danach bei den Aufgaben.',
-            signingCopyText: 'Das versiegelte Exemplar geht danach an die Partnerwache, eine Kopie bleibt in den eigenen Dokumenten. Wer sich wieder abmeldet, für den werden die offenen Unterschriften zurückgezogen; schon Unterschriebenes bleibt erhalten.',
-            signingAgreementText: 'Braucht der Termin keine Anmeldung, wählst du unter „Vereinbarung der Partnerwache" die Person aus und tippst auf „Online unterschreiben". Das Dokument kommt in ihre Dokumente und wird hier unterschrieben. Die Unterschrift gilt bei der Partnerwache als Zusage.',
-            signingWithdrawText: 'Eine Unterschrift lässt sich auch hier mit „Unterschrift widerrufen" zurücknehmen. Das unterschriebene Dokument bleibt als Nachweis erhalten, der Widerruf wird versiegelt vermerkt und geht an die Partnerwache, die ihn ebenfalls aufbewahrt. Bist du für einen kommenden Tag noch angemeldet, wird die Unterschrift neu angefragt.',
-            signingLaterText: 'Fügt die Partnerwache nach deiner Anmeldung ein Dokument hinzu, wird es dir für die kommenden Tage genauso zum Unterschreiben gegeben wie bei der Anmeldung. Nimmt sie ein Dokument weg, werden die offenen Unterschriften dafür zurückgezogen. Schon Unterschriebenes bleibt erhalten, und vergangene Tage ändern sich nicht.',
-            toldText: 'Entscheidet die Partnerwache über eine Anmeldung, bekommen die Person und wer sich um sie kümmert eine Nachricht: beim Bestätigen, beim Ablehnen, beim Setzen auf die Nachrückliste und beim Nachrücken.',
-            confirmOwnText: 'Hat die Partnerwache eurer Wache die Entscheidung überlassen, steht bei der Anmeldung, wie viele Plätze ihr habt. Wer bei euch Anmeldungen verwaltet, bestätigt eine wartende Anmeldung dann hier mit „Bestätigen“, und die Person bekommt dieselbe Nachricht.',
+            signingText: 'Verlangt die Partnerorganisation für den Termin ein Dokument mit Unterschrift, etwa eine Einverständniserklärung, wird es bei der Anmeldung in die Dokumente der angemeldeten Person gelegt, und die Anmeldung endet auf dem Schritt „Dokumente für die Partnerorganisation unterschreiben". Unterschrieben wird hier bei der eigenen Organisation, mit derselben Bestätigung wie bei allen anderen Unterschriften. Offene Unterschriften stehen danach bei den Aufgaben.',
+            signingCopyText: 'Das versiegelte Exemplar geht danach an die Partnerorganisation, eine Kopie bleibt in den eigenen Dokumenten. Wer sich wieder abmeldet, für den werden die offenen Unterschriften zurückgezogen; schon Unterschriebenes bleibt erhalten.',
+            signingAgreementText: 'Braucht der Termin keine Anmeldung, wählst du unter „Vereinbarung der Partnerorganisation" die Person aus und tippst auf „Online unterschreiben". Das Dokument kommt in ihre Dokumente und wird hier unterschrieben. Die Unterschrift gilt bei der Partnerorganisation als Zusage.',
+            signingWithdrawText: 'Eine Unterschrift lässt sich auch hier mit „Unterschrift widerrufen" zurücknehmen. Das unterschriebene Dokument bleibt als Nachweis erhalten, der Widerruf wird versiegelt vermerkt und geht an die Partnerorganisation, die ihn ebenfalls aufbewahrt. Bist du für einen kommenden Tag noch angemeldet, wird die Unterschrift neu angefragt.',
+            signingLaterText: 'Fügt die Partnerorganisation nach deiner Anmeldung ein Dokument hinzu, wird es dir für die kommenden Tage genauso zum Unterschreiben gegeben wie bei der Anmeldung. Nimmt sie ein Dokument weg, werden die offenen Unterschriften dafür zurückgezogen. Schon Unterschriebenes bleibt erhalten, und vergangene Tage ändern sich nicht.',
+            toldText: 'Entscheidet die Partnerorganisation über eine Anmeldung, bekommen die Person und wer sich um sie kümmert eine Nachricht: beim Bestätigen, beim Ablehnen, beim Setzen auf die Nachrückliste und beim Nachrücken.',
+            confirmOwnText: 'Hat die Partnerorganisation eurer Organisation die Entscheidung überlassen, steht bei der Anmeldung, wie viele Plätze ihr habt. Wer bei euch Anmeldungen verwaltet, bestätigt eine wartende Anmeldung dann hier mit „Bestätigen“, und die Person bekommt dieselbe Nachricht.',
             visibleTitle: 'Nur was geteilt wurde',
-            visibleText: 'Du siehst nur die Angaben, die die Partnerwache als öffentlich markiert hat. Interne Notizen der anderen Wache bleiben verborgen.',
-            tip: 'Der Zurück-Pfeil bringt dich zur Liste der anstehenden Termine, in der geteilte Termine mit dem Namen der Partnerwache stehen.',
+            visibleText: 'Du siehst nur die Angaben, die die Partnerorganisation als öffentlich markiert hat. Interne Notizen der anderen Organisation bleiben verborgen.',
+            tip: 'Der Zurück-Pfeil bringt dich zur Liste der anstehenden Termine, in der geteilte Termine mit dem Namen der Partnerorganisation stehen.',
         },
         federatedNewsDetail: {
-            title: 'Neuigkeit einer Partnerwache',
+            title: 'Neuigkeit einer Partnerorganisation',
             subtitle: 'Einen geteilten Beitrag lesen und kommentieren.',
             whatIs: 'Was zeigt die Seite?',
-            whatIsText: 'Hier steht eine Neuigkeit, die eine Partnerwache mit euch geteilt hat. Über dem Namen der schreibenden Person siehst du ein Abzeichen, das den Beitrag als geteilt kennzeichnet.',
+            whatIsText: 'Hier steht eine Neuigkeit, die eine Partnerorganisation mit euch geteilt hat. Über dem Namen der schreibenden Person siehst du ein Abzeichen, das den Beitrag als geteilt kennzeichnet.',
             howTo: 'Wie benutze ich die Seite?',
             howToStep1: 'Lies den Beitrag wie jede andere Neuigkeit.',
             howToStep2: 'Schreib unten einen Kommentar oder antworte jemandem.',
             howToStep3: 'Der Zurück-Pfeil bringt dich zur Liste der Neuigkeiten.',
             exampleTitle: 'So sieht die Seite aus',
-            exampleText: 'Titel, darunter das Abzeichen der Partnerwache mit Name und Datum, dann der Text.',
+            exampleText: 'Titel, darunter das Abzeichen der Partnerorganisation mit Name und Datum, dann der Text.',
             editTitle: 'Bearbeiten geht nicht',
-            editText: 'Der Beitrag gehört der Partnerwache. Deshalb gibt es hier keine Schaltflächen zum Bearbeiten oder Löschen - nur dort, wo er geschrieben wurde.',
-            tip: 'Kommentare unter geteilten Beiträgen sehen auch die Mitglieder der anderen Wache.',
+            editText: 'Der Beitrag gehört der Partnerorganisation. Deshalb gibt es hier keine Schaltflächen zum Bearbeiten oder Löschen - nur dort, wo er geschrieben wurde.',
+            tip: 'Kommentare unter geteilten Beiträgen sehen auch die Mitglieder der anderen Organisation.',
         },
         federatedQuizCatalog: {
-            title: 'Fragenkatalog einer Partnerwache',
+            title: 'Fragenkatalog einer Partnerorganisation',
             subtitle: 'Einen geteilten Katalog ansehen und übernehmen.',
             whatIs: 'Was zeigt die Seite?',
-            whatIsText: 'Hier siehst du einen Fragenkatalog, den eine Partnerwache mit euch teilt: die Kategorien und wie viele Fragen darin stecken.',
+            whatIsText: 'Hier siehst du einen Fragenkatalog, den eine Partnerorganisation mit euch teilt: die Kategorien und wie viele Fragen darin stecken.',
             howTo: 'Wie benutze ich die Seite?',
-            howToStep1: 'Klicke in der Katalogliste auf einen Eintrag mit dem Abzeichen einer Partnerwache.',
-            howToStep2: 'Mit "Auf meine Wache kopieren" legst du eine eigene Kopie an, die du frei bearbeiten und für Tests nutzen kannst.',
+            howToStep1: 'Klicke in der Katalogliste auf einen Eintrag mit dem Abzeichen einer Partnerorganisation.',
+            howToStep2: 'Mit „In meine Organisation kopieren“ legst du eine eigene Kopie an, die du frei bearbeiten und für Tests nutzen kannst.',
             editTitle: 'Bearbeiten geht nicht',
-            editText: 'Der Katalog gehört der Partnerwache. Ohne Kopie kannst du ihn weder ändern noch in einem eigenen Test einsetzen.',
-            tip: 'Die Kopie ist unabhängig vom Original. Spätere Änderungen der Partnerwache landen nicht automatisch bei dir.',
+            editText: 'Der Katalog gehört der Partnerorganisation. Ohne Kopie kannst du ihn weder ändern noch in einem eigenen Test einsetzen.',
+            tip: 'Die Kopie ist unabhängig vom Original. Spätere Änderungen der Partnerorganisation landen nicht automatisch bei dir.',
         },
         federatedProtocol: {
-            title: 'Prüfungsbogen einer Partnerwache',
+            title: 'Prüfungsbogen einer Partnerorganisation',
             subtitle: 'Einen geteilten Prüfungsbogen ansehen und übernehmen.',
             whatIs: 'Was zeigt die Seite?',
-            whatIsText: 'Hier siehst du einen Prüfungsbogen, den eine Partnerwache mit euch teilt - mit allen Abschnitten und den Punkten je Prüfpunkt.',
+            whatIsText: 'Hier siehst du einen Prüfungsbogen, den eine Partnerorganisation mit euch teilt - mit allen Abschnitten und den Punkten je Prüfpunkt.',
             howTo: 'Wie benutze ich die Seite?',
-            howToStep1: 'Klicke in der Liste der Prüfungsbögen auf einen Eintrag mit dem Abzeichen einer Partnerwache.',
-            howToStep2: 'Mit "Auf meine Wache kopieren" legst du eine eigene Kopie an, mit der du Prüfungen durchführen kannst.',
+            howToStep1: 'Klicke in der Liste der Prüfungsbögen auf einen Eintrag mit dem Abzeichen einer Partnerorganisation.',
+            howToStep2: 'Mit „In meine Organisation kopieren“ legst du eine eigene Kopie an, mit der du Prüfungen durchführen kannst.',
             editTitle: 'Bearbeiten geht nicht',
-            editText: 'Der Prüfungsbogen gehört der Partnerwache. Prüfungen kannst du erst mit einer eigenen Kopie starten.',
-            tip: 'Die Kopie ist unabhängig vom Original. Spätere Änderungen der Partnerwache landen nicht automatisch bei dir.',
+            editText: 'Der Prüfungsbogen gehört der Partnerorganisation. Prüfungen kannst du erst mit einer eigenen Kopie starten.',
+            tip: 'Die Kopie ist unabhängig vom Original. Spätere Änderungen der Partnerorganisation landen nicht automatisch bei dir.',
         },
         federatedKbFile: {
-            title: 'Datei einer Partnerwache',
+            title: 'Datei einer Partnerorganisation',
             subtitle: 'Eine geteilte Wiki-Datei lesen und kommentieren.',
             whatIs: 'Was zeigt die Seite?',
-            whatIsText: 'Hier steht eine Wiki-Datei, die eine Partnerwache mit euch geteilt hat. Ein Abzeichen mit dem Namen der Wache kennzeichnet sie als geteilt.',
+            whatIsText: 'Hier steht eine Wiki-Datei, die eine Partnerorganisation mit euch geteilt hat. Ein Abzeichen mit dem Namen der Organisation kennzeichnet sie als geteilt.',
             howTo: 'Wie benutze ich die Seite?',
-            howToStep1: 'Klicke im Wiki auf eine geteilte Datei oder auf einen Suchtreffer mit dem Abzeichen einer Partnerwache.',
+            howToStep1: 'Klicke im Wiki auf eine geteilte Datei oder auf einen Suchtreffer mit dem Abzeichen einer Partnerorganisation.',
             howToStep2: 'Lies den Inhalt und schreib unten einen Kommentar oder antworte jemandem.',
-            howToStep3: 'Mit "In meine Wache kopieren" legst du eine eigene Kopie an, die du frei bearbeiten kannst.',
+            howToStep3: 'Mit "In meine Organisation kopieren" legst du eine eigene Kopie an, die du frei bearbeiten kannst.',
             editTitle: 'Bearbeiten geht nicht',
-            editText: 'Die Datei gehört der Partnerwache. Deshalb gibt es hier keine Schaltflächen zum Bearbeiten, für Tags oder für den Versionsverlauf.',
+            editText: 'Die Datei gehört der Partnerorganisation. Deshalb gibt es hier keine Schaltflächen zum Bearbeiten, für Tags oder für den Versionsverlauf.',
             limitTitle: 'Nicht jede Datei lässt sich anzeigen',
-            limitText: 'Partnerwachen geben nur Text- und Markdown-Inhalte heraus. Bei PDFs, Bildern und Präsentationen siehst du stattdessen einen Hinweis; kopiere die Datei in deine Wache, um sie zu öffnen.',
-            tip: 'Kommentare unter geteilten Dateien sehen auch die Mitglieder der anderen Wache.',
+            limitText: 'Partnerorganisationen geben nur Text- und Markdown-Inhalte heraus. Bei PDFs, Bildern und Präsentationen siehst du stattdessen einen Hinweis; kopiere die Datei in deine Organisation, um sie zu öffnen.',
+            tip: 'Kommentare unter geteilten Dateien sehen auch die Mitglieder der anderen Organisation.',
         },
         federatedBoards: {
             title: 'Föderierte Boards',
             sidebarLabel: 'Föderierte Boards',
             subtitle: 'Boards von Partnerstationen einsehen und nutzen.',
             whatIs: 'Was sind föderierte Boards?',
-            whatIsText: 'Föderierte Boards sind Kanban-Boards, die von Partnerstationen mit deiner Wache geteilt werden. So könnt ihr gemeinsam Aufgaben verfolgen oder den Fortschritt der anderen Wache sehen.',
+            whatIsText: 'Föderierte Boards sind Kanban-Boards, die von Partnerstationen mit deiner Organisation geteilt werden. So könnt ihr gemeinsam Aufgaben verfolgen oder den Fortschritt der anderen Organisation sehen.',
             accessTitle: 'Zugriffsmodi',
             accessText: 'Jedes geteilte Board hat einen Zugriffsmodus, der festlegt, was du damit machen darfst:',
             accessReadOnly: 'Nur Lesen - Du kannst das Board und alle Tickets ansehen, aber nichts ändern.',
@@ -6077,7 +6077,7 @@ volumes:
             exampleTitle: 'So sieht die Übersicht aus',
             restrictionsTitle: 'Zugriffseinschränkungen',
             restrictionsText: 'Euer Board-Verwalter kann den Zugriff auf föderierte Boards zusätzlich einschränken. Diese lokalen Einschränkungen können den Zugriff nur weiter begrenzen, nie erweitern.',
-            tip: 'Wenn ein geteiltes Board plötzlich verschwindet, wurde es vermutlich von der Partnerwache nicht mehr geteilt.',
+            tip: 'Wenn ein geteiltes Board plötzlich verschwindet, wurde es vermutlich von der Partnerorganisation nicht mehr geteilt.',
             dummyStation1: 'JF Musterstadt',
             dummyBoard1: 'Übungen planen',
             dummyBoard1Key: 'UEB',
@@ -6086,9 +6086,9 @@ volumes:
             overviewTitle: 'Wiki',
             overviewSubtitle: 'Wissen teilen und organisieren.',
             whatIs: 'Was ist das Wiki?',
-            whatIsText: 'Das Wiki ist eine digitale Bibliothek für deine Wache. Hier kannst du Dokumente, Anleitungen, Videos und andere Dateien speichern und mit allen Mitgliedern teilen.',
+            whatIsText: 'Das Wiki ist eine digitale Bibliothek für deine Organisation. Hier kannst du Dokumente, Anleitungen, Videos und andere Dateien speichern und mit allen Mitgliedern teilen.',
             pagesTitle: 'Was findest du hier?',
-            pagesText: 'Die Hauptansicht mit allen Ordnern und Dateien, den Texteditor zum Bearbeiten von Artikeln und geteilte Inhalte von Partnerwachen.',
+            pagesText: 'Die Hauptansicht mit allen Ordnern und Dateien, den Texteditor zum Bearbeiten von Artikeln und geteilte Inhalte von Partnerorganisationen.',
             overviewTip: 'Nutze Ordner, um deine Inhalte übersichtlich zu strukturieren - zum Beispiel nach Themen oder Ausbildungsabschnitten.',
         },
         kb: {
@@ -6103,11 +6103,11 @@ volumes:
             actionsMenuTitle: 'Aktionen an einem Eintrag',
             actionsMenuText: 'Fährst du mit der Maus über einen Eintrag, erscheint ein Menü mit den Aktionen, die du dort ausführen darfst - Bearbeiten, Sichtbarkeit, Als PDF herunterladen und Löschen. Steht dir nur eine Aktion zu, siehst du statt des Menüs direkt den passenden Button.',
             visibilityTitle: 'Wer einen Eintrag sehen darf',
-            visibilityText: 'Wer etwas sehen darf, steht nicht im Bearbeiten-Dialog, sondern hat mit "Sichtbarkeit" einen eigenen Punkt im Menü eines Eintrags. Dort legst du fest, für welche Rollen, Gruppen und Tags er gedacht ist und ob er im öffentlichen Wiki steht. Ist das öffentliche Wiki eurer Wache aus, siehst du das an dieser Stelle und wo es eingeschaltet wird.',
+            visibilityText: 'Wer etwas sehen darf, steht nicht im Bearbeiten-Dialog, sondern hat mit "Sichtbarkeit" einen eigenen Punkt im Menü eines Eintrags. Dort legst du fest, für welche Rollen, Gruppen und Tags er gedacht ist und ob er im öffentlichen Wiki steht. Ist das öffentliche Wiki eurer Organisation aus, siehst du das an dieser Stelle und wo es eingeschaltet wird.',
             eyesTitle: 'Die Augen auf den Kacheln',
-            eyesText: 'Ein grünes Auge heißt: dieser Eintrag steht im öffentlichen Wiki. Ein gelbes heißt: er ist geteilt, aber nicht mit allen, also mit bestimmten Partnerwachen oder nur für bestimmte Rollen. Kein Auge heißt, dass ihn alle in eurer Wache sehen und sonst niemand. Ein Schloss zeigt weiterhin, dass ihn nicht jede Rolle bei euch öffnen darf.',
+            eyesText: 'Ein grünes Auge heißt: dieser Eintrag steht im öffentlichen Wiki. Ein gelbes heißt: er ist geteilt, aber nicht mit allen, also mit bestimmten Partnerorganisationen oder nur für bestimmte Rollen. Kein Auge heißt, dass ihn alle in eurer Organisation sehen und sonst niemand. Ein Schloss zeigt weiterhin, dass ihn nicht jede Rolle bei euch öffnen darf.',
             favouritesTitle: 'Favoriten',
-            favouritesText: 'Markiere Dateien und Ordner als Favorit mit dem Stern, in den Aktionen einer Kachel oder oben in einer geöffneten Datei. Das geht auch mit dem, was eine Partnerwache mit euch teilt. Deine Favoriten findest du im Ordner „Favoriten“ auf der Startseite des Wikis, und nur du siehst sie.',
+            favouritesText: 'Markiere Dateien und Ordner als Favorit mit dem Stern, in den Aktionen einer Kachel oder oben in einer geöffneten Datei. Das geht auch mit dem, was eine Partnerorganisation mit euch teilt. Deine Favoriten findest du im Ordner „Favoriten“ auf der Startseite des Wikis, und nur du siehst sie.',
             createMenuTitle: 'Inhalte erstellen (Verwalter)',
             createMenuText: 'Als Verwalter siehst du oben ein Menü zum Erstellen neuer Inhalte:',
             createFolder: 'Neuer Ordner - Erstelle einen Unterordner.',
@@ -6119,7 +6119,7 @@ volumes:
             moveTitle: 'Einträge verschieben',
             moveText: 'Über „Verschieben" im Aktionsmenü eines Ordners oder einer Datei suchst du dir einen neuen Platz im Wiki aus, über beliebig viele Ebenen und auch ganz nach oben. Ein Ordner nimmt alles mit, was in ihm liegt, und die Links auf die Einträge bleiben gültig.',
             moveRightsText: 'Verschieben verlangt Vollzugriff auf den Eintrag und das Recht, im Zielordner etwas anzulegen. Der Grund: der neue Ordner entscheidet, wer den Eintrag künftig sieht.',
-            movePreviewText: 'Der Dialog zeigt vorher, wie weit der Eintrag am neuen Platz sichtbar ist, damit nichts unbemerkt im öffentlichen Wiki oder bei Partnerwachen landet. Ein Ordner, der in sich selbst wandern soll, ein Name, den es im Zielordner schon gibt, und eine Freigabe, die weiter reicht als der Zielordner, werden abgelehnt und beim Namen genannt.',
+            movePreviewText: 'Der Dialog zeigt vorher, wie weit der Eintrag am neuen Platz sichtbar ist, damit nichts unbemerkt im öffentlichen Wiki oder bei Partnerorganisationen landet. Ein Ordner, der in sich selbst wandern soll, ein Name, den es im Zielordner schon gibt, und eine Freigabe, die weiter reicht als der Zielordner, werden abgelehnt und beim Namen genannt.',
             selectionTitle: 'Mehrere Einträge auf einmal',
             selectionText: 'Mit „Mehrere auswählen" bekommt jeder Eintrag im geöffneten Ordner ein Kästchen. Mit gedrückter Umschalttaste markierst du eine ganze Strecke auf einmal. Ordner und Dateien lassen sich gemischt markieren. In den Suchergebnissen gibt es das nicht, dort fehlt der Ordnerweg, der über die Rechte entscheidet.',
             selectionMove: 'Verschieben: bringt die ganze Auswahl in einen Ordner.',
@@ -6130,7 +6130,7 @@ volumes:
             trashText: 'Gelöschtes ist nicht sofort fort. Es wandert in den Papierkorb, den du über das Mülleimer-Symbol über der Liste erreichst, und lässt sich von dort mit einem Klick zurückholen.',
             trashWhoSees: 'Du siehst darin genau die Einträge, die du auch löschen durftest. Niemand muss um Hilfe bitten, um den eigenen Fehlgriff zurückzunehmen.',
             trashFolders: 'Ein gelöschter Ordner steht als eine Zeile darin, nicht mit jedem Stück daraus einzeln. Beim Wiederherstellen kommt sein ganzer Inhalt mit.',
-            trashStorage: 'Der Kopf der Ansicht zeigt, wie viel Speicher der Papierkorb noch belegt. Die Dateien liegen ja noch, also zählen sie weiter gegen den Platz der Wache. Der Knopf daneben leert ihn sofort.',
+            trashStorage: 'Der Kopf der Ansicht zeigt, wie viel Speicher der Papierkorb noch belegt. Die Dateien liegen ja noch, also zählen sie weiter gegen den Platz der Organisation. Der Knopf daneben leert ihn sofort.',
             trashRetentionText: 'Nach einer festgelegten Zeit, standardmäßig 30 Tagen, wird der Inhalt von selbst endgültig gelöscht. Wie lange das ist, stellt der Betreiber der Instanz ein.',
             fileTypesTitle: 'Unterstützte Dateitypen',
             markdownDesc: 'Formatierte Texte mit Überschriften, Listen, Tabellen und mehr. Können direkt bearbeitet werden.',
@@ -6201,22 +6201,22 @@ volumes:
             title: 'Admin - Übersicht',
             subtitle: 'Die Startseite des Admin-Bereichs.',
             whatIs: 'Was ist der Admin-Bereich?',
-            whatIsText: 'Der Admin-Bereich ist für die Verwaltung der gesamten Plattform. Die Übersicht ist seine Startseite. Oben stehen Karten mit allem, was gerade Aufmerksamkeit braucht. Darunter folgen die neuesten offenen Wachen-Anträge und Problemmeldungen.',
+            whatIsText: 'Der Admin-Bereich ist für die Verwaltung der gesamten Plattform. Die Übersicht ist seine Startseite. Oben stehen Karten mit allem, was gerade Aufmerksamkeit braucht. Darunter folgen die neuesten offenen Organisationsanträge und Problemmeldungen.',
             whoCanSee: 'Wer hat Zugang?',
             whoCanSeeText: 'Nur Nutzer mit der Admin-Rolle können den Admin-Bereich sehen. Wenn du ihn nicht siehst, bist du kein Admin.',
             cardsTitle: 'Die Karten',
             cardsText: 'Jede Karte zählt etwas und führt mit einem Klick zu genau diesen Einträgen. Steht die Zahl auf null, ist die Karte grün, sonst gelb. Rot wird sie, wenn es dringend ist: bei fehlgeschlagenen und hängenden E-Mails und Siegel-Schlüsseln schon ab einem Eintrag, bei Problemmeldungen, unbestätigten Konten und der Warteschlange erst bei vielen.',
-            allClearText: 'Der grüne Kasten „Alles erledigt" erscheint, wenn nichts Dringendes wartet. Die Warteschlange, Wachen ohne Einrichtung und unbestätigte Konten zählen dafür nicht mit, sie haben nur ihre eigenen Karten.',
+            allClearText: 'Der grüne Kasten „Alles erledigt" erscheint, wenn nichts Dringendes wartet. Die Warteschlange, Organisationen ohne Einrichtung und unbestätigte Konten zählen dafür nicht mit, sie haben nur ihre eigenen Karten.',
             exampleTitle: 'So sehen die Karten aus',
             mailsTitle: 'Die Karten zu E-Mails',
-            failedText: '„Fehlgeschlagene E-Mails" zählt alle Mails, die nicht angekommen sind und die noch niemand zur Kenntnis genommen hat. Dazu gehören die Mails der Instanz und die aller Wachen. Die Karte öffnet das Mailprotokoll direkt beim Abschnitt „Fehlgeschlagene E-Mails".',
+            failedText: '„Fehlgeschlagene E-Mails" zählt alle Mails, die nicht angekommen sind und die noch niemand zur Kenntnis genommen hat. Dazu gehören die Mails der Instanz und die aller Organisationen. Die Karte öffnet das Mailprotokoll direkt beim Abschnitt „Fehlgeschlagene E-Mails".',
             acknowledgeText: 'Dort nimmst du die Mails zur Kenntnis. Danach sinkt die Zahl auf der Karte und an „Monitoring" in der Seitenleiste.',
-            queueText: '„Hängende E-Mails" und „E-Mails in der Warteschlange" zählen nur die Mails der Instanz selbst, nicht die der Wachen. Beide öffnen das Mailprotokoll, die hängenden direkt bei ihrer Warnung.',
-            stationsTitle: 'Die Karten zu Wachen und Konten',
-            stationsText: '„Wachen ohne Einrichtung" zählt die Wachen, die auf ihre Verwaltung warten: Sie kann sich noch nicht anmelden oder hat die Einrichtung noch nicht abgeschlossen. Wachen ohne eingetragene Verwaltung, Verbände und Kopien umgezogener Wachen zählen nicht mit.',
-            stationsLinkText: 'Die Karte öffnet die Wachenliste mit dem Filter „Warten auf Einrichtung". Die Liste zeigt dann genau die Wachen, die die Karte zählt.',
+            queueText: '„Hängende E-Mails" und „E-Mails in der Warteschlange" zählen nur die Mails der Instanz selbst, nicht die der Organisationen. Beide öffnen das Mailprotokoll, die hängenden direkt bei ihrer Warnung.',
+            stationsTitle: 'Die Karten zu Organisationen und Konten',
+            stationsText: '„Organisationen ohne Einrichtung" zählt die Organisationen, die auf ihre Verwaltung warten: Sie kann sich noch nicht anmelden oder hat die Einrichtung noch nicht abgeschlossen. Organisationen ohne eingetragene Verwaltung, Verbände und Kopien umgezogener Organisationen zählen nicht mit.',
+            stationsLinkText: 'Die Karte öffnet die Organisationsliste mit dem Filter „Warten auf Einrichtung". Die Liste zeigt dann genau die Organisationen, die die Karte zählt.',
             accountsText: '„Unbestätigte Konten" zählt Konten mit einer echten Adresse, die noch nicht bestätigt ist. Konten ohne eigene Adresse können nichts bestätigen und zählen nicht. Die Karte öffnet die Kontenliste mit genau diesem Filter.',
-            otherText: 'Die übrigen Karten führen zu ihren Seiten: offene Wachen-Anträge, unerreichbare Peers, Problemmeldungen und Siegel-Schlüssel. „Föderationsanfragen offen" führt zum Abschnitt Föderation der Statistiken.',
+            otherText: 'Die übrigen Karten führen zu ihren Seiten: offene Organisationsanträge, unerreichbare Peers, Problemmeldungen und Siegel-Schlüssel. „Föderationsanfragen offen" führt zum Abschnitt Föderation der Statistiken.',
             tip: 'Eine Karte mit einer Zahl über null ist eine Aufgabe. Klick sie an, und du landest direkt bei den Einträgen, um die es geht.',
         },
         adminStatistics: {
@@ -6226,7 +6226,7 @@ volumes:
             whatShownText: 'Hier siehst du Zahlen über die gesamte Plattform:',
             emailSystem: 'E-Mail System - Wie viele E-Mails heute, insgesamt und in der Warteschlange sind, '
                 + 'und wie viele Zustell-Sperren aktuell hinterlegt sind.',
-            platform: 'Plattform - Anzahl der Wachen, Konten, Mitglieder, aktiven Sitzungen und Konten mit '
+            platform: 'Plattform - Anzahl der Organisationen, Konten, Mitglieder, aktiven Sitzungen und Konten mit '
                 + 'Zwei-Faktor-Anmeldung.',
             dataStore: 'Datenbestand - Termine, Anmeldungen, Anwesenheiten, Inventar-Artikel, Profilfelder.',
             charts: 'Nutzung, Personen, Wachstum, Anwesenheit und Föderation - wie die Plattform über die Zeit '
@@ -6247,18 +6247,18 @@ volumes:
             peopleTitle: 'Personen',
             peopleText: 'Hier siehst du, wie viele Personen es auf der Plattform gibt, nach ihrem Typ. Zum Beispiel '
                 + '50 Mitglieder, 10 Erziehungsberechtigte und 5 auf Probe. Archivierte Mitglieder zählen nicht mit.',
-            peopleTypesText: 'Eine Person kann in zwei Wachen verschiedene Typen haben. Dann zählt sie bei beiden '
+            peopleTypesText: 'Eine Person kann in zwei Organisationen verschiedene Typen haben. Dann zählt sie bei beiden '
                 + 'Typen. Deshalb ergeben die Typen zusammen oft mehr als „Personen insgesamt“. Die '
-                + '„Mitgliedschaften“ zählen jede Wache einzeln, wer in zwei Wachen ist, zählt also zweimal.',
+                + '„Mitgliedschaften“ zählen jede Organisation einzeln, wer in zwei Organisationen ist, zählt also zweimal.',
             growthTitle: 'Wachstum, Anwesenheit und Föderation',
-            growthText: 'Unter „Wachstum“ siehst du, wie Konten, Mitgliedschaften, Wachen, Termine, '
+            growthText: 'Unter „Wachstum“ siehst du, wie Konten, Mitgliedschaften, Organisationen, Termine, '
                 + 'Anwesenheitseinträge, Inventar und Verbände mehr werden. Die Plattform merkt sich das einmal am '
                 + 'Tag, erst seit dieser Version. Darum steht darunter, seit wann aufgezeichnet wird.',
             attendanceText: 'Unter „Anwesenheit“ siehst du pro Monat, wie viele anwesend, abwesend oder abgesagt '
                 + 'waren, und wie viele Anwesenheiten es gab. Gab es im Zeitraum keine, steht dort ein kurzer '
                 + 'Hinweis statt der Diagramme.',
-            federationText: 'Unter „Föderation“ siehst du, welche Wachen mit Partnern zusammenarbeiten, was sie '
-                + 'teilen und ausleihen, welche anderen Instanzen bekannt sind und wie viele Wachen in Verbänden '
+            federationText: 'Unter „Föderation“ siehst du, welche Organisationen mit Partnern zusammenarbeiten, was sie '
+                + 'teilen und ausleihen, welche anderen Instanzen bekannt sind und wie viele Organisationen in Verbänden '
                 + 'sind.',
             tip: 'Die Zahlen von heute ändern sich im Lauf des Tages. Am Ende des Tages bleiben sie so stehen.',
         },
@@ -6270,10 +6270,10 @@ volumes:
             structureTitle: 'Aufbau eines Protokolls',
             structureText: 'Ein Protokoll besteht aus Abschnitten, zum Beispiel „Notruf“ oder „Knoten“. Abschnitte können Unterabschnitte haben, so tief du willst. Darin stehen die Prüfpunkte, jeder mit seinen Punkten.',
             listTitle: 'Die Liste der Prüfungsbögen',
-            listText: 'Hier siehst du alle Prüfungsbögen deiner Wache. Klicke auf einen Bogen, um ihn zu öffnen. Bögen von Partnerwachen tragen den Namen ihrer Wache. Mit dem Button „Geteilt“ blendest du sie ein oder aus.',
-            shareTitle: 'Mit Partnerwachen teilen',
-            shareText: 'Fahre mit der Maus über einen eigenen Bogen. Das Teilen-Symbol öffnet einen Dialog, in dem du ihn für alle Partnerwachen oder für ausgewählte Föderationsgruppen und Partner freigibst oder die Freigabe zurücknimmst.',
-            shareBadgeText: 'Geteilte Bögen zeigen das Abzeichen „Mit Partnerwachen geteilt“. Die Partnerwachen können den Bogen ansehen und sich eine Kopie anlegen.',
+            listText: 'Hier siehst du alle Prüfungsbögen deiner Organisation. Klicke auf einen Bogen, um ihn zu öffnen. Bögen von Partnerorganisationen tragen den Namen ihrer Organisation. Mit dem Button „Geteilt“ blendest du sie ein oder aus.',
+            shareTitle: 'Mit Partnerorganisationen teilen',
+            shareText: 'Fahre mit der Maus über einen eigenen Bogen. Das Teilen-Symbol öffnet einen Dialog, in dem du ihn für alle Partnerorganisationen oder für ausgewählte Föderationsgruppen und Partner freigibst oder die Freigabe zurücknimmst.',
+            shareBadgeText: 'Geteilte Bögen zeigen das Abzeichen „Mit Partnerorganisationen geteilt“. Die Partnerorganisationen können den Bogen ansehen und sich eine Kopie anlegen.',
             runsTitle: 'Prüfungsläufe',
             runsText: 'Ein Prüfungslauf ist eine konkrete Durchführung eines Protokolls. Du wählst ein Protokoll und die zu prüfenden Mitglieder aus. Jeder Lauf hat ein Datum und kann offen oder abgeschlossen sein.',
             examinersText: 'Danach legst du fest, wer welchen Abschnitt prüft. Das ist freiwillig. Ohne Planung darf jeder Prüfer alles bewerten.',
@@ -6424,7 +6424,7 @@ volumes:
             difficultyTitle: 'Schwierigkeit',
             difficultyText: 'Die KI verteilt die Fragen eines Eintrags gleichmäßig auf die Stufen, die du oben auf der Seite des Katalogs gewählt hast, von der leichtesten bis zur schwersten. Jeder Eintrag kann diese Spanne enger stellen, etwa nur auf die leichten Stufen. In der Vorschau steht an jeder Frage ihre Stufe. Falsche Antworten macht die KI so, dass sie schwer auszuschließen sind. Übernommene Fragen behalten ihre Stufe, die du an jeder Frage noch ändern kannst.',
             apiKeyTitle: 'API-Schlüssel',
-            apiKeyText: 'Du brauchst einen API-Schlüssel eines KI-Anbieters (z.B. OpenAI). Du trägst ihn einmal in den KI-Einstellungen ein, dann bleibt er verschlüsselt in deinem Konto gespeichert. Auf Wunsch hinterlegst du ihn auch für die ganze Wache.',
+            apiKeyText: 'Du brauchst einen API-Schlüssel eines KI-Anbieters (z.B. OpenAI). Du trägst ihn einmal in den KI-Einstellungen ein, dann bleibt er verschlüsselt in deinem Konto gespeichert. Auf Wunsch hinterlegst du ihn auch für die ganze Organisation.',
             acceptButton: 'Ausgewählte übernehmen',
             tip: 'Tipp: Gib im Prompt möglichst genaue Themen an - dann werden die Fragen besser.',
         },
@@ -6708,50 +6708,50 @@ volumes:
         adminSettings: {
             title: 'Plattform-Einstellungen',
             subtitle: 'Globale Konfiguration der Plattform.',
-            registrationTitle: 'Wachenregistrierung',
-            registrationText: 'Hier kannst du festlegen, ob neue Wachen sich selbst registrieren können. Wenn deaktiviert, können nur Admins neue Wachen anlegen.',
+            registrationTitle: 'Organisationsregistrierung',
+            registrationText: 'Hier kannst du festlegen, ob neue Organisationen sich selbst registrieren können. Wenn deaktiviert, können nur Admins neue Organisationen anlegen.',
             pushTitle: 'Push-Benachrichtigungen',
             pushText: 'Hier schaltest du Push-Benachrichtigungen für die ganze Instanz an oder aus. Ausgeschaltet geht kein Push mehr raus, und was gerade auf den Versand wartete, verfällt; die angemeldeten Geräte bleiben bestehen und bekommen wieder Pushes, sobald du es einschaltest. Zugestellt wird über die Push-Dienste der Browserhersteller, eine eigene Einrichtung braucht es nicht.',
             messagesTitle: 'Nachrichten',
             messagesText: 'Hier schaltest du Nachrichten für die ganze Instanz an oder aus. Ausgeschaltet '
-                + 'verschwinden private Unterhaltungen und Wachenchats für alle, der Knopf im Kopf der '
+                + 'verschwinden private Unterhaltungen und Organisationschats für alle, der Knopf im Kopf der '
                 + 'Seite und im Kurzprofil fällt weg, und die tägliche Mail bleibt aus. Gelöscht wird '
                 + 'nichts: Schaltest du sie wieder an, ist alles wie vorher da.',
             mailLocaleTitle: 'Sprache für System-E-Mails',
-            mailLocaleText: 'System-E-Mails werden in der Sprache der Wache geschrieben, aus der '
-                + 'das Konto angelegt wurde. Für Konten ohne Wache - Selbstregistrierung und das '
+            mailLocaleText: 'System-E-Mails werden in der Sprache der Organisation geschrieben, aus der '
+                + 'das Konto angelegt wurde. Für Konten ohne Organisation - Selbstregistrierung und das '
                 + 'beim ersten Start angelegte Administratorkonto - gilt die hier eingestellte '
                 + 'Sprache. Sie greift sofort und rückwirkend, weil die Sprache bei jedem Versand '
                 + 'neu bestimmt wird. Zur Auswahl steht, wofür diese Instanz Vorlagen mitbringt; '
-                + 'die Sprache einer Wache änderst du in deren Verwaltung.',
+                + 'die Sprache einer Organisation änderst du in deren Verwaltung.',
             inventoryIdsTitle: 'Kennungen von Gegenständen',
             inventoryIdsText: 'Innerhalb eines Inventars sind Kennungen eindeutig, solange das Inventar es nicht '
                 + 'abschaltet. Hier legst du zusätzlich fest, dass keine Kennung auf der ganzen Instanz zweimal '
-                + 'vorkommt, über alle Wachen hinweg. Vor dem Einschalten zeigt die Seite, wie viele Kennungen schon '
+                + 'vorkommt, über alle Organisationen hinweg. Vor dem Einschalten zeigt die Seite, wie viele Kennungen schon '
                 + 'mehr als einen Gegenstand tragen; sie bleiben bestehen und sind in den Listen markiert. Trifft '
-                + 'eine Kennung auf einen Gegenstand einer anderen Wache, stehen in der Ablehnung weder der Gegenstand '
-                + 'noch die Wache.',
+                + 'eine Kennung auf einen Gegenstand einer anderen Organisation, stehen in der Ablehnung weder der Gegenstand '
+                + 'noch die Organisation.',
             themeTitle: 'Erscheinungsbild',
             themeText: 'Hier legst du das Standard-Farbschema und den Standard-Stil fest. Diese gelten für alle Nutzer, die kein eigenes Farbschema gewählt haben. Du kannst auch den Stil sperren und die Pride-Flagge ganzjährig anzeigen lassen.',
             exampleTitle: 'So sieht die Seite aus',
-            tip: 'Wach- und Benutzereinstellungen können das Standard-Farbschema überschreiben - nur der gesperrte Stil gilt für alle.',
+            tip: 'Organisations- und Benutzereinstellungen können das Standard-Farbschema überschreiben - nur der gesperrte Stil gilt für alle.',
         },
         clusterOverview: {
             title: 'Verband',
             subtitle: 'Was ein Verband ist und wofür du ihn nutzt.',
             whatTitle: 'Was ist ein Verband?',
-            whatText: 'Ein Verband fasst mehrere Wachen unter einem gemeinsamen Dach zusammen, zum Beispiel einen Kreisverband mit seinen Ortsgruppen. Er hat eigene Mitglieder, eigene Rechte und eigene Seiten, unabhängig von den Wachen, die zu ihm gehören.',
-            membershipTitle: 'Verband und Wache sind getrennt',
-            membershipText: 'Deine Rechte im Verband haben nichts mit deinen Rechten in einer Wache zu tun. Wer den Verband verwaltet, ist damit noch lange nicht in jeder Wache angemeldet, und umgekehrt.',
+            whatText: 'Ein Verband fasst mehrere Organisationen unter einem gemeinsamen Dach zusammen, zum Beispiel einen Kreisverband mit seinen Ortsgruppen. Er hat eigene Mitglieder, eigene Rechte und eigene Seiten, unabhängig von den Organisationen, die zu ihm gehören.',
+            membershipTitle: 'Verband und Organisation sind getrennt',
+            membershipText: 'Deine Rechte im Verband haben nichts mit deinen Rechten in einer Organisation zu tun. Wer den Verband verwaltet, ist damit noch lange nicht in jeder Organisation angemeldet, und umgekehrt.',
             switchTitle: 'Zwischen Verbänden wechseln',
             switchText: 'Gehörst du zu mehreren Verbänden, wählst du unten in der Seitenleiste aus, für welchen du gerade arbeitest. Die Seite lädt danach neu, damit alles zum gewählten Verband passt. Jeder Tab im Browser bleibt bei seinem Verband, ein Wechsel in einem Tab ändert die anderen nicht.',
-            tip: 'Über die Schaltfläche unten in der Seitenleiste kommst du jederzeit zurück in deine Wache.',
+            tip: 'Über die Schaltfläche unten in der Seitenleiste kommst du jederzeit zurück in deine Organisation.',
         },
         clusterSettings: {
             title: 'Verbands-Einstellungen',
             subtitle: 'Name und Beschreibung des Verbands pflegen.',
             nameTitle: 'Name',
-            nameText: 'Der Name des Verbands erscheint in der Seitenleiste und überall dort, wo der Verband auftritt. Ändern kannst du ihn jederzeit, die Zuordnung der Wachen bleibt davon unberührt.',
+            nameText: 'Der Name des Verbands erscheint in der Seitenleiste und überall dort, wo der Verband auftritt. Ändern kannst du ihn jederzeit, die Zuordnung der Organisationen bleibt davon unberührt.',
             descriptionTitle: 'Beschreibung',
             descriptionText: 'Ein kurzer Text, der erklärt, wofür der Verband steht. Er ist optional und darf leer bleiben.',
             whoTitle: 'Wer darf das ändern?',
@@ -6760,41 +6760,41 @@ volumes:
         },
         clusterDocumentTemplates: {
             title: 'Dokumentvorlagen des Verbands',
-            subtitle: 'Briefe und PDFs, die alle Wachen des Verbands für ihre Mitglieder verwenden',
+            subtitle: 'Briefe und PDFs, die alle Organisationen des Verbands für ihre Mitglieder verwenden',
             whatIs: 'Wofür Vorlagen des Verbands da sind',
-            whatIsText: 'Eine Vorlage des Verbands wird einmal geschrieben und von allen seinen Wachen verwendet, '
+            whatIsText: 'Eine Vorlage des Verbands wird einmal geschrieben und von allen seinen Organisationen verwendet, '
                 + 'zum Beispiel eine Bescheinigung im Briefkopf des Verbands oder ein Formular wie eine '
-                + 'Einverständniserklärung. Der Editor ist derselbe wie bei einer Wache.',
-            stationsText: 'Die Wachen sehen die Vorlage in ihrer Liste mit dem Zeichen „Vom Verband" und erstellen '
+                + 'Einverständniserklärung. Der Editor ist derselbe wie bei einer Organisation.',
+            stationsText: 'Die Organisationen sehen die Vorlage in ihrer Liste mit dem Zeichen „Vom Verband" und erstellen '
                 + 'daraus Dokumente für ihre Mitglieder. Ändern kann sie nur der Verband. Jedes Dokument wird bei der '
-                + 'Wache des Mitglieds abgelegt.',
+                + 'Organisation des Mitglieds abgelegt.',
             placeholdersTitle: 'Platzhalter',
-            placeholdersText: 'Platzhalter füllt Ember mit den Daten des Mitglieds und seiner eigenen Wache: Name, '
-                + 'Anschrift und Logo der Wache sind für jedes Mitglied die richtigen. Dazu kommen Name und Anschrift '
-                + 'des Verbands und die Profilfelder des Verbands. Erreicht ein Profilfeld eine Wache nicht, fehlt der '
+            placeholdersText: 'Platzhalter füllt Ember mit den Daten des Mitglieds und seiner eigenen Organisation: Name, '
+                + 'Anschrift und Logo der Organisation sind für jedes Mitglied die richtigen. Dazu kommen Name und Anschrift '
+                + 'des Verbands und die Profilfelder des Verbands. Erreicht ein Profilfeld eine Organisation nicht, fehlt der '
                 + 'Wert dort.',
             previewText: 'Der Verband hat keine eigenen Mitglieder. Die Vorschau zeigt deshalb die Platzhalter mit '
                 + 'ihrem Namen.',
             selfServiceTitle: 'Selbst erstellen',
             selfServiceText: 'Der Verband bietet eine Vorlage zum Selbst-Erstellen an und legt die Wartezeit fest. Ob '
-                + 'und für wen Mitglieder sie selbst erstellen, entscheidet jede Wache für sich.',
+                + 'und für wen Mitglieder sie selbst erstellen, entscheidet jede Organisation für sich.',
             filesTitle: 'Bilder und Schriften',
             picturesText: 'Bilder für Briefkopf und Text kommen aus den Medien des Verbands. Was dort von einer '
                 + 'Vorlage verwendet wird, bleibt erhalten.',
             fontsText: 'Vorlagen des Verbands verwenden die Schriften des Verbands und der Instanz, aber keine '
-                + 'Schrift einer einzelnen Wache.',
+                + 'Schrift einer einzelnen Organisation.',
             listTitle: 'Liste und Kopien',
-            listText: 'Die Liste beginnt mit den Vorlagen, aus denen zuletzt an einer der Wachen ein Dokument '
+            listText: 'Die Liste beginnt mit den Vorlagen, aus denen zuletzt in einer der Organisationen ein Dokument '
                 + 'erstellt wurde. Über die Spalten sortierst du stattdessen nach Name, „Erstellt", „Geändert" oder '
                 + '„Zuletzt verwendet".',
             duplicateText: '„Duplizieren" legt eine Kopie einer Vorlage des Verbands an, mit allem, was gespeichert '
-                + 'ist, und öffnet sie im Editor. Auch jede Wache kann eine Vorlage des Verbands duplizieren und '
+                + 'ist, und öffnet sie im Editor. Auch jede Organisation kann eine Vorlage des Verbands duplizieren und '
                 + 'erhält damit eine eigene, die sie frei ändert.',
             rightsTitle: 'Wer was darf',
             rightsText: 'Vorlagen, Schriften und Medien des Verbands bearbeitet, wer im Verband „Dokumentvorlagen" '
                 + 'hat.',
-            tip: 'Lege Bescheinigungen, die alle Wachen gleich brauchen, im Verband an. Eine Änderung gilt dann für '
-                + 'alle Wachen auf einmal.',
+            tip: 'Lege Bescheinigungen, die alle Organisationen gleich brauchen, im Verband an. Eine Änderung gilt dann für '
+                + 'alle Organisationen auf einmal.',
         },
         clusterMedia: {
             title: 'Medien des Verbands',
@@ -6804,17 +6804,17 @@ volumes:
                 + 'Vorlagen und die Bilder in seinem Wiki und seinen Neuigkeiten.',
             uploadTitle: 'Hochladen und ordnen',
             uploadText: 'Dateien werden hier hochgeladen, in Ordner sortiert und mit Tags versehen, genau wie in den '
-                + 'Medien einer Wache. Im Editor einer Vorlage stehen sie zur Auswahl.',
+                + 'Medien einer Organisation. Im Editor einer Vorlage stehen sie zur Auswahl.',
             keptText: 'Ein Bild, das eine Vorlage verwendet, gilt als benutzt und wird beim Aufräumen nicht entfernt. '
                 + 'Die Dateien zählen zum Speicherplatz des Verbands.',
         },
         clusterDocumentFonts: {
             title: 'Schriftarten des Verbands',
-            subtitle: 'Schriften, die alle Wachen des Verbands in ihren Dokumentvorlagen verwenden',
+            subtitle: 'Schriften, die alle Organisationen des Verbands in ihren Dokumentvorlagen verwenden',
             whatIs: 'Wofür Schriftarten da sind',
-            whatIsText: 'Eine Schrift, die der Verband hochlädt, steht allen seinen Wachen zur Verfügung, zum '
+            whatIsText: 'Eine Schrift, die der Verband hochlädt, steht allen seinen Organisationen zur Verfügung, zum '
                 + 'Beispiel die Hausschrift für Bescheinigungen.',
-            reachText: 'Hat eine Wache eine eigene Schrift mit demselben Namen, verwendet sie ihre eigene. Schriften '
+            reachText: 'Hat eine Organisation eine eigene Schrift mit demselben Namen, verwendet sie ihre eigene. Schriften '
                 + 'der Instanz stehen zusätzlich allen zur Verfügung.',
             uploadTitle: 'Eine Schrift hochladen',
             uploadText: 'Wähle die Datei (.ttf oder .otf), den Familiennamen und den Schnitt. Du bestätigst, dass '
@@ -6822,136 +6822,136 @@ volumes:
                 + 'eine Webfassung hochladen, in der der Vorlageneditor ihn zeigt.',
             roomText: 'Schriften des Verbands zählen zum Speicherplatz des Verbands.',
             deleteTitle: 'Eine Schrift löschen',
-            deleteText: 'Solange eine Vorlage einer Wache die Schrift verwendet, lässt sie sich nicht löschen. Ember '
+            deleteText: 'Solange eine Vorlage einer Organisation die Schrift verwendet, lässt sie sich nicht löschen. Ember '
                 + 'nennt dann die Vorlagen.',
         },
         clusterNotifications: {
             title: 'Benachrichtigungen des Verbands',
             subtitle: 'Lies, was dir der Verband meldet, und entscheide, ob er dich per E-Mail erreicht.',
             whatIs: 'Was ist das?',
-            whatIsText: 'Der Verband meldet dir Neues, zum Beispiel die Beitrittsanfrage einer Wache oder ein Ablaufdatum, das bald erreicht ist. Du siehst diese Meldungen immer in Ember. Hier stellst du ein, ob sie dir zusätzlich per E-Mail geschickt werden.',
+            whatIsText: 'Der Verband meldet dir Neues, zum Beispiel die Beitrittsanfrage einer Organisation oder ein Ablaufdatum, das bald erreicht ist. Du siehst diese Meldungen immer in Ember. Hier stellst du ein, ob sie dir zusätzlich per E-Mail geschickt werden.',
             readTitle: 'Wo lese ich die Meldungen?',
             readText: 'Öffne in der Seitenleiste unter Verband den Punkt Benachrichtigungen. Die Zahl an der Glocke zeigt, wie viele Meldungen du noch nicht gelesen hast. Ein Klick auf eine Meldung öffnet die Seite, um die es geht, und markiert sie als gelesen. Mit "Alle gelesen" markierst du alle auf einmal.',
             howTo: 'Wie schalte ich die E-Mail ein?',
             howToText: 'Öffne in der Seitenleiste unter Verband den Punkt Benachrichtigungen. Schalte den Schalter ein, und die Einstellung ist sofort gespeichert. Mit einem zweiten Klick schaltest du sie wieder aus.',
             whenTitle: 'Wann und in welcher Sprache?',
-            whenText: 'Die Meldungen kommen nicht einzeln, sondern gesammelt in einer E-Mail. Sie richtet sich nach der Uhrzeit der Heimat-Wache des Verbands und ist in deren Sprache geschrieben.',
-            tip: 'Für neue Mitglieder ist die E-Mail eingeschaltet und bleibt es, bis du sie hier ausschaltest. Deine Wache hat einen eigenen Schalter, der davon nicht berührt wird.',
+            whenText: 'Die Meldungen kommen nicht einzeln, sondern gesammelt in einer E-Mail. Sie richtet sich nach der Uhrzeit der Heimatorganisation des Verbands und ist in deren Sprache geschrieben.',
+            tip: 'Für neue Mitglieder ist die E-Mail eingeschaltet und bleibt es, bis du sie hier ausschaltest. Deine Organisation hat einen eigenen Schalter, der davon nicht berührt wird.',
         },
         clusterStations: {
-            title: 'Wachen des Verbands',
-            subtitle: 'Wer dazugehört, und wie eine Wache dazukommt.',
+            title: 'Organisationen des Verbands',
+            subtitle: 'Wer dazugehört, und wie eine Organisation dazukommt.',
             twoWaysTitle: 'Zwei Wege hinein',
-            twoWaysText: 'Entweder der Verband legt die Wache selbst an, dann gehört sie ihm von Anfang an. Oder eine bestehende Wache beantragt den Beitritt, dann entscheidet ihr darüber unter Beitrittsanfragen. Ein Verband kann sich eine bestehende Wache nie einfach nehmen.',
-            createTitle: 'Eine Wache anlegen',
-            createText: 'Name genügt. Die Wache gehört sofort zum Verband und braucht keine Anfrage.',
-            releaseTitle: 'Eine Wache entlassen',
-            releaseText: 'Beim Entlassen behält die Wache alles Eigene. Ausrüstung, die dem Verband gehört und dort liegt, geht an den Verband zurück, und offene Vorgänge dazu werden abgebrochen.',
-            tip: 'Solange dem Verband noch eine Wache angehört, lässt er sich nicht löschen.',
+            twoWaysText: 'Entweder der Verband legt die Organisation selbst an, dann gehört sie ihm von Anfang an. Oder eine bestehende Organisation beantragt den Beitritt, dann entscheidet ihr darüber unter Beitrittsanfragen. Ein Verband kann sich eine bestehende Organisation nie einfach nehmen.',
+            createTitle: 'Eine Organisation anlegen',
+            createText: 'Name genügt. Die Organisation gehört sofort zum Verband und braucht keine Anfrage.',
+            releaseTitle: 'Eine Organisation entlassen',
+            releaseText: 'Beim Entlassen behält die Organisation alles Eigene. Ausrüstung, die dem Verband gehört und dort liegt, geht an den Verband zurück, und offene Vorgänge dazu werden abgebrochen.',
+            tip: 'Solange dem Verband noch eine Organisation angehört, lässt er sich nicht löschen.',
         },
         clusterApplications: {
             title: 'Beitrittsanfragen',
-            subtitle: 'Wachen, die dem Verband beitreten möchten.',
+            subtitle: 'Organisationen, die dem Verband beitreten möchten.',
             whoTitle: 'Wer fragt an?',
-            whoText: 'Nur die Leitung einer Wache kann den Beitritt beantragen. Damit ist sichergestellt, dass die Wache als Ganzes dahintersteht und nicht eine einzelne Person das im Vorbeigehen entscheidet.',
+            whoText: 'Nur die Leitung einer Organisation kann den Beitritt beantragen. Damit ist sichergestellt, dass die Organisation als Ganzes dahintersteht und nicht eine einzelne Person das im Vorbeigehen entscheidet.',
             decideTitle: 'Aufnehmen oder ablehnen',
-            decideText: 'Beim Ablehnen gebt ihr einen Grund an, den die Leitung der Wache lesen kann. Eine abgelehnte Wache darf es später erneut versuchen.',
+            decideText: 'Beim Ablehnen gebt ihr einen Grund an, den die Leitung der Organisation lesen kann. Eine abgelehnte Organisation darf es später erneut versuchen.',
             afterTitle: 'Was nach der Aufnahme passiert',
-            afterText: 'Die Wache erscheint sofort in der Liste der Wachen des Verbands, und ihre Leitung wird benachrichtigt.',
-            tip: 'Eine Anfrage kann von der Wache zurückgezogen werden, solange ihr nicht entschieden habt.',
+            afterText: 'Die Organisation erscheint sofort in der Liste der Organisationen des Verbands, und ihre Leitung wird benachrichtigt.',
+            tip: 'Eine Anfrage kann von der Organisation zurückgezogen werden, solange ihr nicht entschieden habt.',
         },
         stationCluster: {
             title: 'Verband',
-            subtitle: 'Zu welchem Verband eure Wache gehört.',
+            subtitle: 'Zu welchem Verband eure Organisation gehört.',
             whatTitle: 'Was ist ein Verband?',
-            whatText: 'Ein Verband ist das Dach über mehreren Wachen, zum Beispiel ein Kreisverband. Er kann Ausrüstung besitzen, die bei euch liegt, und Inhalte teilen, die bei allen ankommen.',
+            whatText: 'Ein Verband ist das Dach über mehreren Organisationen, zum Beispiel ein Kreisverband. Er kann Ausrüstung besitzen, die bei euch liegt, und Inhalte teilen, die bei allen ankommen.',
             applyTitle: 'Beitritt beantragen',
-            applyText: 'Nur die Leitung der Wache sieht die Schaltfläche und kann den Beitritt beantragen. Wählt den Verband aus und schickt die Anfrage ab. Der Verband entscheidet danach.',
+            applyText: 'Nur die Leitung der Organisation sieht die Schaltfläche und kann den Beitritt beantragen. Wählt den Verband aus und schickt die Anfrage ab. Der Verband entscheidet danach.',
             withdrawTitle: 'Anfrage zurückziehen',
-            withdrawText: 'Solange niemand im Verband entschieden hat, könnt ihr die Anfrage zurückziehen. Danach ist die Wache wieder frei für eine andere.',
+            withdrawText: 'Solange niemand im Verband entschieden hat, könnt ihr die Anfrage zurückziehen. Danach ist die Organisation wieder frei für eine andere.',
             leaveTitle: 'Den Verband verlassen',
-            leaveText: 'Das entscheidet der Verband, nicht die Wache. Beim Entlassen behaltet ihr alles Eigene; Ausrüstung, die dem Verband gehört, geht an ihn zurück.',
-            tip: 'Eine Wache kann immer nur einem Verband angehören und immer nur eine Anfrage offen haben.',
+            leaveText: 'Das entscheidet der Verband, nicht die Organisation. Beim Entlassen behaltet ihr alles Eigene; Ausrüstung, die dem Verband gehört, geht an ihn zurück.',
+            tip: 'Eine Organisation kann immer nur einem Verband angehören und immer nur eine Anfrage offen haben.',
         },
         clusterKnowledge: {
             title: 'Wiki des Verbands',
-            subtitle: 'Was der Verband allen Wachen zur Verfügung stellt.',
+            subtitle: 'Was der Verband allen Organisationen zur Verfügung stellt.',
             whatTitle: 'Wofür ist das da?',
-            whatText: 'Dienstanweisungen, Merkblätter, Formulare: alles, was für mehrere Wachen gilt, liegt einmal beim Verband statt in jeder Wache in einer eigenen Fassung.',
-            sharingTitle: 'Für alle Wachen, oder für einzelne',
-            sharingText: 'Ein Ordner oder Beitrag des Verbands geht beim Anlegen an alle Wachen des Verbands. Wenn etwas nur einige angeht, öffnet ihr am Eintrag "Sichtbarkeit" und wählt die Wachen aus. Ein Ordner gibt seine Auswahl an alles weiter, was darin liegt: ein Beitrag darin kann den Kreis weiter einschränken, aber nicht erweitern.',
+            whatText: 'Dienstanweisungen, Merkblätter, Formulare: alles, was für mehrere Organisationen gilt, liegt einmal beim Verband statt in jeder Organisation in einer eigenen Fassung.',
+            sharingTitle: 'Für alle Organisationen, oder für einzelne',
+            sharingText: 'Ein Ordner oder Beitrag des Verbands geht beim Anlegen an alle Organisationen des Verbands. Wenn etwas nur einige angeht, öffnet ihr am Eintrag "Sichtbarkeit" und wählt die Organisationen aus. Ein Ordner gibt seine Auswahl an alles weiter, was darin liegt: ein Beitrag darin kann den Kreis weiter einschränken, aber nicht erweitern.',
             structureTitle: 'Ordner kommen als Ordner an',
-            structureText: 'Was ihr in Ordner einsortiert, steht bei den Wachen genauso in Ordnern. Sie erscheinen im Wiki der Wache neben deren eigenen, mit dem Namen des Verbands versehen, und lassen sich öffnen wie jeder andere Ordner.',
+            structureText: 'Was ihr in Ordner einsortiert, steht bei den Organisationen genauso in Ordnern. Sie erscheinen im Wiki der Organisation neben deren eigenen, mit dem Namen des Verbands versehen, und lassen sich öffnen wie jeder andere Ordner.',
             rolesTitle: 'Nur für bestimmte Rollen',
-            rolesText: 'In der Sichtbarkeit könnt ihr einen Eintrag zusätzlich auf Rollen begrenzen. Gemeint ist dabei die Rolle, die jemand in seiner eigenen Wache hat: ein Beitrag für die Leitung erreicht die Leitungen der Wachen, an die er gegangen ist.',
+            rolesText: 'In der Sichtbarkeit könnt ihr einen Eintrag zusätzlich auf Rollen begrenzen. Gemeint ist dabei die Rolle, die jemand in seiner eigenen Organisation hat: ein Beitrag für die Leitung erreicht die Leitungen der Organisationen, an die er gegangen ist.',
             publicTitle: 'Öffentlich, wenn ihr wollt',
             publicText: 'Über dem Wiki steht ein Schalter für ein öffentliches Wiki des Verbands. Ist er aus, bleibt alles nach innen gerichtet. Ist er an, entscheidet ihr je Eintrag, ob er ohne Anmeldung lesbar ist; die Adresse dazu steht neben dem Schalter.',
             eyesTitle: 'Die Augen auf den Kacheln',
-            eyesText: 'Ein grünes Auge heißt: dieser Eintrag steht im öffentlichen Wiki. Ein gelbes heißt: er ist geteilt, aber nicht mit allen, also nur mit bestimmten Wachen oder nur für bestimmte Rollen. Kein Auge heißt, dass ihn alle sehen, die das Wiki des Verbands sehen.',
-            tip: 'Verlässt eine Wache den Verband, sieht sie die Beiträge nicht mehr. Gelöscht wird nichts.',
+            eyesText: 'Ein grünes Auge heißt: dieser Eintrag steht im öffentlichen Wiki. Ein gelbes heißt: er ist geteilt, aber nicht mit allen, also nur mit bestimmten Organisationen oder nur für bestimmte Rollen. Kein Auge heißt, dass ihn alle sehen, die das Wiki des Verbands sehen.',
+            tip: 'Verlässt eine Organisation den Verband, sieht sie die Beiträge nicht mehr. Gelöscht wird nichts.',
         },
         clusterNews: {
             title: 'Neuigkeiten des Verbands',
-            subtitle: 'Was der Verband seinen Wachen mitteilt.',
+            subtitle: 'Was der Verband seinen Organisationen mitteilt.',
             whatTitle: 'Wofür ist das da?',
-            whatText: 'Ein Verband, der Mitglieder und Material verwaltet, aber nichts sagen kann, ist ein halber Verband. Was ihr hier schreibt, erreicht alle Wachen des Verbands.',
+            whatText: 'Ein Verband, der Mitglieder und Material verwaltet, aber nichts sagen kann, ist ein halber Verband. Was ihr hier schreibt, erreicht alle Organisationen des Verbands.',
             reachTitle: 'Wo es ankommt',
-            reachText: 'In den Neuigkeiten jeder Wache, mit dem Verband als Absender. Es wird nichts kopiert: die Wachen lesen dasselbe, was ihr geschrieben habt, über die Verbindung, die der Verband ohnehin zu ihnen hat.',
+            reachText: 'In den Neuigkeiten jeder Organisation, mit dem Verband als Absender. Es wird nichts kopiert: die Organisationen lesen dasselbe, was ihr geschrieben habt, über die Verbindung, die der Verband ohnehin zu ihnen hat.',
             authorTitle: 'Wer als Absender steht',
-            authorText: 'Eine Neuigkeit trägt eine Unterschrift, und dafür bekommt ihr beim ersten Schreiben einen Namenseintrag auf der eigenen Wache des Verbands. Das ist eine Unterschrift, keine Mitgliedschaft: in keiner Wache des Verbands taucht ihr dadurch auf.',
-            tip: 'Verlässt eine Wache den Verband, sieht sie die Beiträge nicht mehr. Gelöscht wird nichts, weil nie etwas kopiert wurde.',
+            authorText: 'Eine Neuigkeit trägt eine Unterschrift, und dafür bekommt ihr beim ersten Schreiben einen Namenseintrag in der eigenen Organisation des Verbands. Das ist eine Unterschrift, keine Mitgliedschaft: in keiner Organisation des Verbands taucht ihr dadurch auf.',
+            tip: 'Verlässt eine Organisation den Verband, sieht sie die Beiträge nicht mehr. Gelöscht wird nichts, weil nie etwas kopiert wurde.',
         },
         clusterEvents: {
             title: 'Termine des Verbands',
             subtitle: 'Termine, die in jedem Kalender stehen.',
             whatTitle: 'Wofür ist das da?',
-            whatText: 'Eine Kreisübung, eine Jahreshauptversammlung, ein Lehrgang: alles, was mehrere Wachen betrifft, wird einmal angelegt statt in jeder Wache einzeln.',
+            whatText: 'Eine Kreisübung, eine Jahreshauptversammlung, ein Lehrgang: alles, was mehrere Organisationen betrifft, wird einmal angelegt statt in jeder Organisation einzeln.',
             reachTitle: 'Wo es ankommt',
-            reachText: 'Im Kalender jeder Wache des Verbands, neben deren eigenen Terminen und als Termin des Verbands erkennbar.',
+            reachText: 'Im Kalender jeder Organisation des Verbands, neben deren eigenen Terminen und als Termin des Verbands erkennbar.',
             registrationTitle: 'Anmeldungen',
-            registrationText: 'Verlangt der Termin eine Anmeldung, können sich Mitglieder der Wachen anmelden, ohne die Wache zu wechseln. Die Antworten verwaltet ihr hier.',
+            registrationText: 'Verlangt der Termin eine Anmeldung, können sich Mitglieder der Organisationen anmelden, ohne die Organisation zu wechseln. Die Antworten verwaltet ihr hier.',
             tip: 'Ein Termin ohne Anmeldung ist einfach eine Information im Kalender.',
         },
         clusterInventory: {
             title: 'Material des Verbands',
             subtitle: 'Was dem Verband gehört und wo es gerade ist.',
             whatTitle: 'Ein Bestand, viele Orte',
-            whatText: 'Das Material des Verbands ist einmal erfasst und bleibt es. Was sich ändert, ist wo es liegt: im Lager des Verbands, bei einer Wache, bei einem Mitglied oder unterwegs. Nichts wird kopiert und nichts wandert zwischen Beständen.',
+            whatText: 'Das Material des Verbands ist einmal erfasst und bleibt es. Was sich ändert, ist wo es liegt: im Lager des Verbands, bei einer Organisation, bei einem Mitglied oder unterwegs. Nichts wird kopiert und nichts wandert zwischen Beständen.',
             usesTitle: 'Führt der Verband überhaupt Material?',
-            usesText: 'Wenn nicht, verhalten sich alle Wachen so, als gäbe es keinen Verband über ihnen: sie tauschen und geben zurück in ihren eigenen Abläufen. Das ist Absicht. Eine Kette, die auf einen Knopf wartet, den nie jemand drückt, ist schlimmer als gar keine.',
-            stationLimitsTitle: 'Was eine Wache damit darf',
+            usesText: 'Wenn nicht, verhalten sich alle Organisationen so, als gäbe es keinen Verband über ihnen: sie tauschen und geben zurück in ihren eigenen Abläufen. Das ist Absicht. Eine Kette, die auf einen Knopf wartet, den nie jemand drückt, ist schlimmer als gar keine.',
+            stationLimitsTitle: 'Was eine Organisation damit darf',
             stationLimitsText: 'Ausgeben, zurücknehmen, einlagern, prüfen, scannen und als verloren melden: alles Aussagen darüber, wo etwas ist. Nicht umbenennen, nicht löschen und nicht weiterverleihen: das sind Aussagen darüber, was es ist, und die gehören dem Eigentümer.',
-            tip: 'Verlässt eine Wache den Verband, geht das Material des Verbands zurück in dessen Lager und offene Vorgänge dazu werden abgebrochen.',
+            tip: 'Verlässt eine Organisation den Verband, geht das Material des Verbands zurück in dessen Lager und offene Vorgänge dazu werden abgebrochen.',
         },
         clusterMovements: {
             title: 'Offene Schritte',
             subtitle: 'Vorgänge, die auf eine Antwort des Verbands warten.',
             whatTitle: 'Wofür ist die Liste?',
-            whatText: 'Ein Vorgang zwischen Wache und Verband läuft in Schritten, und jeder Schritt gehört der Seite, die ihn wirklich sehen kann. Hier stehen die, die auf euch warten.',
+            whatText: 'Ein Vorgang zwischen Organisation und Verband läuft in Schritten, und jeder Schritt gehört der Seite, die ihn wirklich sehen kann. Hier stehen die, die auf euch warten.',
             issueTitle: 'Ausgabe und Rückgabe',
-            issueText: 'Bei der Ausgabe schickt ihr Material an eine Wache: erst unterwegs, dann angekommen, sobald die Wache es bestätigt. So weiß jede Seite, was sie selbst gesehen hat, und muss nichts für die andere raten. Die Rückgabe ist derselbe Weg rückwärts.',
+            issueText: 'Bei der Ausgabe schickt ihr Material an eine Organisation: erst unterwegs, dann angekommen, sobald die Organisation es bestätigt. So weiß jede Seite, was sie selbst gesehen hat, und muss nichts für die andere raten. Die Rückgabe ist derselbe Weg rückwärts.',
             exchangeTitle: 'Tausch',
-            exchangeText: 'Der Tausch ist beides zusammen: das alte Stück geht den Rückgabeweg, das neue den Ausgabeweg. Die Jacke eines Mitglieds läuft also Mitglied, Wache, Verband, Wache, Mitglied, und jede Station bestätigt, was sie selbst gesehen hat.',
-            tip: 'Was hier steht, kann auch die Wache im Notfall bestätigen. Der Vorgang merkt sich dann, dass es behauptet und nicht bestätigt wurde.',
+            exchangeText: 'Der Tausch ist beides zusammen: das alte Stück geht den Rückgabeweg, das neue den Ausgabeweg. Die Jacke eines Mitglieds läuft also Mitglied, Organisation, Verband, Organisation, Mitglied, und jede Station bestätigt, was sie selbst gesehen hat.',
+            tip: 'Was hier steht, kann auch die Organisation im Notfall bestätigen. Der Vorgang merkt sich dann, dass es behauptet und nicht bestätigt wurde.',
         },
         clusterFields: {
             title: 'Profilfelder des Verbands',
-            subtitle: 'Was der Verband über die Mitglieder seiner Wachen wissen möchte.',
+            subtitle: 'Was der Verband über die Mitglieder seiner Organisationen wissen möchte.',
             whatTitle: 'Was ist ein Verbandsfeld?',
-            whatText: 'Dieselbe Art Frage, die eine Wache in ihren Profilen stellt, nur vom Verband gestellt. Sie erscheint im Profil jedes Mitglieds an allen Wachen des Verbands, neben den Feldern der Wache selbst und im selben Formular.',
+            whatText: 'Dieselbe Art Frage, die eine Organisation in ihren Profilen stellt, nur vom Verband gestellt. Sie erscheint im Profil jedes Mitglieds in allen Organisationen des Verbands, neben den Feldern der Organisation selbst und im selben Formular.',
             readonlyTitle: 'Wer die Antwort eintragen darf',
-            readonlyText: 'Standardmäßig darf die Wache den Wert lesen, aber nicht ändern: die Frage ist die des Verbands, und er trägt die Antwort ein. Ihr könnt das pro Feld freigeben, dann darf die Wache mitschreiben.',
+            readonlyText: 'Standardmäßig darf die Organisation den Wert lesen, aber nicht ändern: die Frage ist die des Verbands, und er trägt die Antwort ein. Ihr könnt das pro Feld freigeben, dann darf die Organisation mitschreiben.',
             limitsTitle: 'Zwei Dinge gehen nicht',
-            limitsText: 'Ein Feld für eine Gruppe der Wache, weil der Verband deren Gruppen nicht kennt. Und ein Geburtsdatum, weil jede Wache genau eines davon selbst führt und ein zweites damit kollidieren würde.',
+            limitsText: 'Ein Feld für eine Gruppe der Organisation, weil der Verband deren Gruppen nicht kennt. Und ein Geburtsdatum, weil jede Organisation genau eines davon selbst führt und ein zweites damit kollidieren würde.',
             expiryTitle: 'Ablaufdaten',
             expiryText: 'Ein Ablaufdatum, etwa für einen Führerschein oder eine JuLeiCa, fragt ihr genauso '
-                + 'ab wie eine Wache. Im Profil steht es gelb, wenn es bald abläuft, und rot, wenn es '
+                + 'ab wie eine Organisation. Im Profil steht es gelb, wenn es bald abläuft, und rot, wenn es '
                 + 'abgelaufen ist. Erinnert werden das Mitglied und seine Erziehungsberechtigten, und statt '
-                + 'der Mitgliederverwaltung der Wache eure eigene: alle im Verband mit dem Recht '
+                + 'der Mitgliederverwaltung der Organisation eure eigene: alle im Verband mit dem Recht '
                 + 'Mitgliederverwaltung.',
-            releaseTitle: 'Wenn eine Wache den Verband verlässt',
+            releaseTitle: 'Wenn eine Organisation den Verband verlässt',
             releaseText: 'Die Antworten werden gelöscht, der Verlauf bleibt. Wer wann was geändert hat, ist nichts, was der Verband beim Gehen mitnimmt.',
-            tip: 'Änderungen durch den Verband landen im selben Änderungsverlauf wie die der Wache, damit ein Profil eine Geschichte erzählt und nicht zwei.',
+            tip: 'Änderungen durch den Verband landen im selben Änderungsverlauf wie die der Organisation, damit ein Profil eine Geschichte erzählt und nicht zwei.',
         },
         clusterMovementDetail: {
             title: 'Ein Vorgang des Verbands',
@@ -6960,14 +6960,14 @@ volumes:
             whatText: 'Ein Vorgang ist der Weg, den ein Stück nimmt, in einzelnen Schritten. Diese Seite'
                 + ' zeigt alle Schritte, welche schon bestätigt sind und welcher gerade offen ist.',
             stepsTitle: 'Wer bestätigt was',
-            stepsText: 'Jede Seite bestätigt nur ihre eigenen Schritte. Ein Schritt, der auf die Wache'
+            stepsText: 'Jede Seite bestätigt nur ihre eigenen Schritte. Ein Schritt, der auf die Organisation'
                 + ' wartet, wird hier angezeigt, aber nicht angeboten, und umgekehrt.',
             lossTitle: 'Verlustmeldungen',
-            lossText: 'Meldet eine Wache ein verlorenes Stück, steht oben, was die Wache und was das Mitglied'
+            lossText: 'Meldet eine Organisation ein verlorenes Stück, steht oben, was die Organisation und was das Mitglied'
                 + ' dazu geschrieben haben, jeweils mit dem Namen dahinter, und der Beleg, falls ihr einen'
                 + ' verlangt. Über den Verlust selbst entscheidet ihr nicht, nur über den Ersatz: Ihr schickt'
                 + ' einen oder lehnt mit Begründung ab, und vermisst bleibt das Stück so oder so.',
-            tip: 'Ein Tausch, der von einer Wache kommt, steht in derselben Liste wie alles andere: von'
+            tip: 'Ein Tausch, der von einer Organisation kommt, steht in derselben Liste wie alles andere: von'
                 + ' hier aus ist er ein Schritt, der auf euch wartet.',
         },
         clusterInventoryDetail: {
@@ -6976,15 +6976,15 @@ volumes:
             oneTitle: 'Was hier steht',
             oneText: 'Eine Materialart fasst gleichartige Stücke zusammen, etwa alle Jacken. Diese Seite zeigt die einzelnen Stücke, ihre Größen und die eigenen Felder, die der Verband für sie führt.',
             twoTitle: 'Wem es gehört',
-            twoText: 'Alles hier gehört dem Verband, auch wenn es gerade bei einer Wache liegt. Wo ein Stück ist, steht am Stück selbst.',
+            twoText: 'Alles hier gehört dem Verband, auch wenn es gerade bei einer Organisation liegt. Wo ein Stück ist, steht am Stück selbst.',
         },
         clusterInventoryEdit: {
             title: 'Eine Materialart bearbeiten',
             subtitle: 'Größen, eigene Felder und Stücke einer Art.',
             oneTitle: 'Was du hier änderst',
             oneText: 'Name und Beschreibung der Art, welche Größen es gibt und welche eigenen Felder an jedem Stück hängen. Stücke lassen sich hier auch einzeln anlegen.',
-            twoTitle: 'Wirkung bei den Wachen',
-            twoText: 'Änderungen gelten sofort für alle Stücke, auch für die, die bei einer Wache liegen. Die Wache selbst kann die Beschreibung nicht ändern, weil sie ihr nicht gehört.',
+            twoTitle: 'Wirkung bei den Organisationen',
+            twoText: 'Änderungen gelten sofort für alle Stücke, auch für die, die bei einer Organisation liegen. Die Organisation selbst kann die Beschreibung nicht ändern, weil sie ihr nicht gehört.',
         },
         clusterInventoryItem: {
             title: 'Ein einzelnes Stück',
@@ -7000,7 +7000,7 @@ volumes:
             oneTitle: 'Behälter',
             oneText: 'Ein Behälter ist ein Ort, in dem Material liegt: ein Regal, eine Kiste, ein Fahrzeug. Behälter können ineinander stehen, damit sich das Lager so abbilden lässt, wie es wirklich aussieht.',
             twoTitle: 'Was hier nicht steht',
-            twoText: 'Material, das bei einer Wache liegt, ist in keinem Behälter des Verbands. Es steht unter "Bei den Wachen".',
+            twoText: 'Material, das bei einer Organisation liegt, ist in keinem Behälter des Verbands. Es steht unter "Bei den Organisationen".',
         },
         clusterInventoryContainer: {
             title: 'Ein Behälter',
@@ -7016,15 +7016,15 @@ volumes:
             oneTitle: 'Was hier steht',
             oneText: 'Geplante Anschaffungen mit Menge und Stand. Ist etwas angekommen, wird es hier eingetragen und wandert damit ins Lager des Verbands.',
             twoTitle: 'Danach',
-            twoText: 'Angekommenes Material verhält sich wie jedes andere: es lässt sich einräumen, prüfen und an eine Wache geben.',
+            twoText: 'Angekommenes Material verhält sich wie jedes andere: es lässt sich einräumen, prüfen und an eine Organisation geben.',
         },
         clusterInventoryRequirements: {
             title: 'Vorgaben des Verbands',
-            subtitle: 'Was jemand an einer Wache haben muss.',
+            subtitle: 'Was jemand in einer Organisation haben muss.',
             oneTitle: 'Was eine Vorgabe ist',
-            oneText: 'Eine Vorgabe legt fest, welches Material jemand mit einer bestimmten Rolle haben muss. Der Verband stellt sie einmal auf, und sie gilt an allen seinen Wachen.',
-            twoTitle: 'Bei der Wache',
-            twoText: 'Die Wache sieht die Vorgabe des Verbands neben ihren eigenen, mit einem Hinweis versehen und ohne sie ändern zu können.',
+            oneText: 'Eine Vorgabe legt fest, welches Material jemand mit einer bestimmten Rolle haben muss. Der Verband stellt sie einmal auf, und sie gilt in allen seinen Organisationen.',
+            twoTitle: 'Bei der Organisation',
+            twoText: 'Die Organisation sieht die Vorgabe des Verbands neben ihren eigenen, mit einem Hinweis versehen und ohne sie ändern zu können.',
         },
         clusterInventoryChecks: {
             title: 'Behälter prüfen',
@@ -7046,39 +7046,39 @@ volumes:
             title: 'Zahlen zum Material',
             subtitle: 'Wie viel Material der Verband hat und wo es steht.',
             oneTitle: 'Was gezählt wird',
-            oneText: 'Alles, was dem Verband gehört: wie viel im eigenen Lager liegt, wie viel bei den Wachen ist und wie viel als verloren gilt.',
+            oneText: 'Alles, was dem Verband gehört: wie viel im eigenen Lager liegt, wie viel bei den Organisationen ist und wie viel als verloren gilt.',
             twoTitle: 'Was hier nicht steht',
             twoText: 'Auswertungen über den ganzen Verband hinweg sind eine eigene Sache und gehören nicht hierher. Diese Seite zeigt wie viel, nicht wie gut.',
         },
         clusterInventoryDispatch: {
             title: 'Material ausgeben',
-            subtitle: 'Aus dem Lager des Verbands an eine seiner Wachen.',
+            subtitle: 'Aus dem Lager des Verbands an eine seiner Organisationen.',
             whatTitle: 'Was hier passiert',
-            whatText: 'Ihr gebt Material aus dem Lager des Verbands an eine Wache. Alles, was ihr'
-                + ' auswählt, geht in einer Sendung: die Wache bestätigt einmal den Eingang, nicht jedes'
+            whatText: 'Ihr gebt Material aus dem Lager des Verbands an eine Organisation. Alles, was ihr'
+                + ' auswählt, geht in einer Sendung: die Organisation bestätigt einmal den Eingang, nicht jedes'
                 + ' Teil einzeln, und ihr verfolgt einen Vorgang statt zwanzig.',
-            pickTitle: 'Wache und Teile wählen',
-            pickText: 'Erst die Wache, dann die Teile. Über „Alle" nehmt ihr ein ganzes Inventar auf'
+            pickTitle: 'Organisation und Teile wählen',
+            pickText: 'Erst die Organisation, dann die Teile. Über „Alle" nehmt ihr ein ganzes Inventar auf'
                 + ' einmal, was der übliche Fall ist, wenn eine Gruppe ausgestattet wird.',
-            storeText: 'Angeboten wird nur, was gerade im Lager liegt. Was schon bei einer Wache ist,'
+            storeText: 'Angeboten wird nur, was gerade im Lager liegt. Was schon bei einer Organisation ist,'
                 + ' unterwegs oder vermisst, steht gar nicht erst auf der Liste.',
             chainTitle: 'Der Ablauf dahinter',
-            chainText: 'Ausgeben beginnt bei euch: ihr schickt, die Wache bestätigt. Dafür braucht der'
+            chainText: 'Ausgeben beginnt bei euch: ihr schickt, die Organisation bestätigt. Dafür braucht der'
                 + ' Verband einen eigenen Ablauf für Ausgaben. Fehlt er, weist euch die Seite darauf hin, und ihr'
                 + ' legt ihn in den Materialeinstellungen an.',
-            tip: 'Bis die Wache bestätigt, gilt die Sendung an beiden Enden als unterwegs. Ihr seht sie'
-                + ' unter „Offene Schritte" der Wache und in eurer eigenen Liste wieder.',
+            tip: 'Bis die Organisation bestätigt, gilt die Sendung an beiden Enden als unterwegs. Ihr seht sie'
+                + ' unter „Offene Schritte" der Organisation und in eurer eigenen Liste wieder.',
         },
         clusterInventoryOut: {
-            title: 'Material bei den Wachen',
+            title: 'Material bei den Organisationen',
             subtitle: 'Wo das Material des Verbands gerade ist.',
             whatTitle: 'Was hier steht',
             whatText: 'Diese Seite zeigt alles, was dem Verband gehört und gerade nicht in seinem eigenen'
-                + ' Lager liegt, nach Wache gruppiert. Trägt jemand an der Wache ein Stück, steht sein Name'
+                + ' Lager liegt, nach Organisation gruppiert. Trägt jemand in der Organisation ein Stück, steht sein Name'
                 + ' daneben.',
             custodyTitle: 'Unterwegs',
-            custodyText: 'Ein Stück auf dem Weg gilt an beiden Enden als unterwegs, bis die Wache den'
-                + ' Eingang bestätigt. So weiß der Verband, wann er abgeschickt hat, und die Wache, wann'
+            custodyText: 'Ein Stück auf dem Weg gilt an beiden Enden als unterwegs, bis die Organisation den'
+                + ' Eingang bestätigt. So weiß der Verband, wann er abgeschickt hat, und die Organisation, wann'
                 + ' es angekommen ist, und keiner muss für den anderen raten.',
             tip: 'Was hier fehlt, liegt im Lager. Der Reiter Lager zeigt es.',
         },
@@ -7086,15 +7086,15 @@ volumes:
             title: 'Materialeinstellungen des Verbands',
             subtitle: 'Was der Verband über Material entscheidet.',
             moduleTitle: 'Material im Verband führen',
-            moduleText: 'Ist das aus, verhalten sich alle Wachen so, als gäbe es keinen Verband über ihnen,'
+            moduleText: 'Ist das aus, verhalten sich alle Organisationen so, als gäbe es keinen Verband über ihnen,'
                 + ' wenn es um Material geht. Diese Einstellung gehört zu den Modulen und ist deshalb an'
                 + ' das entsprechende Recht gebunden.',
             flowsTitle: 'Abläufe',
             flowsText: 'Ein Ablauf beschreibt, welche Schritte ein Vorgang geht und wer welchen Schritt'
                 + ' bestätigt. Wer das Material des Verbands führt, legt sie an.',
             lossTitle: 'Verlustmeldungen',
-            lossText: 'Meldet eine Wache euch ein verlorenes Teil, fragt sie damit Ersatz an. Hier legt ihr fest,'
-                + ' was so eine Meldung mitbringen muss: nichts weiter, eine Notiz der Wache oder zusätzlich'
+            lossText: 'Meldet eine Organisation euch ein verlorenes Teil, fragt sie damit Ersatz an. Hier legt ihr fest,'
+                + ' was so eine Meldung mitbringen muss: nichts weiter, eine Notiz der Organisation oder zusätzlich'
                 + ' einen Beleg. Fehlt etwas davon, kommt die Meldung gar nicht erst bei euch an.',
             lossDecideText: 'Über den Verlust selbst entscheidet ihr nicht, der ist bereits passiert und'
                 + ' festgehalten. Ihr entscheidet über den Ersatz: Ihr schickt einen oder lehnt mit Begründung'
@@ -7110,39 +7110,39 @@ volumes:
             tip: 'Wer nur eines der beiden Rechte hat, sieht auf dieser Seite nur den zugehörigen Teil.',
         },
         clusterMemberDetail: {
-            title: 'Ein Mitglied einer Wache',
+            title: 'Ein Mitglied einer Organisation',
             subtitle: 'Was von einer Person erfragt wird und wer es beantworten darf.',
             whatTitle: 'Was hier steht',
-            whatText: 'Diese Seite zeigt alle Angaben zu einer Person an einer Wache des Verbands.'
-                + ' Fragen der Wache und Fragen des Verbands stehen zusammen in einem Formular,'
+            whatText: 'Diese Seite zeigt alle Angaben zu einer Person in einer Organisation des Verbands.'
+                + ' Fragen der Organisation und Fragen des Verbands stehen zusammen in einem Formular,'
                 + ' damit du nicht zwischen zwei Ansichten wechseln musst.',
             originTitle: 'Wessen Frage ist das?',
             originText: 'Jede Antwort wird dorthin zurückgeschrieben, wo ihre Frage gestellt wurde.'
-                + ' Eine Frage der Wache bleibt bei der Wache, eine Frage des Verbands beim Verband.'
+                + ' Eine Frage der Organisation bleibt bei der Organisation, eine Frage des Verbands beim Verband.'
                 + ' Für die Person ändert sich dadurch nichts, sie sieht weiterhin ein Formular.',
             documentsTitle: 'Dokumente',
             documentsText: 'Unter den Angaben steht, was zu der Person abgelegt ist, als Kacheln wie an'
-                + ' der Wache. Ein Klick öffnet das Dokument mit Vorschau. Der Verband liest diese'
-                + ' Dokumente und legt neue dazu; ein abgelegtes Dokument gehört der Wache, an der die'
-                + ' Person ist, und bleibt dort, wenn die Wache den Verband verlässt. Es nennt dich mit'
+                + ' der Organisation. Ein Klick öffnet das Dokument mit Vorschau. Der Verband liest diese'
+                + ' Dokumente und legt neue dazu; ein abgelegtes Dokument gehört der Organisation, in der die'
+                + ' Person ist, und bleibt dort, wenn die Organisation den Verband verlässt. Es führt dich mit'
                 + ' Namen als die Person, die es abgelegt hat. Taggen, auf weitere Personen legen und'
-                + ' entfernen bleibt Sache der Wache.',
+                + ' entfernen bleibt Sache der Organisation.',
             limitsTitle: 'Was nicht geht',
-            limitsText: 'Die eigene Mitgliedschaft und die Wachleitung lassen sich vom Verband aus nicht'
+            limitsText: 'Die eigene Mitgliedschaft und die Leitung der Organisation lassen sich vom Verband aus nicht'
                 + ' bearbeiten. In der Liste tragen diese Zeilen deshalb keine Schaltfläche, sondern'
                 + ' den Grund.',
-            tip: 'Eine Frage des Verbands, die für die Wache gesperrt ist, kannst du hier trotzdem'
-                + ' beantworten: die Sperre gilt der Wache, nicht dem Verband.',
+            tip: 'Eine Frage des Verbands, die für die Organisation gesperrt ist, kannst du hier trotzdem'
+                + ' beantworten: die Sperre gilt der Organisation, nicht dem Verband.',
         },
         clusterMembers: {
             title: 'Mitglieder des Verbands',
             subtitle: 'Wer für den Verband handelt.',
             whatTitle: 'Was ist ein Verbandsmitglied?',
-            whatText: 'Ein Konto, das für den Verband handeln darf. Es wird dadurch in keiner Wache Mitglied, taucht in keiner Mitgliederliste auf und betritt keine Wachen-Seite.',
+            whatText: 'Ein Konto, das für den Verband handeln darf. Es wird dadurch in keiner Organisation Mitglied, taucht in keiner Mitgliederliste auf und betritt keine Organisationsseite.',
             typesTitle: 'Zwei Rollen',
             typesText: 'Ein Mitglied darf sehen, was ihm freigegeben wurde. Eine Verwaltung darf alles im Verband, auch weitere Mitglieder aufnehmen und Rechte vergeben.',
-            separateTitle: 'Getrennt von der Wache',
-            separateText: 'Wer den Verband verwaltet, ist deswegen in keiner Wache angemeldet, und wer eine Wache leitet, hat deswegen keine Rechte im Verband. Beides muss getrennt vergeben werden.',
+            separateTitle: 'Getrennt von der Organisation',
+            separateText: 'Wer den Verband verwaltet, ist deswegen in keiner Organisation angemeldet, und wer eine Organisation leitet, hat deswegen keine Rechte im Verband. Beides muss getrennt vergeben werden.',
             requestsTitle: 'Adressen mit einem Konto',
             requestsText: 'Gibt es zu der Adresse schon ein Konto, wird die Person zuerst gefragt. Sie sieht die Anfrage nach ihrer nächsten Anmeldung und bekommt eine Mail, wenn die Installation Mails versendet. Erst wenn sie zustimmt, gehört sie mit der gewählten Rolle zum Verband, und die Verwaltung bekommt Bescheid. Bis dahin steht die Anfrage unter Anfragen und der Verband erreicht das Konto nicht.',
             sendAgainTitle: 'Erneut senden',
@@ -7161,111 +7161,111 @@ volumes:
             tip: 'Was eine Rolle mitbringt, lässt sich beim einzelnen Mitglied nicht wegnehmen. Dafür ändert man die Rolle.',
         },
         clusterStationGroups: {
-            title: 'Wachgruppen',
-            subtitle: 'Wachen zusammenfassen, die dieselbe Arbeit machen.',
-            whatTitle: 'Wofür eine Wachgruppe?',
-            whatText: 'Nicht jede Wache des Verbands macht dieselbe Arbeit. Eine Wachgruppe fasst die zusammen, die es tun, damit der Verband etwas nur von ihnen wissen will statt von allen.',
+            title: 'Organisationsgruppen',
+            subtitle: 'Organisationen zusammenfassen, die dieselbe Arbeit machen.',
+            whatTitle: 'Wofür eine Organisationsgruppe?',
+            whatText: 'Nicht jede Organisation des Verbands macht dieselbe Arbeit. Eine Organisationsgruppe fasst die zusammen, die es tun, damit der Verband etwas nur von ihnen wissen will statt von allen.',
             howToTitle: 'Anlegen und füllen',
-            howToText: 'Name vergeben, speichern, dann rechts die Wachen anklicken, die hineingehören. Eine Wache, die den Verband verlässt, fällt aus allen Gruppen heraus.',
-            overlapTitle: 'Eine Wache in mehreren Gruppen',
-            overlapText: 'Nach Region und nach Ausstattung sind zwei verschiedene Fragen an dieselbe Wache, also darf sie in beiden Gruppen stehen. Eine Wachgruppe verteilt keine Rechte, sie legt nur fest, wen etwas betrifft.',
+            howToText: 'Name vergeben, speichern, dann rechts die Organisationen anklicken, die hineingehören. Eine Organisation, die den Verband verlässt, fällt aus allen Gruppen heraus.',
+            overlapTitle: 'Eine Organisation in mehreren Gruppen',
+            overlapText: 'Nach Region und nach Ausstattung sind zwei verschiedene Fragen an dieselbe Organisation, also darf sie in beiden Gruppen stehen. Eine Organisationsgruppe verteilt keine Rechte, sie legt nur fest, wen etwas betrifft.',
             tip: 'Eine Gruppe, an der Profilfelder hängen, lässt sich nicht löschen. Erst die Felder umhängen, dann die Gruppe.',
         },
         clusterMemberManagement: {
-            title: 'Mitglieder der Wachen',
-            subtitle: 'Die Leute an allen Wachen des Verbands.',
+            title: 'Mitglieder der Organisationen',
+            subtitle: 'Die Leute in allen Organisationen des Verbands.',
             whatTitle: 'Wofür ist das da?',
-            whatText: 'Damit jemand die Leute an dreißig Wachen sehen und bearbeiten kann, ohne sich an dreißig Wachen anzumelden. Die Wachen behalten dabei ihre eigene Verwaltung: dieser Zugang kommt dazu, er ersetzt nichts.',
+            whatText: 'Damit jemand die Leute an dreißig Organisationen sehen und bearbeiten kann, ohne sich an dreißig Organisationen anzumelden. Die Organisationen behalten dabei ihre eigene Verwaltung: dieser Zugang kommt dazu, er ersetzt nichts.',
             guardrailTitle: 'Zwei Dinge sind nie erlaubt',
-            guardrailText: 'Die eigene Mitgliedschaft an einer Wache des Verbands bearbeiten, und die Leitung einer Wache bearbeiten. Das erste verhindert, dass sich jemand über den Verband selbst befördert; das zweite, dass der Verband die eine Person entmachtet, die für die Wache sprechen kann.',
+            guardrailText: 'Die eigene Mitgliedschaft in einer Organisation des Verbands bearbeiten, und die Leitung einer Organisation bearbeiten. Das erste verhindert, dass sich jemand über den Verband selbst befördert; das zweite, dass der Verband die eine Person entmachtet, die für die Organisation sprechen kann.',
             createTitle: 'Jemanden aufnehmen',
-            createText: 'Über „Mitglied aufnehmen" nehmt ihr jemanden an einer Wache des Verbands auf. Zuerst wird die Wache gefragt: ein Mitglied gehört zu einer Wache, und der Verband tritt hier nur für sie auf. Danach folgt, was die Wache auf ihrem eigenen Bildschirm fragt.',
-            createNoLoginText: 'Wer sich nicht anmelden soll, bekommt eine Adresse, an die keine Post geht, genau wie an der Wache selbst. Was der Verband darüber hinaus fragt, wird auf der Seite der Person beantwortet.',
+            createText: 'Über „Mitglied aufnehmen" nehmt ihr jemanden in einer Organisation des Verbands auf. Zuerst wird die Organisation gefragt: ein Mitglied gehört zu einer Organisation, und der Verband tritt hier nur für sie auf. Danach folgt, was die Organisation auf ihrem eigenen Bildschirm fragt.',
+            createNoLoginText: 'Wer sich nicht anmelden soll, bekommt eine Adresse, an die keine Post geht, genau wie in der Organisation selbst. Was der Verband darüber hinaus fragt, wird auf der Seite der Person beantwortet.',
             ceilingTitle: 'Sonst keine Grenze',
-            ceilingText: 'Alles andere darf vergeben werden, bis hinauf zur Wach-Administration. Das Vertrauen liegt bei denen, die diese Rolle vergeben haben.',
+            ceilingText: 'Alles andere darf vergeben werden, bis hinauf zur Organisationsadministration. Das Vertrauen liegt bei denen, die diese Rolle vergeben haben.',
             tip: 'Ehemalige Mitglieder sind ausgeblendet, bis ihr sie ausdrücklich einblendet.',
         },
         clusterModules: {
             title: 'Module',
-            subtitle: 'Was die Wachen des Verbands nutzen dürfen.',
+            subtitle: 'Was die Organisationen des Verbands nutzen dürfen.',
             whatTitle: 'Was macht das Abschalten?',
-            whatText: 'Die Liste zeigt jedes Modul, das eine Wache haben kann, die Dokumentenablage eingeschlossen. Ein hier abgeschaltetes Modul steht der Wache nicht zur Verfügung. In der Wache erscheint es weiterhin in der Liste, aber gesperrt und mit dem Hinweis, wer es abgeschaltet hat.',
-            groupsTitle: 'Für alle oder für eine Wachgruppe',
-            groupsText: 'Habt ihr Wachgruppen angelegt, steht über den Schaltern eine Reihe von Reitern: einer für alle Wachen und einer je Gruppe. Abschaltungen addieren sich, sie heben sich nie auf. Eine Wache verliert ein Modul, wenn ihr es für alle abschaltet oder für eine Gruppe, in der sie steht. Umgekehrt geht es nicht: über eine Gruppe könnt ihr nichts wieder freigeben, was für alle abgeschaltet ist.',
-            effectTitle: 'Was die Wache noch selbst entscheidet',
-            effectText: 'Alles, was ihr nicht abschaltet, bleibt die Entscheidung der Wache. Eine Wache, die ein Modul ohnehin nicht nutzt, hat es weiterhin selbst ausgeschaltet und bekommt es beim Freigeben nicht ungefragt zurück.',
+            whatText: 'Die Liste zeigt jedes Modul, das eine Organisation haben kann, die Dokumentenablage eingeschlossen. Ein hier abgeschaltetes Modul steht der Organisation nicht zur Verfügung. In der Organisation erscheint es weiterhin in der Liste, aber gesperrt und mit dem Hinweis, wer es abgeschaltet hat.',
+            groupsTitle: 'Für alle oder für eine Organisationsgruppe',
+            groupsText: 'Habt ihr Organisationsgruppen angelegt, steht über den Schaltern eine Reihe von Reitern: einer für alle Organisationen und einer je Gruppe. Abschaltungen addieren sich, sie heben sich nie auf. Eine Organisation verliert ein Modul, wenn ihr es für alle abschaltet oder für eine Gruppe, in der sie steht. Umgekehrt geht es nicht: über eine Gruppe könnt ihr nichts wieder freigeben, was für alle abgeschaltet ist.',
+            effectTitle: 'Was die Organisation noch selbst entscheidet',
+            effectText: 'Alles, was ihr nicht abschaltet, bleibt die Entscheidung der Organisation. Eine Organisation, die ein Modul ohnehin nicht nutzt, hat es weiterhin selbst ausgeschaltet und bekommt es beim Freigeben nicht ungefragt zurück.',
             dataTitle: 'Was mit den Daten passiert',
-            dataText: 'Nichts wird gelöscht. Das Modul ist nur nicht mehr erreichbar, und alles darin ist unverändert wieder da, sobald ihr es freigebt oder die Wache den Verband verlässt.',
-            tip: 'Wachen, die das Modul gerade genutzt haben, werden über das Abschalten benachrichtigt.',
+            dataText: 'Nichts wird gelöscht. Das Modul ist nur nicht mehr erreichbar, und alles darin ist unverändert wieder da, sobald ihr es freigebt oder die Organisation den Verband verlässt.',
+            tip: 'Organisationen, die das Modul gerade genutzt haben, werden über das Abschalten benachrichtigt.',
         },
         clusterLookAndFeel: {
             title: 'Erscheinungsbild',
-            subtitle: 'Wie die Wachen des Verbands aussehen.',
+            subtitle: 'Wie die Organisationen des Verbands aussehen.',
             whatTitle: 'Vorgabe oder Sperre',
-            whatText: 'Was ihr setzt, wird bei allen Wachen des Verbands übernommen. Ohne Sperre ist es nur der Ausgangspunkt: die Wache darf es danach ändern. Mit Sperre bleibt die Einstellung in der Wache sichtbar, aber nicht änderbar.',
+            whatText: 'Was ihr setzt, wird bei allen Organisationen des Verbands übernommen. Ohne Sperre ist es nur der Ausgangspunkt: die Organisation darf es danach ändern. Mit Sperre bleibt die Einstellung in der Organisation sichtbar, aber nicht änderbar.',
             locksTitle: 'Vier getrennte Sperren',
             locksText: 'Farbschema, eigene Farben, Stil und Logo werden einzeln gesperrt. So könnt ihr zum Beispiel das Logo festlegen und die Farben freilassen.',
-            membersTitle: 'Was bei der Wache bleibt',
-            membersText: 'Ob einzelne Mitglieder sich ein eigenes Farbschema wählen dürfen, entscheidet weiterhin die Wache. Das ist eine Frage über die Leute dort, nicht darüber, wie der Verband aussehen möchte.',
-            tip: 'Beim Verlassen des Verbands behält die Wache das zuletzt gesetzte Aussehen und darf es wieder ändern.',
+            membersTitle: 'Was bei der Organisation bleibt',
+            membersText: 'Ob einzelne Mitglieder sich ein eigenes Farbschema wählen dürfen, entscheidet weiterhin die Organisation. Das ist eine Frage über die Leute dort, nicht darüber, wie der Verband aussehen möchte.',
+            tip: 'Beim Verlassen des Verbands behält die Organisation das zuletzt gesetzte Aussehen und darf es wieder ändern.',
         },
         clusterStorage: {
             title: 'Speicherplatz',
             subtitle: 'Wie der Verband seinen Platz verteilt.',
             poolTitle: 'Der Topf',
-            poolText: 'Die Instanz gibt dem Verband einen Gesamtplatz. Was ihr an eure Wachen verteilt, muss zusammen hineinpassen. Ohne Obergrenze gibt es nichts zu rechnen.',
+            poolText: 'Die Instanz gibt dem Verband einen Gesamtplatz. Was ihr an eure Organisationen verteilt, muss zusammen hineinpassen. Ohne Obergrenze gibt es nichts zu rechnen.',
             handOutTitle: 'Verteilen',
-            handOutText: 'Jede Wache bekommt so viel Platz, wie ihr ihr zuteilt, in sieben Maßen: gesamt, Wiki-Dateien, Board-Anhänge, Bilder, Seiten-Dateien, größte Einzeldatei und größtes Einzelbild. Ein Maß, das ihr offen lasst, fällt auf euren Standard zurück, und das eigene Lager des Verbands wird verteilt wie jede Wache.',
-            defaultsTitle: 'Standard für alle Wachen',
-            defaultsText: 'Der Standard gilt für jede Wache, der ihr nichts Eigenes zugeteilt habt, und zählt nicht gegen den Topf: er ist kein Versprechen an eine bestimmte Wache. Was ihr offen lasst, überlasst ihr der Instanz.',
+            handOutText: 'Jede Organisation bekommt so viel Platz, wie ihr ihr zuteilt, in sieben Maßen: gesamt, Wiki-Dateien, Board-Anhänge, Bilder, Seiten-Dateien, größte Einzeldatei und größtes Einzelbild. Ein Maß, das ihr offen lasst, fällt auf euren Standard zurück, und das eigene Lager des Verbands wird verteilt wie jede Organisation.',
+            defaultsTitle: 'Standard für alle Organisationen',
+            defaultsText: 'Der Standard gilt für jede Organisation, der ihr nichts Eigenes zugeteilt habt, und zählt nicht gegen den Topf: er ist kein Versprechen an eine bestimmte Organisation. Was ihr offen lasst, überlasst ihr der Instanz.',
             tiersTitle: 'Vorlagen',
-            tiersText: 'Eine Vorlage ist ein Satz aus allen sieben Maßen, den ihr mehreren Wachen auf einmal geben könnt. Ändert ihr eine Vorlage später, bleiben die Wachen, die sie schon bekommen haben, bei ihren Zahlen: Zuteilen ist ein Vorgang, kein Abonnement.',
+            tiersText: 'Eine Vorlage ist ein Satz aus allen sieben Maßen, den ihr mehreren Organisationen auf einmal geben könnt. Ändert ihr eine Vorlage später, bleiben die Organisationen, die sie schon bekommen haben, bei ihren Zahlen: Zuteilen ist ein Vorgang, kein Abonnement.',
             backendTitle: 'Eigener Speicherort',
-            backendText: 'Ein Verband kann seine Wachen auf einen eigenen Speicherort verweisen. Eine Wache, die selbst einen eingerichtet hat, behält ihren: wer sich die Mühe gemacht hat, hat es so gemeint.',
+            backendText: 'Ein Verband kann seine Organisationen auf einen eigenen Speicherort verweisen. Eine Organisation, die selbst einen eingerichtet hat, behält ihren: wer sich die Mühe gemacht hat, hat es so gemeint.',
             tip: 'Der Gesamtplatz wird von der Instanz vergeben, nicht vom Verband selbst.',
         },
         clusterStorageBackend: {
             title: 'Eigener Speicher',
-            subtitle: 'Wo die Dateien des Verbands und seiner Wachen liegen.',
+            subtitle: 'Wo die Dateien des Verbands und seiner Organisationen liegen.',
             reachTitle: 'Wofür der Speicher gilt',
-            reachText: 'Der Verband entscheidet zweierlei: wofür sein Speicher gilt und ob eine Wache selbst etwas ändern darf. Gilt er für nichts, liegt alles beim Standard der Instanz. Gilt er für die eigenen Dateien, liegt der Ablageort des Verbands dort. Gilt er für alle Wachen, gehören auch deren Dateien dorthin.',
+            reachText: 'Der Verband entscheidet zweierlei: wofür sein Speicher gilt und ob eine Organisation selbst etwas ändern darf. Gilt er für nichts, liegt alles beim Standard der Instanz. Gilt er für die eigenen Dateien, liegt der Ablageort des Verbands dort. Gilt er für alle Organisationen, gehören auch deren Dateien dorthin.',
             lockTitle: 'Wer verschieben darf',
-            lockText: 'Offen darf eine Wache eigenen Speicher mitbringen und wieder darauf verzichten. Wer seinen Speicher selbst zahlt, ist an kein Kontingent gebunden und fällt damit aus dem Topf des Verbands. Gesperrt entscheidet allein der Verband, und die Seite der Wache ist nur noch zum Lesen da.',
+            lockText: 'Offen darf eine Organisation eigenen Speicher mitbringen und wieder darauf verzichten. Wer seinen Speicher selbst zahlt, ist an kein Kontingent gebunden und fällt damit aus dem Topf des Verbands. Gesperrt entscheidet allein der Verband, und die Seite der Organisation ist nur noch zum Lesen da.',
             placementsTitle: 'Entscheiden und verschieben',
-            placementsText: 'Eine Entscheidung ist sofort geschrieben, eine Kopie braucht Zeit. Deshalb wird nichts von allein verschoben: die Liste zeigt für jede Wache, wo ihre Dateien liegen und wo sie liegen sollen, und ihr verschiebt sie einzeln. Eine Wache, deren Kopie fehlschlägt, könnt ihr erneut verschieben, ohne die anderen anzufassen.',
+            placementsText: 'Eine Entscheidung ist sofort geschrieben, eine Kopie braucht Zeit. Deshalb wird nichts von allein verschoben: die Liste zeigt für jede Organisation, wo ihre Dateien liegen und wo sie liegen sollen, und ihr verschiebt sie einzeln. Eine Organisation, deren Kopie fehlschlägt, könnt ihr erneut verschieben, ohne die anderen anzufassen.',
             credentialsTitle: 'Zugangsdaten und Umzüge',
-            credentialsText: 'Zeigt die neue Konfiguration auf dasselbe Ziel, werden nur die Zugangsdaten erneuert und niemand zieht um. Zeigt sie woanders hin, gilt ab sofort der neue Ort, und alle, die noch auf dem alten liegen, stehen als zu verschieben in der Liste. Der alte Ort bleibt lesbar, bis die letzte Wache ihn verlassen hat, und wird danach mit seinen Zugangsdaten gelöscht.',
+            credentialsText: 'Zeigt die neue Konfiguration auf dasselbe Ziel, werden nur die Zugangsdaten erneuert und niemand zieht um. Zeigt sie woanders hin, gilt ab sofort der neue Ort, und alle, die noch auf dem alten liegen, stehen als zu verschieben in der Liste. Der alte Ort bleibt lesbar, bis die letzte Organisation ihn verlassen hat, und wird danach mit seinen Zugangsdaten gelöscht.',
             historyTitle: 'Verlauf',
-            historyText: 'Unter "Letzte Änderungen" steht, was mit dem Speicher des Verbands geschehen ist: wer ihn eingerichtet, geändert oder aufgegeben hat, wer die Entscheidung geändert hat, welche Wache wann verschoben wurde und was abgelehnt wurde. Ein Umzug, den der Verband für eine Wache anstößt, steht auch im Verlauf der Wache. Bevor Dateien verschoben werden oder der Speicher aufgegeben wird, fragt die Seite noch einmal nach.',
+            historyText: 'Unter "Letzte Änderungen" steht, was mit dem Speicher des Verbands geschehen ist: wer ihn eingerichtet, geändert oder aufgegeben hat, wer die Entscheidung geändert hat, welche Organisation wann verschoben wurde und was abgelehnt wurde. Ein Umzug, den der Verband für eine Organisation anstößt, steht auch im Verlauf der Organisation. Bevor Dateien verschoben werden oder der Speicher aufgegeben wird, fragt die Seite noch einmal nach.',
             joinLeaveTitle: 'Beitritt und Austritt',
-            joinLeaveText: 'Nimmt der Verband eine Wache auf, während sein Speicher für alle Wachen gilt, werden ihre Dateien vorher kopiert und die Aufnahme erst danach geschrieben. Beim Austritt geht es umgekehrt. Klappt die Kopie nicht, passiert gar nichts: lieber kein Beitritt als ein Beitritt ohne Dateien.',
+            joinLeaveText: 'Nimmt der Verband eine Organisation auf, während sein Speicher für alle Organisationen gilt, werden ihre Dateien vorher kopiert und die Aufnahme erst danach geschrieben. Beim Austritt geht es umgekehrt. Klappt die Kopie nicht, passiert gar nichts: lieber kein Beitritt als ein Beitritt ohne Dateien.',
             tip: 'Gebt ihr den Speicher auf, verschwindet nichts. Wer noch darauf liegt, kommt einzeln zurück auf den Standard der Instanz.',
         },
         adminClusters: {
             title: 'Verbände',
             subtitle: 'Verbände auf dieser Instanz anlegen und entfernen.',
             whatTitle: 'Was ist ein Verband?',
-            whatText: 'Ein Verband fasst mehrere Wachen unter einem gemeinsamen Dach zusammen, zum Beispiel einen Kreisverband mit seinen Ortsgruppen. Er hat eigene Mitglieder und eigene Rechte, getrennt von denen der Wachen.',
+            whatText: 'Ein Verband fasst mehrere Organisationen unter einem gemeinsamen Dach zusammen, zum Beispiel einen Kreisverband mit seinen Ortsgruppen. Er hat eigene Mitglieder und eigene Rechte, getrennt von denen der Organisationen.',
             createTitle: 'Einen Verband anlegen',
-            createText: 'Name und Beschreibung genügen. Ember legt dazu automatisch eine verborgene Wache an, über die der Verband auftritt. Sie taucht weder im Verzeichnis noch in den Statistiken auf.',
+            createText: 'Name und Beschreibung genügen. Ember legt dazu automatisch eine verborgene Organisation an, über die der Verband auftritt. Sie taucht weder im Verzeichnis noch in den Statistiken auf.',
             deleteTitle: 'Einen Verband entfernen',
-            deleteText: 'Entfernen lässt sich nur ein Verband, dem keine Wache mehr angehört. Löse zuerst alle Wachen vom Verband, danach kann er weg.',
+            deleteText: 'Entfernen lässt sich nur ein Verband, dem keine Organisation mehr angehört. Löse zuerst alle Organisationen vom Verband, danach kann er weg.',
             tip: 'Nur Administratoren dieser Instanz legen Verbände an. Wer den Verband danach verwaltet, wird im Verband selbst bestimmt.',
         },
         adminDocumentFonts: {
             title: 'Schriftarten der Instanz',
-            subtitle: 'Schriften, die jede Wache in ihren Dokumentvorlagen verwenden kann',
+            subtitle: 'Schriften, die jede Organisation in ihren Dokumentvorlagen verwenden kann',
             whatIs: 'Wofür Schriftarten da sind',
-            whatIsText: 'Eine Schrift, die hier hochgeladen wird, steht jeder Wache und jedem Verband dieser Instanz '
+            whatIsText: 'Eine Schrift, die hier hochgeladen wird, steht jeder Organisation und jedem Verband dieser Instanz '
                 + 'für Dokumentvorlagen zur Verfügung.',
-            reachText: 'Hat ein Verband oder eine Wache eine Schrift mit demselben Namen, gilt deren eigene.',
+            reachText: 'Hat ein Verband oder eine Organisation eine Schrift mit demselben Namen, gilt deren eigene.',
             uploadTitle: 'Eine Schrift hochladen',
             uploadText: 'Wähle die Datei (.ttf oder .otf), den Familiennamen und den Schnitt und bestätige, dass die '
                 + 'Schrift so verwendet und im Vorlageneditor gezeigt werden darf. Zu jedem Schnitt lässt sich eine '
                 + 'Webfassung hochladen, in der der Vorlageneditor ihn zeigt. Schriften der Instanz zählen zu keinem '
                 + 'Speicherplatz.',
             deleteTitle: 'Eine Schrift löschen',
-            deleteText: 'Solange eine Vorlage irgendeiner Wache die Schrift verwendet, lässt sie sich nicht löschen.',
+            deleteText: 'Solange eine Vorlage irgendeiner Organisation die Schrift verwendet, lässt sie sich nicht löschen.',
         },
         adminLegal: {
             title: 'Rechtliche Dokumente',
@@ -7310,92 +7310,92 @@ volumes:
                 + 'ersetzen, falls die Adresse in falsche Hände geraten ist - die alte gilt dann '
                 + 'sofort nicht mehr, und du trägst die neue beim Anbieter nach.',
             exampleTitle: 'So sieht die Seite aus',
-            stationsTitle: 'Wachen über die Instanz',
-            stationsText: 'Wachen können ihre Mails über die Anbieter der Instanz verschicken, nach ihren eigenen. Im Kasten „Wachen mit den Anbietern der Instanz" hakst du Wachen an und gibst sie frei oder entziehst die Freigabe. Für jede Wache lässt sich eine feste Höchstzahl an Mails pro Tag setzen. Eine einzelne Wache stellst du auch auf ihrer Seite unter Wachen ein.',
-            shareText: 'Der „Anteil aller Wachen in Prozent" legt fest, wie viel Prozent vom Tageslimit jedes Anbieters alle Wachen zusammen nutzen dürfen, etwa 50 % von 300 Mails, also 150 Mails am Tag. Der Rest bleibt für die Mails der Instanz frei, etwa für Passwort-Links. Bei einem Anbieter ohne Tageslimit gilt nur die feste Höchstzahl der einzelnen Wache.',
+            stationsTitle: 'Organisationen über die Instanz',
+            stationsText: 'Organisationen können ihre Mails über die Anbieter der Instanz verschicken, nach ihren eigenen. Im Kasten „Organisationen mit den Anbietern der Instanz" hakst du Organisationen an und gibst sie frei oder entziehst die Freigabe. Für jede Organisation lässt sich eine feste Höchstzahl an Mails pro Tag setzen. Eine einzelne Organisation stellst du auch auf ihrer Seite unter Organisationen ein.',
+            shareText: 'Der „Anteil aller Organisationen in Prozent" legt fest, wie viel Prozent vom Tageslimit jedes Anbieters alle Organisationen zusammen nutzen dürfen, etwa 50 % von 300 Mails, also 150 Mails am Tag. Der Rest bleibt für die Mails der Instanz frei, etwa für Passwort-Links. Bei einem Anbieter ohne Tageslimit gilt nur die feste Höchstzahl der einzelnen Organisation.',
             tip: 'Tipp: Schicke dir nach dem Speichern mit „Test-Mail an mich senden" eine Test-E-Mail, bevor du Einladungen versendest.',
         },
         adminStationsOverview: {
-            title: 'Administration - Wachen',
-            subtitle: 'Wachen, Anträge und Einstellungen verwalten.',
+            title: 'Administration - Organisationen',
+            subtitle: 'Organisationen, Anträge und Einstellungen verwalten.',
             whatIs: 'Was ist dieser Bereich?',
-            whatIsText: 'Hier verwaltest du alles rund um Wachen. Du kannst neue Wachen erstellen, bestehende bearbeiten und Anträge auf neue Wachen prüfen.',
+            whatIsText: 'Hier verwaltest du alles rund um Organisationen. Du kannst neue Organisationen erstellen, bestehende bearbeiten und Anträge auf neue Organisationen prüfen.',
             pagesTitle: 'Was gibt es hier?',
-            pageStations: 'Wachen - Zeigt alle Wachen der Plattform. Du kannst Wachen erstellen, bearbeiten und löschen.',
-            pageApplications: 'Anträge - Personen können beantragen, dass eine neue Wache erstellt wird. Hier prüfst du diese Anträge.',
+            pageStations: 'Organisationen - Zeigt alle Organisationen der Plattform. Du kannst Organisationen erstellen, bearbeiten und löschen.',
+            pageApplications: 'Anträge - Personen können beantragen, dass eine neue Organisation erstellt wird. Hier prüfst du diese Anträge.',
             pageSettings: 'Einstellungen - Systemweite Einstellungen für die Plattform.',
-            dummyTitle: 'Wachen',
-            dummyCreate: 'Neue Wache',
-            tip: 'Beim Erstellen einer Wache kannst du direkt einen Manager zuweisen. Die Person erhält dann eine Einladung per E-Mail.',
+            dummyTitle: 'Organisationen',
+            dummyCreate: 'Neue Organisation',
+            tip: 'Beim Erstellen einer Organisation kannst du direkt einen Manager zuweisen. Die Person erhält dann eine Einladung per E-Mail.',
         },
         adminFirstStation: {
-            title: 'Die erste Wache gründen',
+            title: 'Die erste Organisation gründen',
             subtitle: 'Der erste Schritt nach der Installation.',
             whatIs: 'Warum diese Seite?',
-            whatIsText: 'Eine frisch installierte Instanz legt nur ihren Administrator an und keine Wache. So trägt die erste Wache von Anfang an den Namen, den ihr wählt, statt eines Platzhalters. Solange die Instanz keine Wache hat, führt die Anmeldung als Administrator hierher, und die Übersicht der Verwaltung weist darauf hin.',
-            howTo: 'Wie gründe ich die Wache?',
-            howToText: 'Gib den Namen der Wache ein und klicke auf „Wache gründen". Du wirst ihr Verwalter und Besitzer.',
+            whatIsText: 'Eine frisch installierte Instanz legt nur ihren Administrator an und keine Organisation. So trägt die erste Organisation von Anfang an den Namen, den ihr wählt, statt eines Platzhalters. Solange die Instanz keine Organisation hat, führt die Anmeldung als Administrator hierher, und die Übersicht der Verwaltung weist darauf hin.',
+            howTo: 'Wie gründe ich die Organisation?',
+            howToText: 'Gib den Namen der Organisation ein und klicke auf „Organisation gründen". Du wirst ihr Verwalter und Besitzer.',
             afterTitle: 'Wie geht es weiter?',
-            afterText: 'Gleich danach öffnet sich die Einrichtung der neuen Wache: Adresse, Module, Rechte, Gruppen und die Frage, wie die Wache im Verzeichnis gelistet wird. Neu gegründete Wachen sind zunächst öffentlich gelistet; das kannst du im Schritt zur Sichtbarkeit ändern.',
-            tip: 'Diese Seite gibt es nur, solange die Instanz keine Wache hat. Weitere Wachen legst du unter „Wachen verwalten" an. Instanzen, die schon länger laufen, behalten ihre bisherigen Wachen.',
+            afterText: 'Gleich danach öffnet sich die Einrichtung der neuen Organisation: Adresse, Module, Rechte, Gruppen und die Frage, wie die Organisation im Verzeichnis gelistet wird. Neu gegründete Organisationen sind zunächst öffentlich gelistet; das kannst du im Schritt zur Sichtbarkeit ändern.',
+            tip: 'Diese Seite gibt es nur, solange die Instanz keine Organisation hat. Weitere Organisationen legst du unter „Organisationen verwalten" an. Instanzen, die schon länger laufen, behalten ihre bisherigen Organisationen.',
         },
         adminStations: {
-            title: 'Wachen verwalten',
-            subtitle: 'Alle Wachen der Plattform mit ihrem Stand, anlegen, bearbeiten und an die Einrichtung erinnern.',
-            whatIs: 'Was sind Wachen?',
-            whatIsText: 'Jede Wache ist eine eigenständige Einheit auf der Plattform - mit eigenen Mitgliedern, Gruppen, Terminen und Inventar. Als Admin verwaltest du alle Wachen.',
+            title: 'Organisationen verwalten',
+            subtitle: 'Alle Organisationen der Plattform mit ihrem Stand, anlegen, bearbeiten und an die Einrichtung erinnern.',
+            whatIs: 'Was sind Organisationen?',
+            whatIsText: 'Jede Organisation ist eine eigenständige Einheit auf der Plattform - mit eigenen Mitgliedern, Gruppen, Terminen und Inventar. Als Admin verwaltest du alle Organisationen.',
             listTitle: 'Was die Liste zeigt',
-            listText: 'Zu jeder Wache siehst du ihr Logo, den Namen, ihren Stand und wie viele Mitglieder sie hat. Archivierte Mitglieder zählen dabei nicht mit. Dazu kommen der Verbund, falls sie in einem ist, und wer sie verwaltet. Hat eine Wache kein Logo, stehen dort ihre Anfangsbuchstaben.',
-            statesTitle: 'Der Stand einer Wache',
+            listText: 'Zu jeder Organisation siehst du ihr Logo, den Namen, ihren Stand und wie viele Mitglieder sie hat. Archivierte Mitglieder zählen dabei nicht mit. Dazu kommen der Verbund, falls sie in einem ist, und wer sie verwaltet. Hat eine Organisation kein Logo, stehen dort ihre Anfangsbuchstaben.',
+            statesTitle: 'Der Stand einer Organisation',
             statesText: '„Eingerichtet" heißt, die Verwaltung hat die Einrichtung abgeschlossen. „In Einrichtung" heißt, die Verwaltung kann sich anmelden, ist mit der Einrichtung aber noch nicht fertig.',
             statesWaitingText: '„Wartet auf Verwaltung" heißt, die Verwaltung kann sich noch nicht anmelden: Sie hat noch kein Passwort gewählt oder ihre Adresse nicht bestätigt. „Ohne Verwaltung" heißt, es ist noch niemand eingetragen.',
             filterTitle: 'Filtern und Ansicht',
-            filterText: 'Mit den Knöpfen oben links wählst du, welche Wachen du siehst: alle, die eingerichteten, die auf Einrichtung warten, oder die ohne Verwaltung. „Warten auf Einrichtung" zeigt die Wachen, die „Wartet auf Verwaltung" oder „In Einrichtung" sind. Der Filter steht auch in der Adresse der Seite, so führt die Übersicht direkt hierher.',
-            viewText: 'Rechts daneben wechselst du zwischen „Kacheln" und „Tabelle". Dein Browser merkt sich die Wahl. Die Tabelle zeigt dieselben Angaben, dazu seit wann eine Wache wartet und wann zuletzt erinnert wurde. Über „Spalten" blendest du weitere ein, zum Beispiel wann die Wache angelegt wurde.',
+            filterText: 'Mit den Knöpfen oben links wählst du, welche Organisationen du siehst: alle, die eingerichteten, die auf Einrichtung warten, oder die ohne Verwaltung. „Warten auf Einrichtung" zeigt die Organisationen, die „Wartet auf Verwaltung" oder „In Einrichtung" sind. Der Filter steht auch in der Adresse der Seite, so führt die Übersicht direkt hierher.',
+            viewText: 'Rechts daneben wechselst du zwischen „Kacheln" und „Tabelle". Dein Browser merkt sich die Wahl. Die Tabelle zeigt dieselben Angaben, dazu seit wann eine Organisation wartet und wann zuletzt erinnert wurde. Über „Spalten" blendest du weitere ein, zum Beispiel wann die Organisation angelegt wurde.',
             tilesTitle: 'So sehen die Kacheln aus',
             tableTitle: 'So sieht die Tabelle aus',
             remindTitle: 'Die Verwaltung erinnern',
-            remindText: 'Bei einer Wache, die auf Einrichtung wartet, steht „Erinnerung senden". Kann sich die Verwaltung noch nicht anmelden, bekommt sie einen neuen Link, um ein Passwort zu wählen oder ihre Adresse zu bestätigen. Kann sie sich schon anmelden, bekommt sie eine Mail, dass die Wache noch auf ihre Einrichtung wartet.',
+            remindText: 'Bei einer Organisation, die auf Einrichtung wartet, steht „Erinnerung senden". Kann sich die Verwaltung noch nicht anmelden, bekommt sie einen neuen Link, um ein Passwort zu wählen oder ihre Adresse zu bestätigen. Kann sie sich schon anmelden, bekommt sie eine Mail, dass die Organisation noch auf ihre Einrichtung wartet.',
             remindAfterText: 'Darunter steht, wann zuletzt erinnert wurde, und ob von Hand oder automatisch. Nach einer Erinnerung von Hand ist der Knopf zehn Minuten lang gesperrt, damit ein Doppelklick nur eine Mail verschickt. Kann deine Instanz keine Mails senden, gilt eine offene Bestätigung der Adresse stattdessen gleich als erteilt.',
             autoTitle: 'Automatische Erinnerungen',
-            autoText: 'Wartet eine Wache auf ihre Verwaltung, erinnert Ember von selbst: einmal nach 7 Tagen und einmal nach 21 Tagen. Danach kommt keine automatische Erinnerung mehr. Die Tage zählen ab dem Moment, an dem die Verwaltung eingetragen wurde, auch bei angenommenen Anträgen und importierten Wachen. Bei Wachen, die schon vor diesem Update gewartet haben, zählen die Tage ab dem Update.',
-            autoSkipText: 'Eine automatische Erinnerung fällt aus, wenn in den 24 Stunden davor schon erinnert wurde. Ember schreibt auch nicht an eine Verwaltung ohne eigene Adresse oder an eine Adresse, die die letzte Mail abgewiesen hat. Wartet eine Wache schon länger als 35 Tage, holt Ember die Erinnerung nach 21 Tagen nicht mehr nach.',
+            autoText: 'Wartet eine Organisation auf ihre Verwaltung, erinnert Ember von selbst: einmal nach 7 Tagen und einmal nach 21 Tagen. Danach kommt keine automatische Erinnerung mehr. Die Tage zählen ab dem Moment, an dem die Verwaltung eingetragen wurde, auch bei angenommenen Anträgen und importierten Organisationen. Bei Organisationen, die schon vor diesem Update gewartet haben, zählen die Tage ab dem Update.',
+            autoSkipText: 'Eine automatische Erinnerung fällt aus, wenn in den 24 Stunden davor schon erinnert wurde. Ember schreibt auch nicht an eine Verwaltung ohne eigene Adresse oder an eine Adresse, die die letzte Mail abgewiesen hat. Wartet eine Organisation schon länger als 35 Tage, holt Ember die Erinnerung nach 21 Tagen nicht mehr nach.',
             autoResetText: 'Trägst du eine neue Verwaltung ein, beginnt die Wartezeit von vorn, und mit ihr beide Erinnerungen. Eine Erinnerung von Hand verschiebt die automatischen nicht.',
-            movedText: 'Ist eine Wache auf eine andere Instanz umgezogen, bleibt hier eine Kopie zurück. Diese Kopie wartet auf niemanden: Sie wird nie erinnert und zählt nicht zu den wartenden Wachen.',
-            createTitle: 'Wache erstellen',
-            createText: 'Klicke auf Neue Wache und gib einen Namen ein. Nach dem Erstellen kannst du einen Manager zuweisen - die Person, die die Wache verwaltet. In der Tabellenansicht stehen „Neue Wache" und „Wache importieren" als Knöpfe über der Tabelle.',
-            editTitle: 'Wache bearbeiten',
-            editText: 'Auf der Bearbeitungsseite kannst du den Namen der Wache ändern und den Manager wechseln. Wenn die Manager-E-Mail noch kein Konto hat, wird automatisch eine Einladung versendet.',
-            importTitle: 'Wache importieren',
-            importText: 'Du kannst eine Wache von einer anderen Ember-Instanz importieren. Klicke auf „Wache importieren" und gib den Transfer-Code ein, den der Manager der Quell-Wache erstellt hat. Die Adresse der Quelle steckt schon im Code.',
-            deleteTitle: 'Wache löschen',
-            deleteText: 'Wenn du eine Wache löschst, werden alle zugehörigen Daten (Mitglieder, Termine, Inventar usw.) unwiderruflich gelöscht.',
+            movedText: 'Ist eine Organisation auf eine andere Instanz umgezogen, bleibt hier eine Kopie zurück. Diese Kopie wartet auf niemanden: Sie wird nie erinnert und zählt nicht zu den wartenden Organisationen.',
+            createTitle: 'Organisation erstellen',
+            createText: 'Klicke auf Neue Organisation und gib einen Namen ein. Nach dem Erstellen kannst du einen Manager zuweisen - die Person, die die Organisation verwaltet. In der Tabellenansicht stehen „Neue Organisation" und „Organisation importieren" als Knöpfe über der Tabelle.',
+            editTitle: 'Organisation bearbeiten',
+            editText: 'Auf der Bearbeitungsseite kannst du den Namen der Organisation ändern und den Manager wechseln. Wenn die Manager-E-Mail noch kein Konto hat, wird automatisch eine Einladung versendet.',
+            importTitle: 'Organisation importieren',
+            importText: 'Du kannst eine Organisation von einer anderen Ember-Instanz importieren. Klicke auf „Organisation importieren" und gib den Transfer-Code ein, den der Manager der Quellorganisation erstellt hat. Die Adresse der Quelle steckt schon im Code.',
+            deleteTitle: 'Organisation löschen',
+            deleteText: 'Wenn du eine Organisation löschst, werden alle zugehörigen Daten (Mitglieder, Termine, Inventar usw.) unwiderruflich gelöscht.',
             tip: 'Sei vorsichtig beim Löschen - es gibt kein Zurück.',
         },
         adminSystemNews: {
             title: 'Systemmeldungen',
-            subtitle: 'Etwas allen Wachen auf einmal sagen',
+            subtitle: 'Etwas allen Organisationen auf einmal sagen',
             whatIs: 'Was eine Systemmeldung ist',
-            whatIsText: 'Eine Systemmeldung wird einmal geschrieben und in jeder Wache gelesen. Sie steht dort in der normalen Neuigkeitenliste, zwischen dem, was die Wache selbst geschrieben hat. Es gibt sie nur einmal: eine Korrektur gilt überall, ein Zurückziehen entfernt sie überall.',
-            authorText: 'Als Absender steht Ember daneben, mit einem Abzeichen „System“. Die Instanz ist in keiner Wache Mitglied, deshalb gibt es kein Profil und kein Bild dazu.',
+            whatIsText: 'Eine Systemmeldung wird einmal geschrieben und in jeder Organisation gelesen. Sie steht dort in der normalen Neuigkeitenliste, zwischen dem, was die Organisation selbst geschrieben hat. Es gibt sie nur einmal: eine Korrektur gilt überall, ein Zurückziehen entfernt sie überall.',
+            authorText: 'Als Absender steht Ember daneben, mit einem Abzeichen „System“. Die Instanz ist in keiner Organisation Mitglied, deshalb gibt es kein Profil und kein Bild dazu.',
             audienceTitle: 'Für wen sie sichtbar ist',
-            audienceText: 'Ohne Auswahl liest sie jeder. Mit Auswahl liest sie nur, wer einen der gewählten Mitgliedstypen hat. Gruppen, Tags und einzelne Mitglieder gibt es nur innerhalb einer Wache, die Meldung steht aber in allen, deshalb werden sie hier nicht angeboten.',
+            audienceText: 'Ohne Auswahl liest sie jeder. Mit Auswahl liest sie nur, wer einen der gewählten Mitgliedstypen hat. Gruppen, Tags und einzelne Mitglieder gibt es nur innerhalb einer Organisation, die Meldung steht aber in allen, deshalb werden sie hier nicht angeboten.',
             notifyTitle: 'Benachrichtigen',
-            notifyText: 'Ohne Häkchen finden die Mitglieder die Meldung beim nächsten Blick in die Neuigkeiten. Mit Häkchen bekommt jedes Mitglied jeder Wache eine Benachrichtigung, so wie bei einer Neuigkeit der eigenen Wache.',
+            notifyText: 'Ohne Häkchen finden die Mitglieder die Meldung beim nächsten Blick in die Neuigkeiten. Mit Häkchen bekommt jedes Mitglied jeder Organisation eine Benachrichtigung, so wie bei einer Neuigkeit der eigenen Organisation.',
             notifyTip: 'Sparsam einsetzen. Wer für jede Wartungsankündigung geweckt wird, übersieht irgendwann die Meldung, auf die es ankommt.',
             commentsTitle: 'Kommentare',
-            commentsText: 'Unter einer Systemmeldung kann jeder kommentieren. Eine Wache sieht dabei nur die Kommentare aus der eigenen Wache. Hier in der Verwaltung sind alle zu sehen, mit der Wache, aus der sie kommen: eine Frage unter einer Meldung ist an die Instanz gerichtet, und sie lässt sich nur beantworten, wenn man sie liest.',
+            commentsText: 'Unter einer Systemmeldung kann jeder kommentieren. Eine Organisation sieht dabei nur die Kommentare aus der eigenen Organisation. Hier in der Verwaltung sind alle zu sehen, mit der Organisation, aus der sie kommen: eine Frage unter einer Meldung ist an die Instanz gerichtet, und sie lässt sich nur beantworten, wenn man sie liest.',
             correctTitle: 'Korrigieren und zurückziehen',
             correctText: 'Eine Meldung lässt sich nachträglich ändern. Eine Korrektur benachrichtigt nicht noch einmal.',
-            retractText: 'Beim Zurückziehen verschwindet die Meldung aus allen Wachen, zusammen mit den Kommentaren darunter.',
+            retractText: 'Beim Zurückziehen verschwindet die Meldung aus allen Organisationen, zusammen mit den Kommentaren darunter.',
         },
         adminApplications: {
-            title: 'Wachanträge',
-            subtitle: 'Anträge auf Erstellung neuer Wachen prüfen.',
-            whatIs: 'Was sind Wachanträge?',
-            whatIsText: 'Personen können über das öffentliche Formular die Erstellung einer neuen Wache beantragen. Hier siehst du diese Anträge und kannst sie bearbeiten.',
+            title: 'Organisationsanträge',
+            subtitle: 'Anträge auf Erstellung neuer Organisationen prüfen.',
+            whatIs: 'Was sind Organisationsanträge?',
+            whatIsText: 'Personen können über das öffentliche Formular die Erstellung einer neuen Organisation beantragen. Hier siehst du diese Anträge und kannst sie bearbeiten.',
             processTitle: 'Antrag bearbeiten',
-            accept: 'Annehmen - Die Wache wird erstellt und die Person wird als Manager eingesetzt.',
+            accept: 'Annehmen - Die Organisation wird erstellt und die Person wird als Manager eingesetzt.',
             deny: 'Ablehnen - Der Antrag wird abgelehnt. Du kannst eine Begründung angeben.',
             tabsTitle: 'Tabs',
             tabsText: 'Über die Tabs oben kannst du zwischen ausstehenden und allen Anträgen wechseln.',
@@ -7405,34 +7405,34 @@ volumes:
             tip: 'Der Antragsteller muss seine E-Mail-Adresse bestätigen, bevor du den Antrag bearbeiten kannst.',
         },
         adminStationImport: {
-            title: 'Wache importieren',
-            subtitle: 'Eine Wache von einer anderen Ember-Instanz übernehmen.',
+            title: 'Organisation importieren',
+            subtitle: 'Eine Organisation von einer anderen Ember-Instanz übernehmen.',
             whatIs: 'Was ist das?',
             whatIsText: 'Diese Seite zeigt den Fortschritt eines laufenden Imports. Tabellen, das Speicher-Backend, Dateien und Avatare werden nacheinander abgearbeitet.',
             phasesTitle: 'Ablauf',
             phasesText: 'Zuerst werden alle Tabellen in topologischer Reihenfolge übernommen, dann wird das Speicher-Backend abgeglichen und schließlich werden Dateien und Avatare kopiert.',
             failureTitle: 'Was passiert bei einem Fehler?',
-            failureText: 'Schlägt der Import fehl, wird die Zielwache nicht automatisch gelöscht. Sende den Transfer-Code erneut oder lösche die Wache manuell und beginne neu.',
+            failureText: 'Schlägt der Import fehl, wird die Zielorganisation nicht automatisch gelöscht. Sende den Transfer-Code erneut oder lösche die Organisation manuell und beginne neu.',
         },
         adminStationEdit: {
-            title: 'Wache bearbeiten',
-            subtitle: 'Eine einzelne Wache konfigurieren.',
+            title: 'Organisation bearbeiten',
+            subtitle: 'Eine einzelne Organisation konfigurieren.',
             whatShown: 'Was kannst du hier tun?',
-            whatShownText: 'Auf dieser Seite bearbeitest du die Einstellungen einer einzelnen Wache. Du kannst den Namen ändern und den Manager wechseln.',
+            whatShownText: 'Auf dieser Seite bearbeitest du die Einstellungen einer einzelnen Organisation. Du kannst den Namen ändern und den Manager wechseln.',
             createModeTitle: 'Erstellen vs. Bearbeiten',
             createModeText: 'Diese Seite hat zwei Modi: Beim Erstellen gibst du einen Namen und optional eine Manager-E-Mail ein. Beim Bearbeiten siehst du den aktuellen Manager und kannst ihn wechseln.',
             nameTitle: 'Name ändern',
-            nameText: 'Ändere den Namen der Wache. Der Name wird überall auf der Plattform angezeigt.',
+            nameText: 'Ändere den Namen der Organisation. Der Name wird überall auf der Plattform angezeigt.',
             managerTitle: 'Manager zuweisen',
-            managerText: 'Der Manager ist die Person, die die Wache verwaltet. Gib die E-Mail-Adresse ein - wenn noch kein Konto existiert, wird automatisch eine Einladung versendet.',
+            managerText: 'Der Manager ist die Person, die die Organisation verwaltet. Gib die E-Mail-Adresse ein - wenn noch kein Konto existiert, wird automatisch eine Einladung versendet.',
             accountStateText: '„Konto aktiv" heißt, der Manager kann sich anmelden. „Einrichtung ausstehend" heißt, er hat noch kein Passwort gewählt oder seine Adresse noch nicht bestätigt.',
             exampleTitle: 'So sieht die Seite aus',
             reminderTitle: 'An die Einrichtung erinnern',
-            reminderText: 'Wartet die Wache noch auf ihren Manager, steht im Kasten des Managers ihr Stand: „Wartet auf Verwaltung" oder „In Einrichtung". Darunter findest du „Erinnerung senden", genau wie in der Wachenliste.',
+            reminderText: 'Wartet die Organisation noch auf ihren Manager, steht im Kasten des Managers ihr Stand: „Wartet auf Verwaltung" oder „In Einrichtung". Darunter findest du „Erinnerung senden", genau wie in der Organisationsliste.',
             reminderMailText: 'Kann sich der Manager noch nicht anmelden, bekommt er einen neuen Link. Kann er sich anmelden, erinnert ihn die Mail daran, die Einrichtung abzuschließen. Darunter steht, wann zuletzt erinnert wurde, von Hand oder automatisch nach 7 und 21 Tagen.',
             instanceMailTitle: 'Mailanbieter der Instanz',
-            instanceMailText: 'Im Kasten „Mailanbieter der Instanz" gibst du der Wache die Anbieter der Instanz frei. Dann verschickt die Instanz ihre Mails mit, sobald die eigenen Anbieter der Wache für den Tag nichts mehr übrig haben. Eine feste Höchstzahl an Mails pro Tag nur für diese Wache ist möglich. Leer gilt nur der Anteil aller Wachen in Prozent.',
-            tip: 'Wenn du den Manager wechselst, erhält die neue Person alle Verwaltungsrechte für die Wache.',
+            instanceMailText: 'Im Kasten „Mailanbieter der Instanz" gibst du der Organisation die Anbieter der Instanz frei. Dann verschickt die Instanz ihre Mails mit, sobald die eigenen Anbieter der Organisation für den Tag nichts mehr übrig haben. Eine feste Höchstzahl an Mails pro Tag nur für diese Organisation ist möglich. Leer gilt nur der Anteil aller Organisationen in Prozent.',
+            tip: 'Wenn du den Manager wechselst, erhält die neue Person alle Verwaltungsrechte für die Organisation.',
         },
         membersDetail: {
             title: 'Mitglied - Detailansicht',
@@ -7463,7 +7463,7 @@ volumes:
             missingText: 'Was für das Mitglied vorgesehen, aber noch nicht zugewiesen ist, steht als Karte „Fehlt“ direkt bei den anderen Gegenständen seines Inventars. Neben dem Namen des Inventars steht, wie viele es hat, wie viele es haben soll und wie viele fehlen. Das sind dieselben Vorgaben, mit denen auch die Überprüfung arbeitet: was die Rolle und die Gruppen des Mitglieds verlangen. Ein verlorener Gegenstand zählt dabei nicht mit, auch wenn er noch beim Mitglied steht, sodass für ihn eine Karte „Fehlt“ erscheint.',
             incomingText: 'Bringt ein laufender Vorgang dem Mitglied etwas, steht dafür eine Karte „Kommt“ im passenden Inventar. Darauf steht das vorgesehene Teil oder, solange noch keins feststeht, das Inventar und die Größe. Darunter steht, welcher Schritt als Nächstes kommt, und der Link führt zum Vorgang. Die Karte füllt eine Lücke, deshalb zeigt dieses Inventar eine fehlende Karte weniger. Bei einem Tausch gilt das erst, wenn das alte Teil abgegeben ist. Du siehst die Karten, wenn du die Vorgänge sehen darfst.',
             missingHandOutText: '„Zuweisen“ auf einer fehlenden Karte öffnet ein Fenster für genau dieses Inventar. Hat es Größen, wählst du zuerst die Größe, dann stehen die passenden Gegenstände aus dem Lager oben in der Suche. Liegt nichts Passendes im Lager, legst du mit „Neu anlegen und zuweisen“ einen neuen Gegenstand an. Sobald die Vorgabe erfüllt ist, verschwindet die Karte.',
-            missingProcureText: 'Gibt es den Gegenstand noch gar nicht, bestellst du ihn mit „Beschaffen“. Inventar und Mitglied sind schon ausgefüllt. Die Karte zeigt danach „Beschaffung geplant“ oder „Beschaffung bestellt“, ein Klick darauf öffnet die Beschaffung. Das geht nur bei Inventaren gleicher Stücke und wenn eure Wache die Beschaffung nutzt.',
+            missingProcureText: 'Gibt es den Gegenstand noch gar nicht, bestellst du ihn mit „Beschaffen“. Inventar und Mitglied sind schon ausgefüllt. Die Karte zeigt danach „Beschaffung geplant“ oder „Beschaffung bestellt“, ein Klick darauf öffnet die Beschaffung. Das geht nur bei Inventaren gleicher Stücke und wenn eure Organisation die Beschaffung nutzt.',
             financeTitle: 'Finanzen',
             financeText: 'Führst du bei einem Konto oder Topf die Bücher oder sortierst die Erstattungen, hat die Seite den Tab Finanzen. '
                 + 'Er zeigt die offenen und bezahlten Posten, die Erstattungen, die ausgestellten Belege und die letzten Buchungen '
@@ -7519,7 +7519,7 @@ volumes:
             oneTimePasswordTitle: 'Einmalpasswort erstellen',
             oneTimePasswordText: 'Unter den Tabs findest du „Einmalpasswort erstellen". Damit bekommt das Mitglied ein neues Passwort, das Ember auswürfelt. Das hilft, wenn keine Mail mit Link ankommen kann.',
             oneTimePasswordEffects: 'Das alte Passwort funktioniert danach nicht mehr, und alle Sitzungen enden. Ember zeigt dir die Zugangsdaten einmal, zum Kopieren oder Drucken. Beim ersten Anmelden wählt das Mitglied ein eigenes Passwort, das Einmalpasswort gilt sieben Tage.',
-            oneTimePasswordAlone: 'Das geht nur für Konten, die allein zu deiner Wache gehören. Ist das Konto auch an einer anderen Wache, hat es eine Rolle in einem Verband oder verwaltet es die Instanz, zeigt Ember dir das an. Dann hilft die Administration der Instanz.',
+            oneTimePasswordAlone: 'Das geht nur für Konten, die allein zu deiner Organisation gehören. Ist das Konto auch in einer anderen Organisation, hat es eine Rolle in einem Verband oder verwaltet es die Instanz, zeigt Ember dir das an. Dann hilft die Administration der Instanz.',
             tip: 'Berechtigungen bestimmen, was ein Mitglied sehen und tun darf. Sei vorsichtig beim Zuweisen von Verwaltungsrechten.',
         },
         membersImport: {
@@ -7537,13 +7537,13 @@ volumes:
             mergeTitle: 'Zusammenführen & Aufteilen',
             mergeText: 'Du kannst zwei Spalten zu einem Feld zusammenführen (z.B. Straße + Hausnummer) oder eine Spalte auf mehrere Felder aufteilen (z.B. „Max Mustermann" → Vorname + Nachname).',
             valueMapTitle: 'Werte zuordnen',
-            valueMapText: 'Bei Ja/Nein-Feldern, Auswahlfeldern und der Gruppenspalte kannst du die Werte aus der Datei auf die richtigen Zielwerte abbilden (z.B. „m" → „männlich"). Die möglichen Zielwerte stehen zur Auswahl, du musst sie nicht abtippen. Bei Gruppen bekommst du die Gruppen deiner Wache angeboten, damit aus „JF 1" nicht versehentlich eine zweite Gruppe entsteht.',
+            valueMapText: 'Bei Ja/Nein-Feldern, Auswahlfeldern und der Gruppenspalte kannst du die Werte aus der Datei auf die richtigen Zielwerte abbilden (z.B. „m" → „männlich"). Die möglichen Zielwerte stehen zur Auswahl, du musst sie nicht abtippen. Bei Gruppen bekommst du die Gruppen deiner Organisation angeboten, damit aus „JF 1" nicht versehentlich eine zweite Gruppe entsteht.',
             previewTitle: 'Schritt 3: Vorschau prüfen',
             previewText: 'Vor dem endgültigen Import siehst du eine Vorschau aller Einträge. Prüfe die Zuordnungen, bevor die Daten importiert werden.',
             skipRowTitle: 'Einzelne Zeilen überspringen',
             skipRowText: 'Jede Zeile der Vorschau lässt sich überspringen und wieder hereinnehmen. Das ist einfacher, als die Datei zu bearbeiten und von vorn anzufangen, wenn eine Zeile zu jemandem gehört, der nicht mehr dabei ist.',
             duplicatesTitle: 'Dieselbe Liste erneut einlesen',
-            duplicatesText: 'Wer schon an der Wache ist, wird übersprungen und nicht doppelt angelegt. Erkannt wird das an der E-Mail-Adresse, und wo die Datei keine enthält, am Namen innerhalb deiner Wache. Am Ende steht, wer übersprungen wurde.',
+            duplicatesText: 'Wer schon in der Organisation ist, wird übersprungen und nicht doppelt angelegt. Erkannt wird das an der E-Mail-Adresse, und wo die Datei keine enthält, am Namen innerhalb deiner Organisation. Am Ende steht, wer übersprungen wurde.',
             groupsFitText: 'Nimmt eine Gruppe aus der Datei den Mitgliedstyp nicht auf oder ist das Mitglied schon in '
                 + 'einer anderen Gruppe ihres Gruppensets, wird es trotzdem angelegt, aber nicht zugeordnet. Die Zeile '
                 + 'steht am Ende in den Hinweisen.',
@@ -7570,8 +7570,8 @@ volumes:
             fromEventTitle: 'Aus einem Termin geschrieben',
             fromEventText: 'Steht oben ein blauer Hinweis, kommt der Entwurf aus einem Termin: du hast dort „Als Neuigkeit ankündigen" gewählt. Der Entwurf besteht schon aus Blöcken: ein Terminblock für den Tag, die Beschreibung des Termins und ein Text mit Anmeldeschluss, Plätzen und den Angaben aus der Terminübersicht. Jeden Block kannst du ändern, verschieben oder löschen. War der Termin auf eine Auswahl beschränkt, ist es die Neuigkeit auch.',
             eventBlockTitle: 'Terminblock',
-            eventBlockText: 'Ein Terminblock zeigt einen Termin immer mit seinem aktuellen Namen, seiner Zeit und einem Link. In Neuigkeiten und Wiki-Artikeln kannst du auch interne Termine wählen, sofern alle Mitglieder sie sehen dürfen. Termine nur für einen Teil der Wache stehen nicht zur Wahl, auch wenn du selbst sie sehen darfst, denn der Block zeigt allen Lesern dasselbe. Bei wiederkehrenden Terminen legst du fest, welcher Tag gemeint ist. Wer den Termin nicht sehen darf, etwa auf einer Partnerwache oder im öffentlichen Blog, sieht an dieser Stelle nur den Hinweis, dass der Termin nicht verfügbar ist.',
-            fromEventWideningText: 'Schaltest du so einen Entwurf zum Blog oder zu Partnerwachen frei, wird der Hinweis rot und zählt auf, welche Angaben des Termins die Neuigkeit mitnimmt und welche davon am Termin selbst nicht öffentlich sind.',
+            eventBlockText: 'Ein Terminblock zeigt einen Termin immer mit seinem aktuellen Namen, seiner Zeit und einem Link. In Neuigkeiten und Wiki-Artikeln kannst du auch interne Termine wählen, sofern alle Mitglieder sie sehen dürfen. Termine nur für einen Teil der Organisation stehen nicht zur Wahl, auch wenn du selbst sie sehen darfst, denn der Block zeigt allen Lesern dasselbe. Bei wiederkehrenden Terminen legst du fest, welcher Tag gemeint ist. Wer den Termin nicht sehen darf, etwa bei einer Partnerorganisation oder im öffentlichen Blog, sieht an dieser Stelle nur den Hinweis, dass der Termin nicht verfügbar ist.',
+            fromEventWideningText: 'Schaltest du so einen Entwurf zum Blog oder zu Partnerorganisationen frei, wird der Hinweis rot und zählt auf, welche Angaben des Termins die Neuigkeit mitnimmt und welche davon am Termin selbst nicht öffentlich sind.',
             contentTitle: 'Inhalt',
             contentText: 'Schreibe deinen Text. Du kannst Markdown verwenden: **fett**, *kursiv*, ## Überschriften, - Listen, [Links](url).',
             previewTitle: 'Vorschau',
@@ -7581,13 +7581,13 @@ volumes:
             markdownEditorText: 'Der Inhalt wird mit einem Rich-Text-Editor geschrieben. Du kannst Text fett, kursiv und als Liste formatieren.',
             tagRestrictionsText: 'Neben Gruppen kannst du auch nach Tags einschränken. So erreichst du genau die richtigen Mitglieder.',
             federationTitle: 'Föderation',
-            federationText: 'Wenn deine Wache Föderationspartner hat, kannst du Neuigkeiten auch an Partnerwachen teilen. Wähle aus, ob alle oder nur bestimmte Partner die Neuigkeit sehen.',
+            federationText: 'Wenn deine Organisation Föderationspartner hat, kannst du Neuigkeiten auch an Partnerorganisationen teilen. Wähle aus, ob alle oder nur bestimmte Partner die Neuigkeit sehen.',
             attachmentsTitle: 'Anhänge',
-            attachmentsText: 'Eine Neuigkeit kann Dateien mitgeben - das Protokoll, das Anmeldeformular, den Flyer. Du wählst sie aus den Medien der Wache, gibst ihnen bei Bedarf einen Anzeigenamen und bringst sie in die Reihenfolge, in der sie unter dem Text stehen sollen.',
-            attachmentsTravelText: 'Anhänge gehören zur Neuigkeit, nicht zum Text: sie stehen unter dem Beitrag, reisen im Blog-Feed mit und erscheinen auch bei Partnerwachen. Wer den Link kennt, kann die Datei laden - für wirklich vertrauliche Unterlagen ist ein Anhang deshalb nicht gedacht.',
+            attachmentsText: 'Eine Neuigkeit kann Dateien mitgeben - das Protokoll, das Anmeldeformular, den Flyer. Du wählst sie aus den Medien der Organisation, gibst ihnen bei Bedarf einen Anzeigenamen und bringst sie in die Reihenfolge, in der sie unter dem Text stehen sollen.',
+            attachmentsTravelText: 'Anhänge gehören zur Neuigkeit, nicht zum Text: sie stehen unter dem Beitrag, reisen im Blog-Feed mit und erscheinen auch bei Partnerorganisationen. Wer den Link kennt, kann die Datei laden - für wirklich vertrauliche Unterlagen ist ein Anhang deshalb nicht gedacht.',
             blocksTitle: 'Mit dem Seiten-Editor schreiben',
             blocksText: 'Für längere Beiträge kannst du eine Neuigkeit auf den Seiten-Editor umstellen: Zeilen und Spalten, Bilder neben dem Text, Hinweiskästen, Galerien, Code-Blöcke. Dein bisheriger Text wandert dabei in einen einzelnen Textblock und geht nicht verloren.',
-            blocksOneWayText: 'Der Weg zurück ist nicht vorgesehen. Der gespeicherte Text einer Block-Neuigkeit wird bei jedem Speichern aus den Blöcken erzeugt - davon leben Suche, Vorschau, Feed und Partnerwachen. Wer wieder einfach schreiben will, legt eine neue Neuigkeit an.',
+            blocksOneWayText: 'Der Weg zurück ist nicht vorgesehen. Der gespeicherte Text einer Block-Neuigkeit wird bei jedem Speichern aus den Blöcken erzeugt - davon leben Suche, Vorschau, Feed und Partnerorganisationen. Wer wieder einfach schreiben will, legt eine neue Neuigkeit an.',
             tip: 'Mitglieder mit aktivierten E-Mail-Benachrichtigungen werden automatisch informiert.',
         },
         eventEdit: {
@@ -7596,9 +7596,9 @@ volumes:
             categoryManagersTitle: 'Termine deiner Kategorie',
             categoryManagersText: 'Verwaltest du eine Kategorie, darfst du ihre Termine anlegen, ändern, löschen, absagen und einzelne Tage wieder aufnehmen. Dazu gehören Fragen, Anmeldelisten, Dateien, benötigtes Material, Erinnerungen, wer sich anmelden darf und Dokumente zum Mitbringen. Die Berechtigung „Termine erstellen“ brauchst du dafür nicht.',
             categoryManagersFilingText: 'Ein Termin, den du anlegst oder änderst, gehört immer zu einer deiner Kategorien. Du kannst ihn nur zwischen Kategorien verschieben, die du verwaltest. Interne Dateien siehst du nur mit der Berechtigung „Interne Termindaten“.',
-            categoryManagersLimitsText: 'Nicht dazu gehören das Teilen mit Partnerwachen, die Orte der Partner, Terminvorlagen, die Kategorien selbst, Pausen und Feld-Vorbelegungen. Das bleibt bei Mitgliedern mit den passenden Berechtigungen.',
+            categoryManagersLimitsText: 'Nicht dazu gehören das Teilen mit Partnerorganisationen, die Orte der Partner, Terminvorlagen, die Kategorien selbst, Pausen und Feld-Vorbelegungen. Das bleibt bei Mitgliedern mit den passenden Berechtigungen.',
             categoryManagersExample: 'Beispiel aus der Demo: Lisa Weber gehört zu den Betreuern und verwaltet so die Kategorie „Wettbewerbe“. Den Kreiswettbewerb bearbeitet sie, einen Übungsabend nicht.',
-            eventGroupPart: 'Gehört ein Termin zu einer Terminreihe, fehlen hier Anmeldung, wer sich anmelden darf, und Teilen mit Partnerwachen. Das legst du bei der Terminreihe fest.',
+            eventGroupPart: 'Gehört ein Termin zu einer Terminreihe, fehlen hier Anmeldung, wer sich anmelden darf, und Teilen mit Partnerorganisationen. Das legst du bei der Terminreihe fest.',
             partLimitText: 'Unter „Plätze pro Termin“ gibst du einem Termin der Terminreihe eine eigene Zahl an Plätzen, etwa für einen größeren Raum. Bleibt das Feld leer, gilt die Zahl der Terminreihe, die als grauer Text im Feld steht.',
             inheritedSettingsTitle: 'Einstellungen der Terminreihe',
             inheritedSettingsText: 'Gehört ein Termin zu einer Terminreihe, übernimmt er Kategorie, Anwesenheitsvorlage und Erinnerungen von ihr. Sie stehen in einem eigenen Kasten und nicht noch einmal im Formular. Mit "Überschreiben" legst du für diesen Termin etwas anderes fest; erst dann erscheint die Einstellung im Formular, wo du sie ändern kannst. Leerst du die eigene Einstellung wieder, gilt wieder die der Terminreihe.',
@@ -7620,20 +7620,20 @@ volumes:
             registrationFieldsOverview: 'Mit „In der Anmeldeliste anzeigen" entscheidest du, ob die Antwort direkt neben dem Namen in der Anmeldeliste steht oder nur an der Anmeldung selbst.',
             registrationFieldsDescription: 'Unter „Erklärung" kannst du in einem Satz sagen, was mit der Frage gemeint ist. Er steht beim Anmelden unter der Frage, in der Anmeldeliste und in Exporten bleibt es beim Namen der Frage.',
             attachmentsTitle: 'Dateien zum Termin',
-            attachmentsText: 'Ein Termin kann Dateien mitgeben: den Laufzettel, das Formular zum Mitbringen, den Plan für den Termin. Du wählst sie aus den Medien der Wache oder lädst sie dort hoch, gibst ihnen bei Bedarf einen Anzeigenamen und bringst sie in die Reihenfolge, in der sie auf der Terminseite stehen sollen.',
+            attachmentsText: 'Ein Termin kann Dateien mitgeben: den Laufzettel, das Formular zum Mitbringen, den Plan für den Termin. Du wählst sie aus den Medien der Organisation oder lädst sie dort hoch, gibst ihnen bei Bedarf einen Anzeigenamen und bringst sie in die Reihenfolge, in der sie auf der Terminseite stehen sollen.',
             attachmentsSavedText: 'Änderungen an den Dateien gelten sofort, nicht erst mit dem Speichern des Termins. Bei einem neuen Termin werden die Dateien angehängt, sobald du ihn speicherst, nach den Dateien einer Vorlage.',
-            attachmentsInternalText: 'Mit dem Schalter „Intern" legst du fest, wer eine Datei bekommt. Ohne ihn sieht sie jeder, der den Termin sehen darf, Partnerwachen eingeschlossen. Mit ihm bleibt sie bei den Leuten, die den Termin durchführen: Wer Termine bearbeiten darf oder das Recht auf interne Termindaten hat, sieht sie, sonst niemand, und an Partnerwachen wird sie nicht weitergegeben.',
-            attachmentsFilesText: 'Dateien liegen weiterhin in den Medien der Wache. Ein angehängtes Bild oder Dokument lässt sich dort nicht löschen, solange ein Termin es mitgibt, und derselbe Laufzettel kann an mehreren Terminen hängen, ohne mehrfach zu belegen.',
+            attachmentsInternalText: 'Mit dem Schalter „Intern" legst du fest, wer eine Datei bekommt. Ohne ihn sieht sie jeder, der den Termin sehen darf, Partnerorganisationen eingeschlossen. Mit ihm bleibt sie bei den Leuten, die den Termin durchführen: Wer Termine bearbeiten darf oder das Recht auf interne Termindaten hat, sieht sie, sonst niemand, und an Partnerorganisationen wird sie nicht weitergegeben.',
+            attachmentsFilesText: 'Dateien liegen weiterhin in den Medien der Organisation. Ein angehängtes Bild oder Dokument lässt sich dort nicht löschen, solange ein Termin es mitgibt, und derselbe Laufzettel kann an mehreren Terminen hängen, ohne mehrfach zu belegen.',
             documentsTitle: 'Mitzubringende Dokumente',
             documentsText: 'Unter „Mitzubringende Dokumente" öffnet „Dokument hinzufügen" die Auswahl der Dokumentvorlagen, die als „Für Termine" markiert sind, etwa eine Einverständniserklärung. Dort suchst du, siehst die erste Seite jeder Vorlage und übernimmst mehrere auf einmal. Jede angemeldete Person oder ihre Erziehungsberechtigten laden auf der Terminseite ein Exemplar herunter, ausgefüllt mit ihren Daten und denen des Termins.',
             documentsSigningText: 'Ist das Modul Dokumente aktiv, lassen sich die Dokumente auch direkt in der App unterschreiben.',
             documentsTemplateText: 'Wird der Termin aus einer Termin-Vorlage erstellt, kommen deren Dokumente mit. Eine archivierte Vorlage bleibt in der Liste, bis du sie entfernst, lässt sich aber nicht neu hinzufügen.',
-            documentsPartnersText: 'Teilt die Wache den Termin mit Partnerwachen, unterschreiben deren Mitglieder ein Dokument mit Unterschriftsfeldern bei ihrer eigenen Wache, und alle dasselbe Exemplar je Termintag. Deshalb darf ein solches Dokument nur den Termin, die Wache und das heutige Datum nennen, keine Person, keine Blöcke nur für manche enthalten und nur die teilnehmende Person, die erste oder eine beliebige erziehungsberechtigte Person unterschreiben lassen. Das wird geprüft, wenn die Dokumente eines geteilten Termins gesetzt werden und wenn ein Termin mit solchen Dokumenten geteilt wird.',
+            documentsPartnersText: 'Teilt die Organisation den Termin mit Partnerorganisationen, unterschreiben deren Mitglieder ein Dokument mit Unterschriftsfeldern bei ihrer eigenen Organisation, und alle dasselbe Exemplar je Termintag. Deshalb darf ein solches Dokument nur den Termin, die Organisation und das heutige Datum nennen, keine Person, keine Blöcke nur für manche enthalten und nur die teilnehmende Person, die erste oder eine beliebige erziehungsberechtigte Person unterschreiben lassen. Das wird geprüft, wenn die Dokumente eines geteilten Termins gesetzt werden und wenn ein Termin mit solchen Dokumenten geteilt wird.',
             title: 'Termin erstellen / bearbeiten',
             subtitle: 'Einen Termin einrichten oder ändern.',
             whatShown: 'Was kannst du hier tun?',
             whatShownText: 'Hier erstellst du einen neuen Termin oder bearbeitest einen bestehenden. Alles steht in einem Formular, in der Reihenfolge, in der du es ausfüllst, und gespeichert wird ganz unten. Erklärungen stecken hinter dem Info-Symbol neben einer Einstellung.',
-            sectionsText: 'Offen stehen nur Name, Zeit, Kategorie, Beschreibung und die Anmeldung mit Plätzen und Anmeldeschluss. Alles andere steht in eingeklappten Abschnitten: Mindestanzahl, Felder und Anwesenheitsliste, Erinnerungen, wer sich anmelden darf und wer den Termin sehen darf, Fragen zur Anmeldung, Dokumente und Dateien sowie Partnerwachen. Neben jedem Abschnitt steht in einer Zeile, was darin eingestellt ist, etwa „Fragen: 3“ oder „nicht festgelegt“. Ein Klick auf die Überschrift öffnet ihn. Muss dir etwas auffallen, etwa eine Freigabe der Vorlage, die nicht übernommen wurde, öffnet er sich von selbst.',
+            sectionsText: 'Offen stehen nur Name, Zeit, Kategorie, Beschreibung und die Anmeldung mit Plätzen und Anmeldeschluss. Alles andere steht in eingeklappten Abschnitten: Mindestanzahl, Felder und Anwesenheitsliste, Erinnerungen, wer sich anmelden darf und wer den Termin sehen darf, Fragen zur Anmeldung, Dokumente und Dateien sowie Partnerorganisationen. Neben jedem Abschnitt steht in einer Zeile, was darin eingestellt ist, etwa „Fragen: 3“ oder „nicht festgelegt“. Ein Klick auf die Überschrift öffnet ihn. Muss dir etwas auffallen, etwa eine Freigabe der Vorlage, die nicht übernommen wurde, öffnet er sich von selbst.',
             generalTitle: 'Name, Zeit und Wiederholung',
             generalText: 'Oben stehen der Name sowie Beginn und Ende, jeweils mit Datum und Uhrzeit in eigenen Feldern. Mit „Wiederkehrend“ wird daraus ein wiederkehrender Termin: daneben wählst du den Rhythmus und den Wochentag.',
             generalFollowText: 'Verschiebst du den Beginn, wandert das Ende mit, sodass der Termin gleich lang bleibt. Der Wochentag folgt dem Datum des Beginns, bis du selbst einen anderen wählst.',
@@ -7661,17 +7661,17 @@ volumes:
             restrictionsButtonsText: 'Ohne Angabe steht der Termin allen offen. Eine Angabe fügst du mit ihrem Knopf hinzu, „Entfernen“ öffnet den Termin wieder für alle.',
             restrictionsVisibilityText: 'Bei „Wer den Termin sehen darf" legst du fest, wer überhaupt von dem Termin erfahren darf. Für alle anderen existiert er nirgends: nicht im Kalender, nicht in der Suche, nicht im abonnierten Kalender und in keiner Benachrichtigung. Ohne Auswahl sehen ihn alle.',
             restrictionsLockText: 'Das Schloss in den Listen steht für die Sichtbarkeit. Ein Termin, für den du dich nur nicht anmelden kannst, trägt keins.',
-            restrictionsOutsideText: 'Ein Termin mit eingeschränkter Sichtbarkeit kann weder öffentlich auf der Webseite der Wache stehen noch mit Partnerwachen geteilt werden. Anmelden kann sich ohnehin nur, wer den Termin sieht.',
+            restrictionsOutsideText: 'Ein Termin mit eingeschränkter Sichtbarkeit kann weder öffentlich auf der Webseite der Organisation stehen noch mit Partnerorganisationen geteilt werden. Anmelden kann sich ohnehin nur, wer den Termin sieht.',
             federationTitle: 'Föderation',
-            federationText: 'Wenn deine Wache Föderationspartner hat, kannst du den Termin für andere Wachen freigeben.',
-            federationPlacesText: 'Unter „Plätze für Partnerwachen“ kannst du einer Partnerwache die Entscheidung über die Anmeldungen ihrer Mitglieder überlassen, auf Wunsch mit einer festen Zahl an Plätzen je Termin. Teilst du den Termin nicht mehr mit dieser Wache, fällt die Vereinbarung weg.',
+            federationText: 'Wenn deine Organisation Föderationspartner hat, kannst du den Termin für andere Organisationen freigeben.',
+            federationPlacesText: 'Unter „Plätze für Partnerorganisationen“ kannst du einer Partnerorganisation die Entscheidung über die Anmeldungen ihrer Mitglieder überlassen, auf Wunsch mit einer festen Zahl an Plätzen je Termin. Teilst du den Termin nicht mehr mit dieser Organisation, fällt die Vereinbarung weg.',
             fieldDefaultsTitle: 'Feld-Vorbelegung',
             fieldDefaultsText: 'Wenn eine Anwesenheitsvorlage verknüpft ist, kannst du Felder mit festen Werten vorbelegen.',
             fieldsTitle: 'Eigene Felder',
             fieldsText: 'Eigene Felder kannst du für viele Datenarten anlegen - Text, Zahl, Datum, Ort, Auswahl, sowie Mitglieder. Mitgliederfelder können auf eine Gruppe, einen Benutzertyp oder ein Tag eingeschränkt werden.',
             fieldsLineText: 'Jedes Feld steht in einer Zeile mit Name, Wert und Typ. Das Auge zeigt das Feld in der Übersicht, die Weltkugel macht es öffentlich, und die Kette zeigt, dass es ein Feld der Anwesenheit ausfüllt. Der Pfeil neben dem Papierkorb öffnet die übrigen Einstellungen.',
             placeTitle: 'Orte auf der Karte',
-            placeText: '„Ort“ und „Treffpunkt“ legen Ortsfelder an. Steht in einem Ortsfeld ein Text, öffnet „Auf der Karte“ eine Karte dazu. Gibt es für den Text noch keine Markierung und hat die Instanz eine Adresssuche, sucht die Karte ihn in der Nähe der Wache; sonst setzt du die Markierung mit einem Klick. Gespeichert wird die Markierung für den Text, so dass jeder Termin mit demselben Ort sie zeigt. Der Text im Feld bleibt dabei, wie er ist. Eine falsch gesetzte Markierung nimmt „Markierung entfernen“ wieder weg. Termine und Vorlagen, die ihren Ort schon vor den Ortsfeldern in einem Textfeld hatten, bekommen keine Karte. Soll dort eine Karte erscheinen, lege den Ort einmal als Ortsfeld neu an. Bei einer Terminreihe gibt es „Auf der Karte“ ebenso, die Karte selbst steht aber bei ihren einzelnen Terminen und nicht auf der Seite der Terminreihe. '
+            placeText: '„Ort“ und „Treffpunkt“ legen Ortsfelder an. Steht in einem Ortsfeld ein Text, öffnet „Auf der Karte“ eine Karte dazu. Gibt es für den Text noch keine Markierung und hat die Instanz eine Adresssuche, sucht die Karte ihn in der Nähe der Organisation; sonst setzt du die Markierung mit einem Klick. Gespeichert wird die Markierung für den Text, so dass jeder Termin mit demselben Ort sie zeigt. Der Text im Feld bleibt dabei, wie er ist. Eine falsch gesetzte Markierung nimmt „Markierung entfernen“ wieder weg. Termine und Vorlagen, die ihren Ort schon vor den Ortsfeldern in einem Textfeld hatten, bekommen keine Karte. Soll dort eine Karte erscheinen, lege den Ort einmal als Ortsfeld neu an. Bei einer Terminreihe gibt es „Auf der Karte“ ebenso, die Karte selbst steht aber bei ihren einzelnen Terminen und nicht auf der Seite der Terminreihe. '
                 + 'Unter den weiteren Einstellungen eines Ortsfelds steht „Ort im Kalender“. Ein Ortsfeld mit diesem Haken ist der Ort, den Kalenderabos und Einladungen von der Nachrückliste zeigen. „Treffpunkt“ hat den Haken schon. '
                 + 'Ohne Haken zeigt der Kalender den ersten ausgefüllten Ort. Die übrigen Orte stehen in der Beschreibung des Eintrags. Nur ein Ortsfeld eines Termins, einer Vorlage oder einer Terminreihe kann den Haken haben; setzt du ihn bei einem anderen, verliert ihn das bisherige.',
             selfRegistrationTitle: 'Selbsteintragung für Mitgliederfelder',
@@ -7679,7 +7679,7 @@ volumes:
             loadTemplateTitle: 'Vorlage laden',
             loadTemplateText: 'Über den Button „Vorlage laden" oben rechts werden alle gespeicherten Einstellungen einer Vorlage in den Termin übernommen. Was die Vorlage leer lässt, bleibt im Formular so, wie es ist.',
             loadTemplateRulesText: 'Auch die Anmelderegeln kommen mit: Mindestanzahl und Anmeldeschluss. Der Anmeldeschluss steht in der Vorlage als Zeitspanne vor dem Beginn und gilt so für den Termin, bei wiederkehrenden Terminen für jeden Termin einzeln. Eine Vorlage ohne Anmeldeschluss lässt den eingetragenen stehen.',
-            loadTemplateShareText: 'Feld-Vorbelegungen und die Freigabe für Partnerwachen kommen ebenfalls mit. Die Freigabe übernimmt das Formular nur, wenn du Termine föderieren darfst, und nur für Partnerwachen, mit denen deine Wache gerade aktiv verbunden ist. Sonst steht ein Hinweis beim Schalter „Mit Partnerwachen teilen“ am Ende des Formulars.',
+            loadTemplateShareText: 'Feld-Vorbelegungen und die Freigabe für Partnerorganisationen kommen ebenfalls mit. Die Freigabe übernimmt das Formular nur, wenn du Termine föderieren darfst, und nur für Partnerorganisationen, mit denen deine Organisation gerade aktiv verbunden ist. Sonst steht ein Hinweis beim Schalter „Mit Partnerorganisationen teilen“ am Ende des Formulars.',
             loadTemplateFilesText: 'Die Dateien der Vorlage hängen an einem neuen Termin, sobald du ihn speicherst. Bis dahin zeigt das Formular, welche Dateien das sind. Wendest du die Vorlage auf einen schon gespeicherten Termin an, werden ihre Dateien sofort angehängt.',
             copyTitle: 'Einen Termin kopieren',
             copyText: 'Über „Kopieren" auf der Terminseite oder in der Terminliste öffnet sich dieses Formular mit allem, was der kopierte Termin einstellt: Felder, Fragen, wer den Termin sieht und wer sich anmelden darf, Anmeldung, Erinnerungen, Freigabe und mitzubringende Dokumente. Ein Hinweis oben nennt das Original und führt zu ihm zurück. Dateien und Materialbedarf kommen beim Speichern mit. Anmeldungen, Antworten, Anwesenheit, Kommentare und Notizen bleiben beim Original, ebenso Werte von Feldern, die Personen nennen.',
@@ -7696,7 +7696,7 @@ volumes:
                 + 'Ende an. Danach öffnet sich der Editor.',
             purposeTitle: 'Der Zweck',
             purposeText: 'Ein Formular für Mitglieder füllen angemeldete Mitglieder aus, und wer antworten darf, lässt '
-                + 'sich eingrenzen. Ein öffentliches Formular und eine Umfrage stehen auf der Webseite der Wache und '
+                + 'sich eingrenzen. Ein öffentliches Formular und eine Umfrage stehen auf der Webseite der Organisation und '
                 + 'sind für alle mit dem Link offen. Der Zweck legt auch fest, welche Fragearten es gibt.',
             questionsTitle: 'Fragen',
             questionsText: 'Die Fragen stehen im Assistenten auf einer Seite. Weitere Seiten und Verzweigungen, die je '
@@ -7724,7 +7724,7 @@ volumes:
                 + 'bei jeder Anmeldung dabei sein.',
             stepsTitle: 'Die Schritte',
             stepsText: 'Name, Blöcke, Termine, die Anmeldung mit Plätzen und Nachrückliste, wer die Reihe sieht und '
-                + 'sich anmelden darf, Fragen und, wo ihr Partnerwachen habt und du teilen darfst, das Teilen.',
+                + 'sich anmelden darf, Fragen und, wo ihr Partnerorganisationen habt und du teilen darfst, das Teilen.',
             createTitle: 'Anlegen',
             createText: 'Die Übersicht zeigt alle Angaben, jede mit einem Weg zurück zu ihrem Schritt. Klappt nach dem '
                 + 'Anlegen der Reihe ein Termin oder eine Einstellung nicht, steht die Reihe trotzdem, und der Assistent '
@@ -7748,7 +7748,7 @@ volumes:
                 + 'Teilen mit Partnern. Danach lässt sich jede Angabe noch ändern.',
             stepsTitle: 'Die Schritte',
             stepsText: 'Was und wann, die Anwesenheit, wo, wer den Termin sieht und sich anmelden darf, die Anmeldung '
-                + 'mit Plätzen, Anmeldeschluss und Mindestzahl und, wo ihr Partnerwachen habt und du teilen darfst, das '
+                + 'mit Plätzen, Anmeldeschluss und Mindestzahl und, wo ihr Partnerorganisationen habt und du teilen darfst, das '
                 + 'Teilen. Bis auf den ersten sind alle Schritte freiwillig. Die Anwesenheitsvorlage kommt vor dem Ort, '
                 + 'damit du ihre Felder für Ort und Treffpunkt übernehmen kannst; was du dort einträgst, steht beim '
                 + 'Erfassen der Anwesenheit schon auf dem Bogen.',
@@ -7904,7 +7904,7 @@ volumes:
                 + 'freie Kennung.',
             pictureTitle: 'Foto',
             pictureText: 'Ein Foto zeigt, wie das Inventar aussieht: auf der Bestandsseite, bei jedem Gegenstand und in '
-                + 'der Ausleihe, auch bei Partnerwachen. Ein neues Foto ersetzt das alte, „Foto entfernen“ nimmt es '
+                + 'der Ausleihe, auch bei Partnerorganisationen. Ein neues Foto ersetzt das alte, „Foto entfernen“ nimmt es '
                 + 'weg. Eine Art bekommt in der aufgeklappten Art ein eigenes Foto und ein eigenes Symbol; ihre Gegenstände '
                 + 'zeigen dann diese statt der des Inventars.',
             iconTitle: 'Symbol und Farbe',
@@ -7916,7 +7916,7 @@ volumes:
             fieldsText: 'Ein Feld wird dort angelegt, wo das Ding lebt, zu dem es gehört. Felder des ganzen '
                 + 'Inventars stehen auf dieser Seite, Felder einer Art in der aufgeklappten Art, Felder eines einzelnen '
                 + 'Gegenstands im Fenster des Gegenstands. Einen Geltungsbereich musst du deshalb nicht mehr wählen.',
-            fieldsSharedText: 'Jedes Feld hat den Schalter „Im Verleih zeigen“. Ist er an, sehen Partnerwachen den Wert '
+            fieldsSharedText: 'Jedes Feld hat den Schalter „Im Verleih zeigen“. Ist er an, sehen Partnerorganisationen den Wert '
                 + 'des Felds im Verleih unter der Art oder dem Einzelstück. Er ist zunächst aus, so bleiben interne Angaben '
                 + 'wie eine Inventarnummer oder ein Prüfdatum intern. Felder, die Mitglieder nennen, werden nie geteilt.',
             fieldsKindText: 'Wird beim Bearbeiten oder Anlegen eines Gegenstands eine Art gewählt, erscheinen ihre Felder '
@@ -7940,8 +7940,8 @@ volumes:
             historyText: 'Jeder Gegenstand hat einen Verlauf, der zeigt, wem er wann zugewiesen oder zurückgegeben wurde.',
             tip: 'Bei externen Inventaren werden Gegenstände automatisch erstellt, wenn du „Ausgeben" nutzt.',
             setsTitle: 'Sets',
-            setsText: 'In einem Inventar aus verschiedenen Dingen kannst du Sets anlegen, wenn eure Wache verleiht. Ein Set fasst Ausrüstung zusammen, die meist zusammen verliehen wird, zum Beispiel ein Zelt mit vier Bierbänken. Partnerwachen sehen es als eigene Kachel im Katalog und leihen es als Ganzes aus.',
-            setsEditText: 'Klicke auf „Set anlegen“. Gib einen Namen und einen Text für die Partnerwachen ein. Stelle bei jeder Art ein, wie viele Stück ein Set enthält, und schalte einzelne Stücke dazu. Nach dem Speichern kannst du ein Foto hinzufügen. Mit dem Stift änderst du ein Set, mit dem Papierkorb löschst du es; die Ausrüstung bleibt dabei erhalten.',
+            setsText: 'In einem Inventar aus verschiedenen Dingen kannst du Sets anlegen, wenn eure Organisation verleiht. Ein Set fasst Ausrüstung zusammen, die meist zusammen verliehen wird, zum Beispiel ein Zelt mit vier Bierbänken. Partnerorganisationen sehen es als eigene Kachel im Katalog und leihen es als Ganzes aus.',
+            setsEditText: 'Klicke auf „Set anlegen“. Gib einen Namen und einen Text für die Partnerorganisationen ein. Stelle bei jeder Art ein, wie viele Stück ein Set enthält, und schalte einzelne Stücke dazu. Nach dem Speichern kannst du ein Foto hinzufügen. Mit dem Stift änderst du ein Set, mit dem Papierkorb löschst du es; die Ausrüstung bleibt dabei erhalten.',
             sampleSet: 'Zeltpaket',
             sampleSetKind: 'Bierbank',
             sampleSetPiece: 'Zelt SG 30',
@@ -7951,7 +7951,7 @@ volumes:
             subtitle: 'Ein Inventar aufteilen, ohne die Gegenstände neu anzulegen.',
             whatShown: 'Was kannst du hier tun?',
             whatShownText: 'Du wählst Gegenstände aus diesem Inventar aus und schiebst sie in ein anderes '
-                + 'Inventar derselben Wache. Das brauchst du vor allem, wenn ein Inventar in Wahrheit zwei '
+                + 'Inventar derselben Organisation. Das brauchst du vor allem, wenn ein Inventar in Wahrheit zwei '
                 + 'Dinge enthält, etwa „Bundhose leicht" und „Bundhose schwer".',
             keepsTitle: 'Was bleibt',
             keepsText: 'Die Gegenstände bleiben dieselben. Kennung, Verlauf, wer sie gerade hat und wo sie '
@@ -8042,7 +8042,7 @@ volumes:
             statusNotInPossession: 'Nicht im Besitz - Der Gegenstand fehlt, aber ist nicht verloren.',
             statusLost: 'Verloren - Der Gegenstand ist verschwunden.',
             actionsTitle: 'Weitere Aktionen',
-            actionsText: 'Du kannst Gegenstände direkt zuweisen oder zurücknehmen und Notizen hinzufügen. Eine Beschaffung gehört zur leeren Stelle, für die nichts Passendes da ist. Mit dem Schraubenschlüssel meldest du ein Stück als beschädigt: Es bleibt beim Mitglied, wird beim Abschließen mit deiner Notiz als beschädigt gemeldet, und bei einem Inventar gleicher Stücke startet ein Tausch in derselben Größe, sofern eure Wache Bewegungen nutzt.',
+            actionsText: 'Du kannst Gegenstände direkt zuweisen oder zurücknehmen und Notizen hinzufügen. Eine Beschaffung gehört zur leeren Stelle, für die nichts Passendes da ist. Mit dem Schraubenschlüssel meldest du ein Stück als beschädigt: Es bleibt beim Mitglied, wird beim Abschließen mit deiner Notiz als beschädigt gemeldet, und bei einem Inventar gleicher Stücke startet ein Tausch in derselben Größe, sofern eure Organisation Bewegungen nutzt.',
             dummyTitle: 'Beispiel: Prüfansicht',
             rapidCheckTitle: 'Schnellprüfung',
             rapidCheckText: 'Die Schnellprüfung zeigt dir Gegenstände einzeln nacheinander an.',
@@ -8057,8 +8057,8 @@ volumes:
             partialText: 'Du musst nicht alles auf einmal prüfen. Gespeichert wird nur, was du wirklich markiert hast; alles andere behält das Ergebnis der letzten Prüfung.',
             correctTitle: 'Eintrag korrigieren',
             correctText: 'Hält das Mitglied etwas anderes als eingetragen ist, öffnet „Korrigieren" ein Fenster, in dem du festhältst, was es wirklich hat. Bewegt wird dabei nichts: die Ausrüstung liegt schon in den richtigen Händen, nur der Eintrag zieht nach.',
-            correctNewText: 'Du wählst entweder einen freien Gegenstand aus dem Bestand der Wache oder legst einen neuen an, mit Größe, Nummer und den Feldern des Inventars. Führt das Inventar Ausrüstung von Wache und Träger nebeneinander, wirst du einmal gefragt, wem der neue Gegenstand gehört.',
-            correctOldText: 'Was mit dem bisher eingetragenen Gegenstand passiert, richtet sich danach, wem er gehört: Ausrüstung der Wache geht zurück in deren Lager, Ausrüstung des Trägers zurück an den Träger. Führt der Träger hier kein Lager, wird der Gegenstand entfernt. Im Verlauf des Gegenstands steht die Abgabe danach als Korrektur.',
+            correctNewText: 'Du wählst entweder einen freien Gegenstand aus dem Bestand der Organisation oder legst einen neuen an, mit Größe, Nummer und den Feldern des Inventars. Führt das Inventar Ausrüstung von Organisation und Träger nebeneinander, wirst du einmal gefragt, wem der neue Gegenstand gehört.',
+            correctOldText: 'Was mit dem bisher eingetragenen Gegenstand passiert, richtet sich danach, wem er gehört: Ausrüstung der Organisation geht zurück in deren Lager, Ausrüstung des Trägers zurück an den Träger. Führt der Träger hier kein Lager, wird der Gegenstand entfernt. Im Verlauf des Gegenstands steht die Abgabe danach als Korrektur.',
             noSizeEditTitle: 'Warum sich die Größe nicht ändern lässt',
             noSizeEditText: 'Wir gehen davon aus, dass jeder Gegenstand richtig erfasst ist. Stimmt die Größe nicht, ist es der falsche Gegenstand, und dann gehört ein anderer Gegenstand in den Eintrag und nicht eine andere Zahl.',
             tip: 'Nutze die Schnellprüfung für große Gruppen - so geht die Prüfung viel schneller.',
@@ -8083,13 +8083,13 @@ volumes:
         },
         movementDetail: {
             title: 'Ablauf eines Vorgangs',
-            subtitle: 'Wie Ausrüstung zwischen Mitglied, Wache und Träger wandert',
+            subtitle: 'Wie Ausrüstung zwischen Mitglied, Organisation und Träger wandert',
             whatIs: 'Worum geht es hier?',
             whatIsText: 'Ein Vorgang ist ein Weg, den ein Ausrüstungsteil zwischen zwei Parteien nimmt: eine Ausgabe, eine Rückgabe oder ein Tausch. Diese Seite zeigt die ganze Kette auf einen Blick.',
             steps: 'Die Schritte',
             stepsText: 'Jeder Schritt legt fest, wer ihn bestätigt, um welches Teil es geht und wo das Teil danach ist. Erledigte Schritte tragen den Namen dessen, der sie bestätigt hat, und den Zeitpunkt. Beim aktuellen Schritt steht der Knopf, sofern du an der Reihe bist, sonst der Hinweis, auf wen gewartet wird.',
             acks: 'Bestätigt, vermerkt, erzwungen',
-            acksText: 'Bestätigt heißt: die Partei, der der Schritt gehört, hat selbst bestätigt. Von der Wache vermerkt heißt: die Wache hat für einen Träger eingetragen, der Ember nicht nutzt und deshalb nicht antworten kann. Erzwungen heißt: jemand hat einen Schritt über eine Partei hinweg eingetragen, die hätte antworten können. Das steht dauerhaft im Verlauf.',
+            acksText: 'Bestätigt heißt: die Partei, der der Schritt gehört, hat selbst bestätigt. Von der Organisation vermerkt heißt: die Organisation hat für einen Träger eingetragen, der Ember nicht nutzt und deshalb nicht antworten kann. Erzwungen heißt: jemand hat einen Schritt über eine Partei hinweg eingetragen, die hätte antworten können. Das steht dauerhaft im Verlauf.',
             arrival: 'Das ankommende Teil',
             arrivalText: 'Ein Schritt legt fest, welches Teil ankommt. Steht beim Vorgang schon ein Teil, weil es bei der Planung ausgesucht wurde, ist es dort bereits ausgewählt. Du bestätigst es einfach oder suchst ein anderes aus. Ein Teil, das schon ein anderer Vorgang versprochen hat, kannst du nicht wählen.',
             order: 'Ersatz bestellen',
@@ -8097,15 +8097,15 @@ volumes:
             endings: 'Ablehnen und Abbrechen',
             endingsText: 'Wer an der Reihe ist, kann mit einer Begründung ablehnen. Der Vorgang endet dann, und das abgehende Teil geht dorthin zurück, wo es vorher war. Abbrechen geht, solange der Vorgang noch auf der eigenen Seite steht.',
             callOff: 'Einen Tausch abbrechen',
-            callOffAtStationText: 'Brichst du einen Tausch ab, nachdem das alte Teil auf der Wache abgegeben wurde, fragt Ember: „Altes Teil dem Mitglied zurückgeben?“ Ja ist schon ausgewählt, dann hat das Mitglied das Teil wieder. Ist das Teil kaputt, wähle Nein, dann bleibt es auf der Wache.',
-            callOffAwayText: 'Ist das alte Teil schon unterwegs oder beim Träger, kann Ember den Rückweg planen. Dann startet eine neue Ausgabe genau dieses Teils an das Mitglied, die wie jede andere Ausgabe läuft. Dafür muss deine Wache einen Ablauf für Ausgaben des Trägers an Mitglieder haben, sonst wird das Abbrechen abgelehnt und der Tausch läuft weiter.',
+            callOffAtStationText: 'Brichst du einen Tausch ab, nachdem das alte Teil bei der Organisation abgegeben wurde, fragt Ember: „Altes Teil dem Mitglied zurückgeben?“ Ja ist schon ausgewählt, dann hat das Mitglied das Teil wieder. Ist das Teil kaputt, wähle Nein, dann bleibt es bei der Organisation.',
+            callOffAwayText: 'Ist das alte Teil schon unterwegs oder beim Träger, kann Ember den Rückweg planen. Dann startet eine neue Ausgabe genau dieses Teils an das Mitglied, die wie jede andere Ausgabe läuft. Dafür muss deine Organisation einen Ablauf für Ausgaben des Trägers an Mitglieder haben, sonst wird das Abbrechen abgelehnt und der Tausch läuft weiter.',
             callOffMemberText: 'Hat das Mitglied das alte Teil noch selbst, gibt es keine Frage: Es behält das Teil einfach.',
             rechain: 'Ablauf wechseln',
             rechainText: 'Manchmal ist ein Vorgang auf einem Ablauf gestartet, der nicht zu dem Teil gehört. Dann stehen dort Schritte, die für die Ausrüstung von jemand anderem geschrieben wurden, und über den Knopf neben der Überschrift des Ablaufs stellst du den Vorgang auf den richtigen Ablauf um. Dabei legst du fest, auf welchem Schritt er danach steht. Das geht nur bei offenen Vorgängen und nur mit dem Recht zur Inventarverwaltung.',
             lossReport: 'Verlustmeldungen',
-            lossReportText: 'Meldet eine Wache ein verlorenes Teil, steht oben, was beide Seiten dazu geschrieben haben: die Notiz der Wache und die des Mitglieds vom Melden, jeweils mit dem Namen dahinter. Ein Beleg, den der Verband verlangt hat, hängt daneben und wird von hier heruntergeladen.',
+            lossReportText: 'Meldet eine Organisation ein verlorenes Teil, steht oben, was beide Seiten dazu geschrieben haben: die Notiz der Organisation und die des Mitglieds vom Melden, jeweils mit dem Namen dahinter. Ein Beleg, den der Verband verlangt hat, hängt daneben und wird von hier heruntergeladen.',
             lossReportEndingsText: 'Ein Verlust hat keinen Rückweg: Es läuft nur die Hälfte mit dem Ersatz. Lehnt der Verband ab, bleibt das Teil vermisst, und die Begründung steht beim Vorgang.',
-            tip: 'Die Bezeichnungen der Schritte kommen aus dem Ablauf, den deine Wache unter Inventar eingerichtet hat. Ein abgeschlossener Vorgang behält die Worte, unter denen er gelaufen ist, auch wenn der Ablauf später umbenannt wird.',
+            tip: 'Die Bezeichnungen der Schritte kommen aus dem Ablauf, den deine Organisation unter Inventar eingerichtet hat. Ein abgeschlossener Vorgang behält die Worte, unter denen er gelaufen ist, auch wenn der Ablauf später umbenannt wird.',
         },
         inventoryDocuments: {
             certificate: 'Prüfbericht 2026',
@@ -8120,12 +8120,12 @@ volumes:
             documentsText: 'Unter „Dokumente“ stehen erst die Unterlagen des Stücks, danach die seiner Art und seines Inventars. Eine Marke zeigt, woher ein Dokument kommt. Interne Dokumente sehen nur alle, die das Inventar bearbeiten.',
             documentsEditText: 'Wer das Inventar bearbeitet, hängt hier Dateien aus der Mediathek an das Stück, etwa einen Prüfbericht oder einen Kaufbeleg. Die Dokumente der Art und des Inventars stehen dann in einem eigenen Abschnitt darunter.',
             ownerTitle: 'Eigentümer ändern',
-            ownerText: 'In einem gemischten Inventar legst du für jeden Gegenstand fest, ob er der Wache oder dem '
+            ownerText: 'In einem gemischten Inventar legst du für jeden Gegenstand fest, ob er der Organisation oder dem '
                 + 'Träger gehört. Ändern kannst du das beim Bearbeiten des Gegenstands, im Inventar wie auf seiner '
-                + 'eigenen Seite, solange der Gegenstand im Lager der Wache liegt, also nicht, '
+                + 'eigenen Seite, solange der Gegenstand im Lager der Organisation liegt, also nicht, '
                 + 'während ihn jemand hat, er unterwegs ist oder vermisst wird. Dafür brauchst du die Berechtigung, '
-                + 'Ausrüstung der Wache und des Trägers anzulegen. Einen Gegenstand eines Trägers, der selbst Ember '
-                + 'nutzt, kann die Wache nicht sich selbst zuschreiben.',
+                + 'Ausrüstung der Organisation und des Trägers anzulegen. Einen Gegenstand eines Trägers, der selbst Ember '
+                + 'nutzt, kann die Organisation nicht sich selbst zuschreiben.',
             title: 'Gegenstand - Details',
             subtitle: 'Alle Informationen zu einem einzelnen Gegenstand.',
             whatIs: 'Was zeigt diese Seite?',
@@ -8144,7 +8144,7 @@ volumes:
             dummyLostSince: 'Verloren seit 01.05.2026',
             actionsTitle: 'Aktionen',
             actionsText: 'Als Verwalter kannst du zuweisen, aufheben, als verloren oder gefunden markieren.',
-            actionsMovementText: 'Gehört der Gegenstand gerade zu einem laufenden Vorgang oder ist er für eine Ausleihe an eine Partnerwache vorgesehen, fehlen Zuweisen, Aufheben und Verloren, bis der Vorgang oder die Ausleihe vorbei ist. Ein verlorener Gegenstand lässt sich weder zuweisen noch aufheben: Er kommt über „Als gefunden melden“ zurück. Gibt es Ersatz für ihn, buchst du ihn mit „Als ersetzt ausbuchen“ aus. Er bleibt dann im Verlustbuch.',
+            actionsMovementText: 'Gehört der Gegenstand gerade zu einem laufenden Vorgang oder ist er für eine Ausleihe an eine Partnerorganisation vorgesehen, fehlen Zuweisen, Aufheben und Verloren, bis der Vorgang oder die Ausleihe vorbei ist. Ein verlorener Gegenstand lässt sich weder zuweisen noch aufheben: Er kommt über „Als gefunden melden“ zurück. Gibt es Ersatz für ihn, buchst du ihn mit „Als ersetzt ausbuchen“ aus. Er bleibt dann im Verlustbuch.',
             assignModalTitle: 'Zuweisen',
             assignModalText: 'Wähle ein Mitglied aus der Liste.',
             historyTitle: 'Zuweisungsverlauf',
@@ -8186,7 +8186,7 @@ volumes:
             overviewTitle: 'Neuigkeiten',
             overviewSubtitle: 'Informiere deine Mitglieder über aktuelle Themen.',
             whatIs: 'Was sind Neuigkeiten?',
-            whatIsText: 'Neuigkeiten sind Beiträge, mit denen du alle Mitglieder deiner Wache informieren kannst - zum Beispiel über Änderungen im Dienstplan, Berichte von Veranstaltungen oder allgemeine Ankündigungen. Mitglieder können Beiträge lesen und kommentieren.',
+            whatIsText: 'Neuigkeiten sind Beiträge, mit denen du alle Mitglieder deiner Organisation informieren kannst - zum Beispiel über Änderungen im Dienstplan, Berichte von Veranstaltungen oder allgemeine Ankündigungen. Mitglieder können Beiträge lesen und kommentieren.',
             pagesTitle: 'Was findest du hier?',
             pagesText: 'In der Neuigkeiten-Liste siehst du alle veröffentlichten Beiträge. Du kannst neue Beiträge erstellen, bestehende bearbeiten und die Sichtbarkeit auf bestimmte Gruppen einschränken.',
             updateEntryTitle: 'Der Eintrag nach einer Aktualisierung',
@@ -8195,7 +8195,7 @@ volumes:
         },
         profileOverview: {
             overviewTitle: 'Mein Profil',
-            overviewSubtitle: 'Dein persönlicher Bereich in der Wache.',
+            overviewSubtitle: 'Dein persönlicher Bereich in der Organisation.',
             whatIs: 'Was ist das Profil?',
             whatIsText: 'Im Profil siehst du deine persönlichen Daten, deine zugewiesene Ausrüstung, deine Abwesenheiten und deine Einstellungen. Hier kannst du dein Profil vervollständigen und deine Benachrichtigungen konfigurieren.',
             pagesTitle: 'Was findest du hier?',
@@ -8207,25 +8207,25 @@ volumes:
             overviewTip: 'Halte dein Profil aktuell - Pflichtfelder sind mit einem * markiert.',
         },
         manageOverview: {
-            overviewTitle: 'Wache verwalten',
-            overviewSubtitle: 'Einstellungen und Konfiguration deiner Wache.',
-            whatIs: 'Was ist die Wach-Verwaltung?',
-            whatIsText: 'Hier findest du alle Einstellungen, die deine Wache betreffen - vom Namen und Logo über den E-Mail-Versand bis hin zur Konfiguration von Anwesenheitsvorlagen und Profilfeldern. Nur Verwalter (Manager) haben Zugriff auf diesen Bereich.',
+            overviewTitle: 'Organisation verwalten',
+            overviewSubtitle: 'Einstellungen und Konfiguration deiner Organisation.',
+            whatIs: 'Was ist die Organisationsverwaltung?',
+            whatIsText: 'Hier findest du alle Einstellungen, die deine Organisation betreffen - vom Namen und Logo über den E-Mail-Versand bis hin zur Konfiguration von Anwesenheitsvorlagen und Profilfeldern. Nur Verwalter (Manager) haben Zugriff auf diesen Bereich.',
             pagesTitle: 'Was findest du hier?',
-            pagesText: 'Die allgemeinen Wach-Einstellungen (Name, Logo, E-Mail, Module), die Konfiguration von Anwesenheitsvorlagen und die Konfiguration der Mitglieder-Profilfelder.',
-            chatsText: 'Unter „Wachenchats“ legst du Chats für die ganze Wache, eine Gruppe oder einen Tag an. Diesen Punkt siehst du, wenn du Chats bearbeiten darfst, auch ohne andere Rechte in der Verwaltung.',
+            pagesText: 'Die allgemeinen Organisationseinstellungen (Name, Logo, E-Mail, Module), die Konfiguration von Anwesenheitsvorlagen und die Konfiguration der Mitglieder-Profilfelder.',
+            chatsText: 'Unter „Organisationschats“ legst du Chats für die ganze Organisation, eine Gruppe oder einen Tag an. Diesen Punkt siehst du, wenn du Chats bearbeiten darfst, auch ohne andere Rechte in der Verwaltung.',
             pdfTitle: 'Adresse der Instanz auf PDFs',
-            pdfText: 'In der Fußzeile jedes exportierten PDFs steht die Adresse dieser Instanz. Wenn deine Wache Listen an '
+            pdfText: 'In der Fußzeile jedes exportierten PDFs steht die Adresse dieser Instanz. Wenn deine Organisation Listen an '
                 + 'Leute weitergibt, die hier kein Konto haben, oder die Instanz von außen gar nicht erreichbar ist, kannst du '
-                + 'sie in den Wach-Einstellungen ausblenden. Alles andere bleibt: Logo, Wachname, wer das Dokument erstellt hat und die Seitenzahl.',
+                + 'sie in den Organisationseinstellungen ausblenden. Alles andere bleibt: Logo, Organisationsname, wer das Dokument erstellt hat und die Seitenzahl.',
             pdfPerDocument: 'Beim Export einer Anwesenheitsliste lässt sich davon für ein einzelnes Dokument abweichen.',
             overviewTip: 'Änderungen an den Einstellungen wirken sich sofort auf alle Mitglieder aus.',
         },
         membersOverview: {
             overviewTitle: 'Mitglieder',
-            overviewSubtitle: 'Alle Mitglieder deiner Wache verwalten.',
+            overviewSubtitle: 'Alle Mitglieder deiner Organisation verwalten.',
             whatIs: 'Was ist die Mitgliederverwaltung?',
-            whatIsText: 'Hier verwaltest du alle Mitglieder deiner Wache - vom Anlegen und Einladen neuer Mitglieder über die Pflege ihrer Profile bis hin zur Organisation in Gruppen und Tags. Du kannst Mitglieder auch importieren oder als ehemalig markieren.',
+            whatIsText: 'Hier verwaltest du alle Mitglieder deiner Organisation - vom Anlegen und Einladen neuer Mitglieder über die Pflege ihrer Profile bis hin zur Einteilung in Gruppen und Tags. Du kannst Mitglieder auch importieren oder als ehemalig markieren.',
             pagesTitle: 'Was findest du hier?',
             pagesText: 'Mitglieder anlegen, importieren, die Mitgliederliste durchsuchen, Detailprofile ansehen und bearbeiten, Gruppen und Tags verwalten, Profiländerungen prüfen und ehemalige Mitglieder einsehen.',
             cardTitle: 'Kurzprofil',
@@ -8234,9 +8234,9 @@ volumes:
         },
         inventoryModuleOverview: {
             overviewTitle: 'Inventar',
-            overviewSubtitle: 'Ausrüstung und Gegenstände deiner Wache verwalten.',
+            overviewSubtitle: 'Ausrüstung und Gegenstände deiner Organisation verwalten.',
             whatIs: 'Was ist das Inventar?',
-            whatIsText: 'Im Inventar verwaltest du alle Ausrüstungsgegenstände deiner Wache - Helme, Stiefel, Kleidung und mehr. Du kannst Gegenstände Mitgliedern zuweisen, Tausch-Anfragen bearbeiten, Beschaffungen planen und Inventarprüfungen durchführen.',
+            whatIsText: 'Im Inventar verwaltest du alle Ausrüstungsgegenstände deiner Organisation - Helme, Stiefel, Kleidung und mehr. Du kannst Gegenstände Mitgliedern zuweisen, Tausch-Anfragen bearbeiten, Beschaffungen planen und Inventarprüfungen durchführen.',
             pagesTitle: 'Was findest du hier?',
             pagesText: 'Die Inventar-Übersicht mit allen Artikeln, dein persönliches Inventar, Tausch-Anfragen, die Zuweisungs-Übersicht pro Mitglied, die Inventar-Verwaltung mit Größen und Einstellungen, Anforderungsprofile, Inventarprüfungen und Beschaffungen.',
             overviewTip: 'Über Tausch-Anfragen können Mitglieder selbst anfordern, eine Größe zu wechseln.',
@@ -8262,7 +8262,7 @@ volumes:
             listsText: 'Einmalige Termine stehen in einer Liste nach Datum, jede Zeile mit ihrer Kategorie als Abzeichen. Wiederkehrende Termine stehen darunter in einem eigenen Block. Beide Listen laden weitere Termine auf Knopfdruck nach.',
             filterText: 'Über der Liste kannst du nach Text suchen, eine Kategorie wählen und einen Zeitraum von und bis eingeben. Reiter, Suche und Zeitraum stehen in der Adresse: Du kannst den Link kopieren und später genau diese Ansicht wieder öffnen.',
             eventGroupsTitle: 'Terminreihen',
-            eventGroupsText: 'Der Reiter „Terminreihen“ listet alle Terminreihen der Wache. Jede Zeile nennt den ersten und den letzten Tag, die Zahl der Termine und wie die Anmeldungen stehen: „Anmeldungen“ sind die bestätigten, dazu „Offen“ und „Nachrückliste“. Eine abgesagte Terminreihe trägt „Abgesagt“. Ein Klick öffnet ihre Seite, und „Erstellen“ mit „Terminreihe“ legt eine an.',
+            eventGroupsText: 'Der Reiter „Terminreihen“ listet alle Terminreihen der Organisation. Jede Zeile zeigt den ersten und den letzten Tag, die Zahl der Termine und wie die Anmeldungen stehen: „Anmeldungen“ sind die bestätigten, dazu „Offen“ und „Nachrückliste“. Eine abgesagte Terminreihe trägt „Abgesagt“. Ein Klick öffnet ihre Seite, und „Erstellen“ mit „Terminreihe“ legt eine an.',
             overviewTip: 'Wiederkehrende Termine werden automatisch während eingestellter Pausen und Ferien ausgeblendet.',
         },
         formsOverview: {
@@ -8324,9 +8324,9 @@ volumes:
             versionsTitle: 'Versionsverlauf',
             versionsText: 'Über den Punkt „Versionen" im Menü mit den drei Punkten siehst du alle früheren Versionen dieser Datei. Du kannst ältere Versionen anzeigen und bei Bedarf wiederherstellen.',
             pdfExportTitle: 'Als PDF herunterladen',
-            pdfExportText: 'Bei Artikeln und Textdateien steht „Als PDF" oben im Menü mit den drei Punkten. Damit lädst du den Inhalt als PDF herunter - mit Wachenname, Logo und Fußzeile, also direkt zum Ausdrucken oder Weitergeben geeignet.',
-            pdfExportWhere: 'Den Download gibt es außerdem direkt in der Dateiliste, bei Dateien von Partnerwachen und auf den öffentlichen Wiki-Seiten.',
-            pdfExportFormatting: 'Überschriften, Listen, Tabellen, Zitate und Code-Blöcke bleiben im PDF erhalten. Bilder der eigenen Wache werden mitgedruckt, passend zur Seite verkleinert; ein Bild von anderswo wird durch seinen Beschreibungstext ersetzt.',
+            pdfExportText: 'Bei Artikeln und Textdateien steht „Als PDF" oben im Menü mit den drei Punkten. Damit lädst du den Inhalt als PDF herunter - mit Organisationsname, Logo und Fußzeile, also direkt zum Ausdrucken oder Weitergeben geeignet.',
+            pdfExportWhere: 'Den Download gibt es außerdem direkt in der Dateiliste, bei Dateien von Partnerorganisationen und auf den öffentlichen Wiki-Seiten.',
+            pdfExportFormatting: 'Überschriften, Listen, Tabellen, Zitate und Code-Blöcke bleiben im PDF erhalten. Bilder der eigenen Organisation werden mitgedruckt, passend zur Seite verkleinert; ein Bild von anderswo wird durch seinen Beschreibungstext ersetzt.',
             presentationsTitle: 'Präsentationen',
             presentationsText: 'Präsentationen (PowerPoint, OpenDocument) werden automatisch in ein PDF umgewandelt und direkt in der Seite angezeigt. Du kannst also Schulungsfolien hochladen und sofort im Browser ansehen.',
             presentationsFormats: 'Unterstützte Formate: .pptx, .ppt und .odp.',
@@ -8367,7 +8367,7 @@ volumes:
             subtitle: 'Seiten erstellen, die ohne Anmeldung sichtbar sind.',
             whatIs: 'Was sind öffentliche Seiten?',
             whatIsText: 'Öffentliche Seiten sind Webseiten, die jeder sehen kann. Besucher brauchen kein Konto und keine Anmeldung. So kannst du Informationen mit der ganzen Welt teilen.',
-            whatIsText2: 'Du kannst zum Beispiel eine Willkommens-Seite, eine Vorstellung deiner Wache oder Kontaktdaten als öffentliche Seite anlegen.',
+            whatIsText2: 'Du kannst zum Beispiel eine Willkommens-Seite, eine Vorstellung deiner Organisation oder Kontaktdaten als öffentliche Seite anlegen.',
             listTitle: 'Die Seitenliste',
             listText: 'In der Übersicht siehst du alle Seiten mit ihrem Status. Umsortieren geht mit den Pfeilen an jeder Zeile, am Rechner zusätzlich durch Ziehen am Griff daneben.',
             listText2: 'Untergeordnete Seiten werden eingerückt dargestellt. Neben dem Titel steht der URL-Pfad der Seite. Mit dem Stift bearbeitest du eine Seite, alles Weitere steckt im Menü mit den drei Punkten: duplizieren, Sichtbarkeit ändern, als Startseite festlegen und löschen.',
@@ -8379,7 +8379,7 @@ volumes:
             statusDraft: '- Die Seite ist nur im Editor sichtbar.',
             statusUnlistedText: 'Eine Seite, die nur über ihren Link erreichbar ist, steht in keinem Menü und in keiner Sitemap und wird von Suchmaschinen nicht erfasst. Sie steht außerdem außerhalb der Seitenstruktur: Sie hat keine Seite über sich und kann keine Unterseiten haben. Den Link findest du in der Seitenliste; ein neuer Link beendet jede Kopie des bisherigen.',
             landingTitle: 'Startseite festlegen',
-            landingText: 'Eine Seite kann als Startseite markiert werden. Sie wird dann als Erstes angezeigt, wenn jemand den öffentlichen Bereich deiner Wache besucht.',
+            landingText: 'Eine Seite kann als Startseite markiert werden. Sie wird dann als Erstes angezeigt, wenn jemand den öffentlichen Bereich deiner Organisation besucht.',
             landingText2: 'Die Startseite erkennst du am Stern-Symbol neben dem Titel.',
             createTitle: 'Neue Seite erstellen',
             createText: 'Klicke auf den Button „Seite erstellen" oben rechts. Es öffnet sich ein Dialog, in dem du einen Titel und optional eine übergeordnete Seite auswählst.',
@@ -8404,8 +8404,8 @@ volumes:
             contentTypeMarkdown: 'Formatierter Text mit Überschriften, Listen und Links.',
             contentTypeImage: 'Ein Bild, das du hochladen kannst. In den Bildeinstellungen legst du fest, ob es links, mittig oder rechts steht, wenn es schmaler als seine Spalte ist, etwa mit einer maximalen Höhe.',
             contentTypeVideo: 'Ein YouTube-Video oder eine andere Video-URL.',
-            contentTypeNewsTeaser: 'Verweist auf eine Neuigkeit der Wache und zeigt sie immer mit ihrem aktuellen Titel, Datum und Anfang. Gesucht wird nach dem Titel, die neuesten zuerst, mit „Mehr anzeigen" kommen ältere dazu. Der Block zeigt allen Lesern dasselbe, deshalb stehen auf einer Seite nur Neuigkeiten aus dem öffentlichen Blog zur Wahl, in einer Neuigkeit oder einem Wiki-Artikel alle veröffentlichten Neuigkeiten, die alle Mitglieder lesen dürfen, auch interne. Neuigkeiten nur für einen Teil der Wache lassen sich nicht wählen und nicht speichern. Ist eine Neuigkeit hier nicht mehr verfügbar, zeigt der Block einen Hinweis.',
-            contentTypeFeaturedEvent: 'Zeigt einen Termin immer mit seinem aktuellen Namen, seiner Zeit und einem Link. Auf einer Seite stehen nur Termine aus dem öffentlichen Kalender zur Wahl, in einer Neuigkeit oder einem Wiki-Artikel alle Termine, die alle Mitglieder sehen dürfen, auch interne. Termine nur für einen Teil der Wache lassen sich nicht wählen und nicht speichern.',
+            contentTypeNewsTeaser: 'Verweist auf eine Neuigkeit der Organisation und zeigt sie immer mit ihrem aktuellen Titel, Datum und Anfang. Gesucht wird nach dem Titel, die neuesten zuerst, mit „Mehr anzeigen" kommen ältere dazu. Der Block zeigt allen Lesern dasselbe, deshalb stehen auf einer Seite nur Neuigkeiten aus dem öffentlichen Blog zur Wahl, in einer Neuigkeit oder einem Wiki-Artikel alle veröffentlichten Neuigkeiten, die alle Mitglieder lesen dürfen, auch interne. Neuigkeiten nur für einen Teil der Organisation lassen sich nicht wählen und nicht speichern. Ist eine Neuigkeit hier nicht mehr verfügbar, zeigt der Block einen Hinweis.',
+            contentTypeFeaturedEvent: 'Zeigt einen Termin immer mit seinem aktuellen Namen, seiner Zeit und einem Link. Auf einer Seite stehen nur Termine aus dem öffentlichen Kalender zur Wahl, in einer Neuigkeit oder einem Wiki-Artikel alle Termine, die alle Mitglieder sehen dürfen, auch interne. Termine nur für einen Teil der Organisation lassen sich nicht wählen und nicht speichern.',
             contentTypeFinanceBudgets: 'Zeigt die Budgets des laufenden Geschäftsjahres mit Kategorie, Ausgaben, Einnahmen, dem Stand und den Tagen des Jahres. Buchungen und Namen zeigt der Block nie. Er zeigt die Budgets nur, solange in den Finanzeinstellungen die Budgets öffentlich sind, sonst steht dort ein Hinweis. Den Baustein gibt es nur für Seiten.',
             previewTitle: 'Vorschau',
             previewText: 'Klicke auf den Vorschau-Button oben rechts, um zu sehen, wie die Seite für Besucher aussieht.',
@@ -8432,9 +8432,9 @@ volumes:
         },
         media: {
             title: 'Medien',
-            subtitle: 'Bilder und Dateien der Wache zentral verwalten.',
+            subtitle: 'Bilder und Dateien der Organisation zentral verwalten.',
             whatIs: 'Was ist die Medienverwaltung?',
-            whatIsText: 'Hier liegen alle Dateien der Wache an einer Stelle - Bilder, PDFs und andere Anhänge. Du erreichst sie aus jedem Editor heraus: aus den öffentlichen Seiten, aus Neuigkeiten, aus dem Wiki und aus jedem Textfeld, das Bilder erlaubt. Du kannst sie in Ordner einsortieren und mit farbigen Tags markieren.',
+            whatIsText: 'Hier liegen alle Dateien der Organisation an einer Stelle - Bilder, PDFs und andere Anhänge. Du erreichst sie aus jedem Editor heraus: aus den öffentlichen Seiten, aus Neuigkeiten, aus dem Wiki und aus jedem Textfeld, das Bilder erlaubt. Du kannst sie in Ordner einsortieren und mit farbigen Tags markieren.',
             uploadTitle: 'Dateien hochladen',
             uploadText: 'Klicke auf „Datei hochladen" und wähle eine oder mehrere Dateien aus. Wenn ein Ordner ausgewählt ist, landet die Datei direkt darin. Lädst du eine Datei hoch, die es schon gibt, wird sie kein zweites Mal gespeichert - du bekommst die vorhandene zurück.',
             ownTitle: 'Eigene Uploads',
@@ -8548,22 +8548,22 @@ volumes:
         federationPartner: {
             title: 'Föderationspartner',
             sidebarLabel: 'Partner verwalten',
-            subtitle: 'Gemeinsame Inhalte mit einer Partnerwache verwalten.',
+            subtitle: 'Gemeinsame Inhalte mit einer Partnerorganisation verwalten.',
             whatIs: 'Was ist diese Seite?',
-            whatIsText: 'Hier siehst du die Einstellungen für eine einzelne Partnerwache. Du kannst festlegen, welche Inhalte ihr miteinander teilt - zum Beispiel Wiki oder Quiz-Kataloge.',
+            whatIsText: 'Hier siehst du die Einstellungen für eine einzelne Partnerorganisation. Du kannst festlegen, welche Inhalte ihr miteinander teilt - zum Beispiel Wiki oder Quiz-Kataloge.',
             capabilitiesTitle: 'Geteilte Inhalte (Fähigkeiten)',
-            capabilitiesText: 'Für jede Inhaltskategorie kannst du einzeln einstellen, ob du Inhalte von der Partnerwache empfangen oder an sie senden möchtest. Aktiviere oder deaktiviere die Schalter nach Bedarf.',
+            capabilitiesText: 'Für jede Inhaltskategorie kannst du einzeln einstellen, ob du Inhalte von der Partnerorganisation empfangen oder an sie senden möchtest. Aktiviere oder deaktiviere die Schalter nach Bedarf.',
             receiveTitle: 'Empfangen',
-            receiveText: 'Wenn du „Empfangen" aktivierst, kannst du die Inhalte der Partnerwache in deiner Station sehen - zum Beispiel ihre Wiki-Dateien.',
+            receiveText: 'Wenn du „Empfangen" aktivierst, kannst du die Inhalte der Partnerorganisation in deiner Station sehen - zum Beispiel ihre Wiki-Dateien.',
             sendTitle: 'Senden',
-            sendText: 'Wenn du „Senden" aktivierst, kann die Partnerwache deine Inhalte sehen. Das musst du bewusst erlauben - nichts wird ohne deine Zustimmung geteilt.',
+            sendText: 'Wenn du „Senden" aktivierst, kann die Partnerorganisation deine Inhalte sehen. Das musst du bewusst erlauben - nichts wird ohne deine Zustimmung geteilt.',
             suspendTitle: 'Partnerschaft aussetzen',
             suspendText: 'Du kannst die Partnerschaft jederzeit aussetzen. Dann werden keine Inhalte mehr geteilt, aber die Verbindung bleibt bestehen. Du kannst sie später wieder aktivieren.',
             groupsTitle: 'Verbindungen aus einer Föderationsgruppe',
             groupsText: 'Hält eine Föderationsgruppe die Verbindung, stehen ihre Namen unter der Überschrift. Ein Klick führt zur Seite der Gruppe. Pausieren und die Funktionen umschalten kannst du wie bei jeder anderen Verbindung.',
             groupsText2: 'Beenden kannst du eine solche Verbindung nicht. An Stelle von "Beenden" steht "Gruppe verlassen" mit einem Eintrag je Gruppe. Verlässt deine Organisation die Gruppe, enden alle Verbindungen, die nur diese Gruppe gemacht hat. Eine Gruppe, die deine Organisation betreibt, steht dort nicht.',
             leaveGroupText: 'Hält eine Föderationsgruppe die Verbindung, steht oben statt „Beenden“ der Knopf „Gruppe verlassen“. Er öffnet eine Liste der Gruppen, die du dort verlassen kannst.',
-            tip: 'Besprich mit der Partnerwache vorab, welche Inhalte ihr teilen möchtet - damit es keine Überraschungen gibt.',
+            tip: 'Besprich mit der Partnerorganisation vorab, welche Inhalte ihr teilen möchtet - damit es keine Überraschungen gibt.',
         },
         adminDataTracking: {
             title: 'Data Tracking',
@@ -8594,7 +8594,7 @@ volumes:
             title: 'Discovery-Netzwerk',
             subtitle: 'So findet deine Instanz andere Ember-Instanzen - und wird selbst gefunden.',
             whatIs: 'Was macht Discovery?',
-            whatIsText: 'Discovery ist ein zweistufiger Mechanismus, mit dem Ember-Instanzen voneinander erfahren. Erstens schicken sie sich gegenseitig signierte "Pings"; zweitens kann jeder über einen öffentlichen Endpunkt sehen, welche Wachen eine Instanz veröffentlicht. Discovery erlaubt es dir also, ohne vorherige Föderation interessante Partner zu entdecken.',
+            whatIsText: 'Discovery ist ein zweistufiger Mechanismus, mit dem Ember-Instanzen voneinander erfahren. Erstens schicken sie sich gegenseitig signierte "Pings"; zweitens kann jeder über einen öffentlichen Endpunkt sehen, welche Organisationen eine Instanz veröffentlicht. Discovery erlaubt es dir also, ohne vorherige Föderation interessante Partner zu entdecken.',
             peersTitle: 'Peers (bekannte Instanzen)',
             peersText: 'Jede Zeile in der Liste ist eine andere Ember-Instanz. Die Quelle zeigt, wie sie zu dir gekommen ist:',
             peersSourceBootstrap: 'Föderation - automatisch von einem bestehenden Föderations-Partner übernommen.',
@@ -8607,18 +8607,18 @@ volumes:
             tip: 'Tipp: Wenn du das Netzwerk gerade erst aufsetzt, drücke nach dem Eintragen einer Instanz "Sofort durchsuchen" - der nächste Pingzyklus läuft sonst erst nach Intervall ab.',
         },
         stationDiscoveryNetwork: {
-            title: 'Wachen im Netzwerk',
-            subtitle: 'So findest du Wachen aus anderen Ember-Instanzen und filterst nach Entfernung.',
+            title: 'Organisationen im Netzwerk',
+            subtitle: 'So findest du Organisationen aus anderen Ember-Instanzen und filterst nach Entfernung.',
             whatIs: 'Was zeigt diese Seite?',
-            whatIsText: 'Andere Ember-Instanzen können ihre öffentlichen Wachen über das Discovery-Netz teilen. Diese Seite listet alle gefundenen Wachen aus dem Cache deiner Instanz auf - auch ohne eine Föderation. Die Daten werden regelmäßig im Hintergrund aktualisiert; ein manuelles Neuladen ist nicht nötig.',
+            whatIsText: 'Andere Ember-Instanzen können ihre öffentlichen Organisationen über das Discovery-Netz teilen. Diese Seite listet alle gefundenen Organisationen aus dem Cache deiner Instanz auf - auch ohne eine Föderation. Die Daten werden regelmäßig im Hintergrund aktualisiert; ein manuelles Neuladen ist nicht nötig.',
             filtersTitle: 'Welche Filter gibt es?',
             filtersText: 'Drei Filter helfen dir beim Eingrenzen:',
             filterSearch: 'Suche - durchsucht Name, Ort, Slogan und Tags.',
-            filterNearMe: 'Nur in meiner Nähe - versteckt Wachen, die weiter als der Radius entfernt sind. Funktioniert nur, wenn deine eigene Wache Koordinaten hinterlegt hat.',
+            filterNearMe: 'Nur in meiner Nähe - versteckt Organisationen, die weiter als der Radius entfernt sind. Funktioniert nur, wenn deine eigene Organisation Koordinaten hinterlegt hat.',
             filterRadius: 'Radius - wie viele Kilometer der "Nur in meiner Nähe"-Filter umfasst (Standard 100 km).',
             mapTitle: 'Karten- vs. Listenansicht',
-            mapText: 'Über die beiden Tabs oben rechts wechselst du zwischen Liste und Karte. Auf der Karte kannst du Wachen anklicken, um Details zu sehen. In der Liste sortiert die App die Treffer nach Entfernung - Wachen ohne Koordinaten erscheinen am Ende.',
-            tip: 'Tipp: Damit die Entfernungs-Anzeige funktioniert, muss deine eigene Wache Koordinaten gesetzt haben (Wache → Standort).',
+            mapText: 'Über die beiden Tabs oben rechts wechselst du zwischen Liste und Karte. Auf der Karte kannst du Organisationen anklicken, um Details zu sehen. In der Liste sortiert die App die Treffer nach Entfernung - Organisationen ohne Koordinaten erscheinen am Ende.',
+            tip: 'Tipp: Damit die Entfernungs-Anzeige funktioniert, muss deine eigene Organisation Koordinaten gesetzt haben (Organisation → Standort).',
         },
         adminMaps: {
             title: 'Karten & Kacheln',
@@ -8632,16 +8632,16 @@ volumes:
             providerCommercial: 'Mapbox, MapTiler, Thunderforest - kommerzielle Anbieter mit eigenen Tarifen.',
             providerCustom: 'Eigene URL - wenn du z. B. einen eigenen Tile-Server betreibst.',
             geocodingTitle: 'Adresssuche',
-            geocodingText: 'Ist eine Adresssuche eingestellt, können Wachen ihre Adresse mit „Auf der Karte finden" auf die Karte setzen, und „Auf der Karte" sucht einen Ort eines Termins, der noch keine Markierung hat, von selbst. Zur Wahl steht Photon: ohne Serveradresse der öffentliche Server von Komoot, mit Serveradresse ein eigener. Die Suche läuft immer über deinen Server, so dass der Photon-Server nur den gesuchten Text sieht, also die Adresse oder den Ortstext des Termins, und nie die Person, die sucht. Ortstexte gehen so hinaus, wie sie eingetragen sind. Ohne Adresssuche verlässt kein Text die Instanz, und Markierungen werden von Hand gesetzt.',
+            geocodingText: 'Ist eine Adresssuche eingestellt, können Organisationen ihre Adresse mit „Auf der Karte finden" auf die Karte setzen, und „Auf der Karte" sucht einen Ort eines Termins, der noch keine Markierung hat, von selbst. Zur Wahl steht Photon: ohne Serveradresse der öffentliche Server von Komoot, mit Serveradresse ein eigener. Die Suche läuft immer über deinen Server, so dass der Photon-Server nur den gesuchten Text sieht, also die Adresse oder den Ortstext des Termins, und nie die Person, die sucht. Ortstexte gehen so hinaus, wie sie eingetragen sind. Ohne Adresssuche verlässt kein Text die Instanz, und Markierungen werden von Hand gesetzt.',
             cacheTitle: 'Wie funktioniert der Cache?',
             cacheText: 'Jede aufgerufene Kachel wird auf der Festplatte abgelegt. Beim nächsten Aufruf liefert dein Server sie aus - der Anbieter sieht weniger Anfragen und Member-IPs bleiben anonym. Bei einem Ausfall des Anbieters bleiben kürzlich aufgerufene Kacheln verfügbar.',
             tip: 'Tipp: Drücke "Testkachel anfordern" nach einer Schlüssel-Änderung - der Anbieter sollte HTTP 200 zurückgeben.',
         },
         adminTraffic: {
             title: 'Traffic-Monitoring',
-            subtitle: 'Datenverkehr je Wache und je Zugriffsart.',
+            subtitle: 'Datenverkehr je Organisation und je Zugriffsart.',
             whatIs: 'Was zeigt diese Seite?',
-            whatIsText: 'Pro Stunde aggregierte Byte-Zähler und Anfragezahlen über alle Wachen hinweg. Du erkennst, wie viel deine Instanz tatsächlich überträgt und woher der Verkehr kommt.',
+            whatIsText: 'Pro Stunde aggregierte Byte-Zähler und Anfragezahlen über alle Organisationen hinweg. Du erkennst, wie viel deine Instanz tatsächlich überträgt und woher der Verkehr kommt.',
             bucketsTitle: 'Drei Zugriffsklassen',
             bucketsText: 'Jede Anfrage wird in eine von drei Klassen eingeordnet, damit man echte Nutzer:innen von Föderation und öffentlichen Besuchen unterscheiden kann.',
             bucketAuthenticated: 'Angemeldet - Mitglieder in der App.',
@@ -8652,20 +8652,20 @@ volumes:
             controlsWindow: 'Zeitraum - wähle 24 Stunden bis 30 Tage. Je länger der Zeitraum, desto eher lohnt sich das Zoom-Werkzeug unter dem Diagramm.',
             controlsMetric: 'Kennzahl - Ausgang (Bytes), Eingang (Bytes) oder Anfragezahl. Standard ist Ausgang, weil das die operativ interessanteste Zahl ist.',
             controlsBucket: 'Zugriffsart - auf eine der drei Klassen filtern oder alle gleichzeitig zeigen.',
-            leaderboardTitle: 'Top-Wachen',
-            leaderboardText: 'Unter dem Diagramm siehst du eine Tabelle der Wachen, sortiert nach der gewählten Kennzahl. „Global" steht für Anfragen ohne Wache-Bezug - Admin-Routen, statische Inhalte und Anfragen, deren Wache nicht aufgelöst werden konnte.',
+            leaderboardTitle: 'Top-Organisationen',
+            leaderboardText: 'Unter dem Diagramm siehst du eine Tabelle der Organisationen, sortiert nach der gewählten Kennzahl. „Global" steht für Anfragen ohne Organisationsbezug - Admin-Routen, statische Inhalte und Anfragen, deren Organisation nicht aufgelöst werden konnte.',
             tip: 'Tipp: Die Daten kommen aus einem In-Memory-Puffer, der alle 30 Sekunden in die Datenbank geschrieben wird. Die letzte angebrochene Stunde ist dadurch immer ein paar Sekunden hinterher.',
         },
         stationTraffic: {
-            title: 'Traffic deiner Wache',
-            subtitle: 'Übersicht über den Datenverkehr deiner Wache, aufgeschlüsselt nach Zugriffsart.',
+            title: 'Traffic deiner Organisation',
+            subtitle: 'Übersicht über den Datenverkehr deiner Organisation, aufgeschlüsselt nach Zugriffsart.',
             whatIs: 'Was zeigt diese Seite?',
-            whatIsText: 'Pro Stunde gemessene Byte-Zähler und Anfragezahlen für deine Wache. Du siehst, wie viel deine Wache an Verkehr verursacht und ob sie aus öffentlichen Seiten, angemeldeten Mitgliedern oder befreundeten Wachen besteht.',
+            whatIsText: 'Pro Stunde gemessene Byte-Zähler und Anfragezahlen für deine Organisation. Du siehst, wie viel deine Organisation an Verkehr verursacht und ob sie aus öffentlichen Seiten, angemeldeten Mitgliedern oder befreundeten Organisationen besteht.',
             bucketsTitle: 'Drei Zugriffsklassen',
             bucketsText: 'Jede Anfrage wird einer von drei Klassen zugeordnet:',
-            bucketAuthenticated: 'Angemeldet - Mitglieder deiner Wache in der App.',
-            bucketUnauthenticated: 'Öffentlich - Besucher öffentlicher Seiten, Feeds und Pages deiner Wache.',
-            bucketFederation: 'Föderation - befreundete Wachen, die Daten von dir abrufen.',
+            bucketAuthenticated: 'Angemeldet - Mitglieder deiner Organisation in der App.',
+            bucketUnauthenticated: 'Öffentlich - Besucher öffentlicher Seiten, Feeds und Pages deiner Organisation.',
+            bucketFederation: 'Föderation - befreundete Organisationen, die Daten von dir abrufen.',
             controlsTitle: 'Steuerelemente',
             controlsText: 'Mit den Auswahlfeldern oben passt du Zeitraum, Kennzahl und Zugriffsart an. Im Diagramm darunter siehst du den Verlauf.',
         },
@@ -8688,7 +8688,7 @@ volumes:
             title: 'Feeds deiner Mitglieder',
             subtitle: 'Wer einen Kalender oder Benachrichtigungs-Feed eingerichtet hat und ob er noch abgerufen wird.',
             whatIs: 'Was zeigt diese Seite?',
-            whatIsText: 'Jedes Mitglied kann sich in seinem Profil einen persönlichen Zugang einrichten, mit dem sein Kalenderprogramm die Termine der Wache abonniert und sein Feedreader die Benachrichtigungen holt. Diese Seite listet, wer das getan hat, seit wann, und wann zuletzt etwas abgerufen wurde.',
+            whatIsText: 'Jedes Mitglied kann sich in seinem Profil einen persönlichen Zugang einrichten, mit dem sein Kalenderprogramm die Termine der Organisation abonniert und sein Feedreader die Benachrichtigungen holt. Diese Seite listet, wer das getan hat, seit wann, und wann zuletzt etwas abgerufen wurde.',
             columnsTitle: 'Die Spalten',
             columnsText: 'Eine Zeile je Mitglied mit einem eingerichteten Zugang:',
             columnMember: 'Mitglied - wem der Zugang gehört.',
@@ -8780,7 +8780,7 @@ volumes:
             subtitle: 'Das Fehlerprotokoll der Instanzen, die hierher melden.',
             whatIs: 'Was steht hier?',
             whatIsText: 'Jeder Eintrag ist ein Fehler, den mindestens eine andere Instanz gemeldet hat. Die Seite liest sich wie das Fehlerprotokoll dieser Instanz: Stufe, Herkunft, Anzahl und Zeitraum stehen an derselben Stelle, und gleiche Fehler sind zusammengefasst, damit du siehst, ob einer bei dreißig Installationen auftritt oder bei einer einzigen.',
-            whatIsText2: 'Zu jedem Eintrag steht, in wie vielen Instanzen er aufgetreten ist, wie oft insgesamt, und in welchen Versionen. Namen, Wachen oder Mitglieder stehen nie dabei.',
+            whatIsText2: 'Zu jedem Eintrag steht, in wie vielen Instanzen er aufgetreten ist, wie oft insgesamt, und in welchen Versionen. Namen, Organisationen oder Mitglieder stehen nie dabei.',
             readingTitle: 'Damit arbeiten',
             readingText: 'Über die Schalter oben blendest du bestätigte Einträge ein und filterst nach Fehlern oder Warnungen. Jeder Eintrag klappt auf, wenn du ihn anklickst, und zeigt Stacktrace und die Logzeilen, die eine Instanz mitgesendet hat. Ist ein Fehler behoben, hältst du die Version fest, in der das passiert ist, und bestätigst ihn. Die Zahl in der Seitenleiste zählt nur die unbestätigten.',
             tip: 'Sortiere nach der Zahl der betroffenen Instanzen: was viele treffen, ist meist die kleinere Arbeit für die größere Wirkung.',
@@ -8799,8 +8799,8 @@ volumes:
             title: 'Beacon: Metriken',
             subtitle: 'Die täglichen Zahlen der Instanzen, die welche schicken.',
             whatIs: 'Was steht hier?',
-            whatIsText: 'Einmal am Tag schickt eine Instanz, die das eingeschaltet hat, wie viel sie hält: Konten, Wachen, Mitglieder, Ausrüstung. Die Zahlen kommen als Bereiche wie 10-50 und nicht als genaue Werte.',
-            whatIsText2: 'Jede Instanz und jede Wache trägt dafür eine eigene Kennung, die für nichts anderes benutzt wird. Die Zahlen zeigen also wie viel, aber nicht von wem.',
+            whatIsText: 'Einmal am Tag schickt eine Instanz, die das eingeschaltet hat, wie viel sie hält: Konten, Organisationen, Mitglieder, Ausrüstung. Die Zahlen kommen als Bereiche wie 10-50 und nicht als genaue Werte.',
+            whatIsText2: 'Jede Instanz und jede Organisation trägt dafür eine eigene Kennung, die für nichts anderes benutzt wird. Die Zahlen zeigen also wie viel, aber nicht von wem.',
             readingTitle: 'Damit arbeiten',
             readingText: 'Über die Tage entsteht ein Bild davon, wie Ember eingesetzt wird: wie viele Instanzen es gibt, wie groß sie sind, und in welchen Versionen sie laufen. Hier gibt es nichts zu bestätigen, deshalb steht in der Seitenleiste auch keine Zahl.',
             tip: 'Einzelne Tage zeigen wenig, weil eine Instanz ausfallen oder neu dazukommen kann. Interessant ist der Verlauf.',
@@ -8907,12 +8907,12 @@ volumes:
             providersText: 'Zu jedem Anbieter steht, wie viel er heute versendet hat, wie viel er '
                 + 'darf, und wie viele Mails gerade an ihm warten. Ist sein Tageslimit erreicht, '
                 + 'übernimmt der nächste, und der Anbieter ist entsprechend gekennzeichnet.',
-            poolTitle: 'Der Anteil der Wachen',
-            poolText: 'Unter jedem Anbieter steht, wie viel die freigegebenen Wachen heute über ihn '
-                + 'verschickt haben, gegen ihren Anteil am Tageslimit, und welche Wachen das waren. '
+            poolTitle: 'Der Anteil der Organisationen',
+            poolText: 'Unter jedem Anbieter steht, wie viel die freigegebenen Organisationen heute über ihn '
+                + 'verschickt haben, gegen ihren Anteil am Tageslimit, und welche Organisationen das waren. '
                 + 'Der Rest des Tageslimits bleibt für die Mails der Instanz frei.',
             poolWarningText: 'Hat ein Anbieter kein Tageslimit, gibt es keinen Anteil, den er '
-                + 'zurückhalten kann. Solange Wachen freigegeben sind, warnt die Seite dann. Trag '
+                + 'zurückhalten kann. Solange Organisationen freigegeben sind, warnt die Seite dann. Trag '
                 + 'beim Anbieter ein Tageslimit ein, damit der Instanz sicher etwas bleibt.',
             failedTitle: 'Fehlgeschlagene E-Mails',
             failedText: 'Ganz oben steht der Abschnitt „Fehlgeschlagene E-Mails". Er zeigt die Mails, die nicht '
@@ -8928,20 +8928,20 @@ volumes:
                 + 'übrig ist, der Anbieter sie abgelehnt hat, er nicht nutzbar ist oder alle Versuche aufgebraucht '
                 + 'sind. Der Anbieter meldet zurück, dass die Adresse nicht existiert, der Empfänger blockiert hat '
                 + 'oder die Mail als Spam markiert wurde. Bei älteren Mails steht „Grund nicht erfasst". Die ersten '
-                + 'beiden Gründe gibt es nur bei Mails der Wachen. Mails der Instanz warten ohne Anbieter, bis einer '
+                + 'beiden Gründe gibt es nur bei Mails der Organisationen. Mails der Instanz warten ohne Anbieter, bis einer '
                 + 'eingerichtet ist.',
-            failedStationsText: 'Unter „Wachen" steht pro Wache eine Zeile: wie viele Mails, aus welchen Gründen '
-                + 'und in welchem Zeitraum. Empfänger und Betreff siehst du hier nie, denn wem eine Wache schreibt, '
-                + 'ist ihre Sache. Die Wache selbst sieht ihre Mails vollständig auf ihrer eigenen Mailseite.',
+            failedStationsText: 'Unter „Organisationen" steht pro Organisation eine Zeile: wie viele Mails, aus welchen Gründen '
+                + 'und in welchem Zeitraum. Empfänger und Betreff siehst du hier nie, denn wem eine Organisation schreibt, '
+                + 'ist ihre Sache. Die Organisation selbst sieht ihre Mails vollständig auf ihrer eigenen Mailseite.',
             failedExampleTitle: 'So sieht der Abschnitt aus',
             acknowledgeTitle: 'Zur Kenntnis nehmen',
             acknowledgeText: '„Zur Kenntnis genommen" beendet die Warnung für eine Mail. Gelöscht wird nichts: Die '
                 + 'Mail bleibt im Protokoll, bis sie nach 30 Tagen mit den anderen aufgeräumt wird. „Alle zur '
                 + 'Kenntnis nehmen" erledigt die Mails der Instanz auf einmal.',
-            acknowledgeUpToText: 'Bei einer Wache nimmt der Knopf in ihrer Zeile alle ihre Mails bis zum letzten '
+            acknowledgeUpToText: 'Bei einer Organisation nimmt der Knopf in ihrer Zeile alle ihre Mails bis zum letzten '
                 + 'Fehlschlag zur Kenntnis, den die Zeile zeigt. „Alle zur Kenntnis nehmen" reicht genauso nur bis '
                 + 'zur neuesten Mail, die du siehst. Kommt in der Zwischenzeit ein neuer Fehlschlag dazu, bleibt '
-                + 'er stehen. Auf der Mailseite der Wache ändert sich dabei nichts.',
+                + 'er stehen. Auf der Mailseite der Organisation ändert sich dabei nichts.',
             failedRequeueText: '„Erneut senden" steht nur bei Mails der Instanz, die Ember selbst aufgegeben hat. '
                 + 'Die Mail geht dann zurück in die Warteschlange und beginnt wieder beim ersten Anbieter.',
             failedNoRequeueText: 'Hat der Anbieter eine Mail als unzustellbar, blockiert oder Spam gemeldet, gibt es '
@@ -8949,7 +8949,7 @@ volumes:
                 + 'nicht erfasst" fehlt er ebenfalls.',
             badgeTitle: 'Die Zahlen in der Seitenleiste',
             badgeText: 'Die Zahl an „Mailprotokoll" zählt die fehlgeschlagenen Mails, die noch niemand zur '
-                + 'Kenntnis genommen hat, die der Wachen eingeschlossen. Die Zahl an „Monitoring" zählt dazu das '
+                + 'Kenntnis genommen hat, die der Organisationen eingeschlossen. Die Zahl an „Monitoring" zählt dazu das '
                 + 'Fehlerprotokoll und die Problemmeldungen. So siehst du schon in der Liste aller Bereiche, ob '
                 + 'dort etwas wartet.',
             badgeRefreshText: 'Beide Zahlen werden bei jedem Seitenwechsel in der Verwaltung neu gelesen. Nimmst '
@@ -8974,16 +8974,16 @@ volumes:
             senderDkimText: 'Deshalb kannst du je Postfach die Absendersignatur prüfen lassen (DKIM). Ist das an, wird eine Nachricht nur angenommen, wenn sie eine gültige Signatur genau der Domain trägt, aus der sie zu kommen behauptet; alles andere wird abgelehnt und steht mit dem Grund im Protokoll. Das setzt voraus, dass deine Absender ihre Mail signieren, sonst lehnst du auch die gewöhnliche Post ab. Die Prüfung ist deshalb aus, bis du sie einschaltest.',
             ruleTitle: 'Regeln',
             ruleOrderText: 'Regeln sind geordnet und die erste passende nimmt die Nachricht, die anderen kommen nicht mehr dran. Ob eine Regel passt, entscheiden Absender, Betreff und Dateiname. Wer die PDFs und die Fotos desselben Absenders unterschiedlich ablegen will, trennt sie am Dateinamen.',
-            ruleTargetText: 'Jede Regel legt entweder in die Dokumente oder in den Rechnungseingang der Finanzen ab. Zur Wahl steht, was die Wache eingeschaltet hat. Eine Regel für den Rechnungseingang macht aus jedem Anhang eine Rechnung im Eingang und gibt vor, ob es eine Eingangs- oder eine Ausgangsrechnung ist.',
+            ruleTargetText: 'Jede Regel legt entweder in die Dokumente oder in den Rechnungseingang der Finanzen ab. Zur Wahl steht, was die Organisation eingeschaltet hat. Eine Regel für den Rechnungseingang macht aus jedem Anhang eine Rechnung im Eingang und gibt vor, ob es eine Eingangs- oder eine Ausgangsrechnung ist.',
             ruleFinanceText: 'Wer möchte, gibt der Regel auch ein Konto und eine Kategorie vor. Als Konto stehen nur Konten zur Wahl, deren Bücher du führst, als Kategorie nur die, die zur Art der Rechnung passen. Ist das Konto oder die Kategorie später archiviert oder entfernt, kommt die Rechnung ohne sie an. Tags, Verbergen und die Zuordnung über den Betreff gibt es nur für Dokumente.',
             ruleTypeText: 'Welche Dateiart ein Anhang ist, wird an seinem Inhalt erkannt und nicht am Namen. Eine Datei, die anders heißt als sie ist, wird abgelehnt. Eine Regel für den Rechnungseingang kann zusätzlich E-Rechnungen als XML annehmen (XRechnung): angenommen wird eine XML-Datei nur, wenn sie wirklich eine E-Rechnung ist. In die Dokumente gelangt XML nie.',
-            ruleSizeText: 'Die Mindestgröße hält kleine Bilder heraus, sonst füllt sich die Ablage mit dem Wappen aus jeder Signatur. Nach oben gilt die Dateigrenze der Wache; ist der Speicher voll, steht das im Protokoll und es wird nichts halb abgelegt.',
+            ruleSizeText: 'Die Mindestgröße hält kleine Bilder heraus, sonst füllt sich die Ablage mit dem Wappen aus jeder Signatur. Nach oben gilt die Dateigrenze der Organisation; ist der Speicher voll, steht das im Protokoll und es wird nichts halb abgelegt.',
             ruleActionText: 'Nach dem Ablegen kannst du die Nachricht liegen lassen, als gelesen markieren, markieren oder in einen Ordner verschieben. Löschen wird nicht angeboten: Verschieben tut dasselbe und lässt sich zurücknehmen.',
             memberTitle: 'Wem ein Dokument gehört',
-            memberText: 'Meistens niemandem, und das ist der normale Fall: Post aus dem Büro lässt nicht erkennen, wen sie betrifft. Das Dokument landet in der Ablage der Wache, und wer mag, ordnet es später auf der Dokumentenseite einer Person zu.',
+            memberText: 'Meistens niemandem, und das ist der normale Fall: Post aus dem Büro lässt nicht erkennen, wen sie betrifft. Das Dokument landet in der Ablage der Organisation, und wer mag, ordnet es später auf der Dokumentenseite einer Person zu.',
             memberSubjectText: 'Zu einer Person kommt ein Dokument nur über den Betreff, und nur wenn die Regel das ausdrücklich erlaubt. Das ist eine Vermutung über eine Zeile, die ein Mensch getippt hat: passt der Betreff auf zwei Personen, wird niemandem zugeordnet. Ein Dokument bei der falschen Person ist schlimmer als eines bei keiner.',
             logTitle: 'Das Protokoll',
-            logText: 'Jede angesehene Nachricht steht dort mit dem Ergebnis, sichtbar für alle, die ihren Bereich einsehen dürfen, auch die, aus denen nichts übernommen wurde: Absender nicht erlaubt, keine Regel passt, Dateiart nicht erlaubt, zu groß, zu klein, kein Anhang, schon vorhanden. Wenn eine Regel scheinbar nichts tut, ist das die einzige Stelle, die es beantwortet. Steht dort „Bereich abgeschaltet“, legt die Regel in einen Bereich ab, den die Wache abgeschaltet hat: die Nachricht wartet und wird übernommen, sobald der Bereich wieder eingeschaltet ist.',
+            logText: 'Jede angesehene Nachricht steht dort mit dem Ergebnis, sichtbar für alle, die ihren Bereich einsehen dürfen, auch die, aus denen nichts übernommen wurde: Absender nicht erlaubt, keine Regel passt, Dateiart nicht erlaubt, zu groß, zu klein, kein Anhang, schon vorhanden. Wenn eine Regel scheinbar nichts tut, ist das die einzige Stelle, die es beantwortet. Steht dort „Bereich abgeschaltet“, legt die Regel in einen Bereich ab, den die Organisation abgeschaltet hat: die Nachricht wartet und wird übernommen, sobald der Bereich wieder eingeschaltet ist.',
             logAccessText: 'Wer welche Einträge sieht, hängt am Bereich: Einträge von Regeln für die Dokumente sieht, wer Dokumente einsehen darf, Einträge von Regeln für den Rechnungseingang sieht, wer Bücher führt oder die Finanzen einrichtet. Eine Nachricht, die keine Regel genommen hat, gehört zu dem Bereich, in den die Regeln ihres Postfachs ablegen; legen die Regeln in beide ab, sehen ihn die Leser beider Bereiche. Eine Rechnung im Protokoll öffnest du direkt von dort.',
             logDuplicateText: 'Dieselbe Datei wird nicht zweimal abgelegt, auch wenn sie weitergeleitet erneut ankommt. Was lesbar im Protokoll steht, wird nach einem Jahr entfernt; woran eine Datei wiedererkannt wird, bleibt, damit eine später erneut zugestellte Mail kein zweites Dokument wird.',
             tip: 'Fang mit einer engen Regel an: eine Absenderadresse, PDF, als gelesen markieren. Wenn das läuft, erweitere sie. Und schau nach dem ersten „Jetzt abrufen" ins Protokoll, dort steht, was wirklich passiert ist.',
@@ -9018,9 +9018,9 @@ volumes:
             title: 'Zwei-Faktor verwalten (Instanz)',
             subtitle: 'Instanzweite 2FA-Pflichten, 2FA-Reset und Audit-Protokoll.',
             whatIs: 'Was finde ich hier?',
-            whatIsText: 'Auf der Seite Einstellungen → Sicherheit legst du fest, welche Benutzertypen die Zwei-Faktor-Authentifizierung in jeder Wache der Instanz aktivieren müssen, kannst die 2FA eines beliebigen Kontos im Notfall zurücksetzen, und siehst das vollständige Audit-Protokoll aller 2FA-Aktionen.',
+            whatIsText: 'Auf der Seite Einstellungen → Sicherheit legst du fest, welche Benutzertypen die Zwei-Faktor-Authentifizierung in jeder Organisation der Instanz aktivieren müssen, kannst die 2FA eines beliebigen Kontos im Notfall zurücksetzen, und siehst das vollständige Audit-Protokoll aller 2FA-Aktionen.',
             policiesTitle: 'Instanzweite Pflicht je Benutzertyp',
-            policiesText: 'Aktivierte Benutzertypen müssen 2FA einrichten - die Regel gilt in jeder Wache. Rollen-basierte Pflicht (Admin, Manager) wird zusätzlich automatisch angewandt.',
+            policiesText: 'Aktivierte Benutzertypen müssen 2FA einrichten - die Regel gilt in jeder Organisation. Rollen-basierte Pflicht (Admin, Manager) wird zusätzlich automatisch angewandt.',
             resetTitle: '2FA eines Kontos zurücksetzen',
             resetText: 'Trage die Konto-ID ein und klick auf „2FA zurücksetzen". Alle Faktoren, vertrauten Geräte und Sitzungen werden entfernt, das betroffene Konto erhält eine E-Mail-Benachrichtigung und muss beim nächsten Login 2FA neu einrichten. Verifiziere die Identität persönlich, bevor du einen Reset durchführst.',
             auditTitle: 'Audit-Protokoll',
@@ -9051,17 +9051,17 @@ volumes:
             title: 'Siegel-Schlüssel',
             subtitle: 'Prüfen, ob sich die Schlüssel zum Versiegeln öffnen lassen, und sie notfalls aufgeben.',
             whatIs: 'Was finde ich hier?',
-            whatIsText: 'Die Wachen versiegeln Dokumente mit eigenen Schlüsseln. Diese Schlüssel stellt eine Zertifizierungsstelle aus, die zu dieser Installation gehört. Ember speichert alle Schlüssel verschlüsselt, mit dem Schlüssel aus data/secrets/encryption.key oder storage.credentialEncryptionKey. Die Seite zeigt, ob sich die Schlüssel damit öffnen lassen.',
+            whatIsText: 'Die Organisationen versiegeln Dokumente mit eigenen Schlüsseln. Diese Schlüssel stellt eine Zertifizierungsstelle aus, die zu dieser Installation gehört. Ember speichert alle Schlüssel verschlüsselt, mit dem Schlüssel aus data/secrets/encryption.key oder storage.credentialEncryptionKey. Die Seite zeigt, ob sich die Schlüssel damit öffnen lassen.',
             lockedTitle: 'Wenn sich Schlüssel nicht öffnen lassen',
-            lockedText: 'Geht die Datei encryption.key verloren, erzeugt Ember beim nächsten Start eine neue. Mit ihr lassen sich die alten Schlüssel nicht öffnen, und keine Wache kann mehr versiegeln. Die Seite listet dann jeden betroffenen Schlüssel mit Seriennummer und Fingerabdruck. Auch die Übersicht im Admin-Bereich zeigt eine rote Kachel.',
+            lockedText: 'Geht die Datei encryption.key verloren, erzeugt Ember beim nächsten Start eine neue. Mit ihr lassen sich die alten Schlüssel nicht öffnen, und keine Organisation kann mehr versiegeln. Die Seite listet dann jeden betroffenen Schlüssel mit Seriennummer und Fingerabdruck. Auch die Übersicht im Admin-Bereich zeigt eine rote Kachel.',
             recoverTitle: 'Schlüssel aufgeben',
-            recoverText: 'Hole zuerst die alte Datei aus einem Backup zurück, wenn es eines gibt. Nach einem Neustart öffnen sich dann alle Schlüssel wieder. Geht das nicht, klick auf Schlüssel aufgeben, setze im Dialog das Häkchen und bestätige. Ember fragt dabei nach deinem zweiten Faktor. Beim nächsten Versiegeln bekommt jede Wache einen neuen Schlüssel, wo nötig von einer neuen Zertifizierungsstelle.',
+            recoverText: 'Hole zuerst die alte Datei aus einem Backup zurück, wenn es eines gibt. Nach einem Neustart öffnen sich dann alle Schlüssel wieder. Geht das nicht, klick auf Schlüssel aufgeben, setze im Dialog das Häkchen und bestätige. Ember fragt dabei nach deinem zweiten Faktor. Beim nächsten Versiegeln bekommt jede Organisation einen neuen Schlüssel, wo nötig von einer neuen Zertifizierungsstelle.',
             keepsText: 'Schon versiegelte Dokumente bleiben gültig. Die Zertifikate der alten Schlüssel und die letzte Sperrliste der alten Zertifizierungsstelle bleiben veröffentlicht, auch für die Prüfung auf /verify. Einen aufgegebenen Schlüssel kann aber niemand mehr sperren.',
             historyTitle: 'Bisher aufgegeben',
             historyText: 'Unten steht jedes Mal, an dem Schlüssel aufgegeben wurden: wann, von wem und wie viele.',
             sampleStation: 'Jugendfeuerwehr Musterstadt',
             sampleAdmin: 'Petra Schneider',
-            tip: 'Ember gibt Schlüssel nie von selbst auf. Ein nur falsch eingetragener Schlüssel sieht genauso aus wie ein verlorener. Neue Schlüssel würden dann die Zertifizierungsstelle grundlos austauschen, und die Wachen zeigen einen neuen Fingerabdruck.',
+            tip: 'Ember gibt Schlüssel nie von selbst auf. Ein nur falsch eingetragener Schlüssel sieht genauso aus wie ein verlorener. Neue Schlüssel würden dann die Zertifizierungsstelle grundlos austauschen, und die Organisationen zeigen einen neuen Fingerabdruck.',
         },
         adminTwoFactor: {
             title: 'Zwei-Faktor verwalten',
@@ -9076,9 +9076,9 @@ volumes:
         },
         adminAccounts: {
             title: 'Konten',
-            subtitle: 'Jedes Konto der Instanz, mit seinen Wachen und Anmeldewegen.',
+            subtitle: 'Jedes Konto der Instanz, mit seinen Organisationen und Anmeldewegen.',
             whatIs: 'Was finde ich hier?',
-            whatIsText: 'Hier siehst du alle Konten deiner Instanz. Zu jedem Konto steht da, zu welchen Wachen und Verbänden es gehört. Du siehst auch, ob es Administration der Instanz ist und wann es sich zuletzt angemeldet hat.',
+            whatIsText: 'Hier siehst du alle Konten deiner Instanz. Zu jedem Konto steht da, zu welchen Organisationen und Verbänden es gehört. Du siehst auch, ob es Administration der Instanz ist und wann es sich zuletzt angemeldet hat.',
             columnsText: 'Die Spalten Passwort, Passkeys und Zweiter Faktor zeigen, womit sich das Konto anmeldet. Steht beim Passwort „Einmalpasswort", wartet ein Einmalpasswort darauf, ersetzt zu werden.',
             confirmedText: 'Die Spalte „Adresse bestätigt" zeigt, ob die Person ihre E-Mail-Adresse schon bestätigt hat. Ein Konto ohne eigene Adresse hat dort keinen Wert, denn es kann nichts bestätigen.',
             howTo: 'Wie benutze ich das?',
@@ -9087,7 +9087,7 @@ volumes:
             filterTitle: 'Filtern und sortieren',
             filterText: 'Über die Spaltenköpfe filterst und sortierst du die Liste. Die Filter gelten für alle Konten der Instanz, nicht nur für die Seite, die du gerade siehst. Die Zahl unter der Liste zählt nur die Konten, die zum Filter passen.',
             sortText: 'Sortieren kannst du nach Name, letzter Anmeldung und Passkeys. Name und Benutzername haben keinen Filter, dafür ist die Suche oben da.',
-            emptyText: 'Manche Filter bieten zusätzlich „Kein Wert (leer)" an. Bei Wachen und Verbänden findest du damit Konten, die nirgends dabei sind. Bei der letzten Anmeldung findest du Konten, die sich noch nie angemeldet haben. Bei „Adresse bestätigt" findest du Konten ohne eigene Adresse.',
+            emptyText: 'Manche Filter bieten zusätzlich „Kein Wert (leer)" an. Bei Organisationen und Verbänden findest du damit Konten, die nirgends dabei sind. Bei der letzten Anmeldung findest du Konten, die sich noch nie angemeldet haben. Bei „Adresse bestätigt" findest du Konten ohne eigene Adresse.',
             linkText: 'Die Adresse der Seite merkt sich die Filter. Ein Lesezeichen oder ein geteilter Link öffnet die Liste genau so gefiltert. Die Karte „Unbestätigte Konten" auf der Übersicht nutzt das und zeigt dir gleich alle Konten mit unbestätigter Adresse.',
             exampleTitle: 'So sieht die Liste aus',
             sampleSearch: 'weber',
@@ -9136,34 +9136,34 @@ volumes:
             tip: 'Wenn du 2FA in Produktion deaktivierst, bleiben die gespeicherten Faktoren erhalten - beim Wiederaktivieren funktionieren sie weiter.',
         },
         stationSecurity: {
-            title: 'Zwei-Faktor verwalten (Wache)',
-            subtitle: 'Pflicht je Benutzertyp für diese Wache, Mitgliederübersicht und 2FA-Reset.',
+            title: 'Zwei-Faktor verwalten (Organisation)',
+            subtitle: 'Pflicht je Benutzertyp für diese Organisation, Mitgliederübersicht und 2FA-Reset.',
             whatIs: 'Was finde ich hier?',
-            whatIsText: 'Auf der Seite Verwalten → Sicherheit kannst du als Wachen-Administrator festlegen, welche Benutzertypen 2FA aktivieren müssen, siehst den Status jedes Mitglieds und kannst im Notfall die 2FA-Einrichtung eines Mitglieds zurücksetzen.',
+            whatIsText: 'Auf der Seite Verwalten → Sicherheit kannst du als Organisationsadministrator festlegen, welche Benutzertypen 2FA aktivieren müssen, siehst den Status jedes Mitglieds und kannst im Notfall die 2FA-Einrichtung eines Mitglieds zurücksetzen.',
             policiesTitle: 'Pflicht je Benutzertyp',
             policiesText: 'Aktivierte Benutzertypen müssen 2FA einrichten. Die instanzweite Pflicht der Administration wird automatisch zusätzlich angewandt.',
             membersTitle: 'Mitgliederübersicht',
             membersText: 'Die Tabelle zeigt für jedes Mitglied den Benutzertyp und den Status: eingerichtet, optional oder „Pflicht - fehlt". So findest du Lücken bevor der Login geblockt wird.',
             resetTitle: '2FA eines Mitglieds zurücksetzen',
-            resetText: 'Wenn ein Mitglied seinen Authenticator, Sicherheitsschlüssel und alle Wiederherstellungscodes verloren hat, klick auf „2FA zurücksetzen" in der Mitgliederzeile. Alle Faktoren, vertrauten Geräte und Sitzungen des Kontos werden entfernt, das Mitglied wird per E-Mail informiert und beim nächsten Login zur Neueinrichtung aufgefordert. Instanz-Administrator-Konten kannst du als Wachen-Admin nicht zurücksetzen.',
+            resetText: 'Wenn ein Mitglied seinen Authenticator, Sicherheitsschlüssel und alle Wiederherstellungscodes verloren hat, klick auf „2FA zurücksetzen" in der Mitgliederzeile. Alle Faktoren, vertrauten Geräte und Sitzungen des Kontos werden entfernt, das Mitglied wird per E-Mail informiert und beim nächsten Login zur Neueinrichtung aufgefordert. Instanz-Administrator-Konten kannst du als Organisations-Admin nicht zurücksetzen.',
             tip: 'Erinnere Mitglieder rechtzeitig per Nachricht, bevor du die Pflicht für ihren Benutzertyp aktivierst. Verifiziere die Identität persönlich, bevor du einen Reset durchführst - der Reset hebt den gesamten 2FA-Schutz auf.',
         },
         adminStorage: {
             title: 'Speicher-Übersicht',
-            subtitle: 'Speichernutzung und Kontingente aller Wachen verwalten.',
+            subtitle: 'Speichernutzung und Kontingente aller Organisationen verwalten.',
             overview: 'Was zeigt diese Seite?',
-            overviewText: 'Die Speicher-Übersicht zeigt den gesamten Speicherverbrauch aller Wachen. Du siehst Diagramme, den Verbrauch pro Kategorie und den Status jeder Wache.',
+            overviewText: 'Die Speicher-Übersicht zeigt den gesamten Speicherverbrauch aller Organisationen. Du siehst Diagramme, den Verbrauch pro Kategorie und den Status jeder Organisation.',
             presetsTitle: 'Kontingent-Vorlagen',
-            presetsText: 'Vorlagen buendeln alle Kontingent-Werte in ein wiederverwendbares Profil (z.B. Klein, Standard, Premium). Du kannst Vorlagen erstellen und auf mehrere Wachen gleichzeitig anwenden.',
-            stationTableTitle: 'Wachen-Tabelle',
-            stationTableText: 'Die Tabelle zeigt jede Wache mit einem farbigen Balken, der die Nutzung nach Kategorie aufschlüsselt. Du kannst sortieren, Kontingente zurücksetzen oder die Nutzung neu berechnen.',
-            tip: 'Prüfe die Speichernutzung regelmäßig. Wenn Wachen über 80% liegen, erhalten die Verwalter eine Benachrichtigung.',
+            presetsText: 'Vorlagen buendeln alle Kontingent-Werte in ein wiederverwendbares Profil (z.B. Klein, Standard, Premium). Du kannst Vorlagen erstellen und auf mehrere Organisationen gleichzeitig anwenden.',
+            stationTableTitle: 'Organisationstabelle',
+            stationTableText: 'Die Tabelle zeigt jede Organisation mit einem farbigen Balken, der die Nutzung nach Kategorie aufschlüsselt. Du kannst sortieren, Kontingente zurücksetzen oder die Nutzung neu berechnen.',
+            tip: 'Prüfe die Speichernutzung regelmäßig. Wenn Organisationen über 80% liegen, erhalten die Verwalter eine Benachrichtigung.',
         },
         stationStorage: {
             title: 'Speicher',
-            subtitle: 'Speichernutzung dieser Wache einsehen.',
+            subtitle: 'Speichernutzung dieser Organisation einsehen.',
             overview: 'Was zeigt diese Seite?',
-            overviewText: 'Hier siehst du, wie viel Speicher deine Wache verbraucht - aufgeteilt nach Kategorien wie Wiki, Board-Anhänge, Bilder und Seiten.',
+            overviewText: 'Hier siehst du, wie viel Speicher deine Organisation verbraucht - aufgeteilt nach Kategorien wie Wiki, Board-Anhänge, Bilder und Seiten.',
             categoriesTitle: 'Kategorien',
             categoriesText: 'Jede Kategorie hat ein eigenes Kontingent. Profilbilder werden nur erfasst, aber nicht auf das Kontingent angerechnet.',
             tip: 'Die Kontingente können nur von der Instanz-Administration geändert werden.',
@@ -9180,15 +9180,15 @@ volumes:
                 title: 'Dateien instanz-weit verschieben',
                 text: 'Mit Migrieren werden alle Dateien, die ohne Override auf dem aktuellen Backend liegen, auf das neue Ziel kopiert. Schon vorhandene Dateien mit gleichem Hash werden übersprungen.',
                 window: 'Waehrend der Verschiebung pausieren Uploads auf der gesamten Instanz und beantworten Anfragen mit 503. Lesen funktioniert weiterhin. Plane das wie eine Wartungsfenster ein.',
-                overrides: 'Wachen mit eigenem Backend-Override sind nicht betroffen - ihre Dateien liegen ja schon woanders. Diese Wachen werden übersprungen.',
+                overrides: 'Organisationen mit eigenem Backend-Override sind nicht betroffen - ihre Dateien liegen ja schon woanders. Diese Organisationen werden übersprungen.',
             },
             locks: {
-                title: 'Was passiert mit gleichzeitigen Wachen-Migrationen?',
-                text: 'Solange eine Wache gerade migriert, kannst du keine Instanz-Migration starten. Umgekehrt blockiert eine laufende Instanz-Migration alle Wachen-Migrationen. Die Buttons reagieren dann mit einem klaren Fehler.',
+                title: 'Was passiert mit gleichzeitigen Organisationsmigrationen?',
+                text: 'Solange eine Organisation gerade migriert, kannst du keine Instanz-Migration starten. Umgekehrt blockiert eine laufende Instanz-Migration alle Organisationsmigrationen. Die Buttons reagieren dann mit einem klaren Fehler.',
             },
             connections: {
                 title: 'Verbindungen zu SFTP und SMB',
-                text: 'Jeder SFTP- und SMB-Speicher bedient bis zu vier Anfragen gleichzeitig. Weitere Anfragen warten höchstens 10 Sekunden auf eine freie Verbindung, und jede Anfrage an den Server wartet höchstens 30 Sekunden auf eine Antwort. Wachen, die auf demselben Verbund-Speicher liegen, teilen sich diese Verbindungen.',
+                text: 'Jeder SFTP- und SMB-Speicher bedient bis zu vier Anfragen gleichzeitig. Weitere Anfragen warten höchstens 10 Sekunden auf eine freie Verbindung, und jede Anfrage an den Server wartet höchstens 30 Sekunden auf eine Antwort. Organisationen, die auf demselben Verbund-Speicher liegen, teilen sich diese Verbindungen.',
                 outage: 'Reißt eine Verbindung ab, versucht Ember eine Anfrage, die sich gefahrlos wiederholen lässt, etwa das Lesen einer Datei, einmal auf einer neuen Verbindung. Klappt auch das nicht, sehen die Nutzer die Meldung, dass der Speicher gerade nicht erreichbar ist. Nach drei gescheiterten Verbindungsversuchen in Folge wartet Ember 30 Sekunden, bevor es wieder verbindet; der Test des Speichers versucht es trotzdem immer.',
             },
             tip: 'Zugangsdaten werden vor dem Schreiben in conf.yml verschlüsselt - also nicht im Klartext durch dein Dateisystem rotiert.',
@@ -9198,15 +9198,15 @@ volumes:
             subtitle: 'Wer hat wann was am Speicher verändert?',
             what: {
                 title: 'Was steht hier?',
-                text: 'Jede Konfigurationsänderung, jeder Probe-Test, jede Migration landet hier. Du kannst nach Wachen-UID und nach Zeitpunkt filtern.',
+                text: 'Jede Konfigurationsänderung, jeder Probe-Test, jede Migration landet hier. Du kannst nach Organisations-UID und nach Zeitpunkt filtern.',
             },
         },
         stationStorageBackend: {
-            title: 'Wo die Dateien meiner Wache liegen',
+            title: 'Wo die Dateien meiner Organisation liegen',
             subtitle: 'Standard der Instanz nutzen oder eigene Cloud wählen.',
             where: {
                 title: 'Was passiert hier?',
-                text: 'Standardmäßig liegen alle Dateien deiner Wache dort, wo die Instanz sie hinlegt - das nennen wir den Instanz-Standard. Wenn deine Wache ein eigenes S3, SMB oder SFTP hat, kannst du das hier eintragen. Sobald du übernommen hast, landen neue Uploads dort und die Instanz-Kontingente gelten für die Wache nicht mehr - sie zahlt ihren Speicher selbst.',
+                text: 'Standardmäßig liegen alle Dateien deiner Organisation dort, wo die Instanz sie hinlegt - das nennen wir den Instanz-Standard. Wenn deine Organisation ein eigenes S3, SMB oder SFTP hat, kannst du das hier eintragen. Sobald du übernommen hast, landen neue Uploads dort und die Instanz-Kontingente gelten für die Organisation nicht mehr - sie zahlt ihren Speicher selbst.',
                 types: 'S3 ist eine Cloud-Speicherart für Dateien (z. B. Amazon S3, Hetzner Object Storage oder rustfs). SMB ist eine Windows-Freigabe im Netzwerk. SFTP ist ein verschlüsselter Datei-Transfer per SSH. LOCAL bedeutet: zurück zum Instanz-Standard.',
             },
             probe: {
@@ -9216,14 +9216,14 @@ volumes:
             },
             apply: {
                 title: 'Speichern und übernehmen',
-                text: '„Speichern und übernehmen" macht alles in einem Schritt: Ember testet das neue Backend, kopiert alle vorhandenen Dateien auf das neue Ziel und schaltet die Wache erst dann darauf um. Bricht der Test oder die Kopie ab, bleibt das alte Backend aktiv - du landest also nie in einem Zustand, in dem die Konfiguration auf ein neues Backend zeigt, die Dateien aber noch woanders liegen.',
-                empty: 'Bei einer frischen Wache ohne Dateien ist das Übernehmen praktisch sofort fertig - es gibt nichts zu kopieren. Der Schritt heißt trotzdem „Übernehmen", damit der Ablauf immer gleich ist.',
-                window: 'Während des Kopierens sind Schreibvorgänge auf dieser Wache kurzzeitig pausiert. Andere Wachen sind nicht betroffen. Plane größere Verschiebungen daher in eine ruhige Zeit ein. Schon vorhandene Dateien mit gleichem Inhalt werden übersprungen.',
+                text: '„Speichern und übernehmen" macht alles in einem Schritt: Ember testet das neue Backend, kopiert alle vorhandenen Dateien auf das neue Ziel und schaltet die Organisation erst dann darauf um. Bricht der Test oder die Kopie ab, bleibt das alte Backend aktiv - du landest also nie in einem Zustand, in dem die Konfiguration auf ein neues Backend zeigt, die Dateien aber noch woanders liegen.',
+                empty: 'Bei einer frischen Organisation ohne Dateien ist das Übernehmen praktisch sofort fertig - es gibt nichts zu kopieren. Der Schritt heißt trotzdem „Übernehmen", damit der Ablauf immer gleich ist.',
+                window: 'Während des Kopierens sind Schreibvorgänge in dieser Organisation kurzzeitig pausiert. Andere Organisationen sind nicht betroffen. Plane größere Verschiebungen daher in eine ruhige Zeit ein. Schon vorhandene Dateien mit gleichem Inhalt werden übersprungen.',
                 back: 'Wählst du LOCAL und übernimmst, wandern alle Dateien wieder zurück auf den Instanz-Standard und der Override wird entfernt.',
             },
             audit: {
                 title: 'Wer hat was geändert?',
-                text: 'Unten auf der Seite siehst du die letzten Änderungen am Speicher-Backend dieser Wache - wer hat getestet, wer hat übernommen, was abgelehnt wurde, und ob der Vorgang erfolgreich war. Auch Umzüge, die der Verband für die Wache angestoßen hat, stehen hier. Den genauen Grund eines fehlgeschlagenen Verbindungstests kennt nur das Protokoll der Instanz.',
+                text: 'Unten auf der Seite siehst du die letzten Änderungen am Speicher-Backend dieser Organisation - wer hat getestet, wer hat übernommen, was abgelehnt wurde, und ob der Vorgang erfolgreich war. Auch Umzüge, die der Verband für die Organisation angestoßen hat, stehen hier. Den genauen Grund eines fehlgeschlagenen Verbindungstests kennt nur das Protokoll der Instanz.',
             },
             tip: 'Zugangsdaten werden vor dem Speichern verschlüsselt. Auch nach dem Übernehmen siehst du sie aus Sicherheitsgründen nicht im Klartext - du musst sie beim nächsten Update neu eintragen, falls du sie ändern willst.',
         },
@@ -9262,7 +9262,7 @@ volumes:
                 + 'kennt Größen, Vorgaben, Beschaffungen und Tausche. Ein späterer Wechsel wird abgelehnt, solange '
                 + 'davon etwas besteht, deshalb lohnt es sich, hier genau hinzusehen.',
             ownerTitle: 'Wem die Stücke gehören',
-            ownerText: 'Intern gehört der Wache, extern dem Träger, gemischt ist beides. Der Eigentümer gilt für jedes '
+            ownerText: 'Intern gehört der Organisation, extern dem Träger, gemischt ist beides. Der Eigentümer gilt für jedes '
                 + 'Stück im Inventar. Wird er später geändert, ändert sich der Eigentümer aller Stücke, die dann schon '
                 + 'da sind.',
             partsTitle: 'Größen, Arten, Felder und Vorgaben',
@@ -9408,7 +9408,7 @@ volumes:
             badgeText: 'Kommt ein Eintrag über eine Föderationsgruppe zu dir, trägt er ein farbiges Abzeichen mit dem Namen der Gruppe. Jede Gruppe hat überall dieselbe Farbe.',
             filterText: 'Über der Liste steht für jede Gruppe ein farbiger Knopf. Klickst du einen an, siehst du nur noch, was über diese Gruppe kommt. Ein zweiter Klick zeigt wieder alles.',
             badgeTip: 'Die Knöpfe erscheinen nur für Gruppen, über die gerade etwas zu dir kommt.',
-            lendingGroupsText: 'Bei „Nur bestimmte Partnerwachen“ kannst du auch Föderationsgruppen auswählen. Für jede Gruppe legst du fest, ob sie der Entscheidung oben folgt oder ob du ihr etwas anbietest oder zurückhältst.',
+            lendingGroupsText: 'Bei „Nur bestimmte Partnerorganisationen“ kannst du auch Föderationsgruppen auswählen. Für jede Gruppe legst du fest, ob sie der Entscheidung oben folgt oder ob du ihr etwas anbietest oder zurückhältst.',
             lendingRulesText: 'Einzeln ausgewählte Partner gehen vor: Für sie gilt immer die Entscheidung oben, auch wenn eine Gruppe sie enthält. Steckt ein Partner in zwei Gruppen mit unterschiedlicher Entscheidung, gewinnt das Anbieten.',
             boardGroupsText: 'Über den Partnern kannst du das Board auch Föderationsgruppen freigeben. Für jede Gruppe legst du den Zugriff fest und wer es sehen darf.',
             boardRulesText: 'Wird jemand über mehrere Gruppen erreicht, bekommt er die Rechte aller Gruppen zusammen. Ein einzeln eingetragener Partner bekommt nur, was sein Eintrag festlegt.',
@@ -9657,7 +9657,7 @@ volumes:
                 sick: 'Krank',
             },
             admin: {
-                applicationReason: 'Wir möchten unsere Wache digital verwalten.',
+                applicationReason: 'Wir möchten unsere Organisation digital verwalten.',
                 duplicateApplication: 'Doppelter Antrag',
                 minimum: 'Min',
                 maximum: 'Max',

@@ -18,7 +18,7 @@ const {t} = useI18n()
 
 const slugUrl = computed(() => {
   if (!slug.value) return ''
-  return `${window.location.origin}/public/station/${slug.value}`
+  return `${window.location.origin}/public/org/${slug.value}`
 })
 </script>
 

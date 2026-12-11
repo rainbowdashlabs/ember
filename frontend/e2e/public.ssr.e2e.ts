@@ -48,7 +48,7 @@ test.describe('Public pages without JavaScript', () => {
      */
     test('the station directory is server-rendered', async ({page}) => {
         await visit(page, '/discovery')
-        await expect(page.locator('a[href^="/public/station/"]').first()).toBeVisible()
+        await expect(page.locator('a[href^="/public/org/"]').first()).toBeVisible()
     })
 
     /**
@@ -63,7 +63,7 @@ test.describe('Public pages without JavaScript', () => {
      */
     test('a public station carries its name and its pages', async ({page}) => {
         for (const path of ['', '/blog', '/knowledge']) {
-            await visit(page, `/public/station/jugendfeuerwehr-musterstadt${path}`)
+            await visit(page, `/public/org/jugendfeuerwehr-musterstadt${path}`)
             await expect(page.getByText('Jugendfeuerwehr Musterstadt').first()).toBeVisible()
         }
     })

@@ -22,6 +22,7 @@ import MediaBrowseButton from '@/components/media/MediaBrowseButton.vue'
 import {listPublicPages} from '@/api/publicPages'
 import {listMediaFiles} from '@/api/media'
 import type {FileListing, PublicPageSummary, StationFile} from '@/api/generated/schema'
+import {renamedAddress} from '@/util/renamedAddress'
 
 type LinkKind = 'page' | 'kb' | 'calendar' | 'url'
 
@@ -110,9 +111,10 @@ const pickedFile = computed<StationFile | null>(() => {
  * for external URLs or anything we can't resolve, so the regular text editor stays visible.
  */
 const pickedInternal = computed<{title: string; hint: string; icon: string} | null>(() => {
-    const url = model.value ?? ''
-    if (!url || !props.stationUid) return null
-    const base = `/public/station/${props.stationUid}`
+    const raw = model.value ?? ''
+    if (!raw || !props.stationUid) return null
+    const url = raw.startsWith('/') ? renamedAddress(raw) ?? raw : raw
+    const base = `/public/org/${props.stationUid}`
     if (!url.startsWith(base)) return null
     const rest = url.slice(base.length)
     if (rest === '/calendar') {
@@ -133,7 +135,7 @@ const pickedInternal = computed<{title: string; hint: string; icon: string} | nu
 const suggestions = computed<Suggestion[]>(() => {
     if (!props.stationUid) return []
     const uid = props.stationUid
-    const base = `/public/station/${uid}`
+    const base = `/public/org/${uid}`
     const result: Suggestion[] = [
         {kind: 'calendar', title: t('stationPages.editor.linkPickCalendar'), url: `${base}/calendar`, hint: '/calendar'},
         {kind: 'kb', title: t('stationPages.editor.linkPickKb'), url: `${base}/knowledge`, hint: '/knowledge'},
@@ -172,7 +174,8 @@ function suggestionIcon(kind: LinkKind): string[] {
 const needsResolve = (v: string | undefined) => {
     if (!v || !props.stationUid) return false
     if (/\/files\/[0-9a-f]{64}/.test(v)) return true
-    return v.startsWith(`/public/station/${props.stationUid}`)
+    const current = v.startsWith('/') ? renamedAddress(v) ?? v : v
+    return current.startsWith(`/public/org/${props.stationUid}`)
 }
 onMounted(() => { if (needsResolve(model.value)) ensureLoaded() })
 watch(() => model.value, v => { if (!loaded.value && needsResolve(v)) ensureLoaded() })

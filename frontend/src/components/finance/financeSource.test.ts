@@ -41,7 +41,7 @@ describe('the finance sources', () => {
 
         expect(source.partner).toBeNull()
         expect(source.transfers).toBe(true)
-        expect(source.invoiceHref(5)).toBe('/station/finance/invoices/5')
+        expect(source.invoiceHref(5)).toBe('/org/finance/invoices/5')
         expect(source.paymentCodePath({counterpartyId: 4})).toBe('/finance/counterparties/4/payment-code')
         expect(client.get).toHaveBeenCalledWith('/finance/accounts/3/bookings', {params: {year: 2026}})
     })
@@ -53,8 +53,8 @@ describe('the finance sources', () => {
 
         expect(source.transfers).toBe(false)
         expect(source.partner).toEqual({stationUid: 'st-2', accountUid: 'acc-9'})
-        expect(source.accountHref(9)).toBe('/station/finance/partners/st-2/accounts/acc-9')
-        expect(source.invoiceHref(5)).toBe('/station/finance/partners/st-2/accounts/acc-9/invoices/5')
+        expect(source.accountHref(9)).toBe('/org/finance/partners/st-2/accounts/acc-9')
+        expect(source.invoiceHref(5)).toBe('/org/finance/partners/st-2/accounts/acc-9/invoices/5')
         expect(source.invoiceFilePath(5, true)).toBe('/federated/finance/st-2/accounts/acc-9/invoices/5/file?original=true')
         expect(source.paymentCodePath({memberId: 7})).toBe('/federated/finance/st-2/accounts/acc-9/payment-code?memberId=7')
         expect(client.get).toHaveBeenCalledWith('/federated/finance/st-2/accounts/acc-9/bookings', {params: {year: 2026}})
@@ -67,7 +67,7 @@ describe('the finance sources', () => {
         const source = partnerFinanceSource('st-2', 'acc-9')
         await source.confirmStatement(4, [])
 
-        expect(source.statementHref(4)).toBe('/station/finance/partners/st-2/accounts/acc-9/statements/4')
+        expect(source.statementHref(4)).toBe('/org/finance/partners/st-2/accounts/acc-9/statements/4')
         expect(source.closeYear).toBeUndefined()
         expect(client.post).toHaveBeenCalledWith('/federated/finance/st-2/accounts/acc-9/statements/4/confirm', {decisions: []})
     })

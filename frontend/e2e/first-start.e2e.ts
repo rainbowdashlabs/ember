@@ -42,7 +42,7 @@ test.describe('First start', () => {
         await signIn(page, MADE_UP)
         await expect(page).toHaveURL(/\/set-address/)
 
-        await page.goto('/station/dashboard/overview')
+        await page.goto('/org/dashboard/overview')
 
         await expect(page).toHaveURL(/\/login/)
     })

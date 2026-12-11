@@ -20,7 +20,7 @@ vi.mock('@/composables/useSidebarCollapse', () => ({useSidebarCollapse: () => ({
 
 vi.mock('@/composables/useBreakpoint', () => ({useBreakpoint: () => ({isDesktop: ref(true)})}))
 
-vi.mock('vue-router', () => ({useRoute: () => ({path: '/station/news'})}))
+vi.mock('vue-router', () => ({useRoute: () => ({path: '/org/news'})}))
 
 vi.mock('@/api/session', () => ({
     getCrossStationDashboard: vi.fn(async () => ({
@@ -123,7 +123,7 @@ describe('PlaceSwitcher', () => {
 
         await switcher.find('[data-testid="place-switcher"]').trigger('click')
 
-        expect(inMenu('[data-testid="place-menu"]')).toContain('Alle Wachen')
+        expect(inMenu('[data-testid="place-menu"]')).toContain('Alle Organisationen')
         switcher.unmount()
     })
 

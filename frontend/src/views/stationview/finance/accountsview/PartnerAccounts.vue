@@ -34,7 +34,7 @@ useAsyncLoader(async () => {
     <ul class="divide-y divide-(--border)">
       <li v-for="shared in accounts" :key="shared.accountUid" class="flex flex-wrap items-center justify-between gap-2 py-2">
         <span class="flex flex-col">
-          <AppLink :href="`/station/finance/partners/${shared.stationUid}/accounts/${shared.accountUid}`" class="font-medium"
+          <AppLink :href="`/org/finance/partners/${shared.stationUid}/accounts/${shared.accountUid}`" class="font-medium"
                    :data-testid="`finance-partner-account-${shared.accountUid}`">
             {{ shared.readable.account.name }}
           </AppLink>

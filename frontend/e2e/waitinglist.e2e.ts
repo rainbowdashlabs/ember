@@ -26,14 +26,14 @@ async function ownList(page: Page): Promise<string> {
 
 test.describe('Waiting lists', () => {
     test('the waiting lists of the station are reachable', async ({managerPage: page}) => {
-        await page.goto('/station/members/waiting-lists')
+        await page.goto('/org/members/waiting-lists')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
-        expect(page.url()).toContain('/station/members/waiting-lists')
+        expect(page.url()).toContain('/org/members/waiting-lists')
     })
 
     test('a member does not reach the waiting lists', async ({memberPage: page}) => {
-        await page.goto('/station/members/waiting-lists')
+        await page.goto('/org/members/waiting-lists')
 
         await expect(page.getByRole('table')).toHaveCount(0)
     })
@@ -52,7 +52,7 @@ test.describe('Waiting lists', () => {
     test('a stranger registers on the public waiting list', async ({page}) => {
         const surname = `Interessent-${Date.now()}`
 
-        await page.goto('/public/station/jugendfeuerwehr-musterstadt/waitlist')
+        await page.goto('/public/org/jugendfeuerwehr-musterstadt/waitlist')
 
         await page.getByText('Warteliste auswählen').waitFor()
         await page.getByText('Schnupperstunde').first().click()
@@ -79,12 +79,12 @@ test.describe('Waiting lists', () => {
     test('an entry is added to a waiting list by hand', async ({managerPage: page}) => {
         const surname = `Anruf-${Date.now()}`
 
-        await page.goto('/station/members/waiting-lists')
+        await page.goto('/org/members/waiting-lists')
         await page.getByText('Schnupperstunde').first().click()
-        await page.waitForURL(/\/station\/members\/waiting-lists\/(\d+)/)
+        await page.waitForURL(/\/org\/members\/waiting-lists\/(\d+)/)
         const id = page.url().match(/waiting-lists\/(\d+)/)?.[1]
 
-        await page.goto(`/station/members/waiting-lists/${id}/entries/new`)
+        await page.goto(`/org/members/waiting-lists/${id}/entries/new`)
         await page.getByPlaceholder('Vorname').first().fill('Neu')
         await page.getByPlaceholder('Nachname').first().fill(surname)
         await page.getByPlaceholder('Vorname').nth(1).fill('Erika')
@@ -94,7 +94,7 @@ test.describe('Waiting lists', () => {
 
         await page.getByRole('button', {name: 'Eintrag hinzufügen'}).click()
 
-        await page.goto(`/station/members/waiting-lists/${id}`)
+        await page.goto(`/org/members/waiting-lists/${id}`)
         await expect(page.getByText(surname).first()).toBeVisible()
     })
 
@@ -107,7 +107,7 @@ test.describe('Waiting lists', () => {
         const fieldName = `Geburtstag-${Date.now()}`
         const id = await ownList(page)
 
-        await page.goto(`/station/members/waiting-lists/${id}/fields`)
+        await page.goto(`/org/members/waiting-lists/${id}/fields`)
         await page.getByRole('button', {name: 'Feld hinzufügen'}).click()
         const added = page.getByTestId('waiting-list-field-row').last()
         await added.getByPlaceholder('Name des Feldes').fill(fieldName)
@@ -124,7 +124,7 @@ test.describe('Waiting lists', () => {
         })
         expect(entered.ok(), `somebody stands on the list (${await entered.text()})`).toBeTruthy()
 
-        await page.goto(`/station/members/waiting-lists/${id}`)
+        await page.goto(`/org/members/waiting-lists/${id}`)
         await expect(page.getByRole('columnheader', {name: new RegExp(fieldName)}), 'the date of birth has a column of its own')
             .toBeVisible()
         await page.getByRole('columnheader', {name: 'Vorname'}).getByTestId('column-sort').click()
@@ -144,7 +144,7 @@ test.describe('Waiting lists', () => {
         })
         expect(first.ok(), `the list has one to begin with (${await first.text()})`).toBeTruthy()
 
-        await page.goto(`/station/members/waiting-lists/${id}/fields`)
+        await page.goto(`/org/members/waiting-lists/${id}/fields`)
         await page.getByRole('button', {name: 'Feld hinzufügen'}).click()
         const added = page.getByTestId('waiting-list-field-row').last()
         await added.getByPlaceholder('Name des Feldes').fill(`Zweites-${Date.now()}`)
@@ -166,12 +166,12 @@ test.describe('Waiting lists', () => {
     test('an invitation names an occurrence and is answered from the entry link', async ({managerPage: page, page: visitor}) => {
         const surname = `Einladung-${Date.now()}`
 
-        await page.goto('/station/members/waiting-lists')
+        await page.goto('/org/members/waiting-lists')
         await page.getByText('Schnupperstunde').first().click()
-        await page.waitForURL(/\/station\/members\/waiting-lists\/(\d+)/)
+        await page.waitForURL(/\/org\/members\/waiting-lists\/(\d+)/)
         const id = page.url().match(/waiting-lists\/(\d+)/)?.[1]
 
-        await page.goto(`/station/members/waiting-lists/${id}/entries/new`)
+        await page.goto(`/org/members/waiting-lists/${id}/entries/new`)
         await page.getByPlaceholder('Vorname').first().fill('Neu')
         await page.getByPlaceholder('Nachname').first().fill(surname)
         await page.getByPlaceholder('Vorname').nth(1).fill('Erika')
@@ -180,7 +180,7 @@ test.describe('Waiting lists', () => {
             .fill(`${surname.toLowerCase()}@example.test`)
         await page.getByRole('button', {name: 'Eintrag hinzufügen'}).click()
 
-        await page.goto(`/station/members/waiting-lists/${id}`)
+        await page.goto(`/org/members/waiting-lists/${id}`)
         const row = page.getByRole('row').filter({hasText: surname})
         await row.getByRole('button', {name: 'Einladen'}).click()
 
@@ -290,7 +290,7 @@ test.describe('Waiting lists', () => {
         await visitor.getByTestId('waitlist-answer-date').click()
         await expect(visitor.getByTestId('waitlist-answer-given')).toBeVisible()
 
-        await page.goto(`/station/members/waiting-lists/${list}`)
+        await page.goto(`/org/members/waiting-lists/${list}`)
         const row = page.getByRole('row').filter({hasText: surname})
         await row.getByRole('button', {name: 'Aktionen zum Eintrag'}).click()
         await page.getByTestId('waitlist-offer-other-dates').click()
@@ -349,7 +349,7 @@ test.describe('Waiting lists', () => {
             email: guardianAddress,
             stationId: headers['X-Station-Id'],
         })
-        await guardian.goto('/station/dashboard/overview')
+        await guardian.goto('/org/dashboard/overview')
         const panel = guardian.getByTestId('trial-panel')
         await expect(panel, 'the guardian sees the trial on their dashboard').toContainText(`Neu ${surname}`)
         await expect(panel.getByTestId('trial-visits')).toContainText('0')
@@ -370,7 +370,7 @@ test.describe('Waiting lists', () => {
         const listName = `Ohne Mail ${Date.now()}`
         const surname = `Ohnemail-${Date.now()}`
 
-        await page.goto('/station/members/waiting-lists')
+        await page.goto('/org/members/waiting-lists')
         await page.getByRole('button', {name: 'Erstellen'}).click()
 
         const dialog = page.getByTestId('modal')
@@ -378,7 +378,7 @@ test.describe('Waiting lists', () => {
         await dialog.getByTestId('waitlist-mail-toggle').getByRole('switch').click()
         await dialog.getByRole('button', {name: 'Erstellen'}).click()
 
-        await page.waitForURL(/\/station\/members\/waiting-lists\/(\d+)/)
+        await page.waitForURL(/\/org\/members\/waiting-lists\/(\d+)/)
         const id = page.url().match(/waiting-lists\/(\d+)/)?.[1]
 
         await page.getByRole('button', {name: 'Bearbeiten', exact: true}).first().click()
@@ -394,7 +394,7 @@ test.describe('Waiting lists', () => {
         expect(station.ok(), `the station was readable (${station.status()})`).toBeTruthy()
         const slug = (await station.json()).publicSlug
 
-        await visitor.goto(`/public/station/${slug}/waitlist`)
+        await visitor.goto(`/public/org/${slug}/waitlist`)
         await visitor.getByText(listName).first().click()
 
         const fields = visitor.getByRole('textbox')
@@ -426,12 +426,12 @@ test.describe('Waiting lists', () => {
     test('the choices of a selection field survive being saved', async ({managerPage: page}) => {
         const fieldName = `Farbe-${Date.now()}`
 
-        await page.goto('/station/members/waiting-lists')
+        await page.goto('/org/members/waiting-lists')
         await page.getByText('Schnupperstunde').first().click()
-        await page.waitForURL(/\/station\/members\/waiting-lists\/(\d+)/)
+        await page.waitForURL(/\/org\/members\/waiting-lists\/(\d+)/)
         const id = page.url().match(/waiting-lists\/(\d+)/)?.[1]
 
-        await page.goto(`/station/members/waiting-lists/${id}/fields`)
+        await page.goto(`/org/members/waiting-lists/${id}/fields`)
         await page.getByRole('button', {name: 'Feld hinzufügen'}).click()
         const added = page.getByTestId('waiting-list-field-row').last()
         await added.getByPlaceholder('Name des Feldes').fill(fieldName)

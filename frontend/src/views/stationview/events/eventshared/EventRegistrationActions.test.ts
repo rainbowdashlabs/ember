@@ -54,7 +54,7 @@ describe('EventRegistrationActions', () => {
         const actions = await mountFor(people)
 
         expect(actions.find('[data-testid="answer-selected"]').exists()).toBe(true)
-        expect(actions.text()).not.toContain('Teil der Wache')
+        expect(actions.text()).not.toContain('Teil der Organisation')
     })
 
     it('offers nothing and says why where the appointment is open to nobody here', async () => {
@@ -62,7 +62,7 @@ describe('EventRegistrationActions', () => {
         const actions = await mountFor(people)
 
         expect(actions.find('[data-testid="answer-selected"]').exists()).toBe(false)
-        expect(actions.text()).toContain('Die Anmeldung steht nur einem Teil der Wache offen, dir nicht.')
+        expect(actions.text()).toContain('Die Anmeldung steht nur einem Teil der Organisation offen, dir nicht.')
     })
 
     it('offers a household only the members the appointment is open to', async () => {

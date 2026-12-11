@@ -102,7 +102,7 @@ void reload()
             <SecondaryBadge v-if="entry.target === MailLogTarget.FINANCE_INBOX">{{ t('mailImport.rule.targetName.FINANCE_INBOX') }}</SecondaryBadge>
             <AppLink
                 v-if="entry.invoiceId !== null"
-                :href="`/station/finance/invoices/${entry.invoiceId}`"
+                :href="`/org/finance/invoices/${entry.invoiceId}`"
                 :icon="['fas', 'file-invoice-dollar']"
                 :data-testid="`log-invoice-${entry.id}`"
             >{{ t('mailImport.openInvoice') }}</AppLink>

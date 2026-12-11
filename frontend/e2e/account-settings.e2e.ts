@@ -26,7 +26,7 @@ test.describe('Account settings', () => {
     })
 
     test('notification preferences are reachable', async ({memberPage: page}) => {
-        await page.goto('/station/profile/settings/notifications')
+        await page.goto('/org/profile/settings/notifications')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })

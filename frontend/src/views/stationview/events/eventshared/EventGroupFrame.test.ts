@@ -22,14 +22,14 @@ const part = {
 describe('EventGroupFrame', () => {
   it('frames the page with the bar, the band, the message and a way to the event group', () => {
     const wrapper = mount(EventGroupFrame, {
-      props: {eventGroup: part, message: 'Die Anmeldung läuft über die Terminreihe.', to: '/station/event-groups/70'},
+      props: {eventGroup: part, message: 'Die Anmeldung läuft über die Terminreihe.', to: '/org/event-groups/70'},
       slots: {default: '<p>Inhalt</p>'},
     })
 
     expect(wrapper.find('[data-testid="event-group-frame"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="event-group-band"]').exists()).toBe(true)
     expect(wrapper.get('[data-testid="event-group-heading"]').text()).toContain('Jugendflamme 1')
-    expect(wrapper.get('[data-testid="event-group-heading-link"]').attributes('href')).toBe('/station/event-groups/70')
+    expect(wrapper.get('[data-testid="event-group-heading-link"]').attributes('href')).toBe('/org/event-groups/70')
     expect(wrapper.text()).toContain('Die Anmeldung läuft über die Terminreihe.')
     expect(wrapper.text()).toContain('Inhalt')
   })

@@ -11,7 +11,7 @@
 definePageMeta({
   layout: 'station',
   name: 'member-document-template-edit-legacy',
-  redirect: to => ({path: `/station/documents/templates/${to.params.id}`, query: to.query}),
+  redirect: to => ({path: `/org/documents/templates/${to.params.id}`, query: to.query}),
 })
 </script>
 

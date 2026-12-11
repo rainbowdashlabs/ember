@@ -63,7 +63,7 @@ describe('OverviewView', () => {
         const card = view.get('[data-testid="finance-overview-shared-acc-9"]')
         expect(card.text()).toContain('Jugendkasse')
         expect(card.text()).toContain('von Wache Nord')
-        expect(card.get('a').attributes('href')).toBe('/station/finance/partners/st-2/accounts/acc-9')
+        expect(card.get('a').attributes('href')).toBe('/org/finance/partners/st-2/accounts/acc-9')
     })
 
     it('shows only the part for the member to a member without a role', async () => {
@@ -101,13 +101,13 @@ describe('OverviewView', () => {
         const view = await shown()
 
         expect(view.get('[data-testid="finance-overview-account-7"]').text()).toContain('1.234,56')
-        expect(view.get('[data-testid="finance-overview-account-7"] a').attributes('href')).toBe('/station/finance/accounts/7')
-        expect(view.get('[data-testid="finance-overview-invoice-11"] a').attributes('href')).toBe('/station/finance/invoices/11')
+        expect(view.get('[data-testid="finance-overview-account-7"] a').attributes('href')).toBe('/org/finance/accounts/7')
+        expect(view.get('[data-testid="finance-overview-invoice-11"] a').attributes('href')).toBe('/org/finance/invoices/11')
         expect(view.get('[data-testid="finance-overview-reimbursements-sums"]').text()).toContain('45,90')
         expect(view.get('[data-testid="finance-overview-reimbursements-to-sort-sums"]').text()).toContain('12,90')
-        expect(view.get('[data-testid="finance-overview-reimbursement-21"] a').attributes('href')).toBe('/station/finance/reimbursements')
+        expect(view.get('[data-testid="finance-overview-reimbursement-21"] a').attributes('href')).toBe('/org/finance/reimbursements')
         expect(view.get('[data-testid="finance-overview-dues-sums"]').text()).toContain('40,00')
-        expect(view.get('[data-testid="finance-overview-dues-31"] a').attributes('href')).toBe('/station/finance/dues/5')
+        expect(view.get('[data-testid="finance-overview-dues-31"] a').attributes('href')).toBe('/org/finance/dues/5')
         expect(view.get('[data-testid="finance-overview-dues-31"]').text()).toContain('40,00')
         expect(view.get('[data-testid="finance-overview-budget-usage-spending-3-amounts"]').classes()).toContain('text-error')
         expect(view.get('[data-testid="finance-overview-category-2"]').text()).toContain('Ausrüstung')

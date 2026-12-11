@@ -216,7 +216,8 @@ public class MemberImportService {
 
             var already = whoIsAlreadyHere(stationId, mapped, asked);
             if (already.isPresent()) {
-                warnings.add("Zeile " + (i + 2) + ": " + already.get() + " ist bereits an der Wache, übersprungen");
+                warnings.add(
+                        "Zeile " + (i + 2) + ": " + already.get() + " ist bereits in der Organisation, übersprungen");
                 continue;
             }
 
@@ -363,7 +364,8 @@ public class MemberImportService {
 
             var already = whoIsAlreadyHere(stationId, mapped, asked);
             if (already.isPresent()) {
-                warnings.add("Zeile " + (i + 2) + ": " + already.get() + " ist bereits an der Wache, übersprungen");
+                warnings.add(
+                        "Zeile " + (i + 2) + ": " + already.get() + " ist bereits in der Organisation, übersprungen");
                 continue;
             }
 

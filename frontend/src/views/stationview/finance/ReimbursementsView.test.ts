@@ -156,7 +156,7 @@ describe('ReimbursementsView', () => {
         await wrapper.get('[data-testid="finance-reimbursement-menu-6-trigger"]').trigger('click')
         await flushPromises()
         const link = document.querySelector<HTMLAnchorElement>('[data-testid="finance-reimbursement-booking-6"]')
-        expect(link?.getAttribute('href')).toBe('/station/finance/accounts/2?year=2026&booking=41')
+        expect(link?.getAttribute('href')).toBe('/org/finance/accounts/2?year=2026&booking=41')
         expect(link?.textContent).toContain('2026-0007')
         await wrapper.get('[data-testid="finance-reimbursement-menu-7-trigger"]').trigger('click')
         await flushPromises()

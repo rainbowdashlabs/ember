@@ -86,7 +86,7 @@ describe('DocumentsView', () => {
 
         const link = wrapper.get('[data-testid="finance-document-booking-1-41"]')
         expect(link.text()).toBe('2026-0041')
-        expect(link.attributes('href')).toBe('/station/finance/accounts/1?year=2026&booking=41')
+        expect(link.attributes('href')).toBe('/org/finance/accounts/1?year=2026&booking=41')
     })
 
     it('mails a receipt to the recipient\'s address', async () => {

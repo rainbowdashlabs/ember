@@ -27,11 +27,11 @@ const ORIGIN = 'https://ember.example.com'
 
 const context: LinkTitleContext = {
     routeOf(path): {name: string; params: Record<string, string>} | null {
-        const news = /^\/station\/news\/(\d+)/.exec(path)
+        const news = /^\/org\/news\/(\d+)/.exec(path)
         if (news) return {name: 'news-detail', params: {id: news[1]!}}
-        const partner = /^\/station\/federation\/events\/([\w-]+)\/(\d+)/.exec(path)
+        const partner = /^\/org\/federation\/events\/([\w-]+)\/(\d+)/.exec(path)
         if (partner) return {name: 'federated-event-detail', params: {stationUid: partner[1]!, eventId: partner[2]!}}
-        if (path.startsWith('/station/events/upcoming')) return {name: 'events-upcoming', params: {}}
+        if (path.startsWith('/org/events/upcoming')) return {name: 'events-upcoming', params: {}}
         return null
     },
     pageTitle: name => ({
@@ -43,20 +43,24 @@ const context: LinkTitleContext = {
 /** A pasted address of this app reads as the title of what it opens, as far as the reader may see it. */
 describe('internalLinkTitle', () => {
     it('names a news entry by its title', async () => {
+        expect(await internalLinkTitle(`${ORIGIN}/org/news/42?org=abc`, ORIGIN, context)).toBe('Dienstplan Oktober')
+    })
+
+    it('names a news entry linked by its address from before the rename', async () => {
         expect(await internalLinkTitle(`${ORIGIN}/station/news/42?station=abc`, ORIGIN, context)).toBe('Dienstplan Oktober')
     })
 
     it('names an appointment of a partner station by its own name, not by the page title', async () => {
-        expect(await internalLinkTitle(`${ORIGIN}/station/federation/events/nord/7`, ORIGIN, context))
+        expect(await internalLinkTitle(`${ORIGIN}/org/federation/events/nord/7`, ORIGIN, context))
             .toBe('Sommerfest bei nord')
     })
 
     it('names a page without an item by the page title', async () => {
-        expect(await internalLinkTitle(`${ORIGIN}/station/events/upcoming`, ORIGIN, context)).toBe('Anstehende Termine')
+        expect(await internalLinkTitle(`${ORIGIN}/org/events/upcoming`, ORIGIN, context)).toBe('Anstehende Termine')
     })
 
     it('leaves an entry the reader may not read unnamed', async () => {
-        expect(await internalLinkTitle(`${ORIGIN}/station/news/404`, ORIGIN, context)).toBeNull()
+        expect(await internalLinkTitle(`${ORIGIN}/org/news/404`, ORIGIN, context)).toBeNull()
     })
 
     it('leaves another site and an unknown address alone', async () => {
@@ -87,10 +91,10 @@ describe('InternalLinkTitles', () => {
         })
         editor.commands.setTextSelection(6)
 
-        paste(`${ORIGIN}/station/news/42`)
+        paste(`${ORIGIN}/org/news/42`)
         await vi.waitFor(() => expect(editor!.getText()).toContain('Dienstplan Oktober'))
 
-        expect(editor.getHTML()).toContain(`<a target="_blank" rel="noopener noreferrer nofollow" href="${ORIGIN}/station/news/42">Dienstplan Oktober</a>`)
+        expect(editor.getHTML()).toContain(`<a target="_blank" rel="noopener noreferrer nofollow" href="${ORIGIN}/org/news/42">Dienstplan Oktober</a>`)
     })
 
     it('keeps the address where no title is found', async () => {

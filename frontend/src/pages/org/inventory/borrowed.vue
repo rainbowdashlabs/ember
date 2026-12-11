@@ -11,7 +11,7 @@
 definePageMeta({
   layout: 'station',
   name: 'inventory-borrowed-legacy',
-  redirect: '/station/inventory/lending',
+  redirect: '/org/inventory/lending',
 })
 </script>
 

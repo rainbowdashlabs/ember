@@ -156,7 +156,7 @@ watch(
     </template>
 
     <template #header>
-      <router-link to="/helpcenter/station/dashboard/overview">
+      <router-link to="/helpcenter/org/dashboard/overview">
         <SecondaryButton>
           <font-awesome-icon :icon="['fas', 'building']" class="h-4 w-4"/>
           <span class="hidden sm:inline ml-1">{{ t('helpCenter.stationHelp') }}</span>

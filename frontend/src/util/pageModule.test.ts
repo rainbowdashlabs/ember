@@ -16,11 +16,11 @@ import {pageModuleKeys, titleWithModule} from './pageModule'
  */
 describe('the part of the product a page belongs to', () => {
     it('names the section of a station page', () => {
-        expect(pageModuleKeys('/station/boards/GEM/tickets/4')).toEqual(['pageModule.boards'])
+        expect(pageModuleKeys('/org/boards/GEM/tickets/4')).toEqual(['pageModule.boards'])
     })
 
     it('names the documents as a section of their own', () => {
-        expect(pageModuleKeys('/station/documents/templates/5')).toEqual(['pageModule.documents'])
+        expect(pageModuleKeys('/org/documents/templates/5')).toEqual(['pageModule.documents'])
     })
 
     it('names the section and then the area for an association page', () => {
@@ -29,7 +29,7 @@ describe('the part of the product a page belongs to', () => {
 
     /** A partner's catalogue is a catalogue, and it is a partner's: the tab is allowed to show both. */
     it('names the section and then the area for a partner station page', () => {
-        expect(pageModuleKeys('/station/federation/quiz/abc/3'))
+        expect(pageModuleKeys('/org/federation/quiz/abc/3'))
             .toEqual(['pageModule.quiz', 'pageModule.federation'])
     })
 
@@ -39,7 +39,7 @@ describe('the part of the product a page belongs to', () => {
 
     /** Matching whole segments, so one section is not taken for another that starts the same way. */
     it('does not take one section for another whose name it begins with', () => {
-        expect(pageModuleKeys('/station/newsletter')).toEqual([])
+        expect(pageModuleKeys('/org/newsletter')).toEqual([])
     })
 
     it('names nothing for a page standing outside the product', () => {

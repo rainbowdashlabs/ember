@@ -304,7 +304,7 @@ const shareCopied = computed(() => shareCopiedMessage.value !== '')
 function copyShareLink() {
     if (!file.value) return
     const stationUid = tabStationId() ?? ''
-    const url = `${window.location.origin}/public/station/${stationUid}/knowledge/file/${file.value.id}`
+    const url = `${window.location.origin}/public/org/${stationUid}/knowledge/file/${file.value.id}`
     navigator.clipboard.writeText(url).then(() => flashShareCopied(url))
 }
 async function handleReuploadFile(uploadFile: File) {

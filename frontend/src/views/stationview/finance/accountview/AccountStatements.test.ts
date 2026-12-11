@@ -46,7 +46,7 @@ describe('AccountStatements', () => {
         view = await mountFinancePage(AccountStatements, {props: {accountId: 4}})
         await flushPromises()
 
-        expect(view.get('[data-testid="finance-open-statement-1"]').attributes('href')).toBe('/station/finance/statements/1')
+        expect(view.get('[data-testid="finance-open-statement-1"]').attributes('href')).toBe('/org/finance/statements/1')
         expect(view.get('[data-testid="finance-account-open-statements"]').text()).toContain('vom 05.04.2026')
         expect(view.findAll('[data-testid^="finance-done-statement-"]')).toHaveLength(10)
         expect(view.get('[data-testid="finance-account-done-statements"]').text()).toContain('vom 02.03.2026')

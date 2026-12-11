@@ -19,7 +19,7 @@ public enum PlaceholderCategory {
     /** The second guardian of the member. */
     GUARDIAN2("Erziehungsberechtigte 2", "Guardian 2"),
     /** The station that files the document. */
-    STATION("Wache", "Station"),
+    STATION("Organisation", "Station"),
     /** The association the station of the member belongs to. */
     ASSOCIATION("Verband", "Association"),
     /** The appointment a document is generated for. */

@@ -28,9 +28,9 @@ const {t} = useI18n()
 <template>
   <OverviewList :title="t('finance.overview.dues')" test-id="finance-overview-dues"
                 :summary="t('finance.overview.duesSums', {count: dues.count, amount: formatCents(dues.leftCents)})"
-                :items="dues.first" :item-key="entry => entry.id" :href="entry => `/station/finance/dues/${entry.planId}`"
+                :items="dues.first" :item-key="entry => entry.id" :href="entry => `/org/finance/dues/${entry.planId}`"
                 :row-test-id="entry => `finance-overview-dues-${entry.id}`"
-                all-href="/station/finance/dues" :all-label="t('finance.overview.toDues')">
+                all-href="/org/finance/dues" :all-label="t('finance.overview.toDues')">
     <template #title="{item}">{{ item.memberName }}: {{ item.planName }}</template>
     <template #subline="{item}">{{ t('finance.dues.dueOn', {date: formatDate(item.dueOn)}) }}</template>
     <template #trailing="{item}">

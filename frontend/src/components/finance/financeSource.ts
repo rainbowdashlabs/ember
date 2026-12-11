@@ -85,14 +85,14 @@ async function fundOnlyAccount(accountId: number, fundId: number): Promise<Reada
 
 /** The station's own finances. */
 export function localFinanceSource(): FinanceSource {
-    const accountHref = (accountId: number) => `/station/finance/accounts/${accountId}`
-    const statementHref = (statementId: number) => `/station/finance/statements/${statementId}`
+    const accountHref = (accountId: number) => `/org/finance/accounts/${accountId}`
+    const statementHref = (statementId: number) => `/org/finance/statements/${statementId}`
     return {
         ...ledgerEndpoints(OWN_LEDGER),
         partner: null,
         accountHref,
-        invoiceHref: invoiceId => `/station/finance/invoices/${invoiceId}`,
-        invoicesHref: '/station/finance/invoices',
+        invoiceHref: invoiceId => `/org/finance/invoices/${invoiceId}`,
+        invoicesHref: '/org/finance/invoices',
         maxInvoiceBytes: INVOICE_MAX_BYTES,
         transfers: true,
         accounts: () => local.listReadableAccounts(),
@@ -110,7 +110,7 @@ export function localFinanceSource(): FinanceSource {
         statementHref,
         statementLineHref: (statementId, lineId) => `${statementHref(statementId)}#statement-line-${lineId}`,
         bookingHref: (accountId, year, bookingId) => `${accountHref(accountId)}?year=${year}&booking=${bookingId}`,
-        duesPlanHref: planId => `/station/finance/dues/${planId}`,
+        duesPlanHref: planId => `/org/finance/dues/${planId}`,
         closeYear: (accountId, year, countedCents) => local.closeYear(accountId, year, countedCents),
     }
 }
@@ -123,7 +123,7 @@ export function localFinanceSource(): FinanceSource {
  * @param accountUid the account
  */
 export function partnerFinanceSource(stationUid: string, accountUid: string): FinanceSource {
-    const base = `/station/finance/partners/${stationUid}/accounts/${accountUid}`
+    const base = `/org/finance/partners/${stationUid}/accounts/${accountUid}`
     const account = async () => (await partner.getFederatedAccount(stationUid, accountUid)).readable
     return {
         ...ledgerEndpoints(partnerLedger(stationUid, accountUid)),

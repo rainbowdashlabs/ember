@@ -11,7 +11,7 @@
 definePageMeta({
   layout: 'station',
   name: 'member-document-fonts-legacy',
-  redirect: '/station/documents/fonts',
+  redirect: '/org/documents/fonts',
 })
 </script>
 

@@ -56,11 +56,11 @@ async function libraryFileId(page: Page): Promise<number> {
 
 /** An event of the station, taken from the planner the same way a reader reaches one. */
 async function someEventId(page: Page): Promise<number> {
-    await page.goto('/station/events')
+    await page.goto('/org/events')
     const entry = page.getByTestId('event-entry').first()
     await expect(entry).toBeVisible()
     await entry.click()
-    await page.waitForURL(/\/station\/events\/\d+/)
+    await page.waitForURL(/\/org\/events\/\d+/)
     return Number(page.url().match(/\/events\/(\d+)/)![1])
 }
 
@@ -93,7 +93,7 @@ test.describe('Event files', () => {
      */
     test('a manager hangs a library file on an event and keeps it back', async ({managerPage: page}) => {
         const eventId = await someEventId(page)
-        await page.goto(`/station/events/${eventId}/edit`)
+        await page.goto(`/org/events/${eventId}/edit`)
         await openFormSection(page, 'documents')
 
         const card = page.getByTestId('attachments')
@@ -117,7 +117,7 @@ test.describe('Event files', () => {
         ])
 
         try {
-            await page.goto(`/station/events/${eventId}`)
+            await page.goto(`/org/events/${eventId}`)
             const shown = page.locator(`[data-testid="attachment-row"][data-attachment="${attachmentId}"]`)
             await expect(shown.getByTestId('attachment-internal-badge')).toBeVisible()
         } finally {
@@ -144,7 +144,7 @@ test.describe('Event files', () => {
         const internal = await attach(managerPage, eventId, fileId, internalLabel, true)
 
         try {
-            await memberPage.goto(`/station/events/${eventId}`)
+            await memberPage.goto(`/org/events/${eventId}`)
             const rows = memberPage.getByTestId('attachment-row')
             await expect(rows.filter({hasText: openLabel})).toBeVisible()
             await expect(rows.filter({hasText: internalLabel})).toHaveCount(0)

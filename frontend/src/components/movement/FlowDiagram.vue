@@ -172,11 +172,11 @@ const height = computed(() => {
  * What a column is called: the place itself, in one word.
  *
  * <p>A column heading is read at a glance beside four others, so it names the party rather than
- * describing where the piece is: "Wache", not "Bei der Wache". The owner's column carries the name of
+ * describing where the piece is: "Organisation", not "Bei der Organisation". The owner's column carries the name of
  * whoever that is on this chain, because "the owner" is the one heading that shows nothing.
  *
  * <p>The station's own gear rests on the station's own shelf, so that column is the store rather than
- * a second column called "Wache": two headings with one name show nothing about which of them a piece
+ * a second column called "Organisation": two headings with one name show nothing about which of them a piece
  * is standing in.
  */
 function columnLabel(custody: ItemCustody): string {

@@ -132,7 +132,7 @@ describe('the donations of a member', () => {
 
         const hint = wrapper.get('[data-testid="finance-donation-address-missing"]')
         expect(hint.text()).toContain('Straße, Ort')
-        expect(hint.get('[data-testid="finance-donation-to-profile"]').attributes('href')).toBe('/station/profile')
+        expect(hint.get('[data-testid="finance-donation-to-profile"]').attributes('href')).toBe('/org/profile')
         expect(wrapper.find('[data-testid="finance-donation-issue"]').exists()).toBe(false)
     })
 

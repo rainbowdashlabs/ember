@@ -16,9 +16,9 @@ const Blank = defineComponent({render: () => h('div')})
 async function shellWith(active: () => boolean = () => true) {
     const router = createRouter({
         history: createMemoryHistory(),
-        routes: [{path: '/station/:page*', component: Blank}],
+        routes: [{path: '/org/:page*', component: Blank}],
     })
-    await router.push('/station/overview')
+    await router.push('/org/overview')
     const refresh = vi.fn()
     const Shell = defineComponent({
         setup() {
@@ -68,7 +68,7 @@ describe('useLiveCounts', () => {
     it('reads on every move to another page', async () => {
         const {view, router, refresh} = await shellWith()
 
-        await router.push('/station/members')
+        await router.push('/org/members')
         await flushPromises()
 
         expect(refresh).toHaveBeenCalledTimes(1)
@@ -101,7 +101,7 @@ describe('useLiveCounts', () => {
         const {view, router, refresh} = await shellWith(() => false)
 
         countsMayHaveChanged()
-        await router.push('/station/members')
+        await router.push('/org/members')
         await flushPromises()
         vi.advanceTimersByTime(POLL_MS)
 

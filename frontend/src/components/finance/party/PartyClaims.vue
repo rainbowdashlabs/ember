@@ -31,7 +31,7 @@ const openCents = computed(() => open.value.reduce((sum, claim) => sum + Math.ma
 function hrefOf(claim: ClaimView): string {
   if (claim.invoiceId !== null) return source.invoiceHref(claim.invoiceId)
   if (claim.duesPlanId !== null) return source.duesPlanHref(claim.duesPlanId) ?? ''
-  return `/station/finance/accounts/${claim.accountId ?? 0}`
+  return `/org/finance/accounts/${claim.accountId ?? 0}`
 }
 </script>
 

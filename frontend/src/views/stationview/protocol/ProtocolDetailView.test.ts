@@ -87,7 +87,7 @@ describe('ProtocolDetailView', () => {
 
     it('draws a section three levels down', async () => {
         getProtocol.mockResolvedValueOnce(nestedThreeDeep())
-        const view = await mountSuspended(ProtocolDetailView, {route: '/station/protocols/1'})
+        const view = await mountSuspended(ProtocolDetailView, {route: '/org/protocols/1'})
         await flushPromises()
 
         const depths = view.findAllComponents(ProtocolSectionNode).map(node => [node.props('section').name, node.props('depth')])
@@ -97,7 +97,7 @@ describe('ProtocolDetailView', () => {
     it('cuts a section and pastes it under another, but never under itself', async () => {
         getProtocol.mockResolvedValue(nestedThreeDeep())
         moveSection.mockResolvedValue(undefined)
-        const view = await mountSuspended(ProtocolDetailView, {route: '/station/protocols/1'})
+        const view = await mountSuspended(ProtocolDetailView, {route: '/org/protocols/1'})
         await flushPromises()
 
         const leinen = topLevel(view)[1]!
@@ -116,7 +116,7 @@ describe('ProtocolDetailView', () => {
     it('moves a section on screen and saves the whole level without reading the protocol back', async () => {
         getProtocol.mockResolvedValueOnce(protocolWith(['Knoten', 'Leinen', 'Funk']))
         reorderSections.mockResolvedValue(undefined)
-        const view = await mountSuspended(ProtocolDetailView, {route: '/station/protocols/1'})
+        const view = await mountSuspended(ProtocolDetailView, {route: '/org/protocols/1'})
         await flushPromises()
 
         await view.findAll('[data-testid="move-down"]')[0]!.trigger('click')
@@ -130,7 +130,7 @@ describe('ProtocolDetailView', () => {
     it('reads the protocol back when a move is refused', async () => {
         getProtocol.mockResolvedValueOnce(protocolWith(['Knoten', 'Leinen'])).mockResolvedValueOnce(protocolWith(['Knoten', 'Leinen']))
         reorderSections.mockRejectedValue(new Error('refused'))
-        const view = await mountSuspended(ProtocolDetailView, {route: '/station/protocols/1'})
+        const view = await mountSuspended(ProtocolDetailView, {route: '/org/protocols/1'})
         await flushPromises()
 
         await view.findAll('[data-testid="move-down"]')[0]!.trigger('click')
@@ -145,7 +145,7 @@ describe('ProtocolDetailView', () => {
         let answer: (value: unknown) => void = () => {}
         getProtocol.mockReturnValueOnce(new Promise(resolve => { answer = resolve }))
         createSection.mockResolvedValue({})
-        const view = await mountSuspended(ProtocolDetailView, {route: '/station/protocols/1'})
+        const view = await mountSuspended(ProtocolDetailView, {route: '/org/protocols/1'})
         await flushPromises()
 
         const modal = view.findComponent(ProtocolSectionModal)

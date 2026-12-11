@@ -24,7 +24,7 @@ const {t} = useI18n()
 const source = localFinanceSource()
 
 function hrefOf(document: FinanceDocument): string {
-  return document.invoiceId !== null ? source.invoiceHref(document.invoiceId) : '/station/finance/documents'
+  return document.invoiceId !== null ? source.invoiceHref(document.invoiceId) : '/org/finance/documents'
 }
 </script>
 

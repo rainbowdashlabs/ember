@@ -159,7 +159,7 @@ describe('RegistrationsPanel', () => {
       expect.stringContaining('1.'),
       expect.stringContaining('2.'),
     ])
-    expect(rows[1]!.text()).toContain('Partnerwache')
+    expect(rows[1]!.text()).toContain('Partnerorganisation')
     expect(shown.get('[data-testid="registrations-places"]').text()).toBe('Voll, 2 auf der Nachrückliste')
 
     await shown.get('[data-testid="queue-move-up-partner-9"]').trigger('click')

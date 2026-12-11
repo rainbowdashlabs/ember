@@ -3,6 +3,7 @@ Allow: /
 Allow: /discovery
 Allow: /public/
 Allow: /helpcenter/
+Disallow: /org/
 Disallow: /station/
 Disallow: /admin/
 Disallow: /api/

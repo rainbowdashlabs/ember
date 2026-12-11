@@ -213,7 +213,7 @@ async function fundKeeper(request: APIRequestContext, stationId?: string): Promi
  * stands there as requested.
  */
 async function fileReimbursement(page: Page, description: string, amount: string): Promise<void> {
-    await page.goto('/station/finance')
+    await page.goto('/org/finance')
     await page.getByTestId('finance-reimbursement-create').click()
     const dialog = page.getByRole('dialog')
     await page.getByTestId('finance-reimbursement-description').fill(description)
@@ -252,7 +252,7 @@ test.describe('Finance', () => {
         const {treasurer} = await treasury(request, 0)
         const page = await pageOf(browser, request, treasurer)
 
-        await page.goto('/station/finance')
+        await page.goto('/org/finance')
 
         await expect(page.getByTestId('finance-overview-accounts')).toContainText('Girokonto')
         await expect(page.getByTestId('finance-overview-invoices')).toBeVisible()
@@ -268,7 +268,7 @@ test.describe('Finance', () => {
         const giro = await giroOf(page)
         const purpose = unique('Kabeltrommel')
 
-        await page.goto(`/station/finance/accounts/${giro}`)
+        await page.goto(`/org/finance/accounts/${giro}`)
         const closing = page.getByTestId('finance-summary-closing')
         await expect(closing).toHaveText(/\d/)
         const before = must(await closing.textContent(), 'the closing balance')
@@ -294,7 +294,7 @@ test.describe('Finance', () => {
             invoices.find(view => view.invoice.status === 'OPEN' && view.invoice.invoiceNumber.endsWith('-117')),
             'the open invoice of the outfitter')
 
-        await page.goto(`/station/finance/invoices/${open.invoice.id}`)
+        await page.goto(`/org/finance/invoices/${open.invoice.id}`)
         await page.getByTestId('finance-invoice-pay').click()
         await page.getByTestId('finance-payment-submit').click()
 
@@ -322,7 +322,7 @@ test.describe('Finance', () => {
         }
         statement = must(statement, 'the statement waiting for review with the outfitter\'s invoice')
 
-        await page.goto(`/station/finance/statements/${statement.id}`)
+        await page.goto(`/org/finance/statements/${statement.id}`)
         const lineId = async (text: string) => {
             const card = page.locator('[data-testid^="finance-statement-line-"]').filter({hasText: text})
             const testId = must(await card.first().getAttribute('data-testid'), `the line ${text}`)
@@ -365,7 +365,7 @@ test.describe('Finance', () => {
             'the reimbursement just filed')
 
         await test.step('the member, who sorts no reimbursements, cannot assign it', async () => {
-            await filer.goto('/station/finance/reimbursements')
+            await filer.goto('/org/finance/reimbursements')
             await expect(filer.getByTestId('finance-reimbursements-closed')).toBeVisible()
             const assignment = await filer.request.post(`/api/v1/finance/reimbursements/${filed.id}/assignment`, {
                 headers: await apiHeaders(filer),
@@ -376,7 +376,7 @@ test.describe('Finance', () => {
 
         const sorter = await pageOf(browser, request, manager)
         await test.step('whoever sets up the finances assigns it to the youth fund', async () => {
-            await sorter.goto('/station/finance/reimbursements')
+            await sorter.goto('/org/finance/reimbursements')
             await sorter.getByTestId(`finance-reimbursement-assign-${filed.id}`).click()
             await sorter.getByTestId('finance-reimbursement-assign-account').selectOption({label: 'Girokonto'})
             await sorter.getByTestId('finance-reimbursement-assign-fund').selectOption({label: 'Jugendkasse'})
@@ -389,7 +389,7 @@ test.describe('Finance', () => {
 
         const keeper = await pageOf(browser, request, warden)
         await test.step('the fund\'s bookkeeper approves and pays it', async () => {
-            await keeper.goto('/station/finance/reimbursements')
+            await keeper.goto('/org/finance/reimbursements')
             await keeper.getByTestId(`finance-reimbursement-approve-${filed.id}`).click()
             await expect(keeper.getByTestId('finance-reimbursement-approve-account')).toContainText('Jugendkasse')
             await keeper.getByTestId('finance-reimbursement-approve-category').selectOption({label: 'Ausrüstung'})
@@ -414,7 +414,7 @@ test.describe('Finance', () => {
         const page = await pageOf(browser, request, treasurer)
         const description = unique('Briefmarken')
 
-        await page.goto('/station/finance')
+        await page.goto('/org/finance')
         await page.getByTestId('finance-reimbursement-create').click()
         await page.getByTestId('finance-reimbursement-description').fill(description)
         await page.getByTestId('finance-reimbursement-amount').fill('9,50')
@@ -438,7 +438,7 @@ test.describe('Finance', () => {
 
         expect(assignment.status()).toBe(403)
         expect((await assignment.json()).code).toBe('FI-081')
-        await page.goto('/station/finance/reimbursements')
+        await page.goto('/org/finance/reimbursements')
         await expect(page.getByTestId(`finance-reimbursement-own-${own.id}`)).toBeVisible()
         await expect(page.getByTestId(`finance-reimbursement-assign-${own.id}`)).toHaveCount(0)
         await page.context().close()
@@ -472,7 +472,7 @@ test.describe('Finance', () => {
         }
 
         const state = await getJson<{closingCents: number}>(keeper, `/finance/accounts/${giro}/years/${lastYear}`)
-        await keeper.goto(`/station/finance/accounts/${giro}?year=${lastYear}`)
+        await keeper.goto(`/org/finance/accounts/${giro}?year=${lastYear}`)
         await expect(keeper.getByTestId('finance-year-ready')).toBeVisible()
         await keeper.getByTestId('finance-year-close-open').click()
         await keeper.getByTestId('finance-year-counted').fill(centsAsInput(state.closingCents))
@@ -481,7 +481,7 @@ test.describe('Finance', () => {
         await keeper.context().close()
 
         const page = await pageOf(browser, request, auditor)
-        await page.goto(`/station/finance/accounts/${giro}?year=${lastYear}`)
+        await page.goto(`/org/finance/accounts/${giro}?year=${lastYear}`)
         await expect(page.getByTestId('finance-summary-closing')).toBeVisible()
         await expect(page.getByTestId('finance-year-closed')).toBeVisible()
         await expect(page.getByTestId('finance-booking-create')).toHaveCount(0)
@@ -552,7 +552,7 @@ test.describe('Finance', () => {
             .filter(view => view.origin === 'COLLECTIVE')
             .map(view => view.invoice.id)
         const seeded = await collectiveIds()
-        await keeper.goto(`/station/events/${eventId}/${eventDate}`)
+        await keeper.goto(`/org/events/${eventId}/${eventDate}`)
         const billings = keeper.getByTestId('partner-billings')
         await expect(billings).toContainText('Nicht abgerechnet')
         await keeper.locator(`[data-testid^="partner-billing-bill-${plan.id}-"]`).click()
@@ -563,13 +563,13 @@ test.describe('Finance', () => {
         await expect(billings).toContainText('Sammelrechnung offen')
 
         const collective = must((await collectiveIds()).find(id => !seeded.includes(id)), 'the collective invoice just issued')
-        await keeper.goto('/station/finance/invoices#OUTGOING')
+        await keeper.goto('/org/finance/invoices#OUTGOING')
         await expect(keeper.getByTestId(`finance-invoice-origin-${collective}`)).toHaveText('Sammelrechnung')
         await keeper.context().close()
 
         const payments = await getJson<{partners: {registrationId: number; state: string}[]}>(organiser, `/events/${eventId}/dates/${eventDate}/payments`)
         expect(payments.partners.map(payment => payment.state)).toEqual(['OPEN'])
-        await organiser.goto(`/station/events/${eventId}/${eventDate}#registrations`)
+        await organiser.goto(`/org/events/${eventId}/${eventDate}#registrations`)
         await expect(organiser.locator('[data-testid^="partner-sign-up-payment-"]').first()).toHaveText('Sammelrechnung offen')
         await organiser.context().close()
     })
@@ -579,12 +579,12 @@ test.describe('Finance', () => {
         const {manager} = await treasury(request, 0)
         const page = await pageOf(browser, request, manager)
 
-        await page.goto('/station/finance/setup')
+        await page.goto('/org/finance/setup')
         await expect(page.getByText('Girokonto').first()).toBeVisible()
         await expect(page.getByText('Barkasse').first()).toBeVisible()
 
         expect(await getJson<ReadableAccount[]>(page, '/finance/accounts')).toEqual([])
-        await page.goto('/station/finance')
+        await page.goto('/org/finance')
         await expect(page.getByTestId('finance-own-reimbursements')).toBeVisible()
         await expect(page.getByTestId('finance-overview-accounts')).toHaveCount(0)
         await page.context().close()
@@ -616,10 +616,10 @@ test.describe('Finance', () => {
         const billing = {invoice: {id: must(invoiceId, 'the issued invoice')}}
 
         const read = await readStatement(page, giro, [{cents: billed.amountCents, purpose: billed.purpose, name: billed.partyName}])
-        await page.goto(`/station/finance/statements/${read.statement.id}`)
+        await page.goto(`/org/finance/statements/${read.statement.id}`)
         await expect(page.locator('[data-testid^="finance-statement-by-reference-"]').first()).toBeVisible()
 
-        await page.goto(`/station/finance/invoices/${billing.invoice.id}`)
+        await page.goto(`/org/finance/invoices/${billing.invoice.id}`)
         await expect(page.getByTestId('finance-invoice-paid-line')).toBeVisible()
         const download = page.waitForEvent('download')
         await page.getByTestId('finance-invoice-download').click()
@@ -659,7 +659,7 @@ test.describe('Finance', () => {
         }
         const paidBefore = await campPaid(partnerPage)
         const page = await pageOf(browser, request, must(keeper, 'the keeping treasurer'))
-        await page.goto(`/station/finance/accounts/${giro}`)
+        await page.goto(`/org/finance/accounts/${giro}`)
         await expect(page.getByTestId(`finance-claim-${open.claimId}`)).toBeVisible()
 
         await readStatement(page, giro, [{cents: open.amountCents, purpose: open.purpose, name: 'Familie Weber'}])
@@ -692,7 +692,7 @@ test.describe('Finance', () => {
         const changed = await page.request.put(`/api/v1/finance/bookings/${booking.id}`, {headers: await apiHeaders(page), data: draft(corrected)})
         expect(changed.ok(), `the change answered ${changed.status()}`).toBe(true)
 
-        await page.goto(`/station/finance/accounts/${giro}`)
+        await page.goto(`/org/finance/accounts/${giro}`)
         await page.getByTestId(`finance-history-BOOKING-${booking.id}-trigger`).click()
         const history = page.getByTestId(`finance-history-BOOKING-${booking.id}`)
         await expect(history).toContainText(corrected)
@@ -731,7 +731,7 @@ test.describe('Finance', () => {
         expect(issued.ok(), `issuing answered ${issued.status()}: ${await issued.text()}`).toBe(true)
         const document = await issued.json() as {reference: string; invoiceId: number}
 
-        await page.goto('/station/finance/invoices#OUTGOING')
+        await page.goto('/org/finance/invoices#OUTGOING')
         await expect(page.getByTestId(`finance-invoice-origin-${document.invoiceId}`)).toHaveText('Ausgestellt')
 
         const items = await getJson<OpenItem[]>(page, `/finance/accounts/${accountId}/claims?fundId=${fundId}`)
@@ -742,7 +742,7 @@ test.describe('Finance', () => {
         })
         expect(part.ok(), `the part payment answered ${part.status()}`).toBe(true)
 
-        await page.goto(`/station/finance/invoices/${document.invoiceId}`)
+        await page.goto(`/org/finance/invoices/${document.invoiceId}`)
         await expect(page.getByTestId('finance-invoice-document')).toContainText(document.reference)
         await page.getByTestId('finance-invoice-pay').click()
         await page.getByTestId('finance-payment-submit').click()
@@ -757,9 +757,9 @@ test.describe('Finance', () => {
         const {person, account} = await partnerBookkeeper(request)
         const page = await pageOf(browser, request, person)
 
-        await page.goto('/station/finance/accounts')
+        await page.goto('/org/finance/accounts')
         await expect(page.getByTestId(`finance-partner-account-${account.accountUid}`)).toBeVisible()
-        await page.goto(`/station/finance/partners/${account.stationUid}/accounts/${account.accountUid}`)
+        await page.goto(`/org/finance/partners/${account.stationUid}/accounts/${account.accountUid}`)
 
         await expect(page.getByTestId('finance-summary-closing')).toBeVisible()
         await expect(page.getByTestId('finance-booking-row').first()).toBeVisible()
@@ -790,7 +790,7 @@ test.describe('Finance', () => {
         await leaver.context().close()
 
         await test.step('marking the member former warns of the running reimbursement and goes ahead', async () => {
-            await office.goto(`/station/members/detail/${memberId}`)
+            await office.goto(`/org/members/detail/${memberId}`)
             await office.getByRole('button', {name: 'Als ehemalig markieren'}).first().click()
             const dialog = office.getByRole('dialog')
             const open = dialog.getByTestId('former-open-points')
@@ -816,7 +816,7 @@ test.describe('Finance', () => {
                 data: {accountId: giro, fundId: null},
             })
             expect(assigned.ok(), `the assignment answered ${assigned.status()}`).toBe(true)
-            await keeper.goto('/station/finance/reimbursements')
+            await keeper.goto('/org/finance/reimbursements')
             await keeper.getByTestId(`finance-reimbursement-approve-${filed.id}`).click()
             await keeper.getByTestId('finance-reimbursement-approve-category').selectOption({label: 'Ausrüstung'})
             await keeper.getByTestId('finance-reimbursement-approve-submit').click()

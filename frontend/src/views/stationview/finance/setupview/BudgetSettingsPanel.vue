@@ -41,7 +41,7 @@ function settingsSaved(saved: FinanceSettingsResponse) {
     <div class="space-y-4">
       <FinanceSettingsCard v-if="settings" :settings="settings" :text-fields="textFields" :on-saved="settingsSaved"/>
       <MutedText tag="p" size="sm">{{ t('finance.setup.budgetPlanElsewhere') }}</MutedText>
-      <AppLink href="/station/finance/budgets" :icon="['fas', 'arrow-right']" data-testid="finance-setup-to-budgets">
+      <AppLink href="/org/finance/budgets" :icon="['fas', 'arrow-right']" data-testid="finance-setup-to-budgets">
         {{ t('finance.overview.toBudgets') }}
       </AppLink>
     </div>

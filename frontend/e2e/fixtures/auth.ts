@@ -298,7 +298,7 @@ export async function proveFreshly(api: APIRequestContext): Promise<void> {
  * A page that has not been anywhere yet has no storage to read, so it is sent to the dashboard first.
  */
 export async function apiHeaders(page: Page): Promise<Record<string, string>> {
-    if (page.url() === 'about:blank') await page.goto('/station/dashboard/overview')
+    if (page.url() === 'about:blank') await page.goto('/org/dashboard/overview')
 
     const csrf = await csrfOf(page.context())
     if (!csrf) throw new Error('The page holds no session to ask the backend with')

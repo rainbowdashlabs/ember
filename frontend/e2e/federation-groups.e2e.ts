@@ -49,7 +49,7 @@ test.describe('Federation groups', () => {
             await test.step('the managing organisation accepts the request', async () => {
                 await acceptTheOnlyRequest(host, group.uid)
                 await expect(async () => {
-                    await joining.goto('/station/federate/groups')
+                    await joining.goto('/org/federate/groups')
                     await expect(joining.getByTestId(`group-${group.uid}`)).toBeVisible({timeout: 2_000})
                 }, 'the new member lists the group').toPass({timeout: 30_000})
             })
@@ -63,7 +63,7 @@ test.describe('Federation groups', () => {
             await test.step('the member sees the appointment with the group badge and under the group filter', async () => {
                 const tile = joining.getByTestId('federated-event').filter({hasText: title})
                 await expect(async () => {
-                    await joining.goto('/station/events/upcoming')
+                    await joining.goto('/org/events/upcoming')
                     await expect(tile).toBeVisible({timeout: 5_000})
                 }, 'the shared appointment reaches the new member').toPass({timeout: 45_000})
                 await expect(tile.getByTestId('via-group-badges')).toContainText(groupName)
@@ -80,7 +80,7 @@ test.describe('Federation groups', () => {
                     message: 'the appointment no longer reaches the former member',
                     timeout: 30_000,
                 }).not.toContain(title)
-                await joining.goto('/station/events/upcoming')
+                await joining.goto('/org/events/upcoming')
                 await expect(joining.getByTestId('app-shell')).toBeVisible()
                 await expect(joining.getByTestId('federated-event').filter({hasText: title})).toHaveCount(0)
             })
@@ -122,14 +122,14 @@ async function newStation(admin: APIRequestContext, name: string, managerEmail: 
  * makes carry them, and answers its uid and its group code as the group page shows them.
  */
 async function createdGroup(page: Page, name: string): Promise<{uid: string; code: string}> {
-    await page.goto('/station/federate/groups')
+    await page.goto('/org/federate/groups')
     await freshStepUpProof(page)
     await page.getByTestId('group-create').click()
     await page.getByTestId('group-name').fill(name)
     await page.getByTestId('group-capability-EVENT_SHARE').check()
     await page.getByTestId('group-create-submit').click()
 
-    await page.waitForURL(url => /^\/station\/federate\/groups\/[^/]+$/.test(url.pathname))
+    await page.waitForURL(url => /^\/org\/federate\/groups\/[^/]+$/.test(url.pathname))
     const uid = decodeURIComponent(new URL(page.url()).pathname.split('/').pop() ?? '')
     const code = (await page.getByTestId('group-code-value').innerText()).trim()
     expect(uid, 'the group page carries the group in its address').not.toBe('')
@@ -139,7 +139,7 @@ async function createdGroup(page: Page, name: string): Promise<{uid: string; cod
 
 /** Asks to join the group with the code through the groups page, and waits until the request is listed. */
 async function askToJoin(page: Page, code: string): Promise<void> {
-    await page.goto('/station/federate/groups')
+    await page.goto('/org/federate/groups')
     await freshStepUpProof(page)
     await page.getByTestId('group-join').click()
     await page.getByTestId('group-code').fill(code)
@@ -151,7 +151,7 @@ async function askToJoin(page: Page, code: string): Promise<void> {
 async function acceptTheOnlyRequest(page: Page, uid: string): Promise<void> {
     const accept = page.locator('[data-testid^="request-accept-"]')
     await expect(async () => {
-        await page.goto(`/station/federate/groups/${encodeURIComponent(uid)}`)
+        await page.goto(`/org/federate/groups/${encodeURIComponent(uid)}`)
         await expect(accept).toHaveCount(1, {timeout: 2_000})
     }, 'the request reaches the managing organisation').toPass({timeout: 30_000})
     await freshStepUpProof(page)
@@ -181,7 +181,7 @@ async function appointmentOf(page: Page, name: string): Promise<number> {
  * dialog with its choice of notification.
  */
 async function shareWithGroup(page: Page, eventId: number, uid: string): Promise<void> {
-    await page.goto(`/station/events/${eventId}/edit`)
+    await page.goto(`/org/events/${eventId}/edit`)
     await openFormSection(page, 'sharing')
     await freshStepUpProof(page)
     const sharing = page.getByTestId('form-section-sharing')
@@ -199,7 +199,7 @@ async function shareWithGroup(page: Page, eventId: number, uid: string): Promise
 
 /** Leaves the group through the group menu on its page and confirms. */
 async function leaveGroup(page: Page, uid: string): Promise<void> {
-    await page.goto(`/station/federate/groups/${encodeURIComponent(uid)}`)
+    await page.goto(`/org/federate/groups/${encodeURIComponent(uid)}`)
     await freshStepUpProof(page)
     await page.getByTestId('group-menu-trigger').click()
     await page.getByRole('button', {name: 'Gruppe verlassen'}).first().click()

@@ -59,7 +59,7 @@ describe('the open items of an account', () => {
         expect(wrapper.get('[data-testid="finance-claim-kind-2"]').text()).toBe('Rechnung')
         expect(wrapper.get('[data-testid="finance-claim-open-2"]').classes()).toContain('text-error')
         expect(wrapper.get('[data-testid="finance-claim-kind-3"]').text()).toBe('Partnerorganisation')
-        expect(wrapper.get('[data-testid="finance-claim-1"]').html()).toContain('/station/finance/dues/3')
+        expect(wrapper.get('[data-testid="finance-claim-1"]').html()).toContain('/org/finance/dues/3')
     })
 
     it('leads from the name of a member or an address book entry to their finances, and from the label to the owner', async () => {
@@ -69,9 +69,9 @@ describe('the open items of an account', () => {
         ])
         await flushPromises()
 
-        expect(wrapper.get('[data-testid="finance-claim-party-1"]').attributes('href')).toBe('/station/finance/members/7')
-        expect(wrapper.get('[data-testid="finance-claim-party-2"]').attributes('href')).toBe('/station/finance/address-book/9')
-        expect(wrapper.get('[data-testid="finance-claim-1"]').html()).toContain('/station/finance/dues/3')
+        expect(wrapper.get('[data-testid="finance-claim-party-1"]').attributes('href')).toBe('/org/finance/members/7')
+        expect(wrapper.get('[data-testid="finance-claim-party-2"]').attributes('href')).toBe('/org/finance/address-book/9')
+        expect(wrapper.get('[data-testid="finance-claim-1"]').html()).toContain('/org/finance/dues/3')
     })
 
     it('leaves the names as text for a reader who only reads accounts', async () => {
@@ -80,7 +80,7 @@ describe('the open items of an account', () => {
         await flushPromises()
 
         expect(wrapper.find('[data-testid="finance-claim-party-1"]').exists()).toBe(false)
-        expect(wrapper.get('[data-testid="finance-claim-1"]').html()).toContain('/station/finance/dues/3')
+        expect(wrapper.get('[data-testid="finance-claim-1"]').html()).toContain('/org/finance/dues/3')
         session.finance = {keepsBooks: true, keepsFundBooks: false, sortsInbox: false}
     })
 
@@ -106,7 +106,7 @@ describe('the open items of an account', () => {
             global: {plugins: [i18n()], stubs},
             attachTo: document.body,
         })
-        expect(wrapper.get('[data-testid="finance-claim-2"]').html()).toContain('/station/finance/invoices/42')
+        expect(wrapper.get('[data-testid="finance-claim-2"]').html()).toContain('/org/finance/invoices/42')
 
         await wrapper.get('[data-testid="finance-claim-payments-2"]').trigger('click')
         await flushPromises()

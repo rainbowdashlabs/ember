@@ -58,7 +58,7 @@ describe('BudgetSettingsPanel', () => {
         const view = await mountSuspended(BudgetSettingsPanel)
         await flushPromises()
 
-        expect(view.get('[data-testid="finance-setup-to-budgets"]').attributes('href')).toBe('/station/finance/budgets')
+        expect(view.get('[data-testid="finance-setup-to-budgets"]').attributes('href')).toBe('/org/finance/budgets')
         expect(view.find('[data-testid="finance-budget-create"]').exists()).toBe(false)
     })
 

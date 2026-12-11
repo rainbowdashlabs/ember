@@ -18,7 +18,7 @@ import {unique} from './fixtures/unique'
 async function createCatalogue(page: Page): Promise<string> {
     const catalogue = unique('Katalog')
 
-    await page.goto('/station/quiz/catalogs')
+    await page.goto('/org/quiz/catalogs')
     await page.getByRole('button', {name: 'Neuer Katalog'}).click()
     await page.getByRole('textbox').first().fill(catalogue)
     await page.getByRole('button', {name: /Speichern|Erstellen|Anlegen/}).last().click()
@@ -30,7 +30,7 @@ async function createCatalogue(page: Page): Promise<string> {
 /** Opens the catalogue by its name, which is what the list offers to click. */
 async function openCatalogue(page: Page, catalogue: string): Promise<void> {
     await page.getByText(catalogue).first().click()
-    await page.waitForURL(/\/station\/quiz\/catalogs\/\d+/)
+    await page.waitForURL(/\/org\/quiz\/catalogs\/\d+/)
 }
 
 /** Both halves of the quiz are open to whoever configures them. */
@@ -57,7 +57,7 @@ test.describe('Quiz', () => {
 
         const row = page.getByRole('link', {name: new RegExp(catalogue)}).first()
         const address = await row.getAttribute('href')
-        expect(address).toMatch(/\/station\/quiz\/catalogs\/\d+/)
+        expect(address).toMatch(/\/org\/quiz\/catalogs\/\d+/)
 
         await page.goto(address!)
         await expect(page.getByTestId('app-shell')).toBeVisible()
@@ -157,7 +157,7 @@ test.describe('Quiz', () => {
         await page.getByRole('button', {name: 'Speichern'}).last().click()
         await expect(page.getByText(question).first()).toBeVisible()
 
-        await page.goto('/station/quiz/tests/create')
+        await page.goto('/org/quiz/tests/create')
         await page.getByPlaceholder('Name des Tests').fill(sheet)
 
         await page.getByRole('button', {name: 'Abschnitt hinzufügen'}).click()
@@ -170,7 +170,7 @@ test.describe('Quiz', () => {
 
         await page.getByRole('button', {name: 'Speichern'}).click()
 
-        await page.goto('/station/quiz/tests')
+        await page.goto('/org/quiz/tests')
         await expect(page.getByText(sheet).first()).toBeVisible()
     })
 
@@ -202,16 +202,16 @@ test.describe('Quiz', () => {
 
         await expect(page.getByText(/1 Fragen importiert/)).toBeVisible()
 
-        await page.goto('/station/quiz/catalogs')
+        await page.goto('/org/quiz/catalogs')
         await openCatalogue(page, catalogue)
         await expect(page.getByText(question).first()).toBeVisible()
     })
 
     test('the test sheets are reachable', async ({managerPage: page}) => {
-        await page.goto('/station/quiz/tests')
+        await page.goto('/org/quiz/tests')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
-        expect(page.url()).toContain('/station/quiz/tests')
+        expect(page.url()).toContain('/org/quiz/tests')
     })
 
     /**
@@ -225,14 +225,14 @@ test.describe('Quiz', () => {
      * same words on the confirming button.
      */
     test('a member sits an active test and hands it in', async ({memberPage: page}) => {
-        await page.goto('/station/quiz/tests')
+        await page.goto('/org/quiz/tests')
 
         const row = page.getByTestId('test-entry').first()
         await expect(row).toBeVisible()
 
         await row.getByRole('button', {name: 'Test schreiben'}).click()
 
-        await page.waitForURL(/\/station\/quiz\/tests\/\d+\/take/)
+        await page.waitForURL(/\/org\/quiz\/tests\/\d+\/take/)
 
         await page.getByRole('button', {name: 'Test abgeben'}).first().click()
         await page.getByRole('button', {name: 'Test abgeben'}).last().click()
@@ -242,7 +242,7 @@ test.describe('Quiz', () => {
 
     /** Training asks questions without recording an attempt, so it is open to everyone. */
     test('a member reaches the training', async ({memberPage: page}) => {
-        await page.goto('/station/quiz/training')
+        await page.goto('/org/quiz/training')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
@@ -319,14 +319,14 @@ async function withPracticalRun(page: Page, testId: number): Promise<void> {
  * chosen, the right answer is ticked and the sheet is sent. The grading page of the new attempt opens.
  */
 async function enterSheet(page: Page, code: string, rightAnswer: string): Promise<void> {
-    await page.goto(`/station/quiz/paper/${code}`)
+    await page.goto(`/org/quiz/paper/${code}`)
     await expect(page.getByTestId('paper-entry-form')).toBeVisible()
 
     await pickFirstMember(page.getByTestId('paper-writer'))
     await page.getByLabel(rightAnswer).check()
     await page.getByRole('button', {name: 'Bogen eintragen'}).click()
 
-    await page.waitForURL(/\/station\/quiz\/tests\/\d+\/evaluate\/\d+/)
+    await page.waitForURL(/\/org\/quiz\/tests\/\d+\/evaluate\/\d+/)
 }
 
 /**
@@ -343,7 +343,7 @@ test.describe('Quiz on paper', () => {
         const paperTest = await activeTestOfOne(page)
         const code = await printBlankSheet(page, paperTest.id)
 
-        await page.goto(`/station/quiz/tests/${paperTest.id}`)
+        await page.goto(`/org/quiz/tests/${paperTest.id}`)
         await page.getByRole('tab', {name: 'Ergebnisse'}).click()
         const list = page.getByTestId('paper-sheet-list')
         await expect(list.getByTestId('paper-sheet').filter({hasText: code})).toContainText('Offen')
@@ -351,7 +351,7 @@ test.describe('Quiz on paper', () => {
         await enterSheet(page, code, paperTest.rightAnswer)
         await expect(page.getByTestId('paper-attempt-badge')).toBeVisible()
 
-        await page.goto(`/station/quiz/tests/${paperTest.id}`)
+        await page.goto(`/org/quiz/tests/${paperTest.id}`)
         await page.getByRole('tab', {name: 'Ergebnisse'}).click()
         await expect(list.getByTestId('paper-sheet').filter({hasText: code})).toContainText('Eingetragen')
         await expect(page.getByTestId('paper-attempt-badge').first()).toBeVisible()
@@ -374,7 +374,7 @@ test.describe('Quiz on paper', () => {
 
 /** The id at the end of a catalogue's address. */
 function catalogueIdOf(page: Page): number {
-    const match = /\/station\/quiz\/catalogs\/(\d+)/.exec(page.url())
+    const match = /\/org\/quiz\/catalogs\/(\d+)/.exec(page.url())
     if (!match) throw new Error(`Not on a catalogue page: ${page.url()}`)
     return Number(match[1])
 }
@@ -452,7 +452,7 @@ test.describe('Quiz gap questions', () => {
             config: {text: `${marker}: Ein C-Schlauch ist [15 Meter] lang.`, answers: ['15 Meter'], pointsPerCorrect: 1},
         })
 
-        await page.goto('/station/quiz/training')
+        await page.goto('/org/quiz/training')
         await page.getByRole('checkbox', {name: catalogue}).click()
         await page.getByRole('button', {name: 'Training starten'}).click()
 
@@ -585,7 +585,7 @@ test.describe('Quiz by link', () => {
             userTypes: [], groupIds: [], tagIds: [], memberIds: [member.id], mode: 'OR',
         })
 
-        await page.goto(`/station/quiz/tests/${created.id}`)
+        await page.goto(`/org/quiz/tests/${created.id}`)
         await page.getByTestId('test-link-create').click()
         const url = await page.getByTestId('test-link-url').textContent()
         await page.getByTestId('test-link-show').click()
@@ -607,7 +607,7 @@ test.describe('Quiz by link', () => {
             await phone.context().close()
         }
 
-        await page.goto(`/station/quiz/tests/${created.id}#results`)
+        await page.goto(`/org/quiz/tests/${created.id}#results`)
         await expect(page.getByTestId('attempt-row')).toHaveCount(1)
         await expect(page.getByTestId('attempt-row')).toContainText('Abgegeben')
     })
@@ -629,11 +629,11 @@ test.describe('Live quiz', () => {
             config: {correctAnswer: true},
         })
 
-        await page.goto(`/station/quiz/catalogs/${catalog.id}`)
+        await page.goto(`/org/quiz/catalogs/${catalog.id}`)
         await page.getByTestId('live-start-open').click()
         await expect(page.getByTestId('live-start-count')).toBeVisible()
         await page.getByTestId('live-start-go').click()
-        await page.waitForURL(/\/station\/quiz\/live\/[0-9a-f-]+/)
+        await page.waitForURL(/\/org\/quiz\/live\/[0-9a-f-]+/)
         const code = (await page.getByTestId('live-lobby-code').textContent())!.trim()
 
         const phone = await (await browser.newContext()).newPage()
@@ -658,7 +658,7 @@ test.describe('Live quiz', () => {
 
             await page.getByTestId('live-host-end').click()
             await page.getByTestId('live-host-end-yes').click()
-            await page.waitForURL(/\/station\/quiz\/catalogs/)
+            await page.waitForURL(/\/org\/quiz\/catalogs/)
             await expect(phone.getByTestId('live-phone-ended')).toBeVisible()
         } finally {
             await phone.context().close()

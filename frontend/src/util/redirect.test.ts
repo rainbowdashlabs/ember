@@ -9,8 +9,8 @@ import {usableRedirect} from './redirect'
 
 describe('usableRedirect', () => {
     it('follows a path on this instance', () => {
-        expect(usableRedirect('/station/dashboard/overview')).toBe(true)
-        expect(usableRedirect('/station/events/12?tab=list')).toBe(true)
+        expect(usableRedirect('/org/dashboard/overview')).toBe(true)
+        expect(usableRedirect('/org/events/12?tab=list')).toBe(true)
     })
 
     it('refuses anything that leaves this instance', () => {
@@ -25,10 +25,15 @@ describe('usableRedirect', () => {
      * picker.
      */
     it('refuses the pages that only forward', () => {
+        expect(usableRedirect('/cross-org')).toBe(false)
+        expect(usableRedirect('/cross-org?redirect=/org/requirements')).toBe(false)
+        expect(usableRedirect('/org/requirements')).toBe(false)
+        expect(usableRedirect('/org/requirements?redirect=/cross-org')).toBe(false)
+    })
+
+    it('refuses them under their addresses from before the rename too', () => {
         expect(usableRedirect('/cross-station')).toBe(false)
-        expect(usableRedirect('/cross-station?redirect=/station/requirements')).toBe(false)
         expect(usableRedirect('/station/requirements')).toBe(false)
-        expect(usableRedirect('/station/requirements?redirect=/cross-station')).toBe(false)
     })
 
     it('refuses nothing at all', () => {

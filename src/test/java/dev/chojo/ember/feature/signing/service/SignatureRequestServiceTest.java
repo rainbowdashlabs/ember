@@ -288,7 +288,7 @@ class SignatureRequestServiceTest extends RepositoryTestBase {
                         + " Eigenschaft zu.",
                 german.of(new SignatureFieldName("anyGuardian", FieldRole.ANY_GUARDIAN, 0)));
         assertEquals(
-                "Ich stelle dieses Dokument für die Wache aus.",
+                "Ich stelle dieses Dokument für die Organisation aus.",
                 german.of(new SignatureFieldName("issuer", FieldRole.ISSUER, 0)));
         assertEquals(
                 "I issue this document on behalf of the station.",
@@ -1486,11 +1486,11 @@ class SignatureRequestServiceTest extends RepositoryTestBase {
                 mailsTo(child, "Bitte unterschreiben: Einverstaendnis"),
                 "a child without login signs through a guardian");
         var mail = latestMailTo(guardian);
-        assertTrue(mail.body()
-                .contains(TestNotices.BASE_URL + "/station/signing/" + participant + "?station=" + station.uid()));
+        assertTrue(
+                mail.body().contains(TestNotices.BASE_URL + "/org/signing/" + participant + "?org=" + station.uid()));
         assertTrue(mail.body().contains("Nele Nachricht"));
         assertTrue(mail.body().contains("Signing Request Station"));
-        assertTrue(latestMailTo(manager).body().contains("/station/signing/" + fieldId(request, "issuer") + "?"));
+        assertTrue(latestMailTo(manager).body().contains("/org/signing/" + fieldId(request, "issuer") + "?"));
     }
 
     @Test

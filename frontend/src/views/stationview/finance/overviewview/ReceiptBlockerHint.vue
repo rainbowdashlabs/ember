@@ -38,7 +38,7 @@ const notSetUp = computed(() => SETUP_BLOCKERS.includes(props.blocker))
      data-testid="finance-donation-address-missing">
     <AppIcon :icon="['fas', 'location-dot']" aria-hidden="true"/>
     <span>{{ t('finance.donations.addressMissing', {fields: missingFields.join(', ')}) }}</span>
-    <AppLink href="/station/profile" :icon="['fas', 'user']" data-testid="finance-donation-to-profile">{{ t('finance.donations.toProfile') }}</AppLink>
+    <AppLink href="/org/profile" :icon="['fas', 'user']" data-testid="finance-donation-to-profile">{{ t('finance.donations.toProfile') }}</AppLink>
   </p>
   <MutedText v-else-if="notSetUp" tag="p" size="sm" data-testid="finance-donation-not-set-up">{{ t('finance.donations.notSetUp') }}</MutedText>
   <MutedText v-else-if="blocker === FinanceReceiptBlocker.RECEIPTS_NOT_ALLOWED" tag="p" size="sm" data-testid="finance-donation-not-allowed">

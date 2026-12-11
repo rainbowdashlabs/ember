@@ -70,7 +70,7 @@ test.describe('Dispatching the association gear', () => {
         await page.goto('/cluster/inventory')
         await expect(page.getByTestId('inventory-dispatch-link')).toBeVisible({timeout: 15000})
 
-        await managerPage.goto('/station/inventory/manage')
+        await managerPage.goto('/org/inventory/manage')
         await expect(managerPage.getByTestId('app-shell')).toBeVisible({timeout: 15000})
         await expect(managerPage.getByTestId('inventory-dispatch-link')).toHaveCount(0)
 

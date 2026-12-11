@@ -81,7 +81,7 @@ function registrationText(update: RegistrationUpdateItem): string {
 function redirectAway() {
     const redirect = route.query.redirect
     const target = typeof redirect === 'string' ? redirect : null
-    router.replace(usableRedirect(target) ? target : '/station/dashboard/overview')
+    router.replace(usableRedirect(target) ? target : '/org/dashboard/overview')
 }
 
 onMounted(async () => {
@@ -113,7 +113,7 @@ onMounted(async () => {
                     :title="t('requirements.profileTitle')"
                     :text="t('requirements.profileText')"
                     :action="t('requirements.fillOut')"
-                    @open="router.push('/station/profile')"
+                    @open="router.push('/org/profile')"
                 />
                 <RequirementCard
                     v-for="form in data!.forcedForms"
@@ -122,7 +122,7 @@ onMounted(async () => {
                     :title="form.title"
                     :text="t('requirements.formText')"
                     :action="t('requirements.fillOut')"
-                    @open="router.push(`/station/forms/${form.id}/fill`)"
+                    @open="router.push(`/org/forms/${form.id}/fill`)"
                 />
                 <RequirementCard
                     v-for="quiz in data!.forcedQuizzes"

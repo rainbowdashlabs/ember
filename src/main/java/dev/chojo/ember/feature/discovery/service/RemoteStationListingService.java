@@ -96,7 +96,7 @@ public class RemoteStationListingService {
     private static @Nullable String publicPageUrl(PublishedRemoteStation published) {
         var named = published.card().contactUrl();
         if (named == null || named.isBlank()) return null;
-        return StationAddresses.publicPageAt(
+        return StationAddresses.remotePublicPageAt(
                 WebOrigins.stripTrailingSlash(published.instanceBaseUrl()), pathSegment(published.card()));
     }
 

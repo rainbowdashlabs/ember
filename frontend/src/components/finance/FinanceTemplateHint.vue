@@ -46,6 +46,6 @@ onMounted(async () => {
   </MutedText>
   <Alert v-else-if="inUse" variant="error" data-testid="finance-document-no-template">
     <p>{{ t(`finance.documents.noTemplate.${kind}`) }}</p>
-    <AppLink href="/station/documents/templates" :icon="['fas', 'arrow-right']">{{ t('finance.documents.toTemplates') }}</AppLink>
+    <AppLink href="/org/documents/templates" :icon="['fas', 'arrow-right']">{{ t('finance.documents.toTemplates') }}</AppLink>
   </Alert>
 </template>

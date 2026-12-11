@@ -39,7 +39,7 @@ describe('MailImportLogPanel', () => {
         const view = await mountSuspended(MailImportLogPanel)
         await flushPromises()
 
-        expect(view.get('[data-testid="log-invoice-1"]').attributes('href')).toBe('/station/finance/invoices/42')
+        expect(view.get('[data-testid="log-invoice-1"]').attributes('href')).toBe('/org/finance/invoices/42')
         expect(view.find('[data-testid="log-invoice-2"]').exists()).toBe(false)
         expect(view.text()).toContain('Bereich abgeschaltet')
         expect(view.text()).toContain('Rechnungseingang')

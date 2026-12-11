@@ -62,7 +62,7 @@ const absoluteUrl = useAbsoluteUrl()
  */
 watch(shared, value => {
   if (value?.ownAddressLive && value.station.publicSlug) {
-    void navigateTo(`/public/station/${value.station.publicSlug}/page/${value.path}`, {replace: true})
+    void navigateTo(`/public/org/${value.station.publicSlug}/page/${value.path}`, {replace: true})
   }
 }, {immediate: true})
 

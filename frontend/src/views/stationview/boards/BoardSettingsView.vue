@@ -265,7 +265,7 @@ function moveField(index: number, dir: -1 | 1) {
 }
 
 function goBack() {
-    if (board.value) router.push(`/station/boards/${board.value.shortKey}`)
+    if (board.value) router.push(`/org/boards/${board.value.shortKey}`)
 }
 
 /**

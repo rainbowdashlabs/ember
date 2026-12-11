@@ -79,7 +79,7 @@ function bill(chosen: PartnerBilling) {
         <li v-for="(signUp, index) in group.signUps" :key="signUp.registrationId ?? `gone-${index}`" class="flex flex-wrap items-center justify-between gap-2 py-1">
           <span>{{ signUp.name }}</span>
           <span class="flex items-center gap-2">
-            <AppLink v-if="signUp.invoiceId !== null && group.keepsBooks" :href="`/station/finance/invoices/${signUp.invoiceId}`" class="text-xs">
+            <AppLink v-if="signUp.invoiceId !== null && group.keepsBooks" :href="`/org/finance/invoices/${signUp.invoiceId}`" class="text-xs">
               {{ t('finance.dues.partner.invoice') }}
             </AppLink>
             <PartnerSignUpBadge :state="signUp.state"/>

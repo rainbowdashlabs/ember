@@ -63,7 +63,7 @@ describe('NewsTeaserCell', () => {
         expect(findEmbeddedNews).toHaveBeenCalledWith(expect.any(String), 'station-a', uid, 'PUBLIC')
         expect(view.text()).toContain('Neue Drehleiter eingeweiht')
         expect(view.text()).toContain('Seit Samstag steht sie im Gerätehaus.')
-        expect(view.get('a').attributes('href')).toBe('/public/station/station-a/blog/7')
+        expect(view.get('a').attributes('href')).toBe('/public/org/station-a/blog/7')
     })
 
     it('looks the entry up for the members in an article and links to it inside the station', async () => {

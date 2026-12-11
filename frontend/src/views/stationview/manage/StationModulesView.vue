@@ -21,7 +21,7 @@ const {hasPermission, loaded, load: reloadSession} = useSession()
 const router = useRouter()
 watch(loaded, (isLoaded) => {
   if (isLoaded && !hasPermission(StationPermission.STATION_MODULES)) {
-    router.replace('/station/dashboard/overview')
+    router.replace('/org/dashboard/overview')
   }
 }, {immediate: true})
 

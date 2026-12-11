@@ -19,7 +19,7 @@ defineProps<{
 
 const {t} = useI18n()
 const {stationTimezone} = useSession()
-const page = '/station/finance/reimbursements'
+const page = '/org/finance/reimbursements'
 </script>
 
 <template>

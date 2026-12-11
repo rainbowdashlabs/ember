@@ -106,7 +106,7 @@ const missingTable = useDataTable<FinanceDuesEntry>({
 })
 
 async function created(plan: FinanceDuesPlan) {
-  await router.push(`/station/finance/dues/${plan.id}`)
+  await router.push(`/org/finance/dues/${plan.id}`)
 }
 
 async function feeCreated(fee: FinanceDuesFee) {
@@ -130,7 +130,7 @@ async function feeCreated(fee: FinanceDuesFee) {
           <RecordTable :table="feeTable" plain test-id="finance-dues-fees" row-test-id="finance-dues-fee-row">
             <template #cell-name="{row}">
               <span class="inline-flex flex-wrap items-center gap-2">
-                <AppLink :href="`/station/finance/dues/fees/${row.id}`" class="font-medium">{{ row.name }}</AppLink>
+                <AppLink :href="`/org/finance/dues/fees/${row.id}`" class="font-medium">{{ row.name }}</AppLink>
                 <SecondaryBadge v-if="!row.active">{{ t('finance.dues.fee.archived') }}</SecondaryBadge>
               </span>
             </template>
@@ -148,7 +148,7 @@ async function feeCreated(fee: FinanceDuesFee) {
           </div>
           <RecordTable :table="planTable" plain test-id="finance-dues-plans" row-test-id="finance-dues-plan-row">
             <template #cell-name="{row}">
-              <AppLink :href="`/station/finance/dues/${row.id}`" class="font-medium">{{ row.name }}</AppLink>
+              <AppLink :href="`/org/finance/dues/${row.id}`" class="font-medium">{{ row.name }}</AppLink>
             </template>
             <template #empty>
               <EmptyState :message="t('finance.dues.plansEmpty')"/>

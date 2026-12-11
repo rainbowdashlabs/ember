@@ -72,7 +72,7 @@ function selectCluster(clusterUid: string) {
 function selectStation(stationId: string) {
   setActiveStation(stationId)
   const redirect = resolveRedirect()
-  window.location.href = redirect ? withoutPlace(redirect) : '/station/dashboard/overview'
+  window.location.href = redirect ? withoutPlace(redirect) : '/org/dashboard/overview'
 }
 
 </script>

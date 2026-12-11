@@ -21,7 +21,7 @@ import {
 const NEWS_NOT_HERE = 'Diesen Beitrag gibt es nicht mehr'
 const NEWS_NOT_HERE_ON_WRITE = 'Diesen Beitrag gibt es nicht mehr, es wurde nichts geändert'
 const NEWS_NEEDS_A_TITLE = 'Ein Beitrag braucht einen Titel, es wurde nichts gespeichert'
-const PUBLIC_BLOG_NOT_HERE = 'Diese Wache führt keinen öffentlichen Blog'
+const PUBLIC_BLOG_NOT_HERE = 'Diese Organisation führt keinen öffentlichen Blog'
 
 /** What the refusals of news say in German, keyed by their `NW-` code. */
 export default {
@@ -80,10 +80,10 @@ export default {
     'NW-053': STATION_NOT_HERE,
     'NW-054': PUBLIC_BLOG_NOT_HERE,
     'NW-055': 'Diese Neuigkeit ist hier nicht verfügbar',
-    'NW-056': 'Eine Seite kann nur eine Neuigkeit aus dem öffentlichen Blog der Wache zeigen, es wurde nichts gespeichert',
+    'NW-056': 'Eine Seite kann nur eine Neuigkeit aus dem öffentlichen Blog der Organisation zeigen, es wurde nichts gespeichert',
     'NW-057': 'Ein Artikel kann nur eine Neuigkeit zeigen, die alle Mitglieder lesen dürfen, es wurde nichts gespeichert',
     'NW-058': FILE_NOT_HERE,
-    'NW-059': 'Diese Datei gehört zu einer anderen Wache, es wurde nichts angehängt',
+    'NW-059': 'Diese Datei gehört zu einer anderen Organisation, es wurde nichts angehängt',
     'NW-060': PARTNER_STATION_NOT_HERE,
     'NW-061': 'Dieser Eintrag ist nicht aus Blöcken aufgebaut, es wurde nichts gespeichert',
 }

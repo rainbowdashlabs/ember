@@ -52,7 +52,7 @@ function openCents(claim: ClaimView): number {
 
 function ownerHref(claim: ClaimView): string | null {
   if (claim.invoiceId !== null) return props.source.invoiceHref(claim.invoiceId)
-  if (claim.duesPlanId !== null && props.source.partner === null) return `/station/finance/dues/${claim.duesPlanId}`
+  if (claim.duesPlanId !== null && props.source.partner === null) return `/org/finance/dues/${claim.duesPlanId}`
   return null
 }
 

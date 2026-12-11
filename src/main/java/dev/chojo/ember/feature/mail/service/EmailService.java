@@ -500,7 +500,7 @@ public class EmailService implements TaskSource {
         var vars = baseVars(name, null);
         putStationLogo(vars, stationId);
         vars.put("stationName", stationName);
-        vars.put("url", api.baseUrl() + "/station/setup?station=" + stationUid);
+        vars.put("url", api.baseUrl() + "/org/setup?org=" + stationUid);
         enqueueGlobal(
                 email,
                 subject("station-setup-reminder", locale, stationPlaceholders(stationName)),

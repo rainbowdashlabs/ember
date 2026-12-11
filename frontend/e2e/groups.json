@@ -17,6 +17,7 @@
     "cluster-storage",
     "cluster-storage-backend",
     "cross-station",
+    "renamed-address",
     "two-stations"
   ],
   "inventory": [
