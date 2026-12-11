@@ -31,9 +31,11 @@ class PronounLanguageTest {
                 List.of(PronounRole.SUBJECT, PronounRole.OBJECT, PronounRole.POSSESSIVE),
                 languages.getLast().roles());
         assertEquals(
-                new PronounSet("er", "ihn", "ihm", "sein"), languages.getFirst().male());
+                new PronounSet("er", "ihn", "ihm", "sein", "Herr"),
+                languages.getFirst().male());
         assertEquals(
-                new PronounSet("she", "her", null, "her"), languages.getLast().female());
+                new PronounSet("she", "her", null, "her", "Ms"),
+                languages.getLast().female());
     }
 
     @Test

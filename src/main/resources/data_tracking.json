@@ -1,7 +1,7 @@
 {
   "version": 1,
   "schemaHash": "sha256:84c966ad5129378d22322b25cea2fd042155766d3dcd07371d7fa33dc0b76042",
-  "generatedAt": "2026-12-11T13:57:51Z",
+  "generatedAt": "2026-12-11T17:39:50Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -8384,7 +8384,7 @@
           "type": "text",
           "nullable": false,
           "verified": true,
-          "description": "MEMBER for the member the document is about, GUARDIAN for a guardian whose data it holds."
+          "description": "MEMBER for the member the document is about, GUARDIAN for a guardian, ISSUER for the issuer and CREATOR for whoever created it, where the document holds their data."
         }
       ],
       "foreignKeys": [

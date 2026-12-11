@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
@@ -137,27 +138,56 @@ public final class PlaceholderTokens {
     /**
      * Replaces every placeholder of a text, a malformed one left as written.
      *
+     * <p>A placeholder replaced by nothing takes the blank right after it along where a blank, a line break or
+     * the start of the text stands before it, so an empty salutation before a name leaves no blank in front of
+     * the name, and an empty value between two words no double blank.
+     *
      * @param text        a text of a template
      * @param replacement what each placeholder is replaced by
      * @return the text with every placeholder replaced
      */
     public static String replace(String text, Function<PlaceholderExpression, String> replacement) {
+        return replaceTakingBlanks(text, (expression, takesBlank) -> {
+            String replaced = replacement.apply(expression);
+            return takesBlank && !replaced.isEmpty() ? replaced + " " : replaced;
+        });
+    }
+
+    /**
+     * Replaces every placeholder of a text, a malformed one left as written, telling the replacement where the
+     * placeholder takes the blank after it along: where a blank, a line break or the start of the text stands
+     * before it and a blank after it. That blank is taken out of the text, and the replacement puts it back
+     * where the placeholder prints something, which a replacement that only marks where the value goes, such as
+     * a letter's lookup, decides when the value is known.
+     *
+     * @param text        a text of a template
+     * @param replacement what each placeholder is replaced by, given whether it takes the blank after it along
+     * @return the text with every placeholder replaced
+     */
+    public static String replaceTakingBlanks(
+            String text, BiFunction<PlaceholderExpression, Boolean, String> replacement) {
         var out = new StringBuilder();
         int at = 0;
         for (var found : found(text)) {
             out.append(text, at, found.start());
-            out.append(
-                    found.expression() instanceof PlaceholderExpression.Malformed malformed
-                            ? malformed.raw()
-                            : replacement.apply(found.expression()));
             at = found.end();
+            if (found.expression() instanceof PlaceholderExpression.Malformed malformed) {
+                out.append(malformed.raw());
+                continue;
+            }
+            boolean blankBefore =
+                    out.isEmpty() || out.charAt(out.length() - 1) == ' ' || out.charAt(out.length() - 1) == '\n';
+            boolean takesBlank = blankBefore && at < text.length() && text.charAt(at) == ' ';
+            if (takesBlank) at++;
+            out.append(replacement.apply(found.expression(), takesBlank));
         }
         out.append(text, at, text.length());
         return out.toString();
     }
 
     /**
-     * Fills the placeholders of a text with their values, leaving a placeholder without one empty.
+     * Fills the placeholders of a text with their values, leaving a placeholder without one empty, a malformed
+     * one as written; an empty one takes the blank after it along ({@link #replace}).
      *
      * @param text   a text of a template
      * @param values the values by key or token

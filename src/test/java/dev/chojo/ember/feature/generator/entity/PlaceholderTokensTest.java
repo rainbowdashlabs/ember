@@ -180,7 +180,7 @@ class PlaceholderTokensTest {
         assertEquals(1, expressions.size());
         assertTrue(expressions.getFirst() instanceof PlaceholderExpression.Check);
         assertEquals(List.of("profile.16", "member.age", "member.email|short"), PlaceholderTokens.occurrences(text));
-        assertEquals(" rest", PlaceholderTokens.fill(text, Map.of("member.age", "17")));
+        assertEquals("rest", PlaceholderTokens.fill(text, Map.of("member.age", "17")));
         assertEquals("☒ rest", PlaceholderTokens.fill(text, Map.of("member.age", "18", "member.email|short", "a@b")));
     }
 
@@ -320,5 +320,20 @@ class PlaceholderTokensTest {
                 "",
                 PlaceholderTokens.fill(
                         text, Map.of("member.birthDate", "11.12.2008", "event.start", "11.12.2026 18:00")));
+    }
+
+    /** An empty value takes the blank after it along, so neither a leading nor a double blank is left. */
+    @Test
+    void anEmptyValueTakesTheBlankAfterItAlong() {
+        String text = "{{member.pronoun.salutation}} {{member.lastName}}, liebe {{a}} {{b}} Grüße";
+
+        assertEquals("Weber, liebe Grüße", PlaceholderTokens.fill(text, Map.of("member.lastName", "Weber")));
+        assertEquals(
+                "Frau Weber, liebe X Y Grüße",
+                PlaceholderTokens.fill(
+                        text,
+                        Map.of("member.pronoun.salutation", "Frau", "member.lastName", "Weber", "a", "X", "b", "Y")));
+        assertEquals("Hallo{{x(}} da", PlaceholderTokens.fill("Hallo{{x(}} da", Map.of()));
+        assertEquals("Liebe\nWeber", PlaceholderTokens.fill("Liebe\n{{s}} {{n}}", Map.of("n", "Weber")));
     }
 }

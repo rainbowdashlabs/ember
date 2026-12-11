@@ -16,6 +16,9 @@ import dev.chojo.ember.feature.generator.entity.DateKind;
 import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplateDraft;
+import dev.chojo.ember.feature.generator.entity.PersonField;
+import dev.chojo.ember.feature.generator.entity.PersonPlaceholder;
+import dev.chojo.ember.feature.generator.entity.PersonRole;
 import dev.chojo.ember.feature.generator.entity.Placeholder;
 import dev.chojo.ember.feature.generator.entity.PlaceholderCategory;
 import dev.chojo.ember.feature.generator.entity.PlaceholderExpression;
@@ -29,6 +32,7 @@ import dev.chojo.ember.feature.generator.service.OfferedFields.SectionedField;
 import dev.chojo.ember.feature.generator.service.store.OwnerStores;
 import dev.chojo.ember.feature.members.entity.ProfileFieldScope;
 import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
+import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.owner.Owner;
@@ -44,6 +48,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -115,18 +120,71 @@ public class PlaceholderCatalogue {
      * @return the placeholders
      */
     public List<Placeholder> forOwner(Owner owner) {
-        return PlaceholderLabels.distinct(offered(owner));
+        var asked = asked(owner);
+        var offered = PlaceholderLabels.distinct(offered(asked));
+        var out = new ArrayList<>(offered);
+        out.addAll(older(asked, offered));
+        out.sort(Comparator.comparing(Placeholder::category));
+        return out;
+    }
+
+    /**
+     * The keys templates wrote before every person had the same values, under the labels of what took their
+     * place, known but no longer offered: the member's pronouns without a person ({@code pronoun.subject}), and
+     * the answers to the birth date and the gender field as profile answers.
+     */
+    private static List<Placeholder> older(Asked asked, List<Placeholder> offered) {
+        var byKey = new HashMap<String, Placeholder>();
+        offered.forEach(placeholder -> byKey.put(placeholder.key(), placeholder));
+        var out = new ArrayList<Placeholder>();
+        PronounKey.all().stream()
+                .filter(pronoun -> pronoun.person() == PersonRole.MEMBER)
+                .forEach(pronoun -> {
+                    String older =
+                            pronoun.key().substring(PersonRole.MEMBER.prefix().length());
+                    out.add(byKey.get(pronoun.key()).underOlderKey(older));
+                });
+        for (var origin : List.of(asked.station(), asked.association())) {
+            String prefix = origin == asked.station() ? PROFILE : ASSOCIATION_PROFILE;
+            addPersonFieldAnswers(out, byKey, origin, prefix);
+        }
+        return out;
+    }
+
+    /** The birth date and gender answers of one owner's form under the labels of the person's values. */
+    private static void addPersonFieldAnswers(
+            List<Placeholder> out, Map<String, Placeholder> byKey, OfferedFields offered, String prefix) {
+        var people = new LinkedHashMap<String, PersonRole>();
+        people.put("", PersonRole.MEMBER);
+        for (int index = 0; index < GUARDIANS.size(); index++) {
+            people.put(GUARDIANS.get(index), index == 0 ? PersonRole.GUARDIAN1 : PersonRole.GUARDIAN2);
+        }
+        var fields = Stream.concat(offered.member().stream(), offered.guardians().stream())
+                .filter(PlaceholderCatalogue::aPersonField)
+                .map(SectionedField::field)
+                .distinct()
+                .toList();
+        people.forEach((person, role) -> fields.forEach(field -> {
+            var value = field.fieldType() == FieldType.GENDER ? PersonField.GENDER : PersonField.BIRTH_DATE;
+            var twin = byKey.get(PersonPlaceholder.key(role, value));
+            if (twin != null) out.add(twin.underOlderKey(person + prefix + field.id()));
+        }));
     }
 
     /** Every placeholder of the owner in the picker's order, each under the plain words of its value. */
-    private List<Placeholder> offered(Owner owner) {
-        var asked = asked(owner);
+    private static List<Placeholder> offered(Asked asked) {
         var language = asked.language();
         var out = new ArrayList<Placeholder>();
         Arrays.stream(BuiltInPlaceholder.values())
                 .map(value -> value.in(language))
                 .filter(placeholder ->
                         asked.hasAssociation() || placeholder.category() != PlaceholderCategory.ASSOCIATION)
+                .forEach(out::add);
+        var genders = genderAnswers(asked);
+        PersonPlaceholder.all().stream()
+                .filter(person -> person.field() != PersonField.GENDER || genders.isPresent())
+                .map(person ->
+                        person.in(language, person.field() == PersonField.GENDER ? genders.orElseThrow() : List.of()))
                 .forEach(out::add);
         PronounKey.all().stream().map(pronoun -> pronoun.in(language)).forEach(out::add);
         addAnswers(out, asked.station(), PROFILE, PlaceholderSubgroup.PROFILE, language);
@@ -135,18 +193,43 @@ public class PlaceholderCatalogue {
         return out;
     }
 
+    /**
+     * The answers of the gender field the owner's templates read, its own before the association's, or empty
+     * where there is none.
+     */
+    private static Optional<List<String>> genderAnswers(Asked asked) {
+        return Stream.of(asked.station(), asked.association())
+                .flatMap(offered -> Stream.concat(offered.member().stream(), offered.guardians().stream()))
+                .map(SectionedField::field)
+                .filter(field -> field.fieldType() == FieldType.GENDER)
+                .map(OfferedFields.Question::options)
+                .findFirst();
+    }
+
+    /**
+     * Whether a profile field stands among the values every person has instead of among the profile answers:
+     * the birth date and the gender, which the station asks once.
+     */
+    private static boolean aPersonField(SectionedField sectioned) {
+        var type = sectioned.field().fieldType();
+        return type == FieldType.BIRTH_DATE || type == FieldType.GENDER;
+    }
+
     private static void addAnswers(
             List<Placeholder> out,
             OfferedFields offered,
             String prefix,
             PlaceholderSubgroup subgroup,
             DocumentLanguage language) {
-        offered.member()
+        offered.member().stream()
+                .filter(field -> !aPersonField(field))
                 .forEach(field -> out.add(answer(field, prefix, PlaceholderCategory.MEMBER, subgroup, language)));
         for (int index = 0; index < GUARDIANS.size(); index++) {
             String guardian = GUARDIANS.get(index) + prefix;
             var category = PlaceholderCategory.guardian(index);
-            offered.guardians().forEach(field -> out.add(answer(field, guardian, category, subgroup, language)));
+            offered.guardians().stream()
+                    .filter(field -> !aPersonField(field))
+                    .forEach(field -> out.add(answer(field, guardian, category, subgroup, language)));
         }
     }
 
@@ -226,7 +309,7 @@ public class PlaceholderCatalogue {
      */
     public Map<String, Placeholder> byKey(Owner owner) {
         var keyed = new LinkedHashMap<String, Placeholder>();
-        forOwner(owner).forEach(placeholder -> keyed.put(placeholder.key(), placeholder));
+        forOwner(owner).forEach(placeholder -> keyed.putIfAbsent(placeholder.key(), placeholder));
         return keyed;
     }
 
@@ -298,7 +381,7 @@ public class PlaceholderCatalogue {
      *         surrounding blanks, before anything distinguishes two of them
      */
     public Set<String> takenLabels(Owner owner) {
-        return offered(owner).stream()
+        return offered(asked(owner)).stream()
                 .map(placeholder -> PlaceholderLabels.compared(placeholder.label()))
                 .collect(Collectors.toSet());
     }
@@ -316,7 +399,7 @@ public class PlaceholderCatalogue {
      *         it is, without what distinguishes two of the same name
      */
     public List<Placeholder> answerable(Owner owner) {
-        return offered(owner).stream()
+        return offered(asked(owner)).stream()
                 .filter(placeholder -> placeholder.category() == PlaceholderCategory.MEMBER)
                 .filter(placeholder -> placeholder.key().startsWith(PROFILE)
                         || placeholder.key().startsWith(ASSOCIATION_PROFILE))
@@ -430,14 +513,16 @@ public class PlaceholderCatalogue {
     }
 
     /**
-     * Refuses the name a member is called by among the keys of a legal document.
+     * Refuses the name a person is called by among the keys of a legal document, whoever the person is.
      *
      * @param keys the keys a legal template names
      */
     public static void requireOfficial(Set<String> keys) {
-        if (keys.contains(BuiltInPlaceholder.MEMBER_CALLED_NAME.key())) {
-            throw DocumentRefusal.DOCUMENT_TEMPLATE_CALLED_NAME_IN_LEGAL.raise();
-        }
+        boolean called = keys.stream()
+                .map(PersonPlaceholder::of)
+                .flatMap(Optional::stream)
+                .anyMatch(placeholder -> placeholder.field().informal());
+        if (called) throw DocumentRefusal.DOCUMENT_TEMPLATE_CALLED_NAME_IN_LEGAL.raise();
     }
 
     /**

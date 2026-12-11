@@ -6,6 +6,9 @@
 package dev.chojo.ember.feature.generator.service.wordform;
 
 import dev.chojo.ember.feature.generator.entity.BuiltInPlaceholder;
+import dev.chojo.ember.feature.generator.entity.PersonField;
+import dev.chojo.ember.feature.generator.entity.PersonPlaceholder;
+import dev.chojo.ember.feature.generator.entity.PersonRole;
 import dev.chojo.ember.feature.generator.entity.TemplateQuestionKind;
 import org.jspecify.annotations.Nullable;
 
@@ -23,14 +26,14 @@ final class FormSamples {
     private static final String DAY = "30.09.2026";
 
     private static final Map<String, String> MEMBER = Map.of(
-            BuiltInPlaceholder.MEMBER_FIRST_NAME.key(), "Max",
-            BuiltInPlaceholder.MEMBER_LAST_NAME.key(), "Mustermann",
-            BuiltInPlaceholder.MEMBER_FULL_NAME.key(), "Max Mustermann",
-            BuiltInPlaceholder.MEMBER_BIRTH_DATE.key(), "01.04.2012",
-            BuiltInPlaceholder.MEMBER_JOIN_DATE.key(), "15.09.2020",
-            BuiltInPlaceholder.MEMBER_AGE.key(), "14",
+            PersonPlaceholder.key(PersonRole.MEMBER, PersonField.FIRST_NAME), "Max",
+            PersonPlaceholder.key(PersonRole.MEMBER, PersonField.LAST_NAME), "Mustermann",
+            PersonPlaceholder.key(PersonRole.MEMBER, PersonField.FULL_NAME), "Max Mustermann",
+            PersonPlaceholder.key(PersonRole.MEMBER, PersonField.BIRTH_DATE), "01.04.2012",
+            PersonPlaceholder.key(PersonRole.MEMBER, PersonField.JOIN_DATE), "15.09.2020",
+            PersonPlaceholder.key(PersonRole.MEMBER, PersonField.AGE), "14",
             BuiltInPlaceholder.STATION_NAME.key(), "Jugendfeuerwehr Musterstadt",
-            BuiltInPlaceholder.GENERATED_BY.key(), "Erika Musterfrau",
+            PersonPlaceholder.key(PersonRole.CREATOR, PersonField.FULL_NAME), "Erika Musterfrau",
             BuiltInPlaceholder.TODAY.key(), DAY);
 
     private FormSamples() {}

@@ -883,6 +883,30 @@ class DocumentTemplateServiceTest extends RepositoryTestBase {
                         authorId));
     }
 
+    /**
+     * The gender stands with every person's details, offering the answers of the gender field, and no longer among
+     * the profile answers; the keys templates wrote before, the gender as a profile answer and the member's
+     * pronouns without a person, stay known under the labels of what took their place but are not offered.
+     */
+    @Test
+    void theGenderIsAValueOfEveryPersonAndOlderKeysStayKnown() {
+        var gender = placeholder("guardian2.gender");
+        var older = placeholder("profile." + genderField);
+        var pronoun = placeholder("pronoun.subject");
+
+        assertEquals(List.of("weiblich", "männlich", "divers"), gender.values());
+        assertTrue(gender.offered());
+        assertFalse(older.offered());
+        assertEquals(placeholder("member.gender").label(), older.label());
+        assertFalse(pronoun.offered());
+        assertEquals(placeholder("member.pronoun.subject").label(), pronoun.label());
+        assertNotNull(service.create(
+                owner,
+                letter("Ältere Schlüssel", "{{pronoun.subject}} {{profile." + genderField + "}}")
+                        .build(),
+                authorId));
+    }
+
     /** The mail address stands with the member's details and may go into a legal document. */
     @Test
     void theCatalogueOffersTheMailAddressWithTheMembersDetails() {
@@ -1011,11 +1035,14 @@ class DocumentTemplateServiceTest extends RepositoryTestBase {
                 List.of("Erziehungsberechtigte 2", "Profil", "Schule"),
                 placeholder("guardian2.profile." + textField).path());
         assertEquals(
-                List.of("Pronomen", "Wer (er / sie)", "Er / Sie / Vorname (Satzanfang)"),
-                placeholder("pronoun.subject.start").path());
+                List.of("Mitglied", "Pronomen", "Wer (er / sie)", "Er / Sie / Vorname (Satzanfang)"),
+                placeholder("member.pronoun.subject.start").path());
         assertEquals(
-                List.of("Pronomen", "Wessen (sein / ihr)", "Am Satzanfang", "Seinen / Ihren / Vornamens"),
-                placeholder("pronoun.possessive.start.en").path());
+                List.of("Mitglied", "Pronomen", "Wessen (sein / ihr)", "Am Satzanfang", "Seinen / Ihren / Vornamens"),
+                placeholder("member.pronoun.possessive.start.en").path());
+        assertEquals(
+                List.of("Erziehungsberechtigte 1", "Pronomen", "Anrede (Herr / Frau)", "Herr / Frau / nichts"),
+                placeholder("guardian1.pronoun.salutation").path());
         assertEquals(
                 List.of("Organisation", "Name der Organisation"),
                 placeholder("station.name").path());

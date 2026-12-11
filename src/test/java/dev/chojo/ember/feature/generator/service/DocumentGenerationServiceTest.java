@@ -175,7 +175,7 @@ class DocumentGenerationServiceTest extends RepositoryTestBase {
                 null,
                 null,
                 null,
-                Map.of("weiblich", Map.of("de", new PronounSet("sie", "sie", "ihr", "ihr"))));
+                Map.of("weiblich", Map.of("de", new PronounSet("sie", "sie", "ihr", "ihr", "Frau"))));
         int genderField = profileFieldRepo
                 .create(station.id(), "Geschlecht", FieldType.GENDER, genders, false, false, null)
                 .id();

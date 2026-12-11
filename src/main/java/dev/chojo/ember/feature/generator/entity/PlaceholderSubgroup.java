@@ -12,6 +12,8 @@ package dev.chojo.ember.feature.generator.entity;
 public enum PlaceholderSubgroup {
     /** Names, dates and the kind of member, which every member has. */
     DETAILS("Stammdaten", "Basic details"),
+    /** The pronouns and the salutation of the person, from their answer to the gender field. */
+    PRONOUNS("Pronomen", "Pronouns"),
     /** The answers to the station's profile questions, split by the headings of the form. */
     PROFILE("Profil", "Profile"),
     /** The answers to the association's profile questions, split by the headings of its form. */

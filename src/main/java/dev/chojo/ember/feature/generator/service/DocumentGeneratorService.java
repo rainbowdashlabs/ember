@@ -21,6 +21,9 @@ import dev.chojo.ember.feature.generator.entity.LetterContent;
 import dev.chojo.ember.feature.generator.entity.MemberView;
 import dev.chojo.ember.feature.generator.entity.MissingValue;
 import dev.chojo.ember.feature.generator.entity.PdfContent;
+import dev.chojo.ember.feature.generator.entity.PersonField;
+import dev.chojo.ember.feature.generator.entity.PersonPlaceholder;
+import dev.chojo.ember.feature.generator.entity.PersonRole;
 import dev.chojo.ember.feature.generator.entity.Placeholder;
 import dev.chojo.ember.feature.generator.entity.PlaceholderExpression;
 import dev.chojo.ember.feature.generator.entity.PlaceholderTokens;
@@ -786,7 +789,7 @@ public class DocumentGeneratorService {
             if (source.legal()) PlaceholderCatalogue.requireOfficial(keys);
             boolean signs = source.asksIssuerToSign(view);
             boolean named = signs || BuiltInPlaceholder.namesIssuer(keys);
-            if (named) keys.add(BuiltInPlaceholder.ISSUER_FULL_NAME.key());
+            if (named) keys.add(PersonPlaceholder.key(PersonRole.ISSUER, PersonField.FULL_NAME));
             var read = new LinkedHashSet<>(keys);
             read.removeAll(QuestionAnswers.askedIn(keys));
             var data = values.resolve(stationId, memberId, read, source.language(), context);
@@ -798,7 +801,7 @@ public class DocumentGeneratorService {
             var resolved = withFunctions(
                     QuestionAnswers.printed(data, keys, source.questions(), answers, source.language()),
                     source.valueExpressions(view));
-            String issuerName = resolved.values().get(BuiltInPlaceholder.ISSUER_FULL_NAME.key());
+            String issuerName = resolved.values().get(PersonPlaceholder.key(PersonRole.ISSUER, PersonField.FULL_NAME));
             var issuer = new IssuerUse(context.issuer(), named, signs, issuerName);
             var signers = values.captions(memberId, source.language(), issuerName);
             return new Prepared(

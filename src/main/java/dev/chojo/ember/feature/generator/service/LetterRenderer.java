@@ -383,17 +383,29 @@ public class LetterRenderer {
      * Pandoc passes through untouched wherever it stands, and swapped for the lookup afterwards. The
      * markdown Pandoc is handed names every picture by the file it was placed as, or by its address where
      * it could not be read, so a text whose pictures come and go is converted for each state.
+     *
+     * <p>A placeholder that takes the blank after it along ({@link PlaceholderTokens#replaceTakingBlanks}) keeps
+     * that blank through the conversion, so Pandoc reads the words around it as before; afterwards marker and
+     * blank become a lookup with {@code gap: true}, which prints the blank after its value only where there is
+     * one, so an empty salutation leaves no blank in front of the name.
      */
     Converted convert(int stationId, String markdown, String picturePrefix) {
         var placed = pictures.place(stationId, markdown, picturePrefix);
         var keys = new ArrayList<String>();
-        String marked = PlaceholderTokens.replace(placed.markdown(), expression -> {
+        var takingBlanks = new ArrayList<Boolean>();
+        String marked = PlaceholderTokens.replaceTakingBlanks(placed.markdown(), (expression, takesBlank) -> {
             keys.add(expression.token());
-            return marker(keys.size() - 1);
+            takingBlanks.add(takesBlank);
+            return takesBlank ? marker(keys.size() - 1) + " " : marker(keys.size() - 1);
         });
         String typst = converted.get(Sha256.hex(marked), ignored -> toTypst(stationId, marked));
         for (int index = 0; index < keys.size(); index++) {
-            typst = typst.replace(marker(index), "#ph(\"" + typstString(keys.get(index)) + "\");");
+            String lookup = "#ph(\"" + typstString(keys.get(index)) + "\"";
+            String gapped = marker(index) + " ";
+            if (takingBlanks.get(index) && typst.contains(gapped)) {
+                typst = typst.replace(gapped, lookup + ", gap: true);");
+            }
+            typst = typst.replace(marker(index), lookup + ");");
         }
         return new Converted(typst, placed.pictures());
     }

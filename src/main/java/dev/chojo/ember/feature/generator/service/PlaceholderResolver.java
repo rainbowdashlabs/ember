@@ -18,8 +18,11 @@ import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
 import dev.chojo.ember.feature.generator.entity.ExemptionStatement;
 import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
+import dev.chojo.ember.feature.generator.entity.PersonPlaceholder;
+import dev.chojo.ember.feature.generator.entity.PersonRole;
 import dev.chojo.ember.feature.generator.entity.PlaceholderKey;
 import dev.chojo.ember.feature.generator.entity.PronounKey;
+import dev.chojo.ember.feature.generator.entity.PronounRole;
 import dev.chojo.ember.feature.generator.entity.ResolvedValues;
 import dev.chojo.ember.feature.generator.entity.SignerCaptions;
 import dev.chojo.ember.feature.generator.entity.SubjectRole;
@@ -58,6 +61,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -276,19 +280,8 @@ public class PlaceholderResolver {
         var values = new LinkedHashMap<String, String>();
         var missing = new ArrayList<String>();
         for (String key : keys) {
-            boolean aboutNoMember = BuiltInPlaceholder.of(key)
-                    .filter(placeholder -> placeholder.needsNoMember()
-                            || placeholder.financeOnly()
-                            || placeholder == BuiltInPlaceholder.ISSUER_FULL_NAME
-                            || placeholder == BuiltInPlaceholder.ISSUER_FUNCTION
-                            || placeholder == BuiltInPlaceholder.GENERATED_BY)
-                    .isPresent();
-            var read = aboutNoMember ? reading.value(key).map(String::strip) : Optional.<String>empty();
-            boolean emptyIsAValue = read.isPresent()
-                    && BuiltInPlaceholder.of(key)
-                            .filter(BuiltInPlaceholder::mayBeEmpty)
-                            .isPresent();
-            if (read.filter(value -> !value.isEmpty() || emptyIsAValue).isPresent()) {
+            var read = aboutNoMember(key) ? reading.value(key).map(String::strip) : Optional.<String>empty();
+            if (read.filter(value -> !value.isEmpty() || emptyIsAValue(key)).isPresent()) {
                 values.put(key, read.get());
             } else {
                 missing.add(key);
@@ -394,11 +387,11 @@ public class PlaceholderResolver {
                     values.put(key, "");
                     continue;
                 }
-                String value = reading.value(key).map(String::strip).orElse("");
-                if (value.isEmpty()) {
-                    missing.add(key);
+                var read = reading.value(key).map(String::strip);
+                if (read.filter(value -> !value.isEmpty() || emptyIsAValue(key)).isPresent()) {
+                    values.put(key, read.get());
                 } else {
-                    values.put(key, value);
+                    missing.add(key);
                 }
             }
             return new ResolvedValues(values, missing, reading.subjects(keys));
@@ -554,7 +547,6 @@ public class PlaceholderResolver {
         private final DocumentLanguage documentLanguage;
         private final String language;
         private final ZoneId zone;
-        private @Nullable Optional<PronounSet> pronouns;
 
         Reading(Batch batch, StationFacts place, int memberId, DocumentLanguage language, GenerationContext context) {
             this.batch = batch;
@@ -577,8 +569,10 @@ public class PlaceholderResolver {
             }
             var builtIn = BuiltInPlaceholder.of(key.base());
             if (builtIn.isPresent()) return Optional.ofNullable(builtIn(builtIn.get()));
+            var person = PersonPlaceholder.of(key.base());
+            if (person.isPresent()) return personValue(person.get());
             var pronoun = PronounKey.parse(key.base());
-            if (pronoun.isPresent()) return Optional.ofNullable(pronoun(pronoun.get()));
+            if (pronoun.isPresent()) return pronoun(pronoun.get());
             return answerOf(key.base()).map(this::written);
         }
 
@@ -590,6 +584,8 @@ public class PlaceholderResolver {
         private Optional<TemporalAccessor> dated(String key) {
             var builtIn = BuiltInPlaceholder.of(key);
             if (builtIn.isPresent()) return dated(builtIn.get());
+            var person = PersonPlaceholder.of(key);
+            if (person.isPresent()) return personDated(person.get());
             return answerOf(key)
                     .filter(answer -> DateKind.of(answer.type()) != null)
                     .flatMap(answer -> StoredDay.of(QuestionValues.read(answer.stored())));
@@ -598,8 +594,6 @@ public class PlaceholderResolver {
         private Optional<TemporalAccessor> dated(BuiltInPlaceholder placeholder) {
             var event = Optional.ofNullable(context.event());
             return switch (placeholder) {
-                case MEMBER_BIRTH_DATE -> birthDate().map(day -> day);
-                case MEMBER_JOIN_DATE -> membership(memberId).map(StationMember::joinDate);
                 case TODAY -> Optional.of(today());
                 case EVENT_START -> event.map(facts -> facts.start().atZone(zone));
                 case EVENT_END -> event.map(facts -> facts.end().atZone(zone));
@@ -650,13 +644,7 @@ public class PlaceholderResolver {
 
         private @Nullable String builtIn(BuiltInPlaceholder placeholder) {
             return switch (placeholder) {
-                case MEMBER_FIRST_NAME -> firstName(memberId);
-                case MEMBER_LAST_NAME -> names.parts(memberId).lastName();
-                case MEMBER_FULL_NAME -> names.official(memberId);
-                case MEMBER_CALLED_NAME -> names.called(memberId);
-                case MEMBER_BIRTH_DATE,
-                        MEMBER_JOIN_DATE,
-                        EVENT_START,
+                case EVENT_START,
                         EVENT_END,
                         TODAY,
                         FINANCE_DATE,
@@ -688,25 +676,6 @@ public class PlaceholderResolver {
                     finance()
                             .map(facts -> invoiceText(placeholder, facts.invoice()))
                             .orElse(null);
-                case MEMBER_AGE ->
-                    birthDate()
-                            .map(born ->
-                                    String.valueOf(Period.between(born, today()).getYears()))
-                            .orElse(null);
-                case MEMBER_EMAIL -> batch.emailOf(memberId).orElse(null);
-                case MEMBER_USER_TYPE ->
-                    membership(memberId)
-                            .map(member ->
-                                    DocumentWord.forUserType(member.userType().name(), language))
-                            .orElse(null);
-                case GUARDIAN1_FULL_NAME -> guardianName(0, names::official);
-                case GUARDIAN1_FIRST_NAME -> guardianName(0, this::firstName);
-                case GUARDIAN1_LAST_NAME ->
-                    guardianName(0, id -> names.parts(id).lastName());
-                case GUARDIAN2_FULL_NAME -> guardianName(1, names::official);
-                case GUARDIAN2_FIRST_NAME -> guardianName(1, this::firstName);
-                case GUARDIAN2_LAST_NAME ->
-                    guardianName(1, id -> names.parts(id).lastName());
                 case STATION_NAME -> station == null ? null : station.name();
                 case STATION_ADDRESS -> station == null ? null : station.addressLine();
                 case STATION_POSTAL_CODE -> station == null ? null : station.postalCode();
@@ -716,12 +685,7 @@ public class PlaceholderResolver {
                 case EVENT_NAME -> event(GenerationContext.EventFacts::name);
                 case EVENT_LOCATION -> event(GenerationContext.EventFacts::location);
                 case EVENT_MEETING_POINT -> event(GenerationContext.EventFacts::meetingPoint);
-                case ISSUER_FULL_NAME -> issuer().map(names::official).orElse(null);
                 case ISSUER_FUNCTION -> context.issuer().function();
-                case GENERATED_BY -> {
-                    Integer by = context.generatedBy();
-                    yield by == null ? null : names.official(by);
-                }
             };
         }
 
@@ -908,28 +872,85 @@ public class PlaceholderResolver {
         }
 
         /**
-         * The word for a pronoun, from the member's answer to the station's gender field in the template's
+         * The word for a pronoun, from the person's answer to the station's gender field in the template's
          * language, or the first name where that gives none.
          */
-        private @Nullable String pronoun(PronounKey pronoun) {
-            String first = firstName(memberId);
-            if (first == null) return null;
-            if (pronouns == null) pronouns = genderPronouns();
-            return Pronouns.of(pronoun, pronouns.orElse(null), first, documentLanguage);
+        private Optional<String> pronoun(PronounKey pronoun) {
+            return personId(pronoun.person()).flatMap(id -> {
+                String first = firstName(id);
+                if (first == null) return Optional.empty();
+                return Optional.of(Pronouns.of(pronoun, pronounsOf(id).orElse(null), first, documentLanguage));
+            });
         }
 
-        private Optional<PronounSet> genderPronouns() {
-            return place.genderField().flatMap(field -> field.config()
-                    .pronounsOf(
-                            GenderFields.answerIn(batch.answersOf(field.origin(), memberId), field)
-                                    .orElse(null),
-                            documentLanguage));
+        private Optional<PronounSet> pronounsOf(int id) {
+            return place.genderField()
+                    .flatMap(field -> field.config().pronounsOf(gender(id).orElse(null), documentLanguage));
         }
 
-        private Optional<LocalDate> birthDate() {
+        /** The person's answer to the station's gender field, as the field stores and prints it. */
+        private Optional<String> gender(int id) {
+            return place.genderField()
+                    .flatMap(field -> GenderFields.answerIn(batch.answersOf(field.origin(), id), field));
+        }
+
+        private Optional<LocalDate> birthDate(int id) {
             return place.birthDateField()
-                    .map(field -> storedAnswer(memberId, field.id()))
+                    .map(field -> storedAnswer(id, field.id()))
                     .flatMap(StoredDay::of);
+        }
+
+        /**
+         * The member id of a person a document names: the member, a guardian the member has, the issuer while
+         * still a current member of the station, or whoever creates the document; empty where there is none.
+         */
+        private Optional<Integer> personId(PersonRole role) {
+            return switch (role) {
+                case MEMBER -> memberId == 0 ? Optional.empty() : Optional.of(memberId);
+                case GUARDIAN1 -> guardian(0).map(StationMember::id);
+                case GUARDIAN2 -> guardian(1).map(StationMember::id);
+                case ISSUER -> issuer();
+                case CREATOR -> Optional.ofNullable(context.generatedBy());
+            };
+        }
+
+        /** One value of one person, the same way for every person. */
+        private Optional<String> personValue(PersonPlaceholder placeholder) {
+            var kind = placeholder.field().dateKind();
+            if (kind != null) {
+                return personDated(placeholder)
+                        .flatMap(date -> DateFormat.of(kind.standard()).format(date, documentLanguage));
+            }
+            return personId(placeholder.role())
+                    .flatMap(id -> Optional.ofNullable(
+                            switch (placeholder.field()) {
+                                case FIRST_NAME -> firstName(id);
+                                case LAST_NAME -> names.parts(id).lastName();
+                                case FULL_NAME -> names.official(id);
+                                case CALLED_NAME -> names.called(id);
+                                case AGE ->
+                                    birthDate(id)
+                                            .map(born -> String.valueOf(Period.between(born, today())
+                                                    .getYears()))
+                                            .orElse(null);
+                                case USER_TYPE ->
+                                    membership(id)
+                                            .map(member -> DocumentWord.forUserType(
+                                                    member.userType().name(), language))
+                                            .orElse(null);
+                                case EMAIL -> batch.emailOf(id).orElse(null);
+                                case GENDER -> gender(id).orElse(null);
+                                case BIRTH_DATE, JOIN_DATE -> null;
+                            }));
+        }
+
+        /** A date of one person, the same way for every person. */
+        private Optional<TemporalAccessor> personDated(PersonPlaceholder placeholder) {
+            return personId(placeholder.role()).flatMap(id -> switch (placeholder.field()) {
+                case BIRTH_DATE -> birthDate(id).map(day -> (TemporalAccessor) day);
+                case JOIN_DATE -> membership(id).map(StationMember::joinDate).map(day -> (TemporalAccessor) day);
+                default -> Optional.<TemporalAccessor>empty();
+            });
         }
 
         private Optional<Answer> answer(int whose, String fieldKey) {
@@ -1013,26 +1034,21 @@ public class PlaceholderResolver {
                     && guardian(1).isEmpty();
         }
 
-        private @Nullable String guardianName(int index, Function<Integer, @Nullable String> name) {
-            return guardian(index).map(guardian -> name.apply(guardian.id())).orElse(null);
-        }
-
         private @Nullable String event(Function<GenerationContext.EventFacts, @Nullable String> read) {
             var event = context.event();
             return event == null ? null : read.apply(event);
         }
 
         /**
-         * The member, and every guardian whose data one of the keys reads.
+         * The member, and every other person whose value one of the keys reads, each person once.
          */
         List<DataSubject> subjects(Set<String> keys) {
             var subjects = new ArrayList<DataSubject>();
             subjects.add(new DataSubject(memberId, SubjectRole.MEMBER));
-            for (int index = 0; index < PlaceholderCatalogue.GUARDIANS.size(); index++) {
-                String prefix = PlaceholderCatalogue.GUARDIANS.get(index);
-                if (keys.stream().noneMatch(key -> key.startsWith(prefix))) continue;
-                guardian(index)
-                        .ifPresent(guardian -> subjects.add(new DataSubject(guardian.id(), SubjectRole.GUARDIAN)));
+            var seen = new HashSet<Integer>(Set.of(memberId));
+            for (var role : PersonRole.values()) {
+                if (role == PersonRole.MEMBER || keys.stream().noneMatch(key -> readsPerson(key, role))) continue;
+                personId(role).filter(seen::add).ifPresent(id -> subjects.add(new DataSubject(id, role.subject())));
             }
             return subjects;
         }
@@ -1044,6 +1060,45 @@ public class PlaceholderResolver {
         private LocalDate today() {
             return LocalDate.now(clock.withZone(zone));
         }
+    }
+
+    /**
+     * Whether a key reads data of a person: any key under the person's prefix but a built-in one, such as the
+     * issuer's function, which the template states and nobody's data holds.
+     */
+    private static boolean readsPerson(String key, PersonRole role) {
+        return key.startsWith(role.prefix()) && BuiltInPlaceholder.of(key).isEmpty();
+    }
+
+    /**
+     * Whether a key reads something known without a member: the station, its association, today, what an
+     * invoice or a donation receipt states, the issuer's function, and every value and pronoun of the issuer and
+     * of whoever creates the document.
+     */
+    private static boolean aboutNoMember(String key) {
+        boolean builtIn = BuiltInPlaceholder.of(key)
+                .filter(placeholder -> placeholder.needsNoMember()
+                        || placeholder.financeOnly()
+                        || placeholder == BuiltInPlaceholder.ISSUER_FUNCTION)
+                .isPresent();
+        boolean person = PersonPlaceholder.of(key)
+                .filter(placeholder -> !placeholder.role().ofTheMember())
+                .isPresent();
+        boolean pronoun = PronounKey.parse(PlaceholderKey.parse(key).base())
+                .filter(read -> !read.person().ofTheMember())
+                .isPresent();
+        return builtIn || person || pronoun;
+    }
+
+    /**
+     * Whether an empty value of a key is a value of its own rather than a missing one: the VAT of an invoice
+     * that charges none, and a salutation, which an answer such as divers leaves empty.
+     */
+    private static boolean emptyIsAValue(String key) {
+        return BuiltInPlaceholder.of(key).filter(BuiltInPlaceholder::mayBeEmpty).isPresent()
+                || PronounKey.parse(PlaceholderKey.parse(key).base())
+                        .filter(read -> read.role() == PronounRole.SALUTATION)
+                        .isPresent();
     }
 
     /**
