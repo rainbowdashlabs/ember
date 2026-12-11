@@ -15,11 +15,11 @@ import FieldTextLayout from './FieldTextLayout.vue'
 import PdfSignatureSettings from './PdfSignatureSettings.vue'
 import FillInSettings from '@/components/documents/FillInSettings.vue'
 import PlaceholderTextInput from './placeholderpicker/PlaceholderTextInput.vue'
-import CheckValueInput from './CheckValueInput.vue'
+import CheckConditionInput from './CheckConditionInput.vue'
 
 /**
- * What the chosen field does: the text it prints and how, the value whose yes ticks it, or the value it has
- * to match ({@link CheckValueInput}), or who signs
+ * What the chosen field does: the text it prints and how, the value whose yes ticks it or the condition
+ * that ticks it ({@link CheckConditionInput}), or who signs
  * in it and what goes with the signature ({@link PdfSignatureSettings}), or what a signer fills in when
  * signing ({@link FillInSettings}). Where it sits is set on the page itself.
  */
@@ -65,9 +65,8 @@ function setText(text: string | undefined) {
                               :aria-label="t(field.kind === PdfFieldKind.CHECK ? 'documentTemplates.checkWhen' : 'documentTemplates.fieldText')"
                               test-id="pdf-field-text" @update:model-value="setText"/>
       </LabelledField>
-      <CheckValueInput v-if="field.kind === PdfFieldKind.CHECK" :model-value="field.checkEquals ?? null"
-                       :text="field.text" :placeholders="placeholders"
-                       @update:model-value="checkEquals => field = {...field, checkEquals}"/>
+      <CheckConditionInput v-if="field.kind === PdfFieldKind.CHECK" :model-value="field.checkCondition ?? null"
+                           @update:model-value="checkCondition => field = {...field, checkCondition}"/>
     </template>
     <template v-if="field.kind === PdfFieldKind.TEXT">
       <FieldTextLayout v-model="field"/>

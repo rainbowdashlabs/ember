@@ -145,4 +145,70 @@ class PlaceholderTokensTest {
                 "first of: A, B",
                 new PlaceholderExpression.Coalesce(List.of("a", "b")).label(labels, DocumentLanguage.EN));
     }
+
+    /** A condition is read whole, quotes and nested parentheses respected, and its keys counted as keys. */
+    @Test
+    void aConditionIsReadWhole() {
+        String text = "{{check(profile.16 == \")(}}\" || (member.age >= 18 && !empty(member.email|short)))}} rest";
+
+        var expressions = PlaceholderTokens.expressions(text);
+
+        assertEquals(1, expressions.size());
+        assertTrue(expressions.getFirst() instanceof PlaceholderExpression.Check);
+        assertEquals(List.of("profile.16", "member.age", "member.email|short"), PlaceholderTokens.occurrences(text));
+        assertEquals(" rest", PlaceholderTokens.fill(text, Map.of("member.age", "17")));
+        assertEquals("☒ rest", PlaceholderTokens.fill(text, Map.of("member.age", "18", "member.email|short", "a@b")));
+    }
+
+    /** A condition that cannot be read is malformed, so the template holding it is refused. */
+    @Test
+    void anUnreadableConditionIsMalformed() {
+        for (String text :
+                List.of("{{check(a == )}}", "{{check(a == \"x\"}}", "{{check(wenn(a))}}", "{{check(a) x}}")) {
+            assertTrue(PlaceholderTokens.expressions(text).getFirst() instanceof PlaceholderExpression.Malformed, text);
+        }
+    }
+
+    /**
+     * A condition is missing only where it does not hold while none of its keys has a value; one that falls
+     * back to a value that is there, or holds for want of one, is not.
+     */
+    @Test
+    void aConditionIsMissingOnlyWhereNoneOfItsValuesIsThere() {
+        var expressions = PlaceholderTokens.expressions("{{check(g != \"w\" && g != \"m\")}} {{check(empty(e))}} "
+                + "{{check(h == \"x\")}} {{check(coalesce(k, h) == \"x\")}}");
+        var values = Map.of("h", "y");
+
+        assertEquals(
+                List.of("check(g != \"w\" && g != \"m\")"),
+                PlaceholderTokens.missing(List.of("g", "e", "k"), values, expressions));
+    }
+
+    /** A condition is labelled by the keys it reads. */
+    @Test
+    void aConditionIsLabelledByItsKeys() {
+        Function<String, String> labels = key -> key.toUpperCase(java.util.Locale.ROOT);
+        var check = (PlaceholderExpression.Check)
+                PlaceholderTokens.expressions("{{check(a == 1 || b)}}").getFirst();
+
+        assertEquals("Bedingung mit: A, B", check.label(labels, DocumentLanguage.DE));
+        assertEquals("condition on: A, B", check.label(labels, DocumentLanguage.EN));
+    }
+
+    /** Keys inside a formula are bare, may carry a format without blanks, and leave || to the operator. */
+    @Test
+    void formulaKeysAreBareWithAnOptionalFormat() {
+        var formula = TemplateFormula.parse("member.birthDate|dd.MM.yyyy == \"01.06.2014\" || q.3||true");
+
+        assertEquals(List.of("member.birthDate|dd.MM.yyyy", "q.3"), formula.references());
+    }
+
+    /** A printed German date reads as a day, so a condition can compare and count ages from it. */
+    @Test
+    void aPrintedDateReadsAsADay() {
+        var text = "{{check(age(member.birthDate, \"11.12.2026\") >= 12 && member.birthDate < \"2015-01-01\")}}";
+
+        assertEquals("☒", PlaceholderTokens.fill(text, Map.of("member.birthDate", "01.06.2014")));
+        assertEquals("", PlaceholderTokens.fill(text, Map.of("member.birthDate", "01.06.2016")));
+    }
 }

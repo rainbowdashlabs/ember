@@ -238,6 +238,48 @@ export function templateKeys(text: string): string[] {
     return [...new Set(templatePlaceholders(text).flatMap(found => placeholderExpressionKeys(found.expression)))]
 }
 
+/** A key as a formula writes it: bare, starting with a letter, with its format after a bar where it has one. */
+const FORMULA_KEY = /[A-Za-z][A-Za-z0-9_.]*(?:\|[^\s{}|"\\,()=!<>&?:+*/]+)?/y
+
+/**
+ * The keys a formula of a template reads, such as the condition of a check field. Texts in quotes and the
+ * names of functions are left out, and so are `true` and `false`, the way the server reads a formula.
+ *
+ * @param formula a formula with bare keys, such as `profile.16 != "weiblich" && !empty(member.email)`
+ * @returns every key it reads, each once in the order they first appear
+ */
+export function formulaKeys(formula: string): string[] {
+    const keys = new Set<string>()
+    let at = 0
+    while (at < formula.length) {
+        const char = formula[at]!
+        if (char === '"') {
+            at = afterQuoted(formula, at)
+            continue
+        }
+        FORMULA_KEY.lastIndex = at
+        const found = /[A-Za-z]/.test(char) ? FORMULA_KEY.exec(formula) : null
+        if (!found) {
+            at++
+            continue
+        }
+        const word = found[0]
+        const end = at + word.length
+        if (formula[end] !== '(' && !/^(true|false)$/i.test(word)) keys.add(word)
+        at = end
+    }
+    return [...keys]
+}
+
+/** Where a text in quotes that starts at `start` ends, its escapes skipped, or the end of the formula. */
+function afterQuoted(formula: string, start: number): number {
+    for (let at = start + 1; at < formula.length; at++) {
+        if (formula[at] === '\\') at++
+        else if (formula[at] === '"') return at + 1
+    }
+    return formula.length
+}
+
 /**
  * @param token the token of a placeholder, as {@link placeholderToken} spells it
  * @returns the placeholder it spells: a function where it reads as one, a key otherwise

@@ -8,6 +8,8 @@ package dev.chojo.ember.feature.generator.entity;
 import de.chojo.sadu.mapper.rowmapper.RowMapping;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Objects;
+
 /**
  * A field drawn on a page of a PDF template.
  *
@@ -41,8 +43,8 @@ import org.jspecify.annotations.Nullable;
  *                    {@value FillInField#LONGEST_VALUE}
  * @param keepSize    for a text field that does not wrap: whether it prints at its size however long the value
  *                    is, running past its box, rather than shrinking the value to fit
- * @param checkEquals for a check field: the value its filled text has to match, ignoring case, for the cross
- *                    to print, or null where any text meaning yes prints it
+ * @param checkCondition for a check field: the formula that prints the cross where it holds
+ *                       ({@link TemplateFormula}), or null where any text meaning yes prints it
  */
 public record PdfField(
         PdfFieldKind kind,
@@ -60,14 +62,14 @@ public record PdfField(
         boolean required,
         @Nullable Integer maxLength,
         boolean keepSize,
-        @Nullable String checkEquals) {
+        @Nullable String checkCondition) {
 
     /** The columns {@link #map()} reads, in a form a query can splice in. */
     public static final String COLUMNS = """
             kind, page, x, y, width, height, text, font_size, align, wrap, role, font_family, font_style, \
-            without_line, print_text, statement, required, max_length, keep_size, check_equals""";
+            without_line, print_text, statement, required, max_length, keep_size, check_condition""";
 
-    /** A field as it was before a check field could compare its text with a value. */
+    /** A field as it was before a check field could have a condition. */
     public PdfField(
             PdfFieldKind kind,
             FieldRect rect,
@@ -138,6 +140,16 @@ public record PdfField(
     }
 
     /**
+     * @return the text whose filled value decides whether a check field prints its cross: the condition as
+     *     its placeholder where there is one, the text otherwise
+     */
+    public String checkText() {
+        return checkCondition == null
+                ? Objects.requireNonNullElse(text, "")
+                : PlaceholderExpression.Check.placeholder(checkCondition);
+    }
+
+    /**
      * @param moved where the field sits from now on
      * @return the same field in another box
      */
@@ -158,7 +170,7 @@ public record PdfField(
                 required,
                 maxLength,
                 keepSize,
-                checkEquals);
+                checkCondition);
     }
 
     /** A field as it was before a field could be filled in by its signer. */
@@ -256,6 +268,6 @@ public record PdfField(
                 row.getBoolean("required"),
                 row.getObject("max_length", Integer.class),
                 row.getBoolean("keep_size"),
-                row.getString("check_equals"));
+                row.getString("check_condition"));
     }
 }

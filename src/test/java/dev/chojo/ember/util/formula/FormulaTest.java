@@ -325,6 +325,16 @@ class FormulaTest {
         assertFalse(evaluate("in([x], 0, 1)", Map.of(), false).holds());
     }
 
+    /** A day printed the German way reads as that day, so a printed date compares and counts as a date. */
+    @Test
+    void aGermanDateReadsAsADay() {
+        assertTrue(holds("[d] == \"2014-06-01\"", Map.of("d", "01.06.2014")));
+        assertTrue(holds("[d] < \"2.6.2014\"", Map.of("d", "1.6.2014")));
+        assertEquals(
+                12, evaluate("age([d])", Map.of("d", "01.06.2014")).number().orElseThrow());
+        assertTrue(evaluate("age([d])", Map.of("d", "31.02.2014")).missing());
+    }
+
     /** Only a day alone or a day followed by a time reads as a day. */
     @Test
     void onlyADayReadsAsADay() {

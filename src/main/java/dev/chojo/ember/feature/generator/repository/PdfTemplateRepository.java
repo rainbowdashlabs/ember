@@ -99,12 +99,12 @@ public class PdfTemplateRepository {
         }
         for (var binding : layout.bindings()) {
             query("""
-                    INSERT INTO document_template_form_binding(template_id, field_name, text, check_equals)
-                    VALUES (:template_id, :field_name, :text, :check_equals);""")
+                    INSERT INTO document_template_form_binding(template_id, field_name, text, check_condition)
+                    VALUES (:template_id, :field_name, :text, :check_condition);""")
                     .single(call().bind("template_id", templateId)
                             .bind("field_name", binding.fieldName())
                             .bind("text", binding.text())
-                            .bind("check_equals", binding.checkEquals()))
+                            .bind("check_condition", binding.checkCondition()))
                     .insert();
         }
     }
@@ -116,10 +116,10 @@ public class PdfTemplateRepository {
                 INSERT INTO document_template_field(template_id, position, kind, page, x, y, width, height, text,
                                                     font_size, align, wrap, role, font_family, font_style,
                                                     without_line, print_text, statement, required, max_length,
-                                                    keep_size, check_equals)
+                                                    keep_size, check_condition)
                 VALUES (:template_id, :position, :kind, :page, :x, :y, :width, :height, :text,
                         :font_size, :align, :wrap, :role, :font_family, :font_style, :without_line, :print_text,
-                        :statement, :required, :max_length, :keep_size, :check_equals);""")
+                        :statement, :required, :max_length, :keep_size, :check_condition);""")
                 .single(call().bind("template_id", templateId)
                         .bind("position", position)
                         .bind("kind", field.kind())
@@ -141,7 +141,7 @@ public class PdfTemplateRepository {
                         .bind("required", field.required())
                         .bind("max_length", field.maxLength())
                         .bind("keep_size", field.keepSize())
-                        .bind("check_equals", field.checkEquals()))
+                        .bind("check_condition", field.checkCondition()))
                 .insert();
     }
 

@@ -835,7 +835,14 @@ public enum DocumentRefusal implements Refusal {
      * holds the label.
      */
     DOCUMENT_TEMPLATE_QUESTION_LABEL_TAKEN(
-            340, HttpStatus.BAD_REQUEST, "Another question or placeholder of the template already has this label");
+            340, HttpStatus.BAD_REQUEST, "Another question or placeholder of the template already has this label"),
+
+    /**
+     * The condition of a check field or a check box cannot be read as a formula; the detail holds the
+     * condition.
+     */
+    DOCUMENT_TEMPLATE_CONDITION_NOT_READ(
+            341, HttpStatus.BAD_REQUEST, "The condition of a check cannot be read as a formula");
 
     private final Definition definition;
 

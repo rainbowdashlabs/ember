@@ -46,17 +46,17 @@ function bindingOf(name: string): FormBinding | undefined {
   return bindings.value.find(binding => binding.fieldName === name)
 }
 
-function put(name: string, text: string, checkEquals: string | null) {
+function put(name: string, text: string, checkCondition: string | null) {
   const rest = bindings.value.filter(binding => binding.fieldName !== name)
-  bindings.value = text.length > 0 || checkEquals ? [...rest, {fieldName: name, text, checkEquals}] : rest
+  bindings.value = text.length > 0 || checkCondition ? [...rest, {fieldName: name, text, checkCondition}] : rest
 }
 
 function setText(name: string, text: string) {
-  put(name, text, bindingOf(name)?.checkEquals ?? null)
+  put(name, text, bindingOf(name)?.checkCondition ?? null)
 }
 
-function setCheckEquals(name: string, checkEquals: string | null) {
-  put(name, bindingOf(name)?.text ?? '', checkEquals)
+function setCheckCondition(name: string, checkCondition: string | null) {
+  put(name, bindingOf(name)?.text ?? '', checkCondition)
 }
 </script>
 
@@ -66,9 +66,9 @@ function setCheckEquals(name: string, checkEquals: string | null) {
     <MutedText size="sm" tag="p">{{ t('documentTemplates.formFieldsHint') }}</MutedText>
     <FormBindingRow v-for="field in fillable" :key="field.name" :field="field" :placeholders="placeholders" :legal="legal"
                     :chosen="chosen === field.name" :model-value="bindingOf(field.name)?.text ?? ''"
-                    :check-equals="bindingOf(field.name)?.checkEquals ?? null"
+                    :check-condition="bindingOf(field.name)?.checkCondition ?? null"
                     @update:model-value="text => setText(field.name, text)"
-                    @update:check-equals="value => setCheckEquals(field.name, value)" @choose="emit('choose', field.name)"/>
+                    @update:check-condition="value => setCheckCondition(field.name, value)" @choose="emit('choose', field.name)"/>
     <MutedText v-if="others.length > 0" size="sm" tag="p">{{ t('documentTemplates.formFieldsOther', {fields: others.join(', ')}) }}</MutedText>
     <Alert v-for="binding in gone" :key="binding.fieldName" variant="error">
       <div class="flex items-center justify-between gap-2">

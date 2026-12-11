@@ -53,21 +53,21 @@ describe('FormBindingsPanel', () => {
         expect(panel.emitted('choose')).toEqual([['Text2']])
     })
 
-    it('asks a check box, and only a check box, for the value its text has to match', async () => {
+    it('asks a check box, and only a check box, for the condition that ticks it', async () => {
         const panel = await mountSuspended(FormBindingsPanel, {
             props: {
-                modelValue: [{fieldName: 'Weiblich', text: '{{profile.16}}', checkEquals: null}],
+                modelValue: [{fieldName: 'Weiblich', text: '{{profile.16}}', checkCondition: null}],
                 formFields: [NAMED, BOX], placeholders: [], legal: false, chosen: null,
             },
             global: {stubs: {PlaceholderTextInput: {template: '<input data-testid="binding-input"/>'}}},
         })
         const [text, box] = panel.findAll('[data-testid="form-binding"]')
 
-        expect(text!.find('[data-testid="check-value-text"]').exists()).toBe(false)
-        await box!.find('[data-testid="check-value-text"]').setValue('weiblich')
+        expect(text!.find('[data-testid="check-condition"]').exists()).toBe(false)
+        await box!.find('[data-testid="check-condition"]').setValue('profile.16 == "weiblich"')
 
         expect(panel.emitted('update:modelValue')?.at(-1)).toEqual([
-            [{fieldName: 'Weiblich', text: '{{profile.16}}', checkEquals: 'weiblich'}],
+            [{fieldName: 'Weiblich', text: '{{profile.16}}', checkCondition: 'profile.16 == "weiblich"'}],
         ])
     })
 })

@@ -25,7 +25,7 @@ function field(overrides: Partial<PdfField> = {}): PdfField {
         required: false,
         maxLength: null,
         keepSize: false,
-        checkEquals: null,
+        checkCondition: null,
         ...overrides,
     }
 }

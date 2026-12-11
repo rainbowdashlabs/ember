@@ -9,8 +9,8 @@ import dev.chojo.ember.util.YesWords;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
+import java.time.DateTimeException;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.regex.Pattern;
@@ -29,6 +29,9 @@ public sealed interface Value {
 
     /** A day as an ISO date, alone or followed by a time. */
     Pattern DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}(T.*)?");
+
+    /** A day as a German date prints it, such as {@code 1.6.2014} or {@code 01.06.2014}. */
+    Pattern GERMAN_DATE = Pattern.compile("(\\d{1,2})\\.(\\d{1,2})\\.(\\d{4})");
 
     /**
      * @param text a value as it is stored or written, or null where there is none
@@ -64,7 +67,7 @@ public sealed interface Value {
     /** @return the number the value reads as, or empty where it reads as none */
     OptionalDouble number();
 
-    /** @return the day the value reads as, written as an ISO date, or empty where it is none */
+    /** @return the day the value reads as, written as an ISO or a German date, or empty where it is none */
     default Optional<LocalDate> date() {
         return Optional.empty();
     }
@@ -95,10 +98,17 @@ public sealed interface Value {
         @Override
         public Optional<LocalDate> date() {
             String stripped = value.strip();
-            if (!DATE.matcher(stripped).matches()) return Optional.empty();
             try {
-                return Optional.of(LocalDate.parse(stripped.substring(0, 10)));
-            } catch (DateTimeParseException e) {
+                if (DATE.matcher(stripped).matches()) return Optional.of(LocalDate.parse(stripped.substring(0, 10)));
+                var german = GERMAN_DATE.matcher(stripped);
+                if (german.matches()) {
+                    return Optional.of(LocalDate.of(
+                            Integer.parseInt(german.group(3)),
+                            Integer.parseInt(german.group(2)),
+                            Integer.parseInt(german.group(1))));
+                }
+                return Optional.empty();
+            } catch (DateTimeException e) {
                 return Optional.empty();
             }
         }

@@ -5,11 +5,15 @@
  */
 package dev.chojo.ember.feature.generator.entity;
 
+import dev.chojo.ember.util.formula.Evaluation;
+import dev.chojo.ember.util.formula.Formula;
+import dev.chojo.ember.util.formula.Value;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -24,6 +28,11 @@ import java.util.stream.Collectors;
  * <p>Every expression has a token, the one spelling of it a filled document looks it up by: the key
  * itself, or the function written with one space after each comma. A function is missing only where it
  * fills in nothing while one of its values is missing ({@link PlaceholderTokens#missing}).
+ *
+ * <p>{@link Check} is how the condition of a check field stands among the texts of a template, so its keys are
+ * resolved, checked and reported missing like any other. The editor does not offer it; written into a text by
+ * hand it prints a ticked box where it holds and nothing otherwise. A preview without a member leaves it
+ * empty instead of showing its label, so a box with a condition is not drawn as ticked.
  *
  * <p>A text between double braces that reads like a function but is not one of them is {@link Malformed};
  * it fills nothing and a template holding one is refused.
@@ -48,6 +57,17 @@ public sealed interface PlaceholderExpression {
      * @return the words the expression is shown by where it has no value
      */
     String label(Function<String, String> labelOf, DocumentLanguage language);
+
+    /**
+     * Whether the keys without a value leave the expression short, so that filling in nothing counts as
+     * missing: one of them for a function of values.
+     *
+     * @param missing whether a key has no value
+     * @return whether it lacks what it needs
+     */
+    default boolean lacks(Predicate<String> missing) {
+        return keys().stream().anyMatch(missing);
+    }
 
     /**
      * A single value.
@@ -130,6 +150,57 @@ public sealed interface PlaceholderExpression {
 
         private static String quoted(String text) {
             return "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+        }
+    }
+
+    /**
+     * The condition of a check field or a check box, written {@code check(formula)}: ticked where the formula
+     * holds ({@link TemplateFormula}). It is missing where it does not hold while none of its keys has a
+     * value, so a box left empty for want of the answer it asks about shows that answer as missing, while a
+     * condition that falls back from one value to another is not missing for the first alone.
+     *
+     * @param formula the condition
+     */
+    record Check(Formula formula) implements PlaceholderExpression {
+        /** How the condition is written among the texts of a template. */
+        public static final String NAME = "check";
+
+        /** What a condition that holds fills in, a ticked box. */
+        public static final String TICKED = "☒";
+
+        /**
+         * @param condition a condition as a template writes it
+         * @return the text that stands for it among the texts of a template
+         */
+        public static String placeholder(String condition) {
+            return "{{" + NAME + "(" + condition + ")}}";
+        }
+
+        @Override
+        public String token() {
+            return NAME + "(" + formula.source() + ")";
+        }
+
+        @Override
+        public List<String> keys() {
+            return formula.references();
+        }
+
+        @Override
+        public Optional<String> valueIn(Function<String, @Nullable String> valueOf) {
+            boolean holds = formula.evaluate(Evaluation.of(key -> Value.of(valueOf.apply(key))))
+                    .holds();
+            return holds ? Optional.of(TICKED) : Optional.empty();
+        }
+
+        @Override
+        public String label(Function<String, String> labelOf, DocumentLanguage language) {
+            return language.pick("Bedingung mit: ", "condition on: ") + labels(keys(), labelOf);
+        }
+
+        @Override
+        public boolean lacks(Predicate<String> missing) {
+            return !keys().isEmpty() && keys().stream().allMatch(missing);
         }
     }
 

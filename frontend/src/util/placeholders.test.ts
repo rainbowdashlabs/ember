@@ -9,6 +9,7 @@ import {
     placeholderOfToken,
     placeholderToken,
     replaceTemplatePlaceholders,
+    formulaKeys,
     templateKeys,
     templatePlaceholders,
     templateTextSegments,
@@ -74,5 +75,16 @@ describe('template placeholders', () => {
         ])
         expect(templateTextSegments(text).map(segment => segment.kind === 'text' ? segment.text : segment.raw).join('')).toBe(text)
         expect(templateTextSegments('')).toEqual([])
+    })
+})
+
+/** The keys of a formula, read the way the server reads a condition. */
+describe('formula keys', () => {
+    it('reads bare keys with their formats and leaves out texts, functions and truth values', () => {
+        expect(formulaKeys('profile.16 != "weiblich" && !empty(member.email|short) || ask.x == "a \\" profile.9"'))
+            .toEqual(['profile.16', 'member.email|short', 'ask.x'])
+        expect(formulaKeys('coalesce(guardian1.fullName, member.firstName) == "Max" && true || q.3||FALSE'))
+            .toEqual(['guardian1.fullName', 'member.firstName', 'q.3'])
+        expect(formulaKeys('')).toEqual([])
     })
 })

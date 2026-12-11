@@ -965,8 +965,9 @@ public class DocumentGeneratorService {
                     text -> PlaceholderTokens.replace(text, expression -> {
                         var value = PlaceholderTokens.valueOf(expression, sheet.values());
                         if (value.isPresent()) return value.get();
+                        if (!sheet.showLabels() || expression instanceof PlaceholderExpression.Check) return "";
                         String token = expression.token();
-                        return sheet.showLabels() ? "[" + sheet.labels().getOrDefault(token, token) + "]" : "";
+                        return "[" + sheet.labels().getOrDefault(token, token) + "]";
                     }),
                     sheet.signers());
         }

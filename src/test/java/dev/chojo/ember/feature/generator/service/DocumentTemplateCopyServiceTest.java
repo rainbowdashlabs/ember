@@ -422,10 +422,10 @@ class DocumentTemplateCopyServiceTest extends RepositoryTestBase {
                 created.id(),
                 TemplateRequestBuilder.pdf(name)
                         .legal()
-                        .fields(List.of(text("{{member.firstName}}"), checkOn("Lena")))
+                        .fields(List.of(text("{{member.firstName}}"), checkOn("member.firstName == \"Lena\"")))
                         .formBindings(List.of(
                                 new FormBinding("person.name", "{{member.fullName}}"),
-                                new FormBinding("agree", "{{member.firstName}}", "Lena")))
+                                new FormBinding("agree", "{{member.firstName}}", "member.firstName == \"Lena\"")))
                         .build(),
                 author);
     }
@@ -532,8 +532,9 @@ class DocumentTemplateCopyServiceTest extends RepositoryTestBase {
         assertEquals(original.inspection(), copied.inspection());
         assertEquals(source.fields(), copy.fields());
         assertEquals(source.formBindings(), copy.formBindings());
-        assertEquals("Lena", copy.fields().get(1).checkEquals());
-        assertTrue(copy.formBindings().contains(new FormBinding("agree", "{{member.firstName}}", "Lena")));
+        assertEquals("member.firstName == \"Lena\"", copy.fields().get(1).checkCondition());
+        assertTrue(copy.formBindings()
+                .contains(new FormBinding("agree", "{{member.firstName}}", "member.firstName == \"Lena\"")));
         assertTrue(copy.legal());
         assertEquals(1, copy.version());
 

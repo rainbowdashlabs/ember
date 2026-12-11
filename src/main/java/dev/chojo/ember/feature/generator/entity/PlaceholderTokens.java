@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.generator.entity;
 
+import dev.chojo.ember.util.formula.FormulaException;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -34,7 +35,9 @@ import java.util.regex.Pattern;
  * comma or a closing parenthesis. A quoted text escapes a quote and a backslash with a backslash.
  *
  * <p>The functions are {@code coalesce} with at least two keys and {@code join} with a quoted separator and
- * at least two keys, written in lower case. Anything else written like a function, an unknown name, a
+ * at least two keys, written in lower case. {@code check} takes a whole formula ({@link TemplateFormula})
+ * up to its closing parenthesis, quotes and nested parentheses respected; it stands for the condition of a
+ * check field. Anything else written like a function, an unknown name, a
  * missing quote, a key too few, is read as {@link PlaceholderExpression.Malformed} and refused when the
  * template is saved. A text between double braces that is neither a key nor starts like a function stays
  * text, as it always did.
@@ -117,7 +120,7 @@ public final class PlaceholderTokens {
                 if (missing.contains(key.written())) out.add(key.written());
             } else if (!expression.keys().isEmpty()) {
                 onlyWithin.addAll(expression.keys());
-                boolean lacking = expression.keys().stream().anyMatch(missing::contains);
+                boolean lacking = expression.lacks(missing::contains);
                 if (lacking && expression.valueIn(values::get).isEmpty()) out.add(expression.token());
             }
         }
@@ -236,6 +239,7 @@ public final class PlaceholderTokens {
     }
 
     private static Found function(String text, int start, int afterParenthesis, String name) {
+        if (name.equals(PlaceholderExpression.Check.NAME)) return check(text, start, afterParenthesis);
         var reader = new CallReader(text, afterParenthesis);
         var expression = reader.read(name);
         if (expression == null || reader.at - start > MAX_LENGTH) {
@@ -243,6 +247,47 @@ public final class PlaceholderTokens {
             return new Found(start, end, new PlaceholderExpression.Malformed(text.substring(start, end)));
         }
         return new Found(start, reader.at, expression);
+    }
+
+    /** A condition: the formula up to its closing parenthesis, then the closing braces. */
+    private static Found check(String text, int start, int afterParenthesis) {
+        int close = closingParenthesis(text, afterParenthesis);
+        if (close >= 0) {
+            int end = close + 1;
+            while (end < text.length() && Character.isWhitespace(text.charAt(end))) end++;
+            if (text.startsWith(CLOSE, end) && end - start <= MAX_LENGTH) {
+                try {
+                    var formula = TemplateFormula.parse(text.substring(afterParenthesis, close));
+                    return new Found(start, end + CLOSE.length(), new PlaceholderExpression.Check(formula));
+                } catch (FormulaException e) {
+                    int malformed = end + CLOSE.length();
+                    return new Found(
+                            start, malformed, new PlaceholderExpression.Malformed(text.substring(start, malformed)));
+                }
+            }
+        }
+        int end = malformedEnd(text, start);
+        return new Found(start, end, new PlaceholderExpression.Malformed(text.substring(start, end)));
+    }
+
+    /** The parenthesis closing the one just before {@code from}, outside quotes, or -1 where there is none. */
+    private static int closingParenthesis(String text, int from) {
+        int depth = 1;
+        boolean quoted = false;
+        for (int at = from; at < text.length(); at++) {
+            char c = text.charAt(at);
+            if (quoted) {
+                if (c == '\\') at++;
+                else if (c == '"') quoted = false;
+            } else if (c == '"') {
+                quoted = true;
+            } else if (c == '(') {
+                depth++;
+            } else if (c == ')' && --depth == 0) {
+                return at;
+            }
+        }
+        return -1;
     }
 
     /** Where a malformed function ends: after the next closing braces, or at the end of the text. */

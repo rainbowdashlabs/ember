@@ -59,7 +59,7 @@ describe('template questions', () => {
         expect(offered[1]?.values).toEqual([])
     })
 
-    it('count an answer as named in every text of a template, within functions and with formats', () => {
+    it('count an answer as named in every text of a template, within functions, conditions and with formats', () => {
         const ask = (key: string) => ({...newQuestion(TemplateQuestionKind.TEXT, []), key, label: key})
         const draft: TemplateDraft = {
             ...emptyDraft(DocumentTemplateKind.PDF),
@@ -71,8 +71,11 @@ describe('template questions', () => {
                 text: '{{ask.feld}}',
                 statement: '{{ask.aussage}}',
             }],
-            formBindings: [{fieldName: 'f', text: '{{ ask.bindung }}', checkEquals: null}],
-            questions: ['titel', 'datei', 'brief', 'erklaerung', 'feld', 'aussage', 'bindung', 'vorschlag', 'selbst', 'frei', 'ort_2']
+            formBindings: [
+                {fieldName: 'f', text: '{{ ask.bindung }}', checkCondition: null},
+                {fieldName: 'g', text: '', checkCondition: 'ask.bedingung|lang == "ja" && "ask.frei" != ""'},
+            ],
+            questions: ['titel', 'datei', 'brief', 'erklaerung', 'feld', 'aussage', 'bindung', 'vorschlag', 'selbst', 'frei', 'ort_2', 'bedingung']
                 .map(ask),
         }
         draft.questions[0] = {...draft.questions[0]!, suggestion: '{{ask.vorschlag}}'}
@@ -80,7 +83,7 @@ describe('template questions', () => {
         draft.questions.push({...ask('ort'), suggestion: ''})
         draft.titlePattern += ' {{ask.ort_2}} {{xask.ort}}'
 
-        expect(namedAnswers(draft)).toEqual([true, true, true, true, true, true, true, true, false, false, true, false])
+        expect(namedAnswers(draft)).toEqual([true, true, true, true, true, true, true, true, false, false, true, true, false])
         expect(unusedQuestions(draft).map(question => question.key)).toEqual(['selbst', 'frei', 'ort'])
     })
 })

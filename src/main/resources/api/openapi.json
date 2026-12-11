@@ -88153,11 +88153,11 @@
           "text" : {
             "type" : "string"
           },
-          "checkEquals" : {
+          "checkCondition" : {
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "fieldName", "text", "checkEquals" ]
+        "required" : [ "fieldName", "text", "checkCondition" ]
       },
       "FormDraft" : {
         "type" : "object",
@@ -101286,11 +101286,11 @@
           "keepSize" : {
             "type" : "boolean"
           },
-          "checkEquals" : {
+          "checkCondition" : {
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "kind", "rect", "text", "fontSize", "align", "wrap", "role", "fontFamily", "fontStyle", "withoutLine", "printText", "statement", "required", "maxLength", "keepSize", "checkEquals" ]
+        "required" : [ "kind", "rect", "text", "fontSize", "align", "wrap", "role", "fontFamily", "fontStyle", "withoutLine", "printText", "statement", "required", "maxLength", "keepSize", "checkCondition" ]
       },
       "PdfFieldKind" : {
         "type" : "string",

@@ -12,7 +12,7 @@ import {
     type TemplateQuestion,
 } from '@/api/generated/schema'
 import {NO_LIMITS} from '@/components/documents/questionLimits'
-import {parsePlaceholderKey, templateKeys} from '@/util/placeholders'
+import {formulaKeys, parsePlaceholderKey, templateKeys} from '@/util/placeholders'
 import type {TemplateDraft} from './templateDraft'
 
 /** The kinds of question a template can ask, in the order they are offered. */
@@ -35,6 +35,14 @@ function textsIn(value: unknown): string[] {
     return []
 }
 
+/** Every condition of a check a value holds, however deep: the `checkCondition` of fields and bindings. */
+function conditionsIn(value: unknown): string[] {
+    if (Array.isArray(value)) return value.flatMap(conditionsIn)
+    if (value === null || typeof value !== 'object') return []
+    return Object.entries(value).flatMap(([name, inner]) =>
+        name === 'checkCondition' && typeof inner === 'string' ? [inner] : conditionsIn(inner))
+}
+
 /** The keys of the values a text names, without their formats, the keys within functions among them. */
 function baseKeysIn(text: string): string[] {
     return templateKeys(text).map(key => parsePlaceholderKey(key).base)
@@ -43,7 +51,8 @@ function baseKeysIn(text: string): string[] {
 /**
  * The keys of the questions whose answers a template names anywhere it writes: the title and the file name, the
  * blocks of a letter with every setting of theirs such as a signature line's statement, the fields of a PDF with
- * their statements and values, the form fields' values, and the suggestions of the other questions. A question
+ * their statements, values and conditions, the form fields' values and conditions, and the suggestions of the
+ * other questions. A question
  * naming its own answer in its suggestion does not count. Each text is read the way the server reads it, a
  * function's keys and a date's format included.
  *
@@ -52,7 +61,10 @@ function baseKeysIn(text: string): string[] {
  */
 export function namedAnswers(draft: TemplateDraft): boolean[] {
     const {questions, ...rest} = draft
-    const written = new Set(textsIn(rest).flatMap(baseKeysIn))
+    const written = new Set([
+        ...textsIn(rest).flatMap(baseKeysIn),
+        ...conditionsIn(rest).flatMap(formulaKeys).map(key => parsePlaceholderKey(key).base),
+    ])
     const suggested = questions.map(question => new Set(baseKeysIn(question.suggestion)))
     return questions.map((question, index) => {
         const answer = `${ANSWER_PREFIX}${question.key}`

@@ -26,22 +26,21 @@ async function mountSettings(field: PdfField) {
     })
 }
 
-/** A check field compares its filled text with a value; a text field has none to compare with. */
+/** A check field can have a condition; a text field has none. */
 describe('PdfFieldSettings', () => {
-    it('sets the answer a check field of a gender question ticks on', async () => {
+    it('sets the condition a check field ticks on and keeps its text', async () => {
         const settings = await mountSettings(fieldOf(PdfFieldKind.CHECK, '{{profile.16}}'))
 
-        await settings.find('[data-testid="check-value-select"]').setValue('divers')
+        await settings.find('[data-testid="check-condition"]').setValue('profile.16 == "divers"')
 
         const [sent] = settings.emitted('update:modelValue')!.at(-1) as [PdfField]
-        expect(sent.checkEquals).toBe('divers')
+        expect(sent.checkCondition).toBe('profile.16 == "divers"')
         expect(sent.text).toBe('{{profile.16}}')
     })
 
-    it('asks a text field for no value to compare with', async () => {
+    it('asks a text field for no condition', async () => {
         const settings = await mountSettings(fieldOf(PdfFieldKind.TEXT, '{{profile.16}}'))
 
-        expect(settings.find('[data-testid="check-value-select"]').exists()).toBe(false)
-        expect(settings.find('[data-testid="check-value-text"]').exists()).toBe(false)
+        expect(settings.find('[data-testid="check-condition"]').exists()).toBe(false)
     })
 })

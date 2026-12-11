@@ -9,19 +9,19 @@ import {useI18n} from 'vue-i18n'
 import LabelledField from '@/components/input/LabelledField.vue'
 import {FormFieldKind, type FormField, type Placeholder} from '@/api/generated/schema'
 import PlaceholderTextInput from './placeholderpicker/PlaceholderTextInput.vue'
-import CheckValueInput from './CheckValueInput.vue'
+import CheckConditionInput from './CheckConditionInput.vue'
 
 /**
  * What one form field of the PDF is filled with: a text with placeholders, or for a check box the
- * value whose yes ticks it, and the value it has to match where only that one ticks it
- * ({@link CheckValueInput}). Left empty, the field keeps what the PDF shows.
+ * value whose yes ticks it, or the condition that ticks it where it holds ({@link CheckConditionInput}).
+ * Left empty, the field keeps what the PDF shows.
  *
  * <p>A PDF often names its fields {@code Text1} and so on, so the entry also shows what the PDF's
  * author called the field, which page it is on and what it holds as uploaded. Chosen on the page, the
  * entry is marked and scrolled into view; working in it chooses its field on the page.
  */
 const text = defineModel<string>({required: true})
-const checkEquals = defineModel<string | null>('checkEquals', {default: null})
+const checkCondition = defineModel<string | null>('checkCondition', {default: null})
 
 const props = defineProps<{
   field: FormField
@@ -59,8 +59,7 @@ watch(() => props.chosen, async chosen => {
       <PlaceholderTextInput v-model="text" :placeholders="placeholders" :legal="legal" :prompt="t('documentTemplates.formFieldKeeps')"
                             :aria-label="label"/>
     </LabelledField>
-    <CheckValueInput v-if="field.kind === FormFieldKind.CHECK" v-model="checkEquals" :text="text"
-                     :placeholders="placeholders"/>
+    <CheckConditionInput v-if="field.kind === FormFieldKind.CHECK" v-model="checkCondition"/>
     <p v-if="whereAndWhat" class="px-1 text-xs text-(--text-muted)" data-testid="form-binding-where">{{ whereAndWhat }}</p>
   </div>
 </template>

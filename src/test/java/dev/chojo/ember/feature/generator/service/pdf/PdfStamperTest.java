@@ -280,30 +280,54 @@ class PdfStamperTest {
         assertFalse(TestPdfs.darkAt(picture, 310, 710));
     }
 
-    /** Three check fields bound to the same answer, each with its own value, cross exactly one. */
+    /** Three check fields with a condition on the same answer cross exactly one; "neither" crosses the third. */
     @Test
-    void checkFieldsWithAValueCrossOnlyWhereTheAnswerIsThatValue() throws IOException {
+    void checkFieldsWithAConditionCrossOnlyWhereItHolds() throws IOException {
         var female = new FieldRect(1, 100, 700, 20, 20);
         var male = new FieldRect(1, 200, 700, 20, 20);
         var diverse = new FieldRect(1, 300, 700, 20, 20);
-        UnaryOperator<String> fill = text -> PlaceholderTokens.fill(text, Map.of("profile.16", " Divers "));
         var layout = new PdfLayout(
-                List.of(checkEquals(female, "weiblich"), checkEquals(male, "männlich"), checkEquals(diverse, "divers")),
+                List.of(
+                        conditioned(female, "profile.16 == \"weiblich\""),
+                        conditioned(male, "profile.16 == \"männlich\""),
+                        conditioned(diverse, "profile.16 != \"weiblich\" && profile.16 != \"männlich\"")),
                 List.of());
+
+        var answered = TestPdfs.picture(stamper.stamp(TestPdfs.plain(1), layout, 2, valuesOf(" Divers "), SIGNERS)
+                .pdf());
+        assertFalse(TestPdfs.darkAt(answered, 110, 710));
+        assertFalse(TestPdfs.darkAt(answered, 210, 710));
+        assertTrue(TestPdfs.darkAt(answered, 310, 710));
+
+        var female1 = TestPdfs.picture(stamper.stamp(TestPdfs.plain(1), layout, 2, valuesOf("Weiblich"), SIGNERS)
+                .pdf());
+        assertTrue(TestPdfs.darkAt(female1, 110, 710));
+        assertFalse(TestPdfs.darkAt(female1, 310, 710));
+    }
+
+    /** Without an answer no box with a condition on it is crossed, "neither of these" included. */
+    @Test
+    void aMissingAnswerCrossesNoBox() throws IOException {
+        var diverse = new FieldRect(1, 300, 700, 20, 20);
+        var layout = new PdfLayout(
+                List.of(conditioned(diverse, "profile.16 != \"weiblich\" && profile.16 != \"männlich\"")), List.of());
+        UnaryOperator<String> fill = text -> PlaceholderTokens.fill(text, Map.of());
 
         var picture = TestPdfs.picture(
                 stamper.stamp(TestPdfs.plain(1), layout, 2, fill, SIGNERS).pdf());
 
-        assertFalse(TestPdfs.darkAt(picture, 110, 710));
-        assertFalse(TestPdfs.darkAt(picture, 210, 710));
-        assertTrue(TestPdfs.darkAt(picture, 310, 710));
+        assertFalse(TestPdfs.darkAt(picture, 310, 710));
     }
 
-    private static PdfField checkEquals(FieldRect rect, String value) {
+    private static UnaryOperator<String> valuesOf(String gender) {
+        return text -> PlaceholderTokens.fill(text, Map.of("profile.16", gender));
+    }
+
+    private static PdfField conditioned(FieldRect rect, String condition) {
         return new PdfField(
                 PdfFieldKind.CHECK,
                 rect,
-                "{{profile.16}}",
+                "",
                 10,
                 TextAlign.LEFT,
                 false,
@@ -316,7 +340,7 @@ class PdfStamperTest {
                 false,
                 null,
                 false,
-                value);
+                condition);
     }
 
     /** Signature fields are real, empty and named after their signer, and print as a line. */
@@ -567,16 +591,16 @@ class PdfStamperTest {
                 TestPdfs.darkAt(TestPdfs.picture(stamped.pdf()), box.getLowerLeftX() + 10, box.getLowerLeftY() + 10));
     }
 
-    /** A check box with a value is ticked by that value only, whatever the case, and not by any yes. */
+    /** A check box with a condition is ticked where it holds, whatever the case, and not by any yes. */
     @Test
-    void aCheckBoxWithAValueIsTickedOnlyByThatValue() throws IOException {
+    void aCheckBoxWithAConditionIsTickedOnlyWhereItHolds() throws IOException {
         UnaryOperator<String> fill =
                 text -> PlaceholderTokens.fill(text, Map.of("profile.16", "Weiblich", "yes", "Ja"));
         var box = TestPdfs.AGREE_BOX;
 
-        assertTrue(ticked(new FormBinding("agree", "{{profile.16}}", "weiblich"), fill, box));
-        assertFalse(ticked(new FormBinding("agree", "{{profile.16}}", "männlich"), fill, box));
-        assertFalse(ticked(new FormBinding("agree", "{{yes}}", "divers"), fill, box));
+        assertTrue(ticked(new FormBinding("agree", "", "profile.16 == \"weiblich\""), fill, box));
+        assertFalse(ticked(new FormBinding("agree", "", "profile.16 == \"männlich\""), fill, box));
+        assertFalse(ticked(new FormBinding("agree", "{{yes}}", "yes == \"divers\""), fill, box));
         assertTrue(ticked(new FormBinding("agree", "{{yes}}", null), fill, box));
     }
 
