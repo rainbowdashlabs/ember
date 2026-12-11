@@ -312,7 +312,7 @@ test.describe('Lending offer', () => {
         const offered = await browse(borrowerPage.request, borrowerHeaders)
         expect(offered?.some(entry => entry.inventoryName === name), 'no partner sees it').toBe(false)
 
-        await managerPage.goto(`/station/inventory/detail/${inventoryId}`)
+        await managerPage.goto(`/org/inventory/detail/${inventoryId}`)
         await expect(managerPage.getByTestId('app-shell')).toBeVisible()
         await expect(partnerLevel(managerPage).getByTestId('lending-share-state')).toHaveText('Nicht angeboten')
         await expect(managerPage.getByTestId('lending-share-level-MEMBERS').getByTestId('lending-share-state'))

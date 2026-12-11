@@ -95,7 +95,7 @@ export const RENTAL_EMBED_HEIGHT_MESSAGE = 'ember-rental-height'
 export function embedSnippet(origin: string, stationUid: string, title: string): string {
     const frameId = 'ember-rental'
     return [
-        `<iframe id="${frameId}" src="${origin}/embed/station/${stationUid}/rental" title="${title.replace(/"/g, '&quot;')}" style="width:100%;border:0;min-height:600px" loading="lazy"></iframe>`,
+        `<iframe id="${frameId}" src="${origin}/embed/org/${stationUid}/rental" title="${title.replace(/"/g, '&quot;')}" style="width:100%;border:0;min-height:600px" loading="lazy"></iframe>`,
         '<script>',
         'window.addEventListener("message", function (event) {',
         `  var frame = document.getElementById("${frameId}");`,

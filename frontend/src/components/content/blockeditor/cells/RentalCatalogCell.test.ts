@@ -54,7 +54,7 @@ describe('RentalCatalogCell', () => {
         const view = await shown({display: 'CATALOG'})
 
         const frame = view.get('[data-testid="rental-catalog-frame"]')
-        expect(frame.attributes('src')).toBe('/embed/station/uid-1/rental')
+        expect(frame.attributes('src')).toBe('/embed/org/uid-1/rental')
 
         const own = (frame.element as HTMLIFrameElement).contentWindow
         window.dispatchEvent(new MessageEvent('message', {data: {type: 'ember-rental-height', height: 900}, origin: window.location.origin, source: own}))

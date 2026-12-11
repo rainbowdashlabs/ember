@@ -132,9 +132,9 @@ describe('frameAncestorsFor', () => {
 
     it('lets the sites a station allows frame its embedded rental, the manage page inside the frame included', async () => {
         for (const path of [
-            '/embed/station/00000000-0000-4000-a000-000000000001/rental',
-            '/embed/station/00000000-0000-4000-a000-000000000001/rental/12?from=2030-06-01',
-            '/embed/station/00000000-0000-4000-a000-000000000001/rental/manage/abc',
+            '/embed/org/00000000-0000-4000-a000-000000000001/rental',
+            '/embed/org/00000000-0000-4000-a000-000000000001/rental/12?from=2030-06-01',
+            '/embed/org/00000000-0000-4000-a000-000000000001/rental/manage/abc',
         ]) {
             expect(await frameAncestorsFor(path, lookup), path)
                 .toBe("frame-ancestors 'self' https://verein.example https://www.verein.example")
@@ -143,10 +143,10 @@ describe('frameAncestorsFor', () => {
 
     it('keeps every other page, and a station that allows nobody, to this site alone', async () => {
         for (const path of [
-            '/public/station/00000000-0000-4000-a000-000000000001/rental',
+            '/public/org/00000000-0000-4000-a000-000000000001/rental',
             '/public/rental/abc',
-            '/station/dashboard/overview',
-            '/embed/station/00000000-0000-4000-a000-000000000002/rental',
+            '/org/dashboard/overview',
+            '/embed/org/00000000-0000-4000-a000-000000000002/rental',
         ]) {
             expect(await frameAncestorsFor(path, lookup), path).toBe("frame-ancestors 'self'")
         }

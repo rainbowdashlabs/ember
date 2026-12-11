@@ -156,7 +156,7 @@ async function guestPage(browser: Browser, keepsStorage = true): Promise<Page> {
 
 /** Puts a number of the story's benches on the guest's list from their product page. */
 async function addBenches(guest: Page, rental: OpenRental, count: number): Promise<void> {
-    await guest.goto(`/public/station/${rental.stationUid}/rental/${rental.inventoryId}`)
+    await guest.goto(`/public/org/${rental.stationUid}/rental/${rental.inventoryId}`)
     const stepper = guest.getByRole('group', {name: /Anzahl/}).first()
     await stepper.getByRole('spinbutton').fill(String(count))
     await stepper.getByRole('spinbutton').press('Tab')
@@ -180,7 +180,7 @@ test.describe('Public rental', () => {
             try {
                 await addBenches(guest, rental, ASKED)
 
-                await guest.goto(`/public/station/${rental.stationUid}/rental/list`)
+                await guest.goto(`/public/org/${rental.stationUid}/rental/list`)
                 await expect(guest.getByTestId('public-rental-lines')).toContainText(rental.benches)
                 await guest.getByTestId('lending-list-next-free').click()
                 await expect(guest.getByTestId('public-rental-estimate'), 'a day is taken and the price shows').toBeVisible()
@@ -201,7 +201,7 @@ test.describe('Public rental', () => {
                 await expect(guest.getByTestId('rental-state-waiting'), 'and is sent once confirmed').toHaveCount(0)
                 await expect(guest.getByTestId('rental-manage-summary')).toContainText('Angefragt')
 
-                await manager.goto('/station/inventory/lending')
+                await manager.goto('/org/inventory/lending')
                 const waiting = manager.getByTestId('lending-overview-lend').getByTestId('lending-overview-row').filter({hasText: name})
                 await expect(waiting, 'the station finds the guest\'s request').toBeVisible()
                 await waiting.getByRole('link').first().click()
@@ -235,7 +235,7 @@ test.describe('Public rental', () => {
             const name = unique('Anrufer')
             const mail = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}@example.org`
             try {
-                await manager.goto('/station/inventory/lending')
+                await manager.goto('/org/inventory/lending')
                 await manager.getByTestId('lend-to-guest-open').click()
                 const dialog = manager.getByTestId('lend-to-guest')
                 await dialog.getByTestId('lend-to-guest-name').fill(name)
@@ -262,7 +262,7 @@ test.describe('Public rental', () => {
                 const row = manager.getByRole('row').filter({hasText: name}).first()
                 await expect(row, 'the table of all requests shows the guest\'s loan').toBeVisible()
                 await row.getByRole('link').first().click()
-                await manager.waitForURL(new RegExp(`/station/inventory/lending/request/${loanId}`))
+                await manager.waitForURL(new RegExp(`/org/inventory/lending/request/${loanId}`))
                 await expect(manager.getByText('Genehmigt').first(), 'and is agreed at once').toBeVisible()
                 await expect(manager.getByTestId('lending-guest-card')).toContainText(mail)
 

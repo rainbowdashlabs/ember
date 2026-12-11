@@ -19,7 +19,7 @@ test.describe('Rental embed', () => {
         const stationUid = (await apiHeaders(page))['X-Station-Id']
         expect(stationUid, 'the manager works at a station').toBeTruthy()
 
-        for (const path of [`/embed/station/${stationUid}/rental`, `/embed/station/${stationUid}/rental/manage/abc`]) {
+        for (const path of [`/embed/org/${stationUid}/rental`, `/embed/org/${stationUid}/rental/manage/abc`]) {
             const framed = await page.request.get(path)
             expect(framed.headers()['content-security-policy'], `${path} names who may frame it`)
                 .toMatch(/frame-ancestors 'self'$/)
@@ -28,10 +28,10 @@ test.describe('Rental embed', () => {
             expect(framed.headers()['referrer-policy'], `${path} leaves no referrer`).toBe('no-referrer')
         }
 
-        const ordinary = await page.request.get(`/public/station/${stationUid}/rental`)
+        const ordinary = await page.request.get(`/public/org/${stationUid}/rental`)
         expect(ordinary.headers()['x-frame-options'], 'the full public page stays framed by this site only').toBe('SAMEORIGIN')
 
-        await page.goto(`/embed/station/${stationUid}/rental`)
+        await page.goto(`/embed/org/${stationUid}/rental`)
         await expect(page.getByTestId('embed-shell'), 'the page is drawn in the bare frame layout').toBeVisible()
         await expect(page.locator('aside'), 'without the sidebar of the station shell').toHaveCount(0)
     })

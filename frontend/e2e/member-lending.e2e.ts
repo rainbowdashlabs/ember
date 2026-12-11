@@ -93,12 +93,12 @@ test.describe('Lending to members', () => {
             expect(lent.ok(), `the manager lends the tent to the member (${await lent.text()})`).toBeTruthy()
             const loanId = (await lent.json()).request.id
 
-            await manager.goto(`/station/inventory/lending/request/${loanId}`)
+            await manager.goto(`/org/inventory/lending/request/${loanId}`)
             await manager.getByRole('button', {name: 'Ausgeben'}).click()
             await expect(manager.getByTestId('lending-start-return-check'), 'the tent is out').toBeVisible()
             await expect(manager.getByText('Überfällig').first(), 'past its last day the loan reads as overdue').toBeVisible()
 
-            await member.goto('/station/profile/inventory')
+            await member.goto('/org/profile/inventory')
             const borrowed = member.getByTestId('borrowed-gear')
             await expect(borrowed, 'the member finds the tent among their gear').toContainText(tent.name)
             await expect(borrowed).toContainText(`Ausgeliehen bis ${displayedDay(lastDay)}`)
@@ -126,11 +126,11 @@ test.describe('Lending to members', () => {
             const day = stationDayAhead(75)
             const takeBack = await grantBorrowing(manager, headers, memberId)
             try {
-                await member.goto(`/station/inventory/lending/own/product/${tent.inventoryId}`)
+                await member.goto(`/org/inventory/lending/own/product/${tent.inventoryId}`)
                 await member.getByTestId('lending-cart-add').first().click()
                 await expect(member.getByTestId('lending-row-in-cart').first(), 'the tent is on the own list').toBeVisible()
 
-                await member.goto('/station/inventory/lending/own/cart')
+                await member.goto('/org/inventory/lending/own/cart')
                 await expect(member.getByTestId('lending-cart-line').filter({hasText: tent.name.replace('Zelt ', '')}))
                     .toBeVisible()
                 await member.getByTestId('lending-cart-from').fill(day)
@@ -146,12 +146,12 @@ test.describe('Lending to members', () => {
                 const loanId = Number((await sent.getAttribute('href'))?.match(/\/own\/loans\/(\d+)/)?.[1])
                 expect(loanId, 'the outcome links the loan').toBeGreaterThan(0)
 
-                await member.goto('/station/inventory/lending/own/loans')
+                await member.goto('/org/inventory/lending/own/loans')
                 const row = member.locator(`[data-testid="own-loan-row"][data-loan-id="${loanId}"]`)
                 await expect(row, 'the loan waits under Meine Ausleihen').toContainText('Angefragt')
                 await expect(row).toContainText(displayedDay(day))
 
-                await manager.goto(`/station/inventory/lending/request/${loanId}`)
+                await manager.goto(`/org/inventory/lending/request/${loanId}`)
                 await manager.getByRole('button', {name: 'Genehmigen'}).click()
                 await expect(manager.getByText('Genehmigt').first(), 'the station approves it').toBeVisible()
 

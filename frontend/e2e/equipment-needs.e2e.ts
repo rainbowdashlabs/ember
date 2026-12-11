@@ -204,7 +204,7 @@ test.describe('Appointment equipment', () => {
                 data: {artId, quantity: 8, leadMinutes: 0, trailMinutes: 0},
             })
 
-            await page.goto(`/station/events/${eventId}/${dayOf(start)}`)
+            await page.goto(`/org/events/${eventId}/${dayOf(start)}`)
             await expect(page.getByTestId('app-shell')).toBeVisible()
             await page.getByRole('tab', {name: 'Ausrüstung'}).click()
             await page.getByTestId('equipment-borrow').click()
@@ -223,7 +223,7 @@ test.describe('Appointment equipment', () => {
                 .toContainText(`${reserved}x Funkgerät blau`)
             await expect(page.getByTestId('collected-send'), 'nothing is asked of a partner').toHaveCount(0)
 
-            await page.goto(`/station/events/${eventId}/${dayOf(start)}`)
+            await page.goto(`/org/events/${eventId}/${dayOf(start)}`)
             await page.getByRole('tab', {name: 'Ausrüstung'}).click()
             await expect(page.getByText(`reserviert: ${reserved}`), 'the line counts what is reserved for it').toBeVisible()
 

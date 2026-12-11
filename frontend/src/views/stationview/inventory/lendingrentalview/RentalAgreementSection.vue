@@ -32,7 +32,7 @@ import {describeFailure, type Failure} from '@/util/failure'
 const {t} = useI18n()
 const templateFieldId = useId()
 
-const TEMPLATES_ROUTE = '/station/documents/templates'
+const TEMPLATES_ROUTE = '/org/documents/templates'
 
 const view = ref<AgreementSettingsView | null>(null)
 const templateId = ref<number | null>(null)

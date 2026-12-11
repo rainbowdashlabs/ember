@@ -300,14 +300,14 @@ async function guestPage(browser: Browser): Promise<Page> {
 
 /** The guest puts tables on their list, takes the next free day and sends the request with their billing address. */
 async function requestTables(guest: Page, paperwork: Paperwork, name: string, mail: string): Promise<void> {
-    await guest.goto(`/public/station/${paperwork.stationUid}/rental/${paperwork.inventoryId}`)
+    await guest.goto(`/public/org/${paperwork.stationUid}/rental/${paperwork.inventoryId}`)
     const stepper = guest.getByRole('group', {name: /Anzahl/}).first()
     await stepper.getByRole('spinbutton').fill(String(ASKED))
     await stepper.getByRole('spinbutton').press('Tab')
     await guest.getByTestId('lending-cart-add').first().click()
     await expect(guest.getByTestId('lending-row-in-cart').first(), 'the tables are on the list').toBeVisible()
 
-    await guest.goto(`/public/station/${paperwork.stationUid}/rental/list`)
+    await guest.goto(`/public/org/${paperwork.stationUid}/rental/list`)
     await guest.getByTestId('lending-list-next-free').click()
     await expect(guest.getByTestId('public-rental-estimate'), 'a day is taken and the price shows').toBeVisible()
     const form = guest.getByTestId('rental-request-form')
@@ -342,7 +342,7 @@ test.describe('Rental paperwork', () => {
                 await guest.getByTestId('rental-confirm').click()
                 await expect(guest.getByTestId('rental-manage-summary'), 'the request reaches the station').toContainText('Angefragt')
 
-                await manager.goto('/station/inventory/lending')
+                await manager.goto('/org/inventory/lending')
                 const waiting = manager.getByTestId('lending-overview-lend').getByTestId('lending-overview-row').filter({hasText: name})
                 await waiting.getByRole('link').first().click()
                 await manager.waitForURL(/\/station\/inventory\/lending\/request\/\d+/)

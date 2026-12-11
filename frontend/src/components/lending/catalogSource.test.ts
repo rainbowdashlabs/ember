@@ -31,6 +31,7 @@ const ownApi = vi.hoisted(() => ({
     checkoutOwnCart: vi.fn(),
 }))
 vi.mock('@/api/lendingOwn', () => ownApi)
+
 const ownOffers = vi.hoisted(() => vi.fn())
 vi.mock('@/api/equipment', () => ({ownOffers}))
 

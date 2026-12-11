@@ -45,7 +45,7 @@ describe('RentalEmbedSection', () => {
         })
 
         expect(wrapper.findAll('[data-testid="rental-origin-invalid"]')).toHaveLength(1)
-        expect(wrapper.find('[data-testid="rental-snippet"]').text()).toContain('/embed/station/uid-1/rental')
+        expect(wrapper.find('[data-testid="rental-snippet"]').text()).toContain('/embed/org/uid-1/rental')
     })
 
     it('adds an address to fill in', async () => {

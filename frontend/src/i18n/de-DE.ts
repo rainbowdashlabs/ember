@@ -8595,7 +8595,7 @@ export default {
         termsHelp: 'Jeder Gast stimmt diesen Bedingungen zu, bevor die Anfrage abgeschickt wird.',
         privacyLink: 'Datenschutzhinweis',
         privacyLinkHelp: 'Eine Adresse oder eine öffentliche Seite der Organisation. Ohne Angabe gilt der Datenschutzhinweis dieser Instanz.',
-        privacyLinkPlaceholder: 'https://… oder /public/station/…',
+        privacyLinkPlaceholder: 'https://… oder /public/org/…',
         limitsTitle: 'Grenzen einer Anfrage',
         noticeDays: 'Vorlauf in Tagen',
         noticeDaysHelp: 'So viele Tage vor dem ersten Miettag muss eine Anfrage eingehen.',

@@ -55,7 +55,7 @@ describe('useCatalogQuery', () => {
     })
 
     it('reads and writes no station filter where the catalog holds one station only', async () => {
-        const {router, state} = await catalogAt('/station/inventory/lending?station=own&partner=p1&incart=1',
+        const {router, state} = await catalogAt('/org/inventory/lending?org=own&partner=p1&incart=1',
             {...partnerCatalogSource(), showsStations: false})
 
         expect(state.station.value).toBe('')

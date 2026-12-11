@@ -39,6 +39,6 @@ public class LendingInvoiceLinks implements InvoiceFeatureLinks {
         if (!session.hasPermission(StationPermission.INVENTORY_LENDING_MANAGER)) return Map.of();
         return invoices.requestsOf(invoiceIds).entrySet().stream()
                 .collect(Collectors.toMap(
-                        Map.Entry::getKey, entry -> "/station/inventory/lending/request/" + entry.getValue()));
+                        Map.Entry::getKey, entry -> "/org/inventory/lending/request/" + entry.getValue()));
     }
 }

@@ -15,7 +15,7 @@ export type CatalogSort = 'best' | 'name'
 /**
  * What the catalog is narrowed to, kept in the address so a link to "radios free on the 12th" can be
  * shared and the back button returns to the same catalog. The lending station goes under `partner`,
- * because `station` names the tab's own station on every station address. It and the filter to the
+ * because `org` names the tab's own organisation on every organisation address. It and the filter to the
  * stations in the list are read only where the catalog holds several stations' gear.
  *
  * @param source the catalog narrowed, a catalog of partner stations where none is given

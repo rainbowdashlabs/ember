@@ -52,7 +52,7 @@ describe('rental settings draft', () => {
     it('builds a snippet that takes the frame height only from this instance', () => {
         const snippet = embedSnippet('https://ember.example', 'uid-1', 'Miet"angebot')
 
-        expect(snippet).toContain('src="https://ember.example/embed/station/uid-1/rental"')
+        expect(snippet).toContain('src="https://ember.example/embed/org/uid-1/rental"')
         expect(snippet).toContain('title="Miet&quot;angebot"')
         expect(snippet).toContain('event.origin !== "https://ember.example"')
         expect(snippet).toContain('event.source !== frame.contentWindow')

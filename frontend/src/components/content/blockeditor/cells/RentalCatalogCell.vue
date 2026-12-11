@@ -43,7 +43,7 @@ const open = ref(true)
 
 const frame = ref<HTMLIFrameElement | null>(null)
 const frameHeight = ref(480)
-const frameAddress = computed(() => props.stationUid ? `/embed/station/${encodeURIComponent(props.stationUid)}/rental` : null)
+const frameAddress = computed(() => props.stationUid ? `/embed/org/${encodeURIComponent(props.stationUid)}/rental` : null)
 
 /** Takes the height only from the catalog's own frame on this site. */
 function takeHeight(event: MessageEvent) {

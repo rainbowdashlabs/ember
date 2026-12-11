@@ -17,9 +17,9 @@ describe('pageFraming', () => {
     it.each([
         '/',
         '/login',
-        '/public/station/feuerwehr-musterstadt',
-        '/public/station/feuerwehr-musterstadt/rental',
-        '/station/dashboard/overview',
+        '/public/org/feuerwehr-musterstadt',
+        '/public/org/feuerwehr-musterstadt/rental',
+        '/org/dashboard/overview',
         '/f/token123',
         '/embedded',
         '/public/rentals',
@@ -43,11 +43,11 @@ describe('pageFraming', () => {
     )
 
     it.each([
-        `/embed/station/${STATION_UID}/rental`,
-        `/embed/station/${STATION_UID}/rental/12`,
-        `/embed/station/${STATION_UID}/rental/manage/some-token`,
-        `/embed/station/${STATION_UID}/rental?colour=dark`,
-        `/embed/station/${STATION_UID}`,
+        `/embed/org/${STATION_UID}/rental`,
+        `/embed/org/${STATION_UID}/rental/12`,
+        `/embed/org/${STATION_UID}/rental/manage/some-token`,
+        `/embed/org/${STATION_UID}/rental?colour=dark`,
+        `/embed/org/${STATION_UID}`,
     ])('lets the station of %s widen who may frame it', (path) => {
         expect(pageFraming(path)).toEqual({
             sendsFrameOptions: false,
@@ -56,7 +56,7 @@ describe('pageFraming', () => {
         })
     })
 
-    it.each(['/embed', '/embed/station', '/embed/station/a%20b/rental', '/embed/station/a.b/rental'])(
+    it.each(['/embed', '/embed/org', '/embed/org/a%20b/rental', '/embed/org/a.b/rental'])(
         'finds no station in %s, so only this site may frame it',
         (path) => {
             expect(pageFraming(path).embedStationUid).toBeNull()

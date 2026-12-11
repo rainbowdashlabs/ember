@@ -30,7 +30,7 @@ class LendingInvoiceLinksTest {
         var bookkeeper = mock(StationSession.class);
 
         assertEquals(LoanInvoiceService.FEATURE, links.feature());
-        assertEquals(Map.of(80, "/station/inventory/lending/request/9"), links.links(manager, List.of(80, 81)));
+        assertEquals(Map.of(80, "/org/inventory/lending/request/9"), links.links(manager, List.of(80, 81)));
         assertEquals(Map.of(), links.links(bookkeeper, List.of(80, 81)));
     }
 }

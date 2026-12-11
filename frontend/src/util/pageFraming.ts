@@ -21,7 +21,7 @@ export interface PageFraming {
 }
 
 /** A station named in an embed address: its identifier or its readable name, nothing else. */
-const EMBED_STATION = /^\/embed\/station\/([A-Za-z0-9_-]+)(?:\/|$)/
+const EMBED_STATION = /^\/embed\/org\/([A-Za-z0-9_-]+)(?:\/|$)/
 
 /**
  * One origin a station may allow to frame its pages: `https`, a host (optionally a wildcard for the
@@ -47,7 +47,7 @@ function within(path: string, area: string): boolean {
  * <p>Embedded pages (`/embed/**`) may be framed by the sites their station allows and send no
  * `X-Frame-Options`. A guest's manage page carries its token in the address and leaves no referrer:
  * the full page at `/public/rental/<token>`, framed by this site only, and the one inside the frame
- * at `/embed/station/<uid>/rental/manage/<token>`, framed like every embedded page. Every embedded
+ * at `/embed/org/<uid>/rental/manage/<token>`, framed like every embedded page. Every embedded
  * page leaves no referrer, every other page may be framed by this site only and keeps the usual
  * referrer policy.
  *
