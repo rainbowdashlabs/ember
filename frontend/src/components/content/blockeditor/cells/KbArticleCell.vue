@@ -27,13 +27,13 @@ async function resolve() {
     const file = await publicKb.getFile(stationUid, props.config.articleId).catch(() => null)
     if (!file) return
     resolvedTitle.value = file.name ?? null
-    resolvedHref.value = `/public/station/${stationUid}/knowledge/file/${file.id}`
+    resolvedHref.value = `/public/org/${stationUid}/knowledge/file/${file.id}`
 }
 
 onMounted(resolve)
 watch(() => [props.stationUid, props.config.articleId], resolve, {immediate: false})
 
-const href = computed(() => resolvedHref.value || (props.stationUid ? `/public/station/${props.stationUid}/knowledge` : '#'))
+const href = computed(() => resolvedHref.value || (props.stationUid ? `/public/org/${props.stationUid}/knowledge` : '#'))
 const title = computed(() => resolvedTitle.value || 'Wiki-Artikel')
 </script>
 

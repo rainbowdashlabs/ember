@@ -19,6 +19,8 @@ const { t } = useI18n()
 defineProps<{
   entry: ProcurementResponse
   canManageProcurement: boolean
+  /** Whether the station keeps its finances, which shows the invoice of an order. */
+  withFinances?: boolean
   /** Whether the address leads to this order, which then stands out. */
   highlighted?: boolean
 }>()
@@ -28,6 +30,7 @@ defineEmits<{
   fromStock: [entry: ProcurementResponse]
   ordered: [id: number, ordered: boolean]
   delete: [id: number]
+  price: [entry: ProcurementResponse]
 }>()
 
 </script>
@@ -35,7 +38,7 @@ defineEmits<{
 <template>
   <NeutralContainer :id="`entry-${entry.id}`" :class="{'ring-2 ring-primary': highlighted}" data-testid="procurement-entry">
     <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
-      <ProcurementEntryDetails :entry="entry" class="min-w-0"/>
+      <ProcurementEntryDetails :entry="entry" :with-finances="withFinances" class="min-w-0"/>
 
       <ButtonRow v-if="canManageProcurement" align="end" class="xl:shrink-0">
         <SecondaryButton
@@ -62,6 +65,13 @@ defineEmits<{
         >
           {{ t('procurement.markFulfilled') }}
         </PrimaryButton>
+        <SecondaryButton
+            :icon="['fas', 'receipt']"
+            data-testid="procurement-price"
+            @click="$emit('price', entry)"
+        >
+          {{ t('procurement.priceAction') }}
+        </SecondaryButton>
         <DeleteButton @click="$emit('delete', entry.id)" />
       </ButtonRow>
     </div>

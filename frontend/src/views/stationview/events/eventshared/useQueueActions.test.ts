@@ -8,10 +8,10 @@ import {mount} from '@vue/test-utils'
 import {defineComponent, ref} from 'vue'
 import {createI18n} from 'vue-i18n'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
-import {RegistrationStatus, WhenFull} from '@/api/generated/schema'
+import {RegistrationStatus, SignUpPaymentState, WhenFull} from '@/api/generated/schema'
 import type {Failure} from '@/util/failure'
 import type {QueueEntry} from '@/util/registrationQueue'
-import {appointmentStatuses, useQueueActions} from './useQueueActions'
+import {appointmentStatuses, owesOpenFee, useQueueActions, type QueueFee} from './useQueueActions'
 import {followModifierKeys} from '@/util/modifierKeys'
 import type {EnrichedFederationRegistration, RegistrationResponse} from '@/api/generated/schema'
 
@@ -41,12 +41,13 @@ function entry(kind: QueueEntry['kind'], id: number): QueueEntry {
 function actionsWith(
     reload = vi.fn(async () => undefined),
     statusOf: (id: number, partner: boolean) => RegistrationStatus | undefined = () => undefined,
+    fee?: QueueFee,
 ) {
     const failure = ref<Failure | null>(null)
     let actions: ReturnType<typeof useQueueActions> | null = null
     mount(defineComponent({
         setup() {
-            actions = useQueueActions(() => places, reload, failure, undefined, statusOf)
+            actions = useQueueActions(() => places, reload, failure, undefined, statusOf, fee)
             return () => null
         },
     }), {global: {plugins: [createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {}, en: {}}})]}})
@@ -158,6 +159,53 @@ describe('useQueueActions', () => {
         expect(await denying).toBe(false)
         expect(api.events.updateRegistrationStatus).not.toHaveBeenCalled()
         expect(toast.showToast).not.toHaveBeenCalled()
+    })
+
+    it('asks whether the fee of a member owing one stays owed, and keeps it only where chosen', async () => {
+        api.events.updateRegistrationStatus.mockResolvedValue(undefined)
+        const fee = {owes: vi.fn((id: number) => id === 5), keep: vi.fn(async () => undefined)}
+        const {actions} = actionsWith(undefined, () => RegistrationStatus.ACCEPTED, fee)
+
+        let denying = actions.deny(5)
+        await vi.waitFor(() => expect(actions.denyQuestion.value).toBe(true))
+        expect(actions.denyOwesFee.value).toBe(true)
+        actions.chooseKeepFee(true)
+        actions.answerDeny(true)
+        expect(await denying).toBe(true)
+        expect(fee.keep).toHaveBeenCalledWith(5)
+
+        fee.keep.mockClear()
+        denying = actions.deny(5)
+        await vi.waitFor(() => expect(actions.denyQuestion.value).toBe(true))
+        expect(actions.keepFee.value).toBe(false)
+        actions.answerDeny(true)
+        await denying
+        expect(fee.keep).not.toHaveBeenCalled()
+
+        denying = actions.deny(7)
+        await vi.waitFor(() => expect(actions.denyQuestion.value).toBe(true))
+        expect(actions.denyOwesFee.value).toBe(false)
+        actions.answerDeny(true)
+        await denying
+    })
+
+    it('counts a fee open, paid in part or not asked yet as owed, and none paid or let go', () => {
+        expect([SignUpPaymentState.OPEN, SignUpPaymentState.PARTLY_PAID, SignUpPaymentState.NOT_ASKED].every(owesOpenFee)).toBe(true)
+        expect([SignUpPaymentState.PAID, SignUpPaymentState.WAIVED, undefined].some(owesOpenFee)).toBe(false)
+    })
+
+    it("never asks about the fee of a partner's member, who owes their own station", async () => {
+        api.events.updateFederationRegistrationStatus.mockResolvedValue(undefined)
+        const fee = {owes: vi.fn(() => true), keep: vi.fn(async () => undefined)}
+        const {actions} = actionsWith(undefined, () => RegistrationStatus.ACCEPTED, fee)
+
+        const denying = actions.deny(5, true)
+        await vi.waitFor(() => expect(actions.denyQuestion.value).toBe(true))
+        expect(actions.denyOwesFee.value).toBe(false)
+        actions.answerDeny(true)
+        await denying
+
+        expect(fee.keep).not.toHaveBeenCalled()
     })
 
     /** Moving somebody up is accepting them, a partner's member through the partner route. */

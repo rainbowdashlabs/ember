@@ -805,19 +805,33 @@ public class StationRepository {
      * @param stationId the station
      * @param module    the module
      * @param disabled  whether the station switches it off
+     * @return {@code true} when the module was switched, {@code false} when it already was as asked
      */
-    public void setModuleDisabled(int stationId, StationModule module, boolean disabled) {
+    public boolean setModuleDisabled(int stationId, StationModule module, boolean disabled) {
         if (disabled) {
-            query("""
+            return query("""
                     INSERT INTO station_disabled_module(station_id, module) VALUES (:station_id, :module)
                     ON CONFLICT DO NOTHING;""")
                     .single(call().bind("station_id", stationId).bind("module", module))
-                    .insert();
-            return;
+                    .insert()
+                    .changed();
         }
-        query("DELETE FROM station_disabled_module WHERE station_id = :station_id AND module = :module;")
+        return query("DELETE FROM station_disabled_module WHERE station_id = :station_id AND module = :module;")
                 .single(call().bind("station_id", stationId).bind("module", module))
-                .delete();
+                .delete()
+                .changed();
+    }
+
+    /**
+     * Switches off what a new station starts without, {@link StationModule#offWhenCreated()}, and leaves every
+     * other module as it is.
+     *
+     * @param stationId the station just created
+     */
+    public void switchOffForNewStation(int stationId) {
+        for (StationModule module : StationModule.offWhenCreated()) {
+            setModuleDisabled(stationId, module, true);
+        }
     }
 
     /**

@@ -20,7 +20,7 @@ test.describe('The session cookie', () => {
     const CHANGE = '/api/v1/member-table'
 
     test('a script on the page sees no session to steal', async ({managerPage: page}) => {
-        await page.goto('/station/dashboard/overview')
+        await page.goto('/org/dashboard/overview')
         await expect(page.getByTestId('app-shell')).toBeVisible()
 
         const readable = await page.evaluate(() => document.cookie)
@@ -59,7 +59,7 @@ test.describe('The session cookie', () => {
 
         expect([401, 403], 'the server never sees a session it would act on').toContain((await answered).status())
 
-        await page.goto('/station/dashboard/overview')
+        await page.goto('/org/dashboard/overview')
         await expect(page.getByTestId('app-shell'), 'the session itself is untouched').toBeVisible()
     })
 })

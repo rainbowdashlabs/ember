@@ -12,6 +12,8 @@ import dev.chojo.ember.feature.generator.entity.DateFormat;
 import dev.chojo.ember.feature.generator.entity.DatePreset;
 import dev.chojo.ember.feature.generator.entity.DocumentIssuer;
 import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
+import dev.chojo.ember.feature.generator.entity.ExemptionStatement;
+import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
 import dev.chojo.ember.feature.generator.entity.SubjectRole;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
@@ -27,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.node.BooleanNode;
 import tools.jackson.databind.node.StringNode;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -37,6 +40,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -99,6 +103,253 @@ class PlaceholderResolverTest extends RepositoryTestBase {
         profileFieldRepo.setValue(max.id(), genderField, StringNode.valueOf("männlich"));
     }
 
+    /**
+     * A receipt states what it confirms as the official form names it: a membership fee, a gift of money, or both
+     * where a collective receipt holds both; the list of donations names the kind on each line.
+     */
+    @Test
+    void aReceiptNamesTheKindOfWhatItConfirms() {
+        var fee = new FinanceFacts.Donation(LocalDate.of(2026, 3, 1), 3000, true);
+        var gift = new FinanceFacts.Donation(LocalDate.of(2026, 5, 2), 5000, false);
+
+        assertEquals(
+                "Mitgliedsbeitrag", receipt(DocumentLanguage.DE, List.of(fee)).get("finance.receiptKind"));
+        var both = receipt(DocumentLanguage.DE, List.of(fee, gift));
+        assertEquals("Geldzuwendung/Mitgliedsbeitrag", both.get("finance.receiptKind"));
+        assertTrue(both.get("finance.donations").contains("Mitgliedsbeitrag"));
+        assertTrue(both.get("finance.donations").contains("Geldzuwendung"));
+        assertEquals(
+                "Monetary donation", receipt(DocumentLanguage.EN, List.of(gift)).get("finance.receiptKind"));
+        assertEquals(
+                "Monetary donation/Membership fee",
+                receipt(DocumentLanguage.EN, List.of(fee, gift)).get("finance.receiptKind"));
+    }
+
+    /**
+     * The list of donations adds whom a line was given for only where it is not the receipt's donor, such as a child
+     * of the guardian who is the donor; a list without such lines keeps its shape.
+     */
+    @Test
+    void aDonationGivenForAChildShowsTheChild() {
+        var own = new FinanceFacts.Donation(LocalDate.of(2026, 3, 1), 5000, false);
+        var forChild = new FinanceFacts.Donation(LocalDate.of(2026, 4, 1), 3000, true, "Kim Kind");
+
+        var lines = receipt(DocumentLanguage.DE, List.of(own, forChild))
+                .get("finance.donations")
+                .split("\n");
+        var plain = receipt(DocumentLanguage.DE, List.of(own)).get("finance.donations");
+
+        assertEquals(2, lines.length);
+        assertFalse(lines[0].contains("für"), lines[0]);
+        assertTrue(lines[1].endsWith("  für Kim Kind"), lines[1]);
+        assertTrue(lines[1].startsWith("01.04.2026  Mitgliedsbeitrag  "), lines[1]);
+        assertEquals(lines[0], plain);
+        assertTrue(receipt(DocumentLanguage.EN, List.of(forChild))
+                .get("finance.donations")
+                .endsWith("  for Kim Kind"));
+    }
+
+    /**
+     * An invoice prints its net total, its VAT per rate above zero with the net amount it is due on, its gross total,
+     * which is also its amount, and its positions as plain text, one line each with the quantity in the template's
+     * language. An invoice without VAT prints its VAT as an empty value rather than a missing one.
+     */
+    @Test
+    void anInvoicePrintsItsPositionsAndTotals() {
+        var invoice = new FinanceFacts.Invoice(
+                List.of(
+                        new FinanceFacts.Position("Saalmiete", new BigDecimal("2.5"), "Tag", 4000, 19, 10000),
+                        new FinanceFacts.Position("Getränke", BigDecimal.ONE, null, 1070, 7, 1070),
+                        new FinanceFacts.Position("Spende", BigDecimal.ONE, null, 500, 0, 500)),
+                List.of(
+                        new FinanceFacts.Vat(0, 500, 0),
+                        new FinanceFacts.Vat(7, 1070, 75),
+                        new FinanceFacts.Vat(19, 10000, 1900)),
+                11570,
+                1975,
+                13545);
+
+        var german = invoice(DocumentLanguage.DE, invoice);
+        assertEquals("115,70 €", german.get("finance.netAmount"));
+        assertEquals("135,45 €", german.get("finance.grossAmount"));
+        assertEquals("135,45 €", german.get("finance.amount"));
+        assertEquals("7 % USt. auf 10,70 €: 0,75 €\n19 % USt. auf 100,00 €: 19,00 €", german.get("finance.vatAmounts"));
+        var lines = german.get("finance.positions").split("\n");
+        assertEquals(3, lines.length);
+        assertEquals("1. Saalmiete  2,5 Tag × 40,00 €  19 %  100,00 €", lines[0]);
+        assertEquals("2. Getränke  1 × 10,70 €  7 %  10,70 €", lines[1]);
+        assertTrue(
+                invoice(DocumentLanguage.EN, invoice).get("finance.positions").contains("2.5 Tag"));
+
+        var untaxed = new FinanceFacts.Invoice(
+                List.of(new FinanceFacts.Position("Beitrag", BigDecimal.ONE, null, 6000, 0, 6000)),
+                List.of(new FinanceFacts.Vat(0, 6000, 0)),
+                6000,
+                0,
+                6000);
+        var untaxedValues = invoice(DocumentLanguage.DE, untaxed);
+        assertEquals("", untaxedValues.get("finance.vatAmounts"));
+        assertEquals("60,00 €", untaxedValues.get("finance.grossAmount"));
+    }
+
+    /**
+     * The assessment period prints as its first and last year joined in the template's language, as one year where it
+     * starts and ends in the same, and as missing where the holder has none.
+     */
+    @Test
+    void theAssessmentPeriodPrintsItsYears() {
+        assertEquals("2022 bis 2024", period(DocumentLanguage.DE, 2022, 2024));
+        assertEquals("2022 to 2024", period(DocumentLanguage.EN, 2022, 2024));
+        assertEquals("2024", period(DocumentLanguage.DE, 2024, 2024));
+        assertNull(period(DocumentLanguage.DE, null, null));
+    }
+
+    /**
+     * The statement of the tax privilege prints the official form's sentence for the kind of notice: the exemption
+     * notice and the annex to the corporation tax assessment with the period, a finding under § 60a AO without one.
+     * Without a period, the first two are missing; the finding is not.
+     */
+    @Test
+    void theStatementFollowsTheKindOfNotice() {
+        assertEquals(
+                "Wir sind wegen die Förderung des Feuerschutzes nach dem Freistellungsbescheid des Finanzamtes "
+                        + "Musterstadt, StNr. 12/345, vom 01.03.2025 für den letzten Veranlagungszeitraum "
+                        + "2021 bis 2023 nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes von der "
+                        + "Körperschaftsteuer und nach § 3 Nr. 6 des Gewerbesteuergesetzes von der Gewerbesteuer "
+                        + "befreit.",
+                statement(DocumentLanguage.DE, ExemptionStatement.EXEMPTION_NOTICE, 2021, 2023));
+        assertEquals(
+                "Wir sind wegen die Förderung des Feuerschutzes nach der Anlage zum Körperschaftsteuerbescheid des "
+                        + "Finanzamtes Musterstadt, StNr. 12/345, vom 01.03.2025 für den letzten "
+                        + "Veranlagungszeitraum 2023 nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes von der "
+                        + "Körperschaftsteuer und nach § 3 Nr. 6 des Gewerbesteuergesetzes von der Gewerbesteuer "
+                        + "befreit.",
+                statement(DocumentLanguage.DE, ExemptionStatement.TAX_ASSESSMENT_ANNEX, 2023, 2023));
+        assertEquals(
+                "Die Einhaltung der satzungsmäßigen Voraussetzungen nach den §§ 51, 59, 60 und 61 AO wurde vom "
+                        + "Finanzamt Musterstadt, StNr. 12/345, mit Bescheid vom 01.03.2025 nach § 60a AO "
+                        + "gesondert festgestellt. Wir fördern nach unserer Satzung die Förderung des Feuerschutzes.",
+                statement(DocumentLanguage.DE, ExemptionStatement.SEPARATE_FINDING, null, null));
+        assertTrue(statement(DocumentLanguage.EN, ExemptionStatement.EXEMPTION_NOTICE, 2021, 2023)
+                .contains("for the last assessment period 2021 to 2023"));
+        assertNull(statement(DocumentLanguage.DE, ExemptionStatement.EXEMPTION_NOTICE, null, null));
+        assertNull(statement(DocumentLanguage.DE, null, 2021, 2023));
+    }
+
+    private static @Nullable String statement(
+            DocumentLanguage language,
+            @Nullable ExemptionStatement kind,
+            @Nullable Integer from,
+            @Nullable Integer to) {
+        var facts = new FinanceFacts(
+                "SP-2026-0001",
+                LocalDate.of(2026, 10, 2),
+                null,
+                100,
+                "",
+                "Max Muster",
+                "",
+                2026,
+                List.of(),
+                new FinanceFacts.Issuer(
+                        "Verein",
+                        "Musterstadt",
+                        "12/345",
+                        "Musterstadt",
+                        kind,
+                        LocalDate.of(2025, 3, 1),
+                        from,
+                        to,
+                        "die Förderung des Feuerschutzes",
+                        null,
+                        null),
+                null,
+                null,
+                null);
+        return resolver.forFinance(
+                        station.id(),
+                        Set.of("finance.exemptionStatement"),
+                        language,
+                        GenerationContext.forFinance(manager.id(), DocumentIssuer.NONE, facts))
+                .values()
+                .get("finance.exemptionStatement");
+    }
+
+    private static @Nullable String period(DocumentLanguage language, @Nullable Integer from, @Nullable Integer to) {
+        var facts = new FinanceFacts(
+                "SP-2026-0001",
+                LocalDate.of(2026, 10, 2),
+                null,
+                100,
+                "",
+                "Max Muster",
+                "",
+                2026,
+                List.of(),
+                new FinanceFacts.Issuer("Verein", "Musterstadt", null, null, null, null, from, to, null, null, null),
+                null,
+                null,
+                null);
+        return resolver.forFinance(
+                        station.id(),
+                        Set.of("finance.exemptionPeriod"),
+                        language,
+                        GenerationContext.forFinance(manager.id(), DocumentIssuer.NONE, facts))
+                .values()
+                .get("finance.exemptionPeriod");
+    }
+
+    private static Map<String, String> invoice(DocumentLanguage language, FinanceFacts.Invoice invoice) {
+        var facts = new FinanceFacts(
+                "RE-2026-0001",
+                LocalDate.of(2026, 10, 2),
+                LocalDate.of(2026, 10, 16),
+                invoice.grossCents(),
+                "Saalmiete",
+                "Kegelclub",
+                "",
+                null,
+                List.of(),
+                new FinanceFacts.Issuer("Verein", "Musterstadt", null, null, null, null, null, null, null, null, null),
+                null,
+                null,
+                invoice);
+        return resolver.forFinance(
+                        station.id(),
+                        Set.of(
+                                "finance.netAmount",
+                                "finance.vatAmounts",
+                                "finance.grossAmount",
+                                "finance.amount",
+                                "finance.positions"),
+                        language,
+                        GenerationContext.forFinance(manager.id(), DocumentIssuer.NONE, facts))
+                .values();
+    }
+
+    private static Map<String, String> receipt(DocumentLanguage language, List<FinanceFacts.Donation> donations) {
+        var facts = new FinanceFacts(
+                "ZB-2026-0001",
+                LocalDate.of(2026, 10, 2),
+                null,
+                donations.stream().mapToLong(FinanceFacts.Donation::amountCents).sum(),
+                "Spende",
+                "Max Muster",
+                "",
+                2026,
+                donations,
+                new FinanceFacts.Issuer("Verein", "Musterstadt", null, null, null, null, null, null, null, null, null),
+                null,
+                null,
+                null);
+        return resolver.forFinance(
+                        station.id(),
+                        Set.of("finance.receiptKind", "finance.donations"),
+                        language,
+                        GenerationContext.forFinance(manager.id(), DocumentIssuer.NONE, facts))
+                .values();
+    }
+
     private static StationMember member(String email, String first, String last) {
         var account = accountRepo.create(email, first, last);
         return stationMemberRepo.create(station.id(), account.id());
@@ -110,7 +361,7 @@ class PlaceholderResolverTest extends RepositoryTestBase {
             @Nullable List<String> options,
             @Nullable Map<String, Map<String, PronounSet>> pronouns) {
         var config = new ProfileFieldConfig(
-                null, false, false, options, null, false, null, null, null, null, null, null, null, null, null,
+                null, false, false, options, null, false, null, null, null, null, null, null, null, null, null, null,
                 pronouns);
         return profileFieldRepo
                 .create(station.id(), name, type, config, false, false, null)

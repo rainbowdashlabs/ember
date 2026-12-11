@@ -9,8 +9,8 @@ import { useI18n } from 'vue-i18n'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
-import {StationPermission, type Inventory, type MemberWithName, type ProcurementResponse} from '@/api/generated/schema'
-import { procurement, inventory, stationMembers } from '@/api'
+import {StationModule, StationPermission, type Inventory, type MemberWithName, type ProcurementResponse} from '@/api/generated/schema'
+import { finance, procurement, inventory, stationMembers } from '@/api'
 import { useSession } from '@/composables/useSession'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import { useInventoryRoutes } from '@/composables/useInventoryRoutes'
@@ -22,16 +22,29 @@ import ProcurementList from './procurementview/ProcurementList.vue'
 import ProcurementCreateModal from './procurementview/ProcurementCreateModal.vue'
 import ProcurementStockModal from './procurementview/ProcurementStockModal.vue'
 import ProcurementTotals from './procurementview/ProcurementTotals.vue'
-import {keptFilter, totalKeyOf, totalsOf} from './procurementview/orderTotals'
+import ProcurementCosts from './procurementview/ProcurementCosts.vue'
+import ProcurementInvoiceModal from './procurementview/ProcurementInvoiceModal.vue'
+import {costsOf, keptFilter, totalKeyOf, totalsOf, type CostYear} from './procurementview/orderTotals'
+import {financialYearOf} from '@/components/finance/financialYear'
+import {todayIsoDate} from '@/util/format'
 
 const { t } = useI18n()
 const routes = useInventoryRoutes()
-const { hasPermission } = useSession()
+const { hasPermission, isModuleEnabled } = useSession()
 const canManageProcurement = computed(() => hasPermission(StationPermission.INVENTORY_PROCUREMENT))
+
+/**
+ * Whether invoices are named from the station's finances. An association's own orders are kept apart from any
+ * station's finances, so its page leaves them out.
+ */
+const withFinances = computed(() => !!routes.member && isModuleEnabled(StationModule.FINANCE))
 
 const entries = ref<ProcurementResponse[]>([])
 const inventories = ref<Inventory[]>([])
 const members = ref<MemberWithName[]>([])
+
+/** The financial year the costs are summed up for: the station's current one, or the calendar year without finances. */
+const costYear = ref<CostYear>({year: financialYearOf(todayIsoDate(), 1), startMonth: 1})
 
 const showCreateModal = ref(false)
 
@@ -44,11 +57,13 @@ const {highlightId, reveal: revealEntry} = useQueryHighlight('entry')
  * anybody, so it neither offers the choice nor is allowed to ask who there is.
  */
 const {loading, failure} = useAsyncLoader(async () => {
-  const [e, inv, m] = await Promise.all([
+  const [e, inv, m, settings] = await Promise.all([
     procurement.listProcurement(),
     inventory.listInventories(),
     routes.member ? stationMembers.listMembers().catch(() => []) : Promise.resolve([]),
+    withFinances.value ? finance.getFinanceSettings().catch(() => null) : Promise.resolve(null),
   ])
+  if (settings) costYear.value = {year: settings.currentYear, startMonth: settings.yearStartMonth}
   entries.value = e
   inventories.value = inv
   members.value = m
@@ -122,7 +137,17 @@ async function setOrdered(id: number, ordered: boolean) {
   await reloadEntries()
 }
 
+const priceEntry = ref<ProcurementResponse | null>(null)
+const showPriceModal = ref(false)
+
+/** Opens the price and the invoice of an order. */
+function openPrice(entry: ProcurementResponse) {
+  priceEntry.value = entry
+  showPriceModal.value = true
+}
+
 const totals = computed(() => totalsOf(entries.value))
+const costs = computed(() => costsOf(entries.value, costYear.value))
 const totalFilter = ref<string | null>(null)
 watch(totals, current => { totalFilter.value = keptFilter(totalFilter.value, current) })
 const shownEntries = computed(() => totalFilter.value === null
@@ -157,31 +182,42 @@ const shownEntries = computed(() => totalFilter.value === null
         :loading="loading"
       >
         <ProcurementTotals v-model="totalFilter" :totals="totals" class="mb-6"/>
+        <ProcurementCosts :costs="costs" :year="costYear" class="mb-6"/>
         <ProcurementList
           :entries="shownEntries"
           :can-manage-procurement="canManageProcurement"
+          :with-finances="withFinances"
           :highlight-id="highlightId"
           @fulfill="fulfillEntry"
           @ordered="setOrdered"
           @from-stock="openFromStock"
           @delete="deleteEntry"
+          @price="openPrice"
         />
       </AsyncSection>
-
-      <ProcurementStockModal
-        v-if="stockEntry"
-        v-model="showStockModal"
-        :entry="stockEntry"
-        @issued="reloadEntries"
-      />
-
-      <ProcurementCreateModal
-        v-model="showCreateModal"
-        :inventories="orderableInventories"
-        :members="members"
-        @created="onCreated"
-      />
     </div>
+
+    <ProcurementStockModal
+      v-if="stockEntry"
+      v-model="showStockModal"
+      :entry="stockEntry"
+      @issued="reloadEntries"
+    />
+
+    <ProcurementInvoiceModal
+      v-if="priceEntry"
+      v-model="showPriceModal"
+      :entry="priceEntry"
+      :with-finances="withFinances"
+      @changed="reloadEntries"
+    />
+
+    <ProcurementCreateModal
+      v-model="showCreateModal"
+      :inventories="orderableInventories"
+      :members="members"
+      @created="onCreated"
+    />
 
     <ConfirmDeleteModal
       v-model="showDeleteEntry"

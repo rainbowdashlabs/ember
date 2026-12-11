@@ -8,6 +8,7 @@ import {createCrudResource} from './crud'
 import type {
     GroupDetail,
     GroupRequest,
+    FieldCare,
     MemberGroup,
     MemberWithName,
     Permission,
@@ -40,6 +41,12 @@ export async function getGroupPermissions(groupId: number): Promise<Permission[]
 
 export async function setGroupPermissions(groupId: number, data: SetGroupPermissionsRequest): Promise<Permission[]> {
     const res = await client.put<Permission[]>(`/groups/${groupId}/permissions`, data)
+    return res.data
+}
+
+/** The profile fields a group looks after, each with whether it writes the answers too. */
+export async function getCaredFields(groupId: number): Promise<FieldCare[]> {
+    const res = await client.get<FieldCare[]>(`/groups/${groupId}/cared-fields`)
     return res.data
 }
 

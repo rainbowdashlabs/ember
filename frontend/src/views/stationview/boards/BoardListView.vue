@@ -62,11 +62,11 @@ const {failure: createFailure, run: runCreate} = useAsyncAction(async () => {
     createDescription.value = ''
     createShortKey.value = ''
     createPreset.value = LanePreset.SIMPLE
-    await router.push(`/station/boards/${board.shortKey}`)
+    await router.push(`/org/boards/${board.shortKey}`)
 })
 
 function boardPage(board: Board): string {
-    return `/station/boards/${board.shortKey}`
+    return `/org/boards/${board.shortKey}`
 }
 
 function handleCreate() {
@@ -103,7 +103,7 @@ function handleCreate() {
                     <BoardCard
                         :board="board"
                         manageable
-                        @settings="router.push(`/station/boards/${board.shortKey}/settings`)"
+                        @settings="router.push(`/org/boards/${board.shortKey}/settings`)"
                         @delete="confirmDelete(board)"
                     />
                 </RowLink>

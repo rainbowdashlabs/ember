@@ -38,7 +38,7 @@ test.describe('System news', () => {
 
         await expect(adminPage.getByText(notice).first()).toBeVisible()
 
-        await managerPage.goto('/station/news')
+        await managerPage.goto('/org/news')
         await expect(managerPage.getByText(notice).first()).toBeVisible()
         await expect(managerPage.getByText('Ember').first()).toBeVisible()
     })
@@ -70,7 +70,7 @@ test.describe('System news', () => {
         await adminPage.getByRole('button', {name: 'Veröffentlichen'}).click()
         await expect(adminPage.getByText(notice).first()).toBeVisible()
 
-        await managerPage.goto('/station/news')
+        await managerPage.goto('/org/news')
         await managerPage.getByText(notice).first().click()
         await expect(managerPage.locator('img[src*="/api/v1/public/media/instance/"]').first()).toBeVisible()
     })
@@ -102,7 +102,7 @@ test.describe('System news', () => {
         await expect(adminPage.getByRole('button', {name: 'Mit dem Seiten-Editor schreiben'}), 'the switch is one way')
             .toHaveCount(0)
 
-        await managerPage.goto('/station/news')
+        await managerPage.goto('/org/news')
         await managerPage.getByText(notice).first().click()
         await expect(managerPage.getByText(written).first()).toBeVisible()
     })
@@ -123,7 +123,7 @@ test.describe('System news', () => {
         await adminPage.getByRole('button', {name: 'Veröffentlichen'}).click()
         await expect(adminPage.getByText(notice).first()).toBeVisible()
 
-        await managerPage.goto('/station/news')
+        await managerPage.goto('/org/news')
         await expect(managerPage.getByText(notice).first()).toBeVisible()
 
         await adminPage.getByTestId('system-news').filter({hasText: notice})
@@ -131,7 +131,7 @@ test.describe('System news', () => {
         await adminPage.getByRole('button', {name: 'Löschen', exact: true}).last().click()
         await expect(adminPage.getByTestId('system-news').filter({hasText: notice})).toHaveCount(0)
 
-        await managerPage.goto('/station/news')
+        await managerPage.goto('/org/news')
         await expect(managerPage.getByText(notice)).toHaveCount(0)
     })
 
@@ -162,7 +162,7 @@ test.describe('System news', () => {
         await adminPage.getByRole('button', {name: 'Veröffentlichen'}).click()
         await expect(adminPage.getByText(notice).first()).toBeVisible()
 
-        await memberPage.goto('/station/news')
+        await memberPage.goto('/org/news')
         await expect(memberPage.getByText(forAll).first()).toBeVisible()
         await expect(memberPage.getByText(notice)).toHaveCount(0)
     })

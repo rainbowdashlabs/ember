@@ -21,6 +21,7 @@ import dev.chojo.ember.feature.events.service.EventSignUpGuards;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
 import dev.chojo.ember.feature.events.service.RegistrationAnswerReminder;
 import dev.chojo.ember.feature.events.service.RegistrationRowLookups;
+import dev.chojo.ember.feature.events.service.WithdrawalDeadlineService;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.members.service.MemberIdentityFactory;
@@ -83,7 +84,8 @@ class AwaitingAnswerRouteTest {
                 mock(EventVisibility.class),
                 new EventSignUpGuards(guardians),
                 awaiting,
-                EventAuthorityStub.none());
+                EventAuthorityStub.none(),
+                mock(WithdrawalDeadlineService.class));
 
         var harness = RouteHarness.serving(routes);
         var answer = harness.request(client -> client.get(

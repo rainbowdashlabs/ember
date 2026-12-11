@@ -7,6 +7,7 @@ import client from './client'
 import {createCrudResource} from './crud'
 import type {
     CreateMemberRequest,
+    FormerCheckReport,
     FormerCheckResponse,
     MemberCompletion,
     MemberGroup,
@@ -108,6 +109,12 @@ export async function setManaged(memberId: number, managedIds: number[]): Promis
 
 export async function listFormerMembers(): Promise<MemberWithName[]> {
     const res = await client.get<MemberWithName[]>('/station-members/former')
+    return res.data
+}
+
+/** What marking a member former would meet: what keeps it from happening and what stays open, never blocking. */
+export async function formerCheck(memberId: number): Promise<FormerCheckReport> {
+    const res = await client.get<FormerCheckReport>(`/station-members/${memberId}/former-check`)
     return res.data
 }
 

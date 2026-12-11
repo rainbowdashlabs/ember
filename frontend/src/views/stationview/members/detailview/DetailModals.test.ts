@@ -6,13 +6,22 @@
 /** @vitest-environment happy-dom */
 import {mount, shallowMount} from '@vue/test-utils'
 import {afterEach, beforeAll, describe, expect, it} from 'vitest'
-import Modal from '@/components/feedback/Modal.vue'
+import type {FormerCheckReport} from '@/api/generated/schema'
 import {followModifierKeys} from '@/util/modifierKeys'
 import DetailModals from './DetailModals.vue'
+import FormerMemberDialog from '../former/FormerMemberDialog.vue'
 
 /** The detail page's own handle on the modals. */
 interface Opener {
     openFormerModal: () => void
+}
+
+function check(canMarkFormer: boolean): FormerCheckReport {
+    return {
+        canMarkFormer,
+        blocks: canMarkFormer ? [] : [{kind: 'INVENTORY', count: 2}],
+        points: [],
+    }
 }
 
 function modals(canMarkFormer: boolean) {
@@ -20,7 +29,8 @@ function modals(canMarkFormer: boolean) {
         props: {
             memberDisplayName: 'Lena Weber',
             canMarkFormer,
-            formerBlockReasons: canMarkFormer ? [] : ['Hat noch Kleidung'],
+            formerCheck: check(canMarkFormer),
+            formerCheckFailure: null,
             markingFormer: false,
             deletingMember: false,
             allMembers: [],
@@ -35,7 +45,7 @@ function holdShift(held: boolean) {
 }
 
 function formerDialogOpen(wrapper: ReturnType<typeof modals>): boolean {
-    return wrapper.findAllComponents(Modal)[0]!.props('modelValue') as boolean
+    return wrapper.findComponent(FormerMemberDialog).props('modelValue') as boolean
 }
 
 /** Marking a member former asks first; shift skips the question, but never the reasons it cannot be done. */
@@ -51,6 +61,7 @@ describe('DetailModals', () => {
 
         expect(formerDialogOpen(wrapper)).toBe(true)
         expect(wrapper.emitted('markFormer')).toBeUndefined()
+        expect(wrapper.emitted('checkFormer')).toHaveLength(1)
     })
 
     it('marks the member former at once while shift is held', async () => {
@@ -69,7 +80,8 @@ describe('DetailModals', () => {
             props: {
                 memberDisplayName: 'Lena Weber',
                 canMarkFormer: false,
-                formerBlockReasons: [],
+                formerCheck: null,
+                formerCheckFailure: null,
                 markingFormer: false,
                 deletingMember: false,
                 allMembers: [],
@@ -80,7 +92,7 @@ describe('DetailModals', () => {
         })
 
         ;(wrapper.vm as unknown as Opener).openFormerModal()
-        await wrapper.setProps({canMarkFormer: true})
+        await wrapper.setProps({canMarkFormer: true, formerCheck: check(true)})
         const confirm = wrapper.findAll('button').find(button => /markFormer|ehemalig markieren/.test(button.text()))
         await confirm!.trigger('click')
 

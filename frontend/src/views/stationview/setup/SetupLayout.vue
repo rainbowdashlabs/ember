@@ -44,11 +44,11 @@ const {load: loadStatus} = useSetupStatus()
 onMounted(async () => {
     if (!sessionLoaded.value) await loadSession()
     if (!hasPermission(StationPermission.STATION_ADMINISTRATOR)) {
-        router.replace('/station/dashboard/overview')
+        router.replace('/org/dashboard/overview')
         return
     }
     if (sessionInfo.value?.setupCompletedAt) {
-        router.replace('/station/dashboard/overview')
+        router.replace('/org/dashboard/overview')
         return
     }
     await loadStatus()

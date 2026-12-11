@@ -223,7 +223,7 @@ const drivers: RestrictionAudience = {...nobody, groupIds: [2]}
 
 /** What the editor reads of an original: kept to one group, with two reminders. */
 function copyDetail(event: StationEvent, fields: AppointmentField[] = []): EventEditDetail {
-    return {event, restrictions: {register: drivers, view: nobody}, fields, reminders: [7, 1]}
+    return {event, restrictions: {register: drivers, view: nobody}, fields, reminders: [7, 1], withdrawalDeadline: noDeadline()}
 }
 
 describe('useEventForm.applyCopy', () => {
@@ -342,6 +342,7 @@ describe('useEventForm weekday', () => {
             getRestrictions: vi.fn().mockResolvedValue({register: null, view: null}),
             getEventFields: vi.fn().mockResolvedValue([]),
             getEventReminders: vi.fn().mockResolvedValue([]),
+            getWithdrawalDeadline: vi.fn().mockResolvedValue({rule: {kind: 'NONE', at: null, offsetMinutes: null, anchor: null}, closesAt: null}),
         })
         const form = useEventForm()
         await form.loadEvent(1)

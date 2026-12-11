@@ -6,13 +6,20 @@
 package dev.chojo.ember.feature.generator.service;
 
 import dev.chojo.ember.api.refusal.DocumentRefusal;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.api.refusal.RefusalDetail;
+import dev.chojo.ember.feature.content.entity.CellContentType;
+import dev.chojo.ember.feature.generator.entity.BuiltInPlaceholder;
 import dev.chojo.ember.feature.generator.entity.DocumentIssuer;
 import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplateDraft;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplateKind;
+import dev.chojo.ember.feature.generator.entity.LetterContent;
+import dev.chojo.ember.feature.generator.entity.PdfContent;
+import dev.chojo.ember.feature.generator.entity.PdfFieldKind;
 import dev.chojo.ember.feature.generator.entity.TemplateContent;
+import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.entity.TemplateSigning;
 import dev.chojo.ember.feature.generator.repository.DocumentTemplateRepository;
 import dev.chojo.ember.feature.generator.repository.PdfTemplateRepository;
@@ -28,6 +35,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 /**
  * Turns what the editor sends into a template a station or an association may keep, refusing what it may
@@ -44,12 +52,19 @@ import java.util.Objects;
  * to participants to sign. It stays one for as long as an appointment or an appointment template
  * requires it.
  *
+ * <p>A template with a finance kind draws invoices or donation receipts and is kept by a station only. It is
+ * never offered for self service or appointments, and its file name holds the document's number unless the
+ * request gives another.
+ *
  * <p>Signed documents are kept for at most {@link TemplateSigning#MAX_RETENTION_MONTHS} months after the
  * member has gone. A request that leaves out how they are kept keeps what the template had, so an older
  * editor never resets it.
  */
 @Singleton
 public class TemplateChecks {
+    /** The signing settings of a finance template, which is never signed: nothing kept past the member, no copy. */
+    private static final TemplateSigning UNSIGNED = new TemplateSigning(null, false);
+
     /** The longest name a template may have. */
     static final int MAX_NAME = 120;
 
@@ -144,9 +159,18 @@ public class TemplateChecks {
             String name,
             @Nullable DocumentTemplate existing,
             DocumentIssuer issuer) {
+        var financeKind = financeKind(owner, request, existing);
         String titlePattern = pattern(request.titlePattern(), name + " {{today}}");
-        String fileNamePattern = pattern(request.fileNamePattern(), name + " {{member.lastName}} {{today}}");
+        String fileNamePattern = pattern(
+                request.fileNamePattern(),
+                financeKind.drawsFinance()
+                        ? name + " {{" + BuiltInPlaceholder.FINANCE_NUMBER.key() + "}}"
+                        : name + " {{member.lastName}} {{today}}");
         var content = content(owner, request, existing);
+        if (financeKind.drawsFinance() && signs(content)) throw FinanceRefusal.FINANCE_TEMPLATE_SIGNING.raise();
+        if (financeKind != TemplateFinanceKind.INVOICE && listsPositions(content)) {
+            throw FinanceRefusal.FINANCE_POSITIONS_OUTSIDE_INVOICE.raise();
+        }
         int cooldown = Objects.requireNonNullElse(request.cooldownDays(), DEFAULT_COOLDOWN_DAYS);
         if (cooldown < 0) throw DocumentRefusal.DOCUMENT_TEMPLATE_COOLDOWN_NEGATIVE.raise();
         var audience = Objects.requireNonNullElse(request.audience(), RestrictionAudience.empty());
@@ -167,11 +191,55 @@ public class TemplateChecks {
                 issuer.memberId(),
                 issuer.function(),
                 content,
-                signing(request.signing(), existing, legal),
-                QuestionChecks.checked(request.questions()));
+                financeKind.drawsFinance() ? UNSIGNED : signing(request.signing(), existing, legal),
+                QuestionChecks.checked(request.questions()),
+                financeKind);
         catalogue.requireKnown(owner, draft);
         fonts.requireReachable(owner, content);
         return draft;
+    }
+
+    /**
+     * The finance kind of a template: as asked, else as the template being changed had it, else none. A
+     * finance template is kept by a station only and is never offered for self service or appointments.
+     */
+    private static TemplateFinanceKind financeKind(
+            Owner owner, DocumentTemplateRequest request, @Nullable DocumentTemplate existing) {
+        var asked = request.financeKind();
+        var kind = asked != null ? asked : existing == null ? TemplateFinanceKind.NONE : existing.financeKind();
+        if (!kind.drawsFinance()) return kind;
+        if (!(owner instanceof Owner.Station)) throw FinanceRefusal.FINANCE_TEMPLATE_OF_ASSOCIATION.raise();
+        if (request.selfService() || request.forAppointments()) {
+            throw FinanceRefusal.FINANCE_TEMPLATE_FOR_MEMBERS.raise();
+        }
+        return kind;
+    }
+
+    /**
+     * Whether a template's content asks for signatures: a signature line or a line signers fill in on a letter, a
+     * signature field or a field signers fill in on a PDF. A finance document is issued, never signed, so a finance
+     * template carries none.
+     */
+    private static boolean signs(TemplateContent content) {
+        return switch (content) {
+            case LetterContent letter ->
+                Stream.of(letter.header(), letter.footer(), letter.body())
+                        .flatMap(LetterContent::blocks)
+                        .anyMatch(cell -> cell.contentType() == CellContentType.SIGNATURE
+                                || cell.contentType() == CellContentType.FILL_IN);
+            case PdfContent pdf ->
+                pdf.layout().fields().stream()
+                        .anyMatch(field ->
+                                field.kind() == PdfFieldKind.SIGNATURE || field.kind() == PdfFieldKind.FILL_IN);
+        };
+    }
+
+    /** Whether a template's letter prints an invoice's positions, which only an invoice has. */
+    private static boolean listsPositions(TemplateContent content) {
+        return content instanceof LetterContent letter
+                && Stream.of(letter.header(), letter.footer(), letter.body())
+                        .flatMap(LetterContent::blocks)
+                        .anyMatch(cell -> cell.contentType() == CellContentType.FINANCE_POSITIONS);
     }
 
     /**

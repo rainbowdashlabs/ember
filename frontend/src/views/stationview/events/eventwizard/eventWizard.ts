@@ -38,6 +38,7 @@ export const EventWizardSteps = {
   WHERE: 'where',
   WHO: 'who',
   REGISTRATION: 'registration',
+  FEE: 'fee',
   ATTENDANCE: 'attendance',
   PARTNERS: 'partners',
   SUMMARY: 'summary',
@@ -49,11 +50,14 @@ export interface EventWizardOffers {
   templates: boolean
   /** Whether the reader may share appointments and the station has partners to share with. */
   partners: boolean
+  /** Whether the station keeps its finances, the reader keeps the books of an account, and the appointment is one-off. */
+  fee: boolean
 }
 
 /**
  * The steps of the appointment wizard, in order. Starting from a template is asked only where there are
- * templates, sharing only where there are partners and the reader may share. The attendance sheet is chosen before
+ * templates, sharing only where there are partners and the reader may share, a fee only where the reader may ask one
+ * on a one-off appointment. The attendance sheet is chosen before
  * the places, so the sheet's place fields can be taken over there, tied to the sheet. What and when needs what the
  * editor cannot save without, and an end that is not before the start; everything after it may be left as
  * it is.
@@ -80,6 +84,7 @@ export function eventWizardSteps(
     step(s.WHERE, {optional: true}),
     step(s.WHO, {optional: true}),
     step(s.REGISTRATION, {optional: true}),
+    step(s.FEE, {applies: () => offers.fee, optional: true}),
     step(s.PARTNERS, {applies: () => offers.partners, optional: true}),
     step(s.SUMMARY),
   ]

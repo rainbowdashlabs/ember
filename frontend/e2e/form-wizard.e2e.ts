@@ -13,9 +13,9 @@ test.describe('Creating a form with the wizard', () => {
      */
     test('a members\' form is created with its question and the builder opens', async ({managerPage: page}) => {
         const title = unique('Wizardabfrage')
-        await page.goto('/station/forms')
+        await page.goto('/org/forms')
         await page.getByTestId('form-wizard-open').click()
-        await expect(page).toHaveURL(/\/station\/forms\/wizard/)
+        await expect(page).toHaveURL(/\/org\/forms\/wizard/)
 
         const next = () => page.getByTestId('wizard-next').click()
         const stepTitle = page.getByTestId('wizard-step-title')
@@ -36,7 +36,7 @@ test.describe('Creating a form with the wizard', () => {
         await expect(stepTitle).toHaveText('Alles richtig?')
         await page.getByTestId('wizard-finish').click()
 
-        await expect(page).toHaveURL(/\/station\/forms\/\d+\/edit/)
+        await expect(page).toHaveURL(/\/org\/forms\/\d+\/edit/)
         await expect(page.getByTestId('wizard-created-notice')).toBeVisible()
 
         const id = Number(/forms\/(\d+)\/edit/.exec(page.url())?.[1])

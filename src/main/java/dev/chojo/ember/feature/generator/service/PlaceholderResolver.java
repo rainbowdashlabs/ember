@@ -13,6 +13,8 @@ import dev.chojo.ember.feature.generator.entity.DateFormat;
 import dev.chojo.ember.feature.generator.entity.DateKind;
 import dev.chojo.ember.feature.generator.entity.DocumentIssuer;
 import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
+import dev.chojo.ember.feature.generator.entity.ExemptionStatement;
+import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
 import dev.chojo.ember.feature.generator.entity.PlaceholderKey;
 import dev.chojo.ember.feature.generator.entity.PronounKey;
@@ -39,6 +41,7 @@ import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.owner.Owner;
 import dev.chojo.ember.util.DocumentWord;
+import dev.chojo.ember.util.EuroAmounts;
 import dev.chojo.ember.util.StoredDay;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -61,6 +64,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
@@ -92,6 +96,23 @@ import java.util.stream.Stream;
  */
 @Singleton
 public class PlaceholderResolver {
+    private static final String EXEMPT_DE = """
+            Wir sind wegen %s nach %s des Finanzamtes %s, StNr. %s, vom %s für den letzten Veranlagungszeitraum \
+            %s nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes von der Körperschaftsteuer und nach § 3 Nr. 6 \
+            des Gewerbesteuergesetzes von der Gewerbesteuer befreit.""";
+    private static final String EXEMPT_EN = """
+            For %s we are exempt from corporation tax under § 5 (1) no. 9 of the Corporation Tax Act and from trade \
+            tax under § 3 no. 6 of the Trade Tax Act by %s of the tax office %s, tax number %s, of %s for the last \
+            assessment period %s.""";
+    private static final String FINDING_DE = """
+            Die Einhaltung der satzungsmäßigen Voraussetzungen nach den §§ 51, 59, 60 und 61 AO wurde vom Finanzamt \
+            %s, StNr. %s, mit Bescheid vom %s nach § 60a AO gesondert festgestellt. Wir fördern nach unserer Satzung \
+            %s.""";
+    private static final String FINDING_EN = """
+            Compliance with the statutory requirements under §§ 51, 59, 60 and 61 of the Fiscal Code was separately \
+            found by the tax office %s, tax number %s, by notice of %s under § 60a of the Fiscal Code. Under our \
+            statutes we promote %s.""";
+
     private final StationRepository stations;
     private final StationMemberRepository members;
     private final MemberNameResolver names;
@@ -224,6 +245,47 @@ public class PlaceholderResolver {
                 missing.add(key);
             } else {
                 values.put(key, value);
+            }
+        }
+        return new ResolvedValues(values, missing, List.of());
+    }
+
+    /**
+     * The values of an invoice or a donation receipt a finance template draws, about no member: what the
+     * document states, today's date, the data of the station and its association, and the issuer and whoever
+     * draws it. A key that reads a member, a guardian or an answer stays without a value.
+     *
+     * @param stationId the station the document is drawn at
+     * @param keys      the keys the template uses, a date with the format written after it
+     * @param language  the language the template writes in
+     * @param context   who draws it, who issues it and what it states
+     * @return the values by the keys that name them, and the keys without one
+     */
+    public ResolvedValues forFinance(
+            int stationId, Set<String> keys, DocumentLanguage language, GenerationContext context) {
+        var place = new StationFacts(new Place(
+                stations.findById(stationId).orElse(null),
+                clusters.findByStation(stationId).orElse(null)));
+        var reading = new Reading(batch(List.of()), place, 0, language, context);
+        var values = new LinkedHashMap<String, String>();
+        var missing = new ArrayList<String>();
+        for (String key : keys) {
+            boolean aboutNoMember = BuiltInPlaceholder.of(key)
+                    .filter(placeholder -> placeholder.needsNoMember()
+                            || placeholder.financeOnly()
+                            || placeholder == BuiltInPlaceholder.ISSUER_FULL_NAME
+                            || placeholder == BuiltInPlaceholder.ISSUER_FUNCTION
+                            || placeholder == BuiltInPlaceholder.GENERATED_BY)
+                    .isPresent();
+            var read = aboutNoMember ? reading.value(key).map(String::strip) : Optional.<String>empty();
+            boolean emptyIsAValue = read.isPresent()
+                    && BuiltInPlaceholder.of(key)
+                            .filter(BuiltInPlaceholder::mayBeEmpty)
+                            .isPresent();
+            if (read.filter(value -> !value.isEmpty() || emptyIsAValue).isPresent()) {
+                values.put(key, read.get());
+            } else {
+                missing.add(key);
             }
         }
         return new ResolvedValues(values, missing, List.of());
@@ -512,6 +574,14 @@ public class PlaceholderResolver {
                 case TODAY -> Optional.of(today());
                 case EVENT_START -> event.map(facts -> facts.start().atZone(zone));
                 case EVENT_END -> event.map(facts -> facts.end().atZone(zone));
+                case FINANCE_DATE -> finance().map(FinanceFacts::issuedOn);
+                case FINANCE_DUE_DATE -> finance().map(FinanceFacts::dueDate);
+                case FINANCE_DONATION_DATE ->
+                    finance()
+                            .flatMap(facts ->
+                                    facts.donations().stream().findFirst().map(FinanceFacts.Donation::day));
+                case FINANCE_EXEMPTION_DATE ->
+                    finance().map(facts -> facts.holder().exemptionNoticeDate());
                 default -> Optional.empty();
             };
         }
@@ -555,7 +625,40 @@ public class PlaceholderResolver {
                 case MEMBER_LAST_NAME -> names.parts(memberId).lastName();
                 case MEMBER_FULL_NAME -> names.official(memberId);
                 case MEMBER_CALLED_NAME -> names.called(memberId);
-                case MEMBER_BIRTH_DATE, MEMBER_JOIN_DATE, EVENT_START, EVENT_END, TODAY -> standard(placeholder);
+                case MEMBER_BIRTH_DATE,
+                        MEMBER_JOIN_DATE,
+                        EVENT_START,
+                        EVENT_END,
+                        TODAY,
+                        FINANCE_DATE,
+                        FINANCE_DUE_DATE,
+                        FINANCE_DONATION_DATE,
+                        FINANCE_EXEMPTION_DATE -> standard(placeholder);
+                case FINANCE_NUMBER,
+                        FINANCE_AMOUNT,
+                        FINANCE_AMOUNT_IN_WORDS,
+                        FINANCE_PURPOSE,
+                        FINANCE_RECIPIENT_NAME,
+                        FINANCE_RECIPIENT_ADDRESS,
+                        FINANCE_DONATIONS,
+                        FINANCE_YEAR,
+                        FINANCE_RECEIPT_KIND,
+                        FINANCE_HOLDER_NAME,
+                        FINANCE_HOLDER_ADDRESS,
+                        FINANCE_TAX_NUMBER,
+                        FINANCE_TAX_OFFICE,
+                        FINANCE_EXEMPTION_PERIOD,
+                        FINANCE_EXEMPTION_STATEMENT,
+                        FINANCE_EXEMPT_PURPOSES,
+                        FINANCE_SIGNATORY,
+                        FINANCE_VAT_NOTE,
+                        FINANCE_IBAN,
+                        FINANCE_BANK_NAME ->
+                    finance().map(facts -> financeText(placeholder, facts)).orElse(null);
+                case FINANCE_NET_AMOUNT, FINANCE_VAT_AMOUNTS, FINANCE_GROSS_AMOUNT, FINANCE_POSITIONS ->
+                    finance()
+                            .map(facts -> invoiceText(placeholder, facts.invoice()))
+                            .orElse(null);
                 case MEMBER_AGE ->
                     birthDate()
                             .map(born ->
@@ -590,6 +693,179 @@ public class PlaceholderResolver {
                     yield by == null ? null : names.official(by);
                 }
             };
+        }
+
+        private Optional<FinanceFacts> finance() {
+            return Optional.ofNullable(context.finance());
+        }
+
+        /** A value of a finance document that is no date, empty text counting as none. */
+        private @Nullable String financeText(BuiltInPlaceholder placeholder, FinanceFacts facts) {
+            var holder = facts.holder();
+            String text =
+                    switch (placeholder) {
+                        case FINANCE_NUMBER -> facts.number();
+                        case FINANCE_AMOUNT -> EuroAmounts.figures(facts.amountCents(), documentLanguage);
+                        case FINANCE_AMOUNT_IN_WORDS -> EuroAmounts.words(facts.amountCents(), documentLanguage);
+                        case FINANCE_PURPOSE -> facts.purpose();
+                        case FINANCE_RECIPIENT_NAME -> facts.recipientName();
+                        case FINANCE_RECIPIENT_ADDRESS -> facts.recipientAddress();
+                        case FINANCE_DONATIONS -> donationList(facts);
+                        case FINANCE_YEAR -> facts.year() == null ? null : String.valueOf(facts.year());
+                        case FINANCE_RECEIPT_KIND -> receiptKind(facts);
+                        case FINANCE_HOLDER_NAME -> holder.name();
+                        case FINANCE_HOLDER_ADDRESS -> holder.address();
+                        case FINANCE_TAX_NUMBER -> holder.taxNumber();
+                        case FINANCE_TAX_OFFICE -> holder.taxOffice();
+                        case FINANCE_EXEMPTION_PERIOD -> exemptionPeriod(holder);
+                        case FINANCE_EXEMPTION_STATEMENT -> exemptionStatement(holder);
+                        case FINANCE_EXEMPT_PURPOSES -> holder.exemptPurposes();
+                        case FINANCE_SIGNATORY -> holder.signatory();
+                        case FINANCE_VAT_NOTE -> holder.vatNote();
+                        case FINANCE_IBAN -> facts.iban();
+                        case FINANCE_BANK_NAME -> facts.bankName();
+                        default -> null;
+                    };
+            return text == null || text.isBlank() ? null : text;
+        }
+
+        /**
+         * A value an invoice's positions give: its net total, its VAT per rate, its gross total, or its positions as
+         * plain text; nothing for a receipt.
+         */
+        private @Nullable String invoiceText(BuiltInPlaceholder placeholder, FinanceFacts.@Nullable Invoice invoice) {
+            if (invoice == null) return null;
+            return switch (placeholder) {
+                case FINANCE_NET_AMOUNT -> EuroAmounts.figures(invoice.netCents(), documentLanguage);
+                case FINANCE_GROSS_AMOUNT -> EuroAmounts.figures(invoice.grossCents(), documentLanguage);
+                case FINANCE_VAT_AMOUNTS -> vatList(invoice);
+                case FINANCE_POSITIONS -> positionList(invoice);
+                default -> null;
+            };
+        }
+
+        /**
+         * The VAT of an invoice, one line per rate above zero with the net amount it is due on, such as
+         * {@code 19 % USt. auf 100,00 €: 19,00 €}; empty, though not missing, where no position carries VAT.
+         */
+        private String vatList(FinanceFacts.Invoice invoice) {
+            boolean german = documentLanguage == DocumentLanguage.DE;
+            var lines = invoice.vat().stream()
+                    .filter(share -> share.rate() > 0)
+                    .map(share -> share.rate() + (german ? " % USt. auf " : " % VAT on ")
+                            + EuroAmounts.figures(share.netCents(), documentLanguage) + ": "
+                            + EuroAmounts.figures(share.vatCents(), documentLanguage))
+                    .toList();
+            return String.join("\n", lines);
+        }
+
+        /**
+         * The positions of an invoice as plain text for a template that has no table for them, one line each: its
+         * number, text, quantity and unit, unit price, VAT rate and net amount.
+         */
+        private String positionList(FinanceFacts.Invoice invoice) {
+            var positions = invoice.positions();
+            return IntStream.range(0, positions.size())
+                    .mapToObj(index -> positionLine(index + 1, positions.get(index)))
+                    .collect(Collectors.joining("\n"));
+        }
+
+        private String positionLine(int number, FinanceFacts.Position position) {
+            String unit = position.unit() == null ? "" : " " + position.unit();
+            return number + ". " + position.text()
+                    + "  " + PositionTable.quantity(position.quantity(), documentLanguage) + unit
+                    + " × " + EuroAmounts.figures(position.unitPriceCents(), documentLanguage)
+                    + "  " + position.vatRate() + " %"
+                    + "  " + EuroAmounts.figures(position.netCents(), documentLanguage);
+        }
+
+        /**
+         * The assessment period an exemption notice covers: one year where it starts and ends in the same, else the
+         * first and the last year joined in the template's language, such as {@code 2022 bis 2024}.
+         */
+        private @Nullable String exemptionPeriod(FinanceFacts.Issuer holder) {
+            Integer from = holder.exemptionPeriodFrom();
+            Integer to = holder.exemptionPeriodTo();
+            if (from == null || to == null) return null;
+            if (from.equals(to)) return String.valueOf(from);
+            return from + (documentLanguage == DocumentLanguage.DE ? " bis " : " to ") + to;
+        }
+
+        /**
+         * The sentence of the official receipt form on what the holder's tax privilege rests on, worded for the kind
+         * of its notice: a Freistellungsbescheid or the annex to a corporation tax assessment with the last assessment
+         * period, or a finding under § 60a AO with the purposes the statutes name. Missing where a value the sentence
+         * prints is missing.
+         */
+        private @Nullable String exemptionStatement(FinanceFacts.Issuer holder) {
+            var kind = holder.exemptionStatement();
+            String office = holder.taxOffice();
+            String number = holder.taxNumber();
+            String purposes = holder.exemptPurposes();
+            String date = standard(BuiltInPlaceholder.FINANCE_EXEMPTION_DATE);
+            if (kind == null || blank(office) || blank(number) || blank(purposes) || date == null) return null;
+            boolean german = documentLanguage == DocumentLanguage.DE;
+            if (kind == ExemptionStatement.SEPARATE_FINDING) {
+                return (german ? FINDING_DE : FINDING_EN).formatted(office, number, date, purposes);
+            }
+            String period = exemptionPeriod(holder);
+            if (period == null) return null;
+            boolean annex = kind == ExemptionStatement.TAX_ASSESSMENT_ANNEX;
+            String notice = german
+                    ? annex ? "der Anlage zum Körperschaftsteuerbescheid" : "dem Freistellungsbescheid"
+                    : annex ? "the annex to the corporation tax assessment" : "the exemption notice";
+            return (german ? EXEMPT_DE : EXEMPT_EN).formatted(purposes, notice, office, number, date, period);
+        }
+
+        private static boolean blank(@Nullable String text) {
+            return text == null || text.isBlank();
+        }
+
+        /**
+         * The donations of a receipt, one line each: the day, the kind and the amount, and whom the money was given
+         * for where that is not the receipt's donor.
+         */
+        private String donationList(FinanceFacts facts) {
+            var day = DateFormat.of(DateKind.DATE.standard());
+            return facts.donations().stream()
+                    .map(donation ->
+                            day.format(donation.day(), documentLanguage).orElse("")
+                                    + "  " + kindOf(donation)
+                                    + "  " + EuroAmounts.figures(donation.amountCents(), documentLanguage)
+                                    + givenFor(donation))
+                    .collect(Collectors.joining("\n"));
+        }
+
+        /** Whom a donation was given for, as the end of its line, empty where it was given for the donor. */
+        private String givenFor(FinanceFacts.Donation donation) {
+            String name = donation.givenFor();
+            if (name == null || name.isBlank()) return "";
+            return (documentLanguage == DocumentLanguage.DE ? "  für " : "  for ") + name;
+        }
+
+        /**
+         * What a receipt confirms, in the official form's words: a gift of money, a membership fee, or both
+         * separated by a slash where a collective receipt holds both kinds, the gift of money first.
+         */
+        private @Nullable String receiptKind(FinanceFacts facts) {
+            return facts.donations().stream()
+                    .map(FinanceFacts.Donation::membershipFee)
+                    .distinct()
+                    .sorted()
+                    .map(this::kindText)
+                    .reduce((first, second) -> first + "/" + second)
+                    .orElse(null);
+        }
+
+        private String kindOf(FinanceFacts.Donation donation) {
+            return kindText(donation.membershipFee());
+        }
+
+        /** The kind in the official form's words. */
+        private String kindText(boolean membershipFee) {
+            boolean german = documentLanguage == DocumentLanguage.DE;
+            if (membershipFee) return german ? "Mitgliedsbeitrag" : "Membership fee";
+            return german ? "Geldzuwendung" : "Monetary donation";
         }
 
         /**

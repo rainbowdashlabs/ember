@@ -136,8 +136,36 @@ import dev.chojo.ember.feature.federation.service.InventoryShareService;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService;
 import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
+import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.feed.repository.FeedMetricsRepository;
 import dev.chojo.ember.feature.feed.repository.FeedTokenRepository;
+import dev.chojo.ember.feature.finance.entity.ChangeActor;
+import dev.chojo.ember.feature.finance.entity.FinanceActor;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceAddressBookRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBookingRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceBudgetRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
+import dev.chojo.ember.feature.finance.service.FinanceAccessService;
+import dev.chojo.ember.feature.finance.service.FinanceBankReads;
+import dev.chojo.ember.feature.finance.service.FinanceBookingService;
+import dev.chojo.ember.feature.finance.service.FinanceCategoryService;
+import dev.chojo.ember.feature.finance.service.FinanceChangeLog;
+import dev.chojo.ember.feature.finance.service.FinanceClaimPayments;
+import dev.chojo.ember.feature.finance.service.FinanceClaimService;
+import dev.chojo.ember.feature.finance.service.FinanceDuesService;
+import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
+import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
+import dev.chojo.ember.feature.finance.service.FinancePartnerClaimService;
+import dev.chojo.ember.feature.finance.service.InvoicePaymentCodes;
+import dev.chojo.ember.feature.finance.service.PaymentCodeService;
+import dev.chojo.ember.feature.finance.service.ReimbursementClosing;
 import dev.chojo.ember.feature.form.repository.FormRepository;
 import dev.chojo.ember.feature.generator.repository.DocumentFontRepository;
 import dev.chojo.ember.feature.generator.repository.LetterEdgeRepository;
@@ -198,6 +226,7 @@ import dev.chojo.ember.feature.media.service.ImageVariants;
 import dev.chojo.ember.feature.media.service.MediaLibraryService;
 import dev.chojo.ember.feature.members.entity.FieldOrigin;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.FieldCareRepository;
 import dev.chojo.ember.feature.members.repository.MemberGroupRepository;
 import dev.chojo.ember.feature.members.repository.MemberRuleRepository;
 import dev.chojo.ember.feature.members.repository.ProfileFieldChangeRepository;
@@ -208,6 +237,8 @@ import dev.chojo.ember.feature.members.repository.StationFieldSetRepository;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.members.repository.UserSettingsRepository;
 import dev.chojo.ember.feature.members.repository.UserTagRepository;
+import dev.chojo.ember.feature.members.service.FieldAccess;
+import dev.chojo.ember.feature.members.service.FieldReader;
 import dev.chojo.ember.feature.members.service.GenderFields;
 import dev.chojo.ember.feature.members.service.GroupMembershipService;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
@@ -360,6 +391,7 @@ public abstract class RepositoryTestBase {
     protected static InventoryService inventoryService;
 
     protected static ProfileFieldService profileFieldService;
+    protected static FieldAccess fieldAccess;
     protected static ProfileFieldCore profileFieldCore;
     protected static MemberPermissionResolver memberPermissionResolver;
 
@@ -390,6 +422,7 @@ public abstract class RepositoryTestBase {
     protected static MemberGroupRepository memberGroupRepo;
     protected static MemberRuleRepository memberRuleRepo;
     protected static ProfileFieldRepository profileFieldRepo;
+    protected static FieldCareRepository fieldCareRepo;
     protected static DocumentRepository memberDocumentRepo;
     protected static MailRuleRepository mailRuleRepo;
     protected static RegistrationCodeRepository registrationCodeRepo;
@@ -613,16 +646,23 @@ public abstract class RepositoryTestBase {
     protected static GdprDeletionService newGdprDeletionService() {
         var backend = localStorage();
         var storage = new StorageService(new StorageBackendResolver(backend), backend);
+        var documents = newDocumentService(storage);
         return new GdprDeletionService(
                 accountRepo,
                 stationMemberRepo,
                 memberLookupService,
                 new AvatarService(new ImageVariants(storage)),
-                newDocumentService(storage),
+                documents,
                 new SignatureImageService(new AccountSignatureRepository(), accountRepo, storage),
                 new AccountReach(accountRepo),
                 new MessageErasure(new ConversationRepository()),
-                new LeavingMemberGear(itemMovementService, itemCustodyService, inventoryRepo));
+                new LeavingMemberGear(itemMovementService, itemCustodyService, inventoryRepo),
+                new ReimbursementClosing(
+                        new FinanceReimbursementRepository(),
+                        new FinanceInvoiceRepository(),
+                        memberDocumentRepo,
+                        documents),
+                financeChanges());
     }
 
     /**
@@ -641,6 +681,17 @@ public abstract class RepositoryTestBase {
      * quota service comes after the storage usage repository it reads, and the cluster inventory service
      * after the member name resolver it reads holders' names through.
      */
+    /**
+     * A reader of a screen other rights open, who looks after no field.
+     *
+     * @param stationId   the station read at
+     * @param permissions the reader's permissions
+     * @return the reader
+     */
+    protected static FieldReader elsewhere(int stationId, StationPermission... permissions) {
+        return new FieldReader(stationId, 0, Set.of(permissions), false);
+    }
+
     @BeforeAll
     static void setupDatabase() throws Exception {
         TestContainers.startExclusively(PG);
@@ -731,6 +782,7 @@ public abstract class RepositoryTestBase {
         memberGroupRepo = new MemberGroupRepository();
         memberRuleRepo = new MemberRuleRepository();
         profileFieldRepo = new ProfileFieldRepository();
+        fieldCareRepo = new FieldCareRepository();
         memberDocumentRepo = new DocumentRepository();
         mailRuleRepo = new MailRuleRepository();
         registrationCodeRepo = new RegistrationCodeRepository();
@@ -773,6 +825,8 @@ public abstract class RepositoryTestBase {
                 stationMemberRepo, memberGroupRepo, new ModuleAvailability(stationRepo, clusterRepo));
         profileFieldCore = newProfileFieldCore(mock(Notifier.class), new DomainEventBus(Set.of()));
         profileFieldService = newProfileFieldService(profileFieldCore);
+        fieldAccess = new FieldAccess(
+                profileFieldRepo, fieldCareRepo, profileFieldService, new GuardianPolicy(stationMemberRepo));
         clusterStationGroupRepo = new ClusterStationGroupRepository();
         inventoryService = new InventoryService(
                 inventoryRepo,
@@ -1425,6 +1479,94 @@ public abstract class RepositoryTestBase {
         return StationSession.of(signedIn(member, permissions));
     }
 
+    /** Who may do what with a station's finances, over the shared repositories. */
+    protected static FinanceAccessService financeAccess() {
+        return new FinanceAccessService(
+                new FinanceAccountRepository(),
+                new FinanceFundRepository(),
+                restrictionService,
+                new FinanceBudgetRepository());
+    }
+
+    /**
+     * The payment codes of invoices, over the shared repositories.
+     *
+     * @return the codes
+     */
+    protected static InvoicePaymentCodes invoicePaymentCodes() {
+        return new InvoicePaymentCodes(
+                new FinanceAccessService(
+                        new FinanceAccountRepository(),
+                        new FinanceFundRepository(),
+                        restrictionService,
+                        new FinanceBudgetRepository()),
+                new FinanceAddressBookRepository(),
+                new PaymentCodeService(),
+                financeBankReads(),
+                new FinanceReimbursementRepository());
+    }
+
+    /**
+     * Who reads the bank details of the address book and of members, over the shared repositories.
+     *
+     * @return the reads
+     */
+    protected static FinanceBankReads financeBankReads() {
+        return new FinanceBankReads(
+                new FinanceAccessService(
+                        new FinanceAccountRepository(),
+                        new FinanceFundRepository(),
+                        restrictionService,
+                        new FinanceBudgetRepository()),
+                new FinanceAddressBookRepository(),
+                financeChanges(),
+                stationRepo);
+    }
+
+    /**
+     * The finance change log over the shared repositories.
+     *
+     * @return the log
+     */
+    protected static FinanceChangeLog financeChanges() {
+        return new FinanceChangeLog(
+                new FinanceChangeRepository(), new FinanceCategoryRepository(), new FinanceFundRepository());
+    }
+
+    /**
+     * The claim service over the shared repositories and the given bookings.
+     *
+     * @param bookings the booking service the payments are booked with
+     * @return the service
+     */
+    protected static FinanceClaimService claimService(FinanceBookingService bookings) {
+        return new FinanceClaimService(
+                new FinanceClaimRepository(), bookings, financeChanges(), new StationRepository());
+    }
+
+    /** The system as the finance change log records it, for finance calls a test makes without a member. */
+    protected static final ChangeActor SYSTEM_ACTOR = ChangeActor.system("test");
+
+    /**
+     * A member of a station as the finance change log records them, for calls made without a session.
+     *
+     * @param memberId the member
+     * @return the actor
+     */
+    protected static ChangeActor changedBy(int memberId) {
+        return new ChangeActor.Member(memberId, "Member " + memberId);
+    }
+
+    /**
+     * Who a member acts as on their station's finances, read the way a route reads it.
+     *
+     * @param session the member
+     * @return the actor
+     */
+    protected static FinanceActor financeActor(StationSession session) {
+        return financeAccess().actorOf(session);
+    }
+
     /**
      * The group membership service over this class's repositories, for the services that put members
      * into groups on their own. Nobody asks it for a step-up and it names nobody, because the flows
@@ -1551,5 +1693,94 @@ public abstract class RepositoryTestBase {
         if (dataSource instanceof AutoCloseable closeable) {
             closeable.close();
         }
+    }
+
+    /**
+     * The claim an invoice owns or bills.
+     *
+     * @param invoiceId the invoice
+     * @return the claim's id
+     */
+    protected static int invoiceClaim(int invoiceId) {
+        return new FinanceInvoiceRepository().findById(invoiceId).orElseThrow().claimId();
+    }
+
+    /**
+     * The claim a dues entry owns.
+     *
+     * @param entryId the entry
+     * @return the claim's id
+     */
+    protected static int duesClaim(int entryId) {
+        return new FinanceClaimRepository()
+                .findByDuesEntry(entryId)
+                .orElseThrow()
+                .id();
+    }
+
+    /**
+     * The copies of dues partner stations collect here, reporting over the given transport, with reports sent on the
+     * calling thread.
+     *
+     * @param bookings  the bookings
+     * @param transport where reports go
+     * @return the service
+     */
+    protected static FinancePartnerClaimService partnerClaims(
+            FinanceBookingService bookings, FederationTransport transport) {
+        var categoryRepo = new FinanceCategoryRepository();
+        var duesRepo = new FinanceDuesRepository();
+        var categories = new FinanceCategoryService(
+                categoryRepo,
+                new FinanceBudgetRepository(),
+                new FinanceBookingRepository(),
+                new FinanceInvoiceRepository(),
+                duesRepo,
+                new StationRepository(),
+                new ProfileFieldRepository(),
+                financeChanges());
+        return new FinancePartnerClaimService(
+                new FinanceClaimRepository(),
+                claimService(bookings),
+                bookings,
+                categories,
+                new FinanceFundRepository(),
+                new FederationRepository(),
+                transport,
+                Runnable::run);
+    }
+
+    /**
+     * The copies of dues partner stations collect here, for a test without partners to report to.
+     *
+     * @param bookings the bookings
+     * @return the service
+     */
+    protected static FinancePartnerClaimService partnerClaims(FinanceBookingService bookings) {
+        return partnerClaims(bookings, mock(FederationTransport.class));
+    }
+
+    /**
+     * The claims of accounts paid through their owners, over the given owner services.
+     *
+     * @param invoices      the invoices
+     * @param payments      the payments of invoices
+     * @param dues          the dues
+     * @param partnerClaims the partner stations' copied dues
+     * @return the service
+     */
+    protected static FinanceClaimPayments claimPayments(
+            FinanceInvoiceService invoices,
+            FinanceInvoicePaymentService payments,
+            FinanceDuesService dues,
+            FinancePartnerClaimService partnerClaims) {
+        return new FinanceClaimPayments(
+                new FinanceClaimRepository(),
+                invoices,
+                payments,
+                new FinanceDuesRepository(),
+                dues,
+                partnerClaims,
+                new FinanceBookingRepository());
     }
 }

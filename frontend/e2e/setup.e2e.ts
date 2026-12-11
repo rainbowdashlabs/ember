@@ -32,20 +32,20 @@ async function setupStationPage(browser: Parameters<typeof pageAsThrowaway>[0], 
 
 test.describe('Setup assistant', () => {
     test('a station past its setup is not led through the assistant again', async ({managerPage: page}) => {
-        await page.goto('/station/setup')
+        await page.goto('/org/setup')
 
-        await expect(page).toHaveURL(/\/station\/dashboard\/overview/)
+        await expect(page).toHaveURL(/\/org\/dashboard\/overview/)
     })
 
     test('the steps of the assistant send a finished station away too', async ({managerPage: page}) => {
-        for (const step of ['/station/setup/address', '/station/setup/modules', '/station/setup/groups']) {
+        for (const step of ['/org/setup/address', '/org/setup/modules', '/org/setup/groups']) {
             await page.goto(step)
-            await expect(page).toHaveURL(/\/station\/dashboard\/overview/)
+            await expect(page).toHaveURL(/\/org\/dashboard\/overview/)
         }
     })
 
     test('a member is led through no assistant', async ({memberPage: page}) => {
-        await page.goto('/station/setup')
+        await page.goto('/org/setup')
 
         await expect(page.getByRole('button', {name: /Weiter|Speichern/})).toHaveCount(0)
     })
@@ -54,9 +54,9 @@ test.describe('Setup assistant', () => {
     test('an unfinished station opens on the assistant', async ({browser, request}) => {
         const page = await setupStationPage(browser, request)
 
-        await page.goto('/station/setup')
+        await page.goto('/org/setup')
 
-        expect(page.url()).toContain('/station/setup')
+        expect(page.url()).toContain('/org/setup')
         await expect(page.getByText(/Schritt \d+ von \d+/)).toBeVisible()
 
         await page.context().close()
@@ -73,14 +73,14 @@ test.describe('Setup assistant', () => {
         const page = await setupStationPage(browser, request)
         const group = `Gruppe-${Date.now()}`
 
-        await page.goto('/station/setup/groups')
+        await page.goto('/org/setup/groups')
         await page.getByPlaceholder('Name der Gruppe').first().fill(group)
         await page.getByRole('button', {name: 'Zeile hinzufügen'}).click()
         await expect(page.getByText(group).first()).toBeVisible()
 
         await page.getByRole('button', {name: 'Speichern und weiter'}).click()
 
-        await page.goto('/station/setup/groups')
+        await page.goto('/org/setup/groups')
         await expect(page.getByText(group).first()).toBeVisible()
 
         await page.context().close()
@@ -90,10 +90,10 @@ test.describe('Setup assistant', () => {
     test('the assistant hands over to the appointment wizard and back', async ({browser, request}) => {
         const page = await setupStationPage(browser, request)
 
-        await page.goto('/station/setup/first-event')
+        await page.goto('/org/setup/first-event')
         await page.getByRole('button', {name: /Termin|Event/}).first().click()
 
-        await expect(page).toHaveURL(/\/station\/events\/wizard\?returnTo=/)
+        await expect(page).toHaveURL(/\/org\/events\/wizard\?returnTo=/)
 
         await page.context().close()
     })
@@ -111,11 +111,11 @@ test.describe('Setup assistant', () => {
     test('the assistant is walked to the end and the station is set up', async ({browser, request}) => {
         const page = await setupStationPage(browser, request)
 
-        await page.goto('/station/setup')
-        await page.waitForURL(/\/station\/setup\/\w/)
+        await page.goto('/org/setup')
+        await page.waitForURL(/\/org\/setup\/\w/)
 
         for (let step = 0; step < 30; step += 1) {
-            if (page.url().includes('/station/setup/finish')) break
+            if (page.url().includes('/org/setup/finish')) break
 
             const address: [RegExp, string][] = [
                 [/Hauptstraße 1/, 'Musterweg 1'],
@@ -152,14 +152,14 @@ test.describe('Setup assistant', () => {
             }).toPass({timeout: 10_000})
         }
 
-        await expect(page).toHaveURL(/\/station\/setup\/finish/)
+        await expect(page).toHaveURL(/\/org\/setup\/finish/)
         await expect(page.getByText('Geschafft!')).toBeVisible()
 
         await page.getByRole('button', {name: 'Zur Übersicht'}).click()
-        await expect(page).toHaveURL(/\/station\/dashboard\/overview/)
+        await expect(page).toHaveURL(/\/org\/dashboard\/overview/)
 
-        await page.goto('/station/setup')
-        await expect(page, 'the assistant is closed to this station from now on').toHaveURL(/\/station\/dashboard\/overview/)
+        await page.goto('/org/setup')
+        await expect(page, 'the assistant is closed to this station from now on').toHaveURL(/\/org\/dashboard\/overview/)
 
         await page.context().close()
     })

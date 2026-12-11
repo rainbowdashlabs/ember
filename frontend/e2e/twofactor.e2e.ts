@@ -28,7 +28,7 @@ test.describe('Two-factor', () => {
      * that one resets a single account and keeps the audit log.
      */
     test('the station sees who has two-factor and who has not', async ({managerPage: page}) => {
-        await page.goto('/station/manage/security')
+        await page.goto('/org/manage/security')
 
         await expect(page.getByText(/\d+ von \d+ eingerichtet/)).toBeVisible()
         await expect(page.getByText('Eingerichtet').first()).toBeVisible()

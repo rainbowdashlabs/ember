@@ -27,7 +27,6 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -53,7 +52,9 @@ class RegistrationAnswersTest extends RepositoryTestBase {
     static void setup() {
         service = new EventRegistrationFieldService(new EventRegistrationFieldRepository(), memberEligibility);
         table = new EventMemberTableService(
-                eventRegistrationRepo, service, new MemberTableService(profileFieldRepo, stationMemberRepo));
+                eventRegistrationRepo,
+                service,
+                new MemberTableService(profileFieldRepo, stationMemberRepo, fieldAccess));
         station = stationRepo.create("RegistrationAnswersStation");
         memberId = stationMemberRepo
                 .create(
@@ -108,7 +109,7 @@ class RegistrationAnswersTest extends RepositoryTestBase {
                         eventId,
                         DAY,
                         List.of(MemberTableColumn.registrationField(fieldId)),
-                        Set.of(StationPermission.USER, StationPermission.EVENT_EDIT),
+                        elsewhere(station.id(), StationPermission.USER, StationPermission.EVENT_EDIT),
                         true)
                 .rows()
                 .getFirst()

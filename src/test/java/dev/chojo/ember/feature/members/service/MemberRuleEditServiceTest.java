@@ -87,7 +87,8 @@ class MemberRuleEditServiceTest extends RepositoryTestBase {
                 newGroupMemberships(),
                 rules,
                 () -> names,
-                newSelfAnsweredRules());
+                newSelfAnsweredRules(),
+                () -> fieldAccess);
         anna = member("Anna");
         ben = member("Ben");
         manager = stationSession(

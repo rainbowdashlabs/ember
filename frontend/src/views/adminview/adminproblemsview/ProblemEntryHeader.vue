@@ -7,6 +7,8 @@
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import IconButton from '@/components/button/IconButton.vue'
+import ActionsMenu from '@/components/button/ActionsMenu.vue'
+import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 import PillBadge from '@/components/badge/PillBadge.vue'
 import ProblemCardHeader from '@/components/problem/ProblemCardHeader.vue'
 import {problemTitle, type ProblemAction} from '@/api/problems'
@@ -15,7 +17,7 @@ import {ProblemLevel, ProblemState, type StoredProblem} from '@/api/generated/sc
 const props = defineProps<{
   entry: StoredProblem
   expanded: boolean
-  /** Whether this instance reports to a beacon, which is the only case the send button belongs in. */
+  /** Whether this instance reports to a beacon, which is the only case the send entry belongs in. */
   canSend?: boolean
 }>()
 
@@ -58,39 +60,28 @@ const stateLabel = computed(() => {
     </template>
     <template #actions>
       <IconButton
-          v-if="sendable"
-          :data-testid="`beacon-send-${entry.id}`"
-          :icon="['fas', 'tower-broadcast']"
-          :label="t('beacon.sendOne')"
-          @click.stop="emit('act', 'send', entry.id)"
-      />
-      <IconButton
           v-if="entry.state === ProblemState.OPEN"
           :data-testid="`problem-resolve-${entry.id}`"
           :icon="['fas', 'check']"
           :label="t('adminProblems.resolve')"
           @click.stop="emit('act', 'resolve', entry.id)"
       />
-      <IconButton
-          v-if="entry.state !== ProblemState.MUTED"
-          :data-testid="`problem-mute-${entry.id}`"
-          :icon="['fas', 'bell-slash']"
-          :label="t('adminProblems.mute')"
-          @click.stop="emit('act', 'mute', entry.id)"
-      />
-      <IconButton
-          v-else
-          :data-testid="`problem-unmute-${entry.id}`"
-          :icon="['fas', 'bell']"
-          :label="t('adminProblems.unmute')"
-          @click.stop="emit('act', 'unmute', entry.id)"
-      />
-      <IconButton
-          :data-testid="`problem-delete-${entry.id}`"
-          :icon="['fas', 'trash']"
-          :label="t('adminProblems.delete')"
-          @click.stop="emit('act', 'delete', entry.id)"
-      />
+      <ActionsMenu :label="t('adminProblems.menu')" :test-id="`problem-menu-${entry.id}`">
+        <DropdownMenuItem v-if="sendable" :icon="['fas', 'tower-broadcast']" :data-testid="`beacon-send-${entry.id}`"
+                          @click="emit('act', 'send', entry.id)">
+          {{ t('beacon.sendOne') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="entry.state !== ProblemState.MUTED" :icon="['fas', 'bell-slash']" :data-testid="`problem-mute-${entry.id}`"
+                          @click="emit('act', 'mute', entry.id)">
+          {{ t('adminProblems.mute') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem v-else :icon="['fas', 'bell']" :data-testid="`problem-unmute-${entry.id}`" @click="emit('act', 'unmute', entry.id)">
+          {{ t('adminProblems.unmute') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem :icon="['fas', 'trash']" destructive :data-testid="`problem-delete-${entry.id}`" @click="emit('act', 'delete', entry.id)">
+          {{ t('adminProblems.delete') }}
+        </DropdownMenuItem>
+      </ActionsMenu>
     </template>
   </ProblemCardHeader>
 </template>

@@ -44,6 +44,8 @@ const FIELDS: EventFieldEntry[] = [
 ]
 const REMINDERS = [7, 1]
 const DAY_BEFORE_AT_MIDNIGHT: RegistrationDeadline = {kind: 'RELATIVE', at: null, offsetMinutes: 1440, anchor: 'MIDNIGHT'}
+/** Withdrawal open until a week before each date, at midnight. */
+const WEEK_BEFORE_AT_MIDNIGHT: RegistrationDeadline = {kind: 'RELATIVE', at: null, offsetMinutes: 10080, anchor: 'MIDNIGHT'}
 
 /** Two fields of the chosen attendance sheet, one filled from the appointment's name. */
 const SHEET_FIELDS: AttendanceTemplateField[] = [
@@ -100,6 +102,7 @@ const noop = () => undefined
                               :categories="CATEGORIES" :attendance-templates="ATTENDANCE_TEMPLATES"/>
         <TemplateSignUpSection :requires-registration="true" :requires-confirmation="false"
                                :registration-limit="30" queue-order="TIME" :registration-deadline="DAY_BEFORE_AT_MIDNIGHT"
+                               :withdrawal-deadline="WEEK_BEFORE_AT_MIDNIGHT"
                                :min-registrations="6" :threshold-days="3"/>
         <NeutralContainer>
           <EventReminderEditor :model-value="REMINDERS"/>

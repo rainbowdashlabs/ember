@@ -13,7 +13,7 @@ describe('SignatureStateBadge', () => {
     it('shows the station\'s field neutrally', async () => {
         const badge = await mountSuspended(SignatureStateBadge, {props: {state: RequirementSignatureState.BY_STATION}})
 
-        expect(badge.text()).toBe('Wird von der Wache unterschrieben')
+        expect(badge.text()).toBe('Wird von der Organisation unterschrieben')
         expect(badge.find('[data-testid="signature-by-station"]').exists()).toBe(true)
     })
 

@@ -250,7 +250,7 @@ class StationDiscoveryRemoteStationsTest {
         var theirs = entries.getLast();
 
         assertEquals(withoutWhereItLives(mine), withoutWhereItLives(theirs));
-        assertEquals("/public/station/wache-nord", mine.publicPageUrl());
+        assertEquals("/public/org/wache-nord", mine.publicPageUrl());
         assertEquals(REMOTE_PAGE, theirs.publicPageUrl());
     }
 

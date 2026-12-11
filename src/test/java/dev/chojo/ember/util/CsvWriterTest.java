@@ -30,6 +30,17 @@ class CsvWriterTest {
         assertEquals("Name;Stunden\nAnna;12\nBert;8\n", csv);
     }
 
+    /** An amount of spending stays a number the sheet can sum, while a formula in a typed text is defused. */
+    @Test
+    void aNegativeAmountStaysNumericAndAFormulaIsDefused() {
+        String csv = CsvWriter.write(
+                List.of("Betrag", "Zweck"),
+                List.of(List.of("-50,00", "=HYPERLINK(\"x\")"), List.of("-12.30", "-5 Stück")),
+                CsvWriter.Separator.SEMICOLON);
+
+        assertEquals("Betrag;Zweck\n-50,00;\"'=HYPERLINK(\"\"x\"\")\"\n-12.30;'-5 Stück\n", csv);
+    }
+
     @Test
     void theReaderChoosesTheSeparator() {
         String csv = CsvWriter.write(List.of("A", "B"), List.of(List.of("1", "2")), CsvWriter.Separator.COMMA);

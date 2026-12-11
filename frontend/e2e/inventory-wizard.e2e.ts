@@ -32,9 +32,9 @@ test.describe('Creating an inventory with the wizard', () => {
     test('clothing is created with its sizes, a field and a requirement, then taking stock is offered',
         async ({managerPage: page}) => {
             const name = `Wetterjacken ${Date.now()}`
-            await page.goto('/station/inventory/manage')
+            await page.goto('/org/inventory/manage')
             await page.getByTestId('create-inventory-wizard').click()
-            await expect(page).toHaveURL(/\/station\/inventory\/new/)
+            await expect(page).toHaveURL(/\/org\/inventory\/new/)
 
             const next = () => page.getByTestId('wizard-next').click()
             const title = page.getByTestId('wizard-step-title')
@@ -73,7 +73,7 @@ test.describe('Creating an inventory with the wizard', () => {
             await page.getByTestId('wizard-finish').click()
 
             await expect(page.getByTestId('wizard-created-notice')).toBeVisible()
-            await expect(page).toHaveURL(/\/station\/inventory\/edit\/\d+/)
+            await expect(page).toHaveURL(/\/org\/inventory\/edit\/\d+/)
             await expect(page, 'the mark is taken off the address, so a reload shows the notice no more')
                 .not.toHaveURL(/created=1/)
             await expect(page.getByTestId('inventory-created-intake'), 'taking stock is the next thing offered')
@@ -95,13 +95,13 @@ test.describe('Creating an inventory with the wizard', () => {
             for (const entry of own) await page.request.delete(`/api/v1/inventory-requirements/${entry.id}`, {headers})
 
             await page.getByTestId('inventory-created-intake').click()
-            await expect(page).toHaveURL(new RegExp(`/station/inventory/intake/${created.id}`))
+            await expect(page).toHaveURL(new RegExp(`/org/inventory/intake/${created.id}`))
         })
 
     /** A wizard left halfway is offered again in the same browser, and starting over forgets it. */
     test('a wizard left halfway is offered again and continues where it was left', async ({managerPage: page}) => {
         const name = `Halb angelegt ${Date.now()}`
-        await page.goto('/station/inventory/new')
+        await page.goto('/org/inventory/new')
         await page.getByTestId('inventory-example-SET').click()
         await page.getByTestId('wizard-next').click()
         await page.getByTestId('inventory-name').fill(name)

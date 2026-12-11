@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.members.service;
 
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
+import dev.chojo.ember.api.refusal.MemberRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.event.events.MemberAnswersChanged;
@@ -188,7 +189,10 @@ public class ProfileFieldCore {
      * @param writer   who writes them, which decides the locks they pass
      * @return every answer the member now has
      * @throws RefusalResponse the owner's refusal for a question it does not ask at the member's station,
-     *                         or the answer refusals of {@link ProfileAnswers}; nothing of the save is kept
+     *                         {@link MemberRefusal#PROFILE_FIELD_NOT_LOOKED_AFTER} for any answer from a caretaker
+     *                         to a field they do not write, changed or not, so the outcome never shows what is
+     *                         stored there, or the answer refusals of
+     *                         {@link ProfileAnswers}; nothing of the save is kept
      */
     public List<MergedValue> write(
             int memberId, List<FieldValueEntry> entries, ProfileAuthor author, ProfileWriter writer) {
@@ -198,7 +202,7 @@ public class ProfileFieldCore {
         List<String> changed = Transactions.call(() -> {
             var keys = new ArrayList<FieldKey>();
             var names = writeAll(member, entries, recorded, writer, keys);
-            if (writer.management() && !keys.isEmpty()) {
+            if ((writer.management() || writer.looksAfterFieldsOnly()) && !keys.isEmpty()) {
                 selfAnswered.get().requireMayChangeAnswers(member.stationId(), keys, writer.held());
             }
             return names;
@@ -230,7 +234,10 @@ public class ProfileFieldCore {
             ProfileFieldOwner owner = owner(entry.origin());
             OwnedProfileField field =
                     owner.askedAt(member.stationId(), entry.fieldId()).orElseThrow(owner.notAskedHere()::raise);
-            if (!writable.contains(new FieldKey(field.origin(), field.id()))) continue;
+            if (!writable.contains(new FieldKey(field.origin(), field.id()))) {
+                if (writer.looksAfterFieldsOnly()) throw MemberRefusal.PROFILE_FIELD_NOT_LOOKED_AFTER.raise();
+                continue;
+            }
 
             String old = before.computeIfAbsent(field.origin(), origin -> storedAnswers(owner, member.id()))
                     .getOrDefault(field.id(), ProfileAnswers.NOTHING);

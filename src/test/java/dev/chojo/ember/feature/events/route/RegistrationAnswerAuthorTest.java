@@ -27,6 +27,7 @@ import dev.chojo.ember.feature.events.service.EventSignUpGuards;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
 import dev.chojo.ember.feature.events.service.RegistrationAnswerReminder;
 import dev.chojo.ember.feature.events.service.RegistrationRowLookups;
+import dev.chojo.ember.feature.events.service.WithdrawalDeadlineService;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
@@ -134,7 +135,8 @@ class RegistrationAnswerAuthorTest {
                 mock(EventVisibility.class),
                 new EventSignUpGuards(new GuardianPolicy(memberRepository)),
                 mock(AwaitingAnswers.class),
-                EventAuthorityStub.none());
+                EventAuthorityStub.none(),
+                mock(WithdrawalDeadlineService.class));
     }
 
     private Response change(UserSession session, EventRegistration registration) {

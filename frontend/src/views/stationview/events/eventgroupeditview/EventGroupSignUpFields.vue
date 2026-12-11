@@ -11,7 +11,7 @@ import FieldLabel from '@/components/typography/FieldLabel.vue'
 import HintIcon from '@/components/typography/HintIcon.vue'
 import NumberInput from '@/components/input/number/NumberInput.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
-import type {EventGroupDetails, EventGroupPartState} from '@/api/generated/schema'
+import type {EventGroupDetails, EventGroupPartState, RegistrationDeadline} from '@/api/generated/schema'
 import {keepsWaitingList} from '@/util/eventGroupChoice'
 import {nonNegative} from '../templateeditview/signUpRules'
 import {useEventGroupDetails} from './useEventGroupDetails'
@@ -20,12 +20,14 @@ import RegistrationDeadlineInput from '../eventshared/RegistrationDeadlineInput.
 import FieldHint from '@/components/typography/FieldHint.vue'
 
 /**
- * How signing up for an event group works: its places for people and per appointment, the deadline,
- * whether sign-ups are confirmed, and the minimum of accepted sign-ups with the days before the first
- * part it must be reached by. A deadline before the start counts from the first part's start. The
+ * How signing up for an event group works: its places for people and per appointment, the deadline, until
+ * when a member withdraws themselves, whether sign-ups are confirmed, and the minimum of accepted sign-ups with
+ * the days before the first part it must be reached by. A deadline before the start counts from the first part's start. The
  * days are only asked once a minimum is given, and the waiting list order once places are limited.
  */
 const details = defineModel<EventGroupDetails>({required: true})
+/** Until when a member takes back their own sign-up, kept beside the event group; left out, it is not offered. */
+const withdrawal = defineModel<RegistrationDeadline>('withdrawal')
 
 const props = withDefaults(defineProps<{
   /** The saved event group's parts, a part with places of its own keeping a waiting list too. */
@@ -73,6 +75,7 @@ const labelId = useId()
     </div>
     <QueueOrderField v-if="keepsQueue" v-model="queueOrder"/>
     <RegistrationDeadlineInput v-model="deadline" :time-zone="timeZone" :next-start="firstStart"/>
+    <RegistrationDeadlineInput v-if="withdrawal" v-model="withdrawal" purpose="withdrawal" :time-zone="timeZone" :next-start="firstStart"/>
     <div class="flex items-center justify-between">
       <span :id="`${labelId}-confirm`" class="text-sm font-medium">{{ t('eventGroups.confirmationField') }}</span>
       <ToggleInput v-model="confirm" :aria-labelledby="`${labelId}-confirm`"/>

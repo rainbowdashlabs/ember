@@ -50,7 +50,7 @@ function badges(of: StandingOf) {
 
 describe('useMovementStanding', () => {
     it('names the step that happened and whose turn it is', () => {
-        expect(worded(standing())).toEqual({open: true, reached: 'Tausch angefordert', standing: 'Wartet auf: Wache'})
+        expect(worded(standing())).toEqual({open: true, reached: 'Tausch angefordert', standing: 'Wartet auf: Organisation'})
     })
 
     it('names the association by name where it is waited on', () => {

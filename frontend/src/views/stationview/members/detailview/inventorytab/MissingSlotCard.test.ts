@@ -22,7 +22,7 @@ describe('MissingSlotCard', () => {
     it('leads to the order filling the gap instead of offering another', async () => {
         const order = {id: 12, orderedAt: '2026-11-30T08:00:00Z'} as ProcurementResponse
         const card = await mountSuspended(MissingSlotCard, {props: {inventoryName: 'Helm', canHandOut: true, canProcure: true, order}})
-        expect(card.find('[data-testid="gap-order"]').attributes('href')).toBe('/station/inventory/procurement?entry=12')
+        expect(card.find('[data-testid="gap-order"]').attributes('href')).toBe('/org/inventory/procurement?entry=12')
         expect(card.find('[data-testid="gap-order"]').text()).toBe('Beschaffung bestellt')
         expect(card.find('[data-testid="gap-procure"]').exists()).toBe(false)
     })

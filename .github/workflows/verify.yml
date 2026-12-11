@@ -102,6 +102,8 @@ jobs:
             tools: true
           - suite: testPeopleServices
             tools: true
+          - suite: testFinanceServices
+            tools: true
           - suite: testOther
             tools: true
           - suite: testTracking
@@ -121,26 +123,62 @@ jobs:
       # The key is the versions the packages resolve to rather than their names. Keyed by name the
       # cache would be written once and never again, because a hit does not save: the first time
       # Ubuntu moved a package the entry would go stale and quietly stop helping.
+      #
+      # Some runners come up without the Ubuntu archive in their sources, so `apt-get update` reads
+      # only Microsoft's repository and no package resolves. Such a runner tries the plain archive
+      # once more, and failing that installs what the newest cache entry holds, by file rather than
+      # by name, which needs no package lists. It never saves, so a broken runner cannot write an
+      # entry under an empty key.
       - name: Work out which versions the tools resolve to
         if: matrix.tools
         id: tools
+        env:
+          PACKAGES: libreoffice-core libreoffice-impress libreoffice-writer pandoc webp qpdf
         run: |
-          sudo apt-get update
-          versions=$(apt-cache policy libreoffice-core libreoffice-impress libreoffice-writer pandoc webp qpdf \
-            | sed -n 's/^  Candidate: //p' | tr ':~+' '---' | paste -sd-)
-          echo "key=$versions" >> "$GITHUB_OUTPUT"
+          resolve() {
+            sudo apt-get update
+            apt-cache policy $PACKAGES | sed -n 's/^  Candidate: //p' | grep -v '(none)' || true
+          }
+          versions=$(resolve)
+          if [ "$(printf '%s\n' "$versions" | grep -c .)" -ne 6 ]; then
+            echo "::warning::The package lists hold no Ubuntu archive; adding it and trying again"
+            codename=$(. /etc/os-release && echo "$VERSION_CODENAME")
+            echo "deb http://archive.ubuntu.com/ubuntu $codename main universe" \
+              | sudo tee /etc/apt/sources.list.d/ubuntu-archive-fallback.list
+            versions=$(resolve)
+          fi
+          if [ "$(printf '%s\n' "$versions" | grep -c .)" -eq 6 ]; then
+            echo "key=$(printf '%s\n' "$versions" | tr ':~+' '---' | paste -sd-)" >> "$GITHUB_OUTPUT"
+            echo "resolved=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::The tools resolve to no version; installing them from the cache"
+            echo "key=unresolved" >> "$GITHUB_OUTPUT"
+            echo "resolved=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Restore the external tools
         if: matrix.tools
-        uses: actions/cache@v6
+        id: tools-cache
+        uses: actions/cache/restore@v6
         with:
           path: ~/tool-cache/apt
           key: external-tools-${{ runner.os }}-${{ steps.tools.outputs.key }}
+          restore-keys: external-tools-${{ runner.os }}-
       - name: Install external tools
         if: matrix.tools
         env:
           PACKAGES: libreoffice-core libreoffice-impress libreoffice-writer pandoc webp qpdf
+          RESOLVED: ${{ steps.tools.outputs.resolved }}
         run: |
           mkdir -p ~/tool-cache/apt
+
+          if [ "$RESOLVED" != "true" ]; then
+            if ! ls ~/tool-cache/apt/*.deb >/dev/null 2>&1; then
+              echo "::error::No package lists and no cached packages: the tools cannot be installed on this runner"
+              exit 1
+            fi
+            sudo apt-get install -y --no-install-recommends ~/tool-cache/apt/*.deb
+            exit 0
+          fi
 
           # Anything kept from an earlier run counts as already downloaded, so the download below
           # fetches only what is missing. It has to happen after `apt-get update`, which empties
@@ -154,6 +192,12 @@ jobs:
           sudo chown -R "$USER" ~/tool-cache/apt
 
           sudo apt-get install -y --no-install-recommends $PACKAGES
+      - name: Keep the external tools
+        if: matrix.tools && steps.tools.outputs.resolved == 'true' && steps.tools-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/tool-cache/apt
+          key: external-tools-${{ runner.os }}-${{ steps.tools.outputs.key }}
       - name: Install Typst
         if: matrix.tools
         uses: typst-community/setup-typst@v5

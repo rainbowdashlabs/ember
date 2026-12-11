@@ -5,13 +5,14 @@
  */
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
-import {mount} from '@vue/test-utils'
+import {mount, RouterLinkStub} from '@vue/test-utils'
 import StationModuleList from './StationModuleList.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import {StationModule} from '@/api/generated/schema'
 
 /**
- * The station's module switches: the parts of the inventory sit under it and follow it.
+ * The station's module switches: the parts of the inventory sit under it and follow it, and finance links to its
+ * setup while it is on.
  */
 describe('StationModuleList', () => {
     function rowOf(view: ReturnType<typeof mount>, module: StationModule) {
@@ -19,14 +20,16 @@ describe('StationModuleList', () => {
         return {row, toggle: row.findComponent(ToggleInput)}
     }
 
-    function mountWith(disabled: StationModule[], denied: StationModule[] = []) {
+    function mountWith(disabled: StationModule[], denied: StationModule[] = [], setsUpFinances = true) {
         return mount(StationModuleList, {
             props: {
                 disabledModules: new Set(disabled),
                 clusterDenied: new Set(denied),
                 clusterName: 'Kreisverband Nord',
                 saving: false,
+                setsUpFinances,
             },
+            global: {stubs: {RouterLink: RouterLinkStub}},
         })
     }
 
@@ -61,5 +64,16 @@ describe('StationModuleList', () => {
 
         expect(rowOf(view, StationModule.INVENTORY_CHECKS).toggle.props('disabled')).toBe(true)
         expect(rowOf(view, StationModule.INVENTORY_CHECKS).row.text()).toContain('Kreisverband Nord')
+    })
+
+    it('links finance to its setup while it is on, for those who set it up', () => {
+        const on = mountWith([])
+        expect(on.findComponent(RouterLinkStub).props('to')).toEqual({name: 'finance-setup'})
+
+        const off = mountWith([StationModule.FINANCE])
+        expect(off.find('[data-testid="module-finance-setup"]').exists()).toBe(false)
+
+        const notSettingUp = mountWith([], [], false)
+        expect(notSettingUp.find('[data-testid="module-finance-setup"]').exists()).toBe(false)
     })
 })

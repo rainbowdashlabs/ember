@@ -35,4 +35,6 @@ export default {
     'CL-017': 'Du kannst diesen Termin nicht sehen, eine Checkliste kann ihm daher nicht folgen',
     'CL-018': DAY_NOT_A_DATE,
     'CL-020': 'Eine Spalte braucht eine Beschriftung, es wurde nichts gespeichert',
+    'CL-021': 'Diese Spalte hakt sich durch die Zahlungen selbst ab und wird nicht von Hand abgehakt',
+    'CL-022': 'Diese Zahlungsaufforderung gibt es hier nicht',
 }

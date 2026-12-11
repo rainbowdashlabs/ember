@@ -1,9 +1,10 @@
 name: Pull Request Stats
 
-# Keeps one comment on every pull request that counts the lines it adds and removes per area and
-# names the kind of change from the changelog entries it adds, and sets the matching c: labels.
-# The logic lives in .github/scripts/pr-stats.cjs. Only that folder is checked out, and pull
-# requests from forks are skipped, because their token may not write and their script is not ours.
+# Keeps one comment on every pull request that counts the lines it adds and removes per area, with
+# comment and blank lines counted apart from logic, names the kind of change from the changelog
+# entries it adds, and sets the matching c: labels. The logic lives in .github/scripts/pr-stats.cjs
+# and reads the changed lines from git, so the head is checked out with its history. Pull requests
+# from forks are skipped, because their token may not write and their script is not ours.
 on:
   pull_request:
     types: [opened, synchronize, reopened]
@@ -22,10 +23,11 @@ jobs:
       pull-requests: write
     runs-on: ubuntu-latest
     steps:
-      - name: Check out the stats script
+      - name: Check out the pull request with its history
         uses: actions/checkout@v7
         with:
-          sparse-checkout: .github/scripts
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - name: Post or update the stats comment
         uses: actions/github-script@v8

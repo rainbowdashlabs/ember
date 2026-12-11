@@ -45,6 +45,10 @@ const sets = ref<SetRow[]>([
       <p>{{ t('helpCenter.eventGroupWizard.stepsText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.eventGroupWizard.feeTitle')">
+      <p>{{ t('helpCenter.eventGroupWizard.feeText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.eventGroupWizard.createTitle')">
       <p>{{ t('helpCenter.eventGroupWizard.createText') }}</p>
       <p>{{ t('helpCenter.eventGroupWizard.draftText') }}</p>
