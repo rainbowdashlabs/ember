@@ -3,6 +3,8 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {renamedAddress} from './renamedAddress'
+
 /**
  * Whether a redirect target carried in a query parameter may be followed.
  *
@@ -16,5 +18,6 @@
 export function usableRedirect(target: string | null | undefined): target is string {
     if (!target) return false
     if (!target.startsWith('/') || target.startsWith('//')) return false
-    return !target.startsWith('/cross-station') && !target.startsWith('/station/requirements')
+    const current = renamedAddress(target) ?? target
+    return !current.startsWith('/cross-org') && !current.startsWith('/org/requirements')
 }

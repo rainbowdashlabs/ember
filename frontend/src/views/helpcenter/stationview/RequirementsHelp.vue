@@ -29,6 +29,7 @@ const {t} = useI18n()
       <p>{{ t('helpCenter.requirements.quizzesText') }}</p>
       <p>{{ t('helpCenter.requirements.registrationsText') }}</p>
       <p>{{ t('helpCenter.requirements.signaturesText') }}</p>
+      <p>{{ t('helpCenter.requirements.paymentsText') }}</p>
     </HelpSection>
 
     <NeutralContainer>

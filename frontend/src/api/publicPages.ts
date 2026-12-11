@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import client from './client'
-import type {PublicPageSummary, PublicPartnerSummary, StationPage} from '@/api/generated/schema'
+import type {FinancePublicBudget, PublicPageSummary, PublicPartnerSummary, StationPage} from '@/api/generated/schema'
 
 export async function listPublicPages(stationUid: string): Promise<PublicPageSummary[]> {
     const res = await client.get<PublicPageSummary[]>(`/public/pages/${stationUid}`)
@@ -38,5 +38,11 @@ export async function resolvePartnerStations(
     const res = await client.get<PublicPartnerSummary[]>(`/public/pages/${stationUid}/partners`, {
         params: {uids: uids.join(',')},
     })
+    return res.data
+}
+
+/** The budgets of the current financial year a station shows on its public pages, empty unless it opens its budgets to the public. */
+export async function listPublicFinanceBudgets(stationUid: string): Promise<FinancePublicBudget[]> {
+    const res = await client.get<FinancePublicBudget[]>(`/public/pages/${stationUid}/finance-budgets`)
     return res.data
 }

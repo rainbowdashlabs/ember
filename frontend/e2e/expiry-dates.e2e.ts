@@ -69,7 +69,7 @@ test.describe('Expiry dates', () => {
     test('a manager writes an expiry date with how early it warns', async ({managerPage}) => {
         const name = `Erste Hilfe gültig bis ${test.info().workerIndex}-${Date.now()}`
         const headers = await apiHeaders(managerPage)
-        await managerPage.goto('/station/members/config')
+        await managerPage.goto('/org/members/config')
         await expect(managerPage.getByTestId('app-shell')).toBeVisible()
 
         await managerPage.getByTestId('field-add').first().click({timeout: 15000})
@@ -103,7 +103,7 @@ test.describe('Expiry dates', () => {
         await answer(managerPage.request, headers, memberId, fieldId, inDays(-3))
 
         try {
-            await managerPage.goto(`/station/members/list?field=${fieldId}&state=expiring,expired`)
+            await managerPage.goto(`/org/members/list?field=${fieldId}&state=expiring,expired`)
             const rows = managerPage.getByTestId('member-row')
             await expect(rows, 'only the member whose date ran out is left').toHaveCount(1, {timeout: 15000})
             await expect(rows.first().getByTestId('expiry-state')).toHaveAttribute('data-state', 'EXPIRED')
@@ -120,7 +120,7 @@ test.describe('Expiry dates', () => {
         await answer(managerPage.request, headers, await memberIdOf(memberPage), fieldId, inDays(12))
 
         try {
-            await memberPage.goto('/station/profile')
+            await memberPage.goto('/org/profile')
             const field = memberPage.locator(`[data-field="${name}"]`)
             await expect(field.getByTestId('expiry-state')).toHaveAttribute('data-state', 'EXPIRING', {timeout: 15000})
             await expect(field.getByTestId('expiry-state')).toContainText('12')

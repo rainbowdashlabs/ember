@@ -85,7 +85,7 @@ test.describe('A report with a picture reaches a beacon', () => {
         const written = await homeManagerApi.post('/api/v1/problem-reports', {
             data: {
                 message: said,
-                pageUrl: 'http://localhost/station/dashboard/overview',
+                pageUrl: 'http://localhost/org/dashboard/overview',
                 screenshot: PICTURE,
             },
         })
@@ -114,7 +114,7 @@ test.describe('A report with a picture reaches a beacon', () => {
 
         const said = `Ohne Bild an den Beacon ${Date.now()}`
         const written = await homeManagerApi.post('/api/v1/problem-reports', {
-            data: {message: said, pageUrl: 'http://localhost/station/dashboard/overview'},
+            data: {message: said, pageUrl: 'http://localhost/org/dashboard/overview'},
         })
         expect(written.status()).toBe(201)
 

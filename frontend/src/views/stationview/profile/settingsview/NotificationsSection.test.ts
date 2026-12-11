@@ -45,6 +45,24 @@ describe('NotificationsSection', () => {
         expect([...switched].sort()).toEqual(['EXPIRY_REMINDER', 'NEW_NEWS'])
     })
 
+    it('offers new reimbursements as a switch, but not the answers on a member\'s own reimbursement', () => {
+        const view = mount(NotificationsSection, {
+            props: {
+                settings: {
+                    ...settings,
+                    notifications: {
+                        FINANCE_REIMBURSEMENT_SUBMITTED: {app: true, email: false, feed: true, push: true},
+                        FINANCE_REIMBURSEMENT_REJECTED: {app: true, email: false, feed: true, push: true},
+                    },
+                },
+            },
+        })
+
+        expect(view.text()).toContain('Neue Erstattungen')
+        expect(view.find('[data-testid="email-toggle-FINANCE_REIMBURSEMENT_SUBMITTED"]').exists()).toBe(true)
+        expect(view.find('[data-testid="email-toggle-FINANCE_REIMBURSEMENT_REJECTED"]').exists()).toBe(false)
+    })
+
     it('names every provider the mail may go through, the type where no name was given', () => {
         const view = mount(NotificationsSection, {
             props: {

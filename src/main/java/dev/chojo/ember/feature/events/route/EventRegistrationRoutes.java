@@ -36,6 +36,7 @@ import dev.chojo.ember.feature.events.service.FairnessScore;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
 import dev.chojo.ember.feature.events.service.RegistrationAnswerReminder;
 import dev.chojo.ember.feature.events.service.RegistrationRowLookups;
+import dev.chojo.ember.feature.events.service.WithdrawalDeadlineService;
 import dev.chojo.ember.feature.members.entity.MemberAbsence;
 import dev.chojo.ember.feature.members.entity.MemberTable;
 import dev.chojo.ember.feature.members.entity.MemberTableCellType;
@@ -114,6 +115,7 @@ public class EventRegistrationRoutes implements Routes {
     private final EventVisibility visibility;
     private final EventSignUpGuards signUpGuards;
     private final AwaitingAnswers awaitingAnswers;
+    private final WithdrawalDeadlineService withdrawalDeadlines;
     private final EventAuthority authority;
 
     @Inject
@@ -135,8 +137,10 @@ public class EventRegistrationRoutes implements Routes {
             EventVisibility visibility,
             EventSignUpGuards signUpGuards,
             AwaitingAnswers awaitingAnswers,
-            EventAuthority authority) {
+            EventAuthority authority,
+            WithdrawalDeadlineService withdrawalDeadlines) {
         this.authority = authority;
+        this.withdrawalDeadlines = withdrawalDeadlines;
         this.signUpGuards = signUpGuards;
         this.awaitingAnswers = awaitingAnswers;
         this.occurrenceCalendar = occurrenceCalendar;
@@ -451,6 +455,14 @@ public class EventRegistrationRoutes implements Routes {
             return named;
         }
         return signUpGuards.requireTarget(session, named);
+    }
+
+    /**
+     * Whether the caller runs the appointment or handles its sign-ups, who withdraws a member after the withdrawal
+     * deadline as well.
+     */
+    private boolean runsOrHandles(StationSession session, StationEvent event) {
+        return session.hasPermission(StationPermission.EVENT_MANAGER) || authority.mayHandleSignUps(session, event);
     }
 
     /**
@@ -919,6 +931,7 @@ public class EventRegistrationRoutes implements Routes {
 
         int memberId = resolveTargetMemberId(session, req, runsTheEvent(session, event));
 
+        if (!runsOrHandles(session, event)) withdrawalDeadlines.requireOpenFor(eventId, memberId, date);
         Integer createdBy = memberId != session.member().id() ? session.member().id() : null;
         ctx.status(HttpStatus.CREATED).json(registrationService.decline(eventId, memberId, date, createdBy));
     }
@@ -1074,23 +1087,23 @@ public class EventRegistrationRoutes implements Routes {
         occurrenceCalendar.dateToAnswerFor(event, registration.eventDate());
 
         boolean manages = guardianPolicy.mayActFor(session.user(), registration.memberId());
-        boolean runsTheEvent =
-                session.hasPermission(StationPermission.EVENT_MANAGER) || authority.mayHandleSignUps(session, event);
-        if (!manages && !runsTheEvent) {
+        boolean handles = runsOrHandles(session, event);
+        if (!manages && !handles) {
             throw EventRefusal.ANSWER_NOT_YOURS_TO_GIVE.raise();
         }
 
         boolean closed = occurrenceCalendar.registrationClosed(event, registration.eventDate());
-        if (closed && !runsTheEvent) {
+        if (closed && !handles) {
             throw EventRefusal.REGISTRATION_CLOSED_ON_ANSWER_CHANGE.raise();
         }
 
         if (!req.attending()) {
+            if (!handles) withdrawalDeadlines.requireOpen(event.id(), registration.eventDate(), registration.status());
             if (!registrationService.refuse(id)) throw EventRefusal.EVENT_REGISTRATION_NOT_REFUSED.raise();
             ctx.status(HttpStatus.NO_CONTENT);
             return;
         }
-        if (!registrationService.answerComing(id, runsTheEvent && !manages, req.whenFull())) {
+        if (!registrationService.answerComing(id, handles && !manages, req.whenFull())) {
             throw EventRefusal.EVENT_REGISTRATION_NOT_CONFIRMED.raise();
         }
         ctx.status(HttpStatus.NO_CONTENT);
@@ -1136,6 +1149,7 @@ public class EventRegistrationRoutes implements Routes {
                 .orElseThrow(EventRefusal.EVENT_REGISTRATION_NOT_HERE_ON_WITHDRAWAL::raise);
         var event = requireOwnedEvent(crudService, reg.eventId(), session);
         requireMayAnswerFor(session, event, reg.memberId());
+        if (!runsOrHandles(session, event)) withdrawalDeadlines.requireOpen(event.id(), reg.eventDate(), reg.status());
 
         if (!registrationService.withdraw(id)) {
             throw EventRefusal.EVENT_REGISTRATION_NOT_WITHDRAWN.raise();

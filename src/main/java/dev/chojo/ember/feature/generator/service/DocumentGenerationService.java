@@ -163,7 +163,9 @@ public class DocumentGenerationService {
      * @return the page of templates asked for
      */
     public TemplateQuery.TemplatePage usable(Owner.Station owner, TemplateQuery query, @Nullable Integer memberId) {
-        var listed = templates.list(owner, false);
+        var listed = templates.list(owner, false).stream()
+                .filter(template -> !template.financeKind().drawsFinance())
+                .toList();
         if (memberId == null) return query.pageOf(listed);
         var fit = templates.fitFor(owner.stationId(), memberId);
         return query.pageOf(listed.stream()

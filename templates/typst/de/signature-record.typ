@@ -157,9 +157,9 @@
 
 Dieser Nachweis gehört zur Fassung #r.version des Dokuments „#r.documentTitle“ mit dem SHA-256-Wert unten.
 Er hält fest, wer es wann und womit elektronisch unterschrieben hat. Die Unterschriften sind einfache
-elektronische Signaturen. Das Siegel der Wache auf dem Dokument bestätigt, dass es seit dem Versiegeln nicht
+elektronische Signaturen. Das Siegel der Organisation auf dem Dokument bestätigt, dass es seit dem Versiegeln nicht
 verändert wurde. Der Nachweis wurde aus den Angaben erstellt, die dieser Fassung unsichtbar beiliegen, und
-beim Erstellen von der Wache versiegelt.
+beim Erstellen von der Organisation versiegelt.
 
 #if r.withdrawal != none [
   #let w = r.withdrawal
@@ -181,7 +181,7 @@ beim Erstellen von der Wache versiegelt.
 == Dokument
 
 #facts(
-  [Wache], [#r.station],
+  [Organisation], [#r.station],
   [Dokument], [#r.documentTitle],
   [Betrifft], [#r.member],
   [Fassung], [#r.version, versiegelt am #r.sealedAt],
@@ -229,9 +229,9 @@ Unterschrift erzeugt wurde.
   Nachweis stammen deshalb nur von der Uhr des Servers. Ein Zeitstempel kann später ergänzt werden.
 ]
 
-Die Siegel stammen von Zertifikaten der Wache, ausgestellt von der Zertifizierungsstelle dieser
+Die Siegel stammen von Zertifikaten der Organisation, ausgestellt von der Zertifizierungsstelle dieser
 Installation. Der Fingerabdruck (SHA-256) der Zertifizierungsstelle, die das Siegel dieses Nachweises
-ausgestellt hat, lässt sich mit dem auf den öffentlichen Seiten der Wache vergleichen:
+ausgestellt hat, lässt sich mit dem auf den öffentlichen Seiten der Organisation vergleichen:
 
 #mono(r.authorityFingerprint)
 

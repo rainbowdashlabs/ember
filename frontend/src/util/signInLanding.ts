@@ -64,10 +64,10 @@ export function landingFromMemberships(memberships: LandingMemberships, redirect
     const {stations, info} = memberships
     const [onlyStation] = stations
     if (stations.length === 1 && onlyStation) {
-        return {path: redirect || '/station/requirements', stationId: onlyStation.stationId}
+        return {path: redirect || '/org/requirements', stationId: onlyStation.stationId}
     }
     if (stations.length > 1) {
-        return {path: redirect || '/cross-station'}
+        return {path: redirect || '/cross-org'}
     }
     if (info?.instanceUserType === 'ADMINISTRATOR') {
         if (memberships.firstStationNeeded) return {path: FIRST_STATION_PATH}

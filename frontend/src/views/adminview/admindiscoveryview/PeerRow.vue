@@ -6,7 +6,8 @@
 <script setup lang="ts">
 import {useI18n} from 'vue-i18n'
 import IconButton from '@/components/button/IconButton.vue'
-import DeleteButton from '@/components/button/DeleteButton.vue'
+import ActionsMenu from '@/components/button/ActionsMenu.vue'
+import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import ErrorBadge from '@/components/badge/ErrorBadge.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
@@ -56,10 +57,20 @@ const {t} = useI18n()
     <div class="flex flex-wrap gap-1">
       <IconButton :icon="['fas', 'arrow-up']" :label="t('adminDiscovery.upvote')" :disabled="inFlight" @click="emit('upvote')"/>
       <IconButton :icon="['fas', 'arrow-down']" :label="t('adminDiscovery.downvote')" :disabled="inFlight" @click="emit('downvote')"/>
-      <IconButton v-if="!peer.blocked" :icon="['fas', 'ban']" :label="t('adminDiscovery.block')" :disabled="inFlight" @click="emit('block')"/>
-      <IconButton v-else :icon="['fas', 'check']" :label="t('adminDiscovery.unblock')" :disabled="inFlight" @click="emit('unblock')"/>
-      <IconButton :icon="['fas', 'satellite-dish']" :label="t('adminDiscovery.pingNow')" :disabled="inFlight" @click="emit('ping')"/>
-      <DeleteButton :disabled="inFlight" @click="emit('remove')"/>
+      <ActionsMenu :label="t('adminDiscovery.peerMenu')" :test-id="`peer-menu-${peer.publicKey}`">
+        <DropdownMenuItem :icon="['fas', 'satellite-dish']" :disabled="inFlight" @click="emit('ping')">
+          {{ t('adminDiscovery.pingNow') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="!peer.blocked" :icon="['fas', 'ban']" :disabled="inFlight" @click="emit('block')">
+          {{ t('adminDiscovery.block') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem v-else :icon="['fas', 'check']" :disabled="inFlight" @click="emit('unblock')">
+          {{ t('adminDiscovery.unblock') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem :icon="['fas', 'trash']" destructive :disabled="inFlight" @click="emit('remove')">
+          {{ t('common.delete') }}
+        </DropdownMenuItem>
+      </ActionsMenu>
     </div>
   </div>
 </template>

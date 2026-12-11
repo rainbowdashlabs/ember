@@ -6,11 +6,13 @@
 package dev.chojo.ember.feature.mailimport.service;
 
 import dev.chojo.ember.feature.mailimport.entity.MailRule;
+import dev.chojo.ember.feature.station.entity.StationModule;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Which rule takes a message.
@@ -53,6 +55,39 @@ public final class RuleSelection {
                 })
                 .filter(rule -> takes(rule, sender, subject, attachmentNames))
                 .findFirst();
+    }
+
+    /**
+     * The rule that takes this message among those that can file it now: a rule whose module the station has
+     * switched off takes no part, so it never shadows a rule after it that files.
+     *
+     * @param rules           the mailbox's rules
+     * @param disabled        the modules the station has switched off, with their parts
+     * @param sender          the address the mail came from
+     * @param subject         what the message was called
+     * @param attachmentNames the names of the files hanging off it
+     * @return the rule that takes it
+     */
+    public static Optional<MailRule> firstFiling(
+            List<MailRule> rules,
+            Set<StationModule> disabled,
+            @Nullable String sender,
+            @Nullable String subject,
+            List<String> attachmentNames) {
+        var filing = rules.stream().filter(rule -> files(rule, disabled)).toList();
+        return firstMatch(filing, sender, subject, attachmentNames);
+    }
+
+    /**
+     * Whether a rule can file now: the station has the module it files into, the documents for a document rule
+     * and the finances for a rule filing into the finance inbox.
+     *
+     * @param rule     the rule
+     * @param disabled the modules the station has switched off, with their parts
+     * @return true when its module is on
+     */
+    public static boolean files(MailRule rule, Set<StationModule> disabled) {
+        return !rule.target().module().isOffIn(disabled);
     }
 
     /**

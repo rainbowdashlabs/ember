@@ -55,6 +55,7 @@ public class DemoFreshStationSeeder implements DemoSeeder {
                 DiscoveryVisibility.NEW_STATION_DEFAULT);
         stationRepository.updateTimezone(freshStation.id(), "Europe/Berlin");
         stationRepository.updateLocale(freshStation.id(), "de-DE");
+        stationRepository.switchOffForNewStation(freshStation.id());
 
         var freshAdminAccount = accountRepository.create("setup-admin@ember.local", "Setup", "Admin", true);
         accountRepository.setUid(freshAdminAccount.id(), DemoUids.account("setup-admin@ember.local"));
@@ -69,7 +70,7 @@ public class DemoFreshStationSeeder implements DemoSeeder {
         stationRepository.setOwner(freshStation.id(), freshAdminMember.id());
 
         log.info(
-                "Demo: Created un-setup demo station - login: setup-admin@ember.local / {} (will land on /station/setup)",
+                "Demo: Created un-setup demo station - login: setup-admin@ember.local / {} (will land on /org/setup)",
                 PASSWORD);
     }
 }

@@ -44,6 +44,7 @@ import stations from './refusals/stations'
 import discovery from './refusals/discovery'
 import testProtocols from './refusals/testProtocols'
 import messages from './refusals/messages'
+import finance from './refusals/finance'
 
 /**
  * What each refusal code says in German, keyed by the code the backend sends.
@@ -110,4 +111,5 @@ export default {
     ...discovery,
     ...testProtocols,
     ...messages,
+    ...finance,
 }

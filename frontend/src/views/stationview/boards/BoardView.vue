@@ -114,7 +114,7 @@ const assignees = computed(() => {
 })
 
 function openTicketDetail(ticket: TicketSummary) {
-    router.push(`/station/boards/${boardKey.value}/tickets/${ticket.ticketNumber}`)
+    router.push(`/org/boards/${boardKey.value}/tickets/${ticket.ticketNumber}`)
 }
 
 function laneName(laneId: number): string {
@@ -141,7 +141,7 @@ watch(boardKey, reload)
                 :short-key="board.shortKey"
                 :show-settings="canManageBoards()"
                 @create="showCreateModal = true"
-                @settings="router.push(`/station/boards/${board.shortKey}/settings`)"
+                @settings="router.push(`/org/boards/${board.shortKey}/settings`)"
             >
                 <BoardSearchBox
                     :board-key="boardKey"
@@ -157,7 +157,7 @@ watch(boardKey, reload)
                 :has-backlog="backlogLane !== null"
                 :assignees="assignees"
                 :labels="allLabels"
-                @open-backlog="router.push(`/station/boards/${board.shortKey}/backlog`)"
+                @open-backlog="router.push(`/org/boards/${board.shortKey}/backlog`)"
             />
 
             <KanbanBoard
@@ -170,7 +170,7 @@ watch(boardKey, reload)
                 archive-linked
                 @move="moveTicket"
                 @open="openTicketDetail"
-                @open-archive="router.push(`/station/boards/${board.shortKey}/archived`)"
+                @open-archive="router.push(`/org/boards/${board.shortKey}/archived`)"
             />
 
             <BoardCreateTicketModal

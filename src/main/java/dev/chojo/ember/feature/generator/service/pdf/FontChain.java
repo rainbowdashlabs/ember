@@ -98,7 +98,14 @@ public final class FontChain {
         return null;
     }
 
-    private static boolean prints(PDFont font, String character) {
+    /**
+     * Whether a font has a glyph for a character.
+     *
+     * @param font      the font
+     * @param character one character, which may be a surrogate pair
+     * @return true where the font can write it
+     */
+    public static boolean prints(PDFont font, String character) {
         try {
             font.encode(character);
             return true;

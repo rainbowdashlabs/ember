@@ -6,7 +6,7 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
-import {RegistrationStatus, type EnrichedFederationRegistration, type EventRegistrationField} from '@/api/generated/schema'
+import {PartnerSignUpState, RegistrationStatus, type EnrichedFederationRegistration, type EventRegistrationField} from '@/api/generated/schema'
 import {events} from '@/api'
 import FederatedRegistrationsPanel from './FederatedRegistrationsPanel.vue'
 
@@ -48,6 +48,17 @@ describe('FederatedRegistrationsPanel', () => {
         expect(events.listPartnerAnswers).toHaveBeenCalledWith(40)
         expect(panel.get('[data-testid="federated-answers-9"]').text()).toContain('XL')
         expect(panel.get('[data-testid="federated-answers-10"]').text()).toContain('Größe')
+    })
+
+    it('marks a partner sign-up with where its collective invoice stands', async () => {
+        const panel = await mountSuspended(FederatedRegistrationsPanel, {
+            props: {registrations: [partnerSignUp(9), partnerSignUp(10)], partnerPlaces: [], fields: [],
+                payments: new Map([[9, PartnerSignUpState.PAID]])},
+        })
+        await flushPromises()
+
+        expect(panel.get('[data-testid="partner-sign-up-payment-9"]').text()).toBe('Sammelrechnung bezahlt')
+        expect(panel.find('[data-testid="partner-sign-up-payment-10"]').exists()).toBe(false)
     })
 
     it('asks for no answers where the appointment asks nothing', async () => {

@@ -13,18 +13,18 @@ import {
 
 const STORAGE_MOVE_NOT_DONE = 'Die Dateien ließen sich nicht umziehen, es wurde nichts geändert und sie liegen '
     + 'weiterhin dort, wo sie waren. Der Grund steht im Log der Instanz'
-const STATION_BEING_TRANSFERRED = 'Diese Wache zieht gerade auf eine andere Instanz um, bis dahin lässt sich nichts ändern'
+const STATION_BEING_TRANSFERRED = 'Diese Organisation zieht gerade auf eine andere Instanz um, bis dahin lässt sich nichts ändern'
 
 /** What the refusals of storage say in German, keyed by their `ST-` code. */
 export default {
     'ST-001': STORAGE_MOVE_NOT_DONE,
-    'ST-002': 'Diese Wache hat keinen eigenen Speicher, der sich testen ließe',
+    'ST-002': 'Diese Organisation hat keinen eigenen Speicher, der sich testen ließe',
     'ST-004': STATION_NOT_HERE,
     'ST-005': SESSION_WITHOUT_ACCOUNT,
-    'ST-006': 'Diese Wache gehört zu keinem Verband, es wurde nichts geändert',
-    'ST-007': 'Dieser Verband hält für seine Wachen keinen Speicher bereit, es wurde nichts geändert',
+    'ST-006': 'Diese Organisation gehört zu keinem Verband, es wurde nichts geändert',
+    'ST-007': 'Dieser Verband hält für seine Organisationen keinen Speicher bereit, es wurde nichts geändert',
     'ST-008': 'Dieser Verband hat keinen eigenen Speicher, es wurde nichts geändert',
-    'ST-009': 'Der Verband dieser Wache entscheidet, wo ihre Dateien liegen, es wurde nichts geändert',
+    'ST-009': 'Der Verband dieser Organisation entscheidet, wo ihre Dateien liegen, es wurde nichts geändert',
     'ST-010': 'Diese Adresse darf diese Instanz nicht ansprechen',
     'ST-011': 'Gib den Zugriffsschlüssel und den geheimen Schlüssel für diesen Speicher an, '
         + 'es wurde nichts gespeichert',
@@ -36,7 +36,7 @@ export default {
     'ST-016': SESSION_WITHOUT_ACCOUNT,
     'ST-017': 'Der Umzug ist mittendrin abgebrochen und wurde zurückgenommen, die Dateien liegen weiterhin dort, '
         + 'wo sie waren. Der Grund steht im Log der Instanz',
-    'ST-018': 'Der Speicher dieser Wache ist gerade nicht erreichbar. Ein neuer Versuch in einem Moment kann klappen',
+    'ST-018': 'Der Speicher dieser Organisation ist gerade nicht erreichbar. Ein neuer Versuch in einem Moment kann klappen',
     'ST-019': STATION_NOT_HERE,
     'ST-020': NOT_A_STATION_IDENTITY,
     'ST-021': 'Der Zeitpunkt, vor dem die Änderungen aufgelistet werden sollen, ist kein Zeitpunkt',
@@ -56,7 +56,7 @@ export default {
     'ST-035': 'Dieses Konto hat kein Profilbild, das mitgenommen werden kann',
     'ST-036': 'Nenne die Art von Dateien, die gebraucht wird',
     'ST-037': 'Diese Art von Dateien führt diese Instanz nicht',
-    'ST-038': 'Diese Art von Dateien gehört nicht zu einer Wache',
-    'ST-039': 'Diese Art von Dateien zieht nicht mit einer Wache um',
+    'ST-038': 'Diese Art von Dateien gehört nicht zu einer Organisation',
+    'ST-039': 'Diese Art von Dateien zieht nicht mit einer Organisation um',
     'ST-040': 'Dieser Speicher kann hier nicht gewählt werden, es wurde nichts gespeichert',
 }

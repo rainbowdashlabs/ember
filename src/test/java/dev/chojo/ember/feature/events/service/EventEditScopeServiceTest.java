@@ -95,7 +95,8 @@ class EventEditScopeServiceTest extends RepositoryTestBase {
                 eventDateCancellationRepo,
                 occurrenceCalendar,
                 memberNameResolver,
-                mock(Notifier.class));
+                mock(Notifier.class),
+                new DomainEventBus(Set.of()));
         crud = newEventServices(new DomainEventBus(Set.of())).crud();
         scope = new EventEditScopeService(
                 eventRepo,

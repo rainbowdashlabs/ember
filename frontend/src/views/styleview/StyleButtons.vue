@@ -37,8 +37,8 @@ const samplePicture = 'data:image/svg+xml,' + encodeURIComponent(
 
   <section class="space-y-4">
     <SectionHeader>Icon Buttons</SectionHeader>
-    <div class="flex flex-wrap gap-2 items-center"><IconButton :icon="['fas', 'gear']" label="Settings"/><DownloadButton/><UploadButton/><DeleteButton/><ConfirmButton/><EditButton/></div>
-    <div class="flex flex-wrap gap-2 items-center"><IconButton :icon="['fas', 'gear']" label="Settings" disabled/><DownloadButton disabled/><UploadButton disabled/><DeleteButton disabled/><ConfirmButton disabled/><EditButton disabled/></div>
+    <div class="flex flex-wrap gap-2 items-center" role="toolbar" aria-label="Icon Buttons"><IconButton :icon="['fas', 'gear']" label="Settings"/><DownloadButton/><UploadButton/><DeleteButton/><ConfirmButton/><EditButton/></div>
+    <div class="flex flex-wrap gap-2 items-center" role="toolbar" aria-label="Icon Buttons"><IconButton :icon="['fas', 'gear']" label="Settings" disabled/><DownloadButton disabled/><UploadButton disabled/><DeleteButton disabled/><ConfirmButton disabled/><EditButton disabled/></div>
   </section>
 
   <section class="space-y-4">

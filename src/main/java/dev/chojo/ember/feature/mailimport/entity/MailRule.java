@@ -6,8 +6,11 @@
 package dev.chojo.ember.feature.mailimport.entity;
 
 import de.chojo.sadu.mapper.rowmapper.RowMapping;
+import de.chojo.sadu.mapper.wrapper.Row;
+import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import org.jspecify.annotations.Nullable;
 
+import java.sql.SQLException;
 import java.time.Instant;
 import java.util.List;
 
@@ -44,6 +47,8 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param moveToFolder         where {@link MailRuleAction#MOVE} puts it, null for every other action
  * @param senderPatterns       the addresses and domains it trusts. Empty matches nothing, on purpose
  * @param tags                 the words it puts on what it files
+ * @param finance              what it gives the invoices it files into the finance inbox, or null for a rule
+ *                             filing into the documents
  * @param createdAt            when it was written
  */
 public record MailRule(
@@ -65,6 +70,7 @@ public record MailRule(
         @Nullable String moveToFolder,
         List<String> senderPatterns,
         List<String> tags,
+        @Nullable MailRuleFinance finance,
         Instant createdAt) {
 
     /**
@@ -91,7 +97,25 @@ public record MailRule(
                 row.getString("move_to_folder"),
                 List.of(),
                 List.of(),
+                financeOf(row),
                 row.get("created_at", INSTANT_TIMESTAMP));
+    }
+
+    private static @Nullable MailRuleFinance financeOf(Row row) throws SQLException {
+        if (row.getEnum("target", MailRuleTarget.class) != MailRuleTarget.FINANCE_INBOX) return null;
+        return new MailRuleFinance(
+                row.getEnum("finance_direction", InvoiceDirection.class),
+                row.getObject("finance_account_id", Integer.class),
+                row.getObject("finance_category_id", Integer.class));
+    }
+
+    /**
+     * Where the rule files what it takes.
+     *
+     * @return the finance inbox for a rule with finance defaults, the documents otherwise
+     */
+    public MailRuleTarget target() {
+        return finance == null ? MailRuleTarget.DOCUMENTS : MailRuleTarget.FINANCE_INBOX;
     }
 
     /** The same rule with the lists that hang off other tables filled in. */
@@ -115,6 +139,7 @@ public record MailRule(
                 moveToFolder,
                 senderPatterns,
                 tags,
+                finance,
                 createdAt);
     }
 }

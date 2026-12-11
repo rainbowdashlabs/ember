@@ -55,6 +55,18 @@ export const addColumn = columns.create
 export const updateColumn = columns.update
 export const deleteColumn = columns.remove
 
+/**
+ * Ties a column to a payment request whose payments tick it, or unties it.
+ *
+ * @param id         the checklist
+ * @param columnId   the column
+ * @param duesPlanId the payment request, or null to tick the column by hand again
+ */
+export async function tieColumn(id: number, columnId: number, duesPlanId: number | null): Promise<ColumnResponse> {
+    const res = await client.put<ColumnResponse>(`/checklist/${id}/column/${columnId}/dues-plan`, {duesPlanId})
+    return res.data
+}
+
 export async function refreshChecklist(id: number): Promise<RefreshResponse> {
     const res = await client.post<RefreshResponse>(`/checklist/${id}/refresh`)
     return res.data

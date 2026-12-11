@@ -14,7 +14,7 @@ import {
 
 const ATTEMPT_NOT_HERE = 'Diesen Versuch gibt es nicht mehr'
 const CATALOG_NOT_HERE = 'Diesen Katalog gibt es nicht mehr'
-const PUBLIC_STATION_NOT_REACHED = 'Dieser Link führt zu keiner Wache'
+const PUBLIC_STATION_NOT_REACHED = 'Dieser Link führt zu keiner Organisation'
 const PUBLIC_CATALOGS_NOT_NAMED = 'Dieser Link nennt keinen Katalog, aus dem eine Frage gezogen werden kann'
 const QUIZ_NOTE_NOT_HERE = 'Diese Meldung zu einer Frage gibt es nicht mehr'
 const QUESTION_NOT_HERE_ON_WRITE = 'Diese Frage gibt es nicht mehr, es wurde nichts geändert'

@@ -14,8 +14,8 @@ function routerAt(place: {station: string | null, cluster: string | null}): Rout
     const router = createRouter({
         history: createMemoryHistory(),
         routes: [
-            {path: '/station/events/:id', name: 'event', component: page},
-            {path: '/station/dashboard/overview', component: page},
+            {path: '/org/events/:id', name: 'event', component: page},
+            {path: '/org/dashboard/overview', component: page},
             {path: '/cluster/stations', component: page},
             {path: '/account', component: page},
         ],
@@ -26,16 +26,16 @@ function routerAt(place: {station: string | null, cluster: string | null}): Rout
 
 describe('the area of an address', () => {
     it('holds the area itself and its pages, nothing that only starts alike', () => {
-        expect(isInArea('/station', '/station')).toBe(true)
-        expect(isInArea('/station/events', '/station')).toBe(true)
-        expect(isInArea('/station-select', '/station')).toBe(false)
-        expect(isInArea('/cluster/stations', '/station')).toBe(false)
+        expect(isInArea('/org', '/org')).toBe(true)
+        expect(isInArea('/org/events', '/org')).toBe(true)
+        expect(isInArea('/org-select', '/org')).toBe(false)
+        expect(isInArea('/cluster/stations', '/org')).toBe(false)
     })
 })
 
 describe('the place an address names', () => {
     it('adds the station to a station page and keeps the rest of the query', () => {
-        expect(placeQuery('/station/events', {view: 'list'}, 's1', 'c1')).toEqual({view: 'list', station: 's1'})
+        expect(placeQuery('/org/events', {view: 'list'}, 's1', 'c1')).toEqual({view: 'list', org: 's1'})
     })
 
     it('adds the cluster to a cluster page', () => {
@@ -43,9 +43,9 @@ describe('the place an address names', () => {
     })
 
     it('leaves an address alone that already names a place, a page outside both areas, or a tab without one', () => {
-        expect(placeQuery('/station/events', {station: 'other'}, 's1', null)).toBeNull()
+        expect(placeQuery('/org/events', {org: 'other'}, 's1', null)).toBeNull()
         expect(placeQuery('/account', {}, 's1', 'c1')).toBeNull()
-        expect(placeQuery('/station/events', {}, null, 'c1')).toBeNull()
+        expect(placeQuery('/org/events', {}, null, 'c1')).toBeNull()
     })
 })
 
@@ -59,9 +59,9 @@ describe('links of a tab', () => {
     it('name the station of the tab, so a link opened in a new tab opens the same station', () => {
         const router = routerAt(place)
 
-        expect(router.resolve('/station/dashboard/overview').href).toBe('/station/dashboard/overview?station=s1')
+        expect(router.resolve('/org/dashboard/overview').href).toBe('/org/dashboard/overview?org=s1')
         expect(router.resolve({name: 'event', params: {id: '7'}, hash: '#signups'}).href)
-            .toBe('/station/events/7?station=s1#signups')
+            .toBe('/org/events/7?org=s1#signups')
     })
 
     it('name the cluster of the tab on cluster pages and nothing on other pages', () => {
@@ -74,18 +74,18 @@ describe('links of a tab', () => {
     it('keep a station the link names on purpose', () => {
         const router = routerAt(place)
 
-        expect(router.resolve('/station/dashboard/overview?station=s2').href)
-            .toBe('/station/dashboard/overview?station=s2')
+        expect(router.resolve('/org/dashboard/overview?org=s2').href)
+            .toBe('/org/dashboard/overview?org=s2')
     })
 
     it('arrive at the station of the tab when the app navigates', async () => {
         const router = routerAt(place)
 
-        await router.push('/station/dashboard/overview')
-        expect(router.currentRoute.value.fullPath).toBe('/station/dashboard/overview?station=s1')
+        await router.push('/org/dashboard/overview')
+        expect(router.currentRoute.value.fullPath).toBe('/org/dashboard/overview?org=s1')
 
         await router.replace({name: 'event', params: {id: '7'}})
-        expect(router.currentRoute.value.fullPath).toBe('/station/events/7?station=s1')
+        expect(router.currentRoute.value.fullPath).toBe('/org/events/7?org=s1')
 
         await router.push('/account')
         expect(router.currentRoute.value.fullPath).toBe('/account')
@@ -94,19 +94,19 @@ describe('links of a tab', () => {
     it('follow the place of the tab as it becomes known', () => {
         place.station = null
         const router = routerAt(place)
-        expect(router.resolve('/station/dashboard/overview').href).toBe('/station/dashboard/overview')
+        expect(router.resolve('/org/dashboard/overview').href).toBe('/org/dashboard/overview')
 
         place.station = 's3'
 
-        expect(router.resolve('/station/dashboard/overview').href).toBe('/station/dashboard/overview?station=s3')
+        expect(router.resolve('/org/dashboard/overview').href).toBe('/org/dashboard/overview?org=s3')
     })
 })
 
 describe('an address a picker returns to', () => {
     /** Picking another station must not land back in the one the address was taken in. */
     it('names no station or cluster and keeps everything else', () => {
-        expect(withoutPlace('/station/events/7?station=s1&tab=signups#top')).toBe('/station/events/7?tab=signups#top')
+        expect(withoutPlace('/org/events/7?org=s1&tab=signups#top')).toBe('/org/events/7?tab=signups#top')
         expect(withoutPlace('/cluster/stations?cluster=c1')).toBe('/cluster/stations')
-        expect(withoutPlace('/station/dashboard/overview')).toBe('/station/dashboard/overview')
+        expect(withoutPlace('/org/dashboard/overview')).toBe('/org/dashboard/overview')
     })
 })

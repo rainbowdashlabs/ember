@@ -17,7 +17,7 @@ vi.mock('@/api/lendingCart', () => ({
 }))
 const reload = vi.fn()
 vi.mock('@/composables/useLendingCart', () => ({useLendingCart: () => ({reload})}))
-vi.mock('vue-router', () => ({useRouter: () => ({resolve: () => ({href: '/station/inventory/lending/cart'})})}))
+vi.mock('vue-router', () => ({useRouter: () => ({resolve: () => ({href: '/org/inventory/lending/cart'})})}))
 
 const i18n = createI18n({
     legacy: false,

@@ -6,7 +6,7 @@
 import {describe, expect, it} from 'vitest'
 import {blankPart, eventGroupWizardSteps, initialEventGroupAnswers, remapSetIndexes, type EventGroupWizardAnswers} from './eventGroupWizard'
 
-const steps = eventGroupWizardSteps((id, part) => `${id}.${part}`, {templates: true, partners: true})
+const steps = eventGroupWizardSteps((id, part) => `${id}.${part}`, {templates: true, partners: true, fee: true})
 
 function validAt(id: string, answers: EventGroupWizardAnswers): boolean {
     return steps.find(step => step.id === id)?.valid?.(answers) ?? true
@@ -14,10 +14,10 @@ function validAt(id: string, answers: EventGroupWizardAnswers): boolean {
 
 /** What the event group wizard asks and needs before it goes on. */
 describe('eventGroupWizard', () => {
-    it('asks the blocks before the appointments, a template only where there are templates', () => {
+    it('asks the blocks before the appointments, a template only where there are templates, a fee only where one may be asked', () => {
         const answers = initialEventGroupAnswers('Termine')
-        expect(steps.map(step => step.id)).toEqual(['template', 'about', 'blocks', 'appointments', 'signUp', 'who', 'questions', 'partners', 'summary'])
-        expect(eventGroupWizardSteps((id, part) => `${id}.${part}`, {templates: false, partners: false})
+        expect(steps.map(step => step.id)).toEqual(['template', 'about', 'blocks', 'appointments', 'signUp', 'fee', 'who', 'questions', 'partners', 'summary'])
+        expect(eventGroupWizardSteps((id, part) => `${id}.${part}`, {templates: false, partners: false, fee: false})
             .filter(step => step.applies?.(answers) ?? true).map(step => step.id))
             .toEqual(['about', 'blocks', 'appointments', 'signUp', 'who', 'questions', 'summary'])
     })

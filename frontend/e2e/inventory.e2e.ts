@@ -155,7 +155,7 @@ const MOVEMENT_PURPOSE_LABELS: Record<string, string> = {
 
 test.describe('Inventory', () => {
     test('the inventory list shows the inventories of the station', async ({managerPage: page}) => {
-        await page.goto('/station/inventory')
+        await page.goto('/org/inventory')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
         await expect(page.getByText('Inventar').first()).toBeVisible()
@@ -163,7 +163,7 @@ test.describe('Inventory', () => {
 
     /** A member sees what they hold, and nothing about anyone else's equipment. */
     test('a member sees the equipment they hold', async ({memberPage: page}) => {
-        await page.goto('/station/inventory/my')
+        await page.goto('/org/inventory/my')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
@@ -173,9 +173,9 @@ test.describe('Inventory', () => {
      * narrows the table by typing and expects fewer rows than it started with.
      */
     test('the items of an inventory can be narrowed down', async ({managerPage: page}) => {
-        await page.goto('/station/inventory/manage')
+        await page.goto('/org/inventory/manage')
         await page.getByTestId('inventory-card').first().click()
-        await page.waitForURL(/\/station\/inventory\/detail\/\d+/)
+        await page.waitForURL(/\/org\/inventory\/detail\/\d+/)
 
         const rows = page.getByRole('row')
         await expect(rows.first()).toBeVisible()
@@ -189,7 +189,7 @@ test.describe('Inventory', () => {
     })
 
     test('the storage containers are reachable', async ({managerPage: page}) => {
-        await page.goto('/station/inventory/storage')
+        await page.goto('/org/inventory/storage')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
         await expect(page.getByRole('button', {name: 'Neuer Behälter'})).toBeVisible()
@@ -215,7 +215,7 @@ test.describe('Inventory', () => {
         const member = (await cast()).member
         const name = `${member.firstName} ${member.lastName}`
 
-        await page.goto('/station/inventory/assign')
+        await page.goto('/org/inventory/assign')
 
         await pickMemberByName(page, name)
 
@@ -252,7 +252,7 @@ test.describe('Inventory', () => {
         const {code} = await pieceOfItsOwn(page, headers)
         const surname = unique('Spaet')
 
-        await page.goto('/station/inventory/assign')
+        await page.goto('/org/inventory/assign')
         await expect(page.getByRole('heading', {name: 'Mitglied'})).toBeVisible()
 
         const invited = await page.request.post('/api/v1/members/invite', {
@@ -289,7 +289,7 @@ test.describe('Inventory', () => {
         const {code} = await pieceOfItsOwn(page, headers)
         const {memberId} = await ownMember(page, 'Scan')
 
-        await page.goto(`/station/members/detail/${memberId}#Inventory`)
+        await page.goto(`/org/members/detail/${memberId}#Inventory`)
 
         await expect(page.getByRole('tab', {name: 'Inventar'})).toHaveAttribute('aria-selected', 'true')
         await page.getByTestId('hand-out-now').check()
@@ -320,21 +320,21 @@ test.describe('Inventory', () => {
 
     /** Assigning starts by naming a person or scanning a code, and offers both. */
     test('the assignment page asks who is receiving something', async ({managerPage: page}) => {
-        await page.goto('/station/inventory/assign')
+        await page.goto('/org/inventory/assign')
 
         await expect(page.getByRole('heading', {name: 'Mitglied'})).toBeVisible()
         await expect(page.getByRole('heading', {name: 'Scannen'})).toBeVisible()
     })
 
     test('the equipment checks are reachable', async ({managerPage: page}) => {
-        await page.goto('/station/inventory/checks')
+        await page.goto('/org/inventory/checks')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
 
     /** Borrowing is open to members; approving it is not. */
     test('a member reaches the equipment they may borrow', async ({memberPage: page}) => {
-        await page.goto('/station/inventory/lending/catalog')
+        await page.goto('/org/inventory/lending/catalog')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
@@ -351,14 +351,14 @@ test.describe('Inventory', () => {
         const identifier = `E2E-${Date.now()}`
         const inventory = `Inventar-${Date.now()}`
 
-        await page.goto('/station/inventory/manage')
+        await page.goto('/org/inventory/manage')
         await page.getByRole('button', {name: 'Inventar erstellen'}).click()
         await page.getByPlaceholder('z.B. Schutzkleidung').fill(inventory)
         await page.getByRole('button', {name: 'Speichern'}).click()
 
         await expect(page.getByText(inventory).first()).toBeVisible()
         await page.getByText(inventory).first().click()
-        await page.waitForURL(/\/station\/inventory\/(detail|edit)\/(\d+)/)
+        await page.waitForURL(/\/org\/inventory\/(detail|edit)\/(\d+)/)
 
         await page.getByRole('button', {name: /^(Gegenstand hinzufügen|Hinzufügen)$/}).first().click()
 
@@ -377,7 +377,7 @@ test.describe('Inventory', () => {
      * type. The story adds a requirement and finds it again after a reload.
      */
     test('a requirement is configured for a member type', async ({managerPage: page}) => {
-        await page.goto('/station/inventory/requirements')
+        await page.goto('/org/inventory/requirements')
 
         await page.getByRole('button', {name: 'Anforderung hinzufügen'}).click()
 
@@ -407,18 +407,18 @@ test.describe('Inventory', () => {
      * seeds, since the cart sends only what is free on it.
      */
     test('equipment is asked for from a partner station', async ({managerPage: page}) => {
-        await page.goto('/station/inventory/lending/catalog')
+        await page.goto('/org/inventory/lending/catalog')
 
         const tile = page.getByTestId('lending-product-tile').first()
         await expect(tile, 'a partner station offers something to ask for').toBeVisible()
         await tile.click()
-        await page.waitForURL(/\/station\/inventory\/lending\/product\//)
+        await page.waitForURL(/\/org\/inventory\/lending\/product\//)
 
         const add = page.getByRole('button', {name: /in die Anfrageliste/i}).and(page.locator(':enabled')).first()
         await add.click()
         await expect(page.getByText(/in der Anfrageliste/i).first()).toBeVisible()
 
-        await page.goto('/station/inventory/lending/cart')
+        await page.goto('/org/inventory/lending/cart')
         await expect(page.getByTestId('lending-cart-line').first()).toBeVisible()
         const free = stationDay(new Date(Date.now() + 60 * 86_400_000))
         await page.getByTestId('lending-cart-from').fill(free)
@@ -431,7 +431,7 @@ test.describe('Inventory', () => {
         const outcome = page.getByTestId('lending-cart-outcome')
         await expect(outcome.getByText(/Anfrage wurde gesendet|Anfragen wurden gesendet/)).toBeVisible()
         await outcome.getByRole('link').first().click()
-        await page.waitForURL(/\/station\/inventory\/lending\/request\/\d+/)
+        await page.waitForURL(/\/org\/inventory\/lending\/request\/\d+/)
         await expect(page.getByText('Angefragt').first()).toBeVisible()
     })
 
@@ -440,7 +440,7 @@ test.describe('Inventory', () => {
      * overview and approves it right there, then opens it and finds it approved.
      */
     test('an incoming request for equipment is approved', async ({managerPage: page}) => {
-        await page.goto('/station/inventory/lending')
+        await page.goto('/org/inventory/lending')
 
         const waiting = page.getByTestId('lending-overview-lend').getByTestId('lending-overview-row').first()
         await expect(waiting).toBeVisible()
@@ -463,10 +463,10 @@ test.describe('Inventory', () => {
      * person, so the result is read where it is kept.
      */
     test('the equipment of a member is checked and the result recorded', async ({managerPage: page}) => {
-        await page.goto('/station/inventory/checks/member')
+        await page.goto('/org/inventory/checks/member')
 
         await page.getByRole('button', {name: 'Prüfung starten'}).first().click()
-        await page.waitForURL(/\/station\/inventory\/checks\/(\d+)/)
+        await page.waitForURL(/\/org\/inventory\/checks\/(\d+)/)
         const member = page.url().match(/checks\/(\d+)/)?.[1]
 
         await page.getByRole('button', {name: 'Alle bestätigen'}).click()
@@ -481,7 +481,7 @@ test.describe('Inventory', () => {
         await expect(finish).toBeEnabled()
         await finish.click()
 
-        await page.goto(`/station/inventory/checks/${member}/result`)
+        await page.goto(`/org/inventory/checks/${member}/result`)
         await expect(page.getByText('Vorhanden').first()).toBeVisible()
     })
 
@@ -501,7 +501,7 @@ test.describe('Inventory', () => {
         const note = `Saum offen ${test.info().workerIndex}-${Date.now()}`
         const member = await memberHoldingAPiece(page, 'Notiz')
 
-        await page.goto(`/station/inventory/checks/${member}`)
+        await page.goto(`/org/inventory/checks/${member}`)
 
         await page.getByRole('button', {name: 'Schnellprüfung'}).click()
 
@@ -524,7 +524,7 @@ test.describe('Inventory', () => {
         await expect(finish).toBeEnabled()
         await finish.click()
 
-        await page.goto(`/station/inventory/checks/${member}/result`)
+        await page.goto(`/org/inventory/checks/${member}/result`)
         await expect(page.getByText(note)).toBeVisible({timeout: 15000})
     })
 
@@ -535,12 +535,12 @@ test.describe('Inventory', () => {
      * the decision was taken off the piece as well.
      */
     test('a decision made during the quick check is taken back', async ({managerPage: page}) => {
-        await page.goto('/station/inventory/checks/member')
+        await page.goto('/org/inventory/checks/member')
 
         const starts = page.getByRole('button', {name: 'Prüfung starten'})
         await expect(starts.first()).toBeVisible({timeout: 15000})
         await starts.first().click()
-        await page.waitForURL(/\/station\/inventory\/checks\/(\d+)/)
+        await page.waitForURL(/\/org\/inventory\/checks\/(\d+)/)
 
         await page.getByRole('button', {name: 'Schnellprüfung'}).click()
 
@@ -614,7 +614,7 @@ test.describe('Inventory', () => {
             expect(reached?.picksItem && reached.subject === 'INCOMING',
                 'the swap stands on the step that names its replacement').toBeTruthy()
 
-            await page.goto(`/station/inventory/movement/${swapId}`)
+            await page.goto(`/org/inventory/movement/${swapId}`)
             await expect(page.getByTestId('app-shell')).toBeVisible()
             await page.getByTestId('swap-order-place').click()
 
@@ -622,7 +622,7 @@ test.describe('Inventory', () => {
             await expect(page.getByPlaceholder('Teil auswählen'), 'and offers no piece to pick meanwhile').toHaveCount(0)
             const orderId = must((await standing()).movement.orderId, 'the order the swap waits for')
 
-            await page.goto('/station/inventory/procurement')
+            await page.goto('/org/inventory/procurement')
             const entry = page.getByTestId('procurement-entry').filter({has: page.getByTestId('procurement-for-swap')})
                 .filter({hasText: `Zuweisung ${piece.code}`})
             await expect(entry, 'the order leads to the swap').toBeVisible()
@@ -656,10 +656,10 @@ test.describe('Inventory', () => {
      * what stands in it follows from the requirements and the stock.
      */
     test('procurement lists what the station is short of', async ({managerPage: page}) => {
-        await page.goto('/station/inventory/procurement')
+        await page.goto('/org/inventory/procurement')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
-        expect(page.url()).toContain('/station/inventory/procurement')
+        expect(page.url()).toContain('/org/inventory/procurement')
     })
 
     /**
@@ -685,7 +685,7 @@ test.describe('Inventory', () => {
             expect(ordered.ok(), await ordered.text()).toBeTruthy()
             expect((await ordered.json()).owner, 'an external inventory holds the association\'s piece').toBe('CLUSTER')
 
-            await page.goto('/station/inventory/procurement')
+            await page.goto('/org/inventory/procurement')
             const entry = page.getByTestId('procurement-entry').filter({hasText: note})
             await expect(entry.getByTestId('procurement-from-association')).toBeVisible()
         } finally {
@@ -700,7 +700,7 @@ test.describe('Inventory', () => {
     test('a storage container is created and listed', async ({managerPage: page}) => {
         const container = `Behälter-${Date.now()}`
 
-        await page.goto('/station/inventory/storage')
+        await page.goto('/org/inventory/storage')
         await page.getByRole('button', {name: 'Neuer Behälter'}).click()
 
         await page.getByLabel('Name').fill(container)
@@ -728,9 +728,9 @@ test.describe('Inventory', () => {
      * reaches one that can have one.
      */
     test('a check raises an exchange for a piece that does not fit', async ({managerPage: page}) => {
-        await page.goto('/station/inventory/checks/member')
+        await page.goto('/org/inventory/checks/member')
         await page.getByRole('button', {name: 'Prüfung starten'}).first().click()
-        await page.waitForURL(/\/station\/inventory\/checks\/(\d+)/)
+        await page.waitForURL(/\/org\/inventory\/checks\/(\d+)/)
 
         await page.getByRole('button', {name: 'Schnellprüfung'}).click()
 
@@ -767,9 +767,9 @@ test.describe('Inventory', () => {
      * and pressing save only makes the record show that.
      */
     test('a check corrects which piece a member is holding', async ({managerPage: page}) => {
-        await page.goto('/station/inventory/checks/member')
+        await page.goto('/org/inventory/checks/member')
         await page.getByRole('button', {name: 'Prüfung starten'}).first().click()
-        await page.waitForURL(/\/station\/inventory\/checks\/(\d+)/)
+        await page.waitForURL(/\/org\/inventory\/checks\/(\d+)/)
 
         const correct = page.locator('[data-testid^="correct-item-"]').first()
         await expect(correct).toBeVisible({timeout: 15000})
@@ -805,7 +805,7 @@ test.describe('Inventory', () => {
         const inventoryId = (await made.json()).id
         await page.request.post(`/api/v1/inventories/${inventoryId}/sizes`, {headers, data: {label: 'M', position: 0}})
 
-        await page.goto(`/station/inventory/intake/${inventoryId}`)
+        await page.goto(`/org/inventory/intake/${inventoryId}`)
         await page.getByTestId('intake-load').click()
 
         const rows = page.getByTestId('intake-row')
@@ -816,7 +816,7 @@ test.describe('Inventory', () => {
         await page.getByTestId('intake-number-0').fill(`A-${stamp}`)
         await page.getByTestId('intake-save').click()
 
-        await page.waitForURL(new RegExp(`/station/inventory/detail/${inventoryId}(\\?[^#]*)?$`))
+        await page.waitForURL(new RegExp(`/org/inventory/detail/${inventoryId}(\\?[^#]*)?$`))
 
         const written = await page.request.get(`/api/v1/inventories/${inventoryId}/items`, {headers})
             .then(r => r.json())
@@ -837,7 +837,7 @@ test.describe('Inventory', () => {
             {headers, data: {name: `Ohne Angaben ${stamp}`, inventoryType: 'INTERNAL', hasSizes: false}})
         const inventoryId = (await made.json()).id
 
-        await page.goto(`/station/inventory/intake/${inventoryId}`)
+        await page.goto(`/org/inventory/intake/${inventoryId}`)
         await page.getByTestId('intake-load').click()
         await expect(page.getByTestId('intake-row').first()).toBeVisible()
 
@@ -845,7 +845,7 @@ test.describe('Inventory', () => {
         await page.getByTestId('intake-asked-0').check()
         await page.getByTestId('intake-save').click()
 
-        await page.waitForURL(new RegExp(`/station/inventory/detail/${inventoryId}(\\?[^#]*)?$`))
+        await page.waitForURL(new RegExp(`/org/inventory/detail/${inventoryId}(\\?[^#]*)?$`))
 
         const written = await page.request.get(`/api/v1/inventories/${inventoryId}/items`, {headers})
             .then(r => r.json())
@@ -869,7 +869,7 @@ test.describe('Inventory', () => {
             data: {name: drawer, inventoryType: 'INTERNAL', hasSizes: false, homogeneous: false},
         })
 
-        await page.goto('/station/inventory/requirements')
+        await page.goto('/org/inventory/requirements')
         await page.getByTestId('requirement-add').click()
 
         const picker = page.getByTestId('requirement-inventory')
@@ -905,7 +905,7 @@ test.describe('Inventory', () => {
         expect(made.ok(), `a piece is recorded (${await made.text()})`).toBeTruthy()
         const item = await made.json()
 
-        await page.goto(`/station/inventory/move/${from.id}`)
+        await page.goto(`/org/inventory/move/${from.id}`)
         await page.getByTestId('move-target').selectOption({label: `Bundhose schwer ${stamp}`})
         await page.getByTestId('move-select-all').check()
         await page.getByTestId('move-submit').click()
@@ -943,7 +943,7 @@ test.describe('Inventory', () => {
             expect(made.ok(), `a piece is recorded (${await made.text()})`).toBeTruthy()
         }
 
-        await page.goto(`/station/inventory/tidy/${drawer.id}`)
+        await page.goto(`/org/inventory/tidy/${drawer.id}`)
         await expect(page.getByTestId('tidy-names')).toBeVisible()
 
         await page.getByTestId(`tidy-name-${right}`).check()
@@ -989,7 +989,7 @@ test.describe('Inventory', () => {
         expect(made.ok(), `a piece is recorded (${await made.text()})`).toBeTruthy()
         const piece = await made.json()
 
-        await page.goto(`/station/inventory/detail/${drawer.id}`)
+        await page.goto(`/org/inventory/detail/${drawer.id}`)
         await page.getByTestId('actions-menu-trigger').first().click()
         await page.getByTestId('actions-menu').getByText('Bearbeiten').click()
 
@@ -1039,7 +1039,7 @@ test.describe('Inventory', () => {
             const expected = inInventory(chosen).map(movement => movement.id)
             const chosenName = must(inInventory(chosen)[0], 'a movement of the chosen inventory').inventoryName
 
-            await page.goto('/station/inventory/movements')
+            await page.goto('/org/inventory/movements')
             const rows = page.getByTestId('movement-row')
             const rowOf = (id: number) => movementRow(page, id)
             await expect(rows.first()).toBeVisible()
@@ -1097,7 +1097,7 @@ test.describe('Inventory', () => {
             expect(sorts.length, 'the seeded station has movements of more than one kind').toBe(2)
             const expected = sorts.flatMap(purpose => byPurpose.get(purpose) ?? [])
 
-            await page.goto('/station/inventory/movements')
+            await page.goto('/org/inventory/movements')
             const rows = page.getByTestId('movement-row')
             await expect(rows.first()).toBeVisible()
 
@@ -1144,7 +1144,7 @@ test.describe('Inventory', () => {
      */
     test('the badges take readable letters after the theme is switched',
         async ({managerPage: page}) => {
-            await page.goto('/station/inventory/movements')
+            await page.goto('/org/inventory/movements')
             const row = page.getByTestId('movement-row').first()
             await expect(row).toBeVisible()
             const badge = row.getByTestId('movement-step')
@@ -1171,7 +1171,7 @@ test.describe('Inventory', () => {
      */
     test('a member name without a colour of its own reads as a link',
         async ({managerPage: page}) => {
-            await page.goto('/station/inventory/movements')
+            await page.goto('/org/inventory/movements')
             await expect(page.getByTestId('movement-row').first()).toBeVisible()
 
             const started = await darkModeClass(page)
@@ -1199,7 +1199,7 @@ test.describe('Damaged pieces', () => {
         const piece = await pieceOfItsOwn(page, headers)
         const note = `Reißverschluss gerissen ${piece.code}`
 
-        await page.goto(`/station/inventory/item/${piece.id}`)
+        await page.goto(`/org/inventory/item/${piece.id}`)
         const panel = page.getByTestId('item-defect-panel')
         await expect(panel).toBeVisible({timeout: 15000})
         await expect(panel.getByTestId('item-defect-badge')).toBeHidden()
@@ -1211,7 +1211,7 @@ test.describe('Damaged pieces', () => {
         await expect(panel.getByTestId('item-defect-badge'), 'the piece shows as damaged').toBeVisible()
         await expect(panel.getByTestId('item-defect-note')).toHaveText(note)
 
-        await page.goto('/station/inventory/damaged')
+        await page.goto('/org/inventory/damaged')
         const damaged = page.getByTestId('inventory-damaged')
         await expect(damaged.getByText(piece.code).first(), 'the piece is on the list of damaged pieces')
             .toBeVisible({timeout: 15000})
@@ -1223,14 +1223,14 @@ test.describe('Damaged pieces', () => {
         expect(refused.status(), 'a damaged piece is not handed to anybody').toBe(409)
         expect((await refused.json()).code).toBe('I-334')
 
-        await page.goto(`/station/inventory/item/${piece.id}`)
+        await page.goto(`/org/inventory/item/${piece.id}`)
         await expect(panel.getByTestId('item-defect-badge')).toBeVisible({timeout: 15000})
         await panel.getByTestId('item-defect-repaired').click()
         await expect(panel.getByTestId('item-defect-badge'), 'the repaired piece no longer shows as damaged')
             .toBeHidden()
         await expect(panel.getByTestId('item-defect-mark')).toBeVisible()
 
-        await page.goto('/station/inventory/damaged')
+        await page.goto('/org/inventory/damaged')
         await expect(page.getByTestId('inventory-damaged')
             .or(page.getByText('Im Moment ist kein Stück als beschädigt gemeldet.'))).toBeVisible({timeout: 15000})
         await expect(page.getByText(piece.code), 'the repaired piece leaves the list').toHaveCount(0)
@@ -1250,7 +1250,7 @@ test.describe('Damaged pieces', () => {
             {headers, data: {note: `Schale gesprungen ${piece.code}`}})
         expect(marked.ok(), `the piece is marked damaged (${marked.status()})`).toBeTruthy()
 
-        await page.goto('/station/inventory/damaged')
+        await page.goto('/org/inventory/damaged')
         const row = page.getByTestId('inventory-damaged').locator('tr', {hasText: piece.code})
         await row.getByTestId('replacement-procure').click({timeout: 15000})
         await page.getByTestId('procurement-submit').click()
@@ -1258,18 +1258,18 @@ test.describe('Damaged pieces', () => {
         await expect(row.getByTestId('replacement-stage'), 'the row shows the planned replacement')
             .toHaveText('Ersatz geplant')
 
-        await page.goto('/station/inventory/procurement')
+        await page.goto('/org/inventory/procurement')
         const entry = page.getByTestId('procurement-entry')
             .filter({has: page.getByTestId('procurement-replaces').filter({hasText: piece.code})})
         await expect(entry.getByTestId('procurement-stage')).toHaveText('Geplant', {timeout: 15000})
         await entry.getByTestId('procurement-ordered').click()
         await expect(entry.getByTestId('procurement-stage')).toHaveText('Bestellt')
 
-        await page.goto('/station/inventory/damaged')
+        await page.goto('/org/inventory/damaged')
         await expect(row.getByTestId('replacement-stage'), 'the row shows the ordered replacement')
             .toHaveText('Ersatz bestellt', {timeout: 15000})
 
-        await page.goto('/station/inventory/procurement')
+        await page.goto('/org/inventory/procurement')
         await entry.getByTestId('procurement-fulfill').click({timeout: 15000})
         await expect(page.getByTestId('procurement-open').getByTestId('procurement-replaces')
             .filter({hasText: piece.code})).toHaveCount(0)
@@ -1289,7 +1289,7 @@ test.describe('Damaged pieces', () => {
         const note = `Visier gesprungen ${test.info().workerIndex}-${Date.now()}`
         const member = await memberHoldingAPiece(page, 'Schaden')
 
-        await page.goto(`/station/inventory/checks/${member}`)
+        await page.goto(`/org/inventory/checks/${member}`)
         const damagedButton = page.locator('[data-testid^="damaged-item-"]')
         await expect(damagedButton).toHaveCount(1, {timeout: 15000})
         const pieceId = Number((await damagedButton.getAttribute('data-testid'))?.replace('damaged-item-', ''))
@@ -1306,7 +1306,7 @@ test.describe('Damaged pieces', () => {
             .then(r => r.json())).defectAt, {message: 'the finished check records the damage', timeout: 15000})
             .toBeTruthy()
 
-        await page.goto(`/station/inventory/item/${pieceId}`)
+        await page.goto(`/org/inventory/item/${pieceId}`)
         const panel = page.getByTestId('item-defect-panel')
         await expect(panel.getByTestId('item-defect-badge'), 'the checked piece shows as damaged')
             .toBeVisible({timeout: 15000})
@@ -1346,7 +1346,7 @@ test.describe('Ids and places', () => {
             return dialog
         }
 
-        await page.goto(`/station/inventory/edit/${inventoryId}`)
+        await page.goto(`/org/inventory/edit/${inventoryId}`)
         const respelled = ` ${code.toLowerCase()} `
         const dialog = await addPieceCarrying(respelled)
         await expect(dialog.getByTestId('item-id-error'), 'the refusal stands at the id field')
@@ -1394,7 +1394,7 @@ test.describe('Ids and places', () => {
             {headers, data: {memberId, memberName: ''}})
         expect(handed.ok(), `the piece is handed out (${await handed.text()})`).toBeTruthy()
 
-        await page.goto(`/station/inventory/detail/${piece.inventoryId}`)
+        await page.goto(`/org/inventory/detail/${piece.inventoryId}`)
         await page.getByTestId('actions-menu-trigger').first().click()
         await page.getByTestId('actions-menu').getByText('Zurücknehmen').click()
 
@@ -1408,7 +1408,7 @@ test.describe('Ids and places', () => {
                 .then(r => r.json())
             expect(location.containerId, 'the piece lies in the box again').toBe(boxId)
         }).toPass()
-        await page.goto(`/station/inventory/storage/${boxId}`)
+        await page.goto(`/org/inventory/storage/${boxId}`)
         await expect(page.getByText(piece.code).first(), 'the box lists the piece').toBeVisible({timeout: 15000})
     })
     /**
@@ -1433,7 +1433,7 @@ test.describe('Ids and places', () => {
         expect(box.ok(), `the story keeps a box of its own (${await box.text()})`).toBeTruthy()
         const boxId: number = (await box.json()).id
 
-        await page.goto(`/station/inventory/detail/${first.inventoryId}`)
+        await page.goto(`/org/inventory/detail/${first.inventoryId}`)
         await page.getByTestId('items-select-mode').click()
         const ticks = page.getByTestId('item-select')
         await expect(ticks).toHaveCount(2)
@@ -1448,7 +1448,7 @@ test.describe('Ids and places', () => {
 
         await expect(page.getByText('Geändert: 2. Unverändert geblieben: 0.'), 'the toast shows the counts')
             .toBeVisible()
-        await page.goto(`/station/inventory/storage/${boxId}`)
+        await page.goto(`/org/inventory/storage/${boxId}`)
         await expect(page.getByText(first.code).first(), 'the box lists the first piece').toBeVisible({timeout: 15000})
         await expect(page.getByText(secondCode).first(), 'and the second').toBeVisible()
     })
@@ -1484,7 +1484,7 @@ test.describe('Ids and places', () => {
         })
         expect(strict.ok(), `the inventory asks for unique ids again (${await strict.text()})`).toBeTruthy()
 
-        await page.goto(`/station/inventory/detail/${inventoryId}`)
+        await page.goto(`/org/inventory/detail/${inventoryId}`)
         await expect(page.getByTestId(`item-duplicate-id-${twiceA}`), 'the list marks the id taken twice').toBeVisible()
         await expect(page.getByTestId(`item-duplicate-id-${twiceB}`)).toBeVisible()
         await expect(page.getByTestId(`item-duplicate-id-${once}`)).toHaveCount(0)

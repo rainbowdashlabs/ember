@@ -71,7 +71,7 @@ test.describe('Item custody', () => {
         expect(held.some((i: {ownerKind: string}) => i.ownerKind === 'CLUSTER'),
             'including gear it does not own').toBeTruthy()
 
-        await page.goto('/station/inventory')
+        await page.goto('/org/inventory')
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
 
@@ -274,7 +274,7 @@ test.describe('Item custody', () => {
             expect(piece.ownerKind, 'and each piece says who owns it').toBeTruthy()
         }
 
-        await page.goto('/station/inventory/my')
+        await page.goto('/org/inventory/my')
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
 })

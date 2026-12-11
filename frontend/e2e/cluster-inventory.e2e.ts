@@ -132,7 +132,7 @@ test.describe('Cluster inventory', () => {
             expect(current.actor, 'the step is the owner\'s').toBe('OWNER')
             expect(current.actionable, 'and the station has no button for it').toBeFalsy()
 
-            await station.goto('/station/inventory/movements')
+            await station.goto('/org/inventory/movements')
             await expect(station.getByTestId('app-shell')).toBeVisible()
             await station.context().close()
             await cluster.context().close()
@@ -442,7 +442,7 @@ test.describe('Cluster inventory', () => {
             {headers: stationHeaders})
         expect(removed.ok(), 'nor delete it').toBeFalsy()
 
-        await station.goto(`/station/inventory/item/${at.id}`)
+        await station.goto(`/org/inventory/item/${at.id}`)
         await expect(station.getByTestId('app-shell')).toBeVisible()
         await expect(station.getByTestId('item-edit'),
             'no pencil, because this is not the station\'s to describe').toHaveCount(0)
@@ -473,7 +473,7 @@ test.describe('Cluster inventory', () => {
             expect(at, 'the association has gear resting at a station').toBeTruthy()
 
             const station = await pageAsThrowaway(browser, request, [], await clusterStationManager(request))
-            await station.goto(`/station/inventory/item/${at.id}`)
+            await station.goto(`/org/inventory/item/${at.id}`)
             await expect(station.getByTestId('owned-elsewhere')).toBeVisible({timeout: 15000})
 
             const reason = `Passt nicht mehr ${Date.now()}`
@@ -525,7 +525,7 @@ test.describe('Cluster inventory', () => {
         expect(mine.assignedTo, 'the station sees who has it').toBeTruthy()
         expect(mine.ownerKind, 'and that the cluster owns it').toBe('CLUSTER')
 
-        await station.goto('/station/inventory/requirements')
+        await station.goto('/org/inventory/requirements')
         await expect(station.getByTestId('app-shell')).toBeVisible()
         await expect(station.getByRole('button', {name: /hinzufügen/i}).first())
             .toBeVisible({timeout: 15000})

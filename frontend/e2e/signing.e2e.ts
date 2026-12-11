@@ -111,7 +111,7 @@ async function scene(browser: Browser, request: APIRequestContext, manager: Page
 async function signUpChild(scene: Scene) {
     const page = scene.guardian
     const guardianMember = (await cast()).guardians.signingSpec.memberId
-    await page.goto(`/station/events/${scene.eventId}`)
+    await page.goto(`/org/events/${scene.eventId}`)
     await hydrated(page)
     await page.getByRole('tab', {name: 'Anmeldungen'}).click()
     await page.getByTestId('answer-household').click()
@@ -184,7 +184,7 @@ test.describe('Signing documents to bring', () => {
         expect(await openFields(story.guardian), 'nobody is asked to sign while the scan waits')
             .toEqual(expect.not.arrayContaining([expect.objectContaining({memberName: expect.stringContaining(story.child.surname)})]))
 
-        await managerPage.goto(`/station/events/${story.eventId}`)
+        await managerPage.goto(`/org/events/${story.eventId}`)
         await hydrated(managerPage)
         const confirm = managerPage.getByTestId('document-scan-confirm').first()
         await expect(confirm, 'the manager is offered the scan to confirm').toBeVisible({timeout: 15_000})
@@ -203,7 +203,7 @@ test.describe('Signing documents to bring', () => {
         await expect.poll(async () => (await requirementOf(managerPage, story))?.signature?.state, {timeout: 30_000})
             .toBe('SIGNED')
 
-        await story.guardian.goto(`/station/events/${story.eventId}`)
+        await story.guardian.goto(`/org/events/${story.eventId}`)
         await hydrated(story.guardian)
         await story.guardian.getByTestId('agreement-withdraw').first().click()
         const form = story.guardian.getByTestId('agreement-withdraw-form')

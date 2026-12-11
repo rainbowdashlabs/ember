@@ -33,6 +33,8 @@ const {t} = useI18n()
 
     <HelpSection :title="t('helpCenter.mailImport.ruleTitle')">
       <p>{{ t('helpCenter.mailImport.ruleOrderText') }}</p>
+      <p>{{ t('helpCenter.mailImport.ruleTargetText') }}</p>
+      <p>{{ t('helpCenter.mailImport.ruleFinanceText') }}</p>
       <p>{{ t('helpCenter.mailImport.ruleTypeText') }}</p>
       <p>{{ t('helpCenter.mailImport.ruleSizeText') }}</p>
       <p>{{ t('helpCenter.mailImport.ruleActionText') }}</p>
@@ -45,6 +47,7 @@ const {t} = useI18n()
 
     <HelpSection :title="t('helpCenter.mailImport.logTitle')">
       <p>{{ t('helpCenter.mailImport.logText') }}</p>
+      <p>{{ t('helpCenter.mailImport.logAccessText') }}</p>
       <p>{{ t('helpCenter.mailImport.logDuplicateText') }}</p>
     </HelpSection>
 

@@ -43,7 +43,12 @@ const props = withDefaults(defineProps<{
   disabled?: boolean
   /** Whether a fixed moment is offered, which a template, knowing no date, cannot hold. */
   allowFixed?: boolean
-}>(), {timeZone: null, nextStart: null, recurring: false, disabled: false, allowFixed: true})
+  /**
+   * Which deadline is edited, which names it and its hint: when sign-up closes, or until when a member takes back
+   * their own confirmed sign-up. The test ids carry it as their prefix.
+   */
+  purpose?: 'registration' | 'withdrawal'
+}>(), {timeZone: null, nextStart: null, recurring: false, disabled: false, allowFixed: true, purpose: 'registration'})
 
 const {t} = useI18n()
 const id = useId()
@@ -134,8 +139,15 @@ const nextClosing = computed(() => {
 })
 
 const kinds = computed<DeadlineKind[]>(() => props.allowFixed ? [DeadlineKind.NONE, DeadlineKind.FIXED, DeadlineKind.RELATIVE] : [DeadlineKind.NONE, DeadlineKind.RELATIVE])
+/** The texts that name the deadline, which differ between the registration and the withdrawal deadline. */
+const texts = computed(() => props.purpose === 'withdrawal'
+  ? {label: t('events.withdrawalDeadline'), none: t('events.withdrawalRule.none'), afterHint: t('events.withdrawalRule.afterHint'),
+      anchor: t('events.withdrawalRule.anchor'), next: 'events.withdrawalRule.nextDate', series: t('events.withdrawalRule.fixedOnSeriesHint')}
+  : {label: t('events.registrationDeadline'), none: t('events.deadlineRule.none'), afterHint: t('events.deadlineRule.afterHint'),
+      anchor: t('events.deadlineRule.anchor'), next: 'events.deadlineRule.nextDate', series: t('events.deadlineRule.fixedOnSeriesHint')})
+
 const kindLabel = computed<Record<DeadlineKind, string>>(() => ({
-  [DeadlineKind.NONE]: t('events.deadlineRule.none'),
+  [DeadlineKind.NONE]: texts.value.none,
   [DeadlineKind.FIXED]: t('events.deadlineRule.fixed'),
   [DeadlineKind.RELATIVE]: t('events.deadlineRule.relative'),
 }))
@@ -144,12 +156,12 @@ const kindLabel = computed<Record<DeadlineKind, string>>(() => ({
 <template>
   <div class="space-y-2">
     <div class="flex items-center gap-1">
-      <FieldLabel :for="`${id}-kind`">{{ t('events.registrationDeadline') }}</FieldLabel>
-      <HintIcon :text="t('events.deadlineRule.afterHint')"/>
+      <FieldLabel :for="`${id}-kind`">{{ texts.label }}</FieldLabel>
+      <HintIcon :text="texts.afterHint"/>
       <HintIcon
           v-if="recurring && rule.kind === DeadlineKind.FIXED"
-          :text="t('events.deadlineRule.fixedOnSeriesHint')"
-          data-testid="registration-deadline-series-hint"
+          :text="texts.series"
+          :data-testid="`${purpose}-deadline-series-hint`"
       />
     </div>
     <SelectInput
@@ -157,7 +169,7 @@ const kindLabel = computed<Record<DeadlineKind, string>>(() => ({
         :model-value="rule.kind"
         :disabled="disabled"
         class="w-full"
-        data-testid="registration-deadline-kind"
+        :data-testid="`${purpose}-deadline-kind`"
         @update:model-value="chooseKind"
     >
       <option v-for="kind in kinds" :key="kind" :value="kind">{{ kindLabel[kind] }}</option>
@@ -167,8 +179,8 @@ const kindLabel = computed<Record<DeadlineKind, string>>(() => ({
         v-if="rule.kind === DeadlineKind.FIXED"
         v-model="fixedMoment"
         :disabled="disabled"
-        :label="t('events.registrationDeadline')"
-        data-testid="registration-deadline-at"
+        :label="texts.label"
+        :data-testid="`${purpose}-deadline-at`"
     />
 
     <template v-else-if="rule.kind === DeadlineKind.RELATIVE">
@@ -178,7 +190,7 @@ const kindLabel = computed<Record<DeadlineKind, string>>(() => ({
             :aria-label="t('events.deadlineRule.amount')"
             :disabled="disabled"
             min="0"
-            data-testid="registration-deadline-amount"
+            :data-testid="`${purpose}-deadline-amount`"
             @update:model-value="setAmount"
         />
         <SelectInput
@@ -186,7 +198,7 @@ const kindLabel = computed<Record<DeadlineKind, string>>(() => ({
             :aria-label="t('events.deadlineRule.unit')"
             :disabled="disabled"
             class="w-full"
-            data-testid="registration-deadline-unit"
+            :data-testid="`${purpose}-deadline-unit`"
             @update:model-value="setUnit"
         >
           <option value="HOURS">{{ t('events.deadlineRule.hours') }}</option>
@@ -194,18 +206,18 @@ const kindLabel = computed<Record<DeadlineKind, string>>(() => ({
         </SelectInput>
         <SelectInput
             :model-value="rule.anchor ?? DeadlineAnchor.EXACT"
-            :aria-label="t('events.deadlineRule.anchor')"
+            :aria-label="texts.anchor"
             :disabled="disabled"
             class="col-span-2 w-full sm:col-span-1"
-            data-testid="registration-deadline-anchor"
+            :data-testid="`${purpose}-deadline-anchor`"
             @update:model-value="setAnchor"
         >
           <option :value="DeadlineAnchor.EXACT">{{ t('events.deadlineRule.exact') }}</option>
           <option :value="DeadlineAnchor.MIDNIGHT">{{ t('events.deadlineRule.midnight') }}</option>
         </SelectInput>
       </div>
-      <MutedText v-if="nextClosing" size="sm" tag="p" data-testid="registration-deadline-next">
-        {{ t('events.deadlineRule.nextDate', {when: nextClosing}) }}
+      <MutedText v-if="nextClosing" size="sm" tag="p" :data-testid="`${purpose}-deadline-next`">
+        {{ t(texts.next, {when: nextClosing}) }}
       </MutedText>
     </template>
   </div>

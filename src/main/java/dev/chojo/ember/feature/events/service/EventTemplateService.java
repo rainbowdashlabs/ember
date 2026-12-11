@@ -88,8 +88,8 @@ public class EventTemplateService {
     }
 
     /**
-     * Hands a template's registration questions, documents to bring and attached files to an
-     * appointment made from it. The copies are independent: a later template edit never rewrites
+     * Hands a template's registration questions, documents to bring, withdrawal deadline and attached
+     * files to an appointment made from it. The copies are independent: a later template edit never rewrites
      * questions members have already answered, nor what an appointment already asks to bring or
      * hands over. The files themselves are linked, not copied.
      *
@@ -103,6 +103,7 @@ public class EventTemplateService {
         if (documents > 0) log.info("Event {} took {} document(s) from template {}", eventId, documents, template.id());
         int files = repository.copyAttachments(template.id(), eventId);
         if (files > 0) log.info("Event {} took {} file(s) from template {}", eventId, files, template.id());
+        repository.copyWithdrawalDeadline(template.id(), eventId);
     }
 
     public EventTemplate create(int stationId, String name) {

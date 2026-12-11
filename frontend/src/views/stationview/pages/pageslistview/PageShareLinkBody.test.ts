@@ -7,7 +7,7 @@ import {describe, expect, it} from 'vitest'
 import {mount} from '@vue/test-utils'
 import PageShareLinkBody from './PageShareLinkBody.vue'
 
-const CLOSED = 'Solange die öffentlichen Seiten der Wache ausgeschaltet sind, öffnet dieser Link nichts.'
+const CLOSED = 'Solange die öffentlichen Seiten der Organisation ausgeschaltet sind, öffnet dieser Link nichts.'
 
 function shown(link: {token: string | null; opens: boolean} | null) {
     return mount(PageShareLinkBody, {props: {link, busy: false, failure: null}})

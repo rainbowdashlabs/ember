@@ -34,19 +34,26 @@ import EventGroupFilesSection from './eventgroupeditview/EventGroupFilesSection.
 import EventGroupTemplateStart from './eventgroupeditview/EventGroupTemplateStart.vue'
 import {toRestriction} from '@/components/input/restriction'
 import type {EventGroupSet, StationEvent} from '@/api/generated/schema'
-import {EventType, StationPermission} from '@/api/generated/schema'
+import {EventType, StationModule, StationPermission} from '@/api/generated/schema'
 import {eventGroups, events} from '@/api'
 import {useSession} from '@/composables/useSession'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {describeFailure, type Failure} from '@/util/failure'
 import {showToast} from '@/util/toast'
+import {stationDayOf, stationToday} from '@/util/format'
+import {usePermissions} from '@/composables/usePermissions'
+import EventFeeSection from './eventshared/EventFeeSection.vue'
+import {usePendingEventFee} from './eventshared/usePendingEventFee'
+import {feeDatesOfParts, type EventFeeDate} from './eventshared/feeDates'
 
 /**
  * Creates or edits an event group: its name, description and sign-up (places, deadline, confirmation),
  * its sets with their minimums, who may see and sign up, how it is shared with partners, and, once it
  * exists, its parts. Saving stores the event group itself in one request, so a refusal leaves nothing
  * half saved, and hands the sign-up and the audiences down to every part. Changing parts reads only the
- * parts again and leaves unsaved edits in the form alone.
+ * parts again and leaves unsaved edits in the form alone. The group's fee follows its sign-ups and is set in a
+ * section of the form after the questions, where the fees of its single appointments show too; a new group started from an appointment drafts it and
+ * asks it once the group exists, again on a save tried again after it failed.
  */
 const {t} = useI18n()
 const route = useRoute()
@@ -57,9 +64,25 @@ const eventGroupId = computed(() => (route.params.eventGroupId ? Number(route.pa
 const editor = useEventGroupEditor(canFederate, t('eventGroups.defaultSet'))
 const {
   federationShare, detail, groups, tags, members, groupMembers, details, sets, registration, view, questions, fields,
-  dateSettings, requirements, fromTemplate, applyTemplate,
+  dateSettings, requirements, fromTemplate, applyTemplate, withdrawalDeadline,
 } = editor
 const startingAppointment = ref<StationEvent | null>(null)
+const {isModuleEnabled} = usePermissions()
+const keepsFinances = computed(() => isModuleEnabled(StationModule.FINANCE))
+const fee = usePendingEventFee()
+
+/**
+ * The appointment dates whose own fees the fee section lists, earliest first: the group's parts, or for a new group
+ * the appointment it starts from, which becomes its first part.
+ */
+const feeDates = computed((): EventFeeDate[] => {
+  if (eventGroupId.value != null) return feeDatesOfParts(detail.value?.parts ?? [], stationTimezone.value)
+  const start = startingAppointment.value
+  if (start?.startTime) return [{eventId: start.id, name: start.name ?? '', date: stationDayOf(new Date(start.startTime), stationTimezone.value)}]
+  return []
+})
+/** The day the group starts, whose year a new fee is for: its first appointment, else today. */
+const feeDay = computed(() => feeDates.value[0]?.date ?? stationToday(stationTimezone.value))
 const saving = ref(false)
 const cancelTarget = computed(() =>
     eventGroupId.value == null ? {name: 'events'} : {name: 'event-group', params: {eventGroupId: eventGroupId.value}})
@@ -79,6 +102,7 @@ const {loading, failure} = useAsyncLoader(async () => {
     await dateSettings.load(eventGroupId.value)
     await requirements.load(eventGroupRequirementOwner(eventGroupId.value))
     await federationShare.load(eventGroupFederationPort(eventGroupId.value))
+    await editor.loadWithdrawalDeadline(eventGroupId.value)
   } else {
     await requirements.load(null)
     await federationShare.loadPartners()
@@ -193,6 +217,7 @@ async function save() {
       await editor.updateEventGroup(storedId)
       savedId = storedId
     }
+    await fee.askOn({eventGroupId: savedId})
     await editor.writeSettings(savedId, storedId != null)
     if (eventGroupId.value != null) return
     const fromTemplateFiles = new Set(fromTemplate.files.value.map(file => file.fileId))
@@ -227,7 +252,7 @@ async function save() {
               :members="members" :groups="groups" :group-members="groupMembers" :tags="tags"
           />
 
-          <EventGroupSignUpFields v-model="details" :parts="detail?.parts ?? []" :time-zone="stationTimezone"/>
+          <EventGroupSignUpFields v-model="details" v-model:withdrawal="withdrawalDeadline" :parts="detail?.parts ?? []" :time-zone="stationTimezone"/>
 
           <EventGroupSetsSection v-model="sets" :part-counts="partCounts" :stored-minimums="storedMinimums"/>
 
@@ -238,6 +263,11 @@ async function save() {
           </FormSection>
 
           <EventGroupQuestionsCard v-model="questions" compact/>
+          <FormSection v-if="keepsFinances" :title="t('formSections.fee')" data-testid="form-section-fee">
+            <EventFeeSection v-model:pending="fee.pending.value" :event-id="null" :event-group-id="eventGroupId" :date="feeDay"
+                             :event-name="details.name ?? ''" embedded group :others="feeDates"
+                             :owner="eventGroupId == null ? null : {kind: 'group', id: eventGroupId}"/>
+          </FormSection>
           <EventGroupFilesSection ref="filesSection" :event-group-id="eventGroupId" :requirements="requirements" compact/>
           <EventGroupShareCard :federation-share="federationShare" :can-federate="canFederate" :attention="!!saveFailure" compact/>
 

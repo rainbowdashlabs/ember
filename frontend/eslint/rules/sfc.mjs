@@ -191,7 +191,7 @@ export function stringProperty(object, name) {
 }
 
 /** Where a page's area starts, so that app and help centre routes compare alike. */
-const SECTION_ROOTS = ['helpcenter/station', 'helpcenter/admin', 'helpcenter/cluster', 'station', 'admin', 'account', 'cluster']
+const SECTION_ROOTS = ['helpcenter/org', 'helpcenter/admin', 'helpcenter/cluster', 'org', 'admin', 'account', 'cluster']
 
 /**
  * What a page file under `src/pages` declares about itself.

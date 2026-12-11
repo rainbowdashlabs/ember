@@ -37,7 +37,7 @@ const { t } = useI18n()
         <div class="space-y-1 mb-2">
             <div v-for="kl in kbLinks" :key="kl.id" class="flex items-center gap-2 text-sm group">
                 <MutedIcon :icon="['fas', 'book']" size="inline" class="shrink-0"/>
-                <router-link :to="`/station/knowledge/${kl.kbFileId}`" class="text-primary hover:underline truncate flex-1">
+                <router-link :to="`/org/knowledge/${kl.kbFileId}`" class="text-primary hover:underline truncate flex-1">
                     <span v-if="kl.folderPath && kl.folderPath !== '/'" class="text-(--text-muted) text-xs">{{ kl.folderPath }} /&nbsp;</span>{{ kl.title }}
                 </router-link>
                 <IconButton v-if="!readonly" :icon="['fas', 'xmark']" :label="t('common.remove')" class="sm:opacity-0 sm:group-hover:opacity-100 text-xs" @click="emit('remove', kl.id)" />

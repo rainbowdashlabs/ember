@@ -30,6 +30,8 @@ import java.util.List;
  * @param content         the letter, or the fields laid over the PDF
  * @param signing         how its documents are kept and sent once they are signed
  * @param questions       what it asks the person generating a document, in the order it asks
+ * @param financeKind     which outgoing finance document it draws, {@link TemplateFinanceKind#NONE} for member
+ *                        documents
  */
 public record DocumentTemplateDraft(
         String name,
@@ -48,7 +50,48 @@ public record DocumentTemplateDraft(
         @Nullable String issuerFunction,
         TemplateContent content,
         TemplateSigning signing,
-        List<TemplateQuestion> questions) {
+        List<TemplateQuestion> questions,
+        TemplateFinanceKind financeKind) {
+
+    /** A draft of a template of member documents. */
+    public DocumentTemplateDraft(
+            String name,
+            String titlePattern,
+            String fileNamePattern,
+            List<String> tags,
+            boolean hidden,
+            boolean keepOnArchive,
+            boolean legal,
+            boolean forAppointments,
+            boolean selfService,
+            int cooldownDays,
+            RestrictionMode restrictionMode,
+            DocumentLanguage language,
+            @Nullable Integer issuerId,
+            @Nullable String issuerFunction,
+            TemplateContent content,
+            TemplateSigning signing,
+            List<TemplateQuestion> questions) {
+        this(
+                name,
+                titlePattern,
+                fileNamePattern,
+                tags,
+                hidden,
+                keepOnArchive,
+                legal,
+                forAppointments,
+                selfService,
+                cooldownDays,
+                restrictionMode,
+                language,
+                issuerId,
+                issuerFunction,
+                content,
+                signing,
+                questions,
+                TemplateFinanceKind.NONE);
+    }
 
     /** A draft that asks nothing. */
     public DocumentTemplateDraft(

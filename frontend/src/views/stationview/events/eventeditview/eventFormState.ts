@@ -26,6 +26,7 @@ export function createEventFormState() {
     requiresRegistration: false,
     requiresConfirmation: false,
     registrationDeadline: noDeadline() as RegistrationDeadline,
+    withdrawalDeadline: noDeadline() as RegistrationDeadline,
     registrationLimit: undefined as number | undefined,
     queueOrder: QueueOrder.TIME as QueueOrder,
     minRegistrations: undefined as number | undefined,

@@ -27,7 +27,7 @@ import java.util.List;
  * Creates an {@code FF Musterstadt} station, mirrors every active {@code MANAGER} and
  * {@code TEAM} member of the primary station onto it (reusing the same account so the user can
  * switch stations after login), and federates the two stations bidirectionally with all default
- * capabilities enabled.
+ * capabilities enabled. It starts without finances, like every new station.
  */
 @Singleton
 public class DemoMirrorStationSeeder implements DemoSeeder {
@@ -69,6 +69,7 @@ public class DemoMirrorStationSeeder implements DemoSeeder {
         int jfStationId = run.primaryStation().stationId();
         var ffStation = stationRepository.create("FF Musterstadt", DemoUids.station("ff-musterstadt"));
         stationRepository.updatePublicSlug(ffStation.id(), "ff-musterstadt");
+        stationRepository.switchOffForNewStation(ffStation.id());
 
         var managerRole = stationMemberRepository
                 .findPermissionByName(StationPermission.STATION_ADMINISTRATOR)

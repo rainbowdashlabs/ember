@@ -121,6 +121,10 @@ class ClusterServiceTest extends RepositoryTestBase {
 
         assertEquals(clusterId, stationRepo.findById(station.id()).orElseThrow().clusterId());
         assertEquals(DiscoveryVisibility.PUBLIC, station.discoveryVisibility(), "a new member station is listed");
+        assertEquals(
+                Set.of(StationModule.FINANCE),
+                stationRepo.findDisabledModules(station.id()),
+                "a new member station starts without finance");
         var home = stationRepo
                 .findById(clusterService.findById(clusterId).orElseThrow().homeStationId())
                 .orElseThrow();

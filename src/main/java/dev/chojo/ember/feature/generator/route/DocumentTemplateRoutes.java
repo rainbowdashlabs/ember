@@ -21,6 +21,7 @@ import dev.chojo.ember.feature.generator.service.DocumentTemplateCopyService.Doc
 import dev.chojo.ember.feature.generator.service.DocumentTemplateRequest;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateService;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateService.DocumentTemplateResponse;
+import dev.chojo.ember.feature.generator.service.DocumentTemplateService.FinanceTemplateInUse;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateService.PlaceholderCatalogueResponse;
 import dev.chojo.ember.feature.generator.service.LetterImportService;
 import dev.chojo.ember.feature.generator.service.LetterImportService.Importer;
@@ -102,6 +103,10 @@ public class DocumentTemplateRoutes implements Routes {
                 this::formPreview,
                 StationPermission.DOCUMENT_TEMPLATE_EDIT);
         routes.get(prefix + "/document-templates", this::list, StationPermission.DOCUMENT_TEMPLATE_EDIT);
+        routes.get(
+                prefix + "/document-template-finance-kinds",
+                this::financeKinds,
+                StationPermission.DOCUMENT_TEMPLATE_EDIT);
         routes.post(prefix + "/document-templates", this::create, StationPermission.DOCUMENT_TEMPLATE_EDIT);
         routes.get(prefix + "/document-templates/{id}", this::detail, StationPermission.DOCUMENT_TEMPLATE_EDIT);
         routes.put(prefix + "/document-templates/{id}", this::update, StationPermission.DOCUMENT_TEMPLATE_EDIT);
@@ -177,6 +182,7 @@ public class DocumentTemplateRoutes implements Routes {
             })
     private void uploadPdf(Context ctx) {
         var session = StationSession.from(ctx);
+        templates.requireMayChange(session.owner(), pathInt(ctx, "id"), managesFinances(session));
         ctx.json(pdfs.upload(session.owner(), pathInt(ctx, "id"), ctx.uploadedFile("file"), session.accountId()));
     }
 
@@ -285,6 +291,18 @@ public class DocumentTemplateRoutes implements Routes {
     }
 
     @OpenApi(
+            path = "/api/v1/document-template-finance-kinds",
+            methods = HttpMethod.GET,
+            summary = "The station's template in use for each finance kind that has one",
+            description = "A station uses at most one template per finance kind; these kinds are taken.",
+            tags = {"Documents"},
+            responses =
+                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceTemplateInUse[].class)))
+    private void financeKinds(Context ctx) {
+        ctx.json(templates.financeTemplates(StationSession.from(ctx).owner()));
+    }
+
+    @OpenApi(
             path = "/api/v1/document-templates",
             methods = HttpMethod.POST,
             summary = "Create a document template",
@@ -297,7 +315,8 @@ public class DocumentTemplateRoutes implements Routes {
     private void create(Context ctx) {
         var session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(DocumentTemplateRequest.class);
-        ctx.status(HttpStatus.CREATED).json(templates.create(session.owner(), request, session.accountId()));
+        ctx.status(HttpStatus.CREATED)
+                .json(templates.create(session.owner(), request, session.accountId(), managesFinances(session)));
     }
 
     @OpenApi(
@@ -326,7 +345,8 @@ public class DocumentTemplateRoutes implements Routes {
     private void update(Context ctx) {
         var session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(DocumentTemplateRequest.class);
-        ctx.json(templates.update(session.owner(), pathInt(ctx, "id"), request, session.accountId()));
+        ctx.json(templates.update(
+                session.owner(), pathInt(ctx, "id"), request, session.accountId(), managesFinances(session)));
     }
 
     @OpenApi(
@@ -339,7 +359,8 @@ public class DocumentTemplateRoutes implements Routes {
                     @OpenApiResponse(status = "200", content = @OpenApiContent(from = DocumentTemplateResponse.class)))
     private void archive(Context ctx) {
         var session = StationSession.from(ctx);
-        ctx.json(templates.setArchived(session.owner(), pathInt(ctx, "id"), true, session.accountId()));
+        ctx.json(templates.setArchived(
+                session.owner(), pathInt(ctx, "id"), true, session.accountId(), managesFinances(session)));
     }
 
     @OpenApi(
@@ -352,7 +373,8 @@ public class DocumentTemplateRoutes implements Routes {
                     @OpenApiResponse(status = "200", content = @OpenApiContent(from = DocumentTemplateResponse.class)))
     private void restore(Context ctx) {
         var session = StationSession.from(ctx);
-        ctx.json(templates.setArchived(session.owner(), pathInt(ctx, "id"), false, session.accountId()));
+        ctx.json(templates.setArchived(
+                session.owner(), pathInt(ctx, "id"), false, session.accountId(), managesFinances(session)));
     }
 
     @OpenApi(
@@ -373,6 +395,19 @@ public class DocumentTemplateRoutes implements Routes {
         var session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(DocumentTemplateCopyRequest.class);
         ctx.status(HttpStatus.CREATED)
-                .json(copies.duplicate(session.owner(), pathInt(ctx, "id"), request.name(), session.accountId()));
+                .json(copies.duplicate(
+                        session.owner(),
+                        pathInt(ctx, "id"),
+                        request.name(),
+                        session.accountId(),
+                        managesFinances(session)));
+    }
+
+    /**
+     * Whether the caller sets up the station's finances, which alone sets or changes a template's finance kind and
+     * changes a template that has one.
+     */
+    private static boolean managesFinances(StationSession session) {
+        return session.hasPermission(StationPermission.FINANCE_MANAGER);
     }
 }

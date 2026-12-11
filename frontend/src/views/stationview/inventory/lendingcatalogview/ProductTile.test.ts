@@ -41,7 +41,7 @@ function summary(overrides: Partial<ProductSummary['product']> = {}, distanceKm:
 
 function tile(value: ProductSummary) {
     return mount(ProductTile, {
-        props: {summary: value, link: '/station/inventory/lending/product/x/7'},
+        props: {summary: value, link: '/org/inventory/lending/product/x/7'},
         global: {plugins: [i18n], stubs: {RouterLink: {template: '<a><slot/></a>'}}},
     })
 }

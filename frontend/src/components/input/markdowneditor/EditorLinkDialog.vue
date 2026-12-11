@@ -55,7 +55,7 @@ function onSearchInput() {
 }
 
 function selectResult(result: SearchResultResponse) {
-  linkUrl.value = `/station/knowledge/file/${result.file.id}`
+  linkUrl.value = `/org/knowledge/file/${result.file.id}`
   linkSearchQuery.value = result.file.name
   linkSearchResults.value = []
   if (!linkText.value) linkText.value = result.file.name

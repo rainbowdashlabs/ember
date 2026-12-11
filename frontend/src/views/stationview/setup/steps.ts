@@ -82,5 +82,5 @@ export function goToNextStep(router: Router, current: WizardStepId) {
  */
 export function nextStepHref(router: Router, current: WizardStepId): string {
     const next = nextStep(current)
-    return next ? router.resolve({name: stepRouteName(next)}).href : '/station/setup'
+    return next ? router.resolve({name: stepRouteName(next)}).href : '/org/setup'
 }

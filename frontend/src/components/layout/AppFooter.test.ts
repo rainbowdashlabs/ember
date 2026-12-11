@@ -55,7 +55,7 @@ describe('AppFooter', () => {
         const link = view.find('[data-testid="footer-discovery"]')
 
         expect(link.exists()).toBe(true)
-        expect(link.text()).toContain('Wachen-Verzeichnis')
+        expect(link.text()).toContain('Organisationsverzeichnis')
         expect(hiddenOnPhones(link.element, view.element)).toBe(false)
     })
 

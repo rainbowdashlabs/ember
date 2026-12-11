@@ -16,13 +16,14 @@ import RegistrationDeadlineInput from '../RegistrationDeadlineInput.vue'
 import QueueOrderField from '../QueueOrderField.vue'
 
 /**
- * Whether members sign up for an appointment, and on what terms: confirmation, deadline, places and the
- * order of the waiting list once places are set. The appointment form and the creation wizard both mount
+ * Whether members sign up for an appointment, and on what terms: confirmation, deadline, until when members
+ * withdraw themselves, places and the order of the waiting list once places are set. The appointment form and the creation wizard both mount
  * these fields.
  */
 const requiresRegistration = defineModel<boolean>('requiresRegistration', {required: true})
 const requiresConfirmation = defineModel<boolean>('requiresConfirmation', {required: true})
 const registrationDeadline = defineModel<RegistrationDeadline>('registrationDeadline')
+const withdrawalDeadline = defineModel<RegistrationDeadline>('withdrawalDeadline')
 const registrationLimit = defineModel<number>('registrationLimit')
 const queueOrder = defineModel<QueueOrder>('queueOrder')
 
@@ -61,6 +62,15 @@ const labelId = useId()
     <RegistrationDeadlineInput
         v-if="registrationDeadline"
         v-model="registrationDeadline"
+        :time-zone="timeZone"
+        :next-start="nextStart"
+        :recurring="recurring"
+    />
+
+    <RegistrationDeadlineInput
+        v-if="withdrawalDeadline"
+        v-model="withdrawalDeadline"
+        purpose="withdrawal"
         :time-zone="timeZone"
         :next-start="nextStart"
         :recurring="recurring"

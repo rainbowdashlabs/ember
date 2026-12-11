@@ -14,7 +14,7 @@ import {hydrated} from './fixtures/hydrated'
  *
  * The station is addressed by its readable slug, the way a link to it would be written.
  */
-const STATION = '/public/station/jugendfeuerwehr-musterstadt'
+const STATION = '/public/org/jugendfeuerwehr-musterstadt'
 /** The public page list is addressed the same way, by the readable name of the station. */
 const STATION_UID = 'jugendfeuerwehr-musterstadt'
 

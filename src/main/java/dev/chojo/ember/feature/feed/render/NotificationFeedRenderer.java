@@ -285,7 +285,7 @@ public class NotificationFeedRenderer {
      * @param images     when {@code false} {@code <img>} tags and MediaRSS thumbnails are
      *                   suppressed (metered connections, screen reader minimisation)
      * @param stationUid UUID of the station that owns this feed, appended to every deep link
-     *                   as {@code ?station=<uid>} so the recipient lands in the right station
+     *                   as {@code ?org=<uid>} so the recipient lands in the right station
      *                   context after login even when they belong to several stations
      */
     public record RenderContext(

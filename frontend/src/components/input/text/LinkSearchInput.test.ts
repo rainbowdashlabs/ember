@@ -19,7 +19,7 @@ vi.mock('@/api/media', () => ({
 
 enableAutoUnmount(afterEach)
 
-const BASE = '/public/station/wache'
+const BASE = '/public/org/wache'
 
 async function focusField(modelValue = '') {
     const wrapper = mount(LinkSearchInput, {

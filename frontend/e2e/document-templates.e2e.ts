@@ -59,9 +59,9 @@ async function writeText(area: Locator, parts: string[]) {
  * @param name what the template is called
  */
 async function setUpCertificate(page: Page, name: string) {
-    await page.goto('/station/documents/templates')
+    await page.goto('/org/documents/templates')
     await page.getByTestId('template-new').click()
-    await page.waitForURL(/\/station\/documents\/templates\/new/)
+    await page.waitForURL(/\/org\/documents\/templates\/new/)
     await page.getByTestId('template-name').fill(name)
 
     await page.getByRole('tab', {name: 'Brief'}).click()
@@ -87,7 +87,7 @@ async function setUpCertificate(page: Page, name: string) {
     await expect(page.getByTestId('template-cooldown')).toHaveValue('30')
 
     await page.getByTestId('template-save').click()
-    await page.waitForURL(/\/station\/documents\/templates\/\d+/)
+    await page.waitForURL(/\/org\/documents\/templates\/\d+/)
     await expect(page.getByText('Version 1')).toBeVisible()
 }
 
@@ -106,7 +106,7 @@ test.describe('Document templates', () => {
         await expect(managerPage.getByTestId('generated-preview')).toBeVisible()
 
         const member = await ownMember(managerPage, 'Zertifikat')
-        await managerPage.goto(`/station/members/detail/${member.memberId}`)
+        await managerPage.goto(`/org/members/detail/${member.memberId}`)
         await managerPage.getByRole('tab', {name: 'Dokumente'}).first().click()
         await managerPage.getByTestId('document-generate-open').click()
         const dialog = managerPage.getByTestId('generate-document-modal')
@@ -119,7 +119,7 @@ test.describe('Document templates', () => {
         await expect(managerPage.getByText('Dokument erstellt und abgelegt.')).toBeVisible()
         await expect(managerPage.getByText(name).first()).toBeVisible()
 
-        await memberPage.goto('/station/documents/self-service')
+        await memberPage.goto('/org/documents/self-service')
         const offer = memberPage.getByTestId('self-service-offer').filter({hasText: name})
         await offer.getByTestId('self-service-generate').click()
         const created = memberPage.getByRole('dialog')
@@ -132,15 +132,15 @@ test.describe('Document templates', () => {
         await expect(memberPage.getByTestId('self-service-documents')
             .getByText(/kann wieder erstellt werden ab/)).toBeVisible()
 
-        await memberPage.goto('/station/documents')
+        await memberPage.goto('/org/documents')
         await expect(memberPage.getByText(name).first()).toBeVisible()
     })
 
     test('a header kept as a variant reaches the template once the variant is changed', async ({managerPage}) => {
         const name = unique('Briefkopf')
-        await managerPage.goto('/station/documents/templates')
+        await managerPage.goto('/org/documents/templates')
         await managerPage.getByTestId('template-new').click()
-        await managerPage.waitForURL(/\/station\/documents\/templates\/new/)
+        await managerPage.waitForURL(/\/org\/documents\/templates\/new/)
         await managerPage.getByTestId('template-name').fill(unique('Mit Briefkopf'))
         await managerPage.getByRole('tab', {name: 'Brief'}).click()
 
@@ -156,10 +156,10 @@ test.describe('Document templates', () => {
         await naming.getByRole('button', {name: 'Speichern'}).click()
         await expect(bar.getByTestId('letter-edge-detach')).toBeVisible()
         await managerPage.getByTestId('template-save').click()
-        await managerPage.waitForURL(/\/station\/documents\/templates\/\d+/)
+        await managerPage.waitForURL(/\/org\/documents\/templates\/\d+/)
         const templateUrl = managerPage.url()
 
-        await managerPage.goto('/station/documents/letterheads')
+        await managerPage.goto('/org/documents/letterheads')
         const card = managerPage.locator('article').filter({hasText: name})
         await expect(card.getByTestId('letter-edge-uses')).toHaveText(/^\s*1\s*$/)
         await card.getByRole('button', {name: 'Aktionen'}).click()
@@ -185,7 +185,7 @@ test.describe('Document templates', () => {
     test('a new letter template starts with the page the station set for new templates', async ({managerPage}) => {
         const headers = await apiHeaders(managerPage)
         try {
-            await managerPage.goto('/station/documents/page-defaults')
+            await managerPage.goto('/org/documents/page-defaults')
             const settings = managerPage.getByTestId('letter-page-defaults')
             await settings.getByTestId('page-marginLeftMm').fill('27')
             await settings.getByTestId('page-headerGapMm').fill('14')
@@ -196,9 +196,9 @@ test.describe('Document templates', () => {
             ])
             expect(saved.status(), await saved.text()).toBe(200)
 
-            await managerPage.goto('/station/documents/templates')
+            await managerPage.goto('/org/documents/templates')
             await managerPage.getByTestId('template-new').click()
-            await managerPage.waitForURL(/\/station\/documents\/templates\/new/)
+            await managerPage.waitForURL(/\/org\/documents\/templates\/new/)
             await managerPage.getByRole('tab', {name: 'Brief'}).click()
             await expect(managerPage.getByTestId('page-marginLeftMm')).toHaveValue('27')
             await expect(managerPage.getByTestId('page-headerGapMm')).toHaveValue('14')
@@ -215,7 +215,7 @@ test.describe('Document templates', () => {
 
     test('a Word form becomes a template that asks for what the member data does not hold', async ({managerPage}) => {
         const name = unique('Änderungsmeldung')
-        await managerPage.goto('/station/documents/templates')
+        await managerPage.goto('/org/documents/templates')
         await managerPage.getByTestId('template-import-form-file').setInputFiles({
             name: `${name}.docx`,
             mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -225,12 +225,12 @@ test.describe('Document templates', () => {
         await expect(report).toContainText('Aus den Daten des Mitglieds: Verein, Bearbeiter, Datum, Name, Vorname')
         await expect(report).toContainText('Beim Erstellen abgefragt: ist am, aus dem Verein ausgetreten')
         await report.getByTestId('form-import-open').click()
-        await managerPage.waitForURL(/\/station\/documents\/templates\/\d+/)
+        await managerPage.waitForURL(/\/org\/documents\/templates\/\d+/)
         await managerPage.getByRole('tab', {name: 'Abfragen'}).click()
         await expect(managerPage.getByTestId('template-question-label').first()).toHaveValue('ist am')
 
         const member = await ownMember(managerPage, 'Formular')
-        await managerPage.goto(`/station/members/detail/${member.memberId}`)
+        await managerPage.goto(`/org/members/detail/${member.memberId}`)
         await managerPage.getByRole('tab', {name: 'Dokumente'}).first().click()
         await managerPage.getByTestId('document-generate-open').click()
         const dialog = managerPage.getByTestId('generate-document-modal')
@@ -249,7 +249,7 @@ test.describe('Document templates', () => {
 
     test('a form in a font the station lacks is compared with its replacement before it is converted', async ({managerPage}) => {
         const name = unique('Schriftprobe')
-        await managerPage.goto('/station/documents/templates')
+        await managerPage.goto('/org/documents/templates')
         await managerPage.getByTestId('template-import-form-file').setInputFiles({
             name: `${name}.docx`,
             mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

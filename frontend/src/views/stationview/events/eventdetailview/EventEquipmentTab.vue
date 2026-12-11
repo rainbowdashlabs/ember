@@ -65,7 +65,7 @@ function openModal() {
 
 /** Carries the appointment and the date into the browser, which is what the request is for. */
 function borrow() {
-  router.push({path: '/station/inventory/lending/collect', query: {eventId: props.eventId, date: props.effectiveDate}})
+  router.push({path: '/org/inventory/lending/collect', query: {eventId: props.eventId, date: props.effectiveDate}})
 }
 
 async function submit() {

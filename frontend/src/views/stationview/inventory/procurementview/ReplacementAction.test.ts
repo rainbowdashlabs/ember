@@ -30,7 +30,7 @@ describe('ReplacementAction', () => {
 
     it('leads to the order replacing a piece', async () => {
         const linked = await action({stage: 'PLANNED', offered: true, orderId: 12})
-        expect(linked.find('[data-testid="replacement-order"]').attributes('href')).toBe('/station/inventory/procurement?entry=12')
+        expect(linked.find('[data-testid="replacement-order"]').attributes('href')).toBe('/org/inventory/procurement?entry=12')
     })
 
     it('offers an order only where one may be placed and no movement brings the replacement already', async () => {
@@ -41,6 +41,6 @@ describe('ReplacementAction', () => {
         expect((await action({stage: null, offered: false})).find('[data-testid="replacement-procure"]').exists()).toBe(false)
         const moving = await action({stage: null, offered: true, movementId: 5})
         expect(moving.find('[data-testid="replacement-procure"]').exists()).toBe(false)
-        expect(moving.find('[data-testid="replacement-movement"]').attributes('href')).toBe('/station/inventory/movement/5')
+        expect(moving.find('[data-testid="replacement-movement"]').attributes('href')).toBe('/org/inventory/movement/5')
     })
 })

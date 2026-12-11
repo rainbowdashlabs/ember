@@ -28,6 +28,7 @@ const {t} = useI18n()
 
     <HelpSection :title="t('helpCenter.documentTemplates.forAppointmentsTitle')">
       <p>{{ t('helpCenter.documentTemplates.forAppointmentsText') }}</p>
+      <p>{{ t('helpCenter.documentTemplates.financeText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.documentTemplates.selfServiceTitle')">

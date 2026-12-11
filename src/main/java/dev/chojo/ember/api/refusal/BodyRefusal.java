@@ -31,7 +31,13 @@ public enum BodyRefusal implements Refusal {
 
     /** A block of a page, news entry or article sent with settings its kind of block does not take. */
     BLOCK_SETTINGS_REJECTED(
-            6, HttpStatus.BAD_REQUEST, "The settings of a block do not fit its kind of block, so nothing was saved");
+            6, HttpStatus.BAD_REQUEST, "The settings of a block do not fit its kind of block, so nothing was saved"),
+
+    /** A body larger than the endpoint reads, such as a federation request above what crosses between stations. */
+    BODY_TOO_LARGE(
+            7,
+            HttpStatus.CONTENT_TOO_LARGE,
+            "The request body is larger than this endpoint takes, so nothing was saved");
 
     private final Definition definition;
 

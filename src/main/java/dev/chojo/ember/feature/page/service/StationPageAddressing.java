@@ -68,7 +68,7 @@ public class StationPageAddressing implements CellDescriptions.PageAddressing {
         return stationRepository
                 .findById(page.stationId())
                 .map(StationPageAddressing::publicName)
-                .map(station -> "/public/station/" + station + "/page/" + pathOf(page));
+                .map(station -> "/public/org/" + station + "/page/" + pathOf(page));
     }
 
     /**

@@ -28,7 +28,7 @@ const HelpPage = defineComponent({
 const SearchBox = defineComponent({
     setup() {
         const {query, results} = useHelpSearch()
-        query.value = 'Wache'
+        query.value = 'Organisation'
         return () => h('p', String(results.value.length))
     },
 })
@@ -42,8 +42,8 @@ describe('help centre on the server', () => {
     it('gives every request the help text', async () => {
         const page = () => h(HelpPage)
 
-        expect(await renderRequest(page)).toBe('<p>Wache verschoben</p>')
-        expect(await renderRequest(page)).toBe('<p>Wache verschoben</p>')
+        expect(await renderRequest(page)).toBe('<p>Organisation verschoben</p>')
+        expect(await renderRequest(page)).toBe('<p>Organisation verschoben</p>')
     })
 
     it('builds no search index', async () => {

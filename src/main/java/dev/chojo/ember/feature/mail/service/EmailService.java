@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.accountlink.service.AccountLinkService;
 import dev.chojo.ember.feature.mail.entity.MailAttachment;
 import dev.chojo.ember.feature.mail.entity.MailChainEntry;
 import dev.chojo.ember.feature.mail.entity.MailFailureReason;
+import dev.chojo.ember.feature.mail.entity.ReimbursementMailStep;
 import dev.chojo.ember.feature.mail.entity.SignatureInvitation;
 import dev.chojo.ember.feature.mail.entity.SignedCopy;
 import dev.chojo.ember.feature.mail.entity.SmtpEncryption;
@@ -351,6 +352,83 @@ public class EmailService implements TaskSource {
     }
 
     /**
+     * Sends an invoice or a donation receipt a holder issued through the station's outgoing mail, with its PDF
+     * attached. The station's providers and limits apply, as for any mail of the station.
+     *
+     * @param stationId    the station that sends it
+     * @param to           where it goes
+     * @param name         the recipient, for the greeting
+     * @param holderName   the holder that issued it
+     * @param kindLabel    what it is, in the mail's language, such as "Rechnung"
+     * @param reference    its number as printed
+     * @param attachment   the PDF
+     * @param locale       the language to write in
+     */
+    public void sendFinanceDocument(
+            int stationId,
+            String to,
+            String name,
+            String holderName,
+            String kindLabel,
+            String reference,
+            MailAttachment attachment,
+            String locale) {
+        var vars = baseVars(name, stationId);
+        putStationLogo(vars, stationId);
+        vars.put("holderName", holderName);
+        vars.put("kindLabel", kindLabel);
+        vars.put("reference", reference);
+        String subject = subject(
+                "finance-document",
+                locale,
+                Map.of("kindLabel", kindLabel, "reference", reference, "holderName", holderName));
+        String body = loadTemplate("finance-document.html", locale, vars);
+        if (demoConfig.enabled()) {
+            log.info("Demo mode: Suppressed finance document mail to={} subject={}", to, subject);
+            return;
+        }
+        queueRepository.enqueueWithAttachments(to, subject, body, List.of(attachment), stationId);
+        log.debug("Station {} finance document queued to={}", stationId, to);
+    }
+
+    /**
+     * Mails a member who left a station while a reimbursement of theirs still ran how it moved on, at the address
+     * kept on it, since they can no longer sign in to see it. Routed through the instance-wide mail relay like any
+     * transactional mail, so it arrives where the station has no relay of its own.
+     *
+     * @param to          the address kept on the reimbursement
+     * @param name        the member, for the greeting
+     * @param stationId   the station they left
+     * @param stationName the station's name
+     * @param step        how it moved on
+     * @param description what the money was laid out for
+     * @param reason      why it was turned down, empty otherwise
+     * @param locale      the language to write in
+     */
+    public void sendReimbursementProgress(
+            String to,
+            String name,
+            int stationId,
+            String stationName,
+            ReimbursementMailStep step,
+            String description,
+            String reason,
+            String locale) {
+        var vars = baseVars(name, stationId);
+        putStationLogo(vars, stationId);
+        vars.put("stationName", stationName);
+        vars.put("description", description);
+        vars.put("reason", reason);
+        vars.put("approved", step == ReimbursementMailStep.APPROVED ? "true" : "");
+        vars.put("paid", step == ReimbursementMailStep.PAID ? "true" : "");
+        vars.put("rejected", step == ReimbursementMailStep.REJECTED ? "true" : "");
+        enqueueGlobal(
+                to,
+                subject(step.subjectKey(), locale, Map.of("description", description)),
+                loadTemplate("reimbursement-progress.html", locale, vars));
+    }
+
+    /**
      * Queues a mail that belongs to no station, which goes out through the instance's own chain.
      *
      * <p>A cluster spans several stations and has no address of its own that a reader would
@@ -422,7 +500,7 @@ public class EmailService implements TaskSource {
         var vars = baseVars(name, null);
         putStationLogo(vars, stationId);
         vars.put("stationName", stationName);
-        vars.put("url", api.baseUrl() + "/station/setup?station=" + stationUid);
+        vars.put("url", api.baseUrl() + "/org/setup?org=" + stationUid);
         enqueueGlobal(
                 email,
                 subject("station-setup-reminder", locale, stationPlaceholders(stationName)),

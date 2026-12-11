@@ -18,10 +18,13 @@ import io.javalin.http.Context;
 import io.javalin.http.Handler;
 import io.javalin.http.HandlerType;
 import io.javalin.http.HttpStatus;
+import io.javalin.json.JavalinJackson;
 import io.javalin.router.JavalinDefaultRoutingApi;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -123,7 +126,9 @@ class FederationContractBinderTest {
         assertEquals(asking, served.get().askingStationUid());
 
         var create = signedRequest(session(asking));
-        when(create.bodyAsClass(Body.class)).thenReturn(new Body("made"));
+        when(create.bodyInputStream())
+                .thenReturn(new ByteArrayInputStream("{\"text\":\"made\"}".getBytes(StandardCharsets.UTF_8)));
+        when(create.jsonMapper()).thenReturn(new JavalinJackson());
         handlers.get(CREATE).handle(create);
         verify(create).status(HttpStatus.CREATED);
         verify(create).json(new Answer("made"));

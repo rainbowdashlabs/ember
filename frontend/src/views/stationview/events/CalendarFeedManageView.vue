@@ -11,7 +11,8 @@ import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SaveButton from '@/components/button/SaveButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import IconButton from '@/components/button/IconButton.vue'
-import DeleteButton from '@/components/button/DeleteButton.vue'
+import ActionsMenu from '@/components/button/ActionsMenu.vue'
+import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 import SelectionToggleButton from '@/components/button/SelectionToggleButton.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
@@ -204,9 +205,15 @@ function hiddenNames(feed: CalendarFeedResponse): string {
                   :label="t('calendarFeeds.copy')"
                   @click="copyAddress(feed)"
               />
-              <IconButton :icon="['fas', 'rotate']" :label="t('calendarFeeds.regenerate')" @click="requestRegenerate(feed)"/>
               <IconButton :icon="['fas', 'pen']" :label="t('common.edit')" @click="openEdit(feed)"/>
-              <DeleteButton :label="t('common.delete')" @click="requestDelete(feed)"/>
+              <ActionsMenu :label="t('calendarFeeds.menu')" :test-id="`calendar-feed-menu-${feed.id}`">
+                <DropdownMenuItem :icon="['fas', 'rotate']" :data-testid="`calendar-feed-regenerate-${feed.id}`" @click="requestRegenerate(feed)">
+                  {{ t('calendarFeeds.regenerate') }}
+                </DropdownMenuItem>
+                <DropdownMenuItem :icon="['fas', 'trash']" destructive :data-testid="`calendar-feed-delete-${feed.id}`" @click="requestDelete(feed)">
+                  {{ t('common.delete') }}
+                </DropdownMenuItem>
+              </ActionsMenu>
             </div>
           </div>
         </NeutralContainer>

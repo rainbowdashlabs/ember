@@ -169,6 +169,43 @@ public final class NotificationLinks {
     }
 
     /**
+     * The reimbursements waiting for whoever keeps the books.
+     *
+     * @return the link a newly filed reimbursement carries
+     */
+    public static NotificationLink financeReimbursements() {
+        return new NotificationLink("finance-reimbursements", Map.of());
+    }
+
+    /**
+     * The invoices of the station's finances, which open on the inbox while something waits there.
+     *
+     * @return the link the news about invoices arriving in the inbox carries
+     */
+    public static NotificationLink financeInvoices() {
+        return new NotificationLink("finance-invoices", Map.of());
+    }
+
+    /**
+     * The page of one invoice.
+     *
+     * @param invoiceId the invoice
+     * @return the link the news about the invoice carries
+     */
+    public static NotificationLink financeInvoice(int invoiceId) {
+        return new NotificationLink("finance-invoice", Map.of("id", invoiceId));
+    }
+
+    /**
+     * The member's own finances, where their reimbursements are listed.
+     *
+     * @return the link the news about a member's own reimbursement carries
+     */
+    public static NotificationLink ownFinances() {
+        return new NotificationLink("finance-overview", Map.of());
+    }
+
+    /**
      * The station's document store, where mail that arrived without a member waits to be filed.
      *
      * @return the link the mail import's notices carry

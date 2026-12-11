@@ -57,7 +57,7 @@ const href = computed(() => {
     const found = entry.value
     if (!found) return ''
     if (found.source.kind === 'MEMBER') return router.resolve({name: newsRoutes.detail, params: {id: found.id}}).href
-    return `/public/station/${found.source.stationUid}/blog/${found.id}`
+    return `/public/org/${found.source.stationUid}/blog/${found.id}`
 })
 </script>
 

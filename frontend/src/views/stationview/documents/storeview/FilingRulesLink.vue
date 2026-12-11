@@ -19,7 +19,7 @@ const {hasPermission} = usePermissions()
 </script>
 
 <template>
-  <AppLink v-if="hasPermission(StationPermission.STATION_MAIL)" href="/station/manage/mail-import"
+  <AppLink v-if="hasPermission(StationPermission.STATION_MAIL)" href="/org/manage/mail-import"
            :icon="['fas', 'envelope-open-text']" data-testid="documents-filing-rules">
     {{ t('documents.filingRules') }}
   </AppLink>

@@ -121,13 +121,35 @@ public class EmailQueueRepository {
      */
     public void enqueueWithAttachments(
             String recipient, String subject, String body, List<MailAttachment> attachments) {
+        enqueueWithAttachments(recipient, subject, body, attachments, null);
+    }
+
+    /**
+     * Enqueues an email together with the files it carries, all or nothing, associated with a station for
+     * per-station rate limiting where one is given.
+     *
+     * @param recipient   the recipient email address
+     * @param subject     the email subject
+     * @param body        the HTML email body
+     * @param attachments the files it carries, in the order the mail lists them
+     * @param stationId   the station that sends it, or null for the instance
+     */
+    public void enqueueWithAttachments(
+            String recipient,
+            String subject,
+            String body,
+            List<MailAttachment> attachments,
+            @Nullable Integer stationId) {
         Transactions.run(() -> {
             int emailId = SqlSupport.insertReturning(
                     """
-                            INSERT INTO email_queue(recipient, subject, body)
-                            VALUES (:recipient, :subject, :body)
+                            INSERT INTO email_queue(recipient, subject, body, station_id)
+                            VALUES (:recipient, :subject, :body, :station_id)
                             RETURNING id;""",
-                    call().bind("recipient", recipient).bind("subject", subject).bind("body", body),
+                    call().bind("recipient", recipient)
+                            .bind("subject", subject)
+                            .bind("body", body)
+                            .bind("station_id", stationId),
                     row -> row.getInt("id"));
             for (var attachment : attachments) {
                 query("""

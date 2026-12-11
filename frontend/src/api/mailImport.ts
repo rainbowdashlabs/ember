@@ -46,6 +46,12 @@ function isDomain(domain: string): boolean {
 }
 
 /**
+ * The type an e-invoice sent as XML is taken as. Only a rule filing into the finance inbox may accept it: the
+ * server takes such a file only when it is an e-invoice, and never into the documents.
+ */
+export const E_INVOICE_TYPE = 'application/xml'
+
+/**
  * Whether an outcome is the one that produced a document, which is what the page colours differently.
  * The grain of an outcome is the attachment, so one mail can report several.
  */

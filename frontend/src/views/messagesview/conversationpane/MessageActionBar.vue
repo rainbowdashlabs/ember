@@ -30,8 +30,8 @@ function own(): boolean {
 </script>
 
 <template>
-  <div class="flex items-center gap-0.5 rounded-theme border border-(--border) bg-(--bg) px-1 shadow-sm"
-       :data-testid="`message-actions-${message.id}`">
+  <div class="flex items-center gap-0.5 rounded-theme border border-(--border) bg-(--bg) px-1 shadow-sm" role="toolbar"
+       :aria-label="t('messages.actions.menu')" :data-testid="`message-actions-${message.id}`">
     <ul v-if="!actions.closed" class="flex items-center">
       <li v-for="emoji in QUICK_REACTIONS" :key="emoji">
         <BareButton :aria-label="t('messages.actions.reactWith', {emoji})" class="rounded-theme px-1 text-base hover:bg-bg-light-accent dark:hover:bg-bg-dark-accent"

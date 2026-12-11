@@ -9,6 +9,7 @@ import dev.chojo.ember.api.refusal.Refusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.api.refusal.StationRefusal;
 import dev.chojo.ember.conf.file.elements.Mailing;
+import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
 import dev.chojo.ember.feature.cluster.repository.ClusterRepository;
 import dev.chojo.ember.feature.federation.service.FederationService;
@@ -31,6 +32,7 @@ import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -192,6 +194,7 @@ class StationManageServicesTest {
                 mock(StationMemberInviteService.class),
                 mock(ClusterRepository.class),
                 mock(ModuleAvailability.class),
+                new DomainEventBus(Set.of()),
                 mock(GroupDeparture.class));
 
         service.deleteMoved(3);

@@ -22,10 +22,17 @@ const calls = vi.hoisted(() => ({
     templates: [] as {id: number, name: string, title: string | null}[],
     partners: [] as {id: number}[],
     federate: true,
+    finance: false,
+    askOn: vi.fn(),
 }))
 
 vi.mock('@/api', () => ({events: {createEvent: calls.createEvent}}))
 vi.mock('@/composables/useStations', () => ({useStations: () => ({currentStationId: ref('st-1')})}))
+vi.mock('@/composables/usePermissions', () => ({usePermissions: () => ({isModuleEnabled: () => calls.finance})}))
+vi.mock('./eventshared/useEventFeeSetup', () => ({useEventFeeSetup: () => ({mayAsk: computed(() => calls.finance), load: vi.fn(() => Promise.resolve())})}))
+vi.mock('./eventshared/usePendingEventFee', () => ({
+    usePendingEventFee: () => ({pending: ref({name: 'Zeltlager', amountCents: 4000}), askOn: calls.askOn}),
+}))
 vi.mock('@/composables/useSession', () => ({
     useSession: () => ({
         loaded: ref(true),
@@ -112,6 +119,8 @@ describe('EventWizardView', () => {
         calls.templates = []
         calls.partners = []
         calls.federate = true
+        calls.finance = false
+        calls.askOn.mockReset()
         calls.createEvent.mockResolvedValue({id: 42})
         calls.writeParts.mockResolvedValue(undefined)
     })
@@ -155,8 +164,36 @@ describe('EventWizardView', () => {
         expect(calls.push).toHaveBeenCalledWith({name: 'event-edit', params: {id: 42}, query: {created: '1'}})
     })
 
+    it('asks the fee drafted on the way on the day of the appointment once it exists', async () => {
+        calls.finance = true
+        const wrapper = mountView()
+        await flushPromises()
+        await fillWhat(wrapper)
+        for (let step = 0; step < 6; step++) await next(wrapper)
+
+        expect(wrapper.get('[data-testid="wizard-summary-fee"]').text()).toContain('Zeltlager')
+        await wrapper.get('[data-testid="wizard-finish"]').trigger('click')
+        await flushPromises()
+
+        expect(calls.askOn).toHaveBeenCalledWith({eventId: 42, eventDate: '2030-06-01'})
+        expect(calls.push).toHaveBeenCalledWith({name: 'event-edit', params: {id: 42}, query: {created: '1'}})
+    })
+
+    it('asks no fee where the station keeps no finances', async () => {
+        const wrapper = mountView()
+        await flushPromises()
+        await fillWhat(wrapper)
+        for (let step = 0; step < 5; step++) await next(wrapper)
+
+        expect(wrapper.find('[data-testid="wizard-summary-fee"]').exists()).toBe(false)
+        await wrapper.get('[data-testid="wizard-finish"]').trigger('click')
+        await flushPromises()
+
+        expect(calls.askOn).not.toHaveBeenCalled()
+    })
+
     it('goes back where it was sent from, such as the next setup step', async () => {
-        calls.query = {returnTo: '/station/setup/kb-seed'}
+        calls.query = {returnTo: '/org/setup/kb-seed'}
         const wrapper = mountView()
         await flushPromises()
         await fillWhat(wrapper)
@@ -165,7 +202,7 @@ describe('EventWizardView', () => {
         await wrapper.get('[data-testid="wizard-finish"]').trigger('click')
         await flushPromises()
 
-        expect(calls.push).toHaveBeenCalledWith('/station/setup/kb-seed')
+        expect(calls.push).toHaveBeenCalledWith('/org/setup/kb-seed')
     })
 
     it('shows what failed once the appointment exists and leads to its editor', async () => {

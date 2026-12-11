@@ -9,7 +9,7 @@ export const PUBLIC_EXACT_PATHS: readonly string[] = ['/', '/login', '/2fa-verif
 /**
  * Areas a reader without a session may open, matched as the path itself and everything below it.
  *
- * <p>A prefix reaches whole segments only, so `/s` covers `/s/abc` and never `/station`.
+ * <p>A prefix reaches whole segments only, so `/s` covers `/s/abc` and never `/org`.
  */
 export const PUBLIC_PATH_PREFIXES: readonly string[] = [
     '/helpcenter', '/forgot-password', '/set-password', '/set-address', '/reset-password',

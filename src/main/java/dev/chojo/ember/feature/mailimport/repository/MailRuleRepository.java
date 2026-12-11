@@ -8,6 +8,8 @@ package dev.chojo.ember.feature.mailimport.repository;
 import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import dev.chojo.ember.feature.mailimport.entity.MailRule;
 import dev.chojo.ember.feature.mailimport.entity.MailRuleAction;
+import dev.chojo.ember.feature.mailimport.entity.MailRuleFinance;
+import dev.chojo.ember.feature.mailimport.entity.MailRuleTarget;
 import dev.chojo.ember.feature.mailimport.entity.MailTitleSource;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -31,7 +33,7 @@ public class MailRuleRepository {
     private static final String COLUMNS = """
             id, mailbox_id, name, position, enabled, subject_filter, attachment_name_filter, accepted_types,
             min_size_bytes, include_inline, title_source, hidden, keep_on_archive, read_subject_for_member,
-            action, move_to_folder, created_at""";
+            action, move_to_folder, target, finance_direction, finance_account_id, finance_category_id, created_at""";
 
     /**
      * Writes a rule and the two lists belonging to it.
@@ -152,6 +154,31 @@ public class MailRuleRepository {
         setSenderPatterns(id, senderPatterns);
         setTags(id, tags);
         return true;
+    }
+
+    /**
+     * Sets where a rule files what it takes, with the defaults a finance rule gives its invoices.
+     *
+     * @param id      the rule
+     * @param finance the finance defaults, or null for a rule filing into the documents
+     * @return whether there was such a rule
+     */
+    public boolean setFinance(int id, @Nullable MailRuleFinance finance) {
+        var target = finance == null ? MailRuleTarget.DOCUMENTS : MailRuleTarget.FINANCE_INBOX;
+        return query("""
+                        UPDATE mail_rule
+                        SET target = :target, finance_direction = :finance_direction,
+                            finance_account_id = :finance_account_id, finance_category_id = :finance_category_id
+                        WHERE id = :id;""")
+                .single(call().bind("id", id)
+                        .bind("target", target.name())
+                        .bind(
+                                "finance_direction",
+                                finance == null ? null : finance.direction().name())
+                        .bind("finance_account_id", finance == null ? null : finance.accountId())
+                        .bind("finance_category_id", finance == null ? null : finance.categoryId()))
+                .update()
+                .changed();
     }
 
     public boolean delete(int id) {

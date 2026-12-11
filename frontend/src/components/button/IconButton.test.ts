@@ -11,9 +11,9 @@ import IconButton from './IconButton.vue'
 /** An icon that opens a page is a link, so the page also opens in a new tab; one that acts is a button. */
 describe('IconButton', () => {
     it('is a link to the page it opens', () => {
-        const wrapper = mount(IconButton, {props: {icon: ['fas', 'pen'], label: 'Bearbeiten', to: '/station/members/edit/5'}})
+        const wrapper = mount(IconButton, {props: {icon: ['fas', 'pen'], label: 'Bearbeiten', to: '/org/members/edit/5'}})
 
-        expect(wrapper.find('a').attributes('href')).toBe('/station/members/edit/5')
+        expect(wrapper.find('a').attributes('href')).toBe('/org/members/edit/5')
         expect(wrapper.find('a').attributes('aria-label')).toBe('Bearbeiten')
         expect(wrapper.find('button').exists()).toBe(false)
     })

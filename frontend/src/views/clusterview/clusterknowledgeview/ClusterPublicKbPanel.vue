@@ -39,7 +39,7 @@ const {message: savedMessage, flash: flashSaved} = useFlashMessage(2000)
 const mayManage = computed(() => hasClusterPermission(ClusterPermission.CLUSTER_KNOWLEDGE_MANAGER))
 
 const publicUrl = computed(() => stationUid.value
-    ? `${window.location.origin}/public/station/${stationUid.value}/knowledge`
+    ? `${window.location.origin}/public/org/${stationUid.value}/knowledge`
     : '')
 
 /**

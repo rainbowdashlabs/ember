@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.federation.entity.CapabilityType;
 import dev.chojo.ember.feature.federation.entity.Direction;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.finance.repository.FinanceOnboardingRepository;
 import dev.chojo.ember.feature.knowledgebase.service.KnowledgeBaseFederationService;
 import dev.chojo.ember.feature.knowledgebase.service.KnowledgeBaseService;
 import dev.chojo.ember.feature.members.entity.NameParts;
@@ -61,12 +62,16 @@ import java.util.UUID;
 /**
  * Seeds a second demo station and federates it with the primary station.
  * Shares knowledge base content, a quiz catalog, and a test protocol.
+ *
+ * <p>The partner station keeps finances, switched on as if before, so the shared accounts reach it. The third
+ * station starts without them, like every new station.
  */
 @Singleton
 public class DemoFederationSeeder implements DemoSeeder {
     private static final Logger log = LoggerFactory.getLogger(DemoFederationSeeder.class);
 
     private final StationRepository stationRepository;
+    private final FinanceOnboardingRepository financeOnboarding;
     private final FederationService federationService;
     private final KnowledgeBaseService kbService;
     private final KnowledgeBaseFederationService kbFederationService;
@@ -112,8 +117,10 @@ public class DemoFederationSeeder implements DemoSeeder {
             MemberIdentityFactory memberIdentityFactory,
             Demo demoConfig,
             Api apiConfig,
-            DemoClock clock) {
+            DemoClock clock,
+            FinanceOnboardingRepository financeOnboarding) {
         this.clock = clock;
+        this.financeOnboarding = financeOnboarding;
         this.stationRepository = stationRepository;
         this.federationService = federationService;
         this.kbService = kbService;
@@ -222,6 +229,7 @@ public class DemoFederationSeeder implements DemoSeeder {
         var partnerStation = stationRepository.create("JF Partnerwache", DemoUids.station("jf-partnerwache"));
         stationRepository.updatePublicSlug(partnerStation.id(), "jf-partnerwache");
         stationRepository.markSetupComplete(partnerStation.id());
+        financeOnboarding.markGranted(partnerStation.id());
         log.info("Demo: Created partner station '{}' (id={})", partnerStation.name(), partnerStation.id());
         stationRepository.updateLocation(
                 primaryStationId,
@@ -648,6 +656,7 @@ public class DemoFederationSeeder implements DemoSeeder {
         var thirdStation = stationRepository.create("JF Nachbarstadt", DemoUids.station("jf-nachbarstadt"));
         stationRepository.updatePublicSlug(thirdStation.id(), "jf-nachbarstadt");
         stationRepository.markSetupComplete(thirdStation.id());
+        stationRepository.switchOffForNewStation(thirdStation.id());
         log.info("Demo: Created third station '{}' (id={})", thirdStation.name(), thirdStation.id());
         stationRepository.updateDiscoverySettings(
                 thirdStation.id(), DiscoveryVisibility.PUBLIC, "Nachbarstadt sucht Partner für Übungsaustausch", true);

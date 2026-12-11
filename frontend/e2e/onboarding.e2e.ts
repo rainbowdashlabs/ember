@@ -73,7 +73,7 @@ test.describe('Onboarding tasks', () => {
 
     test('a member is offered their first steps and can begin one', async ({memberPage: page}) => {
         await setTaskState(page, 'OPEN')
-        await page.goto('/station/dashboard/overview')
+        await page.goto('/org/dashboard/overview')
 
         const task = page.getByTestId(`onboarding-task-${TASK}`)
         await expect(task).toBeVisible()
@@ -85,11 +85,11 @@ test.describe('Onboarding tasks', () => {
 
     test('beginning a task points at the way there rather than taking it', async ({memberPage: page}) => {
         await setTaskState(page, 'OPEN')
-        await page.goto('/station/dashboard/overview')
+        await page.goto('/org/dashboard/overview')
 
         await page.getByTestId(`onboarding-task-${TASK}`).getByRole('button', {name: 'Los geht’s'}).click()
 
-        await expect(page).toHaveURL(/\/station\/dashboard\/overview/)
+        await expect(page).toHaveURL(/\/org\/dashboard\/overview/)
         await expect(page.getByRole('button', {name: 'Aufgabe überspringen'})).toBeVisible()
         await expect(page.getByText('Klapp das auf')).toBeVisible()
     })
@@ -97,7 +97,7 @@ test.describe('Onboarding tasks', () => {
     test('on a narrow screen the walk asks for the menu before it points into it', async ({memberPage: page}, testInfo) => {
         test.skip(testInfo.project.name !== 'mobile', 'The navigation only slides away where it is not standing open')
         await setTaskState(page, 'OPEN')
-        await page.goto('/station/dashboard/overview')
+        await page.goto('/org/dashboard/overview')
 
         await page.getByTestId(`onboarding-task-${TASK}`).getByRole('button', {name: 'Los geht’s'}).click()
 
@@ -111,7 +111,7 @@ test.describe('Onboarding tasks', () => {
 
     test('a skipped task is gone after a reload and can be taken up again', async ({memberPage: page}) => {
         await setTaskState(page, 'OPEN')
-        await page.goto('/station/dashboard/overview')
+        await page.goto('/org/dashboard/overview')
 
         await page.getByTestId(`onboarding-task-${TASK}`).getByRole('button', {name: 'Überspringen'}).click()
         await page.reload()
@@ -159,7 +159,7 @@ test.describe('Onboarding tasks', () => {
 
     test('a member sees three steps at most and how many follow', async ({memberPage: page}) => {
         await takeEveryStepUpAgain(page)
-        await page.goto('/station/dashboard/overview')
+        await page.goto('/org/dashboard/overview')
 
         const shown = page.locator('li[data-testid^="onboarding-task-"]')
         await expect(page.getByTestId('onboarding-task-member.tour')).toBeVisible()

@@ -168,12 +168,12 @@ test.describe('A list of gear shows what is there', () => {
                 ownerName: movement.ownerName,
             })
 
-            await page.goto(`/station/members/detail/${member.id}`)
+            await page.goto(`/org/members/detail/${member.id}`)
             await page.getByRole('tab', {name: 'Inventar'}).click()
             const card = page.getByTestId('inventory-item-card').filter({hasText: item.internalId})
             await expect(card.getByTestId('movement-step'), 'the card names the step that happened')
                 .toHaveText(movement.reachedStepLabel)
-            await expect(card.getByTestId('movement-turn'), 'and whose turn it is').toHaveText('Wartet auf: Wache')
+            await expect(card.getByTestId('movement-turn'), 'and whose turn it is').toHaveText('Wartet auf: Organisation')
             await expect(card, 'not the step it waits on, with the piece still on the member')
                 .not.toContainText(movement.currentStepLabel)
         })

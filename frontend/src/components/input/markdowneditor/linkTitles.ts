@@ -10,6 +10,7 @@ import {useI18n} from 'vue-i18n'
 import {useRouter} from 'vue-router'
 import {events, knowledgeBase, news} from '@/api'
 import {getPage} from '@/api/pageManage'
+import {renamedAddress} from '@/util/renamedAddress'
 
 /** The parameters of the address a page was opened by, as its route names them. */
 type RouteParams = Readonly<Record<string, string>>
@@ -80,7 +81,8 @@ export async function internalLinkTitle(href: string, origin: string, context: L
         return null
     }
     if (url.origin !== origin) return null
-    const route = context.routeOf(url.pathname + url.search)
+    const address = url.pathname + url.search
+    const route = context.routeOf(renamedAddress(address) ?? address)
     if (!route) return null
     const reading = ITEM_TITLES[route.name]?.(route.params) ?? null
     const title = reading ? await reading.catch(() => null) : null

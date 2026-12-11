@@ -43,7 +43,7 @@ export default {
     'R-027': PROCEDURE_STEP_NOT_HERE_ON_WRITE,
     'R-028': PROCEDURE_STEP_NOT_HERE_ON_WRITE,
     'R-029': 'Nur wer den Vorgang führt, kann eine Notiz an einen Schritt schreiben',
-    'R-030': 'Wer den Ablauf betreut, nennt eine Gruppe, einen Tag oder ein Mitglied einer anderen Wache, es wurde nichts gespeichert',
+    'R-030': 'Unter denen, die den Ablauf betreuen, ist eine Gruppe, ein Tag oder ein Mitglied einer anderen Organisation, es wurde nichts gespeichert',
     'R-031': 'Gib an, wer den Ablauf betreut, es wurde nichts gespeichert',
     'R-032': 'Diese Ablauf-Vorlage gibt es hier nicht, es wurde kein Ablauf angelegt',
     'R-033': 'Dieses Dokument kann kein Schritt sein: Es muss in Gebrauch sein, darf nicht für Termine gedacht sein '

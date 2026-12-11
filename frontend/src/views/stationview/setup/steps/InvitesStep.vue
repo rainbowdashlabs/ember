@@ -50,7 +50,7 @@ const successCount = ref(0)
 const USER_TYPES: StationUserType[] = [StationUserType.MEMBER, StationUserType.TEAM, StationUserType.MANAGER, StationUserType.GUARDIAN]
 
 function openMemberImport() {
-    router.push({path: '/station/members/import', query: {returnTo: nextStepHref(router, 'invites')}})
+    router.push({path: '/org/members/import', query: {returnTo: nextStepHref(router, 'invites')}})
 }
 
 onMounted(async () => {

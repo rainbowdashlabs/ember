@@ -26,7 +26,8 @@ public enum FederationSurface {
     INVENTORY_LEND(CapabilityType.INVENTORY_LEND),
     EVENT_SHARE(CapabilityType.EVENT_SHARE),
     BOARD_SHARE(CapabilityType.BOARD_SHARE),
-    NEWS_SHARE(CapabilityType.NEWS_SHARE);
+    NEWS_SHARE(CapabilityType.NEWS_SHARE),
+    FINANCE_SHARE(CapabilityType.FINANCE_SHARE);
 
     private final @Nullable CapabilityType capability;
 
@@ -62,6 +63,7 @@ public enum FederationSurface {
                     case EVENT_SHARE -> StationModule.EVENTS;
                     case BOARD_SHARE -> StationModule.BOARDS;
                     case NEWS_SHARE -> StationModule.NEWS;
+                    case FINANCE_SHARE -> StationModule.FINANCE;
                 });
     }
 

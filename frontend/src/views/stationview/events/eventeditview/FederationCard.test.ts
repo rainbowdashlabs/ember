@@ -41,7 +41,7 @@ describe('FederationCard', () => {
 
         expect(wrapper.find('[data-testid="hint-icon"]').exists()).toBe(true)
         expect(wrapper.find('h3, h2').exists()).toBe(false)
-        expect(wrapper.findAll('p').some(paragraph => paragraph.text().includes('Partnerwachen'))).toBe(false)
+        expect(wrapper.findAll('p').some(paragraph => paragraph.text().includes('Partnerorganisationen'))).toBe(false)
     })
 
     it('keeps heading and explanation elsewhere', () => {
@@ -55,7 +55,7 @@ describe('FederationCard', () => {
         const toggle = card(true).get('[data-testid="federation-share-toggle"]')
 
         const label = toggle.get('span')
-        expect(label.text()).toContain('Mit Partnerwachen teilen')
+        expect(label.text()).toContain('Mit Partnerorganisationen teilen')
         expect(label.find('[data-testid="hint-icon"]').exists()).toBe(true)
         expect(toggle.find('[role="switch"], button[aria-labelledby]').exists()).toBe(true)
     })

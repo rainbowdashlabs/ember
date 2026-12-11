@@ -53,7 +53,7 @@ describe('RapidCheckMode', () => {
         })
 
         expect(wrapper.find('[data-testid="movement-step"]').text()).toBe('Tausch angefordert')
-        expect(wrapper.find('[data-testid="movement-turn"]').text()).toBe('Wartet auf: Wache')
+        expect(wrapper.find('[data-testid="movement-turn"]').text()).toBe('Wartet auf: Organisation')
         expect(wrapper.find('[data-testid="rapid-exchange"]').exists()).toBe(false)
     })
 

@@ -130,7 +130,7 @@ export function usePlaces() {
         const id = place.key.slice(place.key.indexOf(':') + 1)
         if (place.kind === 'station') {
             stations.setActiveStation(id)
-            window.location.href = '/station/dashboard/overview'
+            window.location.href = '/org/dashboard/overview'
             return
         }
         clusters.setActiveCluster(id)

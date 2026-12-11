@@ -15,7 +15,7 @@ import {
 
 const UNEXPECTED_FAULT = 'In Ember ist etwas schiefgegangen und die Anfrage wurde nicht ausgeführt, '
     + 'es wurde nichts gespeichert. Ein erneuter Versuch kann klappen; wenn es weiter passiert, melde es bitte'
-const NOT_A_MEMBER_HERE = 'Du bist kein Mitglied dieser Wache'
+const NOT_A_MEMBER_HERE = 'Du bist kein Mitglied dieser Organisation'
 const SIGN_IN_FIRST = 'Melde dich zuerst an'
 
 /** What the refusals of failures that belong to no one feature say in German, keyed by their `G-` code. */
@@ -53,5 +53,5 @@ export default {
     'G-023': CLUSTER_NOT_HERE,
     'G-024': NOT_A_CLUSTER_IDENTITY,
     'G-025': 'Dafür fehlt dir die nötige Berechtigung',
-    'G-026': 'Dieser Bereich ist an dieser Wache ausgeschaltet',
+    'G-026': 'Dieser Bereich ist in dieser Organisation ausgeschaltet',
 }

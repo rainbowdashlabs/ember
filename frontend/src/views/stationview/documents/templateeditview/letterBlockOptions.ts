@@ -5,7 +5,7 @@
  */
 import {h, type FunctionalComponent} from 'vue'
 import type {Content} from '@tiptap/vue-3'
-import type {FontFamilyOption, LetterPart, LetterPartRules, Placeholder} from '@/api/generated/schema'
+import {CellContentType, type FontFamilyOption, type LetterPart, type LetterPartRules, type Placeholder} from '@/api/generated/schema'
 import type {BlockEditorOptions, BlockRestrictionChoices} from '@/composables/useBlockEditorOptions'
 import {placeholderContent, placeholderTokens, type PlaceholderLabels} from '@/components/input/markdowneditor/placeholderChip'
 import type {PlaceholderChoice} from './placeholderpicker/placeholderKey'
@@ -17,6 +17,8 @@ export interface LetterCatalogue {
     placeholders: Placeholder[]
     labels: PlaceholderLabels
     legal: boolean
+    /** Whether the template draws invoices, the one kind of document whose letter lists positions. */
+    invoice?: boolean
     choices: BlockRestrictionChoices
     /** The font families the template reaches: the instance's, the association's and the station's. */
     fonts: readonly FontFamilyOption[]
@@ -29,7 +31,8 @@ export interface LetterCatalogue {
  * them, with lines between the columns where a row asks for them, placeholders as chips with their
  * picker above every text and beside the statement of a signature line, a font for selected words from the families the template reaches, a
  * visibility on every block that may also depend on a second guardian, and the station logo as a
- * picture. Until the server has named them, a part offers no block and a single column.
+ * picture. Until the server has named them, a part offers no block and a single column. The table of an invoice's
+ * positions is offered only while the template draws invoices.
  *
  * @param catalogue what the station's letters can name and restrict blocks to
  * @param part      the part of the letter being written
@@ -49,7 +52,7 @@ export function letterBlockOptions(catalogue: LetterCatalogue, part: LetterPart)
     textTools.props = ['append']
     const rules = catalogue.parts.find(candidate => candidate.part === part)
     return {
-        allowedKinds: rules?.kinds ?? [],
+        allowedKinds: (rules?.kinds ?? []).filter(kind => catalogue.invoice || kind !== CellContentType.FINANCE_POSITIONS),
         maxColumns: rules?.maxColumns ?? 1,
         tokens: placeholderTokens(catalogue.labels),
         markdownTools: tools,

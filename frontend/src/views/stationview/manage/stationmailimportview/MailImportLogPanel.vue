@@ -16,9 +16,11 @@ import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import ErrorBadge from '@/components/badge/ErrorBadge.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
+import AppLink from '@/components/navigation/AppLink.vue'
 import {mailImport} from '@/api'
 import {wasImported} from '@/api/mailImport'
-import {MailImportOutcome, type LogEntryResponse} from '@/api/generated/schema'
+import {MailImportOutcome, MailLogTarget, type LogEntryResponse} from '@/api/generated/schema'
+import {FailureKind} from '@/util/failure'
 import {formatDateTime} from '@/util/format'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 
@@ -28,6 +30,11 @@ import {useAsyncLoader} from '@/composables/useAsyncLoader'
  * <p>This is the feature rather than a diagnostic. A rule that quietly imports nothing is the likeliest
  * complaint, and nothing else can answer it: every message that was looked at leaves a line here,
  * including the ones nothing was taken from.
+ *
+ * <p>Each reader gets the entries they may read: those of document rules with the right to read documents,
+ * those of finance rules as one who sorts the finance inbox. A reader holding neither gets a sentence instead
+ * of a failure, since setting up the mailboxes does not need the log. An attachment that became an invoice
+ * leads to the invoice.
  */
 const {t} = useI18n()
 
@@ -51,6 +58,9 @@ const {loading: fetching, failure, reload} = useAsyncLoader(async (isCurrent) =>
   entries.value = result.entries
   total.value = result.total
 }, {autoLoad: false})
+
+/** Whether the server refused the log to this reader, which is a matter of rights and not a failure. */
+const notYours = computed(() => failure.value?.kind === FailureKind.DENIED)
 
 /** The spinner stands in for an empty list only; a page already on screen stays while the next one comes. */
 const loading = computed(() => fetching.value && entries.value.length === 0)
@@ -80,6 +90,7 @@ void reload()
       <MutedText size="sm" tag="p">{{ t('mailImport.logHint') }}</MutedText>
 
       <Spinner v-if="loading" size="sm"/>
+      <MutedText v-else-if="notYours" size="sm" data-testid="log-not-yours">{{ t('mailImport.logNotYours') }}</MutedText>
       <FailureAlert v-else-if="failure" :failure="failure"/>
       <MutedText v-else-if="entries.length === 0" size="sm">{{ t('mailImport.logEmpty') }}</MutedText>
 
@@ -88,6 +99,13 @@ void reload()
           <div class="flex flex-wrap items-center gap-2">
             <component :is="badgeFor(entry)">{{ t(`mailImport.outcome.${entry.outcome}`) }}</component>
             <span class="text-sm break-words">{{ entry.attachmentName ?? entry.subject ?? t('mailImport.logPruned') }}</span>
+            <SecondaryBadge v-if="entry.target === MailLogTarget.FINANCE_INBOX">{{ t('mailImport.rule.targetName.FINANCE_INBOX') }}</SecondaryBadge>
+            <AppLink
+                v-if="entry.invoiceId !== null"
+                :href="`/org/finance/invoices/${entry.invoiceId}`"
+                :icon="['fas', 'file-invoice-dollar']"
+                :data-testid="`log-invoice-${entry.id}`"
+            >{{ t('mailImport.openInvoice') }}</AppLink>
           </div>
           <MutedText size="sm" tag="p" class="break-words">
             {{ formatDateTime(entry.createdAt) }}
