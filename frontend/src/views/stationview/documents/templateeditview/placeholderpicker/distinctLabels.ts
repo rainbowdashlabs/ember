@@ -38,18 +38,20 @@ function distinguished(placeholder: Placeholder, group: readonly Placeholder[]):
  * catalogue: a label shared by several, whatever its case, gets in parentheses the step of the picker it stands
  * under, every step before its name where that step is shared as well, and a running number where even those are
  * the same. It is applied here once more because the answers of the template's questions are added in the editor;
- * a catalogue without them comes out unchanged.
+ * a catalogue without them comes out unchanged. An older key a template may still hold is not offered and keeps
+ * the label of the value it stands for, so it is neither changed nor counted.
  *
  * @param placeholders the catalogue and the answers of the template's questions
  * @returns the same placeholders in the same order, each shared label made distinct
  */
 export function distinctLabels(placeholders: readonly Placeholder[]): Placeholder[] {
     const groups = new Map<string, Placeholder[]>()
-    for (const placeholder of placeholders) {
+    for (const placeholder of placeholders.filter(candidate => candidate.offered)) {
         const key = normal(placeholder.label)
         groups.set(key, [...groups.get(key) ?? [], placeholder])
     }
     return placeholders.map(placeholder => {
+        if (!placeholder.offered) return placeholder
         const group = groups.get(normal(placeholder.label)) ?? []
         return group.length < 2 ? placeholder : distinguished(placeholder, group)
     })

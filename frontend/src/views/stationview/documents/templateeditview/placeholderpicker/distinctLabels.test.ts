@@ -52,4 +52,11 @@ describe('distinct labels', () => {
             'Rang (Mitglied › Profil des Verbands, 2)',
         ])
     })
+
+    it('leave an older key out, which keeps the label of the value it stands for', () => {
+        const birthDate = placeholderOf('member.birthDate', PlaceholderCategory.MEMBER, ['Mitglied', 'Stammdaten', 'Geburtsdatum'])
+        const older = placeholderOf('profile.7', PlaceholderCategory.MEMBER, ['Mitglied', 'Stammdaten', 'Geburtsdatum'], {offered: false})
+
+        expect(labels([birthDate, older])).toEqual(['Geburtsdatum', 'Geburtsdatum'])
+    })
 })
