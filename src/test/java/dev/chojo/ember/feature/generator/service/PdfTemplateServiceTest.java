@@ -1041,7 +1041,7 @@ class PdfTemplateServiceTest extends RepositoryTestBase {
                 List.of("coalesce(guardian1.fullName, guardian2.fullName)"),
                 preview.missing().stream().map(MissingValue::key).toList());
         assertTrue(
-                preview.missing().getFirst().label().startsWith("erstes von: "),
+                preview.missing().getFirst().label().startsWith("Formel mit: "),
                 preview.missing().toString());
     }
 

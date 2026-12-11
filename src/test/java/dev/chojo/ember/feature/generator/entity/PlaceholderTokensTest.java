@@ -55,16 +55,22 @@ class PlaceholderTokensTest {
     }
 
     @Test
-    void functionsAreReadWithTheirKeysFormatsAndSeparator() {
+    void functionsAreReadAsFormulasWithTheirKeysAndFormats() {
+        var expressions = PlaceholderTokens.expressions("{{ coalesce( member.calledName ,member.firstName ) }}"
+                + "{{join(\", \", station.address, member.birthDate|long, today|TT.MM.JJJJ)}}"
+                + "{{member.lastName}}");
+
+        assertEquals(3, expressions.size());
         assertEquals(
-                List.of(
-                        new PlaceholderExpression.Coalesce(List.of("member.calledName", "member.firstName")),
-                        new PlaceholderExpression.Join(
-                                ", ", List.of("station.address", "member.birthDate|long", "today|TT.MM.JJJJ")),
-                        new PlaceholderExpression.Key("member.lastName")),
-                PlaceholderTokens.expressions("{{ coalesce( member.calledName ,member.firstName ) }}"
-                        + "{{join(\", \", station.address, member.birthDate| long , today | TT.MM.JJJJ)}}"
-                        + "{{member.lastName}}"));
+                "coalesce(member.calledName ,member.firstName)",
+                expressions.get(0).token());
+        assertEquals(
+                List.of("member.calledName", "member.firstName"),
+                expressions.get(0).keys());
+        assertEquals(
+                List.of("station.address", "member.birthDate|long", "today|TT.MM.JJJJ"),
+                expressions.get(1).keys());
+        assertEquals(new PlaceholderExpression.Key("member.lastName"), expressions.get(2));
         assertEquals(
                 List.of("member.calledName", "member.firstName", "member.lastName"),
                 List.copyOf(PlaceholderTokens.keysIn(
@@ -72,30 +78,27 @@ class PlaceholderTokensTest {
     }
 
     @Test
-    void aSeparatorEscapesQuotesAndBackslashesAndItsTokenReadsBack() {
+    void aFunctionsTokenReadsBack() {
         var join =
                 PlaceholderTokens.expressions("{{join(\" \\\"\\\\ \", a, b)}}").getFirst();
 
-        assertEquals(new PlaceholderExpression.Join(" \"\\ ", List.of("a", "b")), join);
+        assertTrue(join instanceof PlaceholderExpression.Computed);
         assertEquals("join(\" \\\"\\\\ \", a, b)", join.token());
-        assertEquals(join, PlaceholderTokens.ofToken(join.token()));
+        assertEquals(join.token(), PlaceholderTokens.ofToken(join.token()).token());
         assertEquals(new PlaceholderExpression.Key("member.firstName"), PlaceholderTokens.ofToken("member.firstName"));
     }
 
     @Test
     void aFunctionWrittenWronglyIsMalformedUpToTheNextClosingBraces() {
         for (String written : List.of(
-                "{{coalesce(a)}}",
-                "{{join(a, b)}}",
-                "{{join(\" \", a)}}",
+                "{{join(\" \")}}",
                 "{{Coalesce(a, b)}}",
                 "{{first(a, b)}}",
-                "{{coalesce(a, \"b\")}}",
                 "{{join(\" , a, b)}}",
-                "{{join(\"\\x\", a, b)}}",
                 "{{coalesce(a b)}}",
                 "{{coalesce(a, b|)}}",
-                "{{coalesce(a, b) x}}")) {
+                "{{coalesce(a, b) x}}",
+                "{{age()}}")) {
             assertEquals(
                     List.of(new PlaceholderExpression.Malformed(written)),
                     PlaceholderTokens.expressions("vor " + written + " nach"),
@@ -119,6 +122,33 @@ class PlaceholderTokensTest {
                         values, PlaceholderTokens.expressions("{{coalesce(a, b)}}{{coalesce(a, x)}}{{c}}")));
     }
 
+    /** Any function of the formula engine makes a placeholder, its arguments formulas in their own right. */
+    @Test
+    void aFormulaPrintsWhatItWorksOut() {
+        var values = Map.of("b", "Bert", "n", "4", "member.birthDate", "01.06.2010", "today", "01.06.2026");
+
+        assertEquals("Herr Bert", PlaceholderTokens.fill("{{concat(\"Herr \", b)}}", values));
+        assertEquals("16", PlaceholderTokens.fill("{{age(member.birthDate)}}", values));
+        assertEquals("5", PlaceholderTokens.fill("{{concat(n + 1)}}", values));
+        assertEquals("Bert, ja", PlaceholderTokens.fill("{{join(\", \", b, if(n > 3, \"ja\"))}}", values));
+        assertEquals(List.of("member.birthDate", "today"), PlaceholderTokens.occurrences("{{age(member.birthDate)}}"));
+        assertEquals("true false", PlaceholderTokens.fill("{{empty(x)}} {{in(b, \"Anna\")}}", values));
+        assertEquals("[]", PlaceholderTokens.fill("[{{concat(\" \")}}]", values));
+        assertEquals("}} (Bert)", PlaceholderTokens.fill("{{concat(\"}} (\", b, \")\")}}", values));
+    }
+
+    /** A formula is missing where it prints nothing for want of a value, not where it still prints something. */
+    @Test
+    void aFormulaIsMissingOnlyWhereItPrintsNothing() {
+        var expressions = PlaceholderTokens.expressions("{{age(member.birthDate)}} {{concat(\"Herr \", x)}}");
+        var values = Map.of("today", "01.06.2026");
+
+        var missing = PlaceholderTokens.missing(List.of("member.birthDate", "x"), values, expressions);
+
+        assertEquals(List.of("age(member.birthDate)"), missing);
+        assertEquals("Formel mit: member.birthDate", expressions.getFirst().label(key -> key, DocumentLanguage.DE));
+    }
+
     @Test
     void aFunctionIsMissingOnlyWhereItFillsInNothingAndItsKeysNotOnTheirOwn() {
         var expressions = PlaceholderTokens.expressions(
@@ -134,16 +164,10 @@ class PlaceholderTokensTest {
     @Test
     void aFunctionIsLabelledByItsKeys() {
         Function<String, String> labels = key -> key.toUpperCase(java.util.Locale.ROOT);
+        var coalesce = PlaceholderTokens.expressions("{{coalesce(a, b)}}").getFirst();
 
-        assertEquals(
-                "erstes von: A, B",
-                new PlaceholderExpression.Coalesce(List.of("a", "b")).label(labels, DocumentLanguage.DE));
-        assertEquals(
-                "verbunden mit „ / “: A, B",
-                new PlaceholderExpression.Join(" / ", List.of("a", "b")).label(labels, DocumentLanguage.DE));
-        assertEquals(
-                "first of: A, B",
-                new PlaceholderExpression.Coalesce(List.of("a", "b")).label(labels, DocumentLanguage.EN));
+        assertEquals("Formel mit: A, B", coalesce.label(labels, DocumentLanguage.DE));
+        assertEquals("formula on: A, B", coalesce.label(labels, DocumentLanguage.EN));
     }
 
     /** A condition is read whole, quotes and nested parentheses respected, and its keys counted as keys. */

@@ -1346,7 +1346,7 @@ class DocumentGenerationServiceTest extends RepositoryTestBase {
         assertTrue(maxText.contains("Mit Weiß."), maxText);
         assertEquals(
                 List.of(new MissingValue(
-                        "coalesce(" + school + ", member.birthDate|long)", "erstes von: Schule, Geburtsdatum")),
+                        "coalesce(" + school + ", member.birthDate|long)", "Formel mit: Schule, Geburtsdatum")),
                 forMax.missing());
     }
 

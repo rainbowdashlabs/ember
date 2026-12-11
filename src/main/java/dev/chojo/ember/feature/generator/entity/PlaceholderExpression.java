@@ -18,14 +18,12 @@ import java.util.stream.Collectors;
  * What one placeholder of a template stands for: a single value, or a function of several.
  *
  * <p>A key ({@code {{member.firstName}}}, {@code {{member.birthDate|long}}}) stands for its value.
- * {@code {{coalesce(a, b)}}} stands for the first of its values that is there, and
- * {@code {{join(" ", a, b)}}} for those of its values that are there, joined by the text in quotes, so no
- * separator is left over where a value is not. A value that is there but empty counts as not there for
- * either function.
+ * A formula that starts with a function ({@code {{coalesce(a, b)}}}, {@code {{join(" ", a, b)}}},
+ * {@code {{concat("Herr ", member.lastName)}}}) stands for what it works out ({@link Computed}).
  *
  * <p>Every expression has a token, the one spelling of it a filled document looks it up by: the key
- * itself, or the function written with one space after each comma. A function is missing only where it
- * fills in nothing while one of its values is missing ({@link PlaceholderTokens#missing}).
+ * itself, or the function with its arguments as written. A function is missing only where it fills in
+ * nothing while one of its values is missing ({@link PlaceholderTokens#missing}).
  *
  * <p>{@code {{if(condition, then, otherwise)}}} prints one of two texts by a condition ({@link If}).
  *
@@ -98,59 +96,41 @@ public sealed interface PlaceholderExpression {
     }
 
     /**
-     * The first of several values that is there.
+     * The value of a formula that starts with a function, such as {@code join(", ", a, b)},
+     * {@code concat("Herr ", member.lastName)} or {@code age(member.birthDate)}: what the formula works out,
+     * printed as text ({@link TemplateFormula}). A result that is empty or only blanks fills in nothing.
      *
-     * @param keys the keys, at least two
+     * <p>It is missing where it fills in nothing while one of its keys has no value, as every function is,
+     * so a {@code join} of an address lacking only the street still prints and is not missing.
+     *
+     * @param name    the function the formula starts with
+     * @param source  its arguments as written, between the parentheses
+     * @param formula the whole formula
      */
-    record Coalesce(List<String> keys) implements PlaceholderExpression {
-        /** How the function is written. */
-        public static final String NAME = "coalesce";
-
+    record Computed(String name, String source, Formula formula) implements PlaceholderExpression {
         @Override
         public String token() {
-            return NAME + "(" + String.join(", ", keys) + ")";
+            return name + "(" + source + ")";
+        }
+
+        @Override
+        public List<String> keys() {
+            return TemplateFormula.keysOf(formula);
         }
 
         @Override
         public Optional<String> valueIn(Function<String, @Nullable String> valueOf) {
-            return present(keys, valueOf).stream().findFirst();
+            return formula.evaluate(TemplateFormula.evaluation(valueOf)).text().filter(text -> !text.isBlank());
         }
 
         @Override
         public String label(Function<String, String> labelOf, DocumentLanguage language) {
-            return language.pick("erstes von: ", "first of: ") + labels(keys, labelOf);
-        }
-    }
-
-    /**
-     * The values that are there, joined.
-     *
-     * @param separator what stands between two values
-     * @param keys      the keys, at least two
-     */
-    record Join(String separator, List<String> keys) implements PlaceholderExpression {
-        /** How the function is written. */
-        public static final String NAME = "join";
-
-        @Override
-        public String token() {
-            return NAME + "(" + quoted(separator) + ", " + String.join(", ", keys) + ")";
+            return language.pick("Formel mit: ", "formula on: ") + labels(TemplateFormula.written(keys()), labelOf);
         }
 
         @Override
-        public Optional<String> valueIn(Function<String, @Nullable String> valueOf) {
-            var present = present(keys, valueOf);
-            return present.isEmpty() ? Optional.empty() : Optional.of(String.join(separator, present));
-        }
-
-        @Override
-        public String label(Function<String, String> labelOf, DocumentLanguage language) {
-            return language.pick("verbunden mit „" + separator + "“: ", "joined with “" + separator + "”: ")
-                    + labels(keys, labelOf);
-        }
-
-        private static String quoted(String text) {
-            return "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+        public boolean lacks(Predicate<String> missing, Function<String, @Nullable String> valueOf) {
+            return TemplateFormula.written(keys()).stream().anyMatch(missing);
         }
     }
 
@@ -284,14 +264,6 @@ public sealed interface PlaceholderExpression {
         public String label(Function<String, String> labelOf, DocumentLanguage language) {
             return raw;
         }
-    }
-
-    private static List<String> present(List<String> keys, Function<String, @Nullable String> valueOf) {
-        return keys.stream()
-                .map(valueOf)
-                .filter(value -> value != null && !value.isBlank())
-                .map(String::valueOf)
-                .toList();
     }
 
     private static String labels(List<String> keys, Function<String, String> labelOf) {

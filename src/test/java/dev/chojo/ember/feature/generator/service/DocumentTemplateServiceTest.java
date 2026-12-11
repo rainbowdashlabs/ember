@@ -844,9 +844,8 @@ class DocumentTemplateServiceTest extends RepositoryTestBase {
 
         for (String text : List.of(
                 "{{coalesce(member.firstName, member.shoeSize)}}",
-                "{{coalesce(member.firstName)}}",
-                "{{join(member.firstName, member.lastName)}}",
-                "{{join(\" \", member.firstName)}}",
+                "{{concat(\"x\", member.shoeSize)}}",
+                "{{join(\" \")}}",
                 "{{first(member.firstName, member.lastName)}}",
                 "{{coalesce(member.firstName member.lastName)}}")) {
             refused(

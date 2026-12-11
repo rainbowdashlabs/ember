@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.generator.entity;
 
 import dev.chojo.ember.util.formula.FormulaException;
+import dev.chojo.ember.util.formula.FormulaFunction;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -24,23 +25,21 @@ import java.util.regex.Pattern;
  * inside the braces and around commas allowed:
  *
  * <pre>
- * placeholder := "{{" key "}}" | "{{" name "(" argument ("," argument)* ")" "}}"
+ * placeholder := "{{" key "}}" | "{{" name "(" formula ("," formula)* ")" "}}"
  * key         := keyName ("|" format)?
- * argument    := keyName ("|" format)? | '"' text '"'
  * </pre>
  *
  * <p>Keys are letters, digits, dots and underscores. A format takes anything but braces, bars, quotes,
  * backslashes and line breaks, up to twice the length an own format may have, so a mistyped one is read
- * as a placeholder and refused by name rather than printed as text; within a function it also ends at a
- * comma or a closing parenthesis. A quoted text escapes a quote and a backslash with a backslash.
+ * as a placeholder and refused by name rather than printed as text.
  *
- * <p>The functions are {@code coalesce} with at least two keys and {@code join} with a quoted separator and
- * at least two keys, written in lower case. {@code check} takes a whole formula ({@link TemplateFormula})
- * up to its closing parenthesis, quotes and nested parentheses respected; it stands for the condition of a
- * check field. {@code if} takes two or three formulas between its commas: a condition, what it fills in
- * where that holds, and what it fills in otherwise. Anything else written like a function, an unknown name, a
- * missing quote, a key too few, is read as {@link PlaceholderExpression.Malformed} and refused when the
- * template is saved. A text between double braces that is neither a key nor starts like a function stays
+ * <p>A function takes formulas ({@link TemplateFormula}) up to its closing parenthesis, quotes and nested
+ * parentheses respected. {@code check} takes one, the condition of a check field. {@code if} takes two or
+ * three: a condition, what it fills in where that holds, and what it fills in otherwise. Every other function
+ * of the formula engine, such as {@code join}, {@code coalesce}, {@code concat} or {@code age}, makes the
+ * placeholder print what the whole formula works out. Anything else written like a function, an unknown name,
+ * a missing quote, an argument too few, is read as {@link PlaceholderExpression.Malformed} and refused when
+ * the template is saved. A text between double braces that is neither a key nor starts like a function stays
  * text, as it always did.
  *
  * <p>The key a text names is the key and, where there is one, a bar and the format without the spaces
@@ -57,12 +56,6 @@ public final class PlaceholderTokens {
     /** The start of a function placeholder; group 1 is its name. */
     private static final Pattern CALL = Pattern.compile("\\{\\{\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\(");
 
-    /** One argument key with its format, at the start of the rest of the arguments. */
-    private static final Pattern ARGUMENT_KEY =
-            Pattern.compile("([A-Za-z0-9_.]+)\\s*(?:\\|([^{}|\"\\\\\\r\\n,()]{0," + DateFormat.MAX_LENGTH * 2 + "}))?");
-
-    private static final Pattern SPACE = Pattern.compile("\\s*");
-
     private static final String OPEN = "{{";
     private static final String CLOSE = "}}";
 
@@ -70,14 +63,6 @@ public final class PlaceholderTokens {
 
     /** One placeholder where it stands in a text. */
     private record Found(int start, int end, PlaceholderExpression expression) {}
-
-    /**
-     * One argument of a function.
-     *
-     * @param text   the key as written, or the quoted text without its quotes and escapes
-     * @param quoted whether it was a quoted text
-     */
-    private record Argument(String text, boolean quoted) {}
 
     /**
      * @param text a text of a template
@@ -240,21 +225,19 @@ public final class PlaceholderTokens {
     }
 
     private static Found function(String text, int start, int afterParenthesis, String name) {
-        if (name.equals(PlaceholderExpression.Check.NAME) || name.equals(PlaceholderExpression.If.NAME)) {
-            return formulaFunction(text, start, afterParenthesis, name);
-        }
-        var reader = new CallReader(text, afterParenthesis);
-        var expression = reader.read(name);
-        if (expression == null || reader.at - start > MAX_LENGTH) {
-            int end = malformedEnd(text, start);
-            return new Found(start, end, new PlaceholderExpression.Malformed(text.substring(start, end)));
-        }
-        return new Found(start, reader.at, expression);
+        boolean known = name.equals(PlaceholderExpression.Check.NAME)
+                || FormulaFunction.named(name)
+                        .filter(function -> function.written().equals(name))
+                        .isPresent();
+        if (known) return formulaFunction(text, start, afterParenthesis, name);
+        int end = malformedEnd(text, start);
+        return new Found(start, end, new PlaceholderExpression.Malformed(text.substring(start, end)));
     }
 
     /**
-     * A function whose arguments are formulas, {@code check} or {@code if}: everything up to its closing
-     * parenthesis, then the closing braces, read into the expression it stands for.
+     * A function whose arguments are formulas: everything up to its closing parenthesis, then the closing
+     * braces, read into the expression it stands for, {@code check}, {@code if} or any other function of the
+     * formula engine.
      */
     private static Found formulaFunction(String text, int start, int afterParenthesis, String name) {
         int close = closingParenthesis(text, afterParenthesis);
@@ -265,9 +248,15 @@ public final class PlaceholderTokens {
                 int after = end + CLOSE.length();
                 String inner = text.substring(afterParenthesis, close);
                 try {
-                    var expression = name.equals(PlaceholderExpression.Check.NAME)
-                            ? new PlaceholderExpression.Check(TemplateFormula.parse(inner))
-                            : conditional(inner);
+                    var expression =
+                            switch (name) {
+                                case PlaceholderExpression.Check.NAME ->
+                                    new PlaceholderExpression.Check(TemplateFormula.parse(inner));
+                                case PlaceholderExpression.If.NAME -> conditional(inner);
+                                default ->
+                                    new PlaceholderExpression.Computed(
+                                            name, inner.strip(), TemplateFormula.parse(name + "(" + inner + ")"));
+                            };
                     if (expression != null) return new Found(start, after, expression);
                 } catch (FormulaException e) {
                     return new Found(start, after, new PlaceholderExpression.Malformed(text.substring(start, after)));
@@ -340,99 +329,5 @@ public final class PlaceholderTokens {
     private static int malformedEnd(String text, int start) {
         int close = text.indexOf(CLOSE, start + OPEN.length());
         return close < 0 ? text.length() : close + CLOSE.length();
-    }
-
-    /** Reads a function from its opening parenthesis on, which reads nothing where it is malformed. */
-    private static final class CallReader {
-        private final String text;
-        private int at;
-
-        private CallReader(String text, int at) {
-            this.text = text;
-            this.at = at;
-        }
-
-        private @Nullable PlaceholderExpression read(String name) {
-            var arguments = arguments();
-            if (arguments == null || !closes()) return null;
-            return switch (name) {
-                case PlaceholderExpression.Coalesce.NAME -> coalesce(arguments);
-                case PlaceholderExpression.Join.NAME -> join(arguments);
-                default -> null;
-            };
-        }
-
-        /** The arguments up to the closing parenthesis. */
-        private @Nullable List<Argument> arguments() {
-            var arguments = new ArrayList<Argument>();
-            while (true) {
-                skipSpace();
-                var argument = argument();
-                if (argument == null) return null;
-                arguments.add(argument);
-                skipSpace();
-                if (at >= text.length()) return null;
-                char next = text.charAt(at++);
-                if (next == ')') return arguments;
-                if (next != ',') return null;
-            }
-        }
-
-        private @Nullable Argument argument() {
-            if (at < text.length() && text.charAt(at) == '"') return quoted();
-            var matcher = ARGUMENT_KEY.matcher(text).region(at, text.length());
-            if (!matcher.lookingAt()) return null;
-            at = matcher.end();
-            String format = matcher.group(2);
-            if (format != null && format.isBlank()) return null;
-            return new Argument(
-                    PlaceholderKey.written(matcher.group(1), format == null ? null : format.strip()), false);
-        }
-
-        private @Nullable Argument quoted() {
-            var out = new StringBuilder();
-            at++;
-            while (at < text.length()) {
-                char next = text.charAt(at++);
-                if (next == '"') return new Argument(out.toString(), true);
-                if (next == '\r' || next == '\n') return null;
-                if (next != '\\') {
-                    out.append(next);
-                    continue;
-                }
-                if (at >= text.length()) return null;
-                char escaped = text.charAt(at++);
-                if (escaped != '"' && escaped != '\\') return null;
-                out.append(escaped);
-            }
-            return null;
-        }
-
-        private boolean closes() {
-            skipSpace();
-            if (!text.startsWith(CLOSE, at)) return false;
-            at += CLOSE.length();
-            return true;
-        }
-
-        private void skipSpace() {
-            var matcher = SPACE.matcher(text).region(at, text.length());
-            if (matcher.lookingAt()) at = matcher.end();
-        }
-
-        private static @Nullable PlaceholderExpression coalesce(List<Argument> arguments) {
-            if (arguments.size() < 2 || arguments.stream().anyMatch(Argument::quoted)) return null;
-            return new PlaceholderExpression.Coalesce(
-                    arguments.stream().map(Argument::text).toList());
-        }
-
-        private static @Nullable PlaceholderExpression join(List<Argument> arguments) {
-            if (arguments.size() < 3 || !arguments.getFirst().quoted()) return null;
-            var keys = arguments.subList(1, arguments.size());
-            if (keys.stream().anyMatch(Argument::quoted)) return null;
-            return new PlaceholderExpression.Join(
-                    arguments.getFirst().text(),
-                    keys.stream().map(Argument::text).toList());
-        }
     }
 }
