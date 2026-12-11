@@ -113,4 +113,3 @@ describe('formula functions', () => {
         expect(expressionsOf('{{if(a, "b)}}')[0]?.kind).toBe('malformed')
     })
 })
-

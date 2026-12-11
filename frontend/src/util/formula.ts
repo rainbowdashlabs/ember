@@ -3,7 +3,6 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-
 /**
  * Formulas as the server reads them, for the editors that write them: whether a formula has the right shape,
  * where it does not, and what to offer at the cursor. The server stays the one that evaluates a formula and
