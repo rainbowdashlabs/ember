@@ -14,6 +14,7 @@ import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Locale;
+import java.util.Optional;
 
 /**
  * Opens and saves the PDFs templates fill in.
@@ -48,6 +49,21 @@ public final class PdfFiles {
         }
         if (document.isEncrypted()) document.setAllSecurityToBeRemoved(true);
         return document;
+    }
+
+    /**
+     * Opens a PDF with any protection taken off, or nothing where it cannot be read, for a caller that goes on without
+     * it rather than refusing.
+     *
+     * @param data the bytes
+     * @return the document, which the caller closes, or empty
+     */
+    public static Optional<PDDocument> tryOpen(byte[] data) {
+        try {
+            return Optional.of(open(data));
+        } catch (RuntimeException e) {
+            return Optional.empty();
+        }
     }
 
     /**

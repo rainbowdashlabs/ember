@@ -39,7 +39,7 @@ function rememberedLanding(memberships: LandingMemberships): SignInLanding | nul
     }
     const station = memberships.stations.find(membership => membership.stationId === memory.stationId)
     if (!station) return null
-    return {path: '/station/dashboard/overview', stationId: station.stationId}
+    return {path: '/org/dashboard/overview', stationId: station.stationId}
 }
 
 /**

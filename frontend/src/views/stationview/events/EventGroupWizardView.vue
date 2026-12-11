@@ -15,13 +15,15 @@ import WizardSummary, {type WizardSummaryRow} from '@/components/wizard/WizardSu
 import {justCreatedLocation} from '@/components/wizard/useJustCreated'
 import {useWizard} from '@/components/wizard/useWizard'
 import {eventGroups} from '@/api'
-import {StationPermission, type EventGroupSettings} from '@/api/generated/schema'
+import {StationModule, StationPermission, type EventGroupSettings} from '@/api/generated/schema'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useSession} from '@/composables/useSession'
 import {useStations} from '@/composables/useStations'
 import {describeFailure, saying, type Failure} from '@/util/failure'
 import {showToast} from '@/util/toast'
-import {formatDateTime, localInputToInstant} from '@/util/format'
+import {formatDateTime, localInputToInstant, stationDayOf} from '@/util/format'
+import {usePermissions} from '@/composables/usePermissions'
+import {draftedFeeSummary} from '@/components/finance/dues'
 import {useEventGroupEditor} from './eventgroupeditview/useEventGroupEditor'
 import EventGroupTemplateStart from './eventgroupeditview/EventGroupTemplateStart.vue'
 import EventGroupSignUpFields from './eventgroupeditview/EventGroupSignUpFields.vue'
@@ -33,6 +35,9 @@ import {audienceSummary, questionsSummary, sharingSummary, turnoutSummary} from 
 import AboutStep from './eventgroupwizard/AboutStep.vue'
 import BlocksStep from './eventgroupwizard/BlocksStep.vue'
 import AppointmentsStep from './eventgroupwizard/AppointmentsStep.vue'
+import EventFeeSection from './eventshared/EventFeeSection.vue'
+import {useEventFeeSetup} from './eventshared/useEventFeeSetup'
+import {usePendingEventFee} from './eventshared/usePendingEventFee'
 import {
   EventGroupWizardSteps,
   eventGroupWizardSteps,
@@ -48,8 +53,8 @@ import {
  *
  * <p>Every step mounts a section of the editor's own form and the group is filled and created through the
  * editor's own state. Once the group exists its appointments are created into the blocks chosen for them, the
- * required ones marked, and the group's settings, documents, share and the template's files written; then the
- * editor opens.
+ * required ones marked, the fee drafted on the way asked of the group's sign-ups, and the group's settings,
+ * documents, share and the template's files written; then the editor opens.
  */
 const {t} = useI18n()
 const router = useRouter()
@@ -58,17 +63,25 @@ const {currentStationId} = useStations()
 
 const canFederate = computed(() => hasPermission(StationPermission.EVENTS_FEDERATE))
 const editor = useEventGroupEditor(canFederate, t('eventGroups.defaultSet'))
-const {details, sets, registration, view, questions, fields, federationShare, fromTemplate} = editor
+const {details, sets, registration, view, questions, fields, federationShare, fromTemplate, withdrawalDeadline} = editor
+
+const {isModuleEnabled} = usePermissions()
+const keepsFinances = computed(() => isModuleEnabled(StationModule.FINANCE))
+const feeSetup = useEventFeeSetup(() => null, () => keepsFinances.value)
+const fee = usePendingEventFee()
 
 const {loading, failure: loadFailure} = useAsyncLoader(async () => {
   await until(loaded).toBe(true)
   await editor.loadChoices()
-  await Promise.all([editor.requirements.load(null), federationShare.loadPartners(), fromTemplate.loadTemplates()])
+  await Promise.all([
+    editor.requirements.load(null), federationShare.loadPartners(), fromTemplate.loadTemplates(), keepsFinances.value ? feeSetup.load() : null,
+  ])
 })
 
 const offers: EventGroupWizardOffers = reactive({
   templates: computed(() => fromTemplate.templates.value.length > 0),
   partners: computed(() => canFederate.value && federationShare.partners.value.length > 0),
+  fee: computed(() => feeSetup.mayAsk.value),
 })
 
 const wizard = useWizard<EventGroupWizardAnswers>({
@@ -154,6 +167,12 @@ const partStarts = computed(() => parts.value
 
 const steps = EventGroupWizardSteps
 
+/** The station's day the earliest appointment starts on, whose year the group's fee is drafted for. */
+const firstPartDay = computed(() => {
+  const starts = parts.value.map(part => part.start).filter(start => start !== '').sort()
+  return starts[0] ? stationDayOf(new Date(starts[0]), stationTimezone.value) : null
+})
+
 const summary = computed((): WizardSummaryRow[] => {
   const label = (stepId: string) => t(`eventGroupWizard.steps.${stepId}.label`)
   const rows: WizardSummaryRow[] = [
@@ -183,6 +202,11 @@ const summary = computed((): WizardSummaryRow[] => {
         turnoutSummary(details.value.minRegistrations, details.value.thresholdDays, t),
       ].filter(Boolean).join('\n') || null,
     },
+    {
+      stepId: steps.FEE,
+      label: label(steps.FEE),
+      value: fee.pending.value ? draftedFeeSummary(fee.pending.value) : null,
+    },
     {stepId: steps.WHO, label: label(steps.WHO), value: audienceSummary(registration.value, view.value, t)},
     {stepId: steps.QUESTIONS, label: label(steps.QUESTIONS), value: questionsSummary(questions.value.length, t)},
     {
@@ -202,9 +226,10 @@ const shownFailure = computed(() => failure.value ?? loadFailure.value)
 
 /**
  * Creates the event group, then its settings, documents and share, then its appointments into the blocks
- * chosen for them with the required ones marked, then the template's files. Once the group exists the draft
- * is gone, whatever happens to the rest, so the wizard never offers to create it a second time. An
- * appointment that cannot be created does not hold up the others; the ones that failed are named afterwards.
+ * chosen for them with the required ones marked, then the fee drafted on the way for the group's sign-ups, then the
+ * template's files. Once the group exists the draft is gone, whatever happens to the rest, so the wizard never offers
+ * to create it a second time. An appointment that cannot be created does not hold up the others; the ones that failed
+ * are named afterwards.
  */
 async function create() {
   busy.value = true
@@ -239,6 +264,12 @@ async function create() {
       firstError ??= e
       failedParts.push(part.name)
     }
+  }
+  try {
+    if (offers.fee) await fee.askOn({eventGroupId})
+  } catch (e) {
+    firstError ??= e
+    settingsFailed = true
   }
   try {
     const gone = await fromTemplate.attachFiles(eventGroupId)
@@ -296,13 +327,16 @@ async function cancel() {
           <AppointmentsStep v-model="parts" :sets="sets"/>
         </template>
         <template #signUp>
-          <EventGroupSignUpFields v-model="details" :parts="partStarts" :time-zone="stationTimezone"/>
+          <EventGroupSignUpFields v-model="details" v-model:withdrawal="withdrawalDeadline" :parts="partStarts" :time-zone="stationTimezone"/>
         </template>
         <template #who>
           <EventGroupAudienceFields v-model:registration="registration" v-model:view="view" :groups="editor.groups.value" :tags="editor.tags.value"/>
         </template>
         <template #questions>
           <EventGroupQuestionsCard v-model="questions" compact/>
+        </template>
+        <template #fee>
+          <EventFeeSection v-model:pending="fee.pending.value" :setup="feeSetup" :event-id="null" :date="firstPartDay" :event-name="details.name ?? ''" :owner="null" group/>
         </template>
         <template #partners>
           <EventGroupShareCard :can-federate="canFederate" compact :federation-share="federationShare"/>

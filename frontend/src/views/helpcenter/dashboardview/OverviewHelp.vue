@@ -43,6 +43,7 @@ const activeView = ref('')
       <p>{{ t('helpCenter.dashboard.notifications') }}</p>
       <p>{{ t('helpCenter.dashboard.exchanges') }}</p>
       <p>{{ t('helpCenter.dashboard.registrations') }}</p>
+      <p>{{ t('helpCenter.dashboard.finance') }}</p>
       <p>{{ t('helpCenter.dashboard.profileIncomplete') }}</p>
     </HelpSection>
 

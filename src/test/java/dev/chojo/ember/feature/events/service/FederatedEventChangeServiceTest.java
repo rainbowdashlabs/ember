@@ -261,7 +261,8 @@ class FederatedEventChangeServiceTest extends RepositoryTestBase {
                 eventDateCancellationRepo,
                 occurrenceCalendar,
                 memberNameResolver,
-                notifications);
+                notifications,
+                new DomainEventBus(Set.of()));
         var scope = new EventEditScopeService(
                 eventRepo,
                 newEventServices(new DomainEventBus(Set.of())).crud(),

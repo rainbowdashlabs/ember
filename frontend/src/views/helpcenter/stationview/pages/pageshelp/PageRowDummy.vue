@@ -7,7 +7,6 @@
 import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import EditButton from '@/components/button/EditButton.vue'
-import DeleteButton from '@/components/button/DeleteButton.vue'
 import IconButton from '@/components/button/IconButton.vue'
 import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
@@ -16,8 +15,6 @@ defineProps<{
   name: string
   slug: string
   status: 'published' | 'draft'
-  toggleIcon: string
-  toggleLabel: string
   indented?: boolean
   starred?: boolean
 }>()
@@ -39,9 +36,7 @@ const {t} = useI18n()
     </div>
     <div class="flex items-center gap-1 shrink-0">
       <EditButton/>
-      <IconButton :icon="['fas', 'clone']" :label="t('stationPages.duplicate')"/>
-      <IconButton :icon="['fas', toggleIcon]" :label="toggleLabel"/>
-      <DeleteButton/>
+      <IconButton :icon="['fas', 'ellipsis-vertical']" :label="t('stationPages.menu')"/>
     </div>
   </NeutralContainer>
 </template>

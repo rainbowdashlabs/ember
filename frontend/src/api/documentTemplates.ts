@@ -7,6 +7,7 @@ import client from './client'
 import {createCrudResource} from './crud'
 import {uploadFile} from './upload'
 import type {
+    FinanceTemplateInUse,
     BulkPreviewResponse,
     DateFormatCheck,
     DateFormatCheckRequest,
@@ -227,6 +228,12 @@ export const stationTemplateSource: TemplateSource = sourceAt('')
 
 /** The templates of the association the reader acts for, which all its stations use. */
 export const associationTemplateSource: TemplateSource = sourceAt('/cluster')
+
+/** The station's template in use for each finance kind that has one; a kind without one is left out. */
+export async function financeTemplatesInUse(): Promise<FinanceTemplateInUse[]> {
+    const res = await client.get<FinanceTemplateInUse[]>('/document-template-finance-kinds')
+    return res.data
+}
 
 /** How the station uses a template of its association. */
 export async function templateUse(templateId: number): Promise<TemplateUseResponse> {

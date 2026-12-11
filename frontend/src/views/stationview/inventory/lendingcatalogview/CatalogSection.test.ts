@@ -41,7 +41,7 @@ function freshQuery() {
 
 let query = freshQuery()
 vi.mock('./useCatalogQuery', () => ({useCatalogQuery: () => query}))
-const routeQuery: Record<string, string> = {station: 'own'}
+const routeQuery: Record<string, string> = {org: 'own'}
 vi.mock('vue-router', () => ({useRoute: () => ({query: routeQuery})}))
 
 const i18n = createI18n({
@@ -108,7 +108,7 @@ describe('CatalogSection', () => {
         expect(listProducts).toHaveBeenCalledWith({q: 'funk', from: '2030-06-12', to: undefined})
         expect(names(wrapper)).toEqual(['Zelt', 'Bänke'])
         expect(wrapper.findComponent(ProductTile).props('link')).toEqual({
-            name: 'inventory-lending-product', params: {stationId: 'b', inventoryId: 4}, query: {station: 'own'},
+            name: 'inventory-lending-product', params: {stationId: 'b', inventoryId: 4}, query: {org: 'own'},
         })
         expect(wrapper.find('[data-testid="lending-catalog-today-hint"]').exists()).toBe(false)
     })
@@ -163,8 +163,8 @@ describe('CatalogSection', () => {
 
         const tiles = wrapper.findAllComponents(ProductTile)
         expect(tiles.map(tile => tile.props('set')?.name ?? tile.props('summary').product.name)).toEqual(['Zelt', 'Aufbaupaket', 'Bänke'])
-        expect(tiles[0]!.props('link')).toEqual({name: 'inventory-lending-product', params: {stationId: 'b', inventoryId: 4}, query: {station: 'own'}})
-        expect(tiles[1]!.props('link')).toEqual({name: 'inventory-lending-product', params: {stationId: 'b', inventoryId: 4}, query: {station: 'own', set: '9'}})
+        expect(tiles[0]!.props('link')).toEqual({name: 'inventory-lending-product', params: {stationId: 'b', inventoryId: 4}, query: {org: 'own'}})
+        expect(tiles[1]!.props('link')).toEqual({name: 'inventory-lending-product', params: {stationId: 'b', inventoryId: 4}, query: {org: 'own', set: '9'}})
         expect(tiles.map(tile => tile.props('inCart'))).toEqual([1, 2, 0])
 
         query.sort.value = 'name'

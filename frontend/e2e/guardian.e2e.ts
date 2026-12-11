@@ -87,7 +87,7 @@ test.describe('Guardian', () => {
         const page = await guardianPage(browser, request)
         const address = `${unique('kind').toLowerCase()}@example.test`
 
-        await page.goto('/station/profile/managed')
+        await page.goto('/org/profile/managed')
         await pickMemberByName(page, target.surname)
 
         await expect(page.getByText('Zugang')).toBeVisible()
@@ -171,7 +171,7 @@ test.describe('Guardian', () => {
         const mine = (await managedMembers(page)).map(member => member.id)
         const headers = await apiHeaders(page)
 
-        await managerPage.goto('/station/members/list')
+        await managerPage.goto('/org/members/list')
         const rows = managerPage.getByTestId('member-row')
         await expect(rows.first()).toBeVisible()
 
@@ -259,7 +259,7 @@ test.describe('Guardian', () => {
             expect(created.ok(), `the organiser made an event (${await created.text()})`).toBeTruthy()
             const eventId = (await created.json()).id
 
-            await page.goto(`/station/events/${eventId}`)
+            await page.goto(`/org/events/${eventId}`)
             await page.getByRole('tab', {name: 'Anmeldungen'}).click()
 
             const gives = managed[0]!.id
@@ -273,14 +273,14 @@ test.describe('Guardian', () => {
             await confirm.click()
             await expect(page.getByTestId(`my-answer-${gives}`)).toHaveText(/Bestätigt|Offen/, {timeout: 15000})
 
-            await page.goto('/station/events/upcoming')
+            await page.goto('/org/events/upcoming')
             await page.getByPlaceholder('Titel, Beschreibung oder Feldinhalt...').fill(name)
             const row = page.locator(`[data-testid="upcoming-event"][data-event="${eventId}"]`)
             await expect(row).toHaveCount(1, {timeout: 15000})
             await row.getByTestId(`undo-answer-${gives}`).click()
             await page.getByTestId('confirm-sign-off').click()
 
-            await page.goto(`/station/events/${eventId}`)
+            await page.goto(`/org/events/${eventId}`)
             await page.getByRole('tab', {name: 'Anmeldungen'}).click()
             await expect(page.getByTestId(`my-answer-${gives}`), 'the place given up reads as signed off')
                 .toHaveText('Abgemeldet', {timeout: 15000})

@@ -10,7 +10,7 @@ import {reactive, ref} from 'vue'
 import NavSidebar from './NavSidebar.vue'
 import type {NavNode} from '@/data/sidebar/navTypes'
 
-const route = reactive({path: '/station/news'})
+const route = reactive({path: '/org/news'})
 const push = vi.fn(async (to: string) => {
     route.path = to
 })
@@ -43,16 +43,16 @@ function page(key: string, to: string, label = key): NavNode {
 }
 
 const NODES: NavNode[] = [
-    page('news', '/station/news', 'Neuigkeiten'),
+    page('news', '/org/news', 'Neuigkeiten'),
     {
-        kind: 'group', key: 'members', label: 'Mitglieder', icon: 'users', to: '/station/members/list',
-        prefix: ['/station/members', '/station/members/list', '/station/members/create'], badge: 0, inline: false, holds: [],
-        children: [page('members-list', '/station/members/list', 'Mitgliederliste'), page('members-create', '/station/members/create', 'Anlegen')],
+        kind: 'group', key: 'members', label: 'Mitglieder', icon: 'users', to: '/org/members/list',
+        prefix: ['/org/members', '/org/members/list', '/org/members/create'], badge: 0, inline: false, holds: [],
+        children: [page('members-list', '/org/members/list', 'Mitgliederliste'), page('members-create', '/org/members/create', 'Anlegen')],
     },
     {
-        kind: 'group', key: 'events', label: 'Termine', icon: 'calendar', to: '/station/events/upcoming',
-        prefix: ['/station/events/upcoming'], badge: 0, inline: false, holds: [],
-        children: [page('events-upcoming', '/station/events/upcoming', 'Kommende Termine'), page('events-manage', '/station/events', 'Verwalten')],
+        kind: 'group', key: 'events', label: 'Termine', icon: 'calendar', to: '/org/events/upcoming',
+        prefix: ['/org/events/upcoming'], badge: 0, inline: false, holds: [],
+        children: [page('events-upcoming', '/org/events/upcoming', 'Kommende Termine'), page('events-manage', '/org/events', 'Verwalten')],
     },
 ]
 
@@ -79,7 +79,7 @@ function mountSidebar() {
  */
 describe('NavSidebar', () => {
     beforeEach(() => {
-        route.path = '/station/news'
+        route.path = '/org/news'
         collapsed.value = false
         tree.value = false
         push.mockClear()
@@ -92,7 +92,7 @@ describe('NavSidebar', () => {
     it('lists pages as links and sections as rows that open', () => {
         const sidebar = mountSidebar()
 
-        expect(sidebar.find('a[href="/station/news"]').exists()).toBe(true)
+        expect(sidebar.find('a[href="/org/news"]').exists()).toBe(true)
         expect(sidebar.find('[data-section="members"]').exists()).toBe(true)
         expect(sidebar.text()).not.toContain('Mitgliederliste')
     })
@@ -103,7 +103,7 @@ describe('NavSidebar', () => {
         await sidebar.find('[data-section="members"]').trigger('click')
         await flushPromises()
 
-        expect(push).toHaveBeenCalledWith('/station/members/list')
+        expect(push).toHaveBeenCalledWith('/org/members/list')
         expect(sidebar.text()).toContain('Mitgliederliste')
         expect(sidebar.text()).toContain('Alle Bereiche')
         expect(sidebar.find('[data-section="events"]').exists()).toBe(false)
@@ -116,7 +116,7 @@ describe('NavSidebar', () => {
         await row.trigger('click', {ctrlKey: true})
         await flushPromises()
 
-        expect(row.attributes('href')).toBe('/station/members/list')
+        expect(row.attributes('href')).toBe('/org/members/list')
         expect(push).not.toHaveBeenCalled()
         expect(sidebar.text()).not.toContain('Mitgliederliste')
     })
@@ -147,7 +147,7 @@ describe('NavSidebar', () => {
     it('shows the section of a page reached by a link', async () => {
         const sidebar = mountSidebar()
 
-        route.path = '/station/events/upcoming'
+        route.path = '/org/events/upcoming'
         await flushPromises()
 
         expect(sidebar.text()).toContain('Kommende Termine')
@@ -160,10 +160,10 @@ describe('NavSidebar', () => {
      * address nor the key changed.
      */
     it('opens the section of the page shown once it grows from a single page into a section', async () => {
-        route.path = '/station/members/list'
+        route.path = '/org/members/list'
         const members = NODES[1] as Extract<NavNode, {kind: 'group'}>
         const sidebar = mount(NavSidebar, {
-            props: {nodes: [page('members', '/station/members/list', 'Mitglieder')]},
+            props: {nodes: [page('members', '/org/members/list', 'Mitglieder')]},
             attachTo: document.body,
             global: {stubs: {'router-link': RouterLink, RouterLink, transition: true}},
         })
@@ -177,7 +177,7 @@ describe('NavSidebar', () => {
     })
 
     it('stays on the full list after going back, even when the section grows meanwhile', async () => {
-        route.path = '/station/members/list'
+        route.path = '/org/members/list'
         const members = NODES[1] as Extract<NavNode, {kind: 'group'}>
         const sidebar = mount(NavSidebar, {
             props: {nodes: [members]},
@@ -187,7 +187,7 @@ describe('NavSidebar', () => {
         await sidebar.find('[data-back]').trigger('click')
         await flushPromises()
 
-        await sidebar.setProps({nodes: [page('members', '/station/members/list', 'Mitglieder')]})
+        await sidebar.setProps({nodes: [page('members', '/org/members/list', 'Mitglieder')]})
         await sidebar.setProps({nodes: [members]})
         await flushPromises()
 
@@ -196,7 +196,7 @@ describe('NavSidebar', () => {
     })
 
     it('lights the section holding the page in the full list', async () => {
-        route.path = '/station/members/create'
+        route.path = '/org/members/create'
         const sidebar = mountSidebar()
         await sidebar.find('[data-back]').trigger('click')
         await flushPromises()
@@ -211,12 +211,12 @@ describe('NavSidebar', () => {
 
         expect(sidebar.find('[data-section]').exists()).toBe(false)
         expect(sidebar.find('[data-back]').exists()).toBe(false)
-        expect(sidebar.find('a[href="/station/members/list"]').exists()).toBe(true)
+        expect(sidebar.find('a[href="/org/members/list"]').exists()).toBe(true)
     })
 
     it('shows every section at once, the one holding the page opened in place, for an account that chose the tree', async () => {
         tree.value = true
-        route.path = '/station/events/upcoming'
+        route.path = '/org/events/upcoming'
         const sidebar = mountSidebar()
         await flushPromises()
 
@@ -224,7 +224,7 @@ describe('NavSidebar', () => {
         expect(sidebar.find('[data-back]').exists()).toBe(false)
         expect(sidebar.text()).toContain('Mitglieder')
         expect(sidebar.text()).toContain('Termine')
-        expect(sidebar.find('a[href="/station/events"]').exists()).toBe(true)
-        expect(sidebar.find('a[href="/station/members/create"]').exists()).toBe(false)
+        expect(sidebar.find('a[href="/org/events"]').exists()).toBe(true)
+        expect(sidebar.find('a[href="/org/members/create"]').exists()).toBe(false)
     })
 })

@@ -32,6 +32,7 @@ const requiresConfirmation = defineModel<boolean>('requiresConfirmation', {requi
 const registrationLimit = defineModel<number | undefined>('registrationLimit')
 const queueOrder = defineModel<QueueOrder>('queueOrder', {required: true})
 const registrationDeadline = defineModel<RegistrationDeadline>('registrationDeadline', {required: true})
+const withdrawalDeadline = defineModel<RegistrationDeadline>('withdrawalDeadline', {required: true})
 const minRegistrations = defineModel<number | undefined>('minRegistrations')
 const thresholdDays = defineModel<number | undefined>('thresholdDays')
 
@@ -59,6 +60,7 @@ const labelId = useId()
       <p class="text-xs text-(--text-muted)">{{ t('events.requiresConfirmationHint') }}</p>
 
       <RegistrationDeadlineInput v-model="registrationDeadline" :allow-fixed="false"/>
+      <RegistrationDeadlineInput v-model="withdrawalDeadline" purpose="withdrawal" :allow-fixed="false"/>
 
       <div class="space-y-1">
         <FieldLabel>{{ t('events.registrationLimit') }}</FieldLabel>

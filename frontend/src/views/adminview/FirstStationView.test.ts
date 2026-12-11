@@ -50,7 +50,7 @@ describe('FirstStationView', () => {
     it('explains that the first station is about to be founded', () => {
         const view = page()
 
-        expect(view.text()).toContain('noch keine Wache')
+        expect(view.text()).toContain('noch keine Organisation')
         expect(view.text()).toContain('Verwalter')
     })
 
@@ -88,6 +88,6 @@ describe('FirstStationView', () => {
 
         expect(push).not.toHaveBeenCalled()
         expect(view.text()).not.toBe(before)
-        expect(view.text()).toContain('bereits eine Wache')
+        expect(view.text()).toContain('bereits eine Organisation')
     })
 })

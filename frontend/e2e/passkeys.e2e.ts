@@ -460,7 +460,7 @@ test.describe('Passkeys', () => {
         const address = `passkey-story-onboard-${Date.now()}@example.test`
         const row = await giveAddress(page, target.memberId, address, ONBOARD_SLOT)
 
-        await page.goto(`/station/members/edit/${row.id}`)
+        await page.goto(`/org/members/edit/${row.id}`)
         await expect(page.getByRole('button', {name: 'Erneut onboarden'})).toBeVisible({timeout: 15_000})
         await page.getByRole('button', {name: 'Erneut onboarden'}).click()
         await expect(page.getByText('Der Einrichtungslink ist unterwegs.')).toBeVisible({timeout: 15_000})

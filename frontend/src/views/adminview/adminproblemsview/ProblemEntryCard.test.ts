@@ -30,7 +30,7 @@ describe('ProblemEntryCard', () => {
 
     it('opens from its chevron button, which says whether it is open', async () => {
         const wrapper = card(false)
-        const chevron = wrapper.find('button[aria-expanded]')
+        const chevron = wrapper.findAll('button[aria-expanded]').at(-1)!
 
         expect(chevron.attributes('aria-expanded')).toBe('false')
         await chevron.trigger('click')

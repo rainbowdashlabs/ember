@@ -59,7 +59,7 @@ const { failure, run: runCreateTicket } = useAsyncAction(async () => {
     priority.value = TicketPriority.MEDIUM
     assignee.value = ''
     dueDate.value = ''
-    router.push(`/station/boards/${props.boardKey}/tickets/${created.ticketNumber}`)
+    router.push(`/org/boards/${props.boardKey}/tickets/${created.ticketNumber}`)
 })
 
 function submit() {
@@ -74,7 +74,7 @@ function submit() {
 function openFullEditor() {
     open.value = false
     router.push({
-        path: `/station/boards/${props.shortKey}/tickets/new`,
+        path: `/org/boards/${props.shortKey}/tickets/new`,
         query: {
             title: title.value || undefined,
             description: description.value || undefined,

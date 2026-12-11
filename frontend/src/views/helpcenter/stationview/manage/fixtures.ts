@@ -80,6 +80,7 @@ const ENABLED_MODULES: ReadonlySet<StationModule> = new Set<StationModule>([
   StationModule.QUIZ,
   StationModule.KNOWLEDGE_BASE,
   StationModule.DOCUMENTS,
+  StationModule.FINANCE,
 ])
 
 /**

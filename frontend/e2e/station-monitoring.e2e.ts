@@ -22,7 +22,7 @@ test.describe('Station monitoring', () => {
         const subscriber = (await cast()).member
 
         const member = await pageAsThrowaway(browser, request, [], subscriber)
-        await member.goto('/station/profile/settings/notifications')
+        await member.goto('/org/profile/settings/notifications')
         await expect(member.getByTestId('app-shell')).toBeVisible()
 
         const create = member.getByRole('button', {name: 'Feed-Token erstellen'})
@@ -33,7 +33,7 @@ test.describe('Station monitoring', () => {
         await member.context().close()
 
         const station = await pageAsThrowaway(browser, request, [], administrator)
-        await station.goto('/station/monitoring/feeds')
+        await station.goto('/org/monitoring/feeds')
         await expect(station.getByTestId('app-shell')).toBeVisible()
 
         const row = station.getByTestId('feed-use-row').filter({hasText: subscriber!.lastName})
@@ -52,7 +52,7 @@ test.describe('Station monitoring', () => {
         const administrator = (await cast()).administrator
         const station = await pageAsThrowaway(browser, request, [], administrator)
 
-        for (const path of ['/station/monitoring/traffic', '/station/monitoring/insights', '/station/monitoring/storage']) {
+        for (const path of ['/org/monitoring/traffic', '/org/monitoring/insights', '/org/monitoring/storage']) {
             await station.goto(path)
             await expect(station.getByTestId('app-shell')).toBeVisible()
             expect(station.url()).toContain(path)

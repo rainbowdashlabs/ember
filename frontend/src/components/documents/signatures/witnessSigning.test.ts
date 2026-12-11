@@ -10,6 +10,6 @@ import {witnessSigningHref} from './witnessSigning'
 /** Every way to a field signed in person leads to the one witness page, opened on that field. */
 describe('witnessSigningHref', () => {
     it('opens the witness page on the field', () => {
-        expect(witnessSigningHref(41)).toBe('/station/signing/witness?field=41')
+        expect(witnessSigningHref(41)).toBe('/org/signing/witness?field=41')
     })
 })

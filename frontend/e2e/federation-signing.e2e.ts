@@ -66,7 +66,7 @@ test.describe('Signing for a partner\'s appointment', () => {
             const context = await browserContextWith(browser, await demoSignIn(request, home.email), home.stationId)
             const page = await context.newPage()
             try {
-                await page.goto(`/station/signing?fields=${fields.join(',')}`)
+                await page.goto(`/org/signing?fields=${fields.join(',')}`)
                 await signInOneGo(page)
             } finally {
                 await context.close()

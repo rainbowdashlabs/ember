@@ -13,7 +13,7 @@ Every screen of the station, the association and the administration has an artic
 | Part | Where | Example |
 |---|---|---|
 | The article | `views/helpcenter/<area>/...`, mirroring the view's folder | `views/helpcenter/stationview/manage/FederationGroupsHelp.vue` |
-| The page | `pages/helpcenter/...` at the same path as the screen's route, name `help-<route name>`, and the panel's help layout: `helpcenter` for the station, `helpcenter-admin` for the administration, `helpcenter-cluster` for the association | `pages/helpcenter/station/federate/groups/index.vue` with `help-station-federation-groups` |
+| The page | `pages/helpcenter/...` at the same path as the screen's route, name `help-<route name>`, and the panel's help layout: `helpcenter` for the station, `helpcenter-admin` for the administration, `helpcenter-cluster` for the association | `pages/helpcenter/org/federate/groups/index.vue` with `help-station-federation-groups` |
 | The sidebar link | Station: `views/helpcenterstationview/HelpCenterSidebar.vue` and its groups (`ModuleSidebarGroups.vue`, `InventorySidebarGroup.vue`, `QuizSidebarGroup.vue`, `MembersSidebarGroup.vue`, `DocumentsSidebarGroup.vue`); administration: `views/HelpCenterAdminView.vue`; association: `views/HelpCenterClusterView.vue` | `SidebarLink name="help-station-federation-groups"` |
 | The texts | `i18n/de-DE.helpcenter.ts` under `helpCenter.<feature>` | `helpCenter.federationGroup.tip` |
 | The search index | `composables/helpPages.generated.ts`, written by `./toolchain.sh fe-help-index` | never edited by hand |

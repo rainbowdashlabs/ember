@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * Writes every spreadsheet export: Commons CSV with bare line feeds and minimal quoting, empty cells as
@@ -43,6 +44,7 @@ public final class CsvWriter {
     }
 
     private static final String FORMULA_STARTS = "=+-@\t\r";
+    private static final Pattern AMOUNT = Pattern.compile("^-?\\d+[.,]\\d{2}$");
 
     private CsvWriter() {}
 
@@ -76,10 +78,13 @@ public final class CsvWriter {
 
     /**
      * Puts an apostrophe before a cell a spreadsheet would run as a formula, so a typed value cannot reach
-     * into the sheet or make the machine fetch something. Empty becomes {@code null}, which prints as nothing.
+     * into the sheet or make the machine fetch something. A plain amount with two decimals, such as {@code -50,00},
+     * is a number and not a formula, and stays as it is so it can be summed. Empty becomes {@code null}, which
+     * prints as nothing.
      */
     private static @Nullable String defused(@Nullable String value) {
         if (value == null || value.isEmpty()) return null;
+        if (AMOUNT.matcher(value).matches()) return value;
         return FORMULA_STARTS.indexOf(value.charAt(0)) >= 0 ? "'" + value : value;
     }
 }

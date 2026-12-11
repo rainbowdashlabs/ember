@@ -44,7 +44,8 @@ import static dev.chojo.ember.util.sql.SqlSupport.reorder;
 public class ChecklistRepository {
     private static final String CHECKLIST_COLUMNS =
             "id, station_id, name, description, restriction_mode, created_at, created_by, last_refreshed_at, source_event_id, source_event_date";
-    private static final String CHECKLIST_COLUMN_COLUMNS = "id, checklist_id, position, label, description";
+    private static final String CHECKLIST_COLUMN_COLUMNS =
+            "id, checklist_id, position, label, description, dues_plan_id, fee_tie_cleared";
     private static final String CHECKLIST_ENTRY_COLUMNS = "id, checklist_id, member_id, added_at, deleted_at";
     private static final String CHECKLIST_CELL_COLUMNS =
             "id, entry_id, column_id, checked, note, updated_at, updated_by";
@@ -122,6 +123,23 @@ public class ChecklistRepository {
                 .update();
     }
 
+    /**
+     * Moves the checklists that follow one date of an appointment to another date of it.
+     *
+     * @param eventId the appointment
+     * @param from    the date they follow
+     * @param to      the date they follow from now on
+     * @return how many moved
+     */
+    public int moveSourceDate(int eventId, LocalDate from, LocalDate to) {
+        return query("""
+                        UPDATE checklist SET source_event_date = :to
+                        WHERE source_event_id = :event_id AND source_event_date = :from;""")
+                .single(call().bind("event_id", eventId).bind("from", from).bind("to", to))
+                .update()
+                .rows();
+    }
+
     public void updateMetadata(int id, String name, String description, RestrictionMode mode) {
         query("""
                         UPDATE checklist
@@ -182,6 +200,35 @@ public class ChecklistRepository {
                         .bind("description", description != null ? description : ""),
                 ChecklistColumn.map(),
                 CHECKLIST_COLUMN_COLUMNS);
+    }
+
+    /**
+     * Ties a column to a dues plan whose payments tick it, or unties it.
+     *
+     * @param columnId   the column
+     * @param duesPlanId the plan, or null to tick the column by hand again
+     */
+    public void tieColumn(int columnId, @Nullable Integer duesPlanId) {
+        query("UPDATE checklist_column SET dues_plan_id = :plan, fee_tie_cleared = FALSE WHERE id = :id;")
+                .single(call().bind("id", columnId).bind("plan", duesPlanId))
+                .update();
+    }
+
+    /**
+     * Unties every column of a checklist from its dues plan and marks it as having lost the tie, as the checklist
+     * follows another appointment date or its filter.
+     *
+     * @param checklistId the checklist
+     * @return how many columns lost their tie
+     */
+    public int clearFeeTies(int checklistId) {
+        return query("""
+                        UPDATE checklist_column
+                        SET dues_plan_id = NULL, fee_tie_cleared = TRUE
+                        WHERE checklist_id = :checklist_id AND dues_plan_id IS NOT NULL;""")
+                .single(call().bind("checklist_id", checklistId))
+                .update()
+                .rows();
     }
 
     public void updateColumn(int columnId, String label, String description, int position) {

@@ -6,7 +6,9 @@
 package dev.chojo.ember.api;
 
 import dev.chojo.ember.api.refusal.GeneralRefusal;
+import dev.chojo.ember.api.refusal.Refusal;
 import io.javalin.http.Context;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -83,5 +85,41 @@ public final class RouteSupport {
             throw GeneralRefusal.NOT_HERE_OR_NOT_YOURS.raise();
         }
         return entity;
+    }
+
+    /**
+     * A whole number the query may name.
+     *
+     * @param ctx     the request
+     * @param name    the query parameter
+     * @param refusal what a value that is no whole number is refused with
+     * @return the number, or null where the query leaves it out or blank
+     */
+    public static @Nullable Integer queryInt(Context ctx, String name, Refusal refusal) {
+        String value = ctx.queryParam(name);
+        if (value == null || value.isBlank()) return null;
+        try {
+            return Integer.parseInt(value.strip());
+        } catch (NumberFormatException e) {
+            throw refusal.raise();
+        }
+    }
+
+    /**
+     * A whole number the query may name, as a long.
+     *
+     * @param ctx     the request
+     * @param name    the query parameter
+     * @param refusal what a value that is no whole number is refused with
+     * @return the number, or null where the query leaves it out or blank
+     */
+    public static @Nullable Long queryLong(Context ctx, String name, Refusal refusal) {
+        String value = ctx.queryParam(name);
+        if (value == null || value.isBlank()) return null;
+        try {
+            return Long.parseLong(value.strip());
+        } catch (NumberFormatException e) {
+            throw refusal.raise();
+        }
     }
 }

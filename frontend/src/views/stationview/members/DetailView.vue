@@ -27,14 +27,16 @@ import { canHaveGuardians, looksAfterMembers, relationsTabLabel } from './relati
 import {StationModule, StationPermission, type MemberGroup, type MemberWithName, type MyInventoryItem, type Permission, type UserTag} from '@/api/generated/schema'
 import { memberGroups, profileFieldChanges, profileFields, stationMembers, userTags } from '@/api'
 import { useSession } from '@/composables/useSession'
+import { opensPartyFinances } from '@/components/finance/party/partyRef'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import { describeFailure } from '@/util/failure'
 
 const { t } = useI18n()
 const route = useRoute()
 
-const { sessionInfo, hasPermission, isGuardian, canManageInventory, isModuleEnabled, canEditMemberAccounts } = useSession()
+const { sessionInfo, hasPermission, isGuardian, canManageInventory, isModuleEnabled, canEditMemberAccounts, canManageMembers } = useSession()
 const canEdit = computed(() => canEditMemberAccounts())
+const mayMarkFormer = computed(() => canEdit.value && canManageMembers())
 const canReadMembers = computed(() => hasPermission(StationPermission.MEMBER_READ))
 const canReadDocuments = computed(() => hasPermission(StationPermission.DOCUMENT_READ_MEMBER))
 const inventoryEnabled = computed(() => isModuleEnabled(StationModule.INVENTORY))
@@ -43,6 +45,9 @@ const canAssignInventory = computed(() => canReadInventory.value
     && (hasPermission(StationPermission.INVENTORY_ASSIGN) || hasPermission(StationPermission.INVENTORY_EDIT)))
 const canExchangeInventory = computed(() => canReadInventory.value && canManageInventory())
 const canReturnEverything = computed(() => canReadInventory.value && hasPermission(StationPermission.INVENTORY_MANAGER))
+/** Whether the reader keeps the books of an account or a fund or sorts the reimbursements, which the finance tab takes. */
+const readsFinances = computed(() => canReadMembers.value && isModuleEnabled(StationModule.FINANCE)
+  && opensPartyFinances(sessionInfo.value?.finance))
 
 const memberId = computed(() => Number(route.params.id))
 const currentMemberId = computed(() => sessionInfo.value?.member?.id ?? 0)
@@ -95,7 +100,9 @@ const { show: confirmingTakeBack, target: takeBackTarget, confirm: confirmTakeBa
 const {
   formerSuccess,
   deleteSuccess,
-  formerBlockReasons,
+  formerCheck,
+  formerCheckFailure,
+  loadFormerCheck,
   canMarkFormer,
   markingFormer,
   formerFailure,
@@ -103,7 +110,7 @@ const {
   deletingMember,
   deleteFailure,
   deleteMember,
-} = useMemberLifecycle(memberId, member, memberUserType, memberInventory, failure)
+} = useMemberLifecycle(memberId, member, mayMarkFormer, failure)
 
 /**
  * The tabs the viewer may open, each behind the right its data needs.
@@ -128,6 +135,9 @@ const tabs = computed(() => {
   }
   if (canReadInventory.value) {
     t_.push({ key: 'inventory', label: t('memberDetail.tabInventory') })
+  }
+  if (readsFinances.value) {
+    t_.push({ key: 'finance', label: t('memberDetail.tabFinance') })
   }
   if (hasPermission(StationPermission.MEMBER_NOTES)) {
     t_.push({ key: 'notes', label: t('memberDetail.tabNotes') })
@@ -246,7 +256,8 @@ const loadedTabsProps = computed(() => ({
 const detailModalsProps = computed(() => ({
   memberDisplayName: member.value ? memberDisplayName(member.value) : '',
   canMarkFormer: canMarkFormer.value,
-  formerBlockReasons: formerBlockReasons.value,
+  formerCheck: formerCheck.value,
+  formerCheckFailure: formerCheckFailure.value,
   markingFormer: markingFormer.value,
   deletingMember: deletingMember.value,
   allMembers: allMembers.value,
@@ -302,6 +313,7 @@ const detailModalsProps = computed(() => ({
         ref="modalsRef"
         v-bind="detailModalsProps"
         @mark-former="markFormer"
+        @check-former="loadFormerCheck"
         @delete-member="deleteMember"
         @reassign-item="reassignItem"
         @exchange-started="loadMemberInventory"

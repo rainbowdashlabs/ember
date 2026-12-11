@@ -16,8 +16,8 @@ import type {ProblemReport} from '@/api/generated/schema'
 const {t} = useI18n()
 
 const RECENT_REQUESTS = JSON.stringify([
-  {method: 'GET', url: '/station/events', status: 200, duration: 120, timestamp: '2026-05-04T18:22:11Z'},
-  {method: 'POST', url: '/station/events', status: 500, duration: 940, timestamp: '2026-05-04T18:22:14Z'},
+  {method: 'GET', url: '/org/events', status: 200, duration: 120, timestamp: '2026-05-04T18:22:11Z'},
+  {method: 'POST', url: '/org/events', status: 500, duration: 940, timestamp: '2026-05-04T18:22:14Z'},
 ])
 
 const REPORTS: ProblemReport[] = [
@@ -27,7 +27,7 @@ const REPORTS: ProblemReport[] = [
     memberId: null,
     reporterName: 'Lena Hoffmann',
     message: 'Beim Speichern eines Termins passiert nichts.',
-    pageUrl: '/station/events/new',
+    pageUrl: '/org/events/new',
     userRoles: 'MEMBER, EVENT_EDIT',
     recentRequests: RECENT_REQUESTS,
     browserInfo: 'Firefox 141 auf Windows',
@@ -44,7 +44,7 @@ const REPORTS: ProblemReport[] = [
     memberId: null,
     reporterName: 'Jonas Weber',
     message: 'Das Menü lässt sich auf dem Handy nicht schließen.',
-    pageUrl: '/station/dashboard/overview',
+    pageUrl: '/org/dashboard/overview',
     userRoles: 'TEAM',
     recentRequests: null,
     browserInfo: 'Safari auf iPhone',

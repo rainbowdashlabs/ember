@@ -14,6 +14,7 @@ async function mountSection(signUpHeld: boolean) {
     props: {
       signUpHeld, requiresRegistration: true, requiresConfirmation: false,
       queueOrder: 'TIME', registrationDeadline: {kind: 'NONE', at: null, offsetMinutes: null, anchor: null},
+      withdrawalDeadline: {kind: 'NONE', at: null, offsetMinutes: null, anchor: null},
     },
   })
 }

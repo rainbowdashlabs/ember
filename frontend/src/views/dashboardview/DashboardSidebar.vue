@@ -25,7 +25,7 @@ const setupSteps = computed<SetupNavStep[]>(() => STEP_ORDER.map(stepId => {
   const state = [...requiredSteps.value, ...optionalSteps.value].find(step => step.id === stepBackendId(stepId))
   return {
     key: stepRouteName(stepId),
-    to: `/station/setup/${stepId}`,
+    to: `/org/setup/${stepId}`,
     label: `setup.steps.${stepId}.label`,
     complete: state?.complete ?? false,
     applicable: state?.applicable ?? true,

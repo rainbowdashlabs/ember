@@ -74,7 +74,8 @@ class ProfileFieldOwnersTest extends RepositoryTestBase {
                 profileFieldCore,
                 mock(DocumentService.class),
                 selfCheckService,
-                new DomainEventBus(Set.of()));
+                new DomainEventBus(Set.of()),
+                Set.of());
     }
 
     /** An association manager without a membership used to be recorded as member 0, which no row is. */

@@ -462,8 +462,8 @@ public class FederationService {
 
         for (var cap : CapabilityType.values()) {
             for (var dir : Direction.values()) {
-                repository.upsertCapability(partner.id(), cap, dir, true);
-                repository.upsertCapability(reverse.id(), cap, dir, true);
+                repository.upsertCapability(partner.id(), cap, dir, cap.onWhenPaired());
+                repository.upsertCapability(reverse.id(), cap, dir, cap.onWhenPaired());
             }
         }
 
@@ -651,12 +651,13 @@ public class FederationService {
      * Every capability in both directions, written against the enum rather than a list.
      *
      * <p>Stations under one cluster have already agreed to share; asking them to tick seven boxes each would
-     * be a formality with no decision behind it. A capability added later is enabled here for free.
+     * be a formality with no decision behind it. A capability added later is enabled here for free, except
+     * one that is never switched on by itself, such as the finances, which is written as switched off.
      */
     public void enableEveryCapability(FederationPartner partner) {
         for (CapabilityType capability : CapabilityType.values()) {
-            repository.upsertCapability(partner.id(), capability, Direction.EXPORT, true);
-            repository.upsertCapability(partner.id(), capability, Direction.IMPORT, true);
+            repository.upsertCapability(partner.id(), capability, Direction.EXPORT, capability.onWhenPaired());
+            repository.upsertCapability(partner.id(), capability, Direction.IMPORT, capability.onWhenPaired());
         }
     }
 

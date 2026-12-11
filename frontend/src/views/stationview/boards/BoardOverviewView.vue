@@ -21,7 +21,7 @@ const { config: boardList, loading, failure } = useConfigPanel<Board[]>({
 })
 
 function boardPage(board: Board): string {
-    return `/station/boards/${board.shortKey}`
+    return `/org/boards/${board.shortKey}`
 }
 </script>
 

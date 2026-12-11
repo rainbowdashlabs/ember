@@ -320,7 +320,7 @@ test.describe('Movement chains', () => {
             expect(waiting.movement.state, 'the chain waits for the member to say they have it').toBe('OPEN')
             expect(waiting.steps.find((s: {current: boolean}) => s.current).actor).toBe('MEMBER')
 
-            await memberPage.goto('/station/inventory/my')
+            await memberPage.goto('/org/inventory/my')
             await expect(memberPage.getByTestId('my-movements')).toBeVisible({timeout: 15000})
             await memberPage.getByTestId('confirm-receipt').first().click()
 

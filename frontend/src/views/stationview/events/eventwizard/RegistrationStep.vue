@@ -32,6 +32,7 @@ const nextStart = computed(() => nextStartOf(state.startTime, state.eventType, s
     <EventSignUpFields
         v-model:queue-order="state.queueOrder"
         v-model:registration-deadline="state.registrationDeadline"
+        v-model:withdrawal-deadline="state.withdrawalDeadline"
         v-model:registration-limit="state.registrationLimit"
         v-model:requires-confirmation="state.requiresConfirmation"
         v-model:requires-registration="state.requiresRegistration"

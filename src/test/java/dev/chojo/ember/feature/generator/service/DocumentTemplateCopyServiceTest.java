@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.generator.service;
 import dev.chojo.ember.api.TestUploads;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.DocumentRefusal;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.api.refusal.Refusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.conf.file.elements.Storage;
@@ -21,6 +22,8 @@ import dev.chojo.ember.feature.generator.entity.FormBinding;
 import dev.chojo.ember.feature.generator.entity.LetterPage;
 import dev.chojo.ember.feature.generator.entity.PdfField;
 import dev.chojo.ember.feature.generator.entity.PdfFieldKind;
+import dev.chojo.ember.feature.generator.entity.SignatureRole;
+import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.entity.TemplateSigning;
 import dev.chojo.ember.feature.generator.entity.TextAlign;
 import dev.chojo.ember.feature.generator.repository.DocumentFontRepository;
@@ -160,6 +163,193 @@ class DocumentTemplateCopyServiceTest extends RepositoryTestBase {
         var station = stationRepo.create(name);
         stationRepo.setCluster(station.id(), cluster.id());
         return station;
+    }
+
+    /**
+     * A template for invoices or donation receipts stays with whoever sets up the finances: only they change it,
+     * archive it or copy it, and a copy is refused while it is the station's one template in use of its kind. It
+     * never becomes the document of a procedure step, and it is never offered for appointments or self service,
+     * nor kept by an association.
+     */
+    @Test
+    void financeTemplatesStayWithTheFinances() {
+        var request = letter("Rechnung Vorlage", "{{finance.number}}")
+                .financeKind(TemplateFinanceKind.INVOICE)
+                .build();
+        var made = templates.create(north, request, author, true);
+
+        refused(
+                FinanceRefusal.FINANCE_TEMPLATE_LOCKED,
+                () -> templates.update(north, made.id(), request, author, false));
+        refused(
+                FinanceRefusal.FINANCE_TEMPLATE_LOCKED,
+                () -> templates.setArchived(north, made.id(), true, author, false));
+        refused(FinanceRefusal.FINANCE_TEMPLATE_LOCKED, () -> templates.requireMayChange(north, made.id(), false));
+        assertEquals(
+                TemplateFinanceKind.INVOICE,
+                templates.update(north, made.id(), request, author, true).financeKind());
+
+        refused(
+                FinanceRefusal.FINANCE_TEMPLATE_KIND_NOT_YOURS,
+                () -> copies.duplicate(north, made.id(), "Kopie von Rechnung Vorlage", author, false));
+        refused(
+                FinanceRefusal.FINANCE_TEMPLATE_KIND_TAKEN,
+                () -> copies.duplicate(north, made.id(), "Kopie von Rechnung Vorlage", author, true));
+        assertFalse(ProcedureDocumentTemplates.mayBeAStep(templates.requireOwned(north, made.id())));
+
+        refused(
+                FinanceRefusal.FINANCE_TEMPLATE_FOR_MEMBERS,
+                () -> templates.update(
+                        north,
+                        made.id(),
+                        letter("Rechnung Vorlage", "{{finance.number}}")
+                                .financeKind(TemplateFinanceKind.INVOICE)
+                                .forAppointments(true)
+                                .build(),
+                        author,
+                        true));
+        refused(
+                FinanceRefusal.FINANCE_TEMPLATE_FOR_MEMBERS,
+                () -> templates.update(
+                        north,
+                        made.id(),
+                        letter("Rechnung Vorlage", "{{finance.number}}")
+                                .financeKind(TemplateFinanceKind.INVOICE)
+                                .selfService(true)
+                                .build(),
+                        author,
+                        true));
+        var plain = templates.create(north, letter("Schlichter Brief", "x").build(), author, false);
+        refused(
+                FinanceRefusal.FINANCE_TEMPLATE_KIND_NOT_YOURS,
+                () -> templates.update(
+                        north,
+                        plain.id(),
+                        letter("Schlichter Brief", "x")
+                                .financeKind(TemplateFinanceKind.INVOICE)
+                                .build(),
+                        author,
+                        false));
+        var ofAssociation =
+                templates.create(association, letter("Verbandsrechnung", "x").build(), author);
+        refused(
+                FinanceRefusal.FINANCE_TEMPLATE_OF_ASSOCIATION,
+                () -> templates.update(
+                        association,
+                        ofAssociation.id(),
+                        letter("Verbandsrechnung", "x")
+                                .financeKind(TemplateFinanceKind.INVOICE)
+                                .build(),
+                        author,
+                        true));
+    }
+
+    /**
+     * A station uses one template per finance kind: a second one of a kind is refused when created, when another
+     * template takes the kind, and when an archived one is taken back into use, while archived ones do not count.
+     * A copy keeps its kind only once the one in use is archived, and the editor reads which kinds are taken.
+     */
+    @Test
+    void aStationUsesOneTemplatePerFinanceKind() {
+        var receipt = templates.create(
+                south,
+                letter("Quittung Süd", "{{finance.number}}")
+                        .financeKind(TemplateFinanceKind.DONATION_RECEIPT)
+                        .build(),
+                author,
+                true);
+        refused(
+                FinanceRefusal.FINANCE_TEMPLATE_KIND_TAKEN,
+                () -> templates.create(
+                        south,
+                        letter("Zweite Quittung Süd", "{{finance.number}}")
+                                .financeKind(TemplateFinanceKind.DONATION_RECEIPT)
+                                .build(),
+                        author,
+                        true));
+        var letterOnly = templates.create(south, letter("Brief Süd", "x").build(), author, true);
+        refused(
+                FinanceRefusal.FINANCE_TEMPLATE_KIND_TAKEN,
+                () -> templates.update(
+                        south,
+                        letterOnly.id(),
+                        letter("Brief Süd", "{{finance.number}}")
+                                .financeKind(TemplateFinanceKind.DONATION_RECEIPT)
+                                .build(),
+                        author,
+                        true));
+        assertEquals(
+                List.of(TemplateFinanceKind.DONATION_RECEIPT),
+                templates.financeTemplates(south).stream()
+                        .map(DocumentTemplateService.FinanceTemplateInUse::kind)
+                        .toList());
+
+        templates.setArchived(south, receipt.id(), true, author, true);
+        assertTrue(templates.financeTemplates(south).isEmpty(), "an archived template does not count");
+        var copy = copies.duplicate(south, receipt.id(), "Quittung Süd neu", author, true);
+        assertEquals(TemplateFinanceKind.DONATION_RECEIPT, copy.template().financeKind());
+
+        refused(
+                FinanceRefusal.FINANCE_TEMPLATE_KIND_TAKEN,
+                () -> templates.setArchived(south, receipt.id(), false, author, true));
+        templates.setArchived(south, copy.template().id(), true, author, true);
+        templates.setArchived(south, receipt.id(), false, author, true);
+        assertEquals(
+                receipt.id(),
+                templates
+                        .financeTemplate(south, TemplateFinanceKind.DONATION_RECEIPT)
+                        .orElseThrow()
+                        .id());
+        templates.update(
+                south,
+                copy.template().id(),
+                letter("Quittung Süd neu", "{{finance.number}}")
+                        .financeKind(TemplateFinanceKind.DONATION_RECEIPT)
+                        .build(),
+                author,
+                true);
+    }
+
+    /**
+     * A finance template is issued, never signed: a signature line or a line signers fill in is refused, and the
+     * signing settings are cleared when the template is saved with a finance kind.
+     */
+    @Test
+    void aFinanceTemplateCarriesNoSigning() {
+        refused(
+                FinanceRefusal.FINANCE_TEMPLATE_SIGNING,
+                () -> templates.create(
+                        alone,
+                        TemplateRequestBuilder.letter("Rechnung mit Unterschrift")
+                                .body(List.of(TemplateRequestBuilder.row(
+                                        TemplateRequestBuilder.text("{{finance.number}}"),
+                                        TemplateRequestBuilder.signature(SignatureRole.PARTICIPANT, "Kasse"))))
+                                .financeKind(TemplateFinanceKind.INVOICE)
+                                .build(),
+                        author,
+                        true));
+        var invoice = templates.create(
+                alone,
+                letter("Rechnung Einzelwache", "{{finance.number}}")
+                        .financeKind(TemplateFinanceKind.INVOICE)
+                        .signing(new TemplateSigning(48, true))
+                        .build(),
+                author,
+                true);
+
+        var stored = templates.requireOwned(alone, invoice.id()).signing();
+        assertNull(stored.retentionMonths());
+        assertFalse(stored.copyAttached());
+        var signed = templates.create(
+                alone,
+                TemplateRequestBuilder.letter("Brief mit Unterschrift")
+                        .body(List.of(TemplateRequestBuilder.row(
+                                TemplateRequestBuilder.text("Hallo"),
+                                TemplateRequestBuilder.signature(SignatureRole.PARTICIPANT, "Leitung"))))
+                        .build(),
+                author,
+                false);
+        assertEquals(TemplateFinanceKind.NONE, signed.financeKind());
     }
 
     private static void refused(Refusal refusal, Executable action) {

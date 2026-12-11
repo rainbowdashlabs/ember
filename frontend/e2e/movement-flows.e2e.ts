@@ -236,7 +236,7 @@ test.describe('Movement flows', () => {
              {label: 'Erhalten', actor: 'MEMBER', subject: 'INCOMING', custodyAfter: 'WITH_MEMBER',
                  picksItem: false}], 'ISSUE', 'STATION', 'MEMBER')
 
-        await page.goto('/station/inventory/flows')
+        await page.goto('/org/inventory/flows')
         const toggle = page.getByTestId('flow-card').filter({hasText: name}).getByRole('switch')
         await expect(toggle).toHaveAttribute('aria-checked', 'false')
         await toggle.click()

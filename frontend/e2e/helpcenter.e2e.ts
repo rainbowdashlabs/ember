@@ -40,7 +40,7 @@ test.describe('Help centre', () => {
      * before the index broke: none of its 42 pages was in the map at all.
      */
     test('the help centre search answers a word its own pages use', async ({managerPage: page}) => {
-        await page.goto('/helpcenter/station/basics')
+        await page.goto('/helpcenter/org/basics')
         await expect(page.getByTestId('app-shell')).toBeVisible()
 
         const results = await search(page, 'Termine')
@@ -54,7 +54,7 @@ test.describe('Help centre', () => {
      * unreachable by search, which for the association is the half that matters.
      */
     test('the association help pages are in the search', async ({managerPage: page}) => {
-        await page.goto('/helpcenter/station/basics')
+        await page.goto('/helpcenter/org/basics')
         await expect(page.getByTestId('app-shell')).toBeVisible()
 
         const results = await search(page, 'Verband')
@@ -70,7 +70,7 @@ test.describe('Help centre', () => {
      * all, so it fails again the moment the map falls behind the pages.
      */
     test('the search reaches a station page that was in no map', async ({managerPage: page}) => {
-        await page.goto('/helpcenter/station/basics')
+        await page.goto('/helpcenter/org/basics')
         await expect(page.getByTestId('app-shell')).toBeVisible()
 
         const results = await search(page, 'Medienverwaltung')

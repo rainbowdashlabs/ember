@@ -44,7 +44,7 @@ test.describe('Places', () => {
         })
         expect(pinned.ok(), `the place is pinned (${await pinned.text()})`).toBeTruthy()
 
-        await page.goto(`/station/events/${eventId}`)
+        await page.goto(`/org/events/${eventId}`)
         await expect(page.getByText(place).first()).toBeVisible()
         await expect(page.getByTestId('place-map')).toHaveCount(0)
         await page.getByRole('button', {name: 'Karte zeigen'}).click()

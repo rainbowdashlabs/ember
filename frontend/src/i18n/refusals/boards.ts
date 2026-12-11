@@ -19,7 +19,7 @@ const BOARD_NOT_HERE = 'Dieses Board gibt es nicht mehr'
 const BOARD_TICKET_NOT_HERE = 'Dieses Ticket gibt es nicht mehr'
 const BOARD_LABEL_NOT_HERE = 'Dieses Label gibt es nicht mehr'
 const FEDERATED_BOARD_NOT_HERE = 'Dieses geteilte Board gibt es nicht mehr'
-const FEDERATION_PARTNER_NOT_HERE_FOR_BOARDS = 'Diese Wache kennt diese Partnerinstanz nicht'
+const FEDERATION_PARTNER_NOT_HERE_FOR_BOARDS = 'Diese Organisation kennt diese Partnerinstanz nicht'
 
 /** What the refusals of boards and tickets say in German, keyed by their `BO-` code. */
 export default {
@@ -76,6 +76,6 @@ export default {
     'BO-056': 'Boards bieten diesen Feldtyp nicht an, es wurde nichts gespeichert',
     'BO-057': 'Dieses Feld muss ausgefüllt sein, deshalb wurde es nicht geleert',
     'BO-058': PARTNER_STATION_NOT_HERE,
-    'BO-059': 'Wem das Ticket übergeben wird, ist kein Mitglied der Wache dieses Boards, es wurde nichts gespeichert',
+    'BO-059': 'Wem das Ticket übergeben wird, ist kein Mitglied der Organisation dieses Boards, es wurde nichts gespeichert',
     'BO-060': 'Wem das Ticket übergeben wird, darf auf diesem Board nicht arbeiten, es wurde nichts gespeichert',
 }

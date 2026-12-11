@@ -98,6 +98,7 @@ class DocumentRoutesTest {
                         null,
                         null,
                         Instant.EPOCH,
+                        false,
                         false)));
         when(catalog.view(any())).thenReturn(VIEW);
         when(catalog.setTags(any(), any())).thenReturn(VIEW);
@@ -114,7 +115,20 @@ class DocumentRoutesTest {
 
     private static Document document(int id) {
         return new Document(
-                id, 3, "Akte", "a.pdf", "application/pdf", 1, false, false, false, null, null, Instant.EPOCH, false);
+                id,
+                3,
+                "Akte",
+                "a.pdf",
+                "application/pdf",
+                1,
+                false,
+                false,
+                false,
+                null,
+                null,
+                Instant.EPOCH,
+                false,
+                false);
     }
 
     @Test

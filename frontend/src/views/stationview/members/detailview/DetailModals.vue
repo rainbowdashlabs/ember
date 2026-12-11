@@ -22,16 +22,20 @@ import MovementWizard from '@/views/stationview/inventory/movementwizard/Movemen
 import type {WizardPrefill} from '@/views/stationview/inventory/movementwizard/useMovementWizard'
 import {
   MovementPurpose,
+  type FormerCheckReport,
   type MemberWithName,
   type MyInventoryItem,
 } from '@/api/generated/schema'
+import type {Failure} from '@/util/failure'
+import FormerMemberDialog from '../former/FormerMemberDialog.vue'
 
 const { t } = useI18n()
 
 const props = defineProps<{
   memberDisplayName: string
   canMarkFormer: boolean
-  formerBlockReasons: string[]
+  formerCheck: FormerCheckReport | null
+  formerCheckFailure: Failure | null
   markingFormer: boolean
   deletingMember: boolean
   allMembers: MemberWithName[]
@@ -41,6 +45,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   markFormer: []
+  /** The dialog is about to open, so what keeps the member from leaving and what stays open is read again. */
+  checkFormer: []
   deleteMember: []
   reassignItem: [itemId: number, targetMemberId: number]
   /** A movement was started for this member, so whatever is listed about them is out of date. */
@@ -67,13 +73,15 @@ const reassignUserTypes = computed(() => userTypesOf(reassignTargets.value))
 
 /**
  * Asks before marking the member former, which shift skips. A member who cannot be marked yet gets
- * the dialog either way, since it shows the reasons.
+ * the dialog either way, since it shows the reasons. The check is read again on every opening, since
+ * a piece returned on this page changes it.
  *
  * <p>The dialog can open before the member's details have loaded, when nothing is known to stand in
  * the way yet. It holds its request from the start, so the confirm button it shows once they arrive
  * marks the member rather than doing nothing.
  */
 function openFormerModal() {
+  emit('checkFormer')
   if (props.canMarkFormer) {
     requestMarkFormer(true)
     return
@@ -133,30 +141,14 @@ defineExpose({
 </script>
 
 <template>
-  <Modal v-model="showFormerModal">
-    <div class="space-y-4">
-      <SubHeader>{{ t('memberDetail.markFormerTitle') }}</SubHeader>
-      <template v-if="canMarkFormer">
-        <p class="text-sm">{{ t('memberDetail.markFormerConfirm', { name: memberDisplayName }) }}</p>
-        <p class="text-xs text-(--text-muted)">{{ t('memberDetail.markFormerHint') }}</p>
-        <ButtonRow pair align="end">
-          <SecondaryButton @click="showFormerModal = false">{{ t('common.cancel') }}</SecondaryButton>
-          <ErrorButton :disabled="markingFormer" @click="confirmMarkFormer">
-            {{ markingFormer ? t('common.loading') : t('memberDetail.markFormer') }}
-          </ErrorButton>
-        </ButtonRow>
-      </template>
-      <template v-else>
-        <p class="text-sm">{{ t('memberDetail.formerBlocked') }}</p>
-        <ul class="list-disc list-inside text-sm text-error space-y-1">
-          <li v-for="(reason, i) in formerBlockReasons" :key="i">{{ reason }}</li>
-        </ul>
-        <div class="flex justify-end">
-          <SecondaryButton @click="showFormerModal = false">{{ t('common.close') }}</SecondaryButton>
-        </div>
-      </template>
-    </div>
-  </Modal>
+  <FormerMemberDialog
+      v-model="showFormerModal"
+      :member-name="memberDisplayName"
+      :report="formerCheck"
+      :failure="formerCheckFailure"
+      :marking="markingFormer"
+      @confirm="confirmMarkFormer"
+  />
 
   <ConfirmDeleteModal
       v-model="showDeleteModal"

@@ -25,24 +25,18 @@ const {t} = useI18n()
       :name="t('helpCenter.pages.dummyPage1')"
       :slug="t('helpCenter.pages.dummySlug1')"
       status="published"
-      :toggle-icon="'eye-slash'"
-      :toggle-label="t('stationPages.unpublish')"
       starred
     />
     <PageRowDummy
       :name="t('helpCenter.pages.dummyPage2')"
       :slug="t('helpCenter.pages.dummySlug2')"
       status="draft"
-      :toggle-icon="'eye'"
-      :toggle-label="t('stationPages.publish')"
       indented
     />
     <PageRowDummy
       :name="t('helpCenter.pages.dummyPage3')"
       :slug="t('helpCenter.pages.dummySlug3')"
       status="published"
-      :toggle-icon="'eye-slash'"
-      :toggle-label="t('stationPages.unpublish')"
       indented
     />
   </NeutralContainer>

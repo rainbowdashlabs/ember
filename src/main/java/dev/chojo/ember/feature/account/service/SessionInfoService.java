@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.account.service;
 
+import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.UserSession;
 import dev.chojo.ember.api.auth.ClusterPermission;
 import dev.chojo.ember.api.auth.ClusterUserType;
@@ -16,6 +17,8 @@ import dev.chojo.ember.feature.account.entity.SidebarMode;
 import dev.chojo.ember.feature.account.repository.AccountPreferenceRepository;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
 import dev.chojo.ember.feature.events.service.EventCategoryService;
+import dev.chojo.ember.feature.finance.entity.FinanceRoles;
+import dev.chojo.ember.feature.finance.service.FinanceRolesService;
 import dev.chojo.ember.feature.knowledgebase.entity.PublicKbMode;
 import dev.chojo.ember.feature.mail.service.MailChainService;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
@@ -63,6 +66,7 @@ public class SessionInfoService {
     private final UserTagRepository userTagRepository;
     private final AccountPreferenceRepository preferences;
     private final InstanceSettingsService instanceSettings;
+    private final FinanceRolesService financeRoles;
     private final MailChainService mailChainService;
     private final MemberNameResolver nameResolver;
     private final EventCategoryService eventCategories;
@@ -83,9 +87,11 @@ public class SessionInfoService {
             AccountPreferenceRepository preferences,
             InstanceSettingsService instanceSettings,
             EventCategoryService eventCategories,
+            FinanceRolesService financeRoles,
             File config) {
         this.eventCategories = eventCategories;
         this.instanceSettings = instanceSettings;
+        this.financeRoles = financeRoles;
         this.nameResolver = nameResolver;
         this.preferences = preferences;
         this.stationService = stationService;
@@ -191,7 +197,10 @@ public class SessionInfoService {
                 currentStation != null && currentStation.pdfHidesInstanceUrl(),
                 StationFormat.timezoneNameOf(currentStation),
                 instanceSettings.messagesEnabled(),
-                managedEventCategoryIds);
+                managedEventCategoryIds,
+                member != null && stationId != null && !disabledModules.contains(StationModule.FINANCE)
+                        ? financeRoles.rolesOf(StationSession.of(session))
+                        : null);
     }
 
     /**
@@ -272,7 +281,7 @@ public class SessionInfoService {
      * @param disabledModules   set of modules disabled for the current station
      * @param setupCompletedAt  timestamp at which the station setup wizard was finished, or
      *                          {@code null} while the wizard still applies. Drives the first-login
-     *                          redirect to {@code /station/setup} for administrators
+     *                          redirect to {@code /org/setup} for administrators
      * @param ownStationPermissions what the caller may do at the station their association owns, where its
      *                          knowledge base, news and calendar are kept. Those screens are the station's
      *                          own, so they ask what the reader may do at a station, and while one of them
@@ -289,6 +298,9 @@ public class SessionInfoService {
      * @param managedEventCategoryIds the event categories of the current station the member manages, whose
      *                          appointments and event groups they run without the station-wide rights;
      *                          empty without a member or a station
+     * @param finance           what the member does in the station's finances, so the screens offer only the
+     *                          pages where they have something; null without a station member or while the
+     *                          station runs no finances
      */
     public record SessionInfo(
             AccountInfo account,
@@ -316,7 +328,8 @@ public class SessionInfoService {
             boolean pdfHidesInstanceUrl,
             String stationTimezone,
             boolean messagesEnabled,
-            List<Integer> managedEventCategoryIds) {}
+            List<Integer> managedEventCategoryIds,
+            @Nullable FinanceRoles finance) {}
 
     public record ThemeInfo(
             String instanceDefaultTheme,

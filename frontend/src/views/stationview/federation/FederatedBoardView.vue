@@ -148,7 +148,7 @@ function onSearchInput() {
 }
 
 function ticketPage(ticket: TicketSummary) {
-  return `/station/federation/boards/${partnerUid.value}/${boardKey.value}/tickets/${ticket.ticketNumber}`
+  return `/org/federation/boards/${partnerUid.value}/${boardKey.value}/tickets/${ticket.ticketNumber}`
 }
 
 function openTicketDetail(ticket: TicketSummary) {
@@ -172,7 +172,7 @@ const {failure: createFailure, run: runCreateTicket} = useAsyncAction(async () =
   createTitle.value = ''
   createDescription.value = ''
   createPriority.value = TicketPriority.MEDIUM
-  router.push(`/station/federation/boards/${partnerUid.value}/${boardKey.value}/tickets/${created.ticketNumber}`)
+  router.push(`/org/federation/boards/${partnerUid.value}/${boardKey.value}/tickets/${created.ticketNumber}`)
 })
 
 function handleCreateTicket() {

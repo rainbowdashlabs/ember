@@ -17,7 +17,7 @@ import {unique} from './fixtures/unique'
 
 /** Opens the page, which lives beside the station's other mail settings. */
 async function openMailImport(page: Page) {
-    await page.goto('/station/manage/mail-import')
+    await page.goto('/org/manage/mail-import')
     await expect(page.getByRole('button', {name: 'Postfach hinzufügen'})).toBeVisible()
 }
 
@@ -124,7 +124,7 @@ test.describe('Mail import', () => {
 
     /** A member has no business in the station's mail settings. */
     test('a member cannot reach the mail import page', async ({memberPage: page}) => {
-        await page.goto('/station/manage/mail-import')
+        await page.goto('/org/manage/mail-import')
 
         await expect(page.getByRole('button', {name: 'Postfach hinzufügen'})).toHaveCount(0)
     })

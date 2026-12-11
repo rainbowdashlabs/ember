@@ -11,7 +11,8 @@ import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import EditButton from '@/components/button/EditButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
-import type {RuleResponse} from '@/api/generated/schema'
+import AppIcon from '@/components/display/AppIcon.vue'
+import {MailRuleTarget, type RuleResponse} from '@/api/generated/schema'
 
 /** One rule, as a line somebody can read without opening it. */
 const props = defineProps<{
@@ -26,6 +27,7 @@ const emit = defineEmits<{
 const {t} = useI18n()
 
 const senders = computed(() => props.rule.senderPatterns.join(', '))
+const toFinance = computed(() => props.rule.target === MailRuleTarget.FINANCE_INBOX)
 </script>
 
 <template>
@@ -33,6 +35,10 @@ const senders = computed(() => props.rule.senderPatterns.join(', '))
     <div class="min-w-0 flex-1">
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-sm font-medium">{{ rule.name }}</span>
+        <InfoBadge data-testid="rule-target-badge">
+          <AppIcon :icon="toFinance ? ['fas', 'coins'] : ['fas', 'folder-open']" class="mr-1"/>
+          {{ t(`mailImport.rule.targetName.${rule.target}`) }}
+        </InfoBadge>
         <SecondaryBadge v-if="!rule.enabled">{{ t('mailImport.state.off') }}</SecondaryBadge>
         <InfoBadge v-if="rule.readSubjectForMember">{{ t('mailImport.rule.readsSubject') }}</InfoBadge>
         <InfoBadge v-if="rule.hidden">{{ t('mailImport.rule.hidden') }}</InfoBadge>

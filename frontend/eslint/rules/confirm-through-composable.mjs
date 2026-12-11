@@ -249,7 +249,9 @@ function isConfirmingModal(element) {
  * opening it is held to the same: a component named like a confirmation is opened by nothing else
  * either, whether the flag is a `ref`, a computed or a comparison. Where the model is a literal, the
  * `v-if` mounting the dialog decides instead and is held to the same. Safety stops and dialogs taking a
- * reason, a note or a choice ask every time on purpose and say so with `data-confirm-always`.
+ * reason, a note or a choice ask every time on purpose and say so with `data-confirm-always`. A
+ * `FormDialog` is left out by construction: it takes values before it acts, so it asks every time, and the
+ * `Modal` inside it takes its model from its own `defineModel`.
  */
 export default {
     meta: {

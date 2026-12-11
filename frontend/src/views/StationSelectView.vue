@@ -25,7 +25,7 @@ const {clusterList, loaded: clustersLoaded, load: loadClusters, setActiveCluster
 function selectStation(stationId: string) {
   setActiveStation(stationId)
   const redirect = route.query.redirect as string | undefined
-  window.location.href = redirect ? withoutPlace(redirect) : '/station/dashboard/overview'
+  window.location.href = redirect ? withoutPlace(redirect) : '/org/dashboard/overview'
 }
 
 function selectCluster(clusterUid: string) {

@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {describe, expect, it} from 'vitest'
-import {PlaceholderCategory} from '@/api/generated/schema'
+import {PlaceholderCategory, TemplateFinanceKind} from '@/api/generated/schema'
 import {CATALOGUE} from './fixtures'
 import {
     branchesAlong,
@@ -41,6 +41,17 @@ describe('the placeholders a template can name', () => {
 
     it('offers the appointment to a template for appointments', () => {
         expect(keys(placeholdersOfTemplate(CATALOGUE, true))).toEqual(keys(CATALOGUE))
+    })
+
+    it('offers the finance values and no member to a finance template, and no finance value otherwise', () => {
+        const finance = {key: 'finance.amount', label: 'Betrag', category: PlaceholderCategory.FINANCE, path: ['Finanzen', 'Betrag'],
+            informal: false, eventOnly: false, dateKind: null}
+        const withFinance = [...CATALOGUE, finance]
+
+        expect(keys(placeholdersOfTemplate(withFinance, false))).not.toContain('finance.amount')
+        const offered = keys(placeholdersOfTemplate(withFinance, false, TemplateFinanceKind.INVOICE))
+        expect(offered).toContain('finance.amount')
+        expect(offered).not.toContain('member.calledName')
     })
 })
 

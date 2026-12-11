@@ -11,7 +11,7 @@ import { StationUserType, type DemoAccount, type DemoStationGroup } from '@/api/
 import { StationUserTypeLabels } from '@/api/types'
 
 /** The band a person with no station of their own is offered under. */
-const NO_STATION = 'Ohne Wache'
+const NO_STATION = 'Ohne Organisation'
 
 /**
  * A named group of demo accounts shown together on the demo login UI (e.g. "Admin", "Team").

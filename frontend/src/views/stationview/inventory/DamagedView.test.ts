@@ -59,6 +59,6 @@ describe('DamagedView', () => {
         for (const expected of ['Einsatzjacke', 'J-7', 'Schutzkleidung', 'Lena Berger', 'Reißverschluss gerissen', 'Jonas Weber']) {
             expect(text).toContain(expected)
         }
-        expect(view.find('a[href$="/station/inventory/item/7"]').exists()).toBe(true)
+        expect(view.find('a[href$="/org/inventory/item/7"]').exists()).toBe(true)
     })
 })

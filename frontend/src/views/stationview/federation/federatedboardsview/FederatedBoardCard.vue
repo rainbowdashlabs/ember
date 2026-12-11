@@ -26,7 +26,7 @@ const emit = defineEmits<{
 const {t} = useI18n()
 
 /** The partner's board as this station reads it. */
-const boardPage = computed(() => `/station/federation/boards/${props.board.partnerStationUid}/${props.board.shortKey}`)
+const boardPage = computed(() => `/org/federation/boards/${props.board.partnerStationUid}/${props.board.shortKey}`)
 
 function truncate(text: string, maxLength: number): string {
     if (text.length <= maxLength) return text

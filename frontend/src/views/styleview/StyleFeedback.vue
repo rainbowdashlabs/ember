@@ -17,6 +17,7 @@ import Spinner from '@/components/feedback/Spinner.vue'
 import SaveStatus from '@/components/feedback/SaveStatus.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import Modal from '@/components/feedback/Modal.vue'
+import FormDialog from '@/components/feedback/FormDialog.vue'
 import Popover from '@/components/feedback/Popover.vue'
 import SidePanel from '@/components/feedback/SidePanel.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
@@ -26,6 +27,8 @@ import TextInput from '@/components/input/text/TextInput.vue'
 import SwatchLegend from '@/components/display/SwatchLegend.vue'
 
 const modalOpen = ref(false)
+const formOpen = ref(false)
+const formText = ref('')
 const sidePanelOpen = ref(false)
 const floatingOpen = ref(false)
 const floatingText = ref('')
@@ -107,6 +110,15 @@ const floatingText = ref('')
       <SubHeader>Modal Title</SubHeader>
       <MutedText tag="p" size="sm" class="mt-2">This is an example modal dialog with some content.</MutedText>
     </Modal>
+  </section>
+
+  <section class="space-y-4">
+    <SectionHeader>Form Dialog</SectionHeader>
+    <PrimaryButton @click="formOpen = true">Open Form Dialog</PrimaryButton>
+    <FormDialog v-model="formOpen" title="Form Dialog" hint="An explanation beside the heading." :disabled="!formText.trim()"
+                @submit="formOpen = false">
+      <TextInput v-model="formText" placeholder="The save button waits for a value"/>
+    </FormDialog>
   </section>
 
   <section class="space-y-4">

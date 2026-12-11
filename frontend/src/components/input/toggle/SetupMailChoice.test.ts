@@ -31,6 +31,7 @@ function signedIn(canSendMail: boolean): SessionInfo {
     canSendMail,
     messagesEnabled: true,
     managedEventCategoryIds: [],
+    finance: null,
     clusterId: null,
     clusterPermissions: [],
     clusterUserType: null,

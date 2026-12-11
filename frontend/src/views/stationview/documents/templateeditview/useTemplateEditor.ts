@@ -95,6 +95,7 @@ export function useTemplateEditor(
         forAppointments: () => draft.value.forAppointments,
         extra: () => answers.value,
         usedFamilies: () => templateFamilies(draft.value),
+        financeKind: () => draft.value.financeKind,
     })
 
     /** What a letter's blocks can name, set words in and be restricted to. */

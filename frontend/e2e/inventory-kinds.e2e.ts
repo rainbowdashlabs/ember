@@ -48,7 +48,7 @@ test.describe('The two kinds of inventory', () => {
             expect(collection.homogeneous, 'the seeded box holds different things').toBeFalsy()
             expect(collection.artCount, 'and two kinds are defined in it').toBe(2)
 
-            await page.goto('/station/inventory/manage')
+            await page.goto('/org/inventory/manage')
             const card = cardNamed(page, 'Gemeindematerial')
             await expect(card).toBeVisible()
 
@@ -76,7 +76,7 @@ test.describe('The two kinds of inventory', () => {
     test('a new inventory is created as a collection by name', async ({managerPage: page}) => {
         const name = `Funkkiste ${Date.now()}`
 
-        await page.goto('/station/inventory/manage')
+        await page.goto('/org/inventory/manage')
         await page.getByTestId('create-inventory').click()
         await page.getByTestId('inventory-name').fill(name)
         await page.getByTestId('inventory-kind').selectOption('COLLECTION')
@@ -99,15 +99,15 @@ test.describe('The two kinds of inventory', () => {
         async ({managerPage: page}) => {
             const collection = await theSeededCollection(page)
 
-            await page.goto(`/station/inventory/detail/${collection.id}`)
+            await page.goto(`/org/inventory/detail/${collection.id}`)
             await expect(page.getByTestId('inventory-detail-edit')).toBeVisible()
             await page.getByTestId('inventory-detail-edit').click()
 
-            await expect(page).toHaveURL(new RegExp(`/station/inventory/edit/${collection.id}(\\?[^#]*)?$`))
+            await expect(page).toHaveURL(new RegExp(`/org/inventory/edit/${collection.id}(\\?[^#]*)?$`))
 
             await page.getByTestId('inventory-edit-back').click()
             await expect(page, 'and back on the inventory it came from')
-                .toHaveURL(new RegExp(`/station/inventory/detail/${collection.id}(\\?[^#]*)?$`))
+                .toHaveURL(new RegExp(`/org/inventory/detail/${collection.id}(\\?[^#]*)?$`))
         })
 
     /** Somebody who may read the stock but not change the inventory is not offered the way in. */
@@ -116,7 +116,7 @@ test.describe('The two kinds of inventory', () => {
         const reader = (await cast()).plainMember
         const page = await pageAsThrowaway(browser, request, [], reader)
 
-        await page.goto(`/station/inventory/detail/${collection.id}`)
+        await page.goto(`/org/inventory/detail/${collection.id}`)
         await expect(page.getByTestId('inventory-detail-edit')).toHaveCount(0)
         await page.context().close()
     })
@@ -138,7 +138,7 @@ test.describe('The two kinds of inventory', () => {
             data: {name: 'Funkgerät', note: '', position: 0},
         }).then(r => r.json())
 
-        await page.goto(`/station/inventory/edit/${box.id}`)
+        await page.goto(`/org/inventory/edit/${box.id}`)
         await page.getByTestId(`art-toggle-${art.id}`).click()
 
         const panel = page.getByTestId(`art-panel-${art.id}`).getByTestId('inventory-fields')
@@ -167,7 +167,7 @@ test.describe('The two kinds of inventory', () => {
         async ({managerPage: page}) => {
             const collection = await theSeededCollection(page)
 
-            await page.goto(`/station/inventory/edit/${collection.id}`)
+            await page.goto(`/org/inventory/edit/${collection.id}`)
             const panel = page.getByTestId('inventory-fields').first()
             await expect(panel).toBeVisible()
             await expect(panel.getByText('Rufname'),
@@ -176,7 +176,7 @@ test.describe('The two kinds of inventory', () => {
 
     /** An inventory is reached by typing part of its name, and the palette shows which kind it is. */
     test('the quick search finds an inventory and names its kind', async ({managerPage: page}) => {
-        await page.goto('/station/dashboard/overview')
+        await page.goto('/org/dashboard/overview')
         await expect(page.getByTestId('app-shell')).toBeVisible()
 
         await page.keyboard.press('Control+k')
@@ -192,6 +192,6 @@ test.describe('The two kinds of inventory', () => {
 
         const collection = await theSeededCollection(page)
         await hit.click()
-        await expect(page).toHaveURL(new RegExp(`/station/inventory/detail/${collection.id}(\\?[^#]*)?$`))
+        await expect(page).toHaveURL(new RegExp(`/org/inventory/detail/${collection.id}(\\?[^#]*)?$`))
     })
 })

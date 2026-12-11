@@ -17,23 +17,19 @@ import MemberAccessActions from './editview/MemberAccessActions.vue'
 import type {MemberEditData} from './editview/types'
 import {memberDisplayName} from './listview/useMemberData'
 import {
-  StationPermission,
   StationUserType,
   type MemberGroup,
   type MemberGroupSet,
   type MemberWithName,
-  type MyInventoryItem,
   type Permission,
   type UserTag,
 } from '@/api/generated/schema'
-import {profileFields, stationMembers, memberGroups, groupSets, userTags, inventory} from '@/api'
-import {useSession} from '@/composables/useSession'
+import {profileFields, stationMembers, memberGroups, groupSets, userTags} from '@/api'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useProfileAnswers} from '@/composables/useProfileAnswers'
 import {stationManagerAnswers} from '@/composables/profileAnswerPorts'
 
 const {t} = useI18n()
-const {hasPermission} = useSession()
 const route = useRoute()
 const router = useRouter()
 
@@ -52,7 +48,6 @@ const typeLockedPermissions = ref<Map<string, string>>(new Map())
 const groupLockedPermissions = ref<Map<string, string>>(new Map())
 const lockedPermissions = computed(() => new Map([...groupLockedPermissions.value, ...typeLockedPermissions.value]))
 const editUserType = ref('')
-const memberInventory = ref<MyInventoryItem[]>([])
 
 const allMembers = ref<MemberWithName[]>([])
 
@@ -68,7 +63,6 @@ const editData = computed<MemberEditData>(() => ({
   groupIds: editGroupIds.value,
   tagIds: editTagIds.value,
   lockedPermissions: lockedPermissions.value,
-  memberInventory: memberInventory.value,
 }))
 
 /**
@@ -119,13 +113,11 @@ async function onUserTypeChanged(userType: string) {
 /**
  * Everything the page shows, fetched before any of it is put on screen.
  *
- * <p>The gear the member holds is fetched here with the rest rather than afterwards, and its failure
- * stops the page. It used to be swallowed into an empty list, and an empty list is what shows the member
- * holds nothing: the button for marking them a former member reads that list to decide whether it may
- * be pressed, so a failed fetch quietly offered to retire somebody who still has the station's gear.
+ * <p>Whether the member may be marked former, the gear they still hold among it, comes from the
+ * server's own check when the dialog opens, never from a list fetched here.
  */
 const {loading, failure} = useAsyncLoader(async () => {
-  const [allFields, allMembers_, roles, memberData, memberPermissions, profileValues, groups, sets, tags, mGroups, mTags, items] = await Promise.all([
+  const [allFields, allMembers_, roles, memberData, memberPermissions, profileValues, groups, sets, tags, mGroups, mTags] = await Promise.all([
     profileFields.getMemberFields(memberId.value),
     stationMembers.listMembers(),
     stationMembers.listAllPermissions(),
@@ -137,11 +129,7 @@ const {loading, failure} = useAsyncLoader(async () => {
     userTags.listTags(),
     memberGroups.getMemberGroups(memberId.value),
     userTags.getMemberTags(memberId.value),
-    hasPermission(StationPermission.INVENTORY_READ)
-        ? inventory.memberItems(memberId.value)
-        : Promise.resolve([] as MyInventoryItem[]),
   ])
-  memberInventory.value = items
   allMembers.value = allMembers_
   allRoles.value = roles
   allGroups.value = groups

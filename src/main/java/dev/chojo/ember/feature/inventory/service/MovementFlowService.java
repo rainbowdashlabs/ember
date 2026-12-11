@@ -92,7 +92,7 @@ public class MovementFlowService {
                             PresetStep.naming(
                                     "Verschickt", StepActor.OWNER, StepSubject.INCOMING, ItemCustody.IN_TRANSIT),
                             PresetStep.of(
-                                    "An der Wache angekommen",
+                                    "Bei der Organisation angekommen",
                                     StepActor.STATION,
                                     StepSubject.INCOMING,
                                     ItemCustody.AT_STATION),
@@ -144,7 +144,7 @@ public class MovementFlowService {
                                     StepSubject.OUTGOING,
                                     ItemCustody.WITH_MEMBER),
                             PresetStep.of(
-                                    "Bei der Wache abgegeben",
+                                    "Bei der Organisation abgegeben",
                                     StepActor.STATION,
                                     StepSubject.OUTGOING,
                                     ItemCustody.AT_STATION),
@@ -155,7 +155,7 @@ public class MovementFlowService {
                                     ItemCustody.IN_TRANSIT),
                             PresetStep.of("Erhalten", StepActor.OWNER, StepSubject.OUTGOING, ItemCustody.WITH_OWNER))),
             new Preset(
-                    "Rückgabe an die Wache vom Mitglied",
+                    "Rückgabe an die Organisation vom Mitglied",
                     MovementPurpose.RETURN,
                     ItemOwner.STATION,
                     MovementParty.MEMBER,
@@ -217,7 +217,7 @@ public class MovementFlowService {
                             PresetStep.naming(
                                     "Ersatz verschickt", StepActor.OWNER, StepSubject.INCOMING, ItemCustody.IN_TRANSIT),
                             PresetStep.of(
-                                    "An der Wache angekommen",
+                                    "Bei der Organisation angekommen",
                                     StepActor.STATION,
                                     StepSubject.INCOMING,
                                     ItemCustody.AT_STATION),
@@ -279,7 +279,7 @@ public class MovementFlowService {
                                     StepSubject.INCOMING,
                                     ItemCustody.IN_TRANSIT),
                             PresetStep.of(
-                                    "An der Wache angekommen",
+                                    "Bei der Organisation angekommen",
                                     StepActor.STATION,
                                     StepSubject.INCOMING,
                                     ItemCustody.AT_STATION),

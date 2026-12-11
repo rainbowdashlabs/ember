@@ -161,7 +161,7 @@ async function openSheetFromTemplate(page: Page) {
     await page.getByRole('button', {name: 'Erstellen'}).first().click()
     await page.getByTestId('attendance-audience-confirm').click()
     await page.getByTestId('new-session-create').click()
-    await page.waitForURL(/\/station\/attendance\/session\/\d+/)
+    await page.waitForURL(/\/org\/attendance\/session\/\d+/)
 }
 
 test.describe('Attendance', () => {
@@ -175,7 +175,7 @@ test.describe('Attendance', () => {
     test('a sheet started without a template enters the types and groups it was told', async ({managerPage: page}) => {
         const headers = await apiHeaders(page)
 
-        await page.goto('/station/attendance/new')
+        await page.goto('/org/attendance/new')
         await expect(page.getByTestId('app-shell')).toBeVisible()
 
         await page.getByTestId('attendance-start-empty').click()
@@ -184,7 +184,7 @@ test.describe('Attendance', () => {
         await page.getByTestId('attendance-type-TEAM').setChecked(true)
         await page.getByTestId('attendance-audience-confirm').click()
         await page.getByTestId('new-session-create').click()
-        await page.waitForURL(/\/station\/attendance\/session\/\d+/)
+        await page.waitForURL(/\/org\/attendance\/session\/\d+/)
 
         const sessionId = Number(page.url().match(/\/session\/(\d+)/)![1])
         const detail = await page.request
@@ -223,13 +223,13 @@ test.describe('Attendance', () => {
     test('a member is marked present in a session', async ({managerPage: page}) => {
         const sessions = page.getByTestId('attendance-session')
 
-        await page.goto('/station/attendance/past')
+        await page.goto('/org/attendance/past')
         await expect(sessions.first()).toBeVisible()
 
         const withAbsences = sessions.filter({hasText: /[1-9]\d* Abwesend/}).first()
         await expect(withAbsences).toBeVisible()
         await withAbsences.click()
-        await page.waitForURL(/\/station\/attendance\/session\/\d+/)
+        await page.waitForURL(/\/org\/attendance\/session\/\d+/)
 
         const reopen = page.getByTestId('unlock-session')
         const marks = page.locator('button[aria-label="Anwesend"]')
@@ -255,7 +255,7 @@ test.describe('Attendance', () => {
      * finds off, so a count would race them.
      */
     test('the sheet says what is outstanding for its members', async ({managerPage: page}) => {
-        await page.goto('/station/attendance/new')
+        await page.goto('/org/attendance/new')
         await openSheetFromTemplate(page)
         const sessionId = Number(page.url().match(/\/session\/(\d+)/)![1])
 
@@ -359,7 +359,7 @@ test.describe('Attendance', () => {
             'the person the appointment named is on the sheet',
         ).toMatchObject({status: 'PRESENT'})
 
-        await page.goto(`/station/attendance/session/${sessionId}`)
+        await page.goto(`/org/attendance/session/${sessionId}`)
         const row = page.getByTestId(`member-row-${own}`)
         await expect(row, 'the person the appointment named stands on the sheet').toBeVisible()
         await expect(
@@ -384,7 +384,7 @@ test.describe('Attendance', () => {
     test('a swap waiting to be handed over is handed over from the sheet', async ({managerPage: page}) => {
         const headers = await apiHeaders(page)
 
-        await page.goto('/station/attendance/new')
+        await page.goto('/org/attendance/new')
         await openSheetFromTemplate(page)
         const sessionId = Number(page.url().match(/\/session\/(\d+)/)![1])
 
@@ -424,7 +424,7 @@ test.describe('Attendance', () => {
     test('a swap that is no longer wanted is called off from the sheet', async ({managerPage: page}) => {
         const headers = await apiHeaders(page)
 
-        await page.goto('/station/attendance/new')
+        await page.goto('/org/attendance/new')
         await openSheetFromTemplate(page)
         const sessionId = Number(page.url().match(/\/session\/(\d+)/)![1])
 
@@ -485,7 +485,7 @@ test.describe('Attendance', () => {
         })
         expect(claimed.ok(), `the member claims it for themselves (${await claimed.text()})`).toBeTruthy()
 
-        await page.goto('/station/attendance/new')
+        await page.goto('/org/attendance/new')
         await openSheetFromTemplate(page)
 
         await openNotes(page)
@@ -513,7 +513,7 @@ test.describe('Attendance', () => {
     test('a member owed a piece is told so on the sheet', async ({managerPage: page}) => {
         const headers = await apiHeaders(page)
 
-        await page.goto('/station/attendance/new')
+        await page.goto('/org/attendance/new')
         await openSheetFromTemplate(page)
         const sessionId = Number(page.url().match(/\/session\/(\d+)/)![1])
 
@@ -546,7 +546,7 @@ test.describe('Attendance', () => {
      * expects the marking to come back.
      */
     test('a closed attendance sheet refuses marking until it is opened again', async ({managerPage: page}) => {
-        await page.goto('/station/attendance/new')
+        await page.goto('/org/attendance/new')
         await openSheetFromTemplate(page)
         await expect(page.locator('button[aria-label="Anwesend"]').first()).toBeVisible()
 
@@ -569,7 +569,7 @@ test.describe('Attendance', () => {
      * bring with it is the people: a session listing nobody cannot record anybody.
      */
     test('a session is opened from a template and lists its members', async ({managerPage: page}) => {
-        await page.goto('/station/attendance/new')
+        await page.goto('/org/attendance/new')
 
         await openSheetFromTemplate(page)
 
@@ -582,13 +582,13 @@ test.describe('Attendance', () => {
      * the stories beside it push it down the list.
      */
     test('a session that was opened is found again among the past ones', async ({managerPage: page}) => {
-        await page.goto('/station/attendance/new')
+        await page.goto('/org/attendance/new')
 
         await openSheetFromTemplate(page)
         const sessionUrl = page.url()
         const id = sessionUrl.match(/\/session\/(\d+)/)?.[1]
 
-        await page.goto('/station/attendance/past')
+        await page.goto('/org/attendance/past')
 
         const entry = page.locator(`[data-testid="attendance-session"][data-session="${id}"]`)
         await expect(entry).toBeVisible()
@@ -620,7 +620,7 @@ test.describe('Attendance', () => {
         start.setHours(18, 0, 0, 0)
         const end = new Date(start.getTime() + 44 * 3600000)
 
-        await page.goto('/station/attendance/new')
+        await page.goto('/org/attendance/new')
         await page.getByRole('button', {name: 'Erstellen'}).first().click()
         await page.getByTestId('attendance-audience-confirm').click()
 
@@ -628,7 +628,7 @@ test.describe('Attendance', () => {
         await fillMoment(page.getByTestId('new-session-start'), asLocalInput(start))
         await fillMoment(page.getByTestId('new-session-end'), asLocalInput(end))
         await page.getByTestId('new-session-create').click()
-        await page.waitForURL(/\/station\/attendance\/session\/\d+/)
+        await page.waitForURL(/\/org\/attendance\/session\/\d+/)
 
         const sessionId = Number(page.url().match(/\/session\/(\d+)/)![1])
         const sheet = await page.request
@@ -651,7 +651,7 @@ test.describe('Attendance', () => {
      * number that is owed. The sheet keeps its times and shows what a presence at it is worth.
      */
     test('what a sheet counts as is kept and reaches the report', async ({managerPage: page}) => {
-        await page.goto('/station/attendance/new')
+        await page.goto('/org/attendance/new')
         await openSheetFromTemplate(page)
         const sessionId = Number(page.url().match(/\/session\/(\d+)/)![1])
 
@@ -735,7 +735,7 @@ test.describe('Attendance', () => {
             })
             expect(present.ok(), `the member is marked present (${await present.text()})`).toBeTruthy()
 
-            await page.goto(`/station/attendance/session/${sessionId}`)
+            await page.goto(`/org/attendance/session/${sessionId}`)
             const note = page.getByTestId(`member-row-${memberId}`).getByTestId('extra-time-note')
             await expect(note).toContainText('+30 Min. Vorbereitung, +15 Min. Nachbereitung')
 
@@ -766,13 +766,13 @@ test.describe('Attendance', () => {
     })
 
     test('past sessions are listed', async ({managerPage: page}) => {
-        await page.goto('/station/attendance/past')
+        await page.goto('/org/attendance/past')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
 
     test('the attendance report is reachable', async ({managerPage: page}) => {
-        await page.goto('/station/attendance/report')
+        await page.goto('/org/attendance/report')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
@@ -783,7 +783,7 @@ test.describe('Attendance', () => {
      * empty download looks exactly like a successful one to everyone but the person opening it.
      */
     test('the report exports a file for the chosen period', async ({managerPage: page}) => {
-        await page.goto('/station/attendance/report')
+        await page.goto('/org/attendance/report')
 
         await page.locator('select:has(option:text-is("Jahr"))').first().selectOption('year')
 
@@ -824,7 +824,7 @@ test.describe('Attendance', () => {
         const presetName = unique('Filter')
 
         try {
-            await page.goto('/station/attendance/report')
+            await page.goto('/org/attendance/report')
 
             const userTypes = page.getByTestId('attendance-report-user-types')
             await userTypes.getByRole('button', {name: 'Typen wählen'}).click()
@@ -875,7 +875,7 @@ test.describe('Attendance', () => {
      * download of no bytes, which is what the size shows.
      */
     test('a sheet is printed to be signed by hand', async ({managerPage: page}) => {
-        await page.goto('/station/attendance/new')
+        await page.goto('/org/attendance/new')
         await openSheetFromTemplate(page)
 
         await expect(page.getByTestId('modal'), 'the dialog that opened the sheet has faded and no longer swallows presses')
@@ -899,7 +899,7 @@ test.describe('Attendance', () => {
     })
 
     test('a member does not record attendance', async ({memberPage: page}) => {
-        await page.goto('/station/attendance/new')
+        await page.goto('/org/attendance/new')
 
         await expect(page.getByRole('button', {name: /Speichern|Starten/})).toHaveCount(0)
     })
@@ -914,9 +914,9 @@ test.describe('Attendance', () => {
     test.describe('Configuration', () => {
         /** Opens the first configured sheet for editing, which is where its questions live. */
         async function openConfig(page: Page) {
-            await page.goto('/station/attendance/config')
+            await page.goto('/org/attendance/config')
             await page.getByLabel('Bearbeiten').first().click()
-            await page.waitForURL(/\/station\/attendance\/config\/edit\/\d+/)
+            await page.waitForURL(/\/org\/attendance\/config\/edit\/\d+/)
             await page.getByTestId('attendance-field-row').first().waitFor()
         }
 
@@ -985,7 +985,7 @@ test.describe('Attendance', () => {
             expect(answered.ok(), `the question is answered (${await answered.text()})`).toBeTruthy()
             await page.request.post(`/api/v1/attendance/sessions/${sessionId}/lock`, {headers})
 
-            await page.goto(`/station/attendance/config/edit/${template.id}`)
+            await page.goto(`/org/attendance/config/edit/${template.id}`)
             const row = page.getByTestId('attendance-field-row').first()
             await expect(row.getByTestId('question-row-name'), 'the sheet asks the one question').toHaveValue(topic)
             await row.getByLabel('Löschen').click()
@@ -995,7 +995,7 @@ test.describe('Attendance', () => {
             await expect(page.getByTestId('attendance-field-row'), 'the question is gone from the configuration')
                 .toHaveCount(0)
 
-            await page.goto(`/station/attendance/session/${sessionId}`)
+            await page.goto(`/org/attendance/session/${sessionId}`)
             await expect(page.getByText(topic), 'the sheet still names the question').toBeVisible()
             await expect(page.getByText(answer), 'and still shows its answer').toBeVisible()
 

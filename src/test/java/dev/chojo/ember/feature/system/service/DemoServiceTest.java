@@ -57,6 +57,10 @@ import dev.chojo.ember.feature.events.service.EventGroupSettingsService;
 import dev.chojo.ember.feature.events.service.EventRegistrationFieldService;
 import dev.chojo.ember.feature.events.service.EventTemplateService;
 import dev.chojo.ember.feature.events.service.PartnerQuestionService;
+import dev.chojo.ember.feature.federation.FederationTestTransport;
+import dev.chojo.ember.feature.federation.entity.CapabilityType;
+import dev.chojo.ember.feature.federation.entity.Direction;
+import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
@@ -64,6 +68,7 @@ import dev.chojo.ember.feature.federation.service.FederationContractRefreshServi
 import dev.chojo.ember.feature.federation.service.FederationEntityResolver;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationHttpClient;
+import dev.chojo.ember.feature.federation.service.FederationService;
 import dev.chojo.ember.feature.federation.service.InventoryShareService;
 import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.federation.service.OutboundHttp;
@@ -79,6 +84,18 @@ import dev.chojo.ember.feature.feed.repository.StationCalendarFeedRepository;
 import dev.chojo.ember.feature.feed.service.FeedCategoryFilter;
 import dev.chojo.ember.feature.feed.service.FeedTokenService;
 import dev.chojo.ember.feature.feed.service.StationCalendarFeedService;
+import dev.chojo.ember.feature.finance.entity.ClaimState;
+import dev.chojo.ember.feature.finance.entity.FinanceShareLevel;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceOnboardingRepository;
+import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceShareRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceStatementRepository;
+import dev.chojo.ember.feature.finance.service.FinanceOnboardingService;
+import dev.chojo.ember.feature.finance.service.ReimbursementHandlers;
 import dev.chojo.ember.feature.form.entity.Form;
 import dev.chojo.ember.feature.form.entity.FormPurpose;
 import dev.chojo.ember.feature.generator.service.EventRequirementService;
@@ -108,6 +125,7 @@ import dev.chojo.ember.feature.knowledgebase.service.KnowledgeBaseService;
 import dev.chojo.ember.feature.knowledgebase.service.TextCompressionPolicy;
 import dev.chojo.ember.feature.lostandfound.service.LostAndFoundImageService;
 import dev.chojo.ember.feature.lostandfound.service.LostAndFoundService;
+import dev.chojo.ember.feature.mail.service.EmailService;
 import dev.chojo.ember.feature.maps.entity.GeocodingProvider;
 import dev.chojo.ember.feature.maps.entity.MapsGeocodingConfig;
 import dev.chojo.ember.feature.maps.service.MapsConfigService;
@@ -145,7 +163,9 @@ import dev.chojo.ember.feature.quiz.service.QuizQuestionSelector;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionService;
 import dev.chojo.ember.feature.quiz.service.QuizService;
 import dev.chojo.ember.feature.quiz.service.QuizTestService;
+import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.feature.station.service.StationService;
 import dev.chojo.ember.feature.storage.backend.StorageBackendResolver;
@@ -156,7 +176,6 @@ import dev.chojo.ember.feature.storage.service.StorageService;
 import dev.chojo.ember.feature.twofactor.repository.TwoFactorRepository;
 import dev.chojo.ember.feature.twofactor.service.TotpService;
 import dev.chojo.ember.lifecycle.TaskScheduler;
-import dev.chojo.ember.repository.RepositoryTestBase;
 import dev.chojo.ember.util.TestEventFederation;
 import dev.chojo.ember.util.TestFederationServices;
 import dev.chojo.ember.util.TestStationKeys;
@@ -191,7 +210,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-class DemoServiceTest extends RepositoryTestBase {
+class DemoServiceTest extends DemoTestBase {
 
     private static final ZoneId STATION_ZONE = ZoneId.of("Europe/Berlin");
 
@@ -205,6 +224,8 @@ class DemoServiceTest extends RepositoryTestBase {
 
     private static DemoService demoService;
     private static QuizQuestionImageService quizImageService;
+    private static FinanceDemo finance;
+    private static FederationService federation;
 
     /**
      * Wires the demo service by hand. The two-factor seeder's TOTP service is set to run on a demo
@@ -228,6 +249,13 @@ class DemoServiceTest extends RepositoryTestBase {
 
         var federationService =
                 TestFederationServices.of(federationRepo, stationRepo, TestStationKeys.store(), apiConfig);
+        federation = federationService;
+        finance = financeDemo(
+                stationRepo.create("Demo Finance Wiring"),
+                Clock.fixed(JUST_AFTER_MIDNIGHT, ZoneOffset.UTC),
+                mock(EmailService.class),
+                federationService,
+                new FederationTestTransport(mock(FederationHttpClient.class), federationRepo, stationRepo));
         var contractRefreshRef = new AtomicReference<FederationContractRefreshService>();
         var federationHttpClient = new FederationHttpClient(
                 TestStationKeys.signer(),
@@ -343,6 +371,7 @@ class DemoServiceTest extends RepositoryTestBase {
                         new DomainEventBus(Set.of())),
                 clusterRepo,
                 new ModuleAvailability(stationRepo, clusterRepo),
+                new DomainEventBus(Set.of()),
                 mock(GroupDeparture.class));
 
         var groupService = newMemberGroupService();
@@ -616,7 +645,8 @@ class DemoServiceTest extends RepositoryTestBase {
                 memberIdentityFactory,
                 demoConfig,
                 apiConfig,
-                demoClock);
+                demoClock,
+                new FinanceOnboardingRepository());
         var equipmentSeeder = new DemoEquipmentSeeder(equipmentNeedRepo, eventRepo, inventoryRepo, artRepo);
         var inventoryPictures = new InventoryPictureService(
                 imageVariantWriter, inventoryRepo, artRepo, new InventorySetRepository(), stationRepo);
@@ -687,9 +717,10 @@ class DemoServiceTest extends RepositoryTestBase {
                 memberGroupRepo,
                 userTagRepo,
                 eventRegistrationRepo,
-                privateTags);
+                privateTags,
+                new FinanceDuesRepository());
         var checklistSeederLocal = new DemoChecklistSeeder(checklistService);
-        var stationSeeder = new DemoStationSeeder(accountRepo, stationRepo);
+        var stationSeeder = new DemoStationSeeder(accountRepo, stationRepo, new FinanceOnboardingRepository());
         var mirrorStationSeeder = new DemoMirrorStationSeeder(
                 stationRepo,
                 stationMemberRepo,
@@ -756,6 +787,8 @@ class DemoServiceTest extends RepositoryTestBase {
                         federationGroupSeeder,
                         pageSeeder,
                         lendingSeeder,
+                        finance.seeder(),
+                        finance.partnerSeeder(),
                         equipmentSeeder,
                         notificationSeeder,
                         setupSeeder,
@@ -814,6 +847,126 @@ class DemoServiceTest extends RepositoryTestBase {
         assertEquals(DemoSeeder.WAITING_LIST, seeder.order());
     }
 
+    /**
+     * The first station's giro account is shared as manager with its federation partner, which switched the
+     * sharing of finances on both ways and named one member to keep its books and another to read it. Sharing again
+     * leaves the one share.
+     */
+    @Test
+    @Order(2)
+    void theGiroAccountIsSharedWithThePartner() {
+        var primary = stationNamed("Jugendfeuerwehr Musterstadt");
+        var partner = stationNamed("JF Partnerwache");
+        var giro = new FinanceAccountRepository()
+                .findByStation(primary.id()).stream()
+                        .filter(account -> "Girokonto".equals(account.name()))
+                        .findFirst()
+                        .orElseThrow();
+        var shares = finance.shares().sharesOf(giro);
+        assertEquals(1, shares.size());
+        assertEquals(FinanceShareLevel.MANAGER, shares.getFirst().level());
+        for (var row : List.of(partnerRow(primary, partner), partnerRow(partner, primary))) {
+            assertTrue(federation.hasCapability(row, CapabilityType.FINANCE_SHARE, Direction.IMPORT));
+            assertTrue(federation.hasCapability(row, CapabilityType.FINANCE_SHARE, Direction.EXPORT));
+        }
+        var shared = new FinancePartnerRepository()
+                .accountsOf(partner.id()).stream()
+                        .filter(account -> "Girokonto".equals(account.name()))
+                        .findFirst()
+                        .orElseThrow();
+        assertTrue(restrictionService.restrictedTo(
+                RestrictionType.FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS,
+                shared.id(),
+                memberOf(partner, DemoFinancePartnerSeeder.PARTNER_BOOKKEEPER)));
+        assertTrue(restrictionService.restrictedTo(
+                RestrictionType.FINANCE_PARTNER_ACCOUNT_VIEWERS,
+                shared.id(),
+                memberOf(partner, DemoFinancePartnerSeeder.PARTNER_VIEWER)));
+
+        var giroFunds = new FinanceFundRepository().findByAccount(giro.id());
+        assertEquals(
+                3,
+                giroFunds.size(),
+                "the giro account is split into the association's fund, the youth fire brigade's and the youth warden's");
+        var youthFund = giroFunds.stream()
+                .filter(fund -> "Jugendfeuerwehr".equals(fund.name()))
+                .findFirst()
+                .orElseThrow();
+        var fundShares = new FinanceShareRepository().sharesOfFund(youthFund.id());
+        assertEquals(1, fundShares.size());
+        assertEquals(FinanceShareLevel.MANAGER, fundShares.getFirst().level());
+        var youthMirror = new FinancePartnerRepository()
+                .accountsOf(partner.id()).stream()
+                        .filter(account -> account.name().endsWith(" · Jugendfeuerwehr"))
+                        .findFirst()
+                        .orElseThrow();
+        var campPlans = new FinanceDuesRepository()
+                .findPlans(partner.id(), List.of(), List.of(), List.of(youthMirror.id()), false);
+        assertEquals(1, campPlans.size(), "the Partnerwache collects its camp into the shared youth fund");
+        assertEquals(
+                2, campPlans.getFirst().paidCount(), "one member paid through the share, one by a statement there");
+        var copies = new FinanceClaimRepository().copiesOn(giro.id());
+        assertEquals(campPlans.getFirst().entryCount(), copies.size());
+        assertTrue(copies.stream().allMatch(payment -> payment.fundId() != null && payment.fundId() == youthFund.id()));
+        assertEquals(
+                2,
+                copies.stream().filter(payment -> payment.paidCents() > 0).count(),
+                "one copy paid by hand, one booked by its reference from the association's statement");
+        var statementRepo = new FinanceStatementRepository();
+        var lines = statementRepo.findOpen(giro.id()).stream()
+                .map(statement -> statementRepo.lines(statement.id()))
+                .filter(found ->
+                        found.stream().anyMatch(line -> line.purpose().equals(DemoFinancePartnerSeeder.INTEREST)))
+                .findFirst()
+                .orElseThrow();
+        assertTrue(
+                lines.stream()
+                        .anyMatch(line -> line.open() && line.purpose().equals(DemoFinancePartnerSeeder.INTEREST)),
+                "the interest waits for review");
+        var settled = lines.stream()
+                .filter(line -> line.byReference() && line.bookingId() != null)
+                .map(line -> line.bookingId())
+                .toList();
+        var paid = new FinanceClaimRepository().paidBy(settled).values();
+        assertTrue(
+                paid.stream().anyMatch(claim -> claim.originPartnerId() != null), "a partner's camp fee by reference");
+        assertTrue(
+                paid.stream().anyMatch(claim -> claim.duesEntryId() != null && claim.state() == ClaimState.SETTLED),
+                "an own member's dues by reference");
+        assertTrue(restrictionService.restrictedTo(
+                RestrictionType.FINANCE_PARTNER_ACCOUNT_BOOKKEEPERS,
+                youthMirror.id(),
+                memberOf(partner, DemoFinancePartnerSeeder.PARTNER_BOOKKEEPER)));
+
+        assertFalse(
+                finance.partnerSeeder().share(primary.id(), partner.id()), "a second seed shares and reads nothing");
+
+        assertEquals(1, finance.shares().sharesOf(giro).size());
+        assertEquals(3, new FinanceFundRepository().findByAccount(giro.id()).size());
+    }
+
+    private static Station stationNamed(String name) {
+        return stationRepo.findAll().stream()
+                .filter(station -> name.equals(station.name()))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static FederationPartner partnerRow(Station station, Station other) {
+        return federation.findPartners(station.id()).stream()
+                .filter(row -> other.uid().equals(row.partnerStationId()))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static int memberOf(Station station, String email) {
+        int account = accountRepo.findByEmail(email).orElseThrow().id();
+        return stationMemberRepo
+                .findByStationAndAccount(station.id(), account)
+                .orElseThrow()
+                .id();
+    }
+
     @Test
     @Order(2)
     void verifyAdminAccountCreated() {
@@ -830,6 +983,36 @@ class DemoServiceTest extends RepositoryTestBase {
         assertTrue(
                 stations.stream().anyMatch(s -> "Jugendfeuerwehr Musterstadt".equals(s.name())),
                 "Station 'Jugendfeuerwehr Musterstadt' should exist");
+    }
+
+    /**
+     * The full demo stations and the partner keep their finances, switched on as if before, so switching finance off
+     * and on in a story grants nothing, and the partner's checklist takes the shared giro account as its own; the
+     * mirror, the third station and the station left for the wizard start without them, like every new station.
+     */
+    @Test
+    @Order(3)
+    void financeIsOnWhereTheDemoKeepsIt() {
+        var onboarding = new FinanceOnboardingRepository();
+        for (String name : List.of("Jugendfeuerwehr Musterstadt", "JF Partnerwache")) {
+            var station = stationNamed(name);
+            assertFalse(stationRepo.findDisabledModules(station.id()).contains(StationModule.FINANCE), name);
+            assertTrue(onboarding.wasGranted(station.id()), name);
+        }
+        var financeAccounts = new FinanceAccountRepository();
+        var checklist = new FinanceOnboardingService(
+                        onboarding,
+                        financeAccounts,
+                        new FinancePartnerRepository(),
+                        new ReimbursementHandlers(financeAccounts, new FinanceFundRepository(), restrictionService),
+                        restrictionService)
+                .checklist(stationNamed("JF Partnerwache").id());
+        assertTrue(
+                checklist.holder() && checklist.account() && checklist.bookkeepers(),
+                "the partner keeps its money on the shared giro account, kept by one of its own: " + checklist);
+        for (String name : List.of("FF Musterstadt", "JF Nachbarstadt", "Wache Neuhausen (Einrichtung)")) {
+            assertTrue(stationRepo.findDisabledModules(stationNamed(name).id()).contains(StationModule.FINANCE), name);
+        }
     }
 
     /** Every demo station holds a calendar feed for a shared screen, showing what all members may see. */

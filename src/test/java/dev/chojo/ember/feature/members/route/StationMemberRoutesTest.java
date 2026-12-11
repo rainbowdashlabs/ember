@@ -12,6 +12,11 @@ import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.api.refusal.MemberRefusal;
 import dev.chojo.ember.feature.legal.service.GdprDeletionService;
+import dev.chojo.ember.feature.members.entity.FormerBlock;
+import dev.chojo.ember.feature.members.entity.FormerBlockKind;
+import dev.chojo.ember.feature.members.entity.FormerCheckReport;
+import dev.chojo.ember.feature.members.entity.LeavingPoint;
+import dev.chojo.ember.feature.members.entity.LeavingPointKind;
 import dev.chojo.ember.feature.members.entity.MemberWithName;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.service.FormerMemberService;
@@ -60,6 +65,7 @@ class StationMemberRoutesTest {
     private MemberPickerService pickerService;
     private MemberSetupMailService setupMail;
     private UserTypeChangeService userTypeChanges;
+    private FormerMemberService formerMembers;
     private RouteHarness harness;
 
     private static StationMember member(int stationId, boolean former) {
@@ -91,6 +97,7 @@ class StationMemberRoutesTest {
         pickerService = mock(MemberPickerService.class);
         setupMail = mock(MemberSetupMailService.class);
         userTypeChanges = mock(UserTypeChangeService.class);
+        formerMembers = mock(FormerMemberService.class);
         when(memberService.findById(7)).thenReturn(Optional.of(member(STATION_ID, false)));
         when(memberService.findById(8)).thenReturn(Optional.of(member(99, false)));
         when(memberViews.withCompleteness(any(StationMember.class))).thenReturn(named());
@@ -100,7 +107,7 @@ class StationMemberRoutesTest {
                 memberViews,
                 pickerService,
                 setupMail,
-                mock(FormerMemberService.class),
+                formerMembers,
                 mock(GdprDeletionService.class),
                 mock(MemberIdentityFactory.class),
                 mock(RestrictionService.class),
@@ -180,6 +187,31 @@ class StationMemberRoutesTest {
         });
 
         verify(setupMail, never()).resend(any());
+    }
+
+    /**
+     * The check before marking a member former answers what its service reports, for an editor of the register, and
+     * finds no member of another station.
+     */
+    @Test
+    void theFormerCheckAnswersWhatItsServiceReports() {
+        var report = new FormerCheckReport(
+                false,
+                List.of(new FormerBlock(FormerBlockKind.INVENTORY, 2)),
+                List.of(new LeavingPoint(LeavingPointKind.OPEN_CLAIMS, 1, null, null)));
+        when(formerMembers.check(any(), eq(7))).thenReturn(report);
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION_ID, StationPermission.MEMBER_EDIT));
+            var answer = json(client.get(PREFIX + "/station-members/7/former-check", editor));
+            assertEquals("INVENTORY", answer.get("blocks").get(0).get("kind").asString());
+            assertEquals(2, answer.get("blocks").get(0).get("count").asInt());
+            assertEquals("OPEN_CLAIMS", answer.get("points").get(0).get("kind").asString());
+            assertEquals(
+                    GeneralRefusal.NOT_HERE_OR_NOT_YOURS,
+                    refusalOf(client.get(PREFIX + "/station-members/8/former-check", editor)));
+            assertEquals(403, get(client, "/station-members/7/former-check").code());
+        });
     }
 
     @Test

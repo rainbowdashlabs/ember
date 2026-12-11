@@ -10,6 +10,7 @@ import {toIsoDate} from '@/util/format'
 import {EventType} from './generated/schema'
 import type {
     AbsentMemberResponse,
+    AppointmentField,
     AwaitingAnswer,
     BatchCreateRequest,
     BatchRow,
@@ -18,24 +19,23 @@ import type {
     CancellationNotice,
     CancelledEventDate,
     CategoryManagers,
+    CategoryRequest,
     ChangeNotice,
     ChangePreview,
-    CategoryRequest,
     CreateTemplateRequest,
     DateDeadlines,
     DatedEvent,
-    EmbeddedEvent,
     EmbedReference,
+    EmbeddedEvent,
     EnrichedFederationRegistration,
     EventAttachment,
     EventBreak,
     EventCategory,
-    AppointmentField,
     EventFieldDefault,
     EventLinks,
     EventRegistration,
+    EventRegistrationField,
     EventRegistrationFieldValue,
-    PartnerAnswers,
     EventRegistrationOpening,
     EventRequest,
     EventRestrictions,
@@ -44,26 +44,27 @@ import type {
     EventTemplateFieldData,
     FederatedEventItem,
     FederatedRegistrationAnswer,
-    PartnerAgreementOffer,
-    PartnerDocumentToSign,
     FederationShareResponse,
     FieldDefaultEntry,
     GenerateDatesRequest,
     MessageResponse,
     NextDate,
+    PartnerAgreementOffer,
+    PartnerAnswers,
+    PartnerDocumentToSign,
+    PartnerEventDetail,
     PartnerPlacesView,
     PickerEvent,
     Places,
     QueueOrder,
     RegistrationCount,
+    RegistrationDeadline,
     RegistrationFieldDefinition,
-    EventRegistrationField,
     RegistrationResponse,
     RegistrationStatsResponse,
     RegistrationStatus,
-    RemoteAttachment,
-    PartnerEventDetail,
     RegistrationTemplateField,
+    RemoteAttachment,
     RemoteMemberRegistration,
     RestrictionAudience,
     SetEventFieldsRequest,
@@ -74,6 +75,7 @@ import type {
     UpcomingEventOccurrence,
     UpdateTemplateRequest,
     WhenFull,
+    WithdrawalDeadlineView,
     WithdrawalResponse,
 } from './generated/schema'
 
@@ -633,6 +635,30 @@ export async function setEventReminders(eventId: number, daysBefore: number[]): 
 
 export async function setTemplateReminders(templateId: number, daysBefore: number[]): Promise<void> {
     await client.put(`/event-templates/${templateId}/reminders`, { daysBefore })
+}
+
+/** What a withdrawal deadline belongs to: an appointment, an event group or a template. */
+export type WithdrawalDeadlineOwner = {kind: 'event' | 'group' | 'template'; id: number}
+
+function withdrawalDeadlinePath(owner: WithdrawalDeadlineOwner): string {
+    if (owner.kind === 'group') return `/events/groups/${owner.id}/withdrawal-deadline`
+    if (owner.kind === 'template') return `/event-templates/${owner.id}/withdrawal-deadline`
+    return `/events/${owner.id}/withdrawal-deadline`
+}
+
+/**
+ * The withdrawal deadline of an appointment, event group or template, with when it closes: for an appointment on
+ * the date asked about, for an event group before its first part.
+ */
+export async function getWithdrawalDeadline(owner: WithdrawalDeadlineOwner, date?: string): Promise<WithdrawalDeadlineView> {
+    const res = await client.get<WithdrawalDeadlineView>(withdrawalDeadlinePath(owner), {params: date ? {date} : undefined})
+    return res.data
+}
+
+/** Sets the withdrawal deadline of an appointment, event group or template; no deadline removes it. */
+export async function setWithdrawalDeadline(owner: WithdrawalDeadlineOwner, rule: RegistrationDeadline): Promise<WithdrawalDeadlineView> {
+    const res = await client.put<WithdrawalDeadlineView>(withdrawalDeadlinePath(owner), rule)
+    return res.data
 }
 
 export async function generateDates(data: GenerateDatesRequest): Promise<BatchRow[]> {

@@ -6,7 +6,7 @@
 import {describe, expect, it} from 'vitest'
 import {eventWizardSteps, initialEventAnswers, type EventWizardAnswers} from './eventWizard'
 
-const all = {templates: true, partners: true}
+const all = {templates: true, partners: true, fee: true}
 
 function stepIds(offers = all): string[] {
     return eventWizardSteps((id, part) => `${id}.${part}`, offers)
@@ -20,9 +20,9 @@ function validAt(id: string, answers: EventWizardAnswers): boolean {
 
 /** Which steps the appointment wizard asks, and what it needs before it goes on. */
 describe('eventWizard', () => {
-    it('asks for a template only where there are templates, and sharing only where there are partners', () => {
-        expect(stepIds()).toEqual(['template', 'what', 'attendance', 'where', 'who', 'registration', 'partners', 'summary'])
-        expect(stepIds({templates: false, partners: false})).toEqual(['what', 'attendance', 'where', 'who', 'registration', 'summary'])
+    it('asks for a template only where there are templates, sharing only where there are partners, and a fee only where one may be asked', () => {
+        expect(stepIds()).toEqual(['template', 'what', 'attendance', 'where', 'who', 'registration', 'fee', 'partners', 'summary'])
+        expect(stepIds({templates: false, partners: false, fee: false})).toEqual(['what', 'attendance', 'where', 'who', 'registration', 'summary'])
     })
 
     it('goes on from the template step once the reader chose how to start', () => {

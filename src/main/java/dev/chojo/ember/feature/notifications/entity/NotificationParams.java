@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.inventory.entity.StepActor;
 import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -648,4 +649,133 @@ public sealed interface NotificationParams {
             return memberName == null ? null : "NAMED";
         }
     }
+
+    /**
+     * A member asks for money they laid out back: filed with the station, or assigned to an account and fund.
+     *
+     * @param memberName  the member's name
+     * @param description what the money was laid out for
+     */
+    record ReimbursementSubmitted(String memberName, String description) implements NotificationParams {}
+
+    /**
+     * A reimbursement moved on for the member who filed it: approved or paid.
+     *
+     * @param description what the money was laid out for
+     */
+    record ReimbursementProgress(String description) implements NotificationParams {}
+
+    /**
+     * A reimbursement was turned down.
+     *
+     * @param description what the money was laid out for
+     * @param reason      why it was turned down
+     */
+    record ReimbursementRejected(String description, String reason) implements NotificationParams {}
+
+    /**
+     * A member owes dues under a plan, with where to pay them. A notice from before the payment details were
+     * carried has the plan's name only.
+     *
+     * @param planName what the plan is called
+     * @param kind     what kind of dues the plan asks, the name of a {@code DuesKind}, or null on an older notice
+     * @param amount   what the member owes in euro cents, or null on an older notice
+     * @param payee    who the money goes to, or null where none is known
+     * @param iban     the IBAN to transfer to, or null for an account without one
+     * @param purpose  what the transfer carries, the reference first, or null on an older notice
+     */
+    record DuesOwed(
+            String planName,
+            @Nullable String kind,
+            @Nullable Long amount,
+            @Nullable String payee,
+            @Nullable String iban,
+            @Nullable String purpose)
+            implements NotificationParams {
+
+        /**
+         * The plan's name only, as a notice without payment details reads.
+         *
+         * @param planName what the plan is called
+         */
+        public DuesOwed(String planName) {
+            this(planName, null, null, null, null, null);
+        }
+
+        /** The sentence with a transfer to an IBAN, or with the payee and purpose where there is no IBAN. */
+        @Override
+        public @Nullable String variant() {
+            if (amount == null || payee == null || purpose == null) return null;
+            return iban != null ? "TRANSFER" : "PAYEE";
+        }
+    }
+
+    /**
+     * A member's dues are paid in full.
+     *
+     * @param planName what the plan is called
+     * @param kind     what kind of dues the plan asks, the name of a {@code DuesKind}, or null on an older notice
+     */
+    record DuesPaid(String planName, @Nullable String kind) implements NotificationParams {}
+
+    /**
+     * Somebody who keeps the books changed or removed a member's bank details for them.
+     *
+     * @param memberName the member whose bank details changed
+     * @param actorName  who changed them
+     * @param iban       the new IBAN masked to its last digits, or null where the details were removed
+     */
+    record BankChanged(
+            String memberName, String actorName, @Nullable String iban) implements NotificationParams {
+        /** The sentence for details removed, which names no IBAN. */
+        @Override
+        public @Nullable String variant() {
+            return iban == null ? "REMOVED" : null;
+        }
+    }
+
+    /**
+     * A member was marked former while the finances still held something open for them. Only what there is shows in
+     * the sentence, so the counts and the names are null where there is none.
+     *
+     * @param memberName     the member's name
+     * @param claims         how many open claims they owe or are owed, null for none
+     * @param reimbursements how many of their reimbursements still run, null for none
+     * @param soleOf         the accounts and funds nobody keeps the books of now, null where there are none
+     */
+    record MemberLeft(
+            String memberName,
+            @Nullable Integer claims,
+            @Nullable Integer reimbursements,
+            @Nullable String soleOf) implements NotificationParams {
+        /** The sentence naming exactly what is open: claims, running reimbursements and places left without keeper. */
+        @Override
+        public @Nullable String variant() {
+            var parts = new ArrayList<String>();
+            if (claims != null) parts.add("CLAIMS");
+            if (reimbursements != null) parts.add("REIMBURSEMENTS");
+            if (soleOf != null) parts.add("SOLE");
+            return parts.isEmpty() ? null : String.join("_", parts);
+        }
+    }
+
+    /**
+     * An invoice is coming due or was due and is still open: an incoming one a few days before its due day, an
+     * outgoing one from the day after it.
+     *
+     * @param name     the invoice number, or else the party's name, empty where it has neither
+     * @param dueOn    the day it is due
+     * @param incoming whether the station pays it, rather than being paid
+     */
+    record InvoiceDue(@Nullable String name, LocalDate dueOn, boolean incoming) implements NotificationParams {
+        /** The sentence for an invoice the station pays or is paid, with or without a name to show. */
+        @Override
+        public @Nullable String variant() {
+            String side = incoming ? "INCOMING" : "OUTGOING";
+            return name == null || name.isBlank() ? side + "_UNNAMED" : side;
+        }
+    }
+
+    /** New invoices arrived in the inbox. It carries nothing, so the inbox has one unread notice however many came. */
+    record InboxArrived() implements NotificationParams {}
 }

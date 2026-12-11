@@ -16,14 +16,14 @@ test.describe('Checklists', () => {
      * one. The mark has to survive a reload, which is what shows it reached the server.
      */
     test('a tick on a checklist is kept', async ({managerPage: page}) => {
-        await page.goto('/station/checklist')
+        await page.goto('/org/checklist')
 
         await page.locator('main').getByText(/./).first().waitFor()
         await page.getByRole('link').filter({hasText: /./}).first().waitFor().catch(() => undefined)
 
         const entry = page.locator('main [class*="cursor-pointer"]').first()
         await entry.click()
-        await page.waitForURL(/\/station\/checklist\/\d+/)
+        await page.waitForURL(/\/org\/checklist\/\d+/)
 
         const cell = page.getByRole('switch').first()
         await expect(cell).toBeVisible()
@@ -38,7 +38,7 @@ test.describe('Checklists', () => {
     test('a checklist is created', async ({managerPage: page}) => {
         const checklist = unique('Checkliste')
 
-        await page.goto('/station/checklist')
+        await page.goto('/org/checklist')
         await page.getByRole('button', {name: 'Neue Checkliste'}).click()
 
         const fields = page.getByRole('textbox')
@@ -90,7 +90,7 @@ test.describe('Checklists', () => {
             {headers, data: {memberId: people[0]!.id}})
         expect(early.ok(), `the first place was taken (${await early.text()})`).toBeTruthy()
 
-        await page.goto('/station/checklist')
+        await page.goto('/org/checklist')
         await page.getByRole('button', {name: 'Neue Checkliste'}).click()
 
         const fields = page.getByRole('textbox')
@@ -104,7 +104,7 @@ test.describe('Checklists', () => {
         await page.getByText(appointment).last().click()
 
         await page.getByTestId('modal').getByRole('button', {name: 'Speichern'}).click()
-        await page.waitForURL(/\/station\/checklist\/\d+/)
+        await page.waitForURL(/\/org\/checklist\/\d+/)
 
         await expect(page.getByTestId('checklist-follows'), 'the header says what it follows').toBeVisible()
         await expect(page.getByText(people[0]!.name).first(), 'the place taken before the list was made')

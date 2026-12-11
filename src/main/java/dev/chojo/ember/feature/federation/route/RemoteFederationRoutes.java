@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.federation.entity.FederationContract;
 import dev.chojo.ember.feature.federation.service.FederationEnrollmentService;
 import dev.chojo.ember.feature.federation.service.FederationService;
 import dev.chojo.ember.feature.federation.service.RemoteUrlValidator;
+import dev.chojo.ember.feature.federation.transport.FederationBodies;
 import dev.chojo.ember.feature.storage.service.StationReadOnlyGuard;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -110,7 +111,7 @@ public class RemoteFederationRoutes implements Routes {
      * outcome into a status code the calling instance can act on.
      */
     private void handshake(Context ctx) {
-        switch (enrollmentService.acceptHandshake(ctx.bodyAsClass(HandshakeRequest.class))) {
+        switch (enrollmentService.acceptHandshake(FederationBodies.parse(ctx, HandshakeRequest.class))) {
             case FederationEnrollmentService.Handshake.Accepted accepted -> ctx.json(accepted.response());
             case FederationEnrollmentService.Handshake.Rejected rejected -> reject(ctx, rejected.reason());
         }
@@ -139,7 +140,7 @@ public class RemoteFederationRoutes implements Routes {
     private void registerWebhook(Context ctx) {
         var partner = FederationSession.requirePartner(ctx);
         readOnlyGuard.requireWritable(partner.stationId());
-        var req = ctx.bodyAsClass(WebhookRegisterRequest.class);
+        var req = FederationBodies.parse(ctx, WebhookRegisterRequest.class);
         if (req.webhookUrl() == null || req.webhookUrl().isBlank()) {
             throw FederationRefusal.WEBHOOK_ADDRESS_MISSING.raise();
         }
@@ -180,7 +181,7 @@ public class RemoteFederationRoutes implements Routes {
     private void announceHostChange(Context ctx) {
         var partner = FederationSession.requirePartner(ctx);
         readOnlyGuard.requireWritable(partner.stationId());
-        var req = ctx.bodyAsClass(AnnounceRequest.class);
+        var req = FederationBodies.parse(ctx, AnnounceRequest.class);
         if (req.newHost() == null || req.newHost().isBlank()) {
             throw FederationRefusal.ANNOUNCED_HOST_MISSING.raise();
         }
@@ -199,7 +200,7 @@ public class RemoteFederationRoutes implements Routes {
     private void onMemberNameChanged(Context ctx) {
         var partner = FederationSession.requirePartner(ctx);
         readOnlyGuard.requireWritable(partner.stationId());
-        var req = ctx.bodyAsClass(MemberNameChangedWebhook.class);
+        var req = FederationBodies.parse(ctx, MemberNameChangedWebhook.class);
         shares.invalidateName(partner.id(), req.remoteMemberId());
         ctx.json(new StatusResponse("ok"));
     }

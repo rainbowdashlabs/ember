@@ -16,7 +16,7 @@ import DataTable from '@/components/table/DataTable.vue'
 import TRow from '@/components/table/TRow.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 
-/** Help for the list of lost pieces under Inventar → Organisation → Verloren. */
+/** Help for the list of lost pieces under Inventar → Abwicklung → Verloren. */
 const {t} = useI18n()
 </script>
 

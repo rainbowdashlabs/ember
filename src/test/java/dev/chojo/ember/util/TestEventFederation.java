@@ -11,7 +11,10 @@ import dev.chojo.ember.feature.comment.service.CommentService;
 import dev.chojo.ember.feature.events.repository.EventFederationRepository;
 import dev.chojo.ember.feature.events.repository.EventGroupPartnerRepository;
 import dev.chojo.ember.feature.events.repository.EventGroupRepository;
+import dev.chojo.ember.feature.events.repository.EventRegistrationRepository;
+import dev.chojo.ember.feature.events.repository.EventRepository;
 import dev.chojo.ember.feature.events.repository.PartnerPlacesRepository;
+import dev.chojo.ember.feature.events.repository.WithdrawalDeadlineRepository;
 import dev.chojo.ember.feature.events.service.EventAttachmentService;
 import dev.chojo.ember.feature.events.service.EventCommentFederation;
 import dev.chojo.ember.feature.events.service.EventCrudService;
@@ -25,6 +28,7 @@ import dev.chojo.ember.feature.events.service.PartnerEventService;
 import dev.chojo.ember.feature.events.service.PartnerPlacesService;
 import dev.chojo.ember.feature.events.service.PartnerQuestionService;
 import dev.chojo.ember.feature.events.service.PartnerStatusNotices;
+import dev.chojo.ember.feature.events.service.WithdrawalDeadlineService;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.service.FederationEntityResolver;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
@@ -149,7 +153,13 @@ public record TestEventFederation(
                 parts.eventGroupRepository(),
                 parts.registrationService(),
                 parts.partnerQuestions(),
-                eventBus);
+                eventBus,
+                new WithdrawalDeadlineService(
+                        new WithdrawalDeadlineRepository(),
+                        new EventRepository(),
+                        parts.occurrenceCalendar(),
+                        new EventRegistrationRepository(),
+                        parts.eventGroupRepository()));
         var client = new PartnerEventService(
                 parts.federationService(),
                 parts.transport(),

@@ -170,8 +170,8 @@ test.describe('Cluster storage backend', () => {
             {headers: stationHeaders, data: sftpTarget()})
         expect(refused.ok(), 'and the endpoint refuses the same act posted directly').toBeFalsy()
 
-        await own.stationPage.request.get('/station/manage/storage/backend')
-        await own.stationPage.goto('/station/manage/storage/backend')
+        await own.stationPage.request.get('/org/manage/storage/backend')
+        await own.stationPage.goto('/org/manage/storage/backend')
         await expect(own.stationPage.getByTestId('station-storage-locked')).toBeVisible()
 
         await own.stationPage.context().close()

@@ -28,7 +28,7 @@ describe('DiscoveryTile', () => {
         hasPublicBlog: true,
         waitingListOpen: true,
     }
-    const local = createDiscoveryEntry({...offers, publicPageUrl: '/public/station/wache-hier'})
+    const local = createDiscoveryEntry({...offers, publicPageUrl: '/public/org/wache-hier'})
     const remote = createRemoteDiscoveryEntry({...offers, name: 'Wache Hier'})
 
     function tile(station: DiscoveryEntry, viewer: DiscoveryViewer = invitingPage()) {
@@ -54,7 +54,7 @@ describe('DiscoveryTile', () => {
     it('links the same parts of the public page for both, each on the instance the station lives on', () => {
         const parts = ['/waitlist', '/knowledge', '/calendar', '/blog', '']
 
-        expect(hrefs(local, '/public/station/wache-hier')).toEqual(parts)
+        expect(hrefs(local, '/public/org/wache-hier')).toEqual(parts)
         expect(hrefs(remote, 'https://feuer.example:8443/public/station/wache-dort')).toEqual(parts)
     })
 
@@ -68,7 +68,7 @@ describe('DiscoveryTile', () => {
     it('names each offer as a chip and the address the station published', () => {
         const text = visibleText(local)
 
-        for (const label of ['Warteliste offen', 'Wiki', 'Kalender', 'Blog', 'Zur Wache', 'Hauptstraße 1, Musterstadt']) {
+        for (const label of ['Warteliste offen', 'Wiki', 'Kalender', 'Blog', 'Zur Organisation', 'Hauptstraße 1, Musterstadt']) {
             expect(text).toContain(label)
         }
     })
@@ -120,9 +120,9 @@ describe('DiscoveryTile', () => {
         it('marks the reader\'s own station as theirs from the entry alone', () => {
             const own = tile({...local, isOwnStation: true, canRequest: false, canInvite: false})
 
-            expect(own.text()).toContain('Meine Wache')
+            expect(own.text()).toContain('Meine Organisation')
             expect(own.text()).not.toContain('Verbinden')
-            expect(tile(local).text()).not.toContain('Meine Wache')
+            expect(tile(local).text()).not.toContain('Meine Organisation')
         })
 
         it('marks a partner as connected', () => {

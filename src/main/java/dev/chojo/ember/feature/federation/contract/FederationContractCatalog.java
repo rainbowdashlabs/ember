@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.events.route.RemoteEventGroupRoutes;
 import dev.chojo.ember.feature.events.route.RemoteEventRoutes;
 import dev.chojo.ember.feature.federation.route.RemoteFederationRoutes;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes;
 import dev.chojo.ember.feature.inventory.route.RemoteInventoryTagRoutes;
 import dev.chojo.ember.feature.knowledgebase.route.RemoteKnowledgeBaseRoutes;
 import dev.chojo.ember.feature.news.route.RemoteNewsRoutes;
@@ -49,7 +50,8 @@ public final class FederationContractCatalog {
                     RemoteBoardTicketRoutes.CONTRACT,
                     RemoteBoardTicketDetailRoutes.CONTRACT,
                     RemoteBoardTicketLinkRoutes.CONTRACT,
-                    RemoteSigningRoutes.CONTRACT)
+                    RemoteSigningRoutes.CONTRACT,
+                    RemoteFinanceRoutes.CONTRACT)
             .flatMap(List::stream)
             .toList();
 

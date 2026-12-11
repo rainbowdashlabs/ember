@@ -138,6 +138,10 @@ const templates = computed(() => [{id: 4, name: t('helpCenter.eventEdit.exampleG
       </ButtonRow>
       <p>{{ t('helpCenter.eventGroupEdit.partRulesText') }}</p>
     </HelpSection>
+    <HelpSection :title="t('helpCenter.eventGroupEdit.feeTitle')">
+      <p>{{ t('helpCenter.eventGroupEdit.feeText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.eventGroupEdit.sharingTitle')">
       <p>{{ t('helpCenter.eventGroupEdit.sharingText') }}</p>
       <p>{{ t('helpCenter.eventGroupEdit.sharingPlacesText') }}</p>

@@ -30,7 +30,8 @@ public record FederationRequest(FederationEndpoint endpoint, String path) {
     public FederationRequest query(String name, Object value) {
         String separator = path.contains("?") ? "&" : "?";
         String encoded = URLEncoder.encode(String.valueOf(value), StandardCharsets.UTF_8);
-        return new FederationRequest(endpoint, path + separator + name + "=" + encoded);
+        return new FederationRequest(
+                endpoint, path + separator + URLEncoder.encode(name, StandardCharsets.UTF_8) + "=" + encoded);
     }
 
     /**

@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, onMounted, ref} from 'vue'
+import {computed, onMounted, ref, toRef} from 'vue'
 import {useI18n} from 'vue-i18n'
 import PermissionPicker from '@/components/input/PermissionPicker.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
@@ -12,26 +12,22 @@ import Alert from '@/components/feedback/Alert.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import ErrorButton from '@/components/button/ErrorButton.vue'
-import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import ButtonRow from '@/components/button/ButtonRow.vue'
-import Modal from '@/components/feedback/Modal.vue'
-import SectionHeader from '@/components/typography/SectionHeader.vue'
 import MemberUserTypeSelect from './MemberUserTypeSelect.vue'
 import MemberGroupChips from './MemberGroupChips.vue'
 import MemberTagChips from './MemberTagChips.vue'
-import {
-  StationUserType,
-  type MemberGroup,
-  type MemberGroupSet,
-  type MemberWithName,
-  type MyInventoryItem,
-  type Permission,
-  type UserTag,
+import type {
+  MemberGroup,
+  MemberGroupSet,
+  MemberWithName,
+  Permission,
+  UserTag,
 } from '@/api/generated/schema'
 import {stationMembers, memberGroups} from '@/api'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useConfirmAction} from '@/composables/useConfirmAction'
 import {useRuleOwners} from '@/composables/useRuleOwners'
+import FormerMemberDialog from '../former/FormerMemberDialog.vue'
+import {useFormerCheck} from '../former/useFormerCheck'
 import {describeFailure, type Failure} from '@/util/failure'
 
 const {t} = useI18n()
@@ -56,7 +52,6 @@ const props = defineProps<{
   initialGroupIds: Set<number>
   initialTagIds: Set<number>
   lockedPermissions: Map<string, string>
-  memberInventory: MyInventoryItem[]
 }>()
 
 const emit = defineEmits<{
@@ -122,18 +117,9 @@ async function onPermissionsChange(newIds: Set<number>) {
 
 const formerSuccess = ref(false)
 
-const formerBlockReasons = computed(() => {
-  const reasons: string[] = []
-  if (props.memberInventory.length > 0) {
-    reasons.push(t('memberDetail.formerBlockInventory', {count: props.memberInventory.length}))
-  }
-  const forbidden: string[] = [StationUserType.GUARDIAN, StationUserType.MANAGER]
-  if (forbidden.includes(editUserType.value)) {
-    reasons.push(t('memberDetail.formerBlockRole'))
-  }
-  return reasons
-})
-const canMarkFormer = computed(() => formerBlockReasons.value.length === 0)
+const {report: formerCheck, failure: formerCheckFailure, load: loadFormerCheck} =
+    useFormerCheck(toRef(props, 'memberId'), ref(true))
+const canMarkFormer = computed(() => formerCheck.value?.canMarkFormer === true)
 
 const {running: markingFormer, failure: formerFailure, run: markFormer} = useAsyncAction(async () => {
   failure.value = null
@@ -141,17 +127,23 @@ const {running: markingFormer, failure: formerFailure, run: markFormer} = useAsy
   formerSuccess.value = true
 })
 
-const {show: showFormerModal, request: requestMarkFormer, confirm: confirmMarkFormer} = useConfirmAction<true>({
+const {show: showFormerModal, target: formerTarget, request: requestMarkFormer, confirm: confirmMarkFormer} = useConfirmAction<true>({
   onConfirm: async () => { await markFormer() },
 })
 
 /**
  * Asks before marking the member former, which shift skips. A member who cannot be marked yet gets
- * the dialog either way, since it is what names the reasons.
+ * the dialog either way, since it shows the reasons. The check is read again on every opening, since
+ * the type or the inventory may have changed meanwhile.
  */
 function openFormerModal() {
-  if (canMarkFormer.value) requestMarkFormer(true)
-  else showFormerModal.value = true
+  void loadFormerCheck()
+  if (canMarkFormer.value) {
+    requestMarkFormer(true)
+    return
+  }
+  formerTarget.value = true
+  showFormerModal.value = true
 }
 </script>
 
@@ -191,29 +183,13 @@ function openFormerModal() {
     </div>
     <Alert v-if="formerSuccess" variant="success">{{ t('memberDetail.formerSuccess') }}</Alert>
 
-    <Modal v-model="showFormerModal">
-      <div class="space-y-4">
-        <SectionHeader>{{ t('memberDetail.markFormerTitle') }}</SectionHeader>
-        <template v-if="canMarkFormer">
-          <p class="text-sm">{{ t('memberDetail.markFormerConfirm', {name: member?.name || member?.email || ''}) }}</p>
-          <p class="text-xs text-(--text-muted)">{{ t('memberDetail.markFormerHint') }}</p>
-          <ButtonRow pair align="end">
-            <SecondaryButton @click="showFormerModal = false">{{ t('common.cancel') }}</SecondaryButton>
-            <ErrorButton :disabled="markingFormer" @click="confirmMarkFormer">
-              {{ markingFormer ? t('common.loading') : t('memberDetail.markFormer') }}
-            </ErrorButton>
-          </ButtonRow>
-        </template>
-        <template v-else>
-          <p class="text-sm">{{ t('memberDetail.formerBlocked') }}</p>
-          <ul class="list-disc list-inside text-sm text-error space-y-1">
-            <li v-for="(reason, i) in formerBlockReasons" :key="i">{{ reason }}</li>
-          </ul>
-          <div class="flex justify-end">
-            <SecondaryButton @click="showFormerModal = false">{{ t('common.close') }}</SecondaryButton>
-          </div>
-        </template>
-      </div>
-    </Modal>
+    <FormerMemberDialog
+        v-model="showFormerModal"
+        :member-name="member?.name || member?.email || ''"
+        :report="formerCheck"
+        :failure="formerCheckFailure"
+        :marking="markingFormer"
+        @confirm="confirmMarkFormer"
+    />
   </div>
 </template>

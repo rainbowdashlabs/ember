@@ -16,7 +16,7 @@ const {load, completedAt} = useSetupStatus()
 onMounted(async () => {
     await load()
     if (completedAt.value) {
-        router.replace('/station/dashboard/overview')
+        router.replace('/org/dashboard/overview')
         return
     }
     router.replace({name: stepRouteName('welcome')})

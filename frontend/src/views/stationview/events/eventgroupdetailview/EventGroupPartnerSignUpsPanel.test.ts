@@ -137,7 +137,7 @@ describe('EventGroupPartnerSignUpsPanel', () => {
 
     const [deciding, waiting, other] = wrapper.findAll('[data-testid="event-group-partner-sign-up-row"]')
     for (const row of [deciding!, waiting!]) {
-      expect(row.text()).toContain('Die Partnerwache entscheidet selbst')
+      expect(row.text()).toContain('Die Partnerorganisation entscheidet selbst')
       expect(row.find('[data-testid="event-group-partner-accept"]').exists()).toBe(false)
       expect(row.find('[data-testid="event-group-partner-deny"]').exists()).toBe(false)
     }

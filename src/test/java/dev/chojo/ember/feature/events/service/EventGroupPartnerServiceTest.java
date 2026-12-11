@@ -31,6 +31,7 @@ import dev.chojo.ember.feature.events.repository.EventGroupSettingsRepository;
 import dev.chojo.ember.feature.events.repository.EventRegistrationFieldRepository;
 import dev.chojo.ember.feature.events.repository.PartnerEventGroupSignupRepository;
 import dev.chojo.ember.feature.events.repository.RegistrationQueueRepository;
+import dev.chojo.ember.feature.events.repository.WithdrawalDeadlineRepository;
 import dev.chojo.ember.feature.events.route.RemoteEventGroupRoutes;
 import dev.chojo.ember.feature.events.route.RemoteEventGroupRoutes.RemoteEventGroupSignUpStatus;
 import dev.chojo.ember.feature.federation.FederationTestTransport;
@@ -190,7 +191,18 @@ class EventGroupPartnerServiceTest extends RepositoryTestBase {
                 stationMemberRepo,
                 notifier,
                 new PartnerStatusNotices(notifier, memberNameResolver));
-        transport.serve(new EventGroupPartnerServer(partners, eventGroups, signUps), partnerSide);
+        transport.serve(
+                new EventGroupPartnerServer(
+                        partners,
+                        eventGroups,
+                        signUps,
+                        new WithdrawalDeadlineService(
+                                new WithdrawalDeadlineRepository(),
+                                eventRepo,
+                                occurrenceCalendar,
+                                eventRegistrationRepo,
+                                new EventGroupRepository())),
+                partnerSide);
         eventGroup = jugendflamme(null);
     }
 

@@ -13,6 +13,8 @@ const api = vi.hoisted(() => ({
     getRestrictions: vi.fn(),
     getEventFields: vi.fn(),
     getEventReminders: vi.fn(),
+    getWithdrawalDeadline: vi.fn(async () => ({rule: {kind: 'NONE' as const, at: null, offsetMinutes: null, anchor: null}, closesAt: null})),
+    setWithdrawalDeadline: vi.fn(async () => ({rule: {kind: 'NONE' as const, at: null, offsetMinutes: null, anchor: null}, closesAt: null})),
     getNextDate: vi.fn(),
     listEventAttachments: vi.fn(),
 }))

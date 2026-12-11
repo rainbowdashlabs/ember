@@ -71,7 +71,7 @@ test.describe('A table of people', () => {
         expect(signedUp.ok(), `somebody is coming (${await signedUp.text()})`).toBeTruthy()
 
         try {
-            await managerPage.goto(`/station/events/${eventId}`)
+            await managerPage.goto(`/org/events/${eventId}`)
             await managerPage.getByRole('tab', {name: 'Anmeldungen'}).click()
 
             await managerPage.getByTestId('registration-table-menu-trigger').click()
@@ -112,7 +112,7 @@ test.describe('A table of people', () => {
         const eventId = (await created.json()).id
 
         try {
-            await memberPage.goto(`/station/events/${eventId}`)
+            await memberPage.goto(`/org/events/${eventId}`)
             await memberPage.getByRole('tab', {name: 'Anmeldungen'}).click()
             await expect(
                 memberPage.getByTestId('registration-table-menu-trigger'),
@@ -131,7 +131,7 @@ test.describe('A table of people', () => {
 
     /** The register hands out the same sheet, through the export it already had. */
     test('the register offers the same table', async ({managerPage}) => {
-        await managerPage.goto('/station/members/list')
+        await managerPage.goto('/org/members/list')
         await managerPage.getByTestId('members-export').click()
         await managerPage.getByTestId('member-select-all').check()
         await managerPage.getByTestId('members-export-continue').click()

@@ -88,7 +88,7 @@ let conditionalAbort: AbortController | null = null
 onMounted(async () => {
   if (hasSessionCookie()) {
     const parkedDeepLink = route.query.redirect as string | undefined
-    navigateTo(parkedDeepLink?.startsWith('/') ? parkedDeepLink : '/station/dashboard/overview')
+    navigateTo(parkedDeepLink?.startsWith('/') ? parkedDeepLink : '/org/dashboard/overview')
     return
   }
 

@@ -1286,6 +1286,9 @@ public enum InventoryRefusal implements Refusal {
     /** A kind asked for to lay out the fields of a new piece that belongs to another inventory. */
     FIELD_KIND_NOT_HERE_FOR_INVENTORY(345, HttpStatus.NOT_FOUND, Sentences.ITEM_KIND_NOT_HERE),
 
+    /** A procurement price below zero or above what an amount may be. */
+    PROCUREMENT_PRICE_INVALID(346, HttpStatus.BAD_REQUEST, "The price has to be between 0 and 999,999,999.99 euros"),
+
     /** A change to several pieces that names none. */
     BATCH_NOTHING_SELECTED(360, HttpStatus.BAD_REQUEST, "No piece was selected, so nothing was changed"),
 

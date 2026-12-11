@@ -27,7 +27,7 @@ describe('MailProviderStanding', () => {
         })}})
 
         expect(view.text()).toContain('120 von 300 heute versendet')
-        expect(view.text()).toContain('Wachen heute: 40 von 150')
+        expect(view.text()).toContain('Organisationen heute: 40 von 150')
         expect(view.text()).toContain('Nord 40')
     })
 
@@ -37,7 +37,7 @@ describe('MailProviderStanding', () => {
         })}})
 
         expect(view.text()).toContain('Instanz')
-        expect(view.text()).toContain('4 Mails dieser Wache heute')
+        expect(view.text()).toContain('4 Mails dieser Organisation heute')
         expect(view.text()).not.toContain('von 300')
         expect(view.text()).toContain('Tageslimit erreicht')
     })

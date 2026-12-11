@@ -26,7 +26,7 @@ const noneDenied = new Set<never>()
       <p>{{ t('helpCenter.modules.howToText') }}</p>
     </HelpSection>
 
-    <StationModuleList :disabled-modules="disabledModules" :cluster-denied="noneDenied" :cluster-name="null" saving/>
+    <StationModuleList :disabled-modules="disabledModules" :cluster-denied="noneDenied" :cluster-name="null" saving sets-up-finances/>
 
     <HelpSection :title="t('helpCenter.modules.partsTitle')">
       <p>{{ t('helpCenter.modules.partsText') }}</p>
@@ -35,6 +35,10 @@ const noneDenied = new Set<never>()
     <HelpSection :title="t('helpCenter.modules.effectsTitle')">
       <p>{{ t('helpCenter.modules.effectsText') }}</p>
       <p>{{ t('helpCenter.modules.clusterText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.modules.financeTitle')">
+      <p>{{ t('helpCenter.modules.financeText') }}</p>
     </HelpSection>
 
     <HelpTip>{{ t('helpCenter.modules.tip') }}</HelpTip>

@@ -2,6 +2,7 @@ import {i18nRules} from './i18n/index.mjs'
 import buttonRow from './rules/button-row.mjs'
 import confirmThroughComposable from './rules/confirm-through-composable.mjs'
 import contextTitle from './rules/context-title.mjs'
+import iconRowMenu from './rules/icon-row-menu.mjs'
 import maxFunctionLines from './rules/max-function-lines.mjs'
 import noDeadButtonSize from './rules/no-dead-button-size.mjs'
 import noHandKeptEnum from './rules/no-hand-kept-enum.mjs'
@@ -29,6 +30,7 @@ export default {
         'button-row': buttonRow,
         'confirm-through-composable': confirmThroughComposable,
         'context-title': contextTitle,
+        'icon-row-menu': iconRowMenu,
         'max-function-lines': maxFunctionLines,
         'no-dead-button-size': noDeadButtonSize,
         'no-hand-kept-enum': noHandKeptEnum,

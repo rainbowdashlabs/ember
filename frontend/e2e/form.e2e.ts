@@ -11,7 +11,7 @@ test.describe('Forms', () => {
     test('a form is created', async ({managerPage: page}) => {
         const form = unique('Umfrage')
 
-        await page.goto('/station/forms')
+        await page.goto('/org/forms')
         await page.getByRole('button', {name: 'Umfrage erstellen'}).click()
 
         await page.getByRole('textbox').first().fill(form)
@@ -26,7 +26,7 @@ test.describe('Forms', () => {
      * words where it has any, and from there they go back to the list.
      */
     test('a member fills in a form and sends it', async ({memberPage: page}) => {
-        await page.goto('/station/forms')
+        await page.goto('/org/forms')
         await openOfferedForm(page)
 
         await answerRequired(page, unique('Antwort'))
@@ -34,7 +34,7 @@ test.describe('Forms', () => {
 
         await expect(page.getByTestId('form-sent')).toBeVisible()
         await page.getByRole('button', {name: 'Zurück zu den Umfragen'}).click()
-        await page.waitForURL(/\/station\/forms(\?[^#]*)?$/)
+        await page.waitForURL(/\/org\/forms(\?[^#]*)?$/)
         await expect(page.getByRole('button', {name: /Ausfüllen|Antwort bearbeiten/}).first()).toBeVisible()
     })
 
@@ -45,14 +45,14 @@ test.describe('Forms', () => {
      * answers the form first, so the story does not depend on whoever ran before.
      */
     test('the answers to a form are read by whoever owns it', async ({managerPage: page}) => {
-        await page.goto('/station/forms')
+        await page.goto('/org/forms')
         const id = await openOfferedForm(page)
 
         await answerRequired(page, unique('Antwort'))
         await page.getByRole('button', {name: /Absenden|Aktualisieren/}).click()
         await expect(page.getByTestId('form-sent')).toBeVisible()
 
-        await page.goto(`/station/forms/${id}/analytics`)
+        await page.goto(`/org/forms/${id}/analytics`)
 
         await expect(page.getByText(/Antworten gesamt: [1-9]/), 'the total counts the answer just given').toBeVisible()
 
@@ -69,7 +69,7 @@ test.describe('Forms', () => {
     test('the results are grouped by who answered', async ({managerPage: page}) => {
         const id = await answeredInternalForm(page)
 
-        await page.goto(`/station/forms/${id}/analytics`)
+        await page.goto(`/org/forms/${id}/analytics`)
         await page.locator('select').filter({has: page.locator('option', {hasText: 'Nicht gruppieren'})})
             .selectOption('USER_TYPE')
         await page.getByRole('button', {name: 'Als Tabelle'}).click()
@@ -95,7 +95,7 @@ test.describe('Forms', () => {
 
     /** A member is offered the forms their station has opened to them. */
     test('a member reaches the forms they may fill', async ({memberPage: page}) => {
-        await page.goto('/station/forms')
+        await page.goto('/org/forms')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
         await expect(page.getByRole('button', {name: 'Ausfüllen'}).first()).toBeVisible()
@@ -111,7 +111,7 @@ test.describe('Forms with pages', () => {
     test('an answer leads to the page it is set to lead to', async ({managerPage: page}) => {
         const id = await pagedForm(page)
 
-        await page.goto(`/station/forms/${id}/fill`)
+        await page.goto(`/org/forms/${id}/fill`)
         await expect(page.getByTestId('form-page-intro')).toContainText('Seite 1')
         await page.getByTestId('choice-option').filter({hasText: 'Nein'}).click()
         await page.getByTestId('form-page-next').click()
@@ -131,7 +131,7 @@ test.describe('Forms with pages', () => {
     test('a required question is marked before the page can be left', async ({managerPage: page}) => {
         const id = await pagedForm(page)
 
-        await page.goto(`/station/forms/${id}/fill`)
+        await page.goto(`/org/forms/${id}/fill`)
         await page.getByTestId('choice-option').filter({hasText: 'Ja'}).click()
         await page.getByTestId('form-page-next').click()
         await page.getByTestId('form-send').click()
@@ -147,7 +147,7 @@ test.describe('Forms with pages', () => {
     test('a half-filled form continues where it was left', async ({managerPage: page}) => {
         const id = await pagedForm(page)
 
-        await page.goto(`/station/forms/${id}/fill`)
+        await page.goto(`/org/forms/${id}/fill`)
         await page.getByTestId('choice-option').filter({hasText: 'Ja'}).click()
         await page.getByTestId('form-page-next').click()
         await expect(page.getByText('Was bringst du mit?')).toBeVisible()
@@ -157,8 +157,8 @@ test.describe('Forms with pages', () => {
             return (await (await page.request.get(`/api/v1/forms/${id}/draft`, {headers})).json()).draft?.path
         }).toEqual(['start', 'yes'])
 
-        await page.goto('/station/forms')
-        await page.goto(`/station/forms/${id}/fill`)
+        await page.goto('/org/forms')
+        await page.goto(`/org/forms/${id}/fill`)
         await expect(page.getByTestId('form-draft-note')).toBeVisible()
         await expect(page.getByText('Was bringst du mit?')).toBeVisible()
 
@@ -174,7 +174,7 @@ test.describe('Forms with pages', () => {
     test('the preview walks the pages and sends nothing', async ({managerPage: page}) => {
         const id = await pagedForm(page)
 
-        await page.goto(`/station/forms/${id}/edit`)
+        await page.goto(`/org/forms/${id}/edit`)
         await page.getByTestId('form-preview-toggle').click()
         const preview = page.getByTestId('form-preview')
         await preview.getByTestId('choice-option').filter({hasText: 'Nein'}).first().click()
@@ -199,7 +199,7 @@ const PAGED_FORM = 'Ausflug'
 async function openOfferedForm(page: Page): Promise<string | undefined> {
     await page.getByTestId('available-form').filter({hasNotText: PAGED_FORM}).getByRole('button', {name: 'Ausfüllen'})
         .first().click()
-    await page.waitForURL(/\/station\/forms\/(\d+)\/fill/)
+    await page.waitForURL(/\/org\/forms\/(\d+)\/fill/)
     return page.url().match(/forms\/(\d+)/)?.[1]
 }
 

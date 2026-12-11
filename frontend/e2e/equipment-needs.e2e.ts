@@ -69,7 +69,7 @@ test.describe('Appointment equipment', () => {
             const start = inDays(21)
             const eventId = await appointment(page.request, headers, `Ausrüstung ${Date.now()}`, start)
 
-            await page.goto(`/station/events/${eventId}/${dayOf(start)}`)
+            await page.goto(`/org/events/${eventId}/${dayOf(start)}`)
             await expect(page.getByTestId('app-shell')).toBeVisible()
             await page.getByRole('tab', {name: 'Ausrüstung'}).click()
 
@@ -104,7 +104,7 @@ test.describe('Appointment equipment', () => {
             const start = inDays(63)
             const eventId = await appointment(page.request, headers, `Zuviel ${Date.now()}`, start)
 
-            await page.goto(`/station/events/${eventId}/${dayOf(start)}`)
+            await page.goto(`/org/events/${eventId}/${dayOf(start)}`)
             await expect(page.getByTestId('app-shell')).toBeVisible()
             await page.getByRole('tab', {name: 'Ausrüstung'}).click()
 
@@ -150,7 +150,7 @@ test.describe('Appointment equipment', () => {
                 expect(line.ok(), `the second appointment is not refused (${await line.text()})`).toBeTruthy()
             }
 
-            await page.goto(`/station/events/${ids[0]}/${dayOf(start)}`)
+            await page.goto(`/org/events/${ids[0]}/${dayOf(start)}`)
             await expect(page.getByTestId('app-shell')).toBeVisible()
             await page.getByRole('tab', {name: 'Ausrüstung'}).click()
             await expect(page.getByTestId('equipment-need-overclaim'), 'the other appointment is named')
@@ -174,7 +174,7 @@ test.describe('Appointment equipment', () => {
             data: {artId, quantity: 20, leadMinutes: 0, trailMinutes: 0},
         })
 
-        await page.goto(`/station/events/${eventId}/${dayOf(start)}`)
+        await page.goto(`/org/events/${eventId}/${dayOf(start)}`)
         await expect(page.getByTestId('app-shell')).toBeVisible()
         await page.getByRole('tab', {name: 'Ausrüstung'}).click()
         await expect(page.getByTestId('equipment-need-missing')).toBeVisible()
@@ -195,7 +195,7 @@ test.describe('Appointment equipment', () => {
      */
     test('collecting without an occurrence says so rather than offering a button that cannot act',
         async ({managerPage: page}) => {
-            await page.goto('/station/inventory/lending/collect')
+            await page.goto('/org/inventory/lending/collect')
             await expect(page.getByTestId('app-shell')).toBeVisible()
 
             await expect(page.getByTestId('collect-no-date'), 'the reader is told what is missing')

@@ -77,7 +77,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 })
 
 function goToAllStations() {
-  window.location.href = '/cross-station'
+  window.location.href = '/cross-org'
 }
 </script>
 

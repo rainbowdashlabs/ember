@@ -10,6 +10,12 @@ import dev.chojo.ember.feature.attendance.entity.AttendanceEntry.AttendanceStatu
 import dev.chojo.ember.feature.attendance.entity.AttendanceEntry.EntrySource;
 import dev.chojo.ember.feature.discovery.entity.PeerSource;
 import dev.chojo.ember.feature.federation.entity.FederationPartner.FederationStatus;
+import dev.chojo.ember.feature.finance.entity.AccountDraft;
+import dev.chojo.ember.feature.finance.entity.AccountKind;
+import dev.chojo.ember.feature.finance.entity.HolderDraft;
+import dev.chojo.ember.feature.finance.repository.FinanceAccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.statistics.entity.AdminStatistics;
 import dev.chojo.ember.feature.statistics.entity.AdminStatistics.DayCount;
 import dev.chojo.ember.feature.statistics.entity.InstanceSeries;
@@ -264,6 +270,7 @@ class StatisticsSeriesRepositoryTest extends RepositoryTestBase {
                 FederationStatus.ACTIVE,
                 "peer-" + UUID.randomUUID() + ".example",
                 false);
+        shareFinances(station.id());
         var asking = stationRepo.create("Series Asking " + UUID.randomUUID());
         partner(asking.id(), UUID.randomUUID(), FederationStatus.PENDING, null, false);
         partner(asking.id(), station.uid(), FederationStatus.ACTIVE, null, true);
@@ -311,6 +318,45 @@ class StatisticsSeriesRepositoryTest extends RepositoryTestBase {
         assertEquals(
                 List.of(FederationShareKind.values()),
                 after.sharesByKind().stream().map(ShareCount::kind).toList());
+        assertEquals(
+                sharesOf(before, FederationShareKind.FINANCE) + 2,
+                sharesOf(after, FederationShareKind.FINANCE),
+                "an account and a fund shared with the partner count as two finance shares");
+    }
+
+    /** Shares an account of the station and the first fund of it with the station's first partner, to keep the books. */
+    private static void shareFinances(int stationId) {
+        var holder = new FinanceHolderRepository()
+                .create(
+                        stationId,
+                        new HolderDraft("Verein", null, null, null, null, null, null, null, null, null, null));
+        var account = new FinanceAccountRepository()
+                .create(
+                        stationId,
+                        new AccountDraft(holder.id(), "Girokonto", AccountKind.BANK, null, null, null, false));
+        int fundId = new FinanceFundRepository()
+                .findByAccount(account.id())
+                .getFirst()
+                .id();
+        query("""
+                        INSERT INTO finance_account_share (account_id, partner_id, level)
+                        SELECT :account, p.id, 'MANAGER' FROM federation_partner p WHERE p.station_id = :station LIMIT 1;
+                        """)
+                .single(call().bind("account", account.id()).bind("station", stationId))
+                .insert();
+        query("""
+                        INSERT INTO finance_fund_share (fund_id, partner_id, level)
+                        SELECT :fund, p.id, 'VIEWER' FROM federation_partner p WHERE p.station_id = :station LIMIT 1;
+                        """)
+                .single(call().bind("fund", fundId).bind("station", stationId))
+                .insert();
+    }
+
+    private static int sharesOf(FederationFigures figures, FederationShareKind kind) {
+        return figures.sharesByKind().stream()
+                .filter(share -> share.kind() == kind)
+                .mapToInt(ShareCount::count)
+                .sum();
     }
 
     @Test

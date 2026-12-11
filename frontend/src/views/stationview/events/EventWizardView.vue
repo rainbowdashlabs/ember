@@ -9,15 +9,15 @@ import {until} from '@vueuse/core'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
 import ViewContent from '@/components/layout/ViewContent.vue'
-import ChoiceCards from '@/components/input/ChoiceCards.vue'
-import MutedText from '@/components/typography/MutedText.vue'
+import TemplateStep from './eventwizard/TemplateStep.vue'
 import CreationWizardFrame from '@/components/wizard/CreationWizardFrame.vue'
 import PartlyCreatedNotice from '@/components/wizard/PartlyCreatedNotice.vue'
 import WizardSummary, {type WizardSummaryRow} from '@/components/wizard/WizardSummary.vue'
 import {justCreatedLocation} from '@/components/wizard/useJustCreated'
 import {useWizard} from '@/components/wizard/useWizard'
 import {events} from '@/api'
-import {StationPermission} from '@/api/generated/schema'
+import {StationModule, StationPermission} from '@/api/generated/schema'
+import {isRecurringEvent} from '@/api/events'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useEventRoutes} from '@/composables/useEventRoutes'
 import {useSession} from '@/composables/useSession'
@@ -30,9 +30,14 @@ import WhatStep from './eventwizard/WhatStep.vue'
 import RegistrationStep from './eventwizard/RegistrationStep.vue'
 import SheetStep from './eventwizard/SheetStep.vue'
 import PartnersStep from './eventwizard/PartnersStep.vue'
+import EventFeeSection from './eventshared/EventFeeSection.vue'
+import {useEventFeeSetup} from './eventshared/useEventFeeSetup'
+import {usePendingEventFee} from './eventshared/usePendingEventFee'
+import {usePermissions} from '@/composables/usePermissions'
+import {draftedFeeSummary} from '@/components/finance/dues'
 import AudienceRestrictions from './eventshared/AudienceRestrictions.vue'
 import {eventTypeLabelKey} from './eventshared/eventTypeLabel'
-import {formatDateTime} from '@/util/format'
+import {formatDateTime, stationDayOf} from '@/util/format'
 import {isPlaceField} from './eventshared/eventQuestions'
 import {useQuestionsRequireSignUp} from './eventshared/useQuestionsRequireSignUp'
 import {audienceSummary, fieldsSummary, sharingSummary, sheetNameOf, turnoutSummary} from './eventshared/sectionSummaries'
@@ -49,7 +54,8 @@ import {
  *
  * <p>Every step mounts a section of the editor's own form, and the appointment is filled, from a template
  * included, and written through the same editor state the editor uses, so the wizard and the editor ask
- * and save the same. Once the appointment exists its editor opens, or the page that sent the reader here.
+ * and save the same. A fee drafted on the way is asked once the appointment exists; the draft does not keep it.
+ * Once the appointment exists its editor opens, or the page that sent the reader here.
  */
 const {t} = useI18n()
 const route = useRoute()
@@ -63,14 +69,28 @@ const editor = useEventEditor(() => null, canFederate, t)
 const {form, data, federationShare, documentRequirements, registrationFields} = editor
 const state = form.state
 
+const {isModuleEnabled} = usePermissions()
+const keepsFinances = computed(() => isModuleEnabled(StationModule.FINANCE))
+const feeSetup = useEventFeeSetup(() => null, () => keepsFinances.value)
+const fee = usePendingEventFee()
+
+/** A fee drafted for a one-off appointment is let go once it becomes a repeating one, whose fee is asked per date. */
+watch(() => isRecurringEvent(state.eventType), recurring => {
+  if (recurring) fee.pending.value = null
+})
+
+/** The station's day the appointment starts on, which its fee is asked on. */
+const startDay = computed(() => state.startTime ? stationDayOf(new Date(state.startTime), stationTimezone.value) : null)
+
 const {loading, failure: loadFailure} = useAsyncLoader(async () => {
   await until(loaded).toBe(true)
-  await Promise.all([data.load(), documentRequirements.load(null), federationShare.loadPartners()])
+  await Promise.all([data.load(), documentRequirements.load(null), federationShare.loadPartners(), keepsFinances.value ? feeSetup.load() : null])
 })
 
 const offers: EventWizardOffers = reactive({
   templates: computed(() => data.props.value.eventTemplates.length > 0),
   partners: computed(() => canFederate.value && federationShare.partners.value.length > 0),
+  fee: computed(() => feeSetup.mayAsk.value && !isRecurringEvent(state.eventType)),
 })
 
 const wizard = useWizard<EventWizardAnswers>({
@@ -193,6 +213,11 @@ const summary = computed((): WizardSummaryRow[] => {
     },
     {stepId: steps.ATTENDANCE, label: label(steps.ATTENDANCE), value: fieldsSummary(sheetName.value, state.fields.length, t)},
     {
+      stepId: steps.FEE,
+      label: label(steps.FEE),
+      value: fee.pending.value ? draftedFeeSummary(fee.pending.value) : null,
+    },
+    {
       stepId: steps.PARTNERS,
       label: label(steps.PARTNERS),
       value: sharingSummary(federationShare.state.federationShared, federationShare.state.federationScope, federationShare.state.federationPartnerIds, t, federationShare.state.federationGroupUids),
@@ -231,6 +256,7 @@ async function create() {
   wizard.finish()
   try {
     await editor.writeParts(eventId, false)
+    if (offers.fee && startDay.value) await fee.askOn({eventId, eventDate: startDay.value})
     await router.push(afterCreating(eventId))
   } catch (e) {
     partlyCreated.value = eventId
@@ -265,11 +291,7 @@ async function cancel() {
           @finish="create"
       >
         <template #template>
-          <div class="space-y-3">
-            <ChoiceCards :label="t('eventWizard.steps.template.title')" :model-value="chosenTemplate" :options="templateOptions"
-                         @picked="chooseTemplate"/>
-            <MutedText v-if="wizard.answers.value.started" tag="p" size="sm">{{ t('eventWizard.changeStartHint') }}</MutedText>
-          </div>
+          <TemplateStep :options="templateOptions" :chosen="chosenTemplate" :started="wizard.answers.value.started" @picked="chooseTemplate"/>
         </template>
         <template #what>
           <WhatStep :editor="editor"/>
@@ -290,6 +312,9 @@ async function cancel() {
         </template>
         <template #attendance>
           <SheetStep :editor="editor"/>
+        </template>
+        <template #fee>
+          <EventFeeSection v-model:pending="fee.pending.value" :setup="feeSetup" :event-id="null" :date="startDay" :event-name="state.name" :owner="null"/>
         </template>
         <template #partners>
           <PartnersStep :can-federate="canFederate" :editor="editor" :note="federationNote"/>

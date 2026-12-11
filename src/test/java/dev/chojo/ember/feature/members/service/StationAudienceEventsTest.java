@@ -23,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
@@ -147,7 +148,8 @@ class StationAudienceEventsTest extends RepositoryTestBase {
                         profileFieldCore,
                         mock(DocumentService.class),
                         selfCheckService,
-                        bus)
+                        bus,
+                        Set.of())
                 .markFormer(guardian.id());
 
         verify(bus).publish(StationAudienceChanged.at(station.id()));

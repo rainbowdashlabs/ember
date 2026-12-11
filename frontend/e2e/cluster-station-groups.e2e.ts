@@ -109,7 +109,7 @@ test.describe('Cluster station groups', () => {
         await modal.getByRole('button', {name: 'Speichern', exact: true}).click()
 
         await page.getByText(name, {exact: true}).click()
-        await expect(page.getByText(/Keine Wachen in dieser Gruppe/i)).toBeVisible()
+        await expect(page.getByText(/Keine Organisationen in dieser Gruppe/i)).toBeVisible()
 
         const offered = page.getByTestId('station-picker-option')
         await expect(offered).toHaveCount(3)

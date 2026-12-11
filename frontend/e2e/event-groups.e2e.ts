@@ -43,7 +43,7 @@ test.describe('Event groups', () => {
         const groupId = (await created.json() as {eventGroup: {id: number}}).eventGroup.id
 
         try {
-            await page.goto(`/station/events/groups/${groupId}/edit`)
+            await page.goto(`/org/events/groups/${groupId}/edit`)
             await page.getByTestId('event-group-attendance-template').selectOption(String(template.id))
             await openFormSection(page, 'fields')
             await page.getByTestId(`take-attendance-field-${field.id}`).click()

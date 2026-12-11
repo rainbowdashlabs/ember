@@ -5,8 +5,8 @@
  */
 package dev.chojo.ember.feature.generator.service.wordform;
 
+import dev.chojo.ember.util.SafeXml;
 import org.w3c.dom.Document;
-import org.xml.sax.SAXException;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -19,9 +19,6 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.transform.OutputKeys;
 import javax.xml.transform.TransformerException;
 import javax.xml.transform.TransformerFactory;
@@ -93,14 +90,8 @@ final class DocxPackage {
         byte[] part = parts.get(name);
         if (part == null) return Optional.empty();
         try {
-            var factory = DocumentBuilderFactory.newInstance();
-            factory.setNamespaceAware(true);
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            factory.setXIncludeAware(false);
-            factory.setExpandEntityReferences(false);
-            return Optional.of(factory.newDocumentBuilder().parse(new ByteArrayInputStream(part)));
-        } catch (ParserConfigurationException | SAXException e) {
+            return Optional.of(SafeXml.parse(part));
+        } catch (IOException e) {
             throw new IOException("The part " + name + " cannot be read", e);
         }
     }

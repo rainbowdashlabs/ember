@@ -10,6 +10,7 @@ import {
     type FontFamilyOption,
     type Placeholder,
     type PlaceholderCatalogueResponse,
+    type TemplateFinanceKind,
 } from '@/api/generated/schema'
 import type {PlaceholderLabels} from '@/components/input/markdowneditor/placeholderChip'
 import {provideFontSamples} from '@/composables/useFontSamples'
@@ -28,6 +29,8 @@ export interface LetterOfferOptions {
     extra: () => Placeholder[]
     /** The font families the letter shows, whose files are loaded while the editor is open. */
     usedFamilies: () => readonly (string | null)[]
+    /** Which finance document the letter draws, deciding between finance and member values; none where left out. */
+    financeKind?: () => TemplateFinanceKind
 }
 
 /**
@@ -50,8 +53,8 @@ export function useLetterOffer(screens: TemplateScreens, options: LetterOfferOpt
         placeholders: [], dateFormats: [], dateTokens: [], letterParts: [], language: DocumentLanguage.DE,
     })
     const catalogue = computed<Placeholder[]>(() => [...offer.value.placeholders, ...options.extra()])
-    const placeholders = computed(() => placeholdersOfTemplate(catalogue.value, options.forAppointments()))
-    const dataPlaceholders = computed(() => placeholdersOfTemplate(offer.value.placeholders, options.forAppointments()))
+    const placeholders = computed(() => placeholdersOfTemplate(catalogue.value, options.forAppointments(), options.financeKind?.()))
+    const dataPlaceholders = computed(() => placeholdersOfTemplate(offer.value.placeholders, options.forAppointments(), options.financeKind?.()))
     const fontList = shallowRef<DocumentFontsResponse | null>(null)
     const fonts = computed<readonly FontFamilyOption[]>(() => fontList.value?.reachable ?? [])
     provideFontSamples(screens.fonts.sample)

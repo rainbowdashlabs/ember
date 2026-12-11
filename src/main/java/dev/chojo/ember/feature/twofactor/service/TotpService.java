@@ -6,12 +6,9 @@
 package dev.chojo.ember.feature.twofactor.service;
 
 import com.eatthepath.otp.TimeBasedOneTimePasswordGenerator;
-import com.google.zxing.BarcodeFormat;
-import com.google.zxing.WriterException;
-import com.google.zxing.client.j2se.MatrixToImageWriter;
-import com.google.zxing.qrcode.QRCodeWriter;
 import dev.chojo.ember.conf.file.elements.Demo;
 import dev.chojo.ember.conf.file.elements.TwoFactorSettings;
+import dev.chojo.ember.util.QrCodes;
 import dev.chojo.ember.util.RandomTokens;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -19,8 +16,6 @@ import org.apache.commons.codec.binary.Base32;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
@@ -221,15 +216,7 @@ public class TotpService {
     }
 
     public byte[] generateQrPng(String otpauthUri, int size) {
-        try {
-            var matrix = new QRCodeWriter().encode(otpauthUri, BarcodeFormat.QR_CODE, size, size);
-            var out = new ByteArrayOutputStream();
-            MatrixToImageWriter.writeToStream(matrix, "PNG", out);
-            return out.toByteArray();
-        } catch (WriterException | IOException e) {
-            log.error("Failed to generate QR code", e);
-            throw new IllegalStateException("QR generation failed", e);
-        }
+        return QrCodes.png(otpauthUri, size);
     }
 
     public TwoFactorSettings.TotpConfig config() {

@@ -43,6 +43,7 @@ import dev.chojo.ember.feature.events.service.EventTemplateService;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
 import dev.chojo.ember.feature.events.service.RegistrationAnswerReminder;
 import dev.chojo.ember.feature.events.service.RegistrationRowLookups;
+import dev.chojo.ember.feature.events.service.WithdrawalDeadlineService;
 import dev.chojo.ember.feature.feed.render.IcalEventRenderer;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.members.service.MemberNameResolver;
@@ -300,6 +301,7 @@ class EventRouteLookupsTest {
                 visibility,
                 new EventSignUpGuards(mock(GuardianPolicy.class)),
                 mock(AwaitingAnswers.class),
-                EventAuthorityStub.none());
+                EventAuthorityStub.none(),
+                mock(WithdrawalDeadlineService.class));
     }
 }

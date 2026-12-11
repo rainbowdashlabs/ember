@@ -85,11 +85,11 @@ describe('a refused session', () => {
     })
 
     it('keeps a signed-in reader on the page when a named refusal says a confirmation was wrong', async () => {
-        openAt('/station/members/groups')
+        openAt('/org/members/groups')
 
         await requestRefused({code: 'STEP_UP_CODE_WRONG', message: 'Der Code stimmt nicht.'})
 
-        expect(location.href).toBe('http://localhost/station/members/groups?tab=1')
+        expect(location.href).toBe('http://localhost/org/members/groups?tab=1')
         expect(getItem('station_id')).toBe('stale-station')
     })
 

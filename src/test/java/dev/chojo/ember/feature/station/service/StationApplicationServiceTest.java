@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.station.service;
 import dev.chojo.ember.conf.file.elements.Auth;
 import dev.chojo.ember.feature.mail.service.EmailService;
 import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
+import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.feature.station.repository.StationOverviewRepository;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.BeforeAll;
@@ -15,6 +16,8 @@ import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
+
+import java.util.Set;
 
 import static dev.chojo.ember.feature.station.entity.ApplicationStatus.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -139,6 +142,10 @@ class StationApplicationServiceTest extends RepositoryTestBase {
         assertNotNull(
                 new StationOverviewRepository().find(founded).orElseThrow().waitingSince(),
                 "the station waits for the manager the application named");
+        assertEquals(
+                Set.of(StationModule.FINANCE),
+                stationRepo.findDisabledModules(founded),
+                "a founded station starts without finance");
 
         stations.stream()
                 .filter(s -> "Lena Station".equals(s.name()))

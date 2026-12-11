@@ -23,11 +23,11 @@ test.describe('Creating an event group with the wizard', () => {
      */
     test('an event group is created with two appointments, one of them required', async ({managerPage: page}) => {
         const name = unique('Wizardlehrgang')
-        await page.goto('/station/events')
+        await page.goto('/org/events')
         await page.getByTestId('events-create').click()
         await page.getByTestId('create-option-event-group').click()
         await page.getByTestId('create-way-wizard').click()
-        await expect(page).toHaveURL(/\/station\/events\/groups\/wizard/)
+        await expect(page).toHaveURL(/\/org\/events\/groups\/wizard/)
 
         const next = () => page.getByTestId('wizard-next').click()
         const title = page.getByTestId('wizard-step-title')
@@ -57,7 +57,7 @@ test.describe('Creating an event group with the wizard', () => {
         await expect(page.getByTestId('wizard-summary-appointments')).toContainText(`${name} Tag 2`)
         await page.getByTestId('wizard-finish').click()
 
-        await expect(page).toHaveURL(/\/station\/events\/groups\/\d+\/edit/)
+        await expect(page).toHaveURL(/\/org\/events\/groups\/\d+\/edit/)
         await expect(page.getByTestId('wizard-created-notice')).toBeVisible()
 
         const id = Number(/groups\/(\d+)\/edit/.exec(page.url())?.[1])
