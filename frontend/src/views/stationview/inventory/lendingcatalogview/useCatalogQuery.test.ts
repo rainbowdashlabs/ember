@@ -63,7 +63,7 @@ describe('useCatalogQuery', () => {
         state.station.value = 'p2'
         state.onlyInCart.value = false
         await flushPromises()
-        expect(router.currentRoute.value.query).toEqual({station: 'own', partner: 'p1', incart: '1'})
+        expect(router.currentRoute.value.query).toEqual({org: 'own', partner: 'p1', incart: '1'})
     })
 
     it('sets both days in one step, a missing last day dropping the old one', async () => {
