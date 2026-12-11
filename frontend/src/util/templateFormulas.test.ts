@@ -5,7 +5,7 @@
  */
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
-import {chipTextAsFormula, formulaAsChipText, formulaAsText, ifParts, ifToken, textAsFormula} from './templateFormulas'
+import {chipTextAsFormula, formulaAsChipText, formulaAsStoredText, formulaAsText, ifParts, ifToken, readsAsFormula, textAsFormula} from './templateFormulas'
 
 /** Formulas of a template as text with chips, and back. */
 describe('template formulas', () => {
@@ -28,7 +28,9 @@ describe('template formulas', () => {
 
         expect(formulaAsText('concat("Hallo ", member.firstName, "!")')).toBe('Hallo {{member.firstName}}!')
         expect(formulaAsText('"Sie sagte \\"Ja\\""')).toBe('Sie sagte "Ja"')
-        expect(formulaAsText('coalesce(a, b)')).toBe('{{coalesce(a, b)}}')
+        expect(formulaAsText('coalesce(a, b)')).toBeNull()
+        expect(formulaAsStoredText('coalesce(a, b)')).toBe('{{coalesce(a, b)}}')
+        expect(formulaAsStoredText('x}} y')).toBe('{{concat(x}} y)}}')
         expect(formulaAsText('age(member.birthDate) + 1')).toBeNull()
     })
 
@@ -38,5 +40,21 @@ describe('template formulas', () => {
         expect(ifParts('a')).toBeNull()
         expect(ifToken({condition: 'a', then: '"b"', otherwise: null})).toBe('if(a, "b")')
         expect(ifToken({condition: 'a', then: '"b"', otherwise: 'c'})).toBe('if(a, "b", c)')
+    })
+
+    it('stores a formula as plain text where it can, as one function, or inside concat', () => {
+        expect(formulaAsStoredText('concat("Herr ", member.lastName)')).toBe('Herr {{member.lastName}}')
+        expect(formulaAsStoredText('join(", ", a, b)')).toBe('{{join(", ", a, b)}}')
+        expect(formulaAsStoredText('age(member.birthDate) + 1')).toBe('{{concat(age(member.birthDate) + 1)}}')
+        expect(formulaAsStoredText('  ')).toBe('')
+    })
+
+    it('reads a text as a formula only where it is one function placeholder and nothing else', () => {
+        expect(readsAsFormula('{{join(", ", a, b)}}')).toBe(true)
+        expect(readsAsFormula('{{age(member.birthDate)}}')).toBe(true)
+        expect(readsAsFormula('x {{join(", ", a, b)}}')).toBe(false)
+        expect(readsAsFormula('{{if(a, "b")}}')).toBe(false)
+        expect(readsAsFormula('{{member.firstName}}')).toBe(false)
+        expect(readsAsFormula('')).toBe(false)
     })
 })

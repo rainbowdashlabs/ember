@@ -46,7 +46,7 @@ const radioValue = ref('a')
 const placeholderTextValue = ref('Hallo {{member.firstName}}, {{coalesce(member.phone, member.mobile)}} {{member.unknown}}')
 const placeholderLabels = new Map([
   ['member.firstName', 'Vorname'],
-  ['coalesce(member.phone, member.mobile)', 'erstes von: Telefon, Mobil'],
+  ['coalesce(member.phone, member.mobile)', 'Formel mit: Telefon, Mobil'],
 ])
 </script>
 

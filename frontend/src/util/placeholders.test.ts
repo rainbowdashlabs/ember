@@ -21,30 +21,34 @@ function expressionsOf(text: string) {
 
 /** Placeholders and functions of placeholders, read as the server reads them. */
 describe('template placeholders', () => {
-    it('read keys, formats and both functions, spaces allowed around commas', () => {
+    it('read keys and formats, and a function as a formula spelled as written', () => {
         expect(expressionsOf('{{ member.firstName }} {{member.birthDate| long }}')).toEqual([
             {kind: 'key', written: 'member.firstName'},
             {kind: 'key', written: 'member.birthDate|long'},
         ])
         expect(expressionsOf('{{ coalesce( member.calledName ,member.firstName ) }}')).toEqual([
-            {kind: 'coalesce', keys: ['member.calledName', 'member.firstName']},
+            {kind: 'formula', name: 'coalesce', source: 'member.calledName ,member.firstName', keys: ['member.calledName', 'member.firstName']},
         ])
-        expect(expressionsOf('{{join(", ", station.address, member.birthDate|long , today | TT.MM.JJJJ)}}')).toEqual([
-            {kind: 'join', separator: ', ', keys: ['station.address', 'member.birthDate|long', 'today|TT.MM.JJJJ']},
-        ])
+        expect(expressionsOf('{{join(", ", station.address, member.birthDate|long, today|TT.MM.JJJJ)}}')).toEqual([{
+            kind: 'formula',
+            name: 'join',
+            source: '", ", station.address, member.birthDate|long, today|TT.MM.JJJJ',
+            keys: ['station.address', 'member.birthDate|long', 'today|TT.MM.JJJJ'],
+        }])
+        expect(expressionsOf('{{concat("Herr ", member.lastName)}} {{age(member.birthDate)}}').map(found => found.kind))
+            .toEqual(['formula', 'formula'])
     })
 
-    it('read escaped quotes and backslashes in a separator, and write them back escaped', () => {
-        const [join] = expressionsOf(String.raw`{{join(" \"\\ ", a, b)}}`)
+    it('spell a function as written, its quotes and backslashes kept, and read the spelling back', () => {
+        const [join] = expressionsOf(String.raw`{{join(" \"\\ ", a,b)}}`)
 
-        expect(join).toEqual({kind: 'join', separator: String.raw` "\ `, keys: ['a', 'b']})
-        expect(placeholderToken(join!)).toBe(String.raw`join(" \"\\ ", a, b)`)
+        expect(placeholderToken(join!)).toBe(String.raw`join(" \"\\ ", a,b)`)
         expect(placeholderOfToken(placeholderToken(join!))).toEqual(join)
     })
 
     it('take a function written wrongly as malformed, up to the next closing braces', () => {
-        for (const text of ['{{coalesce(a)}}', '{{join(a, b)}}', '{{join(" ", a)}}', '{{Coalesce(a, b)}}',
-            '{{first(a, b)}}', '{{coalesce(a, "b")}}', '{{join(" , a, b)}}', '{{coalesce(a b)}}']) {
+        for (const text of ['{{join(" ")}}', '{{Coalesce(a, b)}}', '{{first(a, b)}}', '{{join(" , a, b)}}',
+            '{{empty(a, b)}}', '{{age(a, b, c)}}', '{{coalesce(a, b) x}}']) {
             const [found, ...rest] = templatePlaceholders(`x ${text} y`)
             expect(rest).toEqual([])
             expect(found?.expression).toEqual({kind: 'malformed', raw: text})
@@ -60,18 +64,18 @@ describe('template placeholders', () => {
     })
 
     it('replace keys and functions by their token, leaving a malformed one standing', () => {
-        expect(replaceTemplatePlaceholders('{{ a }}/{{coalesce(b,c)}}/{{coalesce(b)}}', token => `[${token}]`))
-            .toBe('[a]/[coalesce(b, c)]/{{coalesce(b)}}')
+        expect(replaceTemplatePlaceholders('{{ a }}/{{coalesce(b,c)}}/{{first(b)}}', token => `[${token}]`))
+            .toBe('[a]/[coalesce(b,c)]/{{first(b)}}')
     })
 
     it('cut a text into text and placeholders that put together are the text again', () => {
-        const text = 'Hallo {{ a }}{{coalesce(b,c)}} und {{coalesce(b)}} {{zwei Wörter}}'
+        const text = 'Hallo {{ a }}{{coalesce(b,c)}} und {{first(b)}} {{zwei Wörter}}'
 
         expect(templateTextSegments(text)).toEqual([
             {kind: 'text', text: 'Hallo '},
             {kind: 'placeholder', token: 'a', raw: '{{ a }}'},
-            {kind: 'placeholder', token: 'coalesce(b, c)', raw: '{{coalesce(b,c)}}'},
-            {kind: 'text', text: ' und {{coalesce(b)}} {{zwei Wörter}}'},
+            {kind: 'placeholder', token: 'coalesce(b,c)', raw: '{{coalesce(b,c)}}'},
+            {kind: 'text', text: ' und {{first(b)}} {{zwei Wörter}}'},
         ])
         expect(templateTextSegments(text).map(segment => segment.kind === 'text' ? segment.text : segment.raw).join('')).toBe(text)
         expect(templateTextSegments('')).toEqual([])

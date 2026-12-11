@@ -66,13 +66,13 @@ describe('placeholder chips', () => {
         expect(labelledText('{{member.firstName}}, {{ x.y }}', labels)).toBe('Vorname, x.y')
     })
 
-    it('turn a function into one chip and write it back as written, its separator escaped', () => {
+    it('turn a function into one chip and write it back as written, its quotes escaped', () => {
         const named = new Map([[String.raw`join(" \"", a.b, c.d)`, 'verbunden']])
         const tokens = placeholderTokens(named)
         const turndown = createMarkdownTurndown()
         tokens.extendTurndown(turndown)
 
-        const html = tokens.prepare(String.raw`Mit {{ join(" \"" , a.b,c.d) }} und {{coalesce(a_b, c)}}.`)
+        const html = tokens.prepare(String.raw`Mit {{ join(" \"", a.b, c.d) }} und {{coalesce(a_b, c)}}.`)
 
         expect(html).toBe('Mit <span class="placeholder-chip" data-placeholder="join(&quot; \\&quot;&quot;, a.b, c.d)">verbunden</span> und '
             + '<span class="placeholder-chip" data-placeholder="coalesce(a_b, c)">coalesce(a_b, c)</span>.')

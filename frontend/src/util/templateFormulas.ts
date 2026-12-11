@@ -48,32 +48,39 @@ export function textAsFormula(text: string): string {
 
 const QUOTED = /^"((?:[^"\\]|\\.)*)"$/
 
-/** One piece of a formula as text: a text in quotes unquoted, or a placeholder as `{{...}}`, or null. */
-function pieceAsText(piece: string): string | null {
+/**
+ * One piece of a formula as text: a text in quotes unquoted, a key as `{{key}}`, and with `functions` a whole
+ * function as one placeholder; null for anything else.
+ */
+function pieceAsText(piece: string, functions: boolean): string | null {
     const trimmed = piece.trim()
     const quoted = QUOTED.exec(trimmed)
     if (quoted) return quoted[1]!.replace(/\\(.)/g, '$1')
-    const found = templatePlaceholders(`{{${trimmed}}}`)
-    if (found.length !== 1) return null
-    const expression = found[0]!.expression
-    return expression.kind === 'key' || expression.kind === 'coalesce' || expression.kind === 'join'
-        ? `{{${trimmed}}}`
-        : null
+    const single = `{{${trimmed}}}`
+    const found = templatePlaceholders(single)
+    if (found.length !== 1 || found[0]!.start !== 0 || found[0]!.end !== single.length) return null
+    const kind = found[0]!.expression.kind
+    return kind === 'key' || (functions && kind === 'formula') ? single : null
 }
 
-/**
- * The reverse of {@link textAsFormula}: a formula that only puts texts and placeholders together, as a text
- * with placeholders.
- *
- * @param formula a formula
- * @returns the text, or null where the formula does more than put texts and placeholders together
- */
-export function formulaAsText(formula: string): string | null {
+function piecesAsText(formula: string, functions: boolean): string | null {
     const trimmed = formula.trim()
     const concat = /^concat\s*\(([\s\S]*)\)$/.exec(trimmed)
     const pieces = concat && topLevelParts(concat[1]!).length > 0 ? topLevelParts(concat[1]!) : [trimmed]
-    const texts = pieces.map(pieceAsText)
+    const texts = pieces.map(piece => pieceAsText(piece, functions))
     return texts.every(text => text !== null) ? texts.join('') : null
+}
+
+/**
+ * The reverse of {@link textAsFormula}: a formula that only puts texts and keys together, as a text with
+ * placeholders. A function such as {@code age(...)} keeps the formula, so the dialog of a condition edits it
+ * where it can be edited.
+ *
+ * @param formula a formula
+ * @returns the text, or null where the formula does more than put texts and keys together
+ */
+export function formulaAsText(formula: string): string | null {
+    return piecesAsText(formula, false)
 }
 
 /** The three parts of an `if`, each a formula as written; `otherwise` is null where it has none. */
@@ -100,4 +107,31 @@ export function ifParts(source: string): IfParts | null {
 export function ifToken(parts: IfParts): string {
     const otherwise = parts.otherwise === null ? '' : `, ${parts.otherwise}`
     return `if(${parts.condition}, ${parts.then}${otherwise})`
+}
+
+/**
+ * How a text kept as a formula is stored: as a text with placeholders where the formula only puts texts, keys
+ * and whole functions together, and inside `concat(...)` for anything else, such as a calculation, so the
+ * server prints what it works out.
+ *
+ * @param formula a formula with bare keys
+ * @returns the text to store, empty for an empty formula
+ */
+export function formulaAsStoredText(formula: string): string {
+    const trimmed = formula.trim()
+    if (trimmed === '') return ''
+    return piecesAsText(trimmed, true) ?? `{{concat(${trimmed})}}`
+}
+
+/**
+ * Whether a text reads best as a formula: it is one placeholder of a function that prints what it works out,
+ * such as `{{join(", ", a, b)}}`, and nothing else. A condition (`if`, `check`) has its own dialog.
+ *
+ * @param text a text of a template
+ */
+export function readsAsFormula(text: string): boolean {
+    const found = templatePlaceholders(text)
+    if (found.length !== 1 || found[0]!.start !== 0 || found[0]!.end !== text.length) return false
+    const expression = found[0]!.expression
+    return expression.kind === 'formula' && expression.name !== 'if' && expression.name !== 'check'
 }

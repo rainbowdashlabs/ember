@@ -11,8 +11,8 @@ const known = new Map([
     ['member.firstName', 'Vorname'],
     ['member.phone', 'Telefon'],
     ['member.mobile', 'Mobil'],
-    ['coalesce(member.phone, member.mobile)', 'erstes von: Telefon, Mobil'],
-    ['coalesce(member.phone, member.fax)', 'erstes von: Telefon, member.fax'],
+    ['coalesce(member.phone,member.mobile)', 'Formel mit: Telefon, Mobil'],
+    ['coalesce(member.phone, member.fax)', 'Formel mit: Telefon, member.fax'],
 ])
 const labels = {labels: known, loaded: true}
 
@@ -27,7 +27,7 @@ describe('template text documents', () => {
             {type: 'placeholderChip', attrs: {key: 'member.firstName', label: 'Vorname', raw: '{{ member.firstName }}', unknown: false}},
             {type: 'text', text: ', '},
             {type: 'placeholderChip', attrs: {
-                key: 'coalesce(member.phone, member.mobile)', label: 'erstes von: Telefon, Mobil',
+                key: 'coalesce(member.phone,member.mobile)', label: 'Formel mit: Telefon, Mobil',
                 raw: '{{coalesce(member.phone,member.mobile)}}', unknown: false,
             }},
             {type: 'text', text: ' '},
@@ -38,14 +38,14 @@ describe('template text documents', () => {
     it('mark a function with a key the catalogue lacks, and nothing while the catalogue is not read', () => {
         const [chip] = templateTextDoc('{{coalesce(member.phone, member.fax)}}', labels, false).content![0]!.content!
 
-        expect(chip!.attrs).toMatchObject({label: 'erstes von: Telefon, member.fax', unknown: true})
+        expect(chip!.attrs).toMatchObject({label: 'Formel mit: Telefon, member.fax', unknown: true})
         expect(templateTextDoc('{{x.y}}', {labels: known, loaded: false}, false).content![0]!.content![0]!.attrs)
             .toMatchObject({label: 'x.y', unknown: false})
     })
 
     it('keep a function that cannot be read as text', () => {
-        expect(templateTextDoc('a {{coalesce(x)}} b', labels, false).content![0]!.content)
-            .toEqual([{type: 'text', text: 'a {{coalesce(x)}} b'}])
+        expect(templateTextDoc('a {{first(x)}} b', labels, false).content![0]!.content)
+            .toEqual([{type: 'text', text: 'a {{first(x)}} b'}])
     })
 
     it('come back as exactly the text that went in', () => {

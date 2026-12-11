@@ -27,6 +27,13 @@ describe('IfDialog', () => {
             .toEqual(['Frau {{member.lastName}}'])
     })
 
+    it('opens a part that is a function as a formula, where it can be edited', async () => {
+        const dialog = await mountDialog('a, age(member.birthDate), if(b, "x")')
+
+        expect(dialog.findAllComponents(TemplateFormulaInput).map(input => input.props('modelValue')))
+            .toEqual(['a', 'age(member.birthDate)', 'if(b, "x")'])
+    })
+
     it('saves the if written from its parts, without an otherwise where that is empty', async () => {
         const dialog = await mountDialog(null)
 

@@ -12,7 +12,7 @@ import PlaceholderChipInput from './PlaceholderChipInput.vue'
 const labels = new Map([
     ['member.firstName', 'Vorname'],
     ['member.lastName', 'Nachname'],
-    ['coalesce(member.firstName, member.shoeSize)', 'erstes von: Vorname, member.shoeSize'],
+    ['coalesce(member.firstName, member.shoeSize)', 'Formel mit: Vorname, member.shoeSize'],
 ])
 
 const mounted: VueWrapper[] = []
@@ -57,7 +57,7 @@ describe('PlaceholderChipInput', () => {
         const {input} = await mountInput('Hallo {{member.firstName}} {{x.y}} {{coalesce(member.firstName, member.shoeSize)}}')
         const shown = input.findAll('.placeholder-chip')
 
-        expect(chips(input)).toEqual(['Vorname', 'x.y', 'erstes von: Vorname, member.shoeSize'])
+        expect(chips(input)).toEqual(['Vorname', 'x.y', 'Formel mit: Vorname, member.shoeSize'])
         expect(shown.map(chip => chip.classes().includes('placeholder-chip--unknown'))).toEqual([false, true, true])
     })
 
