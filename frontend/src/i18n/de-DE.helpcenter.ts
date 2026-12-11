@@ -2503,6 +2503,31 @@ volumes:
                 + 'ihrer Werte fehlt. Setzt sie etwas ein, fehlt nichts. Jeder Schlüssel darf ein Datumsformat '
                 + "tragen, bei einem Termin etwa {'{{'}join(\" bis \", event.start{'|'}long, event.end{'|'}long){'}}'}. Ein "
                 + 'eigenes Format mit Komma geht nur außerhalb einer Funktion.',
+            conditionsTitle: 'Bedingungen und Text nach Bedingung',
+            conditionsText: "Eine Bedingung prüft Werte des Mitglieds, etwa ob das Geschlecht weiblich ist. Tippe den "
+                + 'Namen eines Felds und wähle es aus der Liste. Es erscheint als Feld wie im übrigen Text. Nach == '
+                + '(gleich) oder != (ungleich) stehen die Antworten einer Auswahl oder des Geschlechts zur Wahl. '
+                + "Bedingungen verbindest du mit && (und) und {'|'}{'|'} (oder), ein ! davor kehrt eine um. Groß- und "
+                + 'Kleinschreibung zählen beim Vergleich nicht. Ein Fehler ist unter der Eingabe markiert, mit der '
+                + 'Stelle, an der er beginnt.',
+            conditionsFunctionsText: 'Dazu gibt es Funktionen. in(Feld, "a", "b") trifft zu, wenn der Wert einer der '
+                + 'genannten ist, und empty(Feld), wenn das Feld leer ist. age(Datum) zählt die vollen Jahre bis zum '
+                + 'Tag des Dokuments, age(Datum, Termin) bis zu einem anderen Tag, etwa dem Beginn des Termins. '
+                + 'concat("Herr ", Nachname) setzt Texte zusammen.',
+            conditionsMissingText: 'Fehlt ein Wert, trifft kein Vergleich mit ihm zu, auch kein !=. Ein Ankreuzfeld '
+                + 'bleibt dann leer. Ist keiner der Werte seiner Bedingung vorhanden, steht die Bedingung unter den '
+                + 'fehlenden Werten.',
+            ifText: 'Mit „Wenn …" neben „Platzhalter einfügen" setzt du einen Text ein, der von einer Bedingung '
+                + 'abhängt, in jeden Text der Vorlage, auch in Briefbausteine, Kopf- und Fußzeile. Im Fenster stehen '
+                + 'die Bedingung, der Text für den Fall, dass sie zutrifft, und der Text für alle anderen. Beide Texte '
+                + 'schreibst du wie jeden anderen, mit Platzhaltern. Ohne zweiten Text steht dort nichts. Im Text '
+                + 'erscheint das Ganze als ein Feld „wenn mit: …", ein Klick darauf öffnet es wieder.',
+            ifMissingText: 'Ein fehlender Wert in der Bedingung führt zum zweiten Text und gilt nicht als fehlend. '
+                + 'Fehlt ein Wert in dem Text, der gesetzt wird, steht er unter den fehlenden Werten.',
+            conditionsLimitsText: 'Ein Datum steht in einer Bedingung mit einem der fertigen Formate aus der Auswahl. '
+                + 'Ein eigenes Format mit Leerzeichen geht nur im gewöhnlichen Text, auch nicht in den Texten von '
+                + '„Wenn …". Ein Teil, der vergleicht oder '
+                + 'rechnet, statt einen Text oder ein Feld einzusetzen, druckt true, false oder eine Zahl mit Punkt.',
             datesTitle: 'Datumsformate',
             datesText: 'Wählst du ein Datum aus, etwa Geburtsdatum, Mitglied seit, das heutige Datum oder ein '
                 + 'Datumsfeld im Profil, fragt die Auswahl zum Schluss nach dem Format. Jedes Format zeigt ein '
@@ -2569,13 +2594,13 @@ volumes:
             pdfTitle: 'PDF und Felder',
             pdfText: 'Eine PDF-Vorlage füllt ein hochgeladenes Formular aus. Speichere die Vorlage, lade das PDF hoch '
                 + 'und setze Felder auf seine Seiten: ein Textfeld schreibt Text mit Platzhaltern, ein Ankreuzfeld setzt '
-                + 'ein Kreuz, wenn sein Wert Ja ist, und ein Unterschriftsfeld bleibt leer zum Unterschreiben.',
-            pdfCheckText: 'Unter „Angekreuzt, wenn" lässt sich bei einem Ankreuzfeld ein Wert unter „gleich" '
-                + 'eintragen. Dann kreuzt es nur an, wenn sein Text genau diesen Wert ergibt, Groß- und '
-                + 'Kleinschreibung zählen nicht. So kreuzen drei Felder für weiblich, männlich und divers genau eines '
-                + 'an. Steht im Text nur ein Platzhalter einer Auswahl, also eine Auswahl-Abfrage oder ein Auswahlfeld '
-                + 'im Profil, oder das Geschlecht, stehen seine Werte zur Wahl. Die Ankreuzfelder eines hochgeladenen '
-                + 'Formulars haben dasselbe „gleich“.',
+                + 'ein Kreuz, wenn sein Text Ja bedeutet oder seine Bedingung zutrifft, und ein Unterschriftsfeld bleibt '
+                + 'leer zum Unterschreiben.',
+            pdfCheckText: 'Unter „Angekreuzt, wenn" wählst du bei einem Ankreuzfeld, ob sein Text entscheidet oder '
+                + 'eine Bedingung. Mit dem Text wird angekreuzt, wenn er nicht leer ist und nicht „Nein" lautet. Mit '
+                + 'einer Bedingung wird angekreuzt, wenn sie zutrifft. So kreuzen drei Felder für weiblich, männlich '
+                + 'und divers genau eines an, das dritte etwa mit Geschlecht != "weiblich" && Geschlecht != '
+                + '"männlich". Die Ankreuzfelder eines hochgeladenen Formulars bieten dieselbe Wahl.',
             pdfFieldsText: 'Ziehe ein Feld an seine Stelle und an der Ecke auf die richtige Größe. Mit den '
                 + 'Pfeiltasten verschiebst du es genauer. Ein Text, der nicht passt, wird kleiner oder bricht in weitere '
                 + 'Zeilen um. Mit „Größe beibehalten" bleibt er so groß und läuft über das Feld hinaus weiter. '
@@ -5386,7 +5411,9 @@ volumes:
             invites: 'Einladungslinks',
             invitesText: 'Jeder Einladungslink kann einmal (oder mehrfach) benutzt werden. Teile den Link per E-Mail oder Nachricht. Nach der Anmeldung erhält der Nutzer einen persönlichen Link, um seinen Status einzusehen.',
             scoring: 'Bewertungsformel',
-            scoringText: 'Du kannst eine Formel definieren, um jeden Eintrag automatisch mit einer Punktzahl zu bewerten. Die Formel verwendet die Feldnamen als Variablen.',
+            scoringText: 'Eine Formel bewertet jeden Eintrag mit einer Punktzahl. Felder stehen darin in eckigen Klammern. Eine offene Klammer bietet die Felder an, ein Wort die Funktionen, und nach == stehen die Antworten eines Auswahlfelds zur Wahl. Ein Fehler ist unter der Eingabe markiert, mit der Stelle, an der er beginnt.',
+            compare: 'Texte vergleichen',
+            compareText: "Ein Feld vergleichst du ohne Anführungszeichen um das Feld, nur der Text steht in Anführungszeichen. Groß- und Kleinschreibung zählen dabei nicht. Bedingungen verbindest du mit && (und) und {'|'}{'|'} (oder), ein ! davor kehrt eine um.",
             formulaSyntax: 'Formel-Syntax',
             fieldRef: 'Feld-Referenz',
             fieldRefText: 'Verwende den Feldnamen in eckigen Klammern, um den Wert eines Feldes einzusetzen, z.B. [Alter].',
@@ -5396,7 +5423,7 @@ volumes:
             generatedFields: 'Automatische Felder',
             generatedFieldsText: 'Diese Felder werden automatisch berechnet und können in der Formel verwendet werden:',
             waitDays: 'Wartezeit in Tagen',
-            ageField: 'Berechnetes Alter aus einem Datumsfeld (z.B. alter_Geburtstag)',
+            ageField: 'Volle Jahre aus einem Datumsfeld, ein leeres Datum zählt als 0',
             confirmation: 'Bestätigung alle 6 Monate',
             confirmationText: 'Einträge müssen regelmäßig bestätigt werden (Standard: alle 180 Tage). Wenn eine Person nicht bestätigt, wird sie per E-Mail erinnert. Nach 30 weiteren Tagen ohne Bestätigung wird der Eintrag automatisch entfernt.',
             noMailTitle: 'Warteliste ohne E-Mails',
@@ -9685,7 +9712,8 @@ volumes:
                 ageDoubled: '[Alter] * 2',
                 ageConditional: '[Alter] > 8 ? [Alter] * 2 : [Alter]',
                 waitDaysField: '[wartezeit_tage]',
-                birthdayAgeField: '[alter_Geburtstag]',
+                birthdayAgeField: 'age([Geburtsdatum])',
+                textCompare: '[Erfahrung] == "fortgeschritten" && [Alter] >= 10 ? 10 : 0',
                 phoneNumber: 'Telefonnummer',
             },
             news: {

@@ -52,6 +52,15 @@ const {t} = useI18n()
       <p>{{ t('helpCenter.documentTemplateEditor.functionsMissingText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.documentTemplateEditor.conditionsTitle')">
+      <p>{{ t('helpCenter.documentTemplateEditor.conditionsText') }}</p>
+      <p>{{ t('helpCenter.documentTemplateEditor.conditionsFunctionsText') }}</p>
+      <p>{{ t('helpCenter.documentTemplateEditor.conditionsMissingText') }}</p>
+      <p>{{ t('helpCenter.documentTemplateEditor.ifText') }}</p>
+      <p>{{ t('helpCenter.documentTemplateEditor.ifMissingText') }}</p>
+      <p>{{ t('helpCenter.documentTemplateEditor.conditionsLimitsText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.documentTemplateEditor.datesTitle')">
       <p>{{ t('helpCenter.documentTemplateEditor.datesText') }}</p>
       <p>{{ t('helpCenter.documentTemplateEditor.datesOwnText') }}</p>
