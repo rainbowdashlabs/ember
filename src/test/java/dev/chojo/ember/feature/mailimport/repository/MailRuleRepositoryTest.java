@@ -6,7 +6,10 @@
 package dev.chojo.ember.feature.mailimport.repository;
 
 import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.mailimport.entity.MailRuleAction;
+import dev.chojo.ember.feature.mailimport.entity.MailRuleFinance;
+import dev.chojo.ember.feature.mailimport.entity.MailRuleTarget;
 import dev.chojo.ember.feature.mailimport.entity.MailSecurity;
 import dev.chojo.ember.feature.mailimport.entity.MailTitleSource;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -170,6 +173,24 @@ class MailRuleRepositoryTest extends RepositoryTestBase {
         var rules = repository.findByMailbox(mailboxId);
         assertEquals(2, rules.size());
         assertEquals("Zuerst", rules.getFirst().name());
+    }
+
+    /** A rule files into the documents until it is pointed at the finance inbox, and back again. */
+    @Test
+    @Order(5)
+    void aRuleIsPointedAtTheFinanceInboxAndBack() {
+        assertEquals(
+                MailRuleTarget.DOCUMENTS,
+                repository.findById(ruleId).orElseThrow().target());
+
+        assertTrue(repository.setFinance(ruleId, new MailRuleFinance(InvoiceDirection.OUTGOING, null, null)));
+        var finance = repository.findById(ruleId).orElseThrow();
+        assertEquals(MailRuleTarget.FINANCE_INBOX, finance.target());
+        assertEquals(new MailRuleFinance(InvoiceDirection.OUTGOING, null, null), finance.finance());
+
+        assertTrue(repository.setFinance(ruleId, null));
+        assertNull(repository.findById(ruleId).orElseThrow().finance());
+        assertFalse(repository.setFinance(-1, null));
     }
 
     @Test

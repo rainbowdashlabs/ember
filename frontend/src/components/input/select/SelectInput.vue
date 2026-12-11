@@ -3,7 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-<script lang="ts" setup>
+<script lang="ts" setup generic="T extends string | number | null = string | number | null">
 import {useId} from 'vue'
 import {BORDERED_INPUT_CLASSES} from '../inputClasses'
 
@@ -18,8 +18,11 @@ import {BORDERED_INPUT_CLASSES} from '../inputClasses'
  * <p>Setting a width here instead would be worse: a caller passing {@code w-44} and a default of
  * {@code w-full} are two width utilities on one element, and which of them wins follows the order
  * Tailwind emits them in rather than the order they are written.
+ *
+ * <p>The model takes the type of the values its options bind, so options bound with {@code :value="fund.id"} keep
+ * a number, and a placeholder bound with {@code :value="null"} stands for no choice.
  */
-const model = defineModel<string | number | null>()
+const model = defineModel<T>()
 
 defineProps<{
   disabled?: boolean

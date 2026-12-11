@@ -12,8 +12,7 @@ import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
-import IconButton from '@/components/button/IconButton.vue'
-import DeleteButton from '@/components/button/DeleteButton.vue'
+import CategoryRowDummy from './categorieshelp/CategoryRowDummy.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import NumberInput from '@/components/input/number/NumberInput.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
@@ -56,43 +55,13 @@ const nobody = toRestriction()
       </div>
 
       <div class="space-y-2">
-        <NeutralContainer class="flex items-center justify-between">
-          <div>
-            <span class="font-medium">{{ t('helpCenter.categories.dummyCatA') }}</span>
-            <MutedText tag="span" size="sm" class="ml-2">
-              ({{ t('categoryManage.maxShown', {count: 5}) }})
-            </MutedText>
-          </div>
-          <div class="flex items-center gap-1">
-            <IconButton :icon="['fas', 'chevron-up']" :label="t('common.moveUp')" disabled/>
-            <IconButton :icon="['fas', 'chevron-down']" :label="t('common.moveDown')"/>
-            <IconButton :icon="['fas', 'pen']" :label="t('common.edit')"/>
-            <DeleteButton :label="t('common.delete')"/>
-          </div>
-        </NeutralContainer>
-        <NeutralContainer class="flex items-center justify-between">
-          <div>
-            <span class="font-medium">{{ t('helpCenter.categories.dummyCatB') }}</span>
-            <MutedText tag="span" size="sm" class="ml-2">{{ t('categoryManage.managedBy', {audience: caretakers.name}) }}</MutedText>
-          </div>
-          <div class="flex items-center gap-1">
-            <IconButton :icon="['fas', 'chevron-up']" :label="t('common.moveUp')"/>
-            <IconButton :icon="['fas', 'chevron-down']" :label="t('common.moveDown')"/>
-            <IconButton :icon="['fas', 'pen']" :label="t('common.edit')"/>
-            <DeleteButton :label="t('common.delete')"/>
-          </div>
-        </NeutralContainer>
-        <NeutralContainer class="flex items-center justify-between">
-          <div>
-            <span class="font-medium">{{ t('helpCenter.categories.dummyCatC') }}</span>
-          </div>
-          <div class="flex items-center gap-1">
-            <IconButton :icon="['fas', 'chevron-up']" :label="t('common.moveUp')"/>
-            <IconButton :icon="['fas', 'chevron-down']" :label="t('common.moveDown')" disabled/>
-            <IconButton :icon="['fas', 'pen']" :label="t('common.edit')"/>
-            <DeleteButton :label="t('common.delete')"/>
-          </div>
-        </NeutralContainer>
+        <CategoryRowDummy :name="t('helpCenter.categories.dummyCatA')" first>
+          <MutedText tag="span" size="sm" class="ml-2">({{ t('categoryManage.maxShown', {count: 5}) }})</MutedText>
+        </CategoryRowDummy>
+        <CategoryRowDummy :name="t('helpCenter.categories.dummyCatB')">
+          <MutedText tag="span" size="sm" class="ml-2">{{ t('categoryManage.managedBy', {audience: caretakers.name}) }}</MutedText>
+        </CategoryRowDummy>
+        <CategoryRowDummy :name="t('helpCenter.categories.dummyCatC')" last/>
       </div>
     </HelpSection>
 

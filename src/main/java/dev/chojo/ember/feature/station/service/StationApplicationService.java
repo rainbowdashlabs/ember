@@ -136,6 +136,7 @@ public class StationApplicationService {
         applicationRepository.accept(id);
 
         var station = stationRepository.create(application.stationName(), DiscoveryVisibility.NEW_STATION_DEFAULT);
+        stationRepository.switchOffForNewStation(station.id());
 
         var account = accountRepository.create(
                 application.email(), application.firstName(), application.lastName(), true, station.id());

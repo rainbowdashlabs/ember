@@ -85,6 +85,7 @@ const repeatCount = defineModel<number>('repeatCount')
 const requiresRegistration = defineModel<boolean>('requiresRegistration')
 const requiresConfirmation = defineModel<boolean>('requiresConfirmation')
 const registrationDeadline = defineModel<RegistrationDeadline>('registrationDeadline')
+const withdrawalDeadline = defineModel<RegistrationDeadline>('withdrawalDeadline')
 const registrationLimit = defineModel<number>('registrationLimit')
 const queueOrder = defineModel<QueueOrder>('queueOrder')
 const minRegistrations = defineModel<number>('minRegistrations')
@@ -137,6 +138,7 @@ const sheetName = computed(() => sheetNameOf(props.templates, templateId.value))
       <EventSignUpFields
           v-model:queue-order="queueOrder"
           v-model:registration-deadline="registrationDeadline"
+          v-model:withdrawal-deadline="withdrawalDeadline"
           v-model:registration-limit="registrationLimit"
           v-model:requires-confirmation="requiresConfirmation"
           v-model:requires-registration="requiresRegistration"

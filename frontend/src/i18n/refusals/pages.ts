@@ -46,7 +46,7 @@ export default {
     'P-028': 'Eine Seite, die nur über ihren Link erreichbar ist, steht nicht unter einer anderen, es wurde nichts gespeichert',
     'P-029': 'Eine Seite mit Unterseiten lässt sich nicht nur über ihren Link erreichbar machen, es wurde nichts geändert',
     'P-030': 'Diese Seite kann von außen niemand öffnen, daher gibt es keinen Link zu ersetzen',
-    'P-031': 'Diese Seite gehört zu einer anderen Wache, es wurde nichts geändert',
+    'P-031': 'Diese Seite gehört zu einer anderen Organisation, es wurde nichts geändert',
     'P-032': 'Die Startseite muss öffentlich sein, es wurde nichts geändert',
     'P-033': 'Die Startseite kann nicht unter einer anderen Seite stehen, es wurde nichts geändert',
     'P-034': 'Seiten lassen sich höchstens drei Ebenen tief verschachteln, es wurde nichts gespeichert',

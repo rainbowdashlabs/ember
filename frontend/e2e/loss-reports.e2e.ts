@@ -114,7 +114,7 @@ test.describe('Losing a piece of the association gear', () => {
         const gear = await clusterGearFor(
             managerPage, managerHeaders, await ownMemberId(memberPage, memberHeaders), 'CLS52A')
 
-        await memberPage.goto('/station/profile/inventory')
+        await memberPage.goto('/org/profile/inventory')
         await expect(cardFor(memberPage, gear.internalId)).toBeVisible({timeout: 15000})
 
         const note = 'Beim Einsatz liegen geblieben'
@@ -155,7 +155,7 @@ test.describe('Losing a piece of the association gear', () => {
         })
 
         const managerNote = `Wir brauchen Ersatz ${Date.now()}`
-        await managerPage.goto(`/station/inventory/item/${gear.id}`)
+        await managerPage.goto(`/org/inventory/item/${gear.id}`)
         await expect(managerPage.getByTestId('report-loss')).toBeVisible({timeout: 15000})
         await managerPage.getByTestId('report-loss-open').click()
         await managerPage.getByTestId('report-loss-note').fill(managerNote)
@@ -217,7 +217,7 @@ test.describe('Losing a piece of the association gear', () => {
         expect(refused.ok(), 'the association may refuse a replacement').toBeTruthy()
         await clusterView.context().close()
 
-        await managerPage.goto(`/station/inventory/item/${gear.id}`)
+        await managerPage.goto(`/org/inventory/item/${gear.id}`)
         await expect(managerPage.getByTestId('app-shell')).toBeVisible({timeout: 15000})
         await expect(managerPage.getByTestId('report-loss'), 'asking again is the station\'s to decide')
             .toBeVisible({timeout: 15000})
@@ -264,7 +264,7 @@ test.describe('Losing a piece of the association gear', () => {
             })
             expect(refused.status(), 'a report without the document is refused').toBe(400)
 
-            await managerPage.goto(`/station/inventory/item/${gear.id}`)
+            await managerPage.goto(`/org/inventory/item/${gear.id}`)
             await managerPage.getByTestId('report-loss-open').click({timeout: 15000})
             await managerPage.getByTestId('report-loss-note').fill('Bitte Ersatz')
             await expect(managerPage.getByTestId('report-loss-document')).toBeVisible()
@@ -301,7 +301,7 @@ test.describe('Losing a piece of the association gear', () => {
         expect(managed.length, 'the seeded guardian looks after somebody').toBeGreaterThan(0)
         const gear = await clusterGearFor(managerPage, managerHeaders, managed[0].id, 'CLS52E')
 
-        await page.goto('/station/profile/inventory')
+        await page.goto('/org/profile/inventory')
         await page.getByRole('button', {name: managed[0].name}).click({timeout: 15000})
         await expect(cardFor(page, gear.internalId)).toBeVisible({timeout: 15000})
 

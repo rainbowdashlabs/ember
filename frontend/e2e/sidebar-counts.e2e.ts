@@ -55,7 +55,7 @@ test.describe('Sidebar counts', () => {
         expect(comment.ok(), `the organiser named the member (${await comment.text()})`).toBeTruthy()
 
         try {
-            await memberPage.goto('/station/dashboard/overview')
+            await memberPage.goto('/org/dashboard/overview')
             const notice = memberPage.getByTestId('notification-entry')
                 .filter({hasText: title})
                 .filter({hasText: 'erwähnt'})
@@ -94,7 +94,7 @@ test.describe('Sidebar counts', () => {
         })
         expect(entered.ok(), `somebody stands on the list (${await entered.text()})`).toBeTruthy()
 
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
         await expect(sidebarEntry(page, 'Wartelisten'), 'the new entry is counted')
             .toHaveAccessibleName('Wartelisten 1')
 

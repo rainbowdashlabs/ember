@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
+import {E_INVOICE_TYPE} from '@/api/mailImport'
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import TextInput from '@/components/input/text/TextInput.vue'
@@ -28,7 +29,10 @@ const moveToFolder = defineModel<string>('moveToFolder', {required: true})
 
 const {t} = useI18n()
 
-const typeOptions = computed(() => props.supportedTypes.map(type => ({value: type, label: type})))
+const typeOptions = computed(() => props.supportedTypes.map(type => ({
+  value: type,
+  label: type === E_INVOICE_TYPE ? t('mailImport.rule.eInvoiceType') : type,
+})))
 </script>
 
 <template>

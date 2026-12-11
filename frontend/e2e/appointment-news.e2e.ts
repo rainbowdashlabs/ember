@@ -18,7 +18,7 @@ import {stationDayAhead} from './fixtures/stationDay'
 
 /** Writes an appointment and leaves the browser on it, which is where both stories start. */
 async function createAppointment(page: Page, name: string): Promise<number> {
-    await page.goto('/station/events/new')
+    await page.goto('/org/events/new')
     await page.getByPlaceholder('Name des Termins').fill(name)
 
     const times = momentFields(page)
@@ -27,18 +27,18 @@ async function createAppointment(page: Page, name: string): Promise<number> {
     if (await times.count() > 1) await fillMoment(times.nth(1), `${day}T20:00`)
 
     await page.getByRole('button', {name: /Speichern|Erstellen/}).last().click()
-    await page.waitForURL(/\/station\/events/)
+    await page.waitForURL(/\/org\/events/)
 
-    await page.goto(`/station/events?search=${encodeURIComponent(name)}`)
+    await page.goto(`/org/events?search=${encodeURIComponent(name)}`)
     await page.getByTestId('event-entry').filter({hasText: name}).first().click()
-    await page.waitForURL(/\/station\/events\/\d+/)
-    return Number(/\/station\/events\/(\d+)/.exec(page.url())?.[1])
+    await page.waitForURL(/\/org\/events\/\d+/)
+    return Number(/\/org\/events\/(\d+)/.exec(page.url())?.[1])
 }
 
 async function announce(page: Page) {
     await page.getByTestId('event-actions-trigger').click()
     await page.getByTestId('event-announce').click()
-    await page.waitForURL(/\/station\/news\/create\?/)
+    await page.waitForURL(/\/org\/news\/create\?/)
 }
 
 test.describe('An appointment announced as a news entry', () => {
@@ -74,7 +74,7 @@ test.describe('An appointment announced as a news entry', () => {
         })
         expect(restricted.ok()).toBe(true)
 
-        await page.goto(`/station/events/${eventId}`)
+        await page.goto(`/org/events/${eventId}`)
         await announce(page)
 
         await expect(page.getByTestId('announcement-restricted')).toBeVisible()

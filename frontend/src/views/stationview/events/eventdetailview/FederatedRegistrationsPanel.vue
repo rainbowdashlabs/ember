@@ -14,7 +14,8 @@ import ButtonRow from '@/components/button/ButtonRow.vue'
 import ErrorButton from '@/components/button/ErrorButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import FederatedRegistrantSummary from './FederatedRegistrantSummary.vue'
-import type {EnrichedFederationRegistration, EventRegistrationFieldValue, EventRegistrationField, PartnerPlacesView} from '@/api/generated/schema'
+import PartnerSignUpBadge from '@/components/finance/PartnerSignUpBadge.vue'
+import type {PartnerSignUpState, EnrichedFederationRegistration, EventRegistrationFieldValue, EventRegistrationField, PartnerPlacesView} from '@/api/generated/schema'
 import {RegistrationStatus} from '@/api/generated/schema'
 import type {QueueEntry} from '@/util/registrationQueue'
 import {events} from '@/api'
@@ -35,6 +36,8 @@ const props = defineProps<{
   busy?: boolean
   /** The questions the appointment asks, whose answers each row shows. */
   fields?: EventRegistrationField[]
+  /** Where each accepted sign-up stands on its collective invoice, by registration, for whoever handles the registrations. */
+  payments?: ReadonlyMap<number, PartnerSignUpState>
 }>()
 
 const {t} = useI18n()
@@ -98,7 +101,12 @@ function decidable(registration: EnrichedFederationRegistration['registration'])
     <FailureAlert :failure="answersFailure"/>
     <div class="space-y-2">
       <NeutralContainer v-for="fr in registrations" :key="fr.registration.id" class="flex items-center justify-between gap-2">
-        <FederatedRegistrantSummary :registration="fr" :fields="fields ?? []" :answers="answersOf.get(fr.registration.id)" :queue="queue"/>
+        <div class="flex min-w-0 flex-wrap items-center gap-2">
+          <FederatedRegistrantSummary :registration="fr" :fields="fields ?? []" :answers="answersOf.get(fr.registration.id)" :queue="queue"/>
+          <span v-if="payments?.get(fr.registration.id)" :data-testid="`partner-sign-up-payment-${fr.registration.id}`">
+            <PartnerSignUpBadge :state="payments.get(fr.registration.id)!"/>
+          </span>
+        </div>
         <MutedText v-if="eventGroupPart && fr.registration.status === RegistrationStatus.PENDING" size="sm" data-testid="federated-decided-on-group">
           {{ t('eventGroups.decidedOnEventGroup') }}
         </MutedText>

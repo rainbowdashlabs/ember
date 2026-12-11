@@ -101,6 +101,20 @@ public class ArchitectureTest {
                             .or(name("deleteOldAcknowledged")))));
 
     /**
+     * The document generator draws finance documents but knows nothing of finance: finance hands it what a document
+     * states as the generator's own values, so the generator never depends on the finance feature and the two form
+     * no cycle. Tests are left out, since they wire both.
+     */
+    @ArchTest
+    static final ArchRule theGeneratorDoesNotDependOnFinance = noClasses()
+            .that()
+            .resideInAPackage("dev.chojo.ember.feature.generator..")
+            .and(DescribedPredicate.not(tests()))
+            .should()
+            .dependOnClassesThat()
+            .resideInAPackage("dev.chojo.ember.feature.finance..");
+
+    /**
      * Comments of every kind live in one table behind one repository, and only the comment feature
      * reaches it. Every other feature goes through the comment service, so the check that an answer
      * stays on its parent's target, the soft delete, the notices and the mentions hold for every

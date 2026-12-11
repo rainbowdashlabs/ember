@@ -96,6 +96,7 @@ const {t} = useI18n()
         <li><strong>{{ t('stationPages.contentType.video') }}</strong>: {{ t('helpCenter.pages.contentTypeVideo') }}</li>
         <li><strong>{{ t('stationPages.editor.chooseNewsTeaser') }}</strong>: {{ t('helpCenter.pages.contentTypeNewsTeaser') }}</li>
         <li><strong>{{ t('stationPages.editor.chooseFeaturedEvent') }}</strong>: {{ t('helpCenter.pages.contentTypeFeaturedEvent') }}</li>
+        <li><strong>{{ t('stationPages.editor.chooseFinanceBudgets') }}</strong>: {{ t('helpCenter.pages.contentTypeFinanceBudgets') }}</li>
       </BulletList>
     </HelpSection>
 

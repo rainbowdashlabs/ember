@@ -45,7 +45,7 @@ test.describe('Cluster', () => {
      * cluster the other stories build, and the button would otherwise open whichever was made last.
      */
     test('a cluster member reaches the cluster space', async ({adminPage: page}) => {
-        await page.goto('/cross-station')
+        await page.goto('/cross-org')
         const cluster = await enterCluster(page)
         await expect(page.getByRole('button', {name: 'Verband'}).first()).toBeVisible()
 
@@ -63,7 +63,7 @@ test.describe('Cluster', () => {
      * membership in the association is only written by somebody who already acts for it.
      */
     test('an account in no cluster is offered none', async ({memberPage: page, browser, request}) => {
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
         await expect(page.getByTestId('app-shell')).toBeVisible()
 
         await expect(page.getByRole('button', {name: 'Verband'})).toHaveCount(0)
@@ -81,7 +81,7 @@ test.describe('Cluster', () => {
         const theirs = await running.request.get('/api/v1/clusters', {headers}).then(r => r.json())
         expect(theirs, 'somebody who runs a member station is not thereby in the association').toEqual([])
 
-        await running.goto('/station/members/list')
+        await running.goto('/org/members/list')
         await expect(running.getByTestId('app-shell')).toBeVisible()
         await expect(running.getByRole('button', {name: 'Verband'})).toHaveCount(0)
         await running.context().close()
@@ -116,7 +116,7 @@ test.describe('Cluster', () => {
         expect(sitemap.ok()).toBeTruthy()
         expect(await sitemap.text()).not.toContain(cluster.name)
 
-        await page.goto('/cross-station')
+        await page.goto('/cross-org')
         await expect(page.getByTestId('cross-station-cluster').filter({hasText: cluster.name})).toBeVisible()
         await expect(page.getByTestId('cross-station-station').filter({hasText: cluster.name})).toHaveCount(0)
     })
@@ -212,7 +212,7 @@ test.describe('Cluster', () => {
      * cluster rather than to any station. Reaching them proves the guard and the layout agree.
      */
     test('the cluster pages are reachable from within the cluster', async ({adminPage: page}) => {
-        await page.goto('/cross-station')
+        await page.goto('/cross-org')
         const cluster = await enterCluster(page)
 
         for (const route of ['/cluster', '/cluster/stations', '/cluster/members', '/cluster/settings']) {
@@ -231,11 +231,11 @@ test.describe('Cluster', () => {
      * showing nothing about where you are. Nothing anywhere asserted on highlighting until this.
      */
     test('the sidebar lights the group the page belongs to and no other', async ({adminPage: page}) => {
-        await page.goto('/cross-station')
+        await page.goto('/cross-org')
         await enterCluster(page)
 
         for (const [route, label] of [
-            ['/cluster/applications', 'Wachen'],
+            ['/cluster/applications', 'Organisationen'],
             ['/cluster/modules', 'Vorgaben'],
             ['/cluster/knowledge', 'Wiki'],
         ] as const) {
@@ -256,7 +256,7 @@ test.describe('Cluster', () => {
      * click. The station has listed Wiki and shown all three at the top level all along.
      */
     test('the wiki is named Wiki and sits at the top level', async ({adminPage: page}) => {
-        await page.goto('/cross-station')
+        await page.goto('/cross-org')
         await enterCluster(page)
         await page.goto('/cluster')
         await expect(page.getByTestId('app-shell')).toBeVisible()

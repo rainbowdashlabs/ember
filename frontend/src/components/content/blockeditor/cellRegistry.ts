@@ -24,6 +24,7 @@ import PageLinkCell from './cells/PageLinkCell.vue'
 import MapCell from './cells/MapCell.vue'
 import AddressCardCell from './cells/AddressCardCell.vue'
 import PartnerStationsCell from './cells/PartnerStationsCell.vue'
+import FinanceBudgetsCell from './cells/FinanceBudgetsCell.vue'
 import StatsCounterCell from './cells/StatsCounterCell.vue'
 import ImageGalleryCell from './cells/ImageGalleryCell.vue'
 import HeroBannerCell from './cells/HeroBannerCell.vue'
@@ -38,6 +39,7 @@ import FormsCtaCell from './cells/FormsCtaCell.vue'
 import CodeBlockCell from './cells/CodeBlockCell.vue'
 import SignatureCell from './cells/SignatureCell.vue'
 import FillInCell from './cells/FillInCell.vue'
+import FinancePositionsCell from './cells/FinancePositionsCell.vue'
 import CalloutEditor from './editors/CalloutEditor.vue'
 import QuoteEditor from './editors/QuoteEditor.vue'
 import DividerEditor from './editors/DividerEditor.vue'
@@ -47,6 +49,8 @@ import PdfEditor from './editors/PdfEditor.vue'
 import FileDownloadEditor from './editors/FileDownloadEditor.vue'
 import CountdownEditor from './editors/CountdownEditor.vue'
 import PartnerStationsEditor from './editors/PartnerStationsEditor.vue'
+import FinanceBudgetsEditor from './editors/FinanceBudgetsEditor.vue'
+import FinancePositionsEditor from './editors/FinancePositionsEditor.vue'
 import StatsCounterEditor from './editors/StatsCounterEditor.vue'
 import TabsEditor from './editors/TabsEditor.vue'
 import AchievementsEditor from './editors/AchievementsEditor.vue'
@@ -130,6 +134,7 @@ export const LAYOUT_CELLS: Record<LayoutKindName, LayoutCell> = {
     MEMBER_SPOTLIGHT: {render: PEOPLE_RENDER, editor: part(MemberSpotlightEditor)},
     MEMBER_LIST_SPOTLIGHT: {render: PEOPLE_RENDER, editor: part(CellMemberListEditor)},
     STATS_COUNTER: {render: part(StatsCounterCell), editor: part(StatsCounterEditor)},
+    FINANCE_BUDGETS: {render: part(FinanceBudgetsCell, 'stationUid'), editor: part(FinanceBudgetsEditor)},
     IMAGE_GALLERY: {
         render: part(ImageGalleryCell, 'stationUid'),
         editor: part(ImageGalleryEditor, 'stationUid'),
@@ -149,6 +154,7 @@ export const LAYOUT_CELLS: Record<LayoutKindName, LayoutCell> = {
     CODE_BLOCK: {render: part(CodeBlockCell, 'content'), editor: part(CodeBlockEditor, 'content')},
     SIGNATURE: {render: part(SignatureCell, 'content'), editor: part(SignatureEditor, 'content')},
     FILL_IN: {render: part(FillInCell), editor: part(FillInEditor)},
+    FINANCE_POSITIONS: {render: part(FinancePositionsCell), editor: part(FinancePositionsEditor)},
 }
 
 /**

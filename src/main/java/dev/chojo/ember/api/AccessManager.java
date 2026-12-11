@@ -23,6 +23,7 @@ import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.service.FederationContractRefreshService;
 import dev.chojo.ember.feature.federation.service.FederationSigningService;
+import dev.chojo.ember.feature.federation.transport.FederationBodies;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.members.service.MemberPermissionResolver;
@@ -372,7 +373,7 @@ public class AccessManager {
                 pathWithQuery,
                 ourStationUid,
                 nonce.toString(),
-                ctx.body(),
+                FederationBodies.text(ctx),
                 signature,
                 publicKey,
                 timestamp);

@@ -38,7 +38,7 @@ export function extractTemplate(content) {
     return content.substring(start, end + '</template>'.length)
 }
 
-const SECTION_ROOTS = ['helpcenter/station', 'helpcenter/admin', 'helpcenter/cluster', 'station', 'admin', 'account', 'cluster']
+const SECTION_ROOTS = ['helpcenter/org', 'helpcenter/admin', 'helpcenter/cluster', 'org', 'admin', 'account', 'cluster']
 
 function pagePathToRoutePath(file) {
     let p = relative(PAGES_DIR, file).split(sep).join('/').replace(/\.vue$/, '')

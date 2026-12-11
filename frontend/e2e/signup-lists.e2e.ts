@@ -78,7 +78,7 @@ test.describe('Lists from sign-ups', () => {
             expect(confirmed.ok(), `a place was confirmed (${await confirmed.text()})`).toBeTruthy()
         }
 
-        await page.goto(`/station/events/${eventId}`)
+        await page.goto(`/org/events/${eventId}`)
         await page.getByRole('tab', {name: 'Anmeldungen'}).click()
 
         await page.getByRole('button', {name: 'Aus den Anmeldungen'}).click()
@@ -87,7 +87,7 @@ test.describe('Lists from sign-ups', () => {
         await page.getByTestId('signup-checklist-column').fill(column)
         await page.getByTestId('modal').getByRole('button', {name: 'Speichern'}).click()
 
-        await page.waitForURL(/\/station\/checklist\/\d+/)
+        await page.waitForURL(/\/org\/checklist\/\d+/)
 
         await expect(page.getByText(column).first(), 'the column it was given is there').toBeVisible()
         await expect(page.getByText(people[0]!.name).first(), 'the first confirmed place').toBeVisible()
@@ -132,7 +132,7 @@ test.describe('Lists from sign-ups', () => {
             expect(signedUp.ok(), `${person.name} signed up (${await signedUp.text()})`).toBeTruthy()
         }
 
-        await page.goto(`/station/events/${eventId}`)
+        await page.goto(`/org/events/${eventId}`)
         await page.getByRole('tab', {name: 'Anmeldungen'}).click()
 
         await page.getByRole('button', {name: 'Aus den Anmeldungen'}).click()
@@ -142,7 +142,7 @@ test.describe('Lists from sign-ups', () => {
             .toHaveValue(new RegExp(appointment))
         await page.getByTestId('modal').getByRole('button', {name: 'Erstellen'}).click()
 
-        await page.waitForURL(/\/station\/forms\/\d+\/edit/)
+        await page.waitForURL(/\/org\/forms\/\d+\/edit/)
         const formId = page.url().match(/forms\/(\d+)/)?.[1]
 
         await expect(page.getByRole('button', {name: 'Zurücksetzen'}).first(),

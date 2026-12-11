@@ -27,6 +27,8 @@ const props = withDefaults(defineProps<{
   showTags?: boolean
   showMembers?: boolean
   showMode?: boolean
+  /** What shows while nobody is named, where naming nobody does not mean that everybody sees it. */
+  emptyText?: string
 }>(), {
   groups: () => [],
   tags: () => [],
@@ -36,6 +38,7 @@ const props = withDefaults(defineProps<{
   showTags: true,
   showMembers: false,
   showMode: true,
+  emptyText: undefined,
 })
 
 const model = defineModel<RestrictionSelection>({required: true})
@@ -96,40 +99,54 @@ function reset() {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-3">
-    <ToggleSwitch
-        v-if="showMode && (showGroups || showTags)"
-        v-model="mode"
-        option-a="AND"
-        option-b="OR"
-        :label-a="t('restriction.and')"
-        :label-b="t('restriction.or')"
-    />
+  <div class="space-y-3">
+    <div class="flex flex-wrap items-center gap-3">
+      <ToggleSwitch
+          v-if="showMode && (showGroups || showTags)"
+          v-model="mode"
+          option-a="AND"
+          option-b="OR"
+          :label-a="t('restriction.and')"
+          :label-b="t('restriction.or')"
+      />
 
-    <MultiSelectDropdown
-        v-if="showUserTypes"
-        :options="userTypeOptions"
-        :model-value="model.userTypes"
-        :placeholder="t('restriction.userTypes')"
-        @update:model-value="onUserTypesChange"
-    />
+      <MultiSelectDropdown
+          v-if="showUserTypes"
+          :options="userTypeOptions"
+          :model-value="model.userTypes"
+          :placeholder="t('restriction.userTypes')"
+          @update:model-value="onUserTypesChange"
+      />
 
-    <MultiSelectDropdown
-        v-if="showGroups && groupOptions.length > 0"
-        data-testid="restriction-groups"
-        :options="groupOptions"
-        :model-value="selectedGroupValues"
-        :placeholder="t('restriction.groups')"
-        @update:model-value="onGroupsChange"
-    />
+      <MultiSelectDropdown
+          v-if="showGroups && groupOptions.length > 0"
+          data-testid="restriction-groups"
+          :options="groupOptions"
+          :model-value="selectedGroupValues"
+          :placeholder="t('restriction.groups')"
+          @update:model-value="onGroupsChange"
+      />
 
-    <MultiSelectDropdown
-        v-if="showTags && tagOptions.length > 0"
-        :options="tagOptions"
-        :model-value="selectedTagValues"
-        :placeholder="t('restriction.tags')"
-        @update:model-value="onTagsChange"
-    />
+      <MultiSelectDropdown
+          v-if="showTags && tagOptions.length > 0"
+          :options="tagOptions"
+          :model-value="selectedTagValues"
+          :placeholder="t('restriction.tags')"
+          @update:model-value="onTagsChange"
+      />
+
+      <ErrorButton
+          v-if="hasActiveSelection"
+          @click="reset"
+      >
+        <font-awesome-icon :icon="['fas', 'xmark']" class="mr-1"/>
+        {{ t('restriction.reset') }}
+      </ErrorButton>
+
+      <span v-if="!hasActiveSelection" class="text-xs text-(--text-muted) italic">
+        {{ emptyText ?? t('restriction.noRestrictions') }}
+      </span>
+    </div>
 
     <MemberSelectInput
         v-if="showMembers && memberOptions.length > 0"
@@ -139,17 +156,5 @@ function reset() {
         :placeholder="t('restriction.members')"
         @update:selected="onMembersChange"
     />
-
-    <ErrorButton
-        v-if="hasActiveSelection"
-        @click="reset"
-    >
-      <font-awesome-icon :icon="['fas', 'xmark']" class="mr-1"/>
-      {{ t('restriction.reset') }}
-    </ErrorButton>
-
-    <span v-if="!hasActiveSelection" class="text-xs text-(--text-muted) italic">
-      {{ t('restriction.noRestrictions') }}
-    </span>
   </div>
 </template>

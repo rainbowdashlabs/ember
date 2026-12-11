@@ -110,7 +110,7 @@ class DiscoveryStationCardAddressTest extends RepositoryTestBase {
 
         assertEquals(slug, card.publicSlug());
         assertEquals(slug, card.publicAddress());
-        assertTrue(card.contactUrl().endsWith("/public/station/" + slug), card.contactUrl());
+        assertTrue(card.contactUrl().endsWith("/public/org/" + slug), card.contactUrl());
 
         stationRepo.delete(station.id());
     }
@@ -125,7 +125,7 @@ class DiscoveryStationCardAddressTest extends RepositoryTestBase {
 
         assertNull(card.publicSlug());
         assertEquals(station.uid().toString(), card.publicAddress());
-        assertTrue(card.contactUrl().endsWith("/public/station/" + station.uid()), card.contactUrl());
+        assertTrue(card.contactUrl().endsWith("/public/org/" + station.uid()), card.contactUrl());
 
         stationRepo.delete(station.id());
     }

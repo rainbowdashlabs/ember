@@ -101,6 +101,7 @@ const settings = reactive({
   registrationLimit: undefined as number | undefined,
   queueOrder: QueueOrder.TIME as QueueOrder,
   registrationDeadline: noDeadline() as RegistrationDeadline,
+  withdrawalDeadline: noDeadline() as RegistrationDeadline,
   minRegistrations: undefined as number | undefined,
   thresholdDays: undefined as number | undefined,
 })
@@ -194,6 +195,7 @@ const {loading, failure} = useAsyncLoader(async () => {
     ])
 
     seedForm(detail)
+    settings.withdrawalDeadline = deadlineRuleOf((await events.getWithdrawalDeadline({kind: 'template', id: templateId.value})).rule)
   } catch (e) {
     loadFailed.value = true
     reportCaughtError(e, 'TemplateEditView.loadData')
@@ -222,6 +224,8 @@ async function save() {
     await fieldDefaults.save(templateFieldDefaultsPort(templateId.value), true)
     await federationShare.save(templateFederationPort(templateId.value))
     await events.setTemplateReminders(templateId.value, reminderDays.value)
+    await events.setWithdrawalDeadline({kind: 'template', id: templateId.value},
+        settings.requiresRegistration ? settings.withdrawalDeadline : noDeadline())
     await events.setTemplateRestrictions(templateId.value, {
       register: restriction.value,
       view: viewRestriction.value,

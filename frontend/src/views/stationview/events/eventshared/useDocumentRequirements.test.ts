@@ -27,7 +27,7 @@ const health = template(2, 'Gesundheitsbogen')
 const photo: DocumentTemplateSummary = {
     id: 3, name: 'Fotoerlaubnis', kind: DocumentTemplateKind.LETTER, legal: true, forAppointments: true,
     selfService: false, ofAssociation: false, version: 4, createdAt: '2026-09-01T09:00:00Z',
-    updatedAt: '2026-09-02T09:00:00Z', lastUsedAt: '2026-10-01T09:00:00Z', archivedAt: null,
+    updatedAt: '2026-09-02T09:00:00Z', lastUsedAt: '2026-10-01T09:00:00Z', archivedAt: null, financeKind: 'NONE',
 }
 
 describe('the documents an appointment asks for', () => {

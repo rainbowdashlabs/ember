@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.notifications.entity.NotificationData;
 import dev.chojo.ember.feature.notifications.entity.NotificationParams;
 import dev.chojo.ember.feature.notifications.entity.NotificationType;
 import dev.chojo.ember.i18n.Localizer;
+import dev.chojo.ember.util.EuroAmounts;
 import dev.chojo.ember.util.Markdown;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -56,8 +57,14 @@ public class NotificationText {
     /** Param keys that drive pluralisation in {@link #resolveMessage}. */
     private static final List<String> COUNT_PARAMS = List.of("count", "days", "daysBefore", "pendingCount");
 
-    private static final List<String> DATE_PARAMS = List.of("eventDate", "firstEventDate", "nextDate", "expiresOn");
+    /** The kind a notice of dues from before the kind was carried names, a word that fits every kind. */
+    private static final String OLDER_DUES_KIND = "DUES";
+
+    private static final List<String> DATE_PARAMS =
+            List.of("eventDate", "firstEventDate", "nextDate", "expiresOn", "dueOn");
     private static final Pattern ISO_DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
+    private static final String AMOUNT_PARAM = "amount";
+    private static final Pattern WHOLE_NUMBER = Pattern.compile("-?\\d{1,18}");
 
     /**
      * Truncates a snippet to {@code maxChars} on a word boundary, appending a Unicode ellipsis
@@ -200,11 +207,18 @@ public class NotificationText {
         var templates = LOCALIZER.get("notifications", locale, "message");
         String localeKey = n.type().localeKey();
         var params = new LinkedHashMap<>(n.data().paramsAsMap());
+        if (n.data().params() instanceof NotificationParams.DuesOwed
+                || n.data().params() instanceof NotificationParams.DuesPaid) {
+            params.putIfAbsent("kind", OLDER_DUES_KIND);
+        }
         localizeStatusParam(locale, params);
         if (n.data().params() instanceof NotificationParams.EventRegistrationStatus p) {
             params.put("status", registrationStatusWords(locale, p));
         }
         localizeDateParams(locale, params);
+        if (n.type() == NotificationType.FINANCE_DUES_OWED || n.type() == NotificationType.FINANCE_DUES_OVERDUE) {
+            localizeAmountParam(locale, params);
+        }
         localizeChangedParts(locale, params);
 
         String template = templateFor(templates, localeKey, n, params);
@@ -275,7 +289,7 @@ public class NotificationText {
      * start page of the area the link is read in: a station's dashboard, or the association's overview.
      *
      * <p>A link into the area it is read in carries that station's or association's identity as
-     * {@code ?station=<uid>} or {@code ?cluster=<uid>}. This survives the login redirect and the
+     * {@code ?org=<uid>} or {@code ?cluster=<uid>}. This survives the login redirect and the
      * pickers, so a reader of several stations or associations lands in the right one.
      *
      * @param baseUrl public base URL of the deployment
@@ -370,8 +384,9 @@ public class NotificationText {
 
     /**
      * Replaces the params that carry a raw enum name with the label for it in the reader's
-     * language: a status (e.g. {@code "ACCEPTED"}, {@code "DONE"}, {@code "APPROVED"}), the
-     * answer somebody gave to a waiting-list invitation and the module a cluster switched off.
+     * language: a status (e.g. {@code "ACCEPTED"}, {@code "DONE"}, {@code "APPROVED"}), the kind of
+     * dues a notice is about, the answer somebody gave to a waiting-list invitation and the module a
+     * cluster switched off.
      *
      * <p>That lets the message templates use a single {@code {status}} or {@code {answer}}
      * placeholder for every type carrying one. No-op when the param is absent or the bundle has no
@@ -379,6 +394,7 @@ public class NotificationText {
      */
     private static void localizeStatusParam(String locale, Map<String, String> params) {
         localizeLabelParam(locale, params, "status", "ical", "status.");
+        localizeLabelParam(locale, params, "kind", "duesKind", "");
         localizeLabelParam(locale, params, "answer", "waitlistAnswer", "");
         localizeModuleParam(locale, params);
     }
@@ -405,6 +421,17 @@ public class NotificationText {
                             ? LocalDate.parse(value).format(format)
                             : value);
         }
+    }
+
+    /**
+     * Writes the amount of owed or overdue dues, in euro cents, the way the reader's language writes money, such as
+     * {@code 60,00 €} in German and {@code €60.00} in English. A value that is not a whole number is left as it is.
+     */
+    private static void localizeAmountParam(String locale, Map<String, String> params) {
+        params.computeIfPresent(AMOUNT_PARAM, (key, value) -> {
+            if (!WHOLE_NUMBER.matcher(value).matches()) return value;
+            return EuroAmounts.figures(Long.parseLong(value), Locale.forLanguageTag(locale));
+        });
     }
 
     /**
@@ -504,8 +531,8 @@ public class NotificationText {
     }
 
     /**
-     * Appends {@code station=<uid>} or {@code cluster=<uid>} to {@code url} when the home's identity
-     * is known and the URL points into the home's own area. A link into another area is left
+     * Appends {@code org=<uid>} or {@code cluster=<uid>} to {@code url} when the home's identity
+     * is known and the URL points into the home's own area ({@code /org} or {@code /cluster}). A link into another area is left
      * untouched, so a station's mail never names a station on an association's page.
      */
     private static String withHome(String url, LinkHome home) {
@@ -513,7 +540,8 @@ public class NotificationText {
         if (uid == null) return url;
         int pathStart = url.indexOf("/", url.indexOf("://") + 3);
         String path = pathStart < 0 ? "" : url.substring(pathStart);
-        String area = home.kind() == DigestGroup.Kind.STATION ? "station" : "cluster";
+        boolean station = home.kind() == DigestGroup.Kind.STATION;
+        String area = station ? "org" : "cluster";
         if (!path.equals("/" + area) && !path.startsWith("/" + area + "/") && !path.startsWith("/" + area + "?")) {
             return url;
         }

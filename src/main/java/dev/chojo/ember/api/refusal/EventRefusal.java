@@ -1005,7 +1005,22 @@ public enum EventRefusal implements Refusal {
             "Only those who see what appointments keep back can attach this file or change whether a file is kept back"),
 
     /** A sign-up made or declined for somebody who is no member of the appointment's station. */
-    SIGN_UP_MEMBER_NOT_HERE(255, HttpStatus.NOT_FOUND, Sentences.MEMBER_NOT_HERE);
+    SIGN_UP_MEMBER_NOT_HERE(255, HttpStatus.NOT_FOUND, Sentences.MEMBER_NOT_HERE),
+
+    /**
+     * A member's own withdrawal of a confirmed sign-up after its withdrawal deadline; from then on only whoever
+     * handles the sign-ups withdraws them.
+     */
+    WITHDRAWAL_CLOSED(
+            256,
+            HttpStatus.CONFLICT,
+            "The withdrawal deadline has passed. Ask whoever handles the sign-ups to withdraw you"),
+
+    /** A withdrawal deadline that is incomplete, or fixed to one instant on a template, which knows no date. */
+    WITHDRAWAL_DEADLINE_INVALID(
+            257,
+            HttpStatus.BAD_REQUEST,
+            "This withdrawal deadline is incomplete or fixed to one moment on a template, so nothing was saved");
 
     private final Definition definition;
 

@@ -11,7 +11,7 @@
     "managed-login-granted": "Du kannst dich jetzt bei {stationName} anmelden",
     "managed-login-revoked": "Du kannst dich nicht mehr bei {stationName} anmelden",
     "reset-password": "Passwort zurücksetzen",
-    "station-delete": "Wachen-Löschung bestätigen",
+    "station-delete": "Löschung der Organisation bestätigen",
     "application-verify": "Bestätige deinen Antrag für {stationName}",
     "application-accepted": "Dein Antrag für {stationName} wurde angenommen",
     "application-denied": "Dein Antrag für {stationName}",
@@ -35,12 +35,19 @@
     "account-link-request": "{stationName} möchte dein Konto verknüpfen",
     "association-link-request": "{associationName} bietet dir eine Rolle an",
     "message-digest": "Deine ungelesenen Nachrichten",
-    "station-setup-reminder": "{stationName} wartet darauf, eingerichtet zu werden"
+    "station-setup-reminder": "{stationName} wartet darauf, eingerichtet zu werden",
+    "finance-document": "{kindLabel} {reference} von {holderName}",
+    "reimbursement-approved": "Erstattung freigegeben: {description}",
+    "reimbursement-paid": "Erstattung ausgezahlt: {description}",
+    "reimbursement-rejected": "Erstattung abgelehnt: {description}"
   },
   "body": {
     "twoFactorReset.defaultActor": "einem Administrator",
     "duration.hour": "1 Stunde",
     "duration.hours": "{count} Stunden",
-    "duration.days": "{count} Tagen"
+    "duration.days": "{count} Tagen",
+    "financeKind.INVOICE": "Rechnung",
+    "financeKind.DONATION_RECEIPT": "Zuwendungsbestätigung",
+    "financeKind.COLLECTIVE_RECEIPT": "Sammelbestätigung"
   }
 }

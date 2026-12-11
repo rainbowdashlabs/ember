@@ -100,7 +100,8 @@ class EventMoveServiceTest extends RepositoryTestBase {
                 eventDateCancellationRepo,
                 occurrenceCalendar,
                 memberNameResolver,
-                notifications);
+                notifications,
+                new DomainEventBus(Set.of()));
         crud = newEventServices(new DomainEventBus(Set.of(new EventChangedHandler(() -> moveService))))
                 .crud();
         var calendar = occurrenceCalendar.forStation(station.id());

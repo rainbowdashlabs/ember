@@ -243,7 +243,7 @@ export default defineNuxtConfig({
     '/public/**': {ssr: true},
     '/f/**': {ssr: true, headers: {'X-Robots-Tag': 'noindex, nofollow'}},
     '/helpcenter/**': {isr: 3600},
-    '/station/**': {ssr: false},
+    '/org/**': {ssr: false},
     '/admin/**': {ssr: false},
   },
 })
@@ -257,7 +257,7 @@ export default defineNuxtConfig({
 /** Addresses a reader without a session may open, matched as a whole path. */
 export const PUBLIC_EXACT_PATHS: readonly string[] = ['/', '/login']
 
-/** Areas a reader without a session may open, like \`/s\` and not '/station'. */
+/** Areas a reader without a session may open, like \`/s\` and not '/org'. */
 export const PUBLIC_PATH_PREFIXES: readonly string[] = [
     '/helpcenter', '/discovery', '/public', '/waiting-list',
 ]
@@ -303,7 +303,7 @@ tester.run('social-meta', rule, {
     valid: [
         {name: 'a public page that describes itself', filename: join(PAGES, 'public', 'blog.vue'), code: page('DescribedView')},
         {name: 'a public page that only forwards the reader', filename: join(PAGES, 'public', 'forward.vue'), code: page('ForwardingView')},
-        {name: 'a page rendered in the browser only', filename: join(PAGES, 'station', 'blog.vue'), code: page('KindTitleView')},
+        {name: 'a page rendered in the browser only', filename: join(PAGES, 'org', 'blog.vue'), code: page('KindTitleView')},
     ],
     invalid: [
         {

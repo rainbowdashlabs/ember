@@ -29,7 +29,7 @@ const {reload} = useSetupStatus()
 const themeCtrl = useTheme()
 
 const LOGO_MAX_SIZE = 2 * 1024 * 1024
-const LOGO_URL = '/station/manage/logo?size=256'
+const LOGO_URL = '/org/manage/logo?size=256'
 
 const stationName = ref('')
 const lockTheme = ref(false)

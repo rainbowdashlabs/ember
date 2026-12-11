@@ -17,6 +17,8 @@ import dev.chojo.ember.feature.events.service.EventCategoryService;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.repository.LendingCartRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
+import dev.chojo.ember.feature.finance.entity.FinanceTodoCounts;
+import dev.chojo.ember.feature.finance.service.FinanceTodos;
 import dev.chojo.ember.feature.generator.service.SelfServiceDocumentService;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
 import dev.chojo.ember.feature.inventory.service.ItemMovementService;
@@ -68,6 +70,7 @@ class SidebarCountServiceTest {
     private StationMemberService stationMemberService;
     private StationMemberRepository memberRepository;
     private EventCategoryService eventCategories;
+    private FinanceTodos financeTodos;
 
     @BeforeEach
     void setup() {
@@ -89,6 +92,8 @@ class SidebarCountServiceTest {
         eventCategories = mock(EventCategoryService.class);
         when(eventCategories.managedBy(anyInt(), anyInt())).thenReturn(Set.of());
         selfServiceDocuments = mock(SelfServiceDocumentService.class);
+        financeTodos = mock(FinanceTodos.class);
+        when(financeTodos.countsOf(any())).thenReturn(FinanceTodoCounts.NONE);
         when(stationRepository.requireUid(STATION_ID)).thenReturn(STATION_UID);
 
         service = new SidebarCountService(
@@ -108,7 +113,8 @@ class SidebarCountServiceTest {
                 stationMemberService,
                 new GuardianPolicy(memberRepository),
                 eventCategories,
-                selfServiceDocuments);
+                selfServiceDocuments,
+                financeTodos);
     }
 
     private StationSession sessionWithPermissions(Set<StationPermission> permissions) {
@@ -156,6 +162,7 @@ class SidebarCountServiceTest {
         when(federationRepository.countPendingRequests(STATION_UID)).thenReturn(8);
         when(inventoryService.countItemsByMember(MEMBER_ID)).thenReturn(9);
         when(movementService.countOpenByStation(STATION_ID)).thenReturn(3);
+        when(financeTodos.countsOf(session)).thenReturn(new FinanceTodoCounts(2, 4, 1));
 
         var counts = service.getCounts(session);
 
@@ -170,6 +177,9 @@ class SidebarCountServiceTest {
         assertEquals(1, counts.lostAndFoundPending());
         assertEquals(9, counts.myInventoryCount());
         assertEquals(3, counts.openMovements());
+        assertEquals(2, counts.financeInvoices());
+        assertEquals(4, counts.financeReimbursements());
+        assertEquals(1, counts.financeOwn());
     }
 
     @Test
@@ -310,7 +320,7 @@ class SidebarCountServiceTest {
 
     @Test
     void sidebarCountsRecord() {
-        var counts = new SidebarCounts(1, 2, 3, 4, 5, 13, 6, 7, 8, 9, 10, 11, 12, 14);
+        var counts = new SidebarCounts(1, 2, 3, 4, 5, 13, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17);
 
         assertEquals(1, counts.notifications());
         assertEquals(2, counts.requirements());
@@ -326,11 +336,14 @@ class SidebarCountServiceTest {
         assertEquals(11, counts.openMovements());
         assertEquals(12, counts.procedureCount());
         assertEquals(14, counts.selfServiceDocuments());
+        assertEquals(15, counts.financeInvoices());
+        assertEquals(16, counts.financeReimbursements());
+        assertEquals(17, counts.financeOwn());
     }
 
     @Test
     void sidebarCountsZeroed() {
-        var counts = new SidebarCounts(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        var counts = new SidebarCounts(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
         assertEquals(0, counts.notifications());
         assertEquals(0, counts.requirements());
@@ -348,8 +361,8 @@ class SidebarCountServiceTest {
 
     @Test
     void sidebarCountsEquality() {
-        var a = new SidebarCounts(1, 2, 3, 4, 5, 13, 6, 7, 8, 9, 10, 11, 12, 14);
-        var b = new SidebarCounts(1, 2, 3, 4, 5, 13, 6, 7, 8, 9, 10, 11, 12, 14);
+        var a = new SidebarCounts(1, 2, 3, 4, 5, 13, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17);
+        var b = new SidebarCounts(1, 2, 3, 4, 5, 13, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17);
         assertEquals(a, b);
         assertEquals(a.hashCode(), b.hashCode());
     }

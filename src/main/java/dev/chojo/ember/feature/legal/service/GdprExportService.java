@@ -10,6 +10,7 @@ import dev.chojo.ember.feature.documents.entity.DocumentTag;
 import dev.chojo.ember.feature.documents.entity.SealedVersion;
 import dev.chojo.ember.feature.documents.repository.DocumentRepository;
 import dev.chojo.ember.feature.documents.service.DocumentService;
+import dev.chojo.ember.feature.finance.service.FinanceMemberFiles;
 import dev.chojo.ember.feature.knowledgebase.service.KbFileStorageService;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
@@ -37,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -57,6 +59,7 @@ import static de.chojo.sadu.queries.api.query.Query.query;
 public class GdprExportService {
 
     private static final Logger log = LoggerFactory.getLogger(GdprExportService.class);
+    private static final Pattern UNSAFE_NAME = Pattern.compile("[^a-zA-Z0-9äöüÄÖÜß._\\- ]");
 
     private final AccountRepository accountRepository;
     private final StationMemberRepository stationMemberRepository;
@@ -65,6 +68,7 @@ public class GdprExportService {
     private final DocumentRepository documentRepository;
     private final DocumentService documentService;
     private final SignatureImageService signatureImages;
+    private final FinanceMemberFiles financeFiles;
     private final GenericGdprExporter engine;
 
     @Inject
@@ -75,7 +79,8 @@ public class GdprExportService {
             KbFileStorageService kbFileStorageService,
             DocumentRepository documentRepository,
             DocumentService documentService,
-            SignatureImageService signatureImages) {
+            SignatureImageService signatureImages,
+            FinanceMemberFiles financeFiles) {
         this.accountRepository = accountRepository;
         this.stationMemberRepository = stationMemberRepository;
         this.memberLookupService = memberLookupService;
@@ -83,6 +88,7 @@ public class GdprExportService {
         this.documentRepository = documentRepository;
         this.documentService = documentService;
         this.signatureImages = signatureImages;
+        this.financeFiles = financeFiles;
         DataTracking t;
         try {
             t = DataTrackingLoader.loadFromClasspath();
@@ -159,6 +165,7 @@ public class GdprExportService {
             for (var member : memberships) {
                 addKbFiles(zip, member.id());
                 addMemberDocuments(zip, member.stationId(), member.id());
+                addFinanceFiles(zip, member.id());
             }
 
             zip.finish();
@@ -182,7 +189,8 @@ public class GdprExportService {
      * map (rows where {@code MEMBER_UID} matches - used by federation-aware columns like
      * {@code news.author_member_uid}). Empty maps when no TRACKED row references the member.
      * The member's documents are exported separately, since they hang off a binding table the
-     * metadata-driven exporter cannot follow.
+     * metadata-driven exporter cannot follow, and so is the log of when the finance documents issued to
+     * them were mailed, which hangs off those documents.
      */
     private Map<String, Object> exportMemberData(StationMember member) {
         int mid = member.id();
@@ -201,6 +209,7 @@ public class GdprExportService {
                 memberUid == null ? Map.of() : engine.exportByIdentity(IdentityType.MEMBER_UID, memberUid));
 
         data.put("documents", exportDocuments(member.stationId(), mid));
+        data.put("financeDocumentMails", financeFiles.mailsOf(mid));
         return data;
     }
 
@@ -276,7 +285,7 @@ public class GdprExportService {
      */
     private void addMemberDocuments(ZipOutputStream zip, int stationId, int memberId) throws IOException {
         for (var document : documentRepository.findByMember(stationId, memberId, true)) {
-            String safeName = document.fileName().replaceAll("[^a-zA-Z0-9äöüÄÖÜß._\\- ]", "_");
+            String safeName = safeName(document.fileName());
             var data = documentService.read(document);
             if (data.isPresent()) writeEntry(zip, "files/documents/" + document.id() + "-" + safeName, data.get());
             for (var version : documentService.sealedVersions(document)) {
@@ -289,6 +298,17 @@ public class GdprExportService {
                         superseded.get());
             }
         }
+    }
+
+    private void addFinanceFiles(ZipOutputStream zip, int memberId) throws IOException {
+        for (var file : financeFiles.filesOf(memberId)) {
+            writeEntry(zip, "files/finance/" + file.documentId() + "-" + safeName(file.fileName()), file.data());
+        }
+    }
+
+    /** A file name as it goes into the archive: anything but letters, digits, dots, dashes and spaces made safe. */
+    private static String safeName(String fileName) {
+        return UNSAFE_NAME.matcher(fileName).replaceAll("_");
     }
 
     private static void writeEntry(ZipOutputStream zip, String name, byte[] data) throws IOException {
@@ -324,7 +344,7 @@ public class GdprExportService {
             int fileId = file.id();
             String name = file.name();
             String fileType = file.fileType();
-            String safeName = name.replaceAll("[^a-zA-Z0-9äöüÄÖÜß._\\- ]", "_");
+            String safeName = safeName(name);
             String folder = file.deleted() ? "files/kb/deleted/" : "files/kb/";
 
             if ("MARKDOWN".equals(fileType) || "TEXT".equals(fileType)) {

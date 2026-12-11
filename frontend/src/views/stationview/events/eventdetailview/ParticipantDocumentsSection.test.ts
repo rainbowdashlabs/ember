@@ -248,7 +248,7 @@ describe('ParticipantDocumentsSection', () => {
 
         const tile = group(section, 'todo').find('[data-testid="person-documents"]')
         expect(tile.text()).toContain('Jonas Berg')
-        expect(tile.find('[data-testid="person-documents-station"]').text()).toBe('Partnerwache: Wache Nord')
+        expect(tile.find('[data-testid="person-documents-station"]').text()).toBe('Partnerorganisation: Wache Nord')
         expect(tile.text()).toContain('Unterschrift fehlt')
         await tile.find('[data-testid="partner-signer-paper"]').trigger('click')
         await section.find('[data-testid="document-group-done-toggle"]').trigger('click')

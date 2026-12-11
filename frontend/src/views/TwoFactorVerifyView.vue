@@ -123,7 +123,7 @@ async function finalizeSession() {
     if (landing.clusterUid) setActiveCluster(landing.clusterUid)
     leaveFor(landing.path)
   } catch {
-    leaveFor(redirect || '/station/requirements')
+    leaveFor(redirect || '/org/requirements')
   }
 }
 </script>

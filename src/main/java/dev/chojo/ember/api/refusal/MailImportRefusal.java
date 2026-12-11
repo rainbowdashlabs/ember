@@ -100,7 +100,33 @@ public enum MailImportRefusal implements Refusal {
     MAILBOX_USER_MISSING(22, HttpStatus.BAD_REQUEST, "A mailbox needs a user name, so nothing was saved"),
 
     /** A mailbox saved with a user name longer than a mailbox keeps. */
-    MAILBOX_USER_TOO_LONG(23, HttpStatus.BAD_REQUEST, "The user name is too long, so nothing was saved");
+    MAILBOX_USER_TOO_LONG(23, HttpStatus.BAD_REQUEST, "The user name is too long, so nothing was saved"),
+
+    /** A finance rule naming an account that is gone or belongs to another station. */
+    MAILBOX_RULE_ACCOUNT_NOT_HERE(
+            24, HttpStatus.BAD_REQUEST, "The account chosen for the rule is not here, so nothing was saved"),
+
+    /** A finance rule naming a category that is gone or belongs to another station. */
+    MAILBOX_RULE_CATEGORY_NOT_HERE(
+            25, HttpStatus.BAD_REQUEST, "The category chosen for the rule is not here, so nothing was saved"),
+
+    /** A finance rule naming a category that takes money going the other way than the rule's invoices. */
+    MAILBOX_RULE_CATEGORY_DIRECTION(
+            26,
+            HttpStatus.BAD_REQUEST,
+            "The category chosen for the rule takes money in the other direction, so nothing was saved"),
+
+    /** A finance rule newly naming an account or category that is archived. */
+    MAILBOX_RULE_FINANCE_ARCHIVED(
+            27,
+            HttpStatus.BAD_REQUEST,
+            "The account or category chosen for the rule is archived, so nothing was saved"),
+
+    /** A mailbox rule newly pointed at a module the station has switched off. */
+    MAILBOX_RULE_TARGET_SWITCHED_OFF(
+            28,
+            HttpStatus.BAD_REQUEST,
+            "The station has switched off where the rule should file, so nothing was saved");
 
     private final Definition definition;
 

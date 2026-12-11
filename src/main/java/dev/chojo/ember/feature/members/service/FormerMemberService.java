@@ -5,17 +5,25 @@
  */
 package dev.chojo.ember.feature.members.service;
 
+import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.event.events.MemberMarkedFormer;
 import dev.chojo.ember.event.events.StationAudienceChanged;
+import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
 import dev.chojo.ember.feature.attendance.repository.AttendanceRepository;
 import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.inventory.service.ItemMovementService;
 import dev.chojo.ember.feature.inventory.service.SelfCheckService;
+import dev.chojo.ember.feature.members.entity.FormerBlock;
+import dev.chojo.ember.feature.members.entity.FormerBlockKind;
+import dev.chojo.ember.feature.members.entity.FormerCheckReport;
+import dev.chojo.ember.feature.members.entity.LeavingPoint;
 import dev.chojo.ember.feature.members.entity.NameParts;
+import dev.chojo.ember.feature.members.entity.SoleHolding;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.MemberGroupRepository;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
@@ -29,10 +37,14 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Service for managing former members including converting active members to former status,
  * tracking departure reasons, and cleaning up associated data (inventory, attendance, roles).
+ *
+ * <p>Other features take part through the {@link FormerMemberCheck}s bound for them: they show what stays open
+ * before a member is marked former, and note the roles the member held alone while that can still be read.
  */
 @Singleton
 public class FormerMemberService {
@@ -48,6 +60,7 @@ public class FormerMemberService {
     private final ProfileFieldCore profileFields;
     private final DocumentService documentService;
     private final SelfCheckService selfCheckService;
+    private final Set<FormerMemberCheck> checks;
 
     private final DomainEventBus eventBus;
 
@@ -63,8 +76,10 @@ public class FormerMemberService {
             ProfileFieldCore profileFields,
             DocumentService documentService,
             SelfCheckService selfCheckService,
-            DomainEventBus eventBus) {
+            DomainEventBus eventBus,
+            Set<FormerMemberCheck> checks) {
         this.eventBus = eventBus;
+        this.checks = checks;
         this.selfCheckService = selfCheckService;
         this.memberRepository = memberRepository;
         this.accountRepository = accountRepository;
@@ -83,13 +98,49 @@ public class FormerMemberService {
      * @return null if OK, error message otherwise
      */
     public @Nullable String canMarkFormer(int memberId) {
-        var member = memberRepository.findById(memberId).orElse(null);
-        if (member == null) return "Member not found";
-        if (member.former()) return "Member is already former";
+        if (memberRepository.findById(memberId).isEmpty()) return "Member not found";
+        return blocksFor(memberId).stream()
+                .findFirst()
+                .map(FormerMemberService::explained)
+                .orElse(null);
+    }
 
+    private static String explained(FormerBlock block) {
+        return switch (block.kind()) {
+            case ALREADY_FORMER -> "Member is already former";
+            case INVENTORY -> "Member still has " + block.count() + " inventory items assigned";
+            case ROLE -> "Member managers, managers, and admins cannot become former members";
+        };
+    }
+
+    /**
+     * What marking a member former would meet, as the reader may see it: what keeps it from happening, and what the
+     * other features of the station still hold open for them.
+     *
+     * @param viewer   who asks
+     * @param memberId the member, already checked to be of the viewer's station
+     * @return the report
+     */
+    public FormerCheckReport check(StationSession viewer, int memberId) {
+        var blocks = blocksFor(memberId);
+        List<LeavingPoint> points = new ArrayList<>();
+        checks.forEach(check -> points.addAll(check.openPoints(viewer, memberId)));
+        return new FormerCheckReport(blocks.isEmpty(), blocks, List.copyOf(points));
+    }
+
+    /**
+     * What keeps an existing member from being marked former: being former already, pieces of the inventory still
+     * with them, or a role of looking after others or running the station.
+     */
+    private List<FormerBlock> blocksFor(int memberId) {
+        var member = memberRepository.findById(memberId).orElse(null);
+        if (member == null) return List.of();
+        if (member.former()) return List.of(new FormerBlock(FormerBlockKind.ALREADY_FORMER, 0));
+
+        List<FormerBlock> blocks = new ArrayList<>();
         var assignedItems = inventoryRepository.findItemsByMember(memberId);
         if (!assignedItems.isEmpty()) {
-            return "Member still has " + assignedItems.size() + " inventory items assigned";
+            blocks.add(new FormerBlock(FormerBlockKind.INVENTORY, assignedItems.size()));
         }
 
         var roles = memberRepository.findPermissions(memberId);
@@ -97,10 +148,9 @@ public class FormerMemberService {
                 .anyMatch(r -> r.permission() == StationPermission.MEMBER_GUARDIAN
                         || r.permission() == StationPermission.STATION_ADMINISTRATOR);
         if (hasForbiddenRole) {
-            return "Member managers, managers, and admins cannot become former members";
+            blocks.add(new FormerBlock(FormerBlockKind.ROLE, 0));
         }
-
-        return null;
+        return blocks;
     }
 
     /**
@@ -118,6 +168,10 @@ public class FormerMemberService {
      * the station called them together, because the account it was read from is detached here and
      * nothing afterwards can take the two apart again. A history naming somebody who left should
      * still read as the person the station remembers.
+     *
+     * <p>The roles they held alone and the real mail address of their account are read first, while their groups,
+     * tags and account link still show them, and go out with {@link MemberMarkedFormer} once they left, after the
+     * station's audience changed.
      */
     public void markFormer(int memberId) {
         String check = canMarkFormer(memberId);
@@ -126,6 +180,10 @@ public class FormerMemberService {
         }
 
         log.info("Marking member {} as former", memberId);
+
+        var leaving = memberRepository.findById(memberId).orElseThrow();
+        List<SoleHolding> soleHoldings = soleHoldings(leaving.stationId(), memberId);
+        String mailAddress = realMailAddress(leaving.accountId());
 
         memberRepository.revokeAllPermissions(memberId);
 
@@ -166,6 +224,23 @@ public class FormerMemberService {
         log.info("Member {} marked as former", memberId);
         eventBus.publish(StationAudienceChanged.at(member.stationId()));
         linkedAccounts.forEach(linked -> eventBus.publish(StationAudienceChanged.ofAccount(linked)));
+        eventBus.publish(new MemberMarkedFormer(member.stationId(), memberId, soleHoldings, mailAddress));
+    }
+
+    private List<SoleHolding> soleHoldings(int stationId, int memberId) {
+        List<SoleHolding> holdings = new ArrayList<>();
+        checks.forEach(check -> holdings.addAll(check.soleHoldings(stationId, memberId)));
+        return List.copyOf(holdings);
+    }
+
+    /** The address of the member's account where it is one mail can reach, not a placeholder; null otherwise. */
+    private @Nullable String realMailAddress(@Nullable Integer accountId) {
+        if (accountId == null) return null;
+        return accountRepository
+                .findById(accountId)
+                .map(Account::email)
+                .filter(Account::isRealEmail)
+                .orElse(null);
     }
 
     /**

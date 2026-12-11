@@ -12,9 +12,9 @@ import SecondaryButton from './SecondaryButton.vue'
 /** A button that opens a page is a link, so the page also opens in a new tab; one that acts stays a button. */
 describe('BaseButton', () => {
     it('is a link to the page it opens, also through a coloured variant', () => {
-        const wrapper = mount(SecondaryButton, {props: {to: '/station/inventory/movements/7'}, slots: {default: 'Ablauf ansehen'}})
+        const wrapper = mount(SecondaryButton, {props: {to: '/org/inventory/movements/7'}, slots: {default: 'Ablauf ansehen'}})
 
-        expect(wrapper.find('a').attributes('href')).toBe('/station/inventory/movements/7')
+        expect(wrapper.find('a').attributes('href')).toBe('/org/inventory/movements/7')
         expect(wrapper.text()).toBe('Ablauf ansehen')
         expect(wrapper.find('button').exists()).toBe(false)
         expect(wrapper.find('a').classes()).toContain('row-link')

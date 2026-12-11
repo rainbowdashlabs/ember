@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.generator.service;
 
 import dev.chojo.ember.api.refusal.DocumentRefusal;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.cluster.service.ClusterProfileFieldService;
@@ -326,7 +327,8 @@ public class PlaceholderCatalogue {
      * Refuses a template naming a placeholder its owner does not have, or a function of placeholders
      * written wrongly or naming one, a legal one naming the name a
      * member is called by, one naming the values of an appointment without being meant for
-     * appointments, where they would never be filled, and one giving a format that cannot print its
+     * appointments, where they would never be filled, one using the values of a finance document without
+     * drawing one, and one giving a format that cannot print its
      * value: a format to a value that holds no date, or one that is no ready-made format and no valid own
      * one, or one with a time of day for a date without.
      *
@@ -349,6 +351,10 @@ public class PlaceholderCatalogue {
             if (placeholder.eventOnly() && !draft.forAppointments()) {
                 throw DocumentRefusal.DOCUMENT_TEMPLATE_APPOINTMENT_VALUES_OUTSIDE.raise(
                         RefusalDetail.text(placeholder.label()));
+            }
+            if (placeholder.category() == PlaceholderCategory.FINANCE
+                    && !draft.financeKind().drawsFinance()) {
+                throw FinanceRefusal.FINANCE_VALUES_OUTSIDE.raise(RefusalDetail.text(placeholder.label()));
             }
             String format = written.format();
             if (format != null) requirePrintable(placeholder, format);

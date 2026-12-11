@@ -205,6 +205,10 @@ const groupTemplates = computed(() => [{id: 4, name: t('helpCenter.eventEdit.exa
       <p>{{ t('helpCenter.eventEdit.deadlineAfterText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.eventEdit.withdrawalTitle')">
+      <p>{{ t('helpCenter.eventEdit.withdrawalText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.eventEdit.queueTitle')">
       <p>{{ t('helpCenter.eventEdit.queueText') }}</p>
       <p>{{ t('helpCenter.eventEdit.queueOrderText') }}</p>
@@ -284,6 +288,10 @@ const groupTemplates = computed(() => [{id: 4, name: t('helpCenter.eventEdit.exa
           compact
       />
     </GroupSharePickerHelp>
+
+    <HelpSection :title="t('helpCenter.eventEdit.feeTitle')">
+      <p>{{ t('helpCenter.eventEdit.feeText') }}</p>
+    </HelpSection>
 
     <HelpSection :title="t('helpCenter.eventEdit.saveTitle')">
       <p>{{ t('helpCenter.eventEdit.saveText') }}</p>

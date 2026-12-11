@@ -37,6 +37,7 @@ import dev.chojo.ember.feature.events.service.EventGroupService;
 import dev.chojo.ember.feature.events.service.EventGroupSettingsService;
 import dev.chojo.ember.feature.events.service.EventGroupViewService;
 import dev.chojo.ember.feature.events.service.EventSignUpGuards;
+import dev.chojo.ember.feature.events.service.WithdrawalDeadlineService;
 import dev.chojo.ember.feature.generator.service.EventRequirementService;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.members.service.MemberIdentityFactory;
@@ -70,6 +71,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -101,6 +103,7 @@ class EventGroupRoutesTest {
     private MemberIdentityFactory identities;
     private EventCrudService events;
     private EventGroupSettingsService settings;
+    private WithdrawalDeadlineService withdrawalDeadlines;
 
     @BeforeEach
     void serve() {
@@ -153,6 +156,7 @@ class EventGroupRoutesTest {
         when(events.findById(FILED_WITH_GROUP))
                 .thenReturn(Optional.of(EventAuthorityStub.event(FILED_WITH_GROUP, STATION_ID, GROUP_CATEGORY)));
         settings = mock(EventGroupSettingsService.class);
+        withdrawalDeadlines = mock(WithdrawalDeadlineService.class);
         when(settings.createFiledUnder(any(), any())).thenAnswer(call -> {
             Supplier<EventGroup> creation = call.getArgument(1);
             return creation.get();
@@ -179,7 +183,8 @@ class EventGroupRoutesTest {
                         eventGroups, signUps, guardians, identities, questions, guards, fields, authority),
                 authority,
                 events,
-                settings));
+                settings,
+                withdrawalDeadlines));
     }
 
     private void asManagerOf(Integer... categories) {
@@ -721,6 +726,49 @@ class EventGroupRoutesTest {
                 200,
                 harness.call(STATION_ID, "DELETE", EVENT_GROUP + "/sign-up", null, StationPermission.USER)
                         .code());
+        verify(signUps).withdraw(STATION_ID, EVENT_GROUP_ID, TestSessions.MEMBER_ID);
+    }
+
+    /**
+     * After the withdrawal deadline a member neither withdraws their confirmed sign-up nor drops a part of it, while
+     * adding a part still goes; whoever runs the sign-ups is not held to it.
+     */
+    @Test
+    void aMemberIsHeldToTheWithdrawalDeadlineOfTheEventGroup() {
+        doThrow(EventRefusal.WITHDRAWAL_CLOSED.raise())
+                .when(withdrawalDeadlines)
+                .requireOpenForGroup(EVENT_GROUP_ID, STATION_ID, RegistrationStatus.ACCEPTED);
+
+        assertEquals(
+                EventRefusal.WITHDRAWAL_CLOSED,
+                refusalOf(harness.call(
+                        STATION_ID, "PUT", EVENT_GROUP + "/sign-up", "{\"parts\": [102]}", StationPermission.USER)));
+        assertEquals(
+                EventRefusal.WITHDRAWAL_CLOSED,
+                refusalOf(harness.call(STATION_ID, "DELETE", EVENT_GROUP + "/sign-up", null, StationPermission.USER)));
+        assertEquals(
+                200,
+                harness.call(
+                                STATION_ID,
+                                "PUT",
+                                EVENT_GROUP + "/sign-up",
+                                "{\"parts\": [101, 102, 103]}",
+                                StationPermission.USER)
+                        .code());
+        verify(signUps, never()).withdraw(anyInt(), anyInt(), anyInt());
+
+        reset(withdrawalDeadlines);
+        assertEquals(
+                200,
+                harness.call(
+                                STATION_ID,
+                                "DELETE",
+                                EVENT_GROUP + "/sign-up",
+                                null,
+                                StationPermission.USER,
+                                StationPermission.EVENT_MANAGER)
+                        .code());
+        verify(withdrawalDeadlines, never()).requireOpenForGroup(anyInt(), anyInt(), any());
         verify(signUps).withdraw(STATION_ID, EVENT_GROUP_ID, TestSessions.MEMBER_ID);
     }
 

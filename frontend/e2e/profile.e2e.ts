@@ -7,14 +7,14 @@ import {test, expect, apiHeaders} from './fixtures/auth'
 
 test.describe('Profile', () => {
     test('a member sees their own profile', async ({memberPage: page}) => {
-        await page.goto('/station/profile')
+        await page.goto('/org/profile')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
-        expect(page.url()).toContain('/station/profile')
+        expect(page.url()).toContain('/org/profile')
     })
 
     test('a member sees the equipment they hold on their profile', async ({memberPage: page}) => {
-        await page.goto('/station/profile/inventory')
+        await page.goto('/org/profile/inventory')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
@@ -48,7 +48,7 @@ test.describe('Profile', () => {
         expect(asked.ok(), 'and put to the group').toBeTruthy()
 
         try {
-            await page.goto('/station/profile')
+            await page.goto('/org/profile')
             await expect(page.getByTestId('app-shell')).toBeVisible()
             await expect(page.getByText(question), 'the group question stands on the profile').toBeVisible()
         } finally {
@@ -81,7 +81,7 @@ test.describe('Profile', () => {
         })
 
         try {
-            await memberPage.goto('/station/profile')
+            await memberPage.goto('/org/profile')
             await expect(memberPage.getByTestId('app-shell')).toBeVisible()
             await expect(memberPage.getByText(question)).toHaveCount(0)
         } finally {

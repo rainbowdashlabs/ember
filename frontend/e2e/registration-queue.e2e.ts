@@ -77,7 +77,7 @@ test.describe('Nachrückliste', () => {
             const held = await appointment.signUp(holder.memberId)
             expect(held.status, 'the first sign-up takes the one place').toBe('ACCEPTED')
 
-            await memberPage.goto(`/station/events/${appointment.id}`)
+            await memberPage.goto(`/org/events/${appointment.id}`)
             await memberPage.getByRole('tab', {name: 'Anmeldungen'}).click()
             const myAnswer = memberPage.locator('[data-testid^="my-answer-"]').first()
             await expect(myAnswer).toHaveText('Noch keine Antwort', {timeout: 15000})
@@ -115,7 +115,7 @@ test.describe('Nachrückliste', () => {
             const waitingSecond = await appointment.signUp(second.memberId, 'QUEUE')
             expect([waitingFirst.status, waitingSecond.status]).toEqual(['QUEUED', 'QUEUED'])
 
-            await page.goto(`/station/events/${appointment.id}`)
+            await page.goto(`/org/events/${appointment.id}`)
             await page.getByRole('tab', {name: 'Anmeldungen'}).click()
             const list = page.getByTestId('queue-section')
             await expect(list.locator('[data-testid^="queue-entry-"]')).toHaveCount(2, {timeout: 15000})
@@ -175,7 +175,7 @@ test.describe('Nachrückliste', () => {
                 {headers, data: {parts: [full], answers: [], memberId: holder.memberId}})
             expect(taken.ok(), `somebody took the Saturday's only place (${await taken.text()})`).toBeTruthy()
 
-            await memberPage.goto(`/station/events/groups/${groupId}`)
+            await memberPage.goto(`/org/events/groups/${groupId}`)
             await memberPage.getByTestId('event-group-sign-up').first().click()
             await expect(memberPage.getByTestId(`event-group-part-full-${full}`)).toHaveText('voll')
             await expect(memberPage.getByTestId(`event-group-part-full-${free}`)).toHaveCount(0)
@@ -206,7 +206,7 @@ test.describe('Nachrückliste', () => {
             const statusOfHeld = async () =>
                 (await appointment.registrations()).find(registration => registration.id === held.id)?.status
 
-            await page.goto(`/station/events/${appointment.id}`)
+            await page.goto(`/org/events/${appointment.id}`)
             await page.getByRole('tab', {name: 'Anmeldungen'}).click()
             const deny = page.getByRole('button', {name: 'Ablehnen'}).first()
             await deny.click()
@@ -267,7 +267,7 @@ test.describe('Nachrückliste', () => {
                 {headers, data: {parts, answers: [], memberId: member.memberId}})
             expect(signedUp.ok(), `somebody signed up for both dates (${await signedUp.text()})`).toBeTruthy()
 
-            await page.goto('/station/events/registrations')
+            await page.goto('/org/events/registrations')
             const rows = page.getByTestId('pending-event-group-row').filter({hasText: groupName})
             await expect(rows, 'the event group is listed once').toHaveCount(1, {timeout: 15000})
             await expect(rows).toContainText('1 offen')
@@ -276,7 +276,7 @@ test.describe('Nachrückliste', () => {
             }
 
             await rows.click()
-            await expect(page).toHaveURL(new RegExp(`/station/events/groups/${groupId}(\\?[^#]*)?$`))
+            await expect(page).toHaveURL(new RegExp(`/org/events/groups/${groupId}(\\?[^#]*)?$`))
         } finally {
             await page.request.delete(`/api/v1/events/groups/${groupId}`, {headers})
             for (const part of parts) await page.request.delete(`/api/v1/events/${part}`, {headers})

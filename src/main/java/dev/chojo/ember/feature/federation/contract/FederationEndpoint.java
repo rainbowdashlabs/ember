@@ -27,6 +27,8 @@ import io.javalin.http.HandlerType;
  *                      something both sides keep, such as a lending request moving on; it is
  *                      answered even while the receiver has the surface's module switched off, so
  *                      that copy is right once the module is back. Not part of the contract hash
+ * @param acting       whether the body travels as {@link Acting} of {@code requestType}, naming the person on the
+ *                      calling station on whose behalf the call is made
  */
 public record FederationEndpoint(
         FederationSurface surface,
@@ -36,35 +38,41 @@ public record FederationEndpoint(
         Class<?> responseType,
         boolean listResponse,
         boolean versionExempt,
-        boolean keepsInStep) {
+        boolean keepsInStep,
+        boolean acting) {
 
     public static FederationEndpoint get(FederationSurface surface, String path, Class<?> responseType) {
-        return new FederationEndpoint(surface, HandlerType.GET, path, Void.class, responseType, false, false, false);
+        return new FederationEndpoint(
+                surface, HandlerType.GET, path, Void.class, responseType, false, false, false, false);
     }
 
     public static FederationEndpoint getList(FederationSurface surface, String path, Class<?> elementType) {
-        return new FederationEndpoint(surface, HandlerType.GET, path, Void.class, elementType, true, false, false);
+        return new FederationEndpoint(
+                surface, HandlerType.GET, path, Void.class, elementType, true, false, false, false);
     }
 
     public static FederationEndpoint post(
             FederationSurface surface, String path, Class<?> requestType, Class<?> responseType) {
-        return new FederationEndpoint(surface, HandlerType.POST, path, requestType, responseType, false, false, false);
+        return new FederationEndpoint(
+                surface, HandlerType.POST, path, requestType, responseType, false, false, false, false);
     }
 
     public static FederationEndpoint postList(
             FederationSurface surface, String path, Class<?> requestType, Class<?> elementType) {
-        return new FederationEndpoint(surface, HandlerType.POST, path, requestType, elementType, true, false, false);
+        return new FederationEndpoint(
+                surface, HandlerType.POST, path, requestType, elementType, true, false, false, false);
     }
 
     public static FederationEndpoint put(
             FederationSurface surface, String path, Class<?> requestType, Class<?> responseType) {
-        return new FederationEndpoint(surface, HandlerType.PUT, path, requestType, responseType, false, false, false);
+        return new FederationEndpoint(
+                surface, HandlerType.PUT, path, requestType, responseType, false, false, false, false);
     }
 
     public static FederationEndpoint delete(
             FederationSurface surface, String path, Class<?> requestType, Class<?> responseType) {
         return new FederationEndpoint(
-                surface, HandlerType.DELETE, path, requestType, responseType, false, false, false);
+                surface, HandlerType.DELETE, path, requestType, responseType, false, false, false, false);
     }
 
     /**
@@ -72,7 +80,7 @@ public record FederationEndpoint(
      */
     public FederationEndpoint exempt() {
         return new FederationEndpoint(
-                surface, method, path, requestType, responseType, listResponse, true, keepsInStep);
+                surface, method, path, requestType, responseType, listResponse, true, keepsInStep, acting);
     }
 
     /**
@@ -81,7 +89,18 @@ public record FederationEndpoint(
      */
     public FederationEndpoint keepingInStep() {
         return new FederationEndpoint(
-                surface, method, path, requestType, responseType, listResponse, versionExempt, true);
+                surface, method, path, requestType, responseType, listResponse, versionExempt, true, acting);
+    }
+
+    /**
+     * A copy of this endpoint whose body travels as {@link Acting} of its request type, so the serving station
+     * learns which person on the calling station acts. An endpoint taking no body then carries the person alone.
+     *
+     * @return the acting endpoint
+     */
+    public FederationEndpoint withActor() {
+        return new FederationEndpoint(
+                surface, method, path, requestType, responseType, listResponse, versionExempt, keepsInStep, true);
     }
 
     /**
@@ -116,15 +135,13 @@ public record FederationEndpoint(
      * The deterministic line this endpoint contributes to its surface hash.
      */
     public String signatureLine() {
+        String request = acting
+                ? Acting.class.getCanonicalName() + "<" + requestType.getCanonicalName() + ">"
+                : requestType.getCanonicalName();
         String response = responseType.getCanonicalName();
         if (listResponse) response = "List<" + response + ">";
         return "endpoint:%s %s -> %s -> %s%s"
-                .formatted(
-                        method.name(),
-                        path,
-                        requestType.getCanonicalName(),
-                        response,
-                        versionExempt ? " (exempt)" : "");
+                .formatted(method.name(), path, request, response, versionExempt ? " (exempt)" : "");
     }
 
     /**

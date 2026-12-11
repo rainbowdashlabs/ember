@@ -31,12 +31,12 @@ public class DocumentRepository {
 
     private static final String COLUMNS = """
             id, station_id, title, file_name, mime_type, size_bytes, hidden, keep_on_archive, has_thumbnail,
-            uploaded_by, uploader_account_id, created_at, sealed""";
+            uploaded_by, uploader_account_id, created_at, sealed, kind""";
 
     /** The same columns for the join that reads a member's documents. */
     private static final String JOINED_COLUMNS = """
             d.id, d.station_id, d.title, d.file_name, d.mime_type, d.size_bytes, d.hidden, d.keep_on_archive,
-            d.has_thumbnail, d.uploaded_by, d.uploader_account_id, d.created_at, d.sealed""";
+            d.has_thumbnail, d.uploaded_by, d.uploader_account_id, d.created_at, d.sealed, d.kind""";
 
     /**
      * Writes a document and binds it to the members it concerns.
@@ -55,13 +55,36 @@ public class DocumentRepository {
             boolean keepOnArchive,
             Uploader uploader,
             List<Integer> memberIds) {
+        return create(
+                stationId, title, fileName, mimeType, sizeBytes, hidden, keepOnArchive, uploader, memberIds, false);
+    }
+
+    /**
+     * Writes a new document, of the station's paperwork or as an invoice kept with the finances. An invoice is an
+     * invoice from its first moment, so no document list ever shows it.
+     *
+     * @param invoice whether it is an invoice
+     * @return the document as it was written
+     */
+    public Document create(
+            int stationId,
+            String title,
+            String fileName,
+            String mimeType,
+            long sizeBytes,
+            boolean hidden,
+            boolean keepOnArchive,
+            Uploader uploader,
+            List<Integer> memberIds,
+            boolean invoice) {
         var document = query("""
                         INSERT INTO member_document(station_id, title, file_name, mime_type, size_bytes, hidden,
-                                                    keep_on_archive, uploaded_by, uploader_account_id)
+                                                    keep_on_archive, uploaded_by, uploader_account_id, kind)
                         VALUES (:station_id, :title, :file_name, :mime_type, :size_bytes, :hidden,
-                                :keep_on_archive, :uploaded_by, :uploader_account_id)
+                                :keep_on_archive, :uploaded_by, :uploader_account_id, :kind)
                         RETURNING %s;""", COLUMNS)
-                .single(call().bind("station_id", stationId)
+                .single(call().bind("kind", invoice ? "INVOICE" : "GENERAL")
+                        .bind("station_id", stationId)
                         .bind("title", title)
                         .bind("file_name", fileName)
                         .bind("mime_type", mimeType)
@@ -189,6 +212,7 @@ public class DocumentRepository {
                         JOIN member_document_member m ON m.document_id = d.id
                         WHERE m.member_id = :member_id
                           AND d.station_id = :station_id
+                          AND d.kind = 'GENERAL'
                           AND (:include_hidden OR NOT d.hidden)
                         ORDER BY d.created_at DESC;""", JOINED_COLUMNS)
                 .single(call().bind("member_id", memberId)
@@ -301,6 +325,7 @@ public class DocumentRepository {
     /** The conditions a filter puts on the store, in the order a reader reads the filters. */
     private static String where(DocumentFilter filter, String tsConfig) {
         return WhereBuilder.create()
+                .add("AND d.kind = 'GENERAL'")
                 .addIf(!filter.includeHidden(), "AND NOT d.hidden")
                 .addIf(filter.unboundOnly(), """
                         AND NOT EXISTS (SELECT 1 FROM member_document_member m2 WHERE m2.document_id = d.id)""")

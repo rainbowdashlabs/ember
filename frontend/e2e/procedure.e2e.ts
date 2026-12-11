@@ -18,9 +18,9 @@ import {stationDay} from './fixtures/stationDay'
 async function createProcedureWithStep(page: Page): Promise<string> {
     const procedure = unique('Ablauf')
 
-    await page.goto('/station/procedures')
+    await page.goto('/org/procedures')
     await page.getByRole('button', {name: 'Neuer Ablauf'}).click()
-    await page.waitForURL(/\/station\/procedures\/create/)
+    await page.waitForURL(/\/org\/procedures\/create/)
     await page.getByTestId('procedure-start-blank').click()
     await page.waitForURL(/blank=1/)
 
@@ -30,7 +30,7 @@ async function createProcedureWithStep(page: Page): Promise<string> {
     await page.getByPlaceholder('Titel').first().fill('Erster Schritt')
 
     await page.getByRole('button', {name: 'Neuer Ablauf'}).last().click()
-    await page.waitForURL(/\/station\/procedures\/\d+(\?[^#]*)?$/)
+    await page.waitForURL(/\/org\/procedures\/\d+(\?[^#]*)?$/)
 
     return procedure
 }
@@ -58,10 +58,10 @@ test.describe('Procedures', () => {
     test('a procedure is renamed', async ({managerPage: page}) => {
         const renamed = unique('Ablauf')
 
-        await page.goto('/station/procedures')
+        await page.goto('/org/procedures')
 
         await page.getByTestId('procedure-entry').first().click()
-        await page.waitForURL(/\/station\/procedures\/\d+/)
+        await page.waitForURL(/\/org\/procedures\/\d+/)
         await page.goto(below(page.url(), 'edit'))
 
         await page.getByRole('textbox').first().fill(renamed)
@@ -74,7 +74,7 @@ test.describe('Procedures', () => {
     test('a procedure is created', async ({managerPage: page}) => {
         const procedure = await createProcedureWithStep(page)
 
-        await page.goto('/station/procedures')
+        await page.goto('/org/procedures')
         await expect(page.getByText(procedure).first()).toBeVisible()
     })
 
@@ -103,7 +103,7 @@ test.describe('Procedures', () => {
     test('a template brings its steps into a new procedure', async ({managerPage: page}) => {
         const procedure = unique('Ablauf')
 
-        await page.goto('/station/procedures/create?blank=1')
+        await page.goto('/org/procedures/create?blank=1')
 
         await page.locator('select').first().selectOption({label: 'Einführung neues Mitglied'})
 
@@ -116,7 +116,7 @@ test.describe('Procedures', () => {
         await chooseAbout(page)
         await page.getByRole('button', {name: 'Neuer Ablauf'}).last().click()
 
-        await page.waitForURL(/\/station\/procedures\/\d+(\?[^#]*)?$/)
+        await page.waitForURL(/\/org\/procedures\/\d+(\?[^#]*)?$/)
         await expect(page.getByText(stepTitle).first()).toBeVisible()
     })
 
@@ -126,7 +126,7 @@ test.describe('Procedures', () => {
      */
     test('a procedure is started from a template', async ({managerPage: page}) => {
         const headers = await apiHeaders(page)
-        await page.goto('/station/procedures/create')
+        await page.goto('/org/procedures/create')
 
         await page.locator('[data-testid^="procedure-start-template-"]')
             .filter({hasText: 'Einführung neues Mitglied'}).first().click()
@@ -138,7 +138,7 @@ test.describe('Procedures', () => {
             .toContainText('Einführung neues Mitglied: ')
         await dialog.getByTestId('procedure-from-template-submit').click()
 
-        await page.waitForURL(/\/station\/procedures\/\d+(\?[^#]*)?$/)
+        await page.waitForURL(/\/org\/procedures\/\d+(\?[^#]*)?$/)
         await expect(page.getByTestId('procedure-about'), 'the page names whom it is about').toBeVisible()
         const procedureId = page.url().match(/procedures\/(\d+)/)?.[1]
         const detail = await (await page.request.get(`/api/v1/procedures/${procedureId}`, {headers})).json()
@@ -149,7 +149,7 @@ test.describe('Procedures', () => {
     })
 
     test('the procedure templates are reachable', async ({managerPage: page}) => {
-        await page.goto('/station/procedures/templates')
+        await page.goto('/org/procedures/templates')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
@@ -198,7 +198,7 @@ test.describe('Procedures', () => {
             expect(signedUp.ok(), `${person.name} signed up (${await signedUp.text()})`).toBeTruthy()
         }
 
-        await page.goto(`/station/events/${eventId}`)
+        await page.goto(`/org/events/${eventId}`)
         await page.getByRole('tab', {name: 'Anmeldungen'}).click()
 
         await page.getByRole('button', {name: 'Aus den Anmeldungen'}).click()
@@ -211,7 +211,7 @@ test.describe('Procedures', () => {
             .toHaveValue(new RegExp(appointment))
 
         await page.getByTestId('signup-procedure-submit').click()
-        await page.waitForURL(/\/station\/procedures(\?[^#]*)?$/)
+        await page.waitForURL(/\/org\/procedures(\?[^#]*)?$/)
 
         const date = stationDay(day)
         const prepared = await page.request.get(`/api/v1/procedures/for-event/${eventId}?date=${date}`, {headers})
@@ -232,12 +232,12 @@ test.describe('Procedures', () => {
         expect(body.items.length, 'the template brought its steps along').toBeGreaterThan(0)
         expect(body.procedure.isPublic, 'the person it is about reads it').toBe(true)
 
-        await page.goto(`/station/procedures/${procedureId}`)
+        await page.goto(`/org/procedures/${procedureId}`)
         await expect(page.getByTestId('procedure-about'), 'the page names whom it is about').toBeVisible()
         await expect(page.getByTestId('procedure-appointment-link'), 'and it leads back to the appointment')
             .toBeVisible()
 
-        await page.goto(`/station/events/${eventId}`)
+        await page.goto(`/org/events/${eventId}`)
         await page.getByRole('tab', {name: 'Anmeldungen'}).click()
         await page.getByRole('button', {name: 'Aus den Anmeldungen'}).click()
         await page.getByTestId('signup-procedure-entry').click()

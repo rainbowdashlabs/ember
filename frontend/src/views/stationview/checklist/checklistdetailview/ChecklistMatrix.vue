@@ -148,6 +148,7 @@ function isChecked(entryId: number, columnId: number): boolean {
         v-if="!readOnly && editingColumn"
         :checklist-id="detail.id"
         :column="editingColumn"
+        :source="detail.source"
         :total-columns="detail.columns.length"
         @close="editingColumn = null"
         @changed="onColumnChanged"
