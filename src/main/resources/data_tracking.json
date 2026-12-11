@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:df07905c13d032566f4357326c51d5b3e0e9aa96fd0d1ee801d2fee7edef6ff5",
-  "generatedAt": "2026-12-10T21:58:03Z",
+  "schemaHash": "sha256:011fd5900dd12de7427acdde6f2443d8484e51c12e194eddc47274f9c5f00c5e",
+  "generatedAt": "2026-12-11T01:07:48Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -7909,7 +7909,7 @@
       "description": "A font uploaded for documents, one file per family and style. Owned by the instance (station_id and cluster_id both NULL), an association (cluster_id) or a station (station_id). A station reaches its own fonts, its association's and the instance's; on a family name found at several, the nearest owner wins. The file is kept in the owner's storage under fonts/<id>, an optional web version beside it under fonts/<id>-web. A browser receives either only in the template editor, the web version where there is one."
     },
     "document_generation": {
-      "tableHash": "sha256:fa9c3f45d273e1eea56cb7f35ba20422ec959a97378bb3f932b09208e2680e9f",
+      "tableHash": "sha256:8ab2ca69365c6192930cdf1f2e84946b3014b995eda75c4c834e5cfd9ef7145d",
       "columns": [
         {
           "name": "id",
@@ -8043,6 +8043,13 @@
           "nullable": true,
           "verified": true,
           "description": "What the signers of the document confirm, by the name of the signature field, with the placeholders filled in as the document was drawn; only the fields whose template words a statement of its own. NULL for a document generated before statements were kept, whose signatures read them from the template."
+        },
+        {
+          "name": "subject_name",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The name of whom a document about no member was drawn for, such as the guest a rental agreement is drawn for, as it was then; such a document is left out of the station's generation log. NULL for a document about a member."
         }
       ],
       "foreignKeys": [
@@ -8615,7 +8622,7 @@
           "type": "text",
           "nullable": true,
           "verified": true,
-          "description": "Which outgoing finance document the template draws: INVOICE, DONATION_RECEIPT or COLLECTIVE_RECEIPT; NULL for a template of member documents. A station has at most one template in use per kind, which every document of that kind is drawn from. A finance template is never offered for members, self service or appointments and carries no signatures."
+          "description": "What kind of document about no member the template draws: INVOICE, DONATION_RECEIPT or COLLECTIVE_RECEIPT for an outgoing finance document, RENTAL_AGREEMENT for the rental agreement of a loan; NULL for a template of member documents. Such a template is never offered for members, self service or appointments. A station has at most one template in use per finance kind, which every document of that kind is drawn from, and a finance template carries no signatures; a station may keep any number of rental agreement templates, which may ask for signatures."
         }
       ],
       "foreignKeys": [
@@ -16082,352 +16089,6 @@
       },
       "description": "Requests to join a federation group this instance hosts, until they are answered and for the cooldown after a decline."
     },
-    "federation_inventory_block": {
-      "feature": "federation",
-      "scope": "STATION",
-      "tableHash": "sha256:3a561977505ae396d67704a8bedf5615079ff451b80f24d1555dd2bf2eee67e1",
-      "columns": [
-        {
-          "name": "id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "Auto-generated primary key."
-        },
-        {
-          "name": "station_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "References the station."
-        },
-        {
-          "name": "inventory_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "References the inventory the block covers, or holds the chosen pieces of. NULL for a block of the whole station."
-        },
-        {
-          "name": "block_from",
-          "type": "date",
-          "nullable": false,
-          "verified": true,
-          "description": "Start date of the block period."
-        },
-        {
-          "name": "block_to",
-          "type": "date",
-          "nullable": false,
-          "verified": true,
-          "description": "End date of the block period."
-        },
-        {
-          "name": "reason",
-          "type": "text",
-          "nullable": false,
-          "verified": true,
-          "description": "Reason for the block."
-        },
-        {
-          "name": "art_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "References the kind the block covers, of its inventory. NULL unless the block covers a kind."
-        },
-        {
-          "name": "quantity",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "How many pieces of its inventory or kind the block holds back. NULL holds back all of them."
-        }
-      ],
-      "foreignKeys": [
-        {
-          "column": "art_id",
-          "refTable": "inventory_art",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        },
-        {
-          "column": "inventory_id",
-          "refTable": "inventory",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        },
-        {
-          "column": "station_id",
-          "refTable": "station",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        }
-      ],
-      "stationTransfer": {
-        "status": "TRACKED",
-        "ignoredColumns": [
-          "station_id"
-        ],
-        "rationale": "Per-domain federation share config — without it the recipient station stops seeing what was shared and federation effectively breaks for that resource."
-      },
-      "gdprExport": {
-        "status": "IGNORED",
-        "reason": "Federation metadata, no personal data"
-      },
-      "gdprDeletion": {
-        "status": "IGNORED",
-        "reason": "Federation metadata, no personal data"
-      },
-      "description": "Date ranges during which inventory items are blocked from lending."
-    },
-    "federation_inventory_block_item": {
-      "tableHash": "sha256:aaff7dfb94dfe02c8950d4e1537b9422f8d8eb4c526d9d7b6b3dcc4d703cc367",
-      "columns": [
-        {
-          "name": "block_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "References the block."
-        },
-        {
-          "name": "item_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "References the piece held back, of the block's inventory."
-        }
-      ],
-      "foreignKeys": [
-        {
-          "column": "block_id",
-          "refTable": "federation_inventory_block",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        },
-        {
-          "column": "item_id",
-          "refTable": "inventory_item",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        }
-      ],
-      "stationTransfer": {
-        "status": "TRACKED",
-        "rationale": "The pieces are what a block of chosen pieces holds back; without them the block arrives naming nothing. They are pieces of the block's inventory, which travels with it."
-      },
-      "gdprExport": {
-        "status": "IGNORED",
-        "reason": "Federation metadata, no personal data"
-      },
-      "gdprDeletion": {
-        "status": "IGNORED",
-        "reason": "Federation metadata, no personal data"
-      },
-      "description": "A piece a lending block holds back by name; a block with pieces covers exactly these."
-    },
-    "federation_inventory_share": {
-      "feature": "federation",
-      "scope": "STATION",
-      "tableHash": "sha256:15efaaab5c354734fc8c4be330f20b8948989526623857051e2a1b24aa6f8df3",
-      "columns": [
-        {
-          "name": "id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "Auto-generated primary key."
-        },
-        {
-          "name": "station_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "References the station sharing the inventory."
-        },
-        {
-          "name": "inventory_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "References the inventory. Exactly one of inventory_id/item_id must be set."
-        },
-        {
-          "name": "item_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "References the specific item."
-        },
-        {
-          "name": "share_scope",
-          "type": "text",
-          "nullable": false,
-          "verified": true,
-          "description": "Scope: ALL_PARTNERS or SPECIFIC."
-        },
-        {
-          "name": "share_grant",
-          "type": "text",
-          "nullable": false,
-          "verified": true,
-          "description": "GRANT puts the gear on offer, WITHHOLD takes it back out of a wider offer. The narrowest row that exists decides."
-        },
-        {
-          "name": "art_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "References the kind of thing. Exactly one of inventory_id/art_id/item_id must be set."
-        }
-      ],
-      "foreignKeys": [
-        {
-          "column": "art_id",
-          "refTable": "inventory_art",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        },
-        {
-          "column": "inventory_id",
-          "refTable": "inventory",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        },
-        {
-          "column": "item_id",
-          "refTable": "inventory_item",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        },
-        {
-          "column": "station_id",
-          "refTable": "station",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        }
-      ],
-      "stationTransfer": {
-        "status": "TRACKED",
-        "ignoredColumns": [
-          "station_id"
-        ],
-        "rationale": "Per-domain federation share config — without it the recipient station stops seeing what was shared and federation effectively breaks for that resource."
-      },
-      "gdprExport": {
-        "status": "IGNORED",
-        "reason": "Federation metadata, no personal data"
-      },
-      "gdprDeletion": {
-        "status": "IGNORED",
-        "reason": "Federation metadata, no personal data"
-      },
-      "description": "Inventory items/collections shared with federation partners for lending."
-    },
-    "federation_inventory_share_target": {
-      "feature": "federation",
-      "scope": "STATION",
-      "tableHash": "sha256:0f819200093ff781a6433d9de1d8b5db7b0af74875e214581ec4c854333dc8e5",
-      "columns": [
-        {
-          "name": "share_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "References the inventory share."
-        },
-        {
-          "name": "partner_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "References the federation partner."
-        }
-      ],
-      "foreignKeys": [
-        {
-          "column": "partner_id",
-          "refTable": "federation_partner",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        },
-        {
-          "column": "share_id",
-          "refTable": "federation_inventory_share",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        }
-      ],
-      "stationTransfer": {
-        "status": "TRACKED",
-        "rationale": "Per-domain federation share config — without it the recipient station stops seeing what was shared and federation effectively breaks for that resource."
-      },
-      "gdprExport": {
-        "status": "IGNORED",
-        "reason": "Federation metadata, no personal data"
-      },
-      "gdprDeletion": {
-        "status": "IGNORED",
-        "reason": "Federation metadata, no personal data"
-      },
-      "description": "Specific partners an inventory share is targeted to."
-    },
-    "federation_inventory_share_target_group": {
-      "feature": "federation",
-      "scope": "STATION",
-      "tableHash": "sha256:acf0e23c3eec6984510738d35bbcc97db3b3da478ca5304b54c07e8b5ece6263",
-      "columns": [
-        {
-          "name": "share_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "The lending rule, which fixes the inventory, kind or piece it is about."
-        },
-        {
-          "name": "group_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "A federation group the station is a member of."
-        },
-        {
-          "name": "share_grant",
-          "type": "text",
-          "nullable": false,
-          "verified": true,
-          "description": "GRANT offers the gear to the members of the group, WITHHOLD takes it back out of a wider offer for them."
-        }
-      ],
-      "foreignKeys": [
-        {
-          "column": "group_id",
-          "refTable": "federation_group",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        },
-        {
-          "column": "share_id",
-          "refTable": "federation_inventory_share",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        }
-      ],
-      "stationTransfer": {
-        "status": "IGNORED",
-        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
-      },
-      "gdprExport": {
-        "status": "IGNORED",
-        "reason": "Federation metadata, no personal data"
-      },
-      "gdprDeletion": {
-        "status": "IGNORED",
-        "reason": "Federation metadata, no personal data"
-      },
-      "description": "The federation groups a lending rule is aimed at, each offering or holding back the gear of the rule's level on its own. A partner the rule targets directly follows the rule's own grant instead; between two groups the offer wins."
-    },
     "federation_invite_token": {
       "feature": "federation",
       "scope": "STATION",
@@ -16660,450 +16321,6 @@
         "reason": "Federation metadata, no personal data"
       },
       "description": "The federation groups a knowledge folder or article is shared with, where its share is aimed at groups."
-    },
-    "federation_lending_message": {
-      "feature": "federation",
-      "scope": "STATION",
-      "tableHash": "sha256:c08c96322ae0b0e17aa90bf7e83441989d3254ba402a8d0f82c5d97b7e2035cb",
-      "columns": [
-        {
-          "name": "id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "Auto-generated primary key."
-        },
-        {
-          "name": "request_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "References the lending request."
-        },
-        {
-          "name": "sender_member_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "The member who sent the message, where that member is at a station of this installation. NULL for system messages, for a message from a station on another installation, for a partner's message that arrived with a station moving here, and once the member is gone."
-        },
-        {
-          "name": "message",
-          "type": "text",
-          "nullable": false,
-          "verified": true,
-          "description": "Message text."
-        },
-        {
-          "name": "is_system",
-          "type": "bool",
-          "nullable": false,
-          "verified": true,
-          "description": "Whether this is an auto-generated system/status message."
-        },
-        {
-          "name": "created_at",
-          "type": "timestamp",
-          "nullable": false,
-          "verified": true,
-          "description": "When the message was sent."
-        },
-        {
-          "name": "sender_station_uid",
-          "type": "uuid",
-          "nullable": false,
-          "verified": true
-        }
-      ],
-      "foreignKeys": [
-        {
-          "column": "request_id",
-          "refTable": "federation_lending_request",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        },
-        {
-          "column": "sender_member_id",
-          "refTable": "station_member",
-          "refColumn": "id",
-          "onDelete": "SET NULL"
-        }
-      ],
-      "customScope": {
-        "viaTable": "federation_lending_request",
-        "viaColumn": "id",
-        "refColumn": "request_id",
-        "distinct": false
-      },
-      "stationTransfer": {
-        "status": "TRACKED",
-        "optionalReferences": [
-          "sender_member_id"
-        ],
-        "rationale": "Messages inherit their request's scope so the full conversation moves with the request, the partner's messages included. A message the partner's member wrote arrives without its member, who stays with the partner, and keeps the partner's uid as its sender. A message arrives only where its sender is one of its request's two stations."
-      },
-      "gdprExport": {
-        "status": "TRACKED",
-        "identityColumns": [
-          {
-            "type": "MEMBER_ID",
-            "column": "sender_member_id"
-          }
-        ]
-      },
-      "gdprDeletion": {
-        "status": "IGNORED",
-        "reason": "Federation metadata, no personal data"
-      },
-      "description": "Chat messages in a lending request conversation."
-    },
-    "federation_lending_request": {
-      "feature": "federation",
-      "scope": "STATION",
-      "tableHash": "sha256:85a7f6dfc74c4d6202918f48eb22ea923a95edeaea31b1b07294c90f4bc9398c",
-      "columns": [
-        {
-          "name": "id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "Auto-generated primary key."
-        },
-        {
-          "name": "status",
-          "type": "text",
-          "nullable": false,
-          "verified": true,
-          "description": "Request status: REQUESTED, APPROVED, HANDED_OVER, RETURNED, REJECTED, CANCELLED."
-        },
-        {
-          "name": "requested_date_from",
-          "type": "date",
-          "nullable": false,
-          "verified": true,
-          "description": "Requested start date for the lending period."
-        },
-        {
-          "name": "requested_date_to",
-          "type": "date",
-          "nullable": false,
-          "verified": true,
-          "description": "The last day the gear is wanted, the first day itself for a request of one day."
-        },
-        {
-          "name": "created_by",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "Member who created the request."
-        },
-        {
-          "name": "created_at",
-          "type": "timestamp",
-          "nullable": false,
-          "verified": true,
-          "description": "When the request was created."
-        },
-        {
-          "name": "updated_at",
-          "type": "timestamp",
-          "nullable": false,
-          "verified": true,
-          "description": "When the request was last updated."
-        },
-        {
-          "name": "requesting_station_uid",
-          "type": "uuid",
-          "nullable": false,
-          "verified": true
-        },
-        {
-          "name": "owning_station_uid",
-          "type": "uuid",
-          "nullable": false,
-          "verified": true
-        },
-        {
-          "name": "event_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "The appointment the request was collected for, at the requesting station, or null where somebody is borrowing a trailer for a house move. Never sent to the owning station."
-        },
-        {
-          "name": "event_date",
-          "type": "date",
-          "nullable": true,
-          "verified": true,
-          "description": "The date of that appointment the request is for. Null exactly when event_id is."
-        },
-        {
-          "name": "occasion",
-          "type": "text",
-          "nullable": false,
-          "verified": true,
-          "description": "What the request is for, in words, as the owning station reads it. A copy of the appointment's name taken when the request was sent, so nothing else about the appointment ever travels and a later rename does not rewrite what was asked for. Empty where the request names no occasion."
-        },
-        {
-          "name": "uid",
-          "type": "uuid",
-          "nullable": false,
-          "verified": true,
-          "description": "The identity the request carries between the two stations. A request to a station on another instance is kept on both instances under the same uid; between stations of one instance it is the one row both of them share."
-        },
-        {
-          "name": "reminded_at",
-          "type": "timestamptz",
-          "nullable": true,
-          "verified": true,
-          "description": "When the borrowing station was last reminded of gear past its last day, NULL while it was not. The reminder sent on its own the day after the last day goes once; a manager can remind again by hand."
-        }
-      ],
-      "foreignKeys": [
-        {
-          "column": "created_by",
-          "refTable": "station_member",
-          "refColumn": "id",
-          "onDelete": "SET NULL"
-        },
-        {
-          "column": "event_id",
-          "refTable": "station_event",
-          "refColumn": "id",
-          "onDelete": "SET NULL"
-        }
-      ],
-      "customScope": {
-        "viaTable": "station",
-        "viaColumn": "uid",
-        "refColumn": "requesting_station_uid",
-        "distinct": false,
-        "orRefColumn": "owning_station_uid"
-      },
-      "stationTransfer": {
-        "status": "TRACKED",
-        "optionalReferences": [
-          "created_by",
-          "event_id"
-        ],
-        "rationale": "A request moves with either of its two stations, since both keep it: the one asking and the one lending. Who wrote it and the appointment it was collected for belong to the station asking, so a request that moves with the lender arrives without them. A request arrives only where the moving station is one of its two stations and the other one is a partner of it or not on the destination."
-      },
-      "gdprExport": {
-        "status": "TRACKED",
-        "identityColumns": [
-          {
-            "type": "MEMBER_ID",
-            "column": "created_by"
-          }
-        ]
-      },
-      "gdprDeletion": {
-        "status": "IGNORED",
-        "reason": "Federation metadata, no personal data"
-      },
-      "description": "Requests to borrow inventory items from a partner station."
-    },
-    "federation_lending_request_item": {
-      "feature": "federation",
-      "scope": "STATION",
-      "tableHash": "sha256:b20e9bb94835470251b74598b5ec36ab133d689f7af92fc0ccf5a3fc96ba36b0",
-      "columns": [
-        {
-          "name": "id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "Auto-generated primary key."
-        },
-        {
-          "name": "request_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "References the lending request."
-        },
-        {
-          "name": "inventory_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "References the inventory (for requesting any item from it)."
-        },
-        {
-          "name": "item_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "References a specific item."
-        },
-        {
-          "name": "quantity",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "Number of items requested."
-        },
-        {
-          "name": "art_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "The kind of thing the line asks for, at the owning station. Null where the line names a whole inventory or a single piece."
-        },
-        {
-          "name": "need_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "The line of an appointment's needs this request was sent to fill, at the requesting station, or null where the request answers no need. What comes back on it counts towards that need like the station's own gear does."
-        },
-        {
-          "name": "label",
-          "type": "text",
-          "nullable": false,
-          "verified": true,
-          "description": "What the line asks for, in words, as it was named when it was asked for: the kind of thing, the piece or the inventory it names, and on the copy of a request to a station on another installation, what the lending station called it. Kept when the gear it names is gone or on another installation, so the line still says what it was. Empty only where nothing named it."
-        },
-        {
-          "name": "offered_inventory_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "The inventory the borrowing station asked for, by the lending station's id; not a reference, since that station may run on another instance. NULL on lines written before it was kept."
-        },
-        {
-          "name": "offered_art_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "The kind the borrowing station asked for, by the lending station's id; NULL for none or on lines written before it was kept."
-        },
-        {
-          "name": "offered_item_id",
-          "type": "int4",
-          "nullable": true,
-          "verified": true,
-          "description": "The single piece the borrowing station asked for, by the lending station's id; NULL for none or on lines written before it was kept."
-        }
-      ],
-      "foreignKeys": [
-        {
-          "column": "art_id",
-          "refTable": "inventory_art",
-          "refColumn": "id",
-          "onDelete": "SET NULL"
-        },
-        {
-          "column": "inventory_id",
-          "refTable": "inventory",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        },
-        {
-          "column": "item_id",
-          "refTable": "inventory_item",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        },
-        {
-          "column": "need_id",
-          "refTable": "event_equipment_need",
-          "refColumn": "id",
-          "onDelete": "SET NULL"
-        },
-        {
-          "column": "request_id",
-          "refTable": "federation_lending_request",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        }
-      ],
-      "customScope": {
-        "viaTable": "federation_lending_request",
-        "viaColumn": "id",
-        "refColumn": "request_id",
-        "distinct": false
-      },
-      "stationTransfer": {
-        "status": "TRACKED",
-        "optionalReferences": [
-          "art_id",
-          "inventory_id",
-          "item_id",
-          "need_id"
-        ],
-        "rationale": "Request items inherit the request's scope so the full request payload moves together. A line names the lender's gear and the borrower's need, so on the side whose rows stay behind it arrives without them, as a request between two installations has it."
-      },
-      "gdprExport": {
-        "status": "IGNORED",
-        "reason": "Federation metadata, no personal data"
-      },
-      "gdprDeletion": {
-        "status": "IGNORED",
-        "reason": "Federation metadata, no personal data"
-      },
-      "description": "Individual items requested in a lending request."
-    },
-    "federation_lending_request_item_assignment": {
-      "feature": "federation",
-      "scope": "STATION",
-      "tableHash": "sha256:afa936abaa031d95f89702ec99ed5ef4e8b4c1b476b459b4040278870ef16553",
-      "columns": [
-        {
-          "name": "id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "Auto-generated primary key."
-        },
-        {
-          "name": "request_item_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "The line the piece is set aside for."
-        },
-        {
-          "name": "item_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "The piece, always one belonging to the owning station."
-        }
-      ],
-      "foreignKeys": [
-        {
-          "column": "item_id",
-          "refTable": "inventory_item",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        },
-        {
-          "column": "request_item_id",
-          "refTable": "federation_lending_request_item",
-          "refColumn": "id",
-          "onDelete": "CASCADE"
-        }
-      ],
-      "customScope": {
-        "viaTable": "federation_lending_request_item",
-        "viaColumn": "id",
-        "refColumn": "request_item_id",
-        "distinct": false
-      },
-      "stationTransfer": {
-        "status": "TRACKED",
-        "rationale": "The assignments inherit the request line's scope so a request moves whole."
-      },
-      "gdprExport": {
-        "status": "IGNORED",
-        "reason": "Federation metadata, no personal data"
-      },
-      "gdprDeletion": {
-        "status": "IGNORED",
-        "reason": "Federation metadata, no personal data"
-      },
-      "description": "Which pieces are set aside for one line of a lending request. A table rather than a column, because a line asking for four blue radios is answered with four of them."
     },
     "federation_member_name_cache": {
       "feature": "federation",
@@ -18292,9 +17509,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "Where money of a station sits: a bank account, a cash box or a clearing account. It belongs to one holder. Who may book on it and who may read it is held in the two restriction tables beside it; an account naming nobody and not open to every member is open to nobody.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "Where money of a station sits: a bank account, a cash box or a clearing account. It belongs to one holder. Who may book on it and who may read it is held in the two restriction tables beside it; an account naming nobody and not open to every member is open to nobody."
     },
     "finance_account_bookkeeper_restriction": {
       "feature": "finance",
@@ -18392,9 +17607,7 @@
           }
         ]
       },
-      "description": "Who keeps the books of a finance account: books on it, pays its invoices, imports its statements. Empty means nobody.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "Who keeps the books of a finance account: books on it, pays its invoices, imports its statements. Empty means nobody."
     },
     "finance_account_share": {
       "feature": "finance",
@@ -18456,9 +17669,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "An account the keeping station shares with a federated partner station. The partner decides which of its people get the access; the keeping station sees the partner, not the people.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "An account the keeping station shares with a federated partner station. The partner decides which of its people get the access; the keeping station sees the partner, not the people."
     },
     "finance_account_viewer_restriction": {
       "feature": "finance",
@@ -18556,9 +17767,7 @@
           }
         ]
       },
-      "description": "Who reads a finance account without booking on it, such as the board or the cash auditors. Empty means nobody beyond its bookkeepers.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "Who reads a finance account without booking on it, such as the board or the cash auditors. Empty means nobody beyond its bookkeepers."
     },
     "finance_address_field": {
       "feature": "finance",
@@ -18615,9 +17824,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "The profile fields a member's postal address is read from for the donation receipts members draw themselves, in the order they are printed, one line each.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "The profile fields a member's postal address is read from for the donation receipts members draw themselves, in the order they are printed, one line each."
     },
     "finance_booking": {
       "feature": "finance",
@@ -18819,9 +18026,7 @@
           }
         ]
       },
-      "description": "One movement of money on one account: income when the amount is above zero, spending when below. A transfer between two accounts is a pair of bookings sharing a transfer id, so it counts as neither income nor spending. Bookings are kept as the station's records and outlive the members and address book entries they name.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "One movement of money on one account: income when the amount is above zero, spending when below. A transfer between two accounts is a pair of bookings sharing a transfer id, so it counts as neither income nor spending. Bookings are kept as the station's records and outlive the members and address book entries they name."
     },
     "finance_booking_counter": {
       "feature": "finance",
@@ -18869,9 +18074,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "The last booking number handed out per account and financial year, so a number stays used when its booking is removed or moved.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "The last booking number handed out per account and financial year, so a number stays used when its booking is removed or moved."
     },
     "finance_budget": {
       "feature": "finance",
@@ -19009,9 +18212,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "What a station plans for a category in one financial year, for the whole station or one account: the money it means to spend and the income it expects, such as the participants' contributions covering part of a camp. A budget with a parent is a part of it, in the same year: its spending is set aside from the parent's spending and its income from the parent's income.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "What a station plans for a category in one financial year, for the whole station or one account: the money it means to spend and the income it expects, such as the participants' contributions covering part of a camp. A budget with a parent is a part of it, in the same year: its spending is set aside from the parent's spending and its income from the parent's income."
     },
     "finance_budget_owner_restriction": {
       "feature": "finance",
@@ -19109,9 +18310,7 @@
           }
         ]
       },
-      "description": "Who owns a budget: they always see it and everything below it, and split it into parts, shift money between the parts and remove them, without changing the budget itself or going beyond its amount. Empty means nobody.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "Who owns a budget: they always see it and everything below it, and split it into parts, shift money between the parts and remove them, without changing the budget itself or going beyond its amount. Empty means nobody."
     },
     "finance_budget_partner": {
       "feature": "finance",
@@ -19166,9 +18365,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A budget given to a federated partner station: the people the partner names own it and look after everything below it.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "A budget given to a federated partner station: the people the partner names own it and look after everything below it."
     },
     "finance_category": {
       "feature": "finance",
@@ -19267,9 +18464,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "What money of a station is for, such as protective gear or membership dues. Categories are flat with one optional level below a parent.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "What money of a station is for, such as protective gear or membership dues. Categories are flat with one optional level below a parent."
     },
     "finance_change": {
       "feature": "finance",
@@ -19487,9 +18682,7 @@
           }
         ]
       },
-      "description": "What was changed on a station's finances, by whom and when: a member of the station, a person of a partner station as the partner reported them, or the system. Kept like the bookings it describes, so the books stay traceable; a deleted booking lives on here as a full copy. Reads of bank details by bookkeepers of a single fund are recorded as VIEWED and kept for two years only.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "What was changed on a station's finances, by whom and when: a member of the station, a person of a partner station as the partner reported them, or the system. Kept like the bookings it describes, so the books stay traceable; a deleted booking lives on here as a full copy. Reads of bank details by bookkeepers of a single fund are recorded as VIEWED and kept for two years only."
     },
     "finance_claim": {
       "feature": "finance",
@@ -19792,9 +18985,7 @@
           }
         ]
       },
-      "description": "What somebody owes the station or the station owes somebody, open until its payments reach its amount, settled then, or let go. Exactly one owner holds it: a dues entry, an invoice, or a partner station whose dues it copies. Whether it is open or settled is never stored; it follows from its payments.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "What somebody owes the station or the station owes somebody, open until its payments reach its amount, settled then, or let go. Exactly one owner holds it: a dues entry, an invoice, or a partner station whose dues it copies. Whether it is open or settled is never stored; it follows from its payments."
     },
     "finance_claim_payment": {
       "feature": "finance",
@@ -19841,9 +19032,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A booking that pays a claim. Several bookings may pay one claim; they add up. The booking is changed and removed through the claim only.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "A booking that pays a claim. Several bookings may pay one claim; they add up. The booking is changed and removed through the claim only."
     },
     "finance_claim_report": {
       "feature": "finance",
@@ -19939,9 +19128,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A payment or the undo of a payment of a partner station's copied dues, waiting until the partner station has been told. Written in the transaction of the payment or undo, sent by a sweep and removed once delivered.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "A payment or the undo of a payment of a partner station's copied dues, waiting until the partner station has been told. Written in the transaction of the payment or undo, sent by a sweep and removed once delivered."
     },
     "finance_claim_reported_payment": {
       "feature": "finance",
@@ -20003,9 +19190,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A payment of a claim collected on a partner station's account, as the partner station reported it. It counts like a booking paying the claim; an undo the partner reports removes it.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "A payment of a claim collected on a partner station's account, as the partner station reported it. It counts like a booking paying the claim; an undo the partner reports removes it."
     },
     "finance_closed_year": {
       "feature": "finance",
@@ -20079,9 +19264,7 @@
           }
         ]
       },
-      "description": "A financial year of an account that is closed: its bookings are locked, and mistakes found later are corrected with a booking in an open year.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "A financial year of an account that is closed: its bookings are locked, and mistakes found later are corrected with a booking in an open year."
     },
     "finance_counterparty": {
       "feature": "finance",
@@ -20181,9 +19364,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "Somebody outside the station money goes to or comes from: a supplier, a donor, an office. Members are not kept here.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "Somebody outside the station money goes to or comes from: a supplier, a donor, an office. Members are not kept here."
     },
     "finance_document": {
       "feature": "finance",
@@ -20412,9 +19593,7 @@
           }
         ]
       },
-      "description": "An invoice or a donation receipt a holder issued, drawn from a document template and filed as a document of kind INVOICE. An invoice is also an outgoing invoice that stays open until a booking settles it; a receipt confirms bookings that already happened. The holder and the file are kept: these are booked records for ten years.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "An invoice or a donation receipt a holder issued, drawn from a document template and filed as a document of kind INVOICE. An invoice is also an outgoing invoice that stays open until a booking settles it; a receipt confirms bookings that already happened. The holder and the file are kept: these are booked records for ten years."
     },
     "finance_document_booking": {
       "feature": "finance",
@@ -20461,9 +19640,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "The donation bookings a receipt confirms. A booking a receipt confirms is neither changed nor removed.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "The donation bookings a receipt confirms. A booking a receipt confirms is neither changed nor removed."
     },
     "finance_document_counter": {
       "feature": "finance",
@@ -20518,9 +19695,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "The last number handed out per holder, kind of document and year. A number handed out stays used, also when its document is cancelled.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "The last number handed out per holder, kind of document and year. A number handed out stays used, also when its document is cancelled."
     },
     "finance_document_mail": {
       "feature": "finance",
@@ -20594,9 +19769,7 @@
           }
         ]
       },
-      "description": "When an outgoing finance document was mailed, and to whom.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "When an outgoing finance document was mailed, and to whom."
     },
     "finance_document_position": {
       "feature": "finance",
@@ -20672,9 +19845,7 @@
         "status": "IGNORED",
         "reason": "Names no member; kept with the issued invoice, a booked record for ten years"
       },
-      "description": "The positions an issued invoice charges, fixed with it. Each position is net; the invoice's gross amount is the sum of the net amounts of its positions, each rounded to the cent, plus the VAT per rate, rounded half up on the net sum of that rate. That gross is the amount of the document and of its outgoing invoice, which is what is owed, paid and booked.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "The positions an issued invoice charges, fixed with it. Each position is net; the invoice's gross amount is the sum of the net amounts of its positions, each rounded to the cent, plus the VAT per rate, rounded half up on the net sum of that rate. That gross is the amount of the document and of its outgoing invoice, which is what is owed, paid and booked."
     },
     "finance_dues_entry": {
       "feature": "finance",
@@ -20789,9 +19960,7 @@
           }
         ]
       },
-      "description": "What one member owes under a dues plan. The amount, the reference, the payments and whether the dues were let go are kept on the claim the entry owns; the entry keeps the least the member owes and when they left.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "What one member owes under a dues plan. The amount, the reference, the payments and whether the dues were let go are kept on the claim the entry owns; the entry keeps the least the member owes and when they left."
     },
     "finance_dues_fee": {
       "feature": "finance",
@@ -21011,9 +20180,7 @@
           }
         ]
       },
-      "description": "A fee the members owe every year, such as the membership fee. Each year on its request date it opens that year's period, a dues plan with one entry per member who pays then; amount, rates and due date are copied into the period, so a change of the fee reaches the next period only.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "A fee the members owe every year, such as the membership fee. Each year on its request date it opens that year's period, a dues plan with one entry per member who pays then; amount, rates and due date are copied into the period, so a change of the fee reaches the next period only."
     },
     "finance_dues_fee_payer_restriction": {
       "feature": "finance",
@@ -21111,9 +20278,7 @@
           }
         ]
       },
-      "description": "Who pays a standing fee. Empty means every member of the station.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "Who pays a standing fee. Empty means every member of the station."
     },
     "finance_dues_fee_rate": {
       "feature": "finance",
@@ -21180,9 +20345,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A different amount a standing fee sets for the members of a group or the carriers of a tag, copied into each period it opens. A member matching several rates owes the lowest of them, one matching none the fee's full amount.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "A different amount a standing fee sets for the members of a group or the carriers of a tag, copied into each period it opens. A member matching several rates owes the lowest of them, one matching none the fee's full amount."
     },
     "finance_dues_plan": {
       "feature": "finance",
@@ -21427,9 +20590,7 @@
           }
         ]
       },
-      "description": "What the members owe as dues for one year, paid into one account. Creating the plan creates one entry per member it takes in.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "What the members owe as dues for one year, paid into one account. Creating the plan creates one entry per member it takes in."
     },
     "finance_dues_rate": {
       "feature": "finance",
@@ -21496,9 +20657,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A different amount a dues plan sets for the members of a group or the carriers of a tag, such as the youth members. A member matching several rates owes the lowest of them, one matching none the plan's amount.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "A different amount a dues plan sets for the members of a group or the carriers of a tag, such as the youth members. A member matching several rates owes the lowest of them, one matching none the plan's amount."
     },
     "finance_fund": {
       "feature": "finance",
@@ -21601,9 +20760,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A part of an account's money that belongs to one holder, such as the share of a youth fire brigade on the giro account of its support association. Every account has at least one fund, the first named after the account and held by its holder; each of its bookings belongs to one fund, and its balance is the sum of theirs. Whoever reads or keeps the books of the whole account does so for every fund; the two restriction tables beside it name people who read or book this fund only.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "A part of an account's money that belongs to one holder, such as the share of a youth fire brigade on the giro account of its support association. Every account has at least one fund, the first named after the account and held by its holder; each of its bookings belongs to one fund, and its balance is the sum of theirs. Whoever reads or keeps the books of the whole account does so for every fund; the two restriction tables beside it name people who read or book this fund only."
     },
     "finance_fund_bookkeeper_restriction": {
       "feature": "finance",
@@ -21701,9 +20858,7 @@
           }
         ]
       },
-      "description": "Who keeps the books of one fund: books on it and reads its bookings, without seeing the rest of the account. Empty means nobody beyond the people of the whole account.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "Who keeps the books of one fund: books on it and reads its bookings, without seeing the rest of the account. Empty means nobody beyond the people of the whole account."
     },
     "finance_fund_share": {
       "feature": "finance",
@@ -21765,9 +20920,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A fund of a split account shared with a federated partner station, to read or to keep its books. The partner reaches that fund only: its balance, bookings, invoices, dues and budgets, never the rest of the account.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "A fund of a split account shared with a federated partner station, to read or to keep its books. The partner reaches that fund only: its balance, bookings, invoices, dues and budgets, never the rest of the account."
     },
     "finance_fund_viewer_restriction": {
       "feature": "finance",
@@ -21865,9 +21018,7 @@
           }
         ]
       },
-      "description": "Who reads one fund: its balance and bookings, without seeing the rest of the account. Empty means nobody beyond the people of the whole account.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "Who reads one fund: its balance and bookings, without seeing the rest of the account. Empty means nobody beyond the people of the whole account."
     },
     "finance_holder": {
       "feature": "finance",
@@ -22002,9 +21153,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A legal party money of a station belongs to: the station itself, its support association, its youth group or a person. Outgoing receipts and invoices are issued in its name.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "A legal party money of a station belongs to: the station itself, its support association, its youth group or a person. Outgoing receipts and invoices are issued in its name."
     },
     "finance_invoice": {
       "feature": "finance",
@@ -22170,7 +21319,53 @@
           }
         ]
       },
-      "description": "An invoice kept with a station's finances: the document it is, its number, dates and VAT. What is owed, by whom, on which account and what was paid are kept on the claim the invoice owns, or, for an invoice issued for dues, on the dues' claim it bills. It arrives in the inbox as a draft and is checked into an open invoice once its account, amount and category are known.",
+      "description": "An invoice kept with a station's finances: the document it is, its number, dates and VAT. What is owed, by whom, on which account and what was paid are kept on the claim the invoice owns, or, for an invoice issued for dues, on the dues' claim it bills. It arrives in the inbox as a draft and is checked into an open invoice once its account, amount and category are known."
+    },
+    "finance_invoice_feature_link": {
+      "tableHash": "sha256:22a737eb85bec43275ae6975f34c074620ae616bb2055248295992f54d4db32f",
+      "columns": [
+        {
+          "name": "invoice_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the outgoing invoice; the row goes with the invoice."
+        },
+        {
+          "name": "feature",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The key of the feature that issued the invoice, which finds the page the invoice belongs to."
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What the list of outgoing invoices shows beside the invoice, in the station's language."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "invoice_id",
+          "refTable": "finance_invoice",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Holds no member or account; only the feature that issued an invoice and the label shown with it"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Holds no member or account; kept under the bookkeeping duty with its invoice"
+      },
+      "description": "The feature an outgoing invoice was issued by, such as the rental of gear. The station's own list of outgoing invoices shows the label with a link the feature provides; a partner station never sees it. Kept with its invoice.",
       "feature": "finance",
       "scope": "STATION"
     },
@@ -22245,9 +21440,7 @@
           }
         ]
       },
-      "description": "The bank account money paid to a member goes to, such as a reimbursement. Entered and removed by the member; read by the people who keep the books of an account at the member's station.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "The bank account money paid to a member goes to, such as a reimbursement. Entered and removed by the member; read by the people who keep the books of an account at the member's station."
     },
     "finance_partner_account": {
       "feature": "finance",
@@ -22368,9 +21561,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "An account a federated partner station shares with this station, or one fund of an account shared on its own, as last seen. Who of this station reads it or keeps its books is held in the two restriction tables beside it; naming nobody gives nobody access.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "An account a federated partner station shares with this station, or one fund of an account shared on its own, as last seen. Who of this station reads it or keeps its books is held in the two restriction tables beside it; naming nobody gives nobody access."
     },
     "finance_partner_account_bookkeeper_restriction": {
       "feature": "finance",
@@ -22468,9 +21659,7 @@
           }
         ]
       },
-      "description": "Who of this station keeps the books of an account a partner shares as manager. Empty means nobody.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "Who of this station keeps the books of an account a partner shares as manager. Empty means nobody."
     },
     "finance_partner_account_viewer_restriction": {
       "feature": "finance",
@@ -22568,9 +21757,7 @@
           }
         ]
       },
-      "description": "Who of this station reads an account a partner shares, without keeping its books. Empty means nobody beyond its bookkeepers.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "Who of this station reads an account a partner shares, without keeping its books. Empty means nobody beyond its bookkeepers."
     },
     "finance_partner_budget": {
       "feature": "finance",
@@ -22656,9 +21843,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "A budget a federated partner station gives to this station, as last seen. Who of this station owns it is held in the restriction table beside it; naming nobody makes nobody its owner.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "A budget a federated partner station gives to this station, as last seen. Who of this station owns it is held in the restriction table beside it; naming nobody makes nobody its owner."
     },
     "finance_partner_budget_owner_restriction": {
       "feature": "finance",
@@ -22756,9 +21941,7 @@
           }
         ]
       },
-      "description": "Who of this station owns a budget a partner gives to it. Empty means nobody.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "Who of this station owns a budget a partner gives to it. Empty means nobody."
     },
     "finance_partner_signup_billing": {
       "feature": "finance",
@@ -22852,9 +22035,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account of the station; a partner member's name on a collective invoice is kept under the bookkeeping duty with the invoice"
       },
-      "description": "A position of a collective invoice: one sign-up of a partner station's member to an appointment date with a fee, billed to the partner station. A sign-up on an invoice that is not cancelled is not billed again. Kept with its invoice, so the positions stay readable once the partnership ends.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "A position of a collective invoice: one sign-up of a partner station's member to an appointment date with a fee, billed to the partner station. A sign-up on an invoice that is not cancelled is not billed again. Kept with its invoice, so the positions stay readable once the partnership ends."
     },
     "finance_reimbursement": {
       "feature": "finance",
@@ -23115,9 +22296,7 @@
           }
         ]
       },
-      "description": "A member asking for money they laid out for the station back. Its receipt is kept as an incoming invoice; while the reimbursement runs, the invoice's status shows where it stands: in the inbox it is submitted, or assigned once an account and fund are set, open it is approved, paid it is paid.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "A member asking for money they laid out for the station back. Its receipt is kept as an incoming invoice; while the reimbursement runs, the invoice's status shows where it stands: in the inbox it is submitted, or assigned once an account and fund are set, open it is approved, paid it is paid."
     },
     "finance_reimbursement_report": {
       "feature": "finance",
@@ -23186,9 +22365,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account; a rejection reason is the station's own note, delivered and removed"
       },
-      "description": "A step of a forwarded reimbursement waiting until the other station has been told: approved, paid, rejected or returned as reported by the station it was forwarded to, or recalled by the station it came from when its member is deleted. Written in the transaction of the step, sent by a sweep and removed once delivered.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "A step of a forwarded reimbursement waiting until the other station has been told: approved, paid, rejected or returned as reported by the station it was forwarded to, or recalled by the station it came from when its member is deleted. Written in the transaction of the step, sent by a sweep and removed once delivered."
     },
     "finance_settings": {
       "feature": "finance",
@@ -23246,9 +22423,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "How a station keeps its finances. A station without a row keeps the defaults: a financial year that is the calendar year.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "How a station keeps its finances. A station without a row keeps the defaults: a financial year that is the calendar year."
     },
     "finance_statement": {
       "feature": "finance",
@@ -23366,9 +22541,7 @@
           }
         ]
       },
-      "description": "A bank statement file read for one account. Its lines wait for review while it is open; it is done once every line is confirmed.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "A bank statement file read for one account. Its lines wait for review while it is open; it is done once every line is confirmed."
     },
     "finance_statement_format": {
       "feature": "finance",
@@ -23423,9 +22596,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account"
       },
-      "description": "How the CSV statements of an account are read, as last chosen for it: a bank's known layout or columns named by hand.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "How the CSV statements of an account are read, as last chosen for it: a bank's known layout or columns named by hand."
     },
     "finance_statement_line": {
       "feature": "finance",
@@ -23562,9 +22733,7 @@
         "status": "IGNORED",
         "reason": "Names no member or account; the lines are the station's bookkeeping records, kept for ten years under the German tax code (Abgabenordnung section 147)"
       },
-      "description": "One line of a bank statement: money that moved on the account as the bank lists it. It waits for review until it is booked, matched to a booking already there, used to pay an invoice or ignored; after that it stays, so the same line in a later file is recognised.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "One line of a bank statement: money that moved on the account as the bank lists it. It waits for review until it is booked, matched to a booking already there, used to pay an invoice or ignored; after that it stays, so the same line in a later file is recognised."
     },
     "finance_year_reopening": {
       "feature": "finance",
@@ -23670,9 +22839,7 @@
           }
         ]
       },
-      "description": "A closed financial year of an account that was opened again: when it had been closed and by whom, who reopened it, when and why.",
-      "feature": "finance",
-      "scope": "STATION"
+      "description": "A closed financial year of an account that was opened again: when it had been closed and by whom, who reopened it, when and why."
     },
     "form": {
       "feature": "forms",
@@ -24960,7 +24127,7 @@
       "description": "A kind of thing inside one inventory, sitting between the inventory and the individual piece. Only inventories that hold a drawer of different things carry these: an inventory of one thing in many copies is structured by its sizes instead, and creating an Art in one is refused."
     },
     "inventory_attachment": {
-      "tableHash": "sha256:410243371fde00a46691139f66fc4933adb590f516a01ee380e7c4f6390af4af",
+      "tableHash": "sha256:7789c02828fbeea4d3bd6cad27259ccb936540e14c9757cc3e1cdff6298a8fba",
       "columns": [
         {
           "name": "id",
@@ -25031,6 +24198,13 @@
           "nullable": false,
           "verified": true,
           "description": "When the document was hung on its owner."
+        },
+        {
+          "name": "shared_publicly",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether members and the public see the document in the lending catalog, on a kind or piece offered to them. Never on an internal document."
         }
       ],
       "foreignKeys": [
@@ -25072,6 +24246,186 @@
         "reason": "Documents about equipment written by the station, not per-member data"
       },
       "description": "A file of the media library hung on an inventory, a kind of it or a single piece, with the label, the order and the visibility the owner gives it. Exactly one owner is set. The file lives in the library of the station that keeps the inventory."
+    },
+    "inventory_block": {
+      "tableHash": "sha256:7bec3f1628ee618062341f37d7a0d268f467536f9b37b1b4ffee448373beb6ff",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station."
+        },
+        {
+          "name": "inventory_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the inventory the block covers, or holds the chosen pieces of. NULL for a block of the whole station."
+        },
+        {
+          "name": "block_from",
+          "type": "date",
+          "nullable": false,
+          "verified": true,
+          "description": "Start date of the block period."
+        },
+        {
+          "name": "block_to",
+          "type": "date",
+          "nullable": false,
+          "verified": true,
+          "description": "End date of the block period."
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Reason for the block."
+        },
+        {
+          "name": "art_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the kind the block covers, of its inventory. NULL unless the block covers a kind."
+        },
+        {
+          "name": "quantity",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "How many pieces of its inventory or kind the block holds back. NULL holds back all of them."
+        },
+        {
+          "name": "event_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the appointment of the station the gear is reserved for, or NULL for a block set by hand. The block goes when the appointment is cancelled or deleted."
+        },
+        {
+          "name": "event_date",
+          "type": "date",
+          "nullable": true,
+          "verified": true,
+          "description": "The date of the appointment the gear is reserved for, for one date of a series, or NULL for the appointment as a whole."
+        },
+        {
+          "name": "need_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the line of the appointment's equipment the reservation answers, which counts it as covering that line even where it sets aside a substitute. NULL for a block set by hand, a reservation picked without a line, or once the line is deleted; the reservation then stays for the appointment."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "art_id",
+          "refTable": "inventory_art",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "event_id",
+          "refTable": "station_event",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "inventory_id",
+          "refTable": "inventory",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "need_id",
+          "refTable": "event_equipment_need",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ],
+        "rationale": "A station's blocks go with it, so gear it held back stays held back. A block reserving gear for an appointment names that appointment as it arrived with the station. A reservation picked for a line of that appointment names the line as it arrived."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "Days on which gear is held back from lending.",
+      "feature": "lending",
+      "scope": "STATION"
+    },
+    "inventory_block_item": {
+      "tableHash": "sha256:0ca4ce34adca3364bd4590cdcf4eed68bebbab9571c57ab0734846f095b33603",
+      "columns": [
+        {
+          "name": "block_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the block."
+        },
+        {
+          "name": "item_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the piece held back, of the block's inventory."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "block_id",
+          "refTable": "inventory_block",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "item_id",
+          "refTable": "inventory_item",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "The pieces are what a block of chosen pieces holds back; without them the block arrives naming nothing. They are pieces of the block's inventory, which travels with it."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "A piece a lending block holds back by name; a block with pieces covers exactly these.",
+      "feature": "lending",
+      "scope": "STATION"
     },
     "inventory_check": {
       "feature": "inventory",
@@ -25723,7 +25077,7 @@
     "inventory_item": {
       "feature": "inventory",
       "scope": "STATION",
-      "tableHash": "sha256:96b6470dd0fd90c53b26f62b1eb3850081925135699d95d3ce7f26a171cf8122",
+      "tableHash": "sha256:474a1c4f031398486b42742cbad6a89235070cbe7328b9774fd059666a24f4b2",
       "columns": [
         {
           "name": "id",
@@ -25807,7 +25161,7 @@
           "type": "text",
           "nullable": false,
           "verified": true,
-          "description": "Who has the item right now: WITH_OWNER in the owner's own store, AT_STATION held by a station that does not own it, WITH_MEMBER held by a member, WITH_PARTNER lent to a federation partner, IN_TRANSIT between two parties, LOST missing and still on the record of whoever had it."
+          "description": "Who has the item right now: WITH_OWNER in the owner's own store, AT_STATION held by a station that does not own it, WITH_MEMBER held by a member, WITH_PARTNER lent to a federation partner, ON_LOAN lent to a member or a guest of the station, IN_TRANSIT between two parties, LOST missing and still on the record of whoever had it."
         },
         {
           "name": "custody_station_id",
@@ -25913,6 +25267,13 @@
           "nullable": true,
           "verified": true,
           "description": "The box the piece lay in when it was last handed to a member, so taking it back can put it there again. Cleared once the piece is put into any box, when a take-back that offered it was answered no, and when that box is deleted."
+        },
+        {
+          "name": "custody_loan_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The loan to a member or a guest holding the item while it is ON_LOAN, null for every other custody. Null while it stands only when that loan has since been removed."
         }
       ],
       "foreignKeys": [
@@ -25931,6 +25292,12 @@
         {
           "column": "container_id",
           "refTable": "inventory_container",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "custody_loan_id",
+          "refTable": "lending_request",
           "refColumn": "id",
           "onDelete": "SET NULL"
         },
@@ -25972,7 +25339,7 @@
         },
         {
           "column": "loan_request_item_id",
-          "refTable": "federation_lending_request_item",
+          "refTable": "lending_request_item",
           "refColumn": "id",
           "onDelete": "CASCADE"
         },
@@ -26019,10 +25386,11 @@
           "owner_cluster_id"
         ],
         "optionalReferences": [
+          "custody_loan_id",
           "custody_partner_station_id",
           "owner_station_id"
         ],
-        "rationale": "A station's items go with it. A station carries no association with it, so an item the association owns arrives as owned by a body that does not run on the destination, which is what an empty owner says. A partner station is found again by its uid, and only a station that keeps a partnership with the moving station: gear lent out names the partner holding it when that partner runs on the destination too, and otherwise names none, as gear lent to another installation does. Borrowed gear always names its owner by uid in a column of its own, which the owner lookup reads; it names the owner by id as well when the owner runs on the destination, and keeps only the uid otherwise. The loan itself moves with the lending request."
+        "rationale": "A station's items go with it. A station carries no association with it, so an item the association owns arrives as owned by a body that does not run on the destination, which is what an empty owner says. A partner station is found again by its uid, and only a station that keeps a partnership with the moving station: gear lent out names the partner holding it when that partner runs on the destination too, and otherwise names none, as gear lent to another installation does. Borrowed gear always names its owner by uid in a column of its own, which the owner lookup reads; it names the owner by id as well when the owner runs on the destination, and keeps only the uid otherwise. The loan itself moves with the lending request. A piece on loan to a member or a guest names its loan, which moves with the station that lends it and is found again under its new id."
       },
       "gdprExport": {
         "status": "TRACKED",
@@ -27078,6 +26446,214 @@
         "reason": "Inventory structure/config, not per-member"
       },
       "description": "One part of a set: a kind in a number, or one single piece."
+    },
+    "inventory_share": {
+      "tableHash": "sha256:c602c6fd60544aff741afa40cea7688996daeaab21ce88640af82d4771d44526",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station sharing the inventory."
+        },
+        {
+          "name": "inventory_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The inventory the rule covers. Exactly one of inventory_id, art_id and item_id is set."
+        },
+        {
+          "name": "item_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the specific item."
+        },
+        {
+          "name": "share_scope",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Scope: ALL_PARTNERS or SPECIFIC."
+        },
+        {
+          "name": "share_grant",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "GRANT puts the gear on offer, WITHHOLD takes it back out of a wider offer. The narrowest row that exists decides."
+        },
+        {
+          "name": "art_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the kind of thing. Exactly one of inventory_id/art_id/item_id must be set."
+        },
+        {
+          "name": "audience",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Who the rule is for: PARTNERS (partner stations), MEMBERS (the station's members) or PUBLIC (guests). The levels are independent. Only PARTNERS rules name single partners or groups."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "art_id",
+          "refTable": "inventory_art",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "inventory_id",
+          "refTable": "inventory",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "item_id",
+          "refTable": "inventory_item",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ],
+        "rationale": "Per-domain federation share config — without it the recipient station stops seeing what was shared and federation effectively breaks for that resource."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "A rule of what a station lends: an inventory, a kind or a piece, granted or withheld.",
+      "feature": "lending",
+      "scope": "STATION"
+    },
+    "inventory_share_target": {
+      "tableHash": "sha256:feb6b279528408810c1321ef84403137bd274e8a5ba54915e30c5ed140d39420",
+      "columns": [
+        {
+          "name": "share_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the inventory share."
+        },
+        {
+          "name": "partner_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the federation partner."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "partner_id",
+          "refTable": "federation_partner",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "share_id",
+          "refTable": "inventory_share",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "Per-domain federation share config — without it the recipient station stops seeing what was shared and federation effectively breaks for that resource."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "A partner station a share rule names.",
+      "feature": "lending",
+      "scope": "STATION"
+    },
+    "inventory_share_target_group": {
+      "tableHash": "sha256:b5666577f8856a78d30583b4ebe895a18d5c03df124f222dfa9dc3f53f9747ee",
+      "columns": [
+        {
+          "name": "share_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The lending rule, which fixes the inventory, kind or piece it is about."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "A federation group the station is a member of."
+        },
+        {
+          "name": "share_grant",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "GRANT offers the gear to the members of the group, WITHHOLD takes it back out of a wider offer for them."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "group_id",
+          "refTable": "federation_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "share_id",
+          "refTable": "inventory_share",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Holds federation groups by this instance's own ids, which the destination instance does not share: it rebuilds each group from the roster under new ids. The share moves with its partners, and the station aims its shares at its groups again after a move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "The federation groups a lending rule is aimed at, each offering or holding back the gear of the rule's level on its own. A partner the rule targets directly follows the rule's own grant instead; between two groups the offer wins.",
+      "feature": "lending",
+      "scope": "STATION"
     },
     "inventory_size": {
       "feature": "inventory",
@@ -28874,17 +28450,229 @@
       },
       "description": "Tags for organizing KB files and folders."
     },
-    "lending_cart": {
-      "feature": "federation",
-      "scope": "STATION",
-      "tableHash": "sha256:5c52238518fd0d338213fdc8378ca5b13cf579d38650f6f5218687b94d9d8d10",
+    "lending_agreement_settings": {
+      "tableHash": "sha256:7d376b22cce2818a1cac86124a3e28203937e78fd9b6dccdd7d168de29922474",
       "columns": [
         {
           "name": "station_id",
           "type": "int4",
           "nullable": false,
           "verified": true,
-          "description": "References the borrowing station the cart belongs to."
+          "description": "References the station that lends."
+        },
+        {
+          "name": "template_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the station's rental agreement template every guest loan's agreement is drawn from when the loan is approved. NULL draws none."
+        },
+        {
+          "name": "signed_before_handout",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether a guest loan is only handed out once its rental agreement is signed. Has no effect without a template."
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the setting last changed."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "template_id",
+          "refTable": "document_template",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ],
+        "optionalReferences": [
+          "template_id"
+        ],
+        "rationale": "The rental agreement setting moves with the station; its template is remapped with the station's templates."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "A station setting, not data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "Whether a station has its guests sign a rental agreement, one row per station that set it up.",
+      "feature": "lending",
+      "scope": "STATION"
+    },
+    "lending_agreement_signature": {
+      "tableHash": "sha256:c9001dd15059fe22406dfc4c638ff9a13a65052ca7064ca149ebdee66d8a0f8c",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "request_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the loan the agreement belongs to."
+        },
+        {
+          "name": "document_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the agreement that was signed, a document of kind RENTAL_AGREEMENT whose current version is the sealed, signed one."
+        },
+        {
+          "name": "way",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "How it was signed: LINK by the guest on the page the station mailed them, WITNESSED on site in front of a member."
+        },
+        {
+          "name": "signed_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the borrower signed."
+        },
+        {
+          "name": "signer_name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name the borrower signed under, as they gave it."
+        },
+        {
+          "name": "statement",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The statement the borrower confirmed with the signature."
+        },
+        {
+          "name": "picture",
+          "type": "bytea",
+          "nullable": false,
+          "verified": true,
+          "description": "The signature as drawn, a cleaned PNG, which the sealed agreement shows in the borrower's field."
+        },
+        {
+          "name": "mail",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The confirmed mail address the link was sent to, for a signature by link; NULL otherwise."
+        },
+        {
+          "name": "submitter_hash",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The hashed network address the signature came from, never the address itself: the guest's for a signature by link, the witness's device for a witnessed one; NULL where none could be read."
+        },
+        {
+          "name": "witness_member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member in front of whom the borrower signed, for a witnessed signature; NULL otherwise and once that member was deleted."
+        },
+        {
+          "name": "sealed_sha256",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The SHA-256 of the sealed, signed agreement, lowercase hex."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "document_id",
+          "refTable": "member_document",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "request_id",
+          "refTable": "lending_request",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "witness_member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "optionalReferences": [
+          "witness_member_id"
+        ],
+        "rationale": "The signature on a rental agreement moves with its loan and the agreement; the witness moves with the station."
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "witness_member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "witness_member_id",
+            "strategy": "NULL",
+            "reason": "FK ON DELETE SET NULL keeps the signature, the witness unlinked. The guest's mail, name, picture and hashed network address stay as the station's record of the contract when the guest's data is deleted"
+          }
+        ]
+      },
+      "description": "The borrower's signature on the rental agreement of a guest loan: how and when it was given, what the borrower confirmed and the picture drawn. The agreement is sealed with the station's key once signed; this row is the evidence beside it.",
+      "feature": "lending",
+      "scope": "STATION",
+      "customScope": {
+        "viaTable": "lending_request",
+        "viaColumn": "id",
+        "refColumn": "request_id",
+        "distinct": false
+      }
+    },
+    "lending_cart": {
+      "feature": "lending",
+      "scope": "STATION",
+      "tableHash": "sha256:8fe6f0eefa927ea9ca40150801755fdf8fe1657d39d79316cd966e16736808ac",
+      "columns": [
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station the list belongs to: the borrowing station for its list of partner gear, the member's own station for a member's list."
         },
         {
           "name": "date_from",
@@ -28927,9 +28715,29 @@
           "nullable": true,
           "verified": true,
           "description": "When somebody started sending the cart, NULL while nobody is. Another sending waits until that one is done, or until it is so old it can only have been cut off."
+        },
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Identifies the list."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member whose own list it is, NULL for the station's list of partner gear. The list goes with the member."
         }
       ],
       "foreignKeys": [
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
         {
           "column": "station_id",
           "refTable": "station",
@@ -28939,22 +28747,28 @@
       ],
       "stationTransfer": {
         "status": "IGNORED",
-        "reason": "A cart is a list being worked on and names gear by the partners' ids, which a moved station's partnerships do not keep; the station starts a new cart where it arrives"
+        "reason": "A list is being worked on: the station's names gear by the partners' ids, which a moved station's partnerships do not keep, and a member's is theirs alone; the station and its members start new lists where they arrive"
       },
       "gdprExport": {
-        "status": "IGNORED",
-        "reason": "Lending metadata of the station, no personal data"
+        "status": "TRACKED",
+        "reason": "A member's own list with its days, occasion and note, found through member_id; the station's list of partner gear holds no personal data",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
       },
       "gdprDeletion": {
-        "status": "IGNORED",
-        "reason": "Lending metadata of the station, no personal data"
+        "status": "TRACKED",
+        "reason": "A member's own list is cascade-deleted via station_member(id); the station's list holds no personal data"
       },
-      "description": "The one cart of a station for gear it wants to borrow from partner stations. Every member who may ask for gear works on the same cart; sending it opens one request per lending station and empties it."
+      "description": "A list of gear somebody wants to borrow. A station keeps one for what it asks of its partner stations, which every member who may ask for gear works on; each member keeps one of their own for what they borrow from their station. Sending a list opens the requests and empties it."
     },
     "lending_cart_line": {
-      "feature": "federation",
+      "feature": "lending",
       "scope": "STATION",
-      "tableHash": "sha256:62ae65c5f5534b61ea4991cbcab026c12cfd2e8040d47a9b8fc6c726a2fd7e6c",
+      "tableHash": "sha256:2640682bd5429aa28a09d2efcfcc60cd04e74c9a3b33cb6895e73f1a237f9e7e",
       "columns": [
         {
           "name": "id",
@@ -28964,18 +28778,11 @@
           "description": "Identifies the line."
         },
         {
-          "name": "station_id",
-          "type": "int4",
-          "nullable": false,
-          "verified": true,
-          "description": "References the cart, and so the borrowing station, the line belongs to."
-        },
-        {
           "name": "lending_station_uid",
           "type": "uuid",
           "nullable": false,
           "verified": true,
-          "description": "The identity of the partner station the gear is borrowed from."
+          "description": "The identity of the station the gear is borrowed from: a partner station, or on a member's list the member's own station."
         },
         {
           "name": "inventory_id",
@@ -29039,13 +28846,20 @@
           "nullable": false,
           "verified": true,
           "description": "When the line was first put in the cart."
+        },
+        {
+          "name": "cart_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the list the line belongs to."
         }
       ],
       "foreignKeys": [
         {
-          "column": "station_id",
+          "column": "cart_id",
           "refTable": "lending_cart",
-          "refColumn": "station_id",
+          "refColumn": "id",
           "onDelete": "CASCADE"
         }
       ],
@@ -29054,14 +28868,1509 @@
         "reason": "Lines go with their cart, which does not move"
       },
       "gdprExport": {
+        "status": "TRACKED",
+        "reason": "The lines of a member's own list go into the export beside the list as lendingListLines, with their names and numbers; lines of the station's list hold no personal data"
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "reason": "Cascade-deleted with their list, a member's list going with the member"
+      },
+      "description": "One thing in a list: a count of an inventory or of one of its kinds, a whole set, or one single piece. The ids are the lending station's own and are not references here, since that station may run on another instance; on a member's list it is the member's own station."
+    },
+    "lending_charge": {
+      "tableHash": "sha256:0ca711af48dd5b0db966a4c6650864844f56a91c9983b1fc3108aa9b891f8fa4",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true
+        },
+        {
+          "name": "request_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the loan the charge belongs to."
+        },
+        {
+          "name": "position",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Its place in the list, counted from 1."
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What is charged, as the invoice prints it."
+        },
+        {
+          "name": "quantity",
+          "type": "numeric",
+          "nullable": false,
+          "verified": true,
+          "description": "How many units are charged, above zero and with at most three decimals."
+        },
+        {
+          "name": "unit",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "What one unit is, such as Tag or Stück, or NULL for none."
+        },
+        {
+          "name": "unit_price_cents",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The net price of one unit in euro cents."
+        },
+        {
+          "name": "vat_rate",
+          "type": "int2",
+          "nullable": false,
+          "verified": true,
+          "description": "The VAT rate in percent: 0, 7 or 19. Above 0 only where the holder issuing the invoices charges VAT."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "request_id",
+          "refTable": "lending_request",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "The charges of a loan move with it, as its lines do."
+      },
+      "gdprExport": {
         "status": "IGNORED",
-        "reason": "Lending metadata of the station, no personal data"
+        "reason": "What a loan costs, kept with the loan; it names no person"
       },
       "gdprDeletion": {
         "status": "IGNORED",
-        "reason": "Lending metadata of the station, no personal data"
+        "reason": "Names no member or account; the loan it belongs to is kept"
       },
-      "description": "One thing in a station's cart: a count of a partner's inventory or of one of its kinds, or one single piece. The ids are the lending station's own and are not references here, since that station may run on another instance."
+      "description": "What a loan to a guest or a member charges, in the shape of the positions of an invoice, so the loan shows what its invoice will state. Seeded from the prices copied onto the lines when the loan is approved, then edited by the lending managers until an invoice is issued.",
+      "feature": "lending",
+      "scope": "STATION",
+      "customScope": {
+        "viaTable": "lending_request",
+        "viaColumn": "id",
+        "refColumn": "request_id",
+        "distinct": false
+      }
+    },
+    "lending_guest": {
+      "tableHash": "sha256:e58e3c3f6aade1b31a4dd89b6e22bac6219d15454c2964a0a15d2cf707124e43",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station the guest borrows from."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name the guest gave, updated when they ask again."
+        },
+        {
+          "name": "mail",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The mail address the guest is written to, unique per station regardless of case."
+        },
+        {
+          "name": "phone",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "A phone number the guest gave, or NULL."
+        },
+        {
+          "name": "mail_confirmed_at",
+          "type": "timestamp",
+          "nullable": true,
+          "verified": true,
+          "description": "When the guest confirmed the mail address, or when the management entered them; NULL before."
+        },
+        {
+          "name": "answers",
+          "type": "jsonb",
+          "nullable": false,
+          "verified": true,
+          "description": "The answers to the station's extra questions for guests, by question, as JSON."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp",
+          "nullable": false,
+          "verified": true,
+          "description": "When the guest first borrowed or asked."
+        },
+        {
+          "name": "last_used_at",
+          "type": "timestamp",
+          "nullable": false,
+          "verified": true,
+          "description": "When the guest last borrowed or asked."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ],
+        "rationale": "A station's guests move with it, so the loans it lent them keep their borrower and the retention keeps running."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Guests are no members and hold no account. What is kept of a guest is shown to them on their loan's page, and it is deleted there on request or after the retention period, never through a member's request"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Guests are no members and hold no account. What is kept of a guest is shown to them on their loan's page, and it is deleted there on request or after the retention period, never through a member's request"
+      },
+      "description": "Somebody outside the station who borrows from it: one row per station and mail address. Never a member. Deleted with their answers a while after their last loan ended.",
+      "feature": "lending",
+      "scope": "STATION"
+    },
+    "lending_guest_pending": {
+      "tableHash": "sha256:a3a06c2d32931cd44d990de62c8947f8b16012fd76456374bfc09f589ec100e5",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station asked."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name the guest gave."
+        },
+        {
+          "name": "mail",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The mail address the confirmation link went to."
+        },
+        {
+          "name": "phone",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "A phone number the guest gave, or NULL."
+        },
+        {
+          "name": "answers",
+          "type": "jsonb",
+          "nullable": false,
+          "verified": true,
+          "description": "The answers to the station's extra questions, as JSON."
+        },
+        {
+          "name": "lines",
+          "type": "jsonb",
+          "nullable": false,
+          "verified": true,
+          "description": "What is asked for, with the public prices copied when the request was sent, as JSON."
+        },
+        {
+          "name": "date_from",
+          "type": "date",
+          "nullable": false,
+          "verified": true,
+          "description": "The first day asked for."
+        },
+        {
+          "name": "date_to",
+          "type": "date",
+          "nullable": false,
+          "verified": true,
+          "description": "The last day asked for."
+        },
+        {
+          "name": "occasion",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What the guest wants the gear for."
+        },
+        {
+          "name": "estimate_cents",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The non-binding price shown to the guest, or NULL without prices."
+        },
+        {
+          "name": "consent_at",
+          "type": "timestamp",
+          "nullable": false,
+          "verified": true,
+          "description": "When the guest agreed to the rental terms and the privacy notice."
+        },
+        {
+          "name": "consent_terms_hash",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The SHA-256 of the rental terms shown, or NULL."
+        },
+        {
+          "name": "consent_privacy_link",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The privacy notice shown, or NULL."
+        },
+        {
+          "name": "submitter_hash",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The hashed network address the request came from, never the address itself."
+        },
+        {
+          "name": "token_hash",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The SHA-256 of the link mailed to the guest."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp",
+          "nullable": false,
+          "verified": true,
+          "description": "When the request was sent."
+        },
+        {
+          "name": "billing_address",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The billing address the guest gave, asked while the station invoices its loans; copied onto the loan on confirmation."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "A request waits at most two days for its confirmation; the guest sends it again if the station moved meanwhile"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Guests are no members and hold no account. What is kept of a guest is shown to them on their loan's page, and it is deleted there on request or after the retention period, never through a member's request"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Guests are no members and hold no account. What is kept of a guest is shown to them on their loan's page, and it is deleted there on request or after the retention period, never through a member's request"
+      },
+      "description": "A guest's request waiting for the guest to confirm the mail address. It becomes the guest and a requested loan when confirmed, and is deleted after 48 hours otherwise.",
+      "feature": "lending",
+      "scope": "STATION"
+    },
+    "lending_invoice": {
+      "tableHash": "sha256:44843a0513763ede05f9f54b49f0c4c9245d1fca3c26e07cd96b3033af1ee8a4",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true
+        },
+        {
+          "name": "request_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the loan the invoice was issued for."
+        },
+        {
+          "name": "finance_document_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the issued finance document, NULL once the finances deleted it after its retention."
+        },
+        {
+          "name": "invoice_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the outgoing invoice, NULL once the finances deleted it after its retention."
+        },
+        {
+          "name": "reference",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The invoice number, copied so the loan names its invoice after the finances deleted it."
+        },
+        {
+          "name": "issued_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the invoice was issued."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "finance_document_id",
+          "refTable": "finance_document",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "invoice_id",
+          "refTable": "finance_invoice",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "request_id",
+          "refTable": "lending_request",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "optionalReferences": [
+          "finance_document_id",
+          "invoice_id"
+        ],
+        "rationale": "The invoices of a loan move with it; the finance document and the invoice are remapped with the station's finances, and arrive without them where those stay behind."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "The invoice itself is the finances' record, exported and kept by them; this row only links it to the loan"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account; the invoice falls under the bookkeeping duty of the finances"
+      },
+      "description": "The invoices issued through the finances for a loan to a guest or a member, one row per issued invoice. The current one is the last that is not cancelled; whether it is paid is read from the finances, never kept here.",
+      "feature": "lending",
+      "scope": "STATION",
+      "customScope": {
+        "viaTable": "lending_request",
+        "viaColumn": "id",
+        "refColumn": "request_id",
+        "distinct": false
+      }
+    },
+    "lending_invoicing": {
+      "tableHash": "sha256:ac2ef65ae42ce069a72eaa70cf5f6681845da9349e6dd8dbce2f5377f96e900c",
+      "columns": [
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The station whose loans are invoiced."
+        },
+        {
+          "name": "account_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The finance account the invoices are booked on."
+        },
+        {
+          "name": "fund_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The fund of that account the invoices belong to; its holder issues them and decides whether VAT applies."
+        },
+        {
+          "name": "category_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The income category the invoices are booked under."
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the setting was last written."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "refTable": "finance_account",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "category_id",
+          "refTable": "finance_category",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "fund_id",
+          "refTable": "finance_fund",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ],
+        "rationale": "Where the invoices of loans are booked moves with the station; account, fund and category are remapped with its finances."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "A station setting, not data about a person"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account"
+      },
+      "description": "Where a station books the invoices of its loans to guests and members. No row means loans are not invoiced; removing the account, fund or category removes the row.",
+      "feature": "lending",
+      "scope": "STATION"
+    },
+    "lending_message": {
+      "tableHash": "sha256:4bb43c491b0b900007da7823dbba1e13ee6f1526242fd28ca567251e6e90f4b3",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "request_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the lending request."
+        },
+        {
+          "name": "sender_member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The member who sent the message, where that member is at a station of this installation. NULL for system messages, for a message from a station on another installation, for a partner's message that arrived with a station moving here, and once the member is gone."
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Message text."
+        },
+        {
+          "name": "is_system",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether this is an auto-generated system/status message."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp",
+          "nullable": false,
+          "verified": true,
+          "description": "When the message was sent."
+        },
+        {
+          "name": "sender_station_uid",
+          "type": "uuid",
+          "nullable": true,
+          "verified": true,
+          "description": "The station that wrote the message, by its uid, for a message of a station. NULL for a message of a borrowing member or guest."
+        },
+        {
+          "name": "sender_kind",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Who wrote the message: STATION (one of the stations of the loan), MEMBER (the borrowing member) or GUEST (the borrowing guest)."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "request_id",
+          "refTable": "lending_request",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "sender_member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "optionalReferences": [
+          "sender_member_id"
+        ],
+        "rationale": "Messages inherit their request's scope so the full conversation moves with the request, the partner's messages included. A message the partner's member wrote arrives without its member, who stays with the partner, and keeps the partner's uid as its sender. A message arrives only where its sender is one of its request's two stations. On a loan to a member or a guest the borrower's own messages arrive with their loan."
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "sender_member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "A message written on a loan.",
+      "feature": "lending",
+      "scope": "STATION",
+      "customScope": {
+        "viaTable": "lending_request",
+        "viaColumn": "id",
+        "refColumn": "request_id",
+        "distinct": false
+      }
+    },
+    "lending_rental_field": {
+      "tableHash": "sha256:cca521e36f93d49463d9c3c85af296901c7e1d82c972c8a44e1046d786bc79b0",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station asking."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The question as the guest reads it."
+        },
+        {
+          "name": "field_type",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What kind of answer the question takes."
+        },
+        {
+          "name": "config",
+          "type": "jsonb",
+          "nullable": false,
+          "verified": true,
+          "description": "The options and the placeholder of the question, as JSON."
+        },
+        {
+          "name": "position",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Where the question stands, lowest first."
+        },
+        {
+          "name": "required",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether a guest has to answer the question."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ],
+        "rationale": "The questions a station asks its guests move with it; the answers its guests gave carry their question's text, so they read the same after the move."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Station configuration, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Station configuration, no personal data"
+      },
+      "description": "A question the station asks every guest who requests gear.",
+      "feature": "lending",
+      "scope": "STATION"
+    },
+    "lending_rental_settings": {
+      "tableHash": "sha256:e54979bc19bd282f7c069c900d046a91b7f7dea890044a2a95abf7d45f2fb6d5",
+      "columns": [
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station."
+        },
+        {
+          "name": "enabled",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether the public rental is open; only a station that can send mail may open it."
+        },
+        {
+          "name": "terms_text",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The rental terms a guest agrees to when asking."
+        },
+        {
+          "name": "privacy_link",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The privacy notice shown to guests, or NULL for the instance's."
+        },
+        {
+          "name": "notice_days",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How many days before the first day a guest has to ask at least."
+        },
+        {
+          "name": "longest_days",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How many days one rental may last at most."
+        },
+        {
+          "name": "horizon_months",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How many months ahead guests may ask."
+        },
+        {
+          "name": "default_max_per_request",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How many of one thing a request may ask for where the public terms set no maximum; also the highest count the public is ever shown."
+        },
+        {
+          "name": "notify_member_ids",
+          "type": "_int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The members told of new guest requests; empty for the lending managers."
+        },
+        {
+          "name": "embed_origins",
+          "type": "_text",
+          "nullable": false,
+          "verified": true,
+          "description": "The sites allowed to show the rental in a frame, as https origins."
+        },
+        {
+          "name": "guest_retention_days",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "How many days a guest is kept after their last loan ended, fewer than the instance keeps; NULL for the instance's."
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp",
+          "nullable": false,
+          "verified": true,
+          "description": "When the settings last changed."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ],
+        "rationale": "How a station rents gear out to the public moves with it; the members it notifies are remapped with the station's members."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Station configuration; the member ids it lists name who is notified and are no data about them"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Station configuration; the member ids it lists name who is notified and are no data about them"
+      },
+      "description": "How a station rents gear out to the public on its public pages. A station without a row rents nothing out.",
+      "feature": "lending",
+      "scope": "STATION"
+    },
+    "lending_request": {
+      "tableHash": "sha256:c39d5d0113d51938b6cb663c9c935e407fb22733afd4f7a348715830de1558e3",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Where the loan stands: REQUESTED, APPROVED, DECLINED, LENT, RETURNED or CLOSED."
+        },
+        {
+          "name": "requested_date_from",
+          "type": "date",
+          "nullable": false,
+          "verified": true,
+          "description": "Requested start date for the lending period."
+        },
+        {
+          "name": "requested_date_to",
+          "type": "date",
+          "nullable": false,
+          "verified": true,
+          "description": "The last day the gear is wanted, the first day itself for a request of one day."
+        },
+        {
+          "name": "created_by",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Member who created the request."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp",
+          "nullable": false,
+          "verified": true,
+          "description": "When the request was created."
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp",
+          "nullable": false,
+          "verified": true,
+          "description": "When the request was last updated."
+        },
+        {
+          "name": "requesting_station_uid",
+          "type": "uuid",
+          "nullable": true,
+          "verified": true,
+          "description": "The station that borrows, by its uid, for a loan to a station. NULL for a loan to a member or a guest."
+        },
+        {
+          "name": "owning_station_uid",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true
+        },
+        {
+          "name": "event_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The appointment the request was collected for, at the requesting station, or null where somebody is borrowing a trailer for a house move. Never sent to the owning station."
+        },
+        {
+          "name": "event_date",
+          "type": "date",
+          "nullable": true,
+          "verified": true,
+          "description": "The date of that appointment the request is for. Null exactly when event_id is."
+        },
+        {
+          "name": "occasion",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What the request is for, in words, as the owning station reads it. A copy of the appointment's name taken when the request was sent, so nothing else about the appointment ever travels and a later rename does not rewrite what was asked for. Empty where the request names no occasion."
+        },
+        {
+          "name": "uid",
+          "type": "uuid",
+          "nullable": false,
+          "verified": true,
+          "description": "The identity the request carries between the two stations. A request to a station on another instance is kept on both instances under the same uid; between stations of one instance it is the one row both of them share."
+        },
+        {
+          "name": "reminded_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When the borrowing station was last reminded of gear past its last day, NULL while it was not. The reminder sent on its own the day after the last day goes once; a manager can remind again by hand."
+        },
+        {
+          "name": "borrower_kind",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Who borrows: STATION (a station, named by requesting_station_uid), MEMBER (a member of the lending station) or GUEST (somebody from outside)."
+        },
+        {
+          "name": "borrower_member_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the member who borrows, for a loan to a member. NULL for other loans and once the member is deleted."
+        },
+        {
+          "name": "borrower_guest_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The guest who borrows, for a loan to a guest. NULL for other loans and once the guest is deleted."
+        },
+        {
+          "name": "borrower_name",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The name of the member or guest who borrows, copied when the loan was made and kept for its history. Replaced by a placeholder when the member is deleted. NULL for a loan to a station."
+        },
+        {
+          "name": "estimate_cents",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The non-binding price of the whole loan in cents, worked out from the prices of its lines when it was made. NULL where no price applies."
+        },
+        {
+          "name": "overdue_notified_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When the member borrowing the gear and the station's lending managers were notified that it is out past its last day, NULL while they were not. Only loans to members are notified, once, the day after the last day."
+        },
+        {
+          "name": "guest_token_hash",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The SHA-256 of the link a guest manages the loan with, or NULL. Emptied when the guest is deleted."
+        },
+        {
+          "name": "submitter_hash",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The hashed network address a guest sent the request from, never the address itself; NULL otherwise."
+        },
+        {
+          "name": "consent_at",
+          "type": "timestamp",
+          "nullable": true,
+          "verified": true,
+          "description": "When the guest agreed to the rental terms and the privacy notice, or NULL."
+        },
+        {
+          "name": "consent_terms_hash",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The SHA-256 of the rental terms the guest agreed to, or NULL."
+        },
+        {
+          "name": "consent_privacy_link",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The privacy notice the guest was shown, or NULL."
+        },
+        {
+          "name": "billing_address",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The address an invoice for a loan to a guest goes to, as the guest gave it or a lending manager completed it; NULL until known. An invoice is issued only with one."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "borrower_guest_id",
+          "refTable": "lending_guest",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "borrower_member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "created_by",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "event_id",
+          "refTable": "station_event",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "optionalReferences": [
+          "borrower_guest_id",
+          "borrower_member_id",
+          "created_by",
+          "event_id"
+        ],
+        "rationale": "A request between stations moves with either of its two stations, since both keep it: the one asking and the one lending. Who wrote it and the appointment it was collected for belong to the station asking, so a request that moves with the lender arrives without them. A request arrives only where the moving station is one of its two stations and the other one is a partner of it or not on the destination. A loan to a member or a guest moves with the station that lends, its member with it."
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "created_by"
+          },
+          {
+            "type": "MEMBER_ID",
+            "column": "borrower_member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "created_by",
+            "strategy": "NULL",
+            "reason": "FK ON DELETE SET NULL keeps the loan, who asked for it unlinked"
+          },
+          {
+            "column": "borrower_member_id",
+            "strategy": "NULL",
+            "reason": "The loan stays in the station's history; the member's name on it is replaced by the deletion placeholder before the member goes"
+          }
+        ]
+      },
+      "description": "A loan of the station that lends, from the request through handing over to the return.",
+      "feature": "lending",
+      "scope": "STATION",
+      "customScope": {
+        "viaTable": "station",
+        "viaColumn": "uid",
+        "refColumn": "requesting_station_uid",
+        "distinct": false,
+        "orRefColumn": "owning_station_uid"
+      }
+    },
+    "lending_request_document": {
+      "tableHash": "sha256:1d1e3f631d3ed98d681cce6dccd0f82966f388ce0f5cb61a34e27575436a7383",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "request_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the loan the document is filed with."
+        },
+        {
+          "name": "document_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the document, of the kind the row holds."
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What the document is for the loan: RENTAL_AGREEMENT."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the document was filed with the loan."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "document_id",
+          "refTable": "member_document",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "request_id",
+          "refTable": "lending_request",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "The paperwork of a loan moves with the loan, the document it links with it."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Links a loan to a document filed with it; names no member or account"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account; a rental agreement is drawn for guests only and stays with its loan as the station's record of the contract when the guest is deleted, as the loan keeps the guest's name"
+      },
+      "description": "A document filed with a loan to a member or a guest, such as its rental agreement. The document is bound to no member and kept apart from every document list; the lending managers read it through the loan.",
+      "feature": "lending",
+      "scope": "STATION",
+      "customScope": {
+        "viaTable": "lending_request",
+        "viaColumn": "id",
+        "refColumn": "request_id",
+        "distinct": false
+      }
+    },
+    "lending_request_item": {
+      "tableHash": "sha256:cbdb08e43a81ca240a195283084525b21f2efa4dd02ed74a204acf7a9925b7a3",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "request_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the lending request."
+        },
+        {
+          "name": "inventory_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the inventory (for requesting any item from it)."
+        },
+        {
+          "name": "item_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References a specific item."
+        },
+        {
+          "name": "quantity",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Number of items requested."
+        },
+        {
+          "name": "art_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The kind of thing the line asks for, at the owning station. Null where the line names a whole inventory or a single piece."
+        },
+        {
+          "name": "need_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The line of an appointment's needs this request was sent to fill, at the requesting station, or null where the request answers no need. What comes back on it counts towards that need like the station's own gear does."
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What the line asks for, in words, as it was named when it was asked for: the kind of thing, the piece or the inventory it names, and on the copy of a request to a station on another installation, what the lending station called it. Kept when the gear it names is gone or on another installation, so the line still says what it was. Empty only where nothing named it."
+        },
+        {
+          "name": "offered_inventory_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The inventory the borrowing station asked for, by the lending station's id; not a reference, since that station may run on another instance. NULL on lines written before it was kept."
+        },
+        {
+          "name": "offered_art_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The kind the borrowing station asked for, by the lending station's id; NULL for none or on lines written before it was kept."
+        },
+        {
+          "name": "offered_item_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The single piece the borrowing station asked for, by the lending station's id; NULL for none or on lines written before it was kept."
+        },
+        {
+          "name": "price_cents",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The price of the line in cents, copied from the terms when the loan was made, so a later change of the terms leaves it alone. NULL for no price."
+        },
+        {
+          "name": "price_unit",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "What the price is for: PER_RENTAL, PER_DAY or PER_WEEKEND. NULL exactly when there is no price."
+        },
+        {
+          "name": "price_note",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The note shown with the price, copied with it, or NULL."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "art_id",
+          "refTable": "inventory_art",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "inventory_id",
+          "refTable": "inventory",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "item_id",
+          "refTable": "inventory_item",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "need_id",
+          "refTable": "event_equipment_need",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "request_id",
+          "refTable": "lending_request",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "optionalReferences": [
+          "art_id",
+          "inventory_id",
+          "item_id",
+          "need_id"
+        ],
+        "rationale": "Request items inherit the request's scope so the full request payload moves together. A line names the lender's gear and the borrower's need, so on the side whose rows stay behind it arrives without them, as a request between two installations has it."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "One line of a loan: a piece, a number of a kind or a number out of an inventory.",
+      "feature": "lending",
+      "scope": "STATION",
+      "customScope": {
+        "viaTable": "lending_request",
+        "viaColumn": "id",
+        "refColumn": "request_id",
+        "distinct": false
+      }
+    },
+    "lending_request_item_assignment": {
+      "tableHash": "sha256:e9ba465a828fb5c01493720ed6e843c02eb3a1d0d7463e91e3a31d188fcf1afa",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "request_item_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The line the piece is set aside for."
+        },
+        {
+          "name": "item_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The piece, always one belonging to the owning station."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "item_id",
+          "refTable": "inventory_item",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "request_item_id",
+          "refTable": "lending_request_item",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "The assignments inherit the request line's scope so a request moves whole."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Federation metadata, no personal data"
+      },
+      "description": "Which pieces are set aside for one line of a lending request. A table rather than a column, because a line asking for four blue radios is answered with four of them.",
+      "feature": "lending",
+      "scope": "STATION",
+      "customScope": {
+        "viaTable": "lending_request_item",
+        "viaColumn": "id",
+        "refColumn": "request_item_id",
+        "distinct": false
+      }
+    },
+    "lending_terms": {
+      "tableHash": "sha256:5c828ed4c99b5d9f1b5486cdf6af0ca0fe7a425c126c18a61b6780b517b7d05c",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station that lends."
+        },
+        {
+          "name": "audience",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Whose terms these are: MEMBERS or PUBLIC."
+        },
+        {
+          "name": "inventory_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the inventory the terms cover, or NULL."
+        },
+        {
+          "name": "art_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the kind the terms cover, or NULL."
+        },
+        {
+          "name": "item_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "References the single piece the terms cover, or NULL."
+        },
+        {
+          "name": "price_cents",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The price in cents, informational only. NULL for no price."
+        },
+        {
+          "name": "price_unit",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "What the price is for: PER_RENTAL, PER_DAY or PER_WEEKEND. NULL exactly when there is no price."
+        },
+        {
+          "name": "price_note",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "A note shown with the price, such as a deposit to bring in cash, or NULL."
+        },
+        {
+          "name": "max_per_request",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "How many may be asked for in one request at most, or NULL for no limit."
+        },
+        {
+          "name": "position",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Where the gear stands in the list shown to this level, lowest first."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "art_id",
+          "refTable": "inventory_art",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "inventory_id",
+          "refTable": "inventory",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "item_id",
+          "refTable": "inventory_item",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id"
+        ],
+        "rationale": "The prices and limits a station set for its members and the public move with it, so its offer to them stays as it was."
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Prices and limits of gear, no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Prices and limits of gear, no personal data"
+      },
+      "description": "What members or guests pay and may ask for at most, for an inventory, a kind or a piece. The most specific row of a level wins. No row means no price is shown. Partner stations get no terms.",
+      "feature": "lending",
+      "scope": "STATION"
     },
     "letter_edge": {
       "tableHash": "sha256:724bdbaacff8570d53ed05651b52537e3e418c7a852b3e2209813f24dcb1d517",
@@ -30328,7 +31637,7 @@
           "type": "text",
           "nullable": false,
           "verified": true,
-          "description": "What the document is: GENERAL for the station's paperwork, INVOICE for an invoice kept with the finances. Invoices are left out of every document list and opened through the finances only."
+          "description": "What the document is: GENERAL for the station's paperwork, INVOICE for an invoice kept with the finances, RENTAL_AGREEMENT for the rental agreement of a loan kept with the loan. Everything but GENERAL is bound to no member, left out of every document list and opened only through the feature that filed it."
         }
       ],
       "foreignKeys": [
