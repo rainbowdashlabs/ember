@@ -8459,7 +8459,7 @@ export default {
         summaryNoPicture: '{count} ohne Foto',
         audienceLabel: 'Verleihstufe',
         audience: {
-            PARTNERS: 'Partnerwachen',
+            PARTNERS: 'Partnerorganisationen',
             MEMBERS: 'Mitglieder',
             PUBLIC: 'Öffentlich',
         },
@@ -8469,7 +8469,7 @@ export default {
             PUBLIC: 'Öffentlich',
         },
         audienceHint: {
-            PARTNERS: 'Was Partnerwachen im Katalog sehen und anfragen können.',
+            PARTNERS: 'Was Partnerorganisationen im Katalog sehen und anfragen können.',
             MEMBERS: 'Was Mitglieder ausleihen können, mit ihren Preisen. Wirkt, sobald der Verleih an Mitglieder eingeschaltet ist.',
             PUBLIC: 'Was Gäste auf der öffentlichen Seite mieten können, mit ihren Preisen. Wirkt, sobald der öffentliche Verleih eingeschaltet ist.',
         },
