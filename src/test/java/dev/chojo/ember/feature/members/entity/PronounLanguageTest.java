@@ -28,7 +28,7 @@ class PronounLanguageTest {
                 languages.stream().map(PronounLanguage::code).toList());
         assertEquals(List.of(PronounRole.values()), languages.getFirst().roles());
         assertEquals(
-                List.of(PronounRole.SUBJECT, PronounRole.OBJECT, PronounRole.POSSESSIVE),
+                List.of(PronounRole.SUBJECT, PronounRole.OBJECT, PronounRole.POSSESSIVE, PronounRole.SALUTATION),
                 languages.getLast().roles());
         assertEquals(
                 new PronounSet("er", "ihn", "ihm", "sein", "Herr"),

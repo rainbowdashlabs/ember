@@ -19,37 +19,35 @@ import java.util.Optional;
  */
 public enum PersonField {
     /** The official first name. */
-    FIRST_NAME("firstName", "Vorname", "First name", null, false),
+    FIRST_NAME("firstName", "Vorname", "First name", false),
     /** The surname. */
-    LAST_NAME("lastName", "Nachname", "Last name", null, false),
+    LAST_NAME("lastName", "Nachname", "Last name", false),
     /** First name and surname. */
-    FULL_NAME("fullName", "Vor- und Nachname", "First and last name", null, false),
+    FULL_NAME("fullName", "Vor- und Nachname", "First and last name", false),
     /** The name the person is called by. */
-    CALLED_NAME("calledName", "Rufname", "Called name", null, true),
+    CALLED_NAME("calledName", "Rufname", "Called name", true),
     /** The answer to the station's birth date field. */
-    BIRTH_DATE("birthDate", "Geburtsdatum", "Date of birth", DateKind.DATE, false),
+    BIRTH_DATE("birthDate", "Geburtsdatum", "Date of birth", false),
     /** The full years since the birth date. */
-    AGE("age", "Alter", "Age", null, false),
+    AGE("age", "Alter", "Age", false),
     /** The day the person joined. */
-    JOIN_DATE("joinDate", "Mitglied seit", "Member since", DateKind.DATE, false),
+    JOIN_DATE("joinDate", "Mitglied seit", "Member since", false),
     /** The kind of membership. */
-    USER_TYPE("userType", "Mitgliedsart", "Member type", null, false),
+    USER_TYPE("userType", "Mitgliedsart", "Member type", false),
     /** The mail address of the person's account, where mail can reach it. */
-    EMAIL("email", "E-Mail-Adresse", "Email address", null, false),
+    EMAIL("email", "E-Mail-Adresse", "Email address", false),
     /** The answer to the station's gender field. */
-    GENDER("gender", "Geschlecht", "Gender", null, false);
+    GENDER("gender", "Geschlecht", "Gender", false);
 
     private final String suffix;
     private final String german;
     private final String english;
-    private final @Nullable DateKind dateKind;
     private final boolean informal;
 
-    PersonField(String suffix, String german, String english, @Nullable DateKind dateKind, boolean informal) {
+    PersonField(String suffix, String german, String english, boolean informal) {
         this.suffix = suffix;
         this.german = german;
         this.english = english;
-        this.dateKind = dateKind;
         this.informal = informal;
     }
 
@@ -68,7 +66,10 @@ public enum PersonField {
 
     /** @return what kind of date it holds, or null where it holds none */
     public @Nullable DateKind dateKind() {
-        return dateKind;
+        return switch (this) {
+            case BIRTH_DATE, JOIN_DATE -> DateKind.DATE;
+            default -> null;
+        };
     }
 
     /** @return whether only an informal template may name it */

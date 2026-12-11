@@ -846,16 +846,6 @@ public class StationMemberRepository {
     }
 
     /**
-     * Whether this member looks after anybody who is still at the station.
-     *
-     * <p>Asked instead of {@link #findManaged(int)} where only the yes or no is wanted, which is the
-     * case on every request that resolves what somebody may do. It reads the primary key of the
-     * relation and stops at the first row.
-     *
-     * @param managerId the member who might be looking after somebody
-     * @return {@code true} where at least one member in their care has not left
-     */
-    /**
      * Whether a current member of the station has a guardian who is still there.
      *
      * @param stationId the station
@@ -876,6 +866,16 @@ public class StationMemberRepository {
                 .orElse(false);
     }
 
+    /**
+     * Whether this member looks after anybody who is still at the station.
+     *
+     * <p>Asked instead of {@link #findManaged(int)} where only the yes or no is wanted, which is the
+     * case on every request that resolves what somebody may do. It reads the primary key of the
+     * relation and stops at the first row.
+     *
+     * @param managerId the member who might be looking after somebody
+     * @return {@code true} where at least one member in their care has not left
+     */
     public boolean managesAnybody(int managerId) {
         return query("""
                 SELECT EXISTS (SELECT 1
