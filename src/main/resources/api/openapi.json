@@ -112564,6 +112564,35 @@
         },
         "required" : [ "artId", "name", "description", "pictureKey", "icon", "color", "free", "fields", "pieces" ]
       },
+      "RemoteKindTile" : {
+        "type" : "object",
+        "properties" : {
+          "artId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "teaser" : {
+            "type" : "string"
+          },
+          "pictureKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "icon" : {
+            "type" : [ "string", "null" ]
+          },
+          "color" : {
+            "type" : [ "string", "null" ]
+          },
+          "free" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "artId", "name", "teaser", "pictureKey", "icon", "color", "free" ]
+      },
       "RemoteLendingDocument" : {
         "type" : "object",
         "properties" : {
@@ -112805,9 +112834,15 @@
               "type" : "string",
               "format" : "uuid"
             }
+          },
+          "matchedKinds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/RemoteKindTile"
+            }
           }
         },
-        "required" : [ "inventoryId", "name", "teaser", "pictureKey", "icon", "color", "kinds", "pieces", "free", "matched", "rank", "sets", "viaGroups" ]
+        "required" : [ "inventoryId", "name", "teaser", "pictureKey", "icon", "color", "kinds", "pieces", "free", "matched", "rank", "sets", "viaGroups", "matchedKinds" ]
       },
       "RemoteProtocolDetail" : {
         "type" : "object",

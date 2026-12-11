@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.federation.entity.ShareLevel;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKind;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKindTile;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemotePiece;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.EmptyReason;
@@ -57,6 +58,7 @@ class OwnCatalogServiceTest extends RepositoryTestBase {
 
     private static OwnCatalogService own;
     private static InventoryShareService shares;
+    private static LendingTermsService terms;
     private static Station lender;
     private static int benches;
     private static int bench;
@@ -78,7 +80,7 @@ class OwnCatalogServiceTest extends RepositoryTestBase {
                 availability,
                 new InventorySetRepository(),
                 fieldDefinitionService);
-        var terms = new LendingTermsService(new LendingTermsRepository(), shares);
+        terms = new LendingTermsService(new LendingTermsRepository(), shares);
         own = new OwnCatalogService(
                 catalog,
                 shares,
@@ -157,6 +159,87 @@ class OwnCatalogServiceTest extends RepositoryTestBase {
                 List.of(new CatalogTerms(
                         null, null, LinePrice.of(PriceUnit.PER_RENTAL, 500, "Abholung am Gerätehaus"), null, null)),
                 summary.terms());
+    }
+
+    /** A kind a search reaches comes with its own terms beside the product's, for the tile it gets. */
+    @Test
+    void aKindASearchReachesCarriesItsTerms() {
+        int garnitures = inventoryRepo
+                .create(lender.id(), "Festgarnituren", InventoryType.INTERNAL, false, false)
+                .id();
+        int table = artRepo.create(garnitures, "Biertisch", "", 0).id();
+        artRepo.setArt(
+                table,
+                List.of(inventoryRepo
+                        .createItem(garnitures, "OG-1", "Tisch", null, null)
+                        .id()));
+        shares.setInventoryShare(
+                lender.id(),
+                LendingAudience.MEMBERS,
+                garnitures,
+                ShareScope.ALL_PARTNERS,
+                ShareGrant.GRANT,
+                List.of(),
+                null);
+        terms.set(
+                lender.id(),
+                LendingAudience.MEMBERS,
+                ShareLevel.ART,
+                table,
+                new TermsChange(300, null, null, null, null, null, null, null));
+        int seat = artRepo.create(garnitures, "Sitzbank", "", 1).id();
+        artRepo.setArt(
+                seat,
+                List.of(inventoryRepo
+                        .createItem(garnitures, "OG-2", "Sitz", null, null)
+                        .id()));
+        terms.set(
+                lender.id(),
+                LendingAudience.MEMBERS,
+                ShareLevel.INVENTORY,
+                garnitures,
+                new TermsChange(null, null, null, 800, null, null, null, null));
+        try {
+            var inherited = own.products(lender.id(), "Sitzbank", null, null).products().stream()
+                    .filter(found -> found.product().inventoryId() == garnitures)
+                    .findFirst()
+                    .orElseThrow();
+            assertEquals(
+                    List.of(
+                            new CatalogTerms(null, null, LinePrice.of(PriceUnit.PER_RENTAL, 800, null), null, null),
+                            new CatalogTerms(seat, null, LinePrice.of(PriceUnit.PER_RENTAL, 800, null), null, null)),
+                    inherited.terms(),
+                    "a kind without terms of its own shows the product's");
+
+            var summary = own.products(lender.id(), "Biertisch", null, null).products().stream()
+                    .filter(found -> found.product().inventoryId() == garnitures)
+                    .findFirst()
+                    .orElseThrow();
+
+            assertEquals(
+                    List.of(table),
+                    summary.product().matchedKinds().stream()
+                            .map(RemoteKindTile::artId)
+                            .toList());
+            assertEquals(
+                    List.of(
+                            new CatalogTerms(null, null, LinePrice.of(PriceUnit.PER_RENTAL, 800, null), null, null),
+                            new CatalogTerms(table, null, LinePrice.of(PriceUnit.PER_DAY, 300, null), null, null)),
+                    summary.terms());
+        } finally {
+            inventoryRepo.delete(garnitures);
+        }
+    }
+
+    /** An inventory of copies has no kinds to show apart, so a search through its kind brings no kind tile. */
+    @Test
+    void anInventoryOfCopiesBringsNoKindTile() {
+        var summary = own.products(lender.id(), "Bank", null, null).products().stream()
+                .filter(found -> found.product().inventoryId() == benches)
+                .findFirst()
+                .orElseThrow();
+
+        assertEquals(List.of(), summary.product().matchedKinds());
     }
 
     @Test

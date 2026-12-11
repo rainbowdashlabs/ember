@@ -54,10 +54,14 @@ const {dateFrom, dateTo, setDays} = useCatalogQuery()
 const stationUid = computed(() => String(route.params.stationId ?? ''))
 const inventoryId = computed(() => Number(route.params.inventoryId))
 /** The set a catalog tile opened the page for, named in the address. */
-const chosenSet = computed(() => {
-  const value = Number(route.query.set)
-  return Number.isInteger(value) && value > 0 ? value : null
-})
+const chosenSet = computed(() => chosenId(route.query.set))
+/** The kind a catalog tile opened the page for, named in the address. */
+const chosenKind = computed(() => chosenId(route.query.kind))
+
+function chosenId(value: unknown): number | null {
+  const id = Number(value)
+  return Number.isInteger(id) && id > 0 ? id : null
+}
 const detail = ref<ProductDetail | null>(null)
 const cart = useCatalogCart(source)
 onMounted(cart.ensureLoaded)
@@ -98,13 +102,17 @@ const calendarRows = computed(() => {
 })
 
 function backToCatalog() {
-  void router.push(source.value.routes.catalog(withoutKey(route.query, 'set')))
+  void router.push(source.value.routes.catalog(withoutKey(withoutKey(route.query, 'set'), 'kind')))
 }
 
-/** The calendar row to open on: the set a tile opened the page for, where the product has it. */
+/** The calendar row to open on: the set or the kind a tile opened the page for, where the product has it. */
 const initialRow = computed(() => {
+  const product = detail.value?.product
   const set = chosenSet.value
-  return set != null && detail.value?.product.sets.some(candidate => candidate.setId === set) ? setRowKey(set) : undefined
+  if (set != null && product?.sets.some(candidate => candidate.setId === set)) return setRowKey(set)
+  const kind = chosenKind.value
+  if (kind != null && product?.kinds.some(candidate => candidate.artId === kind)) return kindRowKey(kind)
+  return undefined
 })
 </script>
 
@@ -128,7 +136,7 @@ const initialRow = computed(() => {
         <section v-if="detail.product.kinds.length > 0" class="space-y-2">
           <SubHeader>{{ t('lendingProduct.kinds') }}</SubHeader>
           <KindRows :kinds="detail.product.kinds" :station-uid="detail.stationId" :product-name="detail.product.name"
-                    :terms="detail.terms">
+                    :terms="detail.terms" :chosen="chosenKind">
             <template #action="{kind}">
               <AddCountToCart :station-id="detail.stationId" :product="detail.product" :kind="kind"/>
             </template>

@@ -8,7 +8,7 @@ import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import type {ProductSummary, RemoteSetTile} from '@/api/generated/schema'
+import type {ProductSummary} from '@/api/generated/schema'
 import type {LendingEmptyReasonName} from '@/api/lending'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import type {CatalogSource} from '@/components/lending/catalogSource'
@@ -106,10 +106,17 @@ const shown = computed(() => {
   return [...narrowed].sort((a, b) => a.name.localeCompare(b.name))
 })
 
-/** What the cart holds of a tile: whole sets for a set tile, the count of its other lines for a product tile. */
+/**
+ * What the cart holds of a tile: whole sets for a set tile, the pieces of its kind for a kind tile, the count of its
+ * other lines for a product tile.
+ */
 function inCartOf(tile: CatalogTile): number {
   const lines = cart.shareOf(tile.summary.stationId, tile.summary.product.inventoryId)?.lines ?? []
   if (tile.set) return setsHeld(lines, tile.set.setId)
+  if (tile.kind) {
+    const artId = tile.kind.artId
+    return lines.filter(line => line.setId == null && line.artId === artId).reduce((sum, line) => sum + line.quantity, 0)
+  }
   return lines.filter(line => line.setId == null).reduce((sum, line) => sum + line.quantity, 0)
 }
 
@@ -123,12 +130,12 @@ const emptyMessage = computed(() => {
 })
 
 const route = useRoute()
-/** The catalog's own query, without the set a product page was opened for. */
-const catalogQuery = computed(() => withoutKey(route.query, 'set'))
+/** The catalog's own query, without the set or the kind a product page was opened for. */
+const catalogQuery = computed(() => withoutKey(withoutKey(route.query, 'set'), 'kind'))
 
-function productLink(summary: ProductSummary, set?: RemoteSetTile) {
-  const query = set ? {...catalogQuery.value, set: String(set.setId)} : catalogQuery.value
-  return source.value.routes.product(summary.stationId, summary.product.inventoryId, query)
+function productLink(tile: CatalogTile) {
+  const opened: Record<string, string> = tile.set ? {set: String(tile.set.setId)} : tile.kind ? {kind: String(tile.kind.artId)} : {}
+  return source.value.routes.product(tile.summary.stationId, tile.summary.product.inventoryId, {...catalogQuery.value, ...opened})
 }
 
 
@@ -161,7 +168,7 @@ const countLine = computed(() => shown.value.length === 1
       <MutedText tag="p" class="mb-2">{{ countLine }}</MutedText>
       <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         <li v-for="tile in shown" :key="tile.key">
-          <ProductTile :summary="tile.summary" :set="tile.set" :link="productLink(tile.summary, tile.set)"
+          <ProductTile :summary="tile.summary" :set="tile.set" :kind="tile.kind" :link="productLink(tile)"
                        :in-cart="inCartOf(tile)"
                        :station-in-cart="cart.stations.value.has(tile.summary.stationId)"/>
         </li>

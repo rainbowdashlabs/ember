@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.federation.entity.ShareLevel;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteDayCount;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKindTile;
 import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
@@ -199,6 +200,20 @@ class PublicCatalogServiceTest extends RepositoryTestBase {
                 List.of(new CatalogTerms(null, null, LinePrice.NONE, 10, null)),
                 list.products().getFirst().terms());
         refused(FederationRefusal.LENDING_PRODUCT_NOT_OFFERED, () -> rental.product(lender.id(), tents, null, null));
+    }
+
+    /** A kind tile shows the public no more than one request may ask for, as every other number. */
+    @Test
+    void aKindTileIsCappedLikeItsProduct() {
+        var summary = rental.products(lender.id(), "Bank", null, null)
+                .products()
+                .getFirst()
+                .product();
+
+        assertEquals(
+                List.of(bench),
+                summary.matchedKinds().stream().map(RemoteKindTile::artId).toList());
+        assertEquals(10, summary.matchedKinds().getFirst().free(), "twelve free benches show as the default maximum");
     }
 
     @Test

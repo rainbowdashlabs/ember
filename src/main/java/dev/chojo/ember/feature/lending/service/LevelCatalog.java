@@ -7,9 +7,11 @@ package dev.chojo.ember.feature.lending.service;
 
 import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKindTile;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductDays;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductQuery;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductSummary;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.EmptyReason;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductDetail;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductList;
@@ -34,6 +36,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -101,7 +104,7 @@ public abstract class LevelCatalog {
 
     /**
      * What the station offers the level, one product per inventory with something free, each with the terms of
-     * the product.
+     * the product and of the kinds a search reached it through.
      *
      * @param stationId the station
      * @param query     a search over names and descriptions, or {@code null}
@@ -117,14 +120,23 @@ public abstract class LevelCatalog {
         Resolved resolved = levelTerms(stationId);
         var products = new ArrayList<ProductSummary>();
         for (var product : answer.products()) {
-            var own = resolved.of(product.inventoryId(), null, null)
-                    .map(found -> List.of(CatalogTerms.of(null, null, found)))
-                    .orElse(List.of());
-            products.add(new ProductSummary(station.uid(), station.name(), null, product, own));
+            products.add(
+                    new ProductSummary(station.uid(), station.name(), null, product, tileTerms(resolved, product)));
         }
         if (!products.isEmpty()) return new ProductList(products, null);
         return new ProductList(
                 products, answer.offersAnything() ? EmptyReason.NOTHING_FREE : EmptyReason.NOTHING_SHARED);
+    }
+
+    /** The terms the tiles of a product show: the product's own, and each matched kind's that has any. */
+    static List<CatalogTerms> tileTerms(Resolved resolved, RemoteProductSummary product) {
+        var rows = new ArrayList<CatalogTerms>();
+        resolved.of(product.inventoryId(), null, null).ifPresent(found -> rows.add(CatalogTerms.of(null, null, found)));
+        for (var kind : Objects.requireNonNullElse(product.matchedKinds(), List.<RemoteKindTile>of())) {
+            resolved.of(product.inventoryId(), kind.artId(), null)
+                    .ifPresent(found -> rows.add(CatalogTerms.of(kind.artId(), null, found)));
+        }
+        return List.copyOf(rows);
     }
 
     /**

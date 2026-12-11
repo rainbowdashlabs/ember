@@ -18,6 +18,7 @@ import KindRows from './lendingproductview/KindRows.vue'
 import PieceList from './lendingproductview/PieceList.vue'
 import SetRows from './lendingproductview/SetRows.vue'
 import PiecePanel from './lendingproductview/PiecePanel.vue'
+import {kindRowKey} from './lendingproductview/calendarCells'
 import LendingProductView from './LendingProductView.vue'
 
 enableAutoUnmount(afterEach)
@@ -78,6 +79,7 @@ describe('LendingProductView', () => {
         getProduct.mockReset().mockResolvedValue(DETAIL)
         push.mockReset()
         delete routeQuery.set
+        delete routeQuery.kind
     })
 
     it('lists the sets with a calendar row each, and marks the set a tile opened the page for', async () => {
@@ -92,6 +94,18 @@ describe('LendingProductView', () => {
         expect(wrapper.findComponent(SetRows).props('chosen')).toBe(5)
         expect(wrapper.findComponent(AvailabilityCalendar).props('rows').at(-1)).toEqual({key: 'set-5', label: 'lendingCalendar.setRow'})
         expect(wrapper.findComponent(AvailabilityCalendar).props('initialRow')).toBe('set-5')
+
+        await wrapper.findComponent(SecondaryButton).vm.$emit('click')
+        expect(push).toHaveBeenCalledWith({name: 'inventory-lending-catalog', query: {org: 'own', q: 'funk'}})
+    })
+
+    it('marks the kind a tile opened the page for and opens its calendar row', async () => {
+        routeQuery.kind = '3'
+
+        const wrapper = await view()
+
+        expect(wrapper.findComponent(KindRows).props('chosen')).toBe(3)
+        expect(wrapper.findComponent(AvailabilityCalendar).props('initialRow')).toBe(kindRowKey(3))
 
         await wrapper.findComponent(SecondaryButton).vm.$emit('click')
         expect(push).toHaveBeenCalledWith({name: 'inventory-lending-catalog', query: {org: 'own', q: 'funk'}})

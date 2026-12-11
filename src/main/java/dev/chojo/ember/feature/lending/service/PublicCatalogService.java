@@ -10,6 +10,7 @@ import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteDay;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteDayCount;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKind;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKindTile;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemotePiece;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductDays;
@@ -355,7 +356,19 @@ public class PublicCatalogService extends LevelCatalog {
                             .map(set -> new RemoteSetTile(
                                     set.setId(), set.name(), set.teaser(), set.pictureKey(), Math.min(set.free(), cap)))
                             .toList(),
-                    null);
+                    null,
+                    product.matchedKinds() == null
+                            ? null
+                            : product.matchedKinds().stream()
+                                    .map(kind -> new RemoteKindTile(
+                                            kind.artId(),
+                                            kind.name(),
+                                            kind.teaser(),
+                                            kind.pictureKey(),
+                                            kind.icon(),
+                                            kind.color(),
+                                            Math.min(kind.free(), cap(product.inventoryId(), kind.artId(), null))))
+                                    .toList());
         }
 
         RemoteProduct product(RemoteProduct product) {

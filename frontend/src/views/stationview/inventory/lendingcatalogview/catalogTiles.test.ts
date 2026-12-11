@@ -10,6 +10,23 @@ import {tilesOf} from './catalogTiles'
 
 /** A product and each of its sets are tiles of their own, the sets right after their product. */
 describe('catalogTiles', () => {
+    it('puts a tile per kind a search reached right after the product, before its sets', () => {
+        const summary = {
+            stationId: 'north', stationName: 'Nord', distanceKm: null,
+            product: {
+                inventoryId: 3, name: 'Bierzeltgarnitur',
+                matchedKinds: [{artId: 9, name: 'Bank', teaser: '', pictureKey: null, icon: null, color: null, free: 6}],
+                sets: [{setId: 4, name: 'Garnitur komplett', teaser: '', pictureKey: null, free: 2}],
+            },
+        } as unknown as ProductSummary
+
+        expect(tilesOf(summary).map(tile => [tile.key, tile.name, tile.kind?.artId, tile.set?.setId])).toEqual([
+            ['north-3', 'Bierzeltgarnitur', undefined, undefined],
+            ['north-3-kind-9', 'Bank', 9, undefined],
+            ['north-3-set-4', 'Garnitur komplett', undefined, 4],
+        ])
+    })
+
     it('puts a tile per set after the product, each keyed apart', () => {
         const summary = {
             stationId: 'north', stationName: 'Nord', distanceKm: null,

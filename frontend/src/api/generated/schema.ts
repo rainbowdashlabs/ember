@@ -105007,6 +105007,17 @@ export interface components {
             pictureKey: string | null;
             pieces: components["schemas"]["RemotePiece"][] | null;
         };
+        RemoteKindTile: {
+            /** Format: int32 */
+            artId: number;
+            color: string | null;
+            /** Format: int32 */
+            free: number;
+            icon: string | null;
+            name: string;
+            pictureKey: string | null;
+            teaser: string;
+        };
         RemoteLendingDocument: {
             fileName: string;
             /** Format: int64 */
@@ -105078,6 +105089,7 @@ export interface components {
             /** Format: int32 */
             kinds: number;
             matched: string[];
+            matchedKinds: components["schemas"]["RemoteKindTile"][] | null;
             name: string;
             pictureKey: string | null;
             /** Format: int32 */
@@ -110985,6 +110997,7 @@ export type RemoteFieldValue = components['schemas']['RemoteFieldValue'];
 export type RemoteFinanceSettings = components['schemas']['RemoteFinanceSettings'];
 export type RemoteKbFile = components['schemas']['RemoteKbFile'];
 export type RemoteKind = components['schemas']['RemoteKind'];
+export type RemoteKindTile = components['schemas']['RemoteKindTile'];
 export type RemoteLendingDocument = components['schemas']['RemoteLendingDocument'];
 export type RemoteMemberRegistration = components['schemas']['RemoteMemberRegistration'];
 export type RemotePairRequestResponse = components['schemas']['RemotePairRequestResponse'];

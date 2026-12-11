@@ -21,6 +21,7 @@ const {t} = useI18n()
 
     <HelpSection :title="t('helpCenter.inventoryLendingOwn.howTo')">
       <p>{{ t('helpCenter.inventoryLendingOwn.daysText') }}</p>
+      <p>{{ t('helpCenter.inventoryLendingOwn.searchText') }}</p>
       <p>{{ t('helpCenter.inventoryLendingOwn.priceText') }}</p>
     </HelpSection>
 

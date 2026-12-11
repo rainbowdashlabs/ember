@@ -147,6 +147,8 @@ public class RemoteLendingRoutes implements Routes {
      * @param viaGroups    the uids of the federation groups the rules offering its pieces are aimed at that hold
      *                     the pair with the partner, also where a rule targets the partner directly; null from a
      *                     partner that does not send it yet
+     * @param matchedKinds the kinds on offer with something free that a search reached the product through, a tile
+     *                     each, at most {@link #MAX_KIND_TILES}; null from a partner that does not send them yet
      */
     public record RemoteProductSummary(
             int inventoryId,
@@ -161,10 +163,12 @@ public class RemoteLendingRoutes implements Routes {
             List<String> matched,
             double rank,
             List<RemoteSetTile> sets,
-            @Nullable List<UUID> viaGroups) {
+            @Nullable List<UUID> viaGroups,
+            @Nullable List<RemoteKindTile> matchedKinds) {
 
         /**
-         * This tile as it reached the reader through the given federation groups.
+         * This tile as it reached the reader through the given federation groups, with no more kind tiles than a
+         * catalog shows of one product.
          *
          * @param groups the uids of the groups
          * @return the tile carrying them
@@ -183,9 +187,35 @@ public class RemoteLendingRoutes implements Routes {
                     matched,
                     rank,
                     sets,
-                    groups);
+                    groups,
+                    matchedKinds == null
+                            ? null
+                            : matchedKinds.stream().limit(MAX_KIND_TILES).toList());
         }
     }
+
+    /** The most kinds of one product a search shows as tiles of their own. */
+    public static final int MAX_KIND_TILES = 3;
+
+    /**
+     * A kind of a product that a search reached, as a tile of its own beside the product.
+     *
+     * @param artId      the kind
+     * @param name       what the station calls it
+     * @param teaser     the start of its description without Markdown, empty where there is none
+     * @param pictureKey the key of its photo, the product's where it has none, or {@code null}
+     * @param icon       the icon it is drawn with, the product's where it has none, or {@code null}
+     * @param color      the colour of that icon, or {@code null}
+     * @param free       how many of it are free in the days asked for, today's where none were
+     */
+    public record RemoteKindTile(
+            int artId,
+            String name,
+            String teaser,
+            @Nullable String pictureKey,
+            @Nullable String icon,
+            @Nullable String color,
+            int free) {}
 
     /**
      * A set of a product as the catalog lists it, a tile of its own.

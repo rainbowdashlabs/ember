@@ -18,8 +18,10 @@ import dev.chojo.ember.feature.federation.entity.Direction;
 import dev.chojo.ember.feature.federation.entity.ShareGrant;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteFieldValue;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKind;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKindTile;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemotePiece;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductBatch;
@@ -63,6 +65,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -301,6 +304,53 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
         assertTrue(catalog.serveProducts(asking, "Geheimspiel", null, null)
                 .products()
                 .isEmpty());
+    }
+
+    /**
+     * A kind a search reaches is a tile of its own beside its product, with its photo and what is free of it; a kind
+     * offered nothing free, a withheld kind and a search through the product itself bring no kind tile.
+     */
+    @Test
+    void aKindASearchReachesIsATileOfItsOwn() {
+        var funk = summaryOf(
+                catalog.serveProducts(asking, "Lautsprecher", null, null).products(), radios);
+        assertEquals(
+                List.of(new RemoteKindTile(handheld, "FuG 8b", "Mit Lautsprechermikrofon", "fug-photo", null, null, 2)),
+                funk.matchedKinds());
+        var charging = summaryOf(
+                catalog.serveProducts(asking, "Ladestation", null, null).products(), radios);
+        assertEquals(
+                List.of("Ladestation"),
+                charging.matchedKinds().stream().map(RemoteKindTile::name).toList());
+        assertNull(
+                charging.matchedKinds().getFirst().pictureKey(), "without a photo of its own it takes the product's");
+        assertTrue(catalog.serveProducts(asking, "Koffer", null, null).products().stream()
+                .flatMap(product -> product.matchedKinds().stream())
+                .noneMatch(kind -> kind.artId() == cases));
+        assertEquals(
+                List.of(),
+                summaryOf(catalog.serveProducts(asking, "Funk", null, null).products(), radios)
+                        .matchedKinds());
+    }
+
+    /** A partner's kind tiles reach the asking station, no more of one product than a catalog shows. */
+    @Test
+    void aPartnersKindTilesReachTheAskingStation() {
+        var products =
+                catalog.findProducts(borrower.id(), "Lautsprecher", null, null).products();
+        var funk = products.stream()
+                .filter(summary -> summary.product().inventoryId() == radios)
+                .findFirst()
+                .orElseThrow()
+                .product();
+        assertEquals(
+                List.of(handheld),
+                funk.matchedKinds().stream().map(RemoteKindTile::artId).toList());
+        var many = Collections.nCopies(5, new RemoteKindTile(1, "Bank", "", null, null, null, 1));
+        var received = new RemoteProductSummary(
+                        7, "Garnitur", "", null, null, null, 1, 0, 5, List.of(), 0, List.of(), null, many)
+                .withViaGroups(List.of());
+        assertEquals(RemoteLendingRoutes.MAX_KIND_TILES, received.matchedKinds().size());
     }
 
     /** A blocked piece is not free over the days it is blocked, and a station-wide block empties the catalog. */
@@ -952,7 +1002,7 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                         eq(RemoteProducts.class)))
                 .thenReturn(new RemoteProducts(
                         List.of(new RemoteProductSummary(
-                                77, "Zelte", "", null, null, null, 1, 0, 4, List.of(), 0, List.of(), List.of())),
+                                77, "Zelte", "", null, null, null, 1, 0, 4, List.of(), 0, List.of(), List.of(), null)),
                         true));
         when(httpClient.post(
                         eq("https://catalog-elsewhere.example.com"),

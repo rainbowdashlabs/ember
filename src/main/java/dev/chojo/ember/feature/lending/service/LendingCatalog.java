@@ -9,10 +9,12 @@ import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.equipment.entity.ClaimSnapshot;
 import dev.chojo.ember.feature.equipment.entity.EquipmentClaim;
 import dev.chojo.ember.feature.equipment.service.EquipmentAvailabilityService;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteAddress;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteDay;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteDayCount;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKind;
+import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteKindTile;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemotePiece;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProductBatch;
@@ -141,8 +143,10 @@ public class LendingCatalog {
             @Nullable LocalDate dateTo) {
         if (!policy.offersAnything()) return new RemoteProducts(List.of(), false);
         var stocks = new ArrayList<>(loans.offeredStock(stationId, policy, null, query));
-        Counter counter = counter(stationId, Window.of(dateFrom, dateTo))
-                .asking(stocks, stocks.isEmpty() ? List.of() : artRepository.findByStation(stationId));
+        List<InventoryArt> stationKinds = stocks.isEmpty() ? List.of() : artRepository.findByStation(stationId);
+        Counter counter = counter(stationId, Window.of(dateFrom, dateTo)).asking(stocks, stationKinds);
+        Map<Integer, InventoryArt> kindsById =
+                stationKinds.stream().collect(Collectors.toMap(InventoryArt::id, Function.identity(), (a, b) -> a));
         stocks.sort(Comparator.comparingDouble(LendingCatalog::rankOf).reversed());
         Map<Integer, List<InventorySet>> sets = stocks.isEmpty()
                 ? Map.of()
@@ -185,9 +189,41 @@ public class LendingCatalog {
                     matchedNames(stock),
                     rankOf(stock),
                     tiles,
-                    viaGroups(policy, stock)));
+                    viaGroups(policy, stock),
+                    matchedKinds(stock, split, counter, kindsById)));
         }
         return new RemoteProducts(products, true);
+    }
+
+    /**
+     * The kinds on offer a search reached the inventory through, best match first, each with what is free of it.
+     * A kind with nothing free is left out, as a product with nothing free is.
+     */
+    private static List<RemoteKindTile> matchedKinds(
+            OfferedStock stock, Split split, Counter counter, Map<Integer, InventoryArt> kindsById) {
+        InventoryMatch match = stock.match();
+        if (match == null || stock.inventory().homogeneous()) return List.of();
+        Inventory inventory = stock.inventory();
+        var tiles = new ArrayList<RemoteKindTile>();
+        for (var hit : match.kinds().stream()
+                .sorted(Comparator.comparingDouble(InventoryMatch.Hit::rank).reversed())
+                .toList()) {
+            List<InventoryItem> pieces = split.counted().get(hit.id());
+            InventoryArt art = kindsById.get(hit.id());
+            if (pieces == null || art == null) continue;
+            int free = counter.count(target(inventory.id(), hit.id()), pieces);
+            if (free == 0) continue;
+            tiles.add(new RemoteKindTile(
+                    art.id(),
+                    art.name(),
+                    teaser(art.description()),
+                    firstNamed(art.pictureKey(), inventory.pictureKey()),
+                    firstNamed(art.icon(), inventory.icon()),
+                    firstNamed(art.color(), inventory.color()),
+                    free));
+            if (tiles.size() == RemoteLendingRoutes.MAX_KIND_TILES) break;
+        }
+        return List.copyOf(tiles);
     }
 
     /**

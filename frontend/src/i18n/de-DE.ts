@@ -8321,6 +8321,7 @@ export default {
         countOne: '1 Angebot',
         count: '{count} Angebote',
         setOf: 'Set aus {product}',
+        kindOf: 'Art aus {product}',
         setsFreeOne: '1 Set frei',
         setsFree: '{count} Sets frei',
         selectedStation: 'Ausgewählte Organisation',

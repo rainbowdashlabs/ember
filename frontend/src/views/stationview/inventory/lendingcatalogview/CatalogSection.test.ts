@@ -65,7 +65,7 @@ const i18n = createI18n({
 function product(stationId: string, stationName: string, name: string): ProductSummary {
     return {
         stationId, stationName, distanceKm: null, terms: [],
-        product: {inventoryId: name.length, name, teaser: '', pictureKey: null, icon: null, color: null, kinds: 1, pieces: 0, free: 1, matched: [], rank: 0, sets: [], viaGroups: []},
+        product: {inventoryId: name.length, name, teaser: '', pictureKey: null, icon: null, color: null, kinds: 1, pieces: 0, free: 1, matched: [], rank: 0, sets: [], viaGroups: [], matchedKinds: []},
     }
 }
 
@@ -118,6 +118,20 @@ describe('CatalogSection', () => {
         expect(wrapper.find('[data-testid="lending-catalog-today-hint"]').exists()).toBe(false)
     })
 
+    /** A kind a search reached gets a tile beside its product, opening the product page at that kind. */
+    it('opens the product page at a kind a search reached', async () => {
+        const garniture = product('a', 'FF Nord', 'Bierzeltgarnitur')
+        garniture.product.matchedKinds = [{artId: 9, name: 'Bank', teaser: '', pictureKey: null, icon: null, color: null, free: 6}]
+        listProducts.mockResolvedValue(answer([garniture]))
+        const wrapper = await section()
+
+        const tiles = wrapper.findAllComponents(ProductTile)
+        expect(tiles.map(tile => tile.props('kind')?.name ?? null)).toEqual([null, 'Bank'])
+        expect(tiles[1]!.props('link')).toEqual({
+            name: 'inventory-lending-product', params: {stationId: 'a', inventoryId: 16}, query: {org: 'own', kind: '9'},
+        })
+    })
+
     /** Gear a federation group brings is filtered by that group, and only groups some gear came through are offered. */
     it('narrows to the gear one federation group brings', async () => {
         const grouped = product('a', 'FF Nord', 'Bänke')
@@ -156,6 +170,17 @@ describe('CatalogSection', () => {
         query.onlyInCart.value = true
         await wrapper.vm.$nextTick()
         expect(names(wrapper)).toEqual(['Zelt'])
+    })
+
+    it('counts on a kind tile only the cart lines of its kind', async () => {
+        holding([{id: 1, artId: 9, quantity: 2}, {id: 2, artId: 3, quantity: 5}])
+        const zelt = product('b', 'FF Süd', 'Zelt')
+        zelt.product.matchedKinds = [{artId: 9, name: 'Bank', teaser: '', pictureKey: null, icon: null, color: null, free: 6}]
+        listProducts.mockResolvedValue(answer([zelt]))
+        const wrapper = await section()
+
+        const tiles = wrapper.findAllComponents(ProductTile)
+        expect(tiles.map(tile => tile.props('inCart'))).toEqual([7, 2])
     })
 
     it('puts a tile per set after its product, linked to the set and sorted by its own name', async () => {

@@ -24,6 +24,7 @@ const i18n = createI18n({
             lendingCatalog: {
                 kindsOne: '1 Art', kinds: '{count} Arten', piecesOne: '1 Einzelstück', pieces: '{count} Einzelstücke',
                 free: '{count} frei', matched: 'enthält: {names}', setOf: 'Set aus {product}', setsFree: '{count} Sets frei',
+                kindOf: 'Art aus {product}',
             },
             lendingDistance: {distanceKm: '{distance} km entfernt', distanceUnknown: 'Entfernung unbekannt'},
             lendingOffer: {unit: {PER_DAY: 'pro Tag'}, terms: {maxShort: 'höchstens {count} pro Anfrage'}},
@@ -40,7 +41,7 @@ function summary(overrides: Partial<ProductSummary['product']> = {}, distanceKm:
         terms: [],
         product: {
             inventoryId: 7, name: 'Funk', teaser: 'Digitale Handfunkgeräte', pictureKey: null, icon: null, color: null,
-            kinds: 3, pieces: 0, free: 14, matched: [], rank: 0, sets: [], viaGroups: [], ...overrides,
+            kinds: 3, pieces: 0, free: 14, matched: [], rank: 0, sets: [], viaGroups: [], matchedKinds: [], ...overrides,
         },
     }
 }
@@ -68,6 +69,41 @@ describe('ProductTile', () => {
         expect(view.text()).toContain('Set aus Funk · 2 Sets frei')
         expect(view.text()).toContain('Zwei Geräte mit Lader')
         expect(view.find('[data-testid="lending-product-matched"]').exists()).toBe(false)
+    })
+
+    it('shows a kind a search reached with its own name, what is free of it and its own price', () => {
+        const priced = {...summary({matched: ['Bank']}), terms: [
+            {artId: null, itemId: null, price: {dayCents: 900, weekendCents: null, weekCents: null, rentalCents: null, note: null}, maxPerRequest: null, longestDays: null},
+            {artId: 5, itemId: null, price: {dayCents: 150, weekendCents: null, weekCents: null, rentalCents: null, note: null}, maxPerRequest: null, longestDays: null},
+        ]}
+        const own = stubCatalogSource({showsPrices: true})
+        const view = mount(ProductTile, {
+            props: {
+                summary: priced,
+                kind: {artId: 5, name: 'Bank', teaser: 'Für sechs Personen', pictureKey: null, icon: null, color: null, free: 8},
+                link: '/x',
+            },
+            global: {plugins: [i18n], stubs: {RouterLink: {template: '<a><slot/></a>'}}, provide: {[CATALOG_SOURCE]: computed(() => own)}},
+        })
+
+        expect(view.find('[data-testid="lending-kind-tile"]').exists()).toBe(true)
+        expect(view.text()).toContain('Art aus Funk · 8 frei')
+        expect(view.text()).toContain('Für sechs Personen')
+        expect(view.get('[data-testid="lending-price"]').text()).toContain('1,50')
+        expect(view.find('[data-testid="lending-product-matched"]').exists()).toBe(false)
+    })
+
+    it('shows a kind without a price of its own at the product\'s price', () => {
+        const priced = {...summary(), terms: [
+            {artId: null, itemId: null, price: {dayCents: 900, weekendCents: null, weekCents: null, rentalCents: null, note: null}, maxPerRequest: null, longestDays: null},
+        ]}
+        const own = stubCatalogSource({showsPrices: true})
+        const view = mount(ProductTile, {
+            props: {summary: priced, kind: {artId: 5, name: 'Bank', teaser: '', pictureKey: null, icon: null, color: null, free: 8}, link: '/x'},
+            global: {plugins: [i18n], stubs: {RouterLink: {template: '<a><slot/></a>'}}, provide: {[CATALOG_SOURCE]: computed(() => own)}},
+        })
+
+        expect(view.get('[data-testid="lending-price"]').text()).toContain('9,00')
     })
 
     it('counts kinds and single pieces in the right number', () => {
