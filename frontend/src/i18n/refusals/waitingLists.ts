@@ -96,4 +96,5 @@ export default {
     'W-073': 'Einer der Termine hat schon begonnen, es wurde nichts geändert',
     'W-074': 'Dieses Tag gibt es hier nicht, es wurde nichts gespeichert',
     'W-075': 'Dieses Tag nimmt seine Mitglieder aus einer Regel und kann deshalb nicht beim Beitritt vergeben werden. Es wurde nichts gespeichert',
+    'W-076': 'Diese Gruppe vergibt Berechtigungen, die du selbst nicht hast, es wurde nichts gespeichert',
 }

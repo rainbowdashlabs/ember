@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.legal.entity.ConsentProof;
 import dev.chojo.ember.feature.mail.entity.WaitlistInvitationDetails;
 import dev.chojo.ember.feature.mail.service.EmailService;
 import dev.chojo.ember.feature.members.entity.RuleNode;
+import dev.chojo.ember.feature.members.entity.RuleOperator;
 import dev.chojo.ember.feature.members.entity.RuleOwner;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.service.UserTagService;
@@ -1703,6 +1704,50 @@ class WaitingListServiceTest extends RepositoryTestBase {
         userTagRepo.delete(later.id());
         userTagRepo.delete(ruled.id());
         stationRepo.delete(elsewhere.id());
+    }
+
+    /**
+     * A list hands out its groups to everybody it takes in, so a manager may only set a testing or join group
+     * whose permissions they hold, also where a rule moves its members on into such a group. A list set up by
+     * somebody else stays editable while its groups stay as they are.
+     */
+    @Test
+    void aListOnlyHandsOutGroupsGrantingWhatTheCallerHolds() {
+        var granting = memberGroupRepo.create(station.id(), "WL Granting " + UUID.randomUUID());
+        memberGroupRepo.addGroupPermission(granting.id(), permissionId(StationPermission.STATION_ADMINISTRATOR));
+        var plain = memberGroupRepo.create(station.id(), "WL Plain " + UUID.randomUUID());
+        memberRuleRepo.replace(
+                station.id(),
+                RuleOwner.group(granting.id()),
+                RuleNode.all(RuleNode.group(RuleOperator.IN, plain.id())));
+        var by = manager();
+        var refusal = WaitingListRefusal.WAITING_LIST_GROUP_GRANTS_MORE_THAN_YOURS;
+
+        assertEquals(
+                refusal,
+                assertThrows(
+                                RefusalResponse.class,
+                                () -> service.requireMayHandOut(station.id(), null, null, granting.id(), null, by))
+                        .refusal());
+        assertEquals(
+                MemberRefusal.GROUP_GRANTS_MORE_THAN_YOURS_THROUGH_RULE,
+                assertThrows(
+                                RefusalResponse.class,
+                                () -> service.requireMayHandOut(station.id(), null, plain.id(), null, null, by))
+                        .refusal());
+
+        var list =
+                service.create(station.id(), "WL Set Up", "", null, 180, null, plain.id(), 5, false, true, null, null);
+        assertDoesNotThrow(() -> service.requireMayHandOut(station.id(), list, null, plain.id(), null, by));
+
+        memberRuleRepo.delete(RuleOwner.group(granting.id()));
+        assertDoesNotThrow(() -> service.requireMayHandOut(station.id(), null, plain.id(), plain.id(), null, by));
+        memberGroupRepo.delete(granting.id());
+        memberGroupRepo.delete(plain.id());
+    }
+
+    private static int permissionId(StationPermission permission) {
+        return stationMemberRepo.findPermissionByName(permission).orElseThrow().id();
     }
 
     /**

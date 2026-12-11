@@ -323,6 +323,28 @@ public class GroupMembershipService {
     }
 
     /**
+     * Refuses a group a flow puts people into on joining where the caller would thereby hand out permissions
+     * they do not hold: the group's own, or those of a group its rules move people into. Asks for a fresh proof
+     * of presence where any of them grants anything. A group that is not the station's is left to
+     * {@link #requireAdmits}.
+     *
+     * @param stationId the station of the flow
+     * @param groupId   the group, or {@code null} for none
+     * @param by        who is setting the flow up
+     * @param refusal   the refusal for a group granting more than the caller holds, naming the group
+     */
+    public void requireMayHandOut(int stationId, @Nullable Integer groupId, UserSession by, Refusal refusal) {
+        if (groupId == null) return;
+        var group = groupRepository
+                .findById(groupId)
+                .filter(candidate -> candidate.stationId() == stationId)
+                .orElse(null);
+        if (group == null) return;
+        requireMayFill(group, by, refusal);
+        requireMayChangeThroughRules(stationId, RuleOwner.group(groupId), by);
+    }
+
+    /**
      * Whether people are put into a group on joining, by a registration code or as a waiting list's join or
      * testing group. An invitation puts people into its group when it is sent, so it never holds one back.
      *

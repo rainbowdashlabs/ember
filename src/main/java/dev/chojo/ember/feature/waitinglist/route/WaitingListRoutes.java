@@ -520,7 +520,13 @@ public class WaitingListRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(WaitingListRequest.class);
         validateFormula(request.scoringFormula(), List.of());
-        service.requireJoinTagFits(session.member().stationId(), request.joinTagId(), session.user());
+        service.requireMayHandOut(
+                session.member().stationId(),
+                null,
+                request.testingGroupId(),
+                request.joinGroupId(),
+                request.joinTagId(),
+                session.user());
         var created = service.create(
                 session.member().stationId(),
                 request.name(),
@@ -566,7 +572,8 @@ public class WaitingListRoutes implements Routes {
         var owned = requireOwnedOrNotFound(ctx, id, service::findById, WaitingList::stationId);
         var request = ctx.bodyAsClass(WaitingListRequest.class);
         var by = StationSession.from(ctx).user();
-        service.requireJoinTagFits(owned.stationId(), request.joinTagId(), by);
+        service.requireMayHandOut(
+                owned.stationId(), owned, request.testingGroupId(), request.joinGroupId(), request.joinTagId(), by);
         var fieldNames = service.findFieldsByList(id).stream()
                 .map(WaitingListField::name)
                 .toList();

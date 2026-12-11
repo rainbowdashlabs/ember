@@ -283,7 +283,10 @@ public enum WaitingListRefusal implements Refusal {
     WAITING_LIST_JOIN_TAG_KEPT_BY_RULE(
             75,
             HttpStatus.CONFLICT,
-            "That tag takes its members from a rule, so it cannot be given on joining and nothing was saved");
+            "That tag takes its members from a rule, so it cannot be given on joining and nothing was saved"),
+
+    /** A waiting list whose testing or join group grants permissions the caller does not hold. */
+    WAITING_LIST_GROUP_GRANTS_MORE_THAN_YOURS(76, HttpStatus.FORBIDDEN, Sentences.GROUP_GRANTS_MORE_THAN_YOURS);
 
     private final Definition definition;
 

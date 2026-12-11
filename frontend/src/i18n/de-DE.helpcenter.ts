@@ -5383,7 +5383,8 @@ volumes:
                 + 'das Mitglied Gruppen, die nur Mitglieder auf Probe aufnehmen. Ein Beitritts-Tag bekommt jedes '
                 + 'aufgenommene Mitglied zusätzlich, und das Beitrittsdatum wird auf den Tag der Aufnahme gesetzt.',
             groupsRuleText: 'Eine Gruppe oder ein Tag, das seine Mitglieder aus einer Regel bekommt, ist in den '
-                + 'Auswahlen ausgegraut: Wer darin ist, bestimmt die Regel, nicht die Warteliste.',
+                + 'Auswahlen ausgegraut: Wer darin ist, bestimmt die Regel, nicht die Warteliste. Eine Gruppe, die '
+                + 'Berechtigungen vergibt, kann nur auswählen, wer diese Berechtigungen selbst hat.',
             tip: 'Tipp: Nutze die Bewertungsformel, um die Warteliste automatisch nach Priorität zu sortieren. Die Formel wird bei jeder Ansicht neu berechnet.',
         },
         quiz: {

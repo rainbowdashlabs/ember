@@ -148,18 +148,43 @@ public class WaitingListService implements TaskSource {
     public Optional<WaitingList> setJoinTag(int listId, @Nullable Integer tagId, UserSession by) {
         var list = repository.findById(listId).orElse(null);
         if (list == null) return Optional.empty();
-        requireJoinTagFits(list.stationId(), tagId, by);
+        if (!Objects.equals(list.joinTagId(), tagId)) requireJoinTagFits(list.stationId(), tagId, by);
         return repository.setJoinTag(listId, tagId);
     }
 
     /**
-     * Refuses a join tag the list cannot give, before anything else of the list is saved.
+     * Refuses what a list would hand out that the caller may not hand out, before anything of the list is
+     * saved: a testing or join group granting permissions the caller does not hold, directly or through the
+     * rules asking about it, and a join tag the list cannot give. Only what the list did not hand out before
+     * is checked, so a list stays editable for somebody who did not set up its groups.
      *
-     * @param stationId the station of the list
-     * @param tagId     the tag, or null for none
-     * @param by        who is asking
+     * @param stationId      the station of the list
+     * @param before         the list as saved, or null for a new one
+     * @param testingGroupId the testing group asked for, or null for none
+     * @param joinGroupId    the join group asked for, or null for none
+     * @param joinTagId      the join tag asked for, or null for none
+     * @param by             who is asking
      */
-    public void requireJoinTagFits(int stationId, @Nullable Integer tagId, UserSession by) {
+    public void requireMayHandOut(
+            int stationId,
+            @Nullable WaitingList before,
+            @Nullable Integer testingGroupId,
+            @Nullable Integer joinGroupId,
+            @Nullable Integer joinTagId,
+            UserSession by) {
+        var refusal = WaitingListRefusal.WAITING_LIST_GROUP_GRANTS_MORE_THAN_YOURS;
+        if (before == null || !Objects.equals(before.testingGroupId(), testingGroupId)) {
+            groupMemberships.requireMayHandOut(stationId, testingGroupId, by, refusal);
+        }
+        if (before == null || !Objects.equals(before.joinGroupId(), joinGroupId)) {
+            groupMemberships.requireMayHandOut(stationId, joinGroupId, by, refusal);
+        }
+        if (before == null || !Objects.equals(before.joinTagId(), joinTagId)) {
+            requireJoinTagFits(stationId, joinTagId, by);
+        }
+    }
+
+    private void requireJoinTagFits(int stationId, @Nullable Integer tagId, UserSession by) {
         tags.requireHandOut(
                 stationId,
                 tagId,
