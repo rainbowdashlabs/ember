@@ -2491,18 +2491,18 @@ volumes:
                 + 'eckigen Klammern wie [Vorname Nachname] oder [Geburtsdatum] werden zu Platzhaltern, alles andere '
                 + 'bleibt Text. Der Text landet als ein Baustein im Brief, ein Bild auf eigener Zeile als eigener '
                 + 'Bildbaustein. Kopf- und Fußzeile richtest du danach selbst ein.',
-            functionsTitle: 'Erstes von und verbunden mit',
-            functionsText: 'Zwei Funktionen fassen mehrere Platzhalter zusammen. Sie stehen in doppelten '
-                + 'geschweiften Klammern, mit den Schlüsseln der Felder. Den Schlüssel eines Felds siehst du, wenn '
-                + 'du in der Auswahl oder im Text mit der Maus darauf zeigst. '
-                + "{'{{'}coalesce(guardian1.fullName, guardian2.fullName){'}}'} setzt den ersten Wert ein, der "
-                + "vorhanden ist. {'{{'}join(\", \", member.firstName, member.lastName){'}}'} verbindet alle "
-                + 'vorhandenen Werte mit dem Trennzeichen in Anführungszeichen, ohne ein überzähliges Trennzeichen. '
-                + 'Im Editor erscheint jede Funktion als ein Feld, etwa „erstes von: …" oder „verbunden mit „, “: …".',
-            functionsMissingText: 'Eine Funktion gilt als fehlend, wenn sie nichts einsetzt und mindestens einer '
-                + 'ihrer Werte fehlt. Setzt sie etwas ein, fehlt nichts. Jeder Schlüssel darf ein Datumsformat '
-                + "tragen, bei einem Termin etwa {'{{'}join(\" bis \", event.start{'|'}long, event.end{'|'}long){'}}'}. Ein "
-                + 'eigenes Format mit Komma geht nur außerhalb einer Funktion.',
+            functionsTitle: 'Formeln in Texten',
+            functionsText: 'Über den Texten von PDF- und Formularfeldern, Fragen, Titel und Dateiname schaltest du zwischen '
+                + '„Text" und „Formel" um, Briefbausteine haben keinen Schalter. Als Formel tippst du die Namen der '
+                + 'Felder direkt und wählst sie aus der Liste. join(", ", Straße, PLZ, Ort) verbindet alle vorhandenen '
+                + 'Werte mit dem Trennzeichen in Anführungszeichen, ohne ein überzähliges Trennzeichen. '
+                + 'coalesce(Telefon, Mobil) setzt den ersten vorhandenen Wert ein, concat und age gehen ebenso. '
+                + 'Eine Formel, die nur Texte und Felder zusammensetzt, wird als '
+                + 'gewöhnlicher Text gespeichert. Jede andere erscheint im Text als ein Feld „Formel mit: …", ein '
+                + 'Klick darauf öffnet sie wieder als Formel.',
+            functionsMissingText: 'Eine Formel gilt als fehlend, wenn sie nichts einsetzt und mindestens einer '
+                + 'ihrer Werte fehlt. Setzt sie etwas ein, fehlt nichts. Für Datumsformate und Teile, die vergleichen '
+                + 'oder rechnen, gilt dasselbe wie bei Bedingungen.',
             conditionsTitle: 'Bedingungen und Text nach Bedingung',
             conditionsText: "Eine Bedingung prüft Werte des Mitglieds, etwa ob das Geschlecht weiblich ist. Tippe den "
                 + 'Namen eines Felds und wähle es aus der Liste. Es erscheint als Feld wie im übrigen Text. Nach == '
