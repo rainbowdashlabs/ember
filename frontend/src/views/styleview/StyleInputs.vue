@@ -26,6 +26,7 @@ import ToggleSetting from '@/components/input/toggle/ToggleSetting.vue'
 import CompactToggle from '@/components/input/toggle/CompactToggle.vue'
 import CheckboxInput from '@/components/input/toggle/CheckboxInput.vue'
 import RadioInput from '@/components/input/toggle/RadioInput.vue'
+import PlaceholderChipInput from '@/components/input/placeholdertext/PlaceholderChipInput.vue'
 
 const textValue = ref('')
 const textAreaValue = ref('')
@@ -42,6 +43,11 @@ const selectValue = ref('option1')
 const toggleValue = ref(false)
 const checkboxValue = ref(true)
 const radioValue = ref('a')
+const placeholderTextValue = ref('Hallo {{member.firstName}}, {{coalesce(member.phone, member.mobile)}} {{member.unknown}}')
+const placeholderLabels = new Map([
+  ['member.firstName', 'Vorname'],
+  ['coalesce(member.phone, member.mobile)', 'Formel mit: Telefon, Mobil'],
+])
 </script>
 
 <template>
@@ -173,5 +179,11 @@ const radioValue = ref('a')
       <FieldLabel inline class="cursor-pointer"><RadioInput v-model="radioValue" value="b"/> Option B</FieldLabel>
       <FieldLabel inline class="cursor-pointer"><RadioInput v-model="radioValue" value="c"/> Option C</FieldLabel>
     </div>
+  </section>
+
+  <section class="space-y-4">
+    <SectionHeader>Placeholder text</SectionHeader>
+    <PlaceholderChipInput v-model="placeholderTextValue" :labels="placeholderLabels" class="w-full"/>
+    <p class="text-sm text-(--text-muted) break-all">{{ placeholderTextValue }}</p>
   </section>
 </template>

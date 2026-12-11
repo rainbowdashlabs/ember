@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Checks the questions a template asks, each refusal naming the question it is about by its label, or by
@@ -24,6 +25,10 @@ import java.util.Objects;
  *
  * <p>A suggestion may name any value the template could name itself, but no answer: a suggestion is
  * filled in before anybody answers.
+ *
+ * <p>Whether a question's label is free of the other questions and of the owner's values is checked with the
+ * catalogue when the template is saved ({@link PlaceholderCatalogue#requireQuestionLabelsFree}), never for a
+ * preview.
  *
  * <p>A question keeps only the limits of its own kind ({@link AnswerLimits#checked}).
  */
@@ -80,6 +85,39 @@ final class QuestionChecks {
             out.add(new TemplateQuestion(key, label, kind, suggestion, question.required(), limits));
         }
         return List.copyOf(out);
+    }
+
+    /**
+     * Questions made from a document as it was imported, each under a label no other one and no value of the
+     * owner carries: a label already in use gets the first free number after it ("Ja 2", "Ort 3"), cut short
+     * where it would grow too long. Their keys stay as they are.
+     *
+     * @param questions the questions as the document gave them
+     * @param taken     the labels of the owner's values as they are compared ({@link PlaceholderLabels#compared})
+     * @return the questions in the same order, each under a free label
+     */
+    static List<TemplateQuestion> withFreeLabels(List<TemplateQuestion> questions, Set<String> taken) {
+        var used = new HashSet<>(taken);
+        var out = new ArrayList<TemplateQuestion>(questions.size());
+        for (var question : questions) {
+            String label = question.label().strip();
+            String free = label;
+            for (int number = 2; used.contains(PlaceholderLabels.compared(free)); number++) {
+                String suffix = " " + number;
+                free = label.substring(0, Math.min(label.length(), MAX_LABEL - suffix.length()))
+                                .strip()
+                        + suffix;
+            }
+            used.add(PlaceholderLabels.compared(free));
+            out.add(new TemplateQuestion(
+                    question.key(),
+                    free,
+                    question.kind(),
+                    question.suggestion(),
+                    question.required(),
+                    question.limits()));
+        }
+        return out;
     }
 
     private static String strip(@Nullable String text) {

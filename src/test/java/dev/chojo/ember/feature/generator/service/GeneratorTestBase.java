@@ -175,6 +175,7 @@ public abstract class GeneratorTestBase extends RepositoryTestBase {
         var resolver = new PlaceholderResolver(
                 stations,
                 members,
+                accountRepo,
                 memberNameResolver,
                 profileFieldRepo,
                 profileFieldCore,

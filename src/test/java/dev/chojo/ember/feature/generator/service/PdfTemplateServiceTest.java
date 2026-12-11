@@ -22,6 +22,7 @@ import dev.chojo.ember.feature.generator.entity.FontStyle;
 import dev.chojo.ember.feature.generator.entity.FormBinding;
 import dev.chojo.ember.feature.generator.entity.FormField;
 import dev.chojo.ember.feature.generator.entity.FormFieldKind;
+import dev.chojo.ember.feature.generator.entity.MissingValue;
 import dev.chojo.ember.feature.generator.entity.PdfField;
 import dev.chojo.ember.feature.generator.entity.PdfFieldKind;
 import dev.chojo.ember.feature.generator.entity.SignatureRole;
@@ -64,6 +65,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -74,6 +76,7 @@ import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -645,6 +648,119 @@ class PdfTemplateServiceTest extends RepositoryTestBase {
         assertEquals(3, saved.version());
     }
 
+    /**
+     * A check field and the binding of a check box keep their condition, trimmed, and a blank one as none; a
+     * text field and the binding of a text field drop one.
+     */
+    @Test
+    void onlyACheckKeepsACondition() throws IOException {
+        var template = uploaded("Geschlecht", TestPdfs.withForm());
+        var other = new FieldRect(1, 100, 600, 250, 20);
+        String divers = "member.userType != \"weiblich\" && member.userType != \"männlich\"";
+        var sent = List.of(
+                compared(PdfFieldKind.CHECK, NAME, " " + divers + " "),
+                compared(PdfFieldKind.CHECK, other, "   "),
+                compared(PdfFieldKind.TEXT, new FieldRect(1, 100, 500, 250, 20), "member.userType == \"divers\""));
+        var bindings = List.of(
+                new FormBinding("agree", "{{member.fullName}}", " member.userType == \"weiblich\" "),
+                new FormBinding("person.name", "{{member.fullName}}", "member.userType == \"weiblich\""));
+
+        var saved = withFields(template, request("Geschlecht", null, sent, bindings, false));
+
+        assertEquals(
+                Arrays.asList(divers, null, null),
+                saved.fields().stream().map(PdfField::checkCondition).toList());
+        assertEquals(
+                List.of(
+                        new FormBinding("agree", "{{member.fullName}}", "member.userType == \"weiblich\""),
+                        new FormBinding("person.name", "{{member.fullName}}", null)),
+                saved.formBindings());
+        assertEquals(saved.fields(), templates.detail(owner, template.id()).fields());
+    }
+
+    /** A check with a condition needs no text of its own; the condition decides and its keys are checked. */
+    @Test
+    void aConditionStandsInForTheTextOfACheck() throws IOException {
+        var template = uploaded("Bedingung ohne Text", TestPdfs.withForm());
+        var field = new PdfField(
+                PdfFieldKind.CHECK,
+                NAME,
+                "",
+                11,
+                TextAlign.LEFT,
+                false,
+                null,
+                null,
+                FontStyle.REGULAR,
+                false,
+                false,
+                null,
+                false,
+                null,
+                false,
+                "member.userType == \"divers\"");
+        var binding = new FormBinding("agree", "", "!empty(member.userType)");
+
+        var saved = withFields(template, request("Bedingung ohne Text", null, List.of(field), List.of(binding), false));
+
+        assertEquals("member.userType == \"divers\"", saved.fields().getFirst().checkCondition());
+        assertEquals(List.of(binding), saved.formBindings());
+    }
+
+    /**
+     * A condition that cannot be read, that refers to a placeholder the template does not know or that is too
+     * long is refused.
+     */
+    @Test
+    void aConditionThatCannotBeUsedIsRefused() throws IOException {
+        var template = uploaded("Bedingung abgelehnt", TestPdfs.withForm());
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_CONDITION_NOT_READ,
+                () -> withFields(
+                        template,
+                        request("Bedingung abgelehnt", compared(PdfFieldKind.CHECK, NAME, "member.userType == "))));
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_PLACEHOLDER_UNKNOWN,
+                () -> withFields(
+                        template,
+                        request("Bedingung abgelehnt", compared(PdfFieldKind.CHECK, NAME, "member.nothing == \"x\""))));
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_CONDITION_NOT_READ,
+                () -> withFields(
+                        template,
+                        request(
+                                "Bedingung abgelehnt",
+                                null,
+                                List.of(),
+                                List.of(new FormBinding("agree", "{{member.fullName}}", "wenn(1, 2)")),
+                                false)));
+        String tooLong = "x".repeat(PdfLayoutChecks.MAX_CHECK_CONDITION + 1);
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_TEXT_TOO_LONG,
+                () -> withFields(
+                        template, request("Bedingung abgelehnt", compared(PdfFieldKind.CHECK, NAME, tooLong))));
+    }
+
+    private static PdfField compared(PdfFieldKind kind, FieldRect rect, String condition) {
+        return new PdfField(
+                kind,
+                rect,
+                "{{member.fullName}}",
+                11,
+                TextAlign.LEFT,
+                false,
+                null,
+                null,
+                FontStyle.REGULAR,
+                false,
+                false,
+                null,
+                false,
+                null,
+                false,
+                condition);
+    }
+
     /** A signature field keeps its text, trimmed, and whether it draws its line and prints the text. */
     @Test
     void aSignatureFieldKeepsItsTextAndItsTwoSwitches() throws IOException {
@@ -891,6 +1007,64 @@ class PdfTemplateServiceTest extends RepositoryTestBase {
                 () -> selfService.generate(as(lena), template.id(), lena.id()));
     }
 
+    /**
+     * Text and check fields take functions of placeholders: the first value there is, those there are joined,
+     * a check whose condition reads a function, and a function none of whose values is there is missing.
+     */
+    @Test
+    void fieldsTakeFunctionsOfPlaceholders() throws IOException {
+        var first = new FieldRect(1, 100, 600, 250, 20);
+        var missing = new FieldRect(1, 100, 400, 250, 20);
+        var crossed = new FieldRect(1, 100, 500, 20, 20);
+        var empty = new FieldRect(1, 200, 500, 20, 20);
+        String firstName = "coalesce(guardian1.fullName, member.firstName)";
+        var template = withFields(
+                uploaded("Funktionen PDF", TestPdfs.plain(1)),
+                request(
+                        "Funktionen PDF",
+                        text(NAME, "{{join(\" / \", guardian1.fullName, station.name, member.firstName)}}"),
+                        text(first, "{{ coalesce( guardian1.fullName ,member.fullName ) }}"),
+                        text(missing, "{{coalesce(guardian1.fullName, guardian2.fullName)}}"),
+                        checkOn(crossed, firstName + " == \"lena\""),
+                        checkOn(empty, firstName + " == \"Max\"")));
+
+        var preview = generation.preview(as(manager), template.id(), lena.id(), null);
+
+        byte[] pdf = Base64.getDecoder().decode(preview.pdfBase64());
+        String text = Objects.requireNonNull(PdfText.extract(pdf));
+        assertTrue(text.contains("PDF Vorlagen Wache / Lena"), text);
+        assertTrue(text.contains("Lena Schmidt"), text);
+        var picture = TestPdfs.picture(pdf);
+        assertTrue(TestPdfs.darkAt(picture, 110, 510));
+        assertFalse(TestPdfs.darkAt(picture, 210, 510));
+        assertEquals(
+                List.of("coalesce(guardian1.fullName, guardian2.fullName)"),
+                preview.missing().stream().map(MissingValue::key).toList());
+        assertTrue(
+                preview.missing().getFirst().label().startsWith("Formel mit: "),
+                preview.missing().toString());
+    }
+
+    private static PdfField checkOn(FieldRect rect, String condition) {
+        return new PdfField(
+                PdfFieldKind.CHECK,
+                rect,
+                "",
+                10,
+                TextAlign.LEFT,
+                false,
+                null,
+                null,
+                FontStyle.REGULAR,
+                false,
+                false,
+                null,
+                false,
+                null,
+                false,
+                condition);
+    }
+
     /** The preview names the characters no font can print, and shows labels where there is no member. */
     @Test
     void thePreviewNamesWhatCannotBePrinted() throws IOException {
@@ -915,5 +1089,38 @@ class PdfTemplateServiceTest extends RepositoryTestBase {
                         request("Vorschau PDF", text(NAME, "{{member.fullName}}")),
                         null,
                         null));
+    }
+
+    /** A preview without a member leaves a box with a condition empty rather than showing it as ticked. */
+    @Test
+    void aPreviewWithoutAMemberLeavesConditionsUnticked() throws IOException {
+        var box = new FieldRect(1, 100, 500, 20, 20);
+        var draft = request("Bedingung Vorschau", checkOn(box, "member.userType == \"Mitglied\""));
+        var template = withFields(uploaded("Bedingung Vorschau", TestPdfs.plain(1)), draft);
+
+        var labelled = generation.previewDraft(
+                as(manager, StationPermission.DOCUMENT_TEMPLATE_EDIT), draft, template.id(), null);
+
+        assertFalse(TestPdfs.darkAt(TestPdfs.picture(Base64.getDecoder().decode(labelled.pdfBase64())), 110, 510));
+    }
+
+    /** A text field prints the part of an if that its condition picks; an unknown key inside an if is refused. */
+    @Test
+    void aTextFieldPrintsThePartAnIfPicks() throws IOException {
+        var template = withFields(
+                uploaded("Wenn PDF", TestPdfs.plain(1)),
+                request(
+                        "Wenn PDF",
+                        text(NAME, "{{if(member.firstName == \"Lena\", \"Hallo Lena\", \"Hallo Gast\")}}"),
+                        text(new FieldRect(1, 100, 500, 250, 20), "{{if(age(member.birthDate) >= 0, \"geboren\")}}")));
+
+        var preview = generation.preview(as(manager), template.id(), lena.id(), null);
+
+        String text = Objects.requireNonNull(PdfText.extract(Base64.getDecoder().decode(preview.pdfBase64())));
+        assertTrue(text.contains("Hallo Lena"), text);
+        assertFalse(text.contains("Hallo Gast"), text);
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_PLACEHOLDER_UNKNOWN,
+                () -> withFields(template, request("Wenn PDF", text(NAME, "{{if(member.nothing == \"x\", \"a\")}}"))));
     }
 }

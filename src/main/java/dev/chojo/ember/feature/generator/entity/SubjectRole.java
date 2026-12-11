@@ -12,5 +12,9 @@ public enum SubjectRole {
     /** The member the document is about. */
     MEMBER,
     /** A guardian of that member whom the document names. */
-    GUARDIAN
+    GUARDIAN,
+    /** The member who issues the document, where the document reads one of their values. */
+    ISSUER,
+    /** The member who creates the document, where the document reads one of their values. */
+    CREATOR
 }

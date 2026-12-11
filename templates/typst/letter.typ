@@ -1,12 +1,18 @@
 #let data = json("data.json")
 
-#let placeholder(key) = {
+#let placeholder(key, gap: false) = {
   if key in data.values {
-    data.values.at(key).split(regex("\r?\n")).join(linebreak())
+    let value = data.values.at(key)
+    if value != "" {
+      value.split(regex("\r?\n")).join(linebreak())
+      if gap [ ]
+    }
   } else if data.showLabels {
     highlight(fill: luma(225), extent: 1pt)[\[#data.labels.at(key, default: key)\]]
+    if gap [ ]
   } else {
     box(width: 3cm, height: 0.9em, stroke: (bottom: 0.5pt + luma(120)))
+    if gap [ ]
   }
 }
 

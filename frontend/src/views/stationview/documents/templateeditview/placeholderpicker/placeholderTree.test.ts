@@ -5,7 +5,7 @@
  */
 import {describe, expect, it} from 'vitest'
 import {PlaceholderCategory, TemplateFinanceKind} from '@/api/generated/schema'
-import {CATALOGUE} from './fixtures'
+import {CATALOGUE, placeholderOf} from './fixtures'
 import {
     branchesAlong,
     offeredPlaceholders,
@@ -31,6 +31,11 @@ describe('the placeholders a place offers', () => {
         expect(keys(offeredPlaceholders(CATALOGUE, EVERYTHING))).toContain('member.calledName')
     })
 
+    it('leaves out a key templates wrote before, which is known for its label only', () => {
+        expect(keys(offeredPlaceholders(CATALOGUE, EVERYTHING))).not.toContain('pronoun.subject')
+        expect(keys(offeredPlaceholders(CATALOGUE, EVERYTHING))).toContain('member.pronoun.subject')
+    })
+
 })
 
 describe('the placeholders a template can name', () => {
@@ -44,14 +49,15 @@ describe('the placeholders a template can name', () => {
     })
 
     it('offers the finance values and no member to a finance template, and no finance value otherwise', () => {
-        const finance = {key: 'finance.amount', label: 'Betrag', category: PlaceholderCategory.FINANCE, path: ['Finanzen', 'Betrag'],
-            informal: false, eventOnly: false, dateKind: null}
+        const finance = placeholderOf('finance.amount', PlaceholderCategory.FINANCE, ['Finanzen', 'Betrag'])
         const withFinance = [...CATALOGUE, finance]
 
         expect(keys(placeholdersOfTemplate(withFinance, false))).not.toContain('finance.amount')
         const offered = keys(placeholdersOfTemplate(withFinance, false, TemplateFinanceKind.INVOICE))
         expect(offered).toContain('finance.amount')
         expect(offered).not.toContain('member.calledName')
+        expect(offered).not.toContain('member.pronoun.subject')
+        expect(offered).toContain('generatedBy.email')
     })
 })
 
@@ -61,15 +67,15 @@ describe('the path the picker walks', () => {
     it('has one category per category of the catalogue, in its order', () => {
         expect(tree.map(category => category.category)).toEqual([
             PlaceholderCategory.MEMBER,
-            PlaceholderCategory.PRONOUNS,
             PlaceholderCategory.GUARDIAN1,
             PlaceholderCategory.APPOINTMENT,
+            PlaceholderCategory.CREATOR,
         ])
         expect(tree[0]?.name).toBe('Mitglied')
     })
 
     it('splits the member into the details and the profile, and the profile by its headings', () => {
-        expect(names(tree[0]?.children ?? [])).toEqual(['branch:Stammdaten', 'branch:Profil'])
+        expect(names(tree[0]?.children ?? [])).toEqual(['branch:Stammdaten', 'branch:Profil', 'branch:Pronomen'])
         const profile = branchesAlong(tree, ['Mitglied', 'Profil']).at(-1)
         expect(names(profile?.children ?? [])).toEqual(['leaf:Schule', 'branch:Medizinisches'])
         const medical = branchesAlong(tree, ['Mitglied', 'Profil', 'Medizinisches']).at(-1)
@@ -77,11 +83,11 @@ describe('the path the picker walks', () => {
     })
 
     it('leads a possessive through its role and its place in the sentence', () => {
-        const steps = ['Pronomen', 'Wessen (sein / ihr)', 'Am Satzanfang']
+        const steps = ['Mitglied', 'Pronomen', 'Wessen (sein / ihr)', 'Am Satzanfang']
         const place = branchesAlong(tree, steps)
 
         expect(place.map(branch => branch.name)).toEqual(steps)
-        expect(names(place[2]?.children ?? [])).toEqual(['leaf:Seine / Ihre / Vornamens'])
+        expect(names(place[3]?.children ?? [])).toEqual(['leaf:Seine / Ihre / Vornamens'])
     })
 
     it('follows a trail only as far as it is still there', () => {
@@ -95,8 +101,8 @@ describe('the search of the picker', () => {
     it('finds by label, path and key, whatever the case, every word anywhere', () => {
         expect(keys(searchPlaceholders(CATALOGUE, 'allergien'))).toEqual(['profile.2', 'guardian1.profile.2'])
         expect(keys(searchPlaceholders(CATALOGUE, 'erziehungsberechtigte allergien'))).toEqual(['guardian1.profile.2'])
-        expect(keys(searchPlaceholders(CATALOGUE, 'pronoun.subject'))).toEqual(['pronoun.subject'])
-        expect(keys(searchPlaceholders(CATALOGUE, 'Satzanfang'))).toEqual(['pronoun.possessive.start.e'])
+        expect(keys(searchPlaceholders(CATALOGUE, 'member.pronoun.subject'))).toEqual(['member.pronoun.subject'])
+        expect(keys(searchPlaceholders(CATALOGUE, 'Satzanfang'))).toEqual(['member.pronoun.possessive.start.e'])
     })
 
     it('finds nothing for an empty search', () => {

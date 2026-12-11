@@ -271,6 +271,9 @@ public class WordFormImportService {
      * {@link FontChoice#MAX_SIZE} percent. A missing family without one is refused by name, so no form is
      * ever drawn in a font nobody chose.
      *
+     * <p>A question a place of the form asks takes a label of its own: two places of one label, or a label one of
+     * the owner's values carries, are numbered ({@link QuestionChecks#withFreeLabels}).
+     *
      * @param owner    the station or the association that keeps the template
      * @param file     the upload, or null where the request carried none
      * @param asked    the replacement of each missing family, by the family the form names
@@ -284,14 +287,15 @@ public class WordFormImportService {
         var form = converted(owner, upload.data(), drawing);
         if (form.fields().isEmpty()) throw DocumentRefusal.DOCUMENT_FORM_IMPORT_NO_FIELDS.raise();
         String name = checks.freeCopyName(owner, nameOf(upload.fileName()));
-        var made = templates.create(owner, request(name, null, form.questions()), authorId);
+        var questions = QuestionChecks.withFreeLabels(form.questions(), catalogue.takenLabels(owner));
+        var made = templates.create(owner, request(name, null, questions), authorId);
         pdfs.takeMade(owner, made.id(), name + ".pdf", form.pdf(), authorId);
-        var template = templates.update(owner, made.id(), request(name, form.fields(), form.questions()), authorId);
+        var template = templates.update(owner, made.id(), request(name, form.fields(), questions), authorId);
         log.info("Document template {} made from a Word form for {}", template.id(), owner);
         return new WordFormImport(
                 template,
                 form.recognised(),
-                form.questions().stream().map(TemplateQuestion::label).toList(),
+                questions.stream().map(TemplateQuestion::label).toList(),
                 form.unplaced(),
                 drawing.chosen().entrySet().stream()
                         .map(entry -> new FontReplacement(

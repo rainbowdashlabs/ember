@@ -26,6 +26,8 @@ import LetterImportField from './LetterImportField.vue'
 import PageSettings from './PageSettings.vue'
 import {printedPage, spacingOf} from './edgeSpacing'
 import {letterBlockOptions, type LetterCatalogue} from './letterBlockOptions'
+import IfDialog from './placeholderpicker/IfDialog.vue'
+import {useIfDialog} from './placeholderpicker/useIfDialog'
 import type {TemplateDraft} from './templateDraft'
 
 /**
@@ -73,7 +75,9 @@ const catalogue = computed<LetterCatalogue>(() => ({
   invoice: draft.value.financeKind === TemplateFinanceKind.INVOICE,
 }))
 
-provideBlockEditorOptions(() => letterBlockOptions(catalogue.value, LetterPart.BODY))
+const {open: ifOpen, source: ifSource, start: startIf, save: saveIf} = useIfDialog()
+provideBlockEditorOptions(() => letterBlockOptions(catalogue.value, LetterPart.BODY,
+  {open: startIf, label: t('documentTemplates.ifInsert')}))
 const bodyFont = useEditorFontArea(() => draft.value.page.bodyFont ?? null, () => draft.value.page.fontSizePt)
 
 function imported(rows: ContentRow[]) {
@@ -147,5 +151,7 @@ const footerFont = pageFont('footerFont')
     </div>
     <PageSettings v-model="draft.page" :fonts="catalogue.fonts" :default-family="defaultFamily" :fixed="fixedByEdges"
                   :linked="{headerFont: draft.headerEdgeId != null, footerFont: draft.footerEdgeId != null}"/>
+    <IfDialog v-if="ifOpen" v-model="ifOpen" :placeholders="catalogue.placeholders" :legal="catalogue.legal"
+              :source="ifSource" @save="saveIf"/>
   </div>
 </template>

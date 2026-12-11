@@ -16,8 +16,9 @@ import {
 } from './genderPronouns'
 
 /**
- * What one answer of a gender field stands for in a document: "er" or "sie" with their forms, the
- * member's first name, or pronouns of its own per language. A language left without words uses the name.
+ * What one answer of a gender field stands for in a document: "er" or "sie" with their forms and the
+ * salutation "Herr" or "Frau", the member's first name and no salutation, or words of its own per language. A
+ * language left without words uses the name, and a salutation left empty prints nothing.
  * The languages, the roles each asks a word for and the two predefined sets are the server's.
  */
 const pronouns = defineModel<AnswerPronouns | undefined>({required: true})
@@ -48,7 +49,7 @@ function wordOf(entry: PronounLanguage, role: PronounRole): string {
 
 function setWord(entry: PronounLanguage, role: PronounRole, word: string | null | undefined) {
   const current = pronouns.value ?? {}
-  const set: PronounSet = current[entry.code] ?? {subject: null, object: null, dative: null, possessive: null}
+  const set: PronounSet = current[entry.code] ?? {subject: null, object: null, dative: null, possessive: null, salutation: null}
   pronouns.value = {...current, [entry.code]: {...set, [ROLE_WORD[role]]: word?.trim() ? word : null}}
 }
 </script>
@@ -61,7 +62,7 @@ function setWord(entry: PronounLanguage, role: PronounRole, word: string | null 
       </SelectInput>
     </LabelledField>
     <div v-if="choice === 'OWN'" class="space-y-2">
-      <div v-for="entry in offer.languages" :key="entry.language" class="grid gap-2 sm:grid-cols-4">
+      <div v-for="entry in offer.languages" :key="entry.language" class="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         <LabelledField v-for="role in entry.roles" :key="role"
                        :label="t(`membersConfig.gender.role.${entry.language}.${role}`)">
           <TextInput :model-value="wordOf(entry, role)" maxlength="40"

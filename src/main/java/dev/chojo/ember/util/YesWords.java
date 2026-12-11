@@ -3,9 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-package dev.chojo.ember.feature.generator.service.pdf;
-
-import dev.chojo.ember.util.DocumentWord;
+package dev.chojo.ember.util;
 
 import java.util.Locale;
 import java.util.Set;

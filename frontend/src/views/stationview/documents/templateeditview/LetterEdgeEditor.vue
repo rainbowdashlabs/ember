@@ -16,6 +16,8 @@ import {provideBlockEditorOptions} from '@/composables/useBlockEditorOptions'
 import {useEditorFontArea} from '@/composables/useEditorFonts'
 import {internalContentContext} from '@/util/contentContext'
 import {letterBlockOptions, type LetterCatalogue} from './letterBlockOptions'
+import IfDialog from './placeholderpicker/IfDialog.vue'
+import {useIfDialog} from './placeholderpicker/useIfDialog'
 
 /**
  * The written area of a letter's header or footer, as it stands on the paper: shown as it prints, or
@@ -45,7 +47,9 @@ const props = withDefaults(defineProps<{
 
 const {t} = useI18n()
 
-provideBlockEditorOptions(() => letterBlockOptions(props.catalogue, LetterPart.LETTERHEAD))
+const {open: ifOpen, source: ifSource, start: startIf, save: saveIf} = useIfDialog()
+provideBlockEditorOptions(() => letterBlockOptions(props.catalogue, LetterPart.LETTERHEAD,
+  {open: startIf, label: t('documentTemplates.ifInsert')}))
 const font = useEditorFontArea(() => props.family, () => props.sizePt)
 const context = computed(() => internalContentContext(props.libraryUid ?? props.stationUid, props.title))
 const rendered = computed(() => rows.value as unknown as ContentRow[])
@@ -72,5 +76,7 @@ function open() {
       <ContentBlocks v-if="rows.length > 0" :rows="rendered" :context="context"/>
       <MutedText v-else size="sm" tag="p">{{ t('documentTemplates.edgeEmpty') }}</MutedText>
     </div>
+    <IfDialog v-if="ifOpen" v-model="ifOpen" :placeholders="catalogue.placeholders" :legal="catalogue.legal"
+              :source="ifSource" @save="saveIf"/>
   </div>
 </template>

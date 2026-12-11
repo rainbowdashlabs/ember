@@ -88221,9 +88221,12 @@
           },
           "text" : {
             "type" : "string"
+          },
+          "checkCondition" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "fieldName", "text" ]
+        "required" : [ "fieldName", "text", "checkCondition" ]
       },
       "FormDraft" : {
         "type" : "object",
@@ -101348,9 +101351,12 @@
           },
           "keepSize" : {
             "type" : "boolean"
+          },
+          "checkCondition" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "kind", "rect", "text", "fontSize", "align", "wrap", "role", "fontFamily", "fontStyle", "withoutLine", "printText", "statement", "required", "maxLength", "keepSize" ]
+        "required" : [ "kind", "rect", "text", "fontSize", "align", "wrap", "role", "fontFamily", "fontStyle", "withoutLine", "printText", "statement", "required", "maxLength", "keepSize", "checkCondition" ]
       },
       "PdfFieldKind" : {
         "type" : "string",
@@ -101751,9 +101757,18 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "values" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "offered" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "key", "label", "category", "path", "informal", "eventOnly", "dateKind" ]
+        "required" : [ "key", "label", "category", "path", "informal", "eventOnly", "dateKind", "values", "offered" ]
       },
       "PlaceholderCatalogueResponse" : {
         "type" : "object",
@@ -101790,7 +101805,7 @@
       },
       "PlaceholderCategory" : {
         "type" : "string",
-        "enum" : [ "MEMBER", "PRONOUNS", "GUARDIAN1", "GUARDIAN2", "STATION", "ASSOCIATION", "APPOINTMENT", "ISSUER", "DOCUMENT", "FINANCE", "QUESTION" ]
+        "enum" : [ "MEMBER", "GUARDIAN1", "GUARDIAN2", "STATION", "ASSOCIATION", "APPOINTMENT", "ISSUER", "CREATOR", "DOCUMENT", "FINANCE", "QUESTION" ]
       },
       "PlaceholderValues" : {
         "type" : "object",
@@ -103404,7 +103419,7 @@
       },
       "PronounRole" : {
         "type" : "string",
-        "enum" : [ "SUBJECT", "OBJECT", "DATIVE", "POSSESSIVE" ]
+        "enum" : [ "SUBJECT", "OBJECT", "DATIVE", "POSSESSIVE", "SALUTATION" ]
       },
       "PronounSet" : {
         "type" : "object",
@@ -103420,9 +103435,12 @@
           },
           "possessive" : {
             "type" : [ "string", "null" ]
+          },
+          "salutation" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "subject", "object", "dative", "possessive" ]
+        "required" : [ "subject", "object", "dative", "possessive", "salutation" ]
       },
       "ProtocolChecksRequest" : {
         "type" : "object",

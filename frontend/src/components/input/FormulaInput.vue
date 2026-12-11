@@ -4,172 +4,133 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { ref, computed, nextTick, useId } from 'vue'
+import {computed, nextTick, ref, useId} from 'vue'
+import {useI18n} from 'vue-i18n'
+import {formulaCompletion} from '@/util/formula'
+import FormulaSuggestionList from './formula/FormulaSuggestionList.vue'
+import FormulaProblemHint from './formula/FormulaProblemHint.vue'
+import {formulaSuggestions, type FormulaReference, type FormulaSuggestion} from './formula/formulaSuggestions'
 
+/** A field of a waiting list a formula can refer to, with the answers it can have where it has a set of them. */
 interface FieldInfo {
   name: string
   type?: string
+  values?: readonly string[]
 }
 
+/**
+ * The score formula of a waiting list, with fields written as {@code [Feldname]}. An open bracket offers the
+ * fields and the waiting times, a word offers the functions, and after {@code ==} or {@code !=} a field with a
+ * set of answers offers them. A mistake is marked under the input while it is typed
+ * ({@link FormulaProblemHint}).
+ */
 const modelValue = defineModel<string>({required: true})
 
 const props = defineProps<{
   placeholder?: string
   fields: FieldInfo[]
-  /** What a label's `for` names, generated where the caller gives none. */
+  /** The id a label's `for` points to, generated where the caller gives none. */
   id?: string
 }>()
 
+const {t} = useI18n()
 const generatedId = useId()
+const listId = `${generatedId}-suggestions`
+
+const WAITING_TIMES = ['wartezeit_tage', 'wartezeit_monate', 'wartezeit_quartale', 'wartezeit_jahre']
 
 const inputRef = ref<HTMLInputElement | null>(null)
-const showSuggestions = ref(false)
-const selectedIndex = ref(0)
-const cursorPos = ref(0)
+const cursor = ref<number | null>(null)
+const selected = ref(0)
 
-const builtInFields = [
-  'wartezeit_tage', 'wartezeit_monate', 'wartezeit_quartale', 'wartezeit_jahre',
-]
+const references = computed<FormulaReference[]>(() => [
+  ...props.fields.map(field => ({name: field.name, label: field.name, hint: field.type, values: field.values})),
+  ...WAITING_TIMES.map(name => ({name, label: name, hint: t('formula.suggestion.waitingTime')})),
+])
 
-const allSuggestions = computed(() => {
-  const fieldSuggestions = props.fields.map(f => ({ label: f.name, hint: f.type ?? '', wrap: 'bracket' as const }))
-  const builtIn = builtInFields.map(f => ({ label: f, hint: 'Wartezeit', wrap: 'bracket' as const }))
-  const ageFunctions = props.fields.map(f => ({ label: `age([${f.name}])`, hint: 'Alter', wrap: 'none' as const }))
-  return [...fieldSuggestions, ...builtIn, ...ageFunctions]
+const suggestions = computed<FormulaSuggestion[]>(() => {
+  if (cursor.value === null) return []
+  const completion = formulaCompletion(modelValue.value.slice(0, cursor.value), 'bracketed')
+  return formulaSuggestions(completion, references.value, 'bracketed', {
+    function: t('formula.suggestion.function'),
+    answer: t('formula.suggestion.answer'),
+    signature: name => t(`formula.signature.${name}`),
+  })
 })
 
-/** What has been typed inside the open bracket, or null when the cursor is not in one. */
-const currentPartial = ref<string | null>(null)
-
-const filteredSuggestions = computed(() => {
-  const partial = currentPartial.value
-  if (partial === null) return []
-  const term = partial.toLowerCase()
-  if (!term) return allSuggestions.value
-  return allSuggestions.value.filter(s => s.label.toLowerCase().includes(term))
-})
-
-/**
- * An open bracket with nothing typed yet is the moment somebody who does not remember the field
- * names needs them, so it reads as an empty term rather than as no bracket at all.
- */
-function extractPartial(text: string, pos: number): string | null {
-  const bracketStart = text.lastIndexOf('[', pos - 1)
-  if (bracketStart === -1) return null
-  const closeBracket = text.indexOf(']', bracketStart)
-  if (closeBracket !== -1 && closeBracket < pos) return null
-  return text.substring(bracketStart + 1, pos)
+function follow() {
+  cursor.value = inputRef.value?.selectionStart ?? null
+  selected.value = 0
 }
 
 function onInput(event: Event) {
-  const input = event.target as HTMLInputElement
-  const pos = input.selectionStart ?? 0
-  cursorPos.value = pos
-  currentPartial.value = extractPartial(input.value, pos)
-  modelValue.value = input.value
-  showSuggestions.value = currentPartial.value !== null
-  selectedIndex.value = 0
+  modelValue.value = (event.target as HTMLInputElement).value
+  follow()
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (!showSuggestions.value) return
+  if (suggestions.value.length === 0) return
   if (event.key === 'ArrowDown') {
     event.preventDefault()
-    selectedIndex.value = Math.min(selectedIndex.value + 1, filteredSuggestions.value.length - 1)
+    selected.value = Math.min(selected.value + 1, suggestions.value.length - 1)
   } else if (event.key === 'ArrowUp') {
     event.preventDefault()
-    selectedIndex.value = Math.max(selectedIndex.value - 1, 0)
+    selected.value = Math.max(selected.value - 1, 0)
   } else if (event.key === 'Enter' || event.key === 'Tab') {
-    const suggestion = filteredSuggestions.value[selectedIndex.value]
-    if (suggestion) {
-      event.preventDefault()
-      applySuggestion(suggestion)
-    }
+    const suggestion = suggestions.value[selected.value]
+    if (!suggestion) return
+    event.preventDefault()
+    pick(suggestion)
   } else if (event.key === 'Escape') {
-    showSuggestions.value = false
+    event.stopPropagation()
+    cursor.value = null
   }
 }
 
-/**
- * Puts a picked suggestion in at the cursor. One that wraps nothing, such as {@code age([field])},
- * replaces everything from the opening bracket with its full label.
- */
-function applySuggestion(suggestion: { label: string; wrap: 'bracket' | 'none' }) {
+/** Puts a picked entry in place of what was typed of it, a field with its closing bracket where one follows. */
+function pick(suggestion: FormulaSuggestion) {
   const text = modelValue.value
-  const pos = cursorPos.value
-  const bracketStart = text.lastIndexOf('[', pos - 1)
-  if (bracketStart === -1) return
-
-  let newValue: string
-  let newPos: number
-
-  if (suggestion.wrap === 'none') {
-    const before = text.substring(0, bracketStart)
-    const after = text.substring(pos)
-    const trimmedAfter = after.startsWith(']') ? after.substring(1) : after
-    newValue = before + suggestion.label + trimmedAfter
-    newPos = before.length + suggestion.label.length
-  } else {
-    const before = text.substring(0, bracketStart + 1)
-    const after = text.substring(pos)
-    const needsClose = !after.startsWith(']')
-    newValue = before + suggestion.label + (needsClose ? ']' : '') + after
-    newPos = bracketStart + 1 + suggestion.label.length + (needsClose ? 1 : 0)
-  }
-
-  modelValue.value = newValue
-  showSuggestions.value = false
-  currentPartial.value = null
+  const end = cursor.value ?? text.length
+  const after = text.slice(end)
+  const rest = suggestion.insert.endsWith(']') && after.startsWith(']') ? after.slice(1) : after
+  const before = text.slice(0, suggestion.start) + suggestion.insert
+  modelValue.value = before + rest
+  cursor.value = null
   nextTick(() => {
-    if (inputRef.value) {
-      inputRef.value.setSelectionRange(newPos, newPos)
-      inputRef.value.focus()
-    }
+    inputRef.value?.setSelectionRange(before.length, before.length)
+    inputRef.value?.focus()
   })
 }
 
-function onClick() {
-  if (inputRef.value) {
-    const pos = inputRef.value.selectionStart ?? 0
-    cursorPos.value = pos
-    currentPartial.value = extractPartial(inputRef.value.value, pos)
-    showSuggestions.value = currentPartial.value !== null
-  }
-}
-
 function onBlur() {
-  setTimeout(() => { showSuggestions.value = false }, 200)
+  cursor.value = null
 }
 </script>
 
 <template>
-  <div class="relative">
-    <input
-      :id="id ?? generatedId"
-      ref="inputRef"
-      :value="modelValue"
-      :placeholder="placeholder"
-      class="w-full rounded-theme border border-bg-light-accent dark:border-bg-dark-accent bg-bg-light dark:bg-bg-dark text-(--text) px-3 py-1.5 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed font-mono"
-      type="text"
-      @input="onInput"
-      @keydown="onKeydown"
-      @click="onClick"
-      @blur="onBlur"
-    />
-    <div
-      v-if="showSuggestions && filteredSuggestions.length > 0"
-      class="absolute left-0 right-0 top-full mt-1 z-20 rounded-theme border border-bg-light-accent dark:border-bg-dark-accent bg-bg-light dark:bg-bg-dark shadow-lg max-h-48 overflow-y-auto"
-    >
-      <button
-        v-for="(suggestion, i) in filteredSuggestions"
-        :key="suggestion.label"
-        :class="i === selectedIndex ? 'bg-primary/10 text-primary' : 'hover:bg-(--bg-accent)/30'"
-        class="w-full text-left px-3 py-1.5 text-sm font-mono flex items-center justify-between gap-2"
-        @mousedown.prevent="applySuggestion(suggestion)"
-      >
-        <span>{{ suggestion.wrap === 'bracket' ? `[${suggestion.label}]` : suggestion.label }}</span>
-        <span v-if="suggestion.hint" class="text-xs text-(--text-muted) font-sans">{{ suggestion.hint }}</span>
-      </button>
+  <div class="space-y-1">
+    <div class="relative">
+      <input
+        :id="id ?? generatedId"
+        ref="inputRef"
+        :value="modelValue"
+        :placeholder="placeholder"
+        class="w-full rounded-theme border border-bg-light-accent dark:border-bg-dark-accent bg-bg-light dark:bg-bg-dark text-(--text) px-3 py-1.5 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed font-mono"
+        type="text"
+        role="combobox"
+        :aria-expanded="suggestions.length > 0"
+        :aria-controls="listId"
+        aria-autocomplete="list"
+        :aria-activedescendant="suggestions.length > 0 ? `${listId}-${selected}` : undefined"
+        @input="onInput"
+        @keydown="onKeydown"
+        @click="follow"
+        @keyup.left="follow"
+        @keyup.right="follow"
+        @blur="onBlur"
+      />
+      <FormulaSuggestionList :id="listId" :suggestions="suggestions" :selected="selected" @pick="pick"/>
     </div>
+    <FormulaProblemHint :formula="modelValue" syntax="bracketed"/>
   </div>
 </template>
