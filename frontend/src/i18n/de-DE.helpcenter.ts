@@ -2513,7 +2513,8 @@ volumes:
             conditionsFunctionsText: 'Dazu gibt es Funktionen. in(Feld, "a", "b") trifft zu, wenn der Wert einer der '
                 + 'genannten ist, und empty(Feld), wenn das Feld leer ist. age(Datum) zählt die vollen Jahre bis zum '
                 + 'Tag des Dokuments, age(Datum, Termin) bis zu einem anderen Tag, etwa dem Beginn des Termins. '
-                + 'concat("Herr ", Nachname) setzt Texte zusammen.',
+                + 'Texte setzt du mit + zusammen, etwa "Herr " + Nachname, oder mit concat("Herr ", Nachname). Zwei '
+                + 'Zahlen zählt + zusammen.',
             conditionsMissingText: 'Fehlt ein Wert, trifft kein Vergleich mit ihm zu, auch kein !=. Ein Ankreuzfeld '
                 + 'bleibt dann leer. Ist keiner der Werte seiner Bedingung vorhanden, steht die Bedingung unter den '
                 + 'fehlenden Werten.',

@@ -6,9 +6,11 @@
 package dev.chojo.ember.util.formula;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -199,6 +201,28 @@ class FormulaTest {
         assertEquals(Optional.empty(), text("join(\", \", [Telefon], [Fax])", values));
         assertEquals(Optional.of("Herr Weber"), text("concat(\"Herr \", [Nachname])", values));
         assertEquals(Optional.of("Herr "), text("concat(\"Herr \", [Fax])", values));
+    }
+
+    /** + joins where a side is a text that is no number, and adds two numbers, also numbers written as text. */
+    @Test
+    void plusJoinsTextsAndAddsNumbers() {
+        var values = Map.of("Vorname", "Anna", "Nachname", "Weber", "Alter", "12");
+        assertEquals(Optional.of("Anna Weber"), text("[Vorname] + \" \" + [Nachname]", values));
+        assertEquals(Optional.of("Herr "), text("\"Herr \" + [Fehlt]", values));
+        assertEquals(Optional.of("13"), text("[Alter] + 1", values));
+        assertEquals(Optional.of("3"), text("\"1\" + \"2\"", values));
+        assertEquals(Optional.of("Alter: 12"), text("\"Alter: \" + [Alter]", values));
+        assertTrue(evaluate("[Fehlt] + 1", values).missing());
+        assertEquals(Optional.of("Anna"), text("[Vorname] + [Fehlt]", values));
+        assertEquals(Optional.of("12 34"), text("[a] + \" \" + [b]", Map.of("a", "12", "b", "34")));
+    }
+
+    /** A long chain of + on texts evaluates every part once, so its time grows with its length, not doubling. */
+    @Test
+    @Timeout(5)
+    void aLongChainOfPlusEvaluatesEachPartOnce() {
+        String formula = String.join(" + ", Collections.nCopies(60, "[x]"));
+        assertEquals(Optional.of("a".repeat(60)), text(formula, Map.of("x", "a")));
     }
 
     /** A blank written in quotes stays where texts are put together; an empty value is still left out. */

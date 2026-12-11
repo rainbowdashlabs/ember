@@ -116,6 +116,10 @@ sealed interface Expression {
      * {@code + - * /} on numbers; missing where a side is no number, zero for a division by zero, as the
      * waiting list has always counted it.
      *
+     * <p>{@code +} with a text on either side that does not read as a number joins the two as texts instead, a
+     * missing side as nothing and a text written in quotes as written, so {@code "Herr " + name} keeps its
+     * blank. Two numbers, also texts that read as numbers, are added.
+     *
      * @param operator one of {@code + - * /}
      * @param left     the left side
      * @param right    the right side
@@ -123,8 +127,13 @@ sealed interface Expression {
     record Arithmetic(char operator, Expression left, Expression right) implements Expression {
         @Override
         public Value evaluate(Evaluation evaluation) {
-            OptionalDouble a = evaluation.operand(left.evaluate(evaluation)).number();
-            OptionalDouble b = evaluation.operand(right.evaluate(evaluation)).number();
+            Value first = left.evaluate(evaluation);
+            Value second = right.evaluate(evaluation);
+            if (operator == '+' && (isWord(left, first) || isWord(right, second))) {
+                return Value.Joined.of(joinable(left, first) + joinable(right, second));
+            }
+            OptionalDouble a = evaluation.operand(first).number();
+            OptionalDouble b = evaluation.operand(second).number();
             if (a.isEmpty() || b.isEmpty()) return Value.Missing.INSTANCE;
             double x = a.getAsDouble();
             double y = b.getAsDouble();
@@ -137,6 +146,30 @@ sealed interface Expression {
                         default -> throw new IllegalStateException("Not arithmetic: " + operator);
                     });
         }
+    }
+
+    /**
+     * @param expression a side of {@code +}
+     * @param value      what it came to
+     * @return whether it is a text that reads as no number, which {@code +} joins rather than adds; a text
+     *     written in quotes counts as written, so {@code " "} is a text even though it is only a blank
+     */
+    private static boolean isWord(Expression expression, Value value) {
+        if (expression instanceof Text(String written))
+            return !written.isEmpty() && Value.of(written).number().isEmpty();
+        return value instanceof Value.Joined
+                || (value instanceof Value.Text && value.number().isEmpty());
+    }
+
+    /**
+     * @param expression a side of {@code +}
+     * @param value      what it came to, evaluated once
+     * @return its part of a joined text: a text written in quotes as written, anything else as its text, and
+     *     nothing where it has none
+     */
+    private static String joinable(Expression expression, Value value) {
+        if (expression instanceof Text(String written)) return written;
+        return value.text().orElse("");
     }
 
     /**

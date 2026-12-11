@@ -123,6 +123,37 @@ public sealed interface Value {
     }
 
     /**
+     * A text put together by {@code +}, which stays a text even where it reads like a number, such as
+     * {@code "12 "} on its way to {@code "12 34"}, so a further {@code +} joins it rather than adding to it.
+     *
+     * @param value the text, never blank
+     */
+    record Joined(String value) implements Value {
+        /**
+         * @param text a text put together, or a blank one
+         * @return the text, or {@link Missing} where it is blank
+         */
+        static Value of(String text) {
+            return text.isBlank() ? Missing.INSTANCE : new Joined(text);
+        }
+
+        @Override
+        public boolean holds() {
+            return YesWords.saysYes(value);
+        }
+
+        @Override
+        public OptionalDouble number() {
+            return OptionalDouble.empty();
+        }
+
+        @Override
+        public Optional<String> text() {
+            return Optional.of(value);
+        }
+    }
+
+    /**
      * A number, finite where it is made through {@link Value#number(double)}.
      *
      * @param value the number
