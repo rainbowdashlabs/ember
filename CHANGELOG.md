@@ -52,6 +52,7 @@ Organisations keep their finances in Ember: accounts, bookings, invoices and bud
 - **Hints in dialogs.** The explanation behind an info icon was cut off inside dialogs and showed twice on a desktop browser. It now opens above the icon in full, once.
 - **Large numbers moved with an organisation.** In some cases an organisation moved to another server lost large numbers on the way, such as file sizes above 2 GB. They now arrive unchanged.
 - **New appointments read as restricted.** In some cases a newly created appointment was treated as meant for only part of the organisation, so it could not be shared with partners right away. A new appointment is now read as open to everybody unless an audience is set.
+- **Sealing with some timestamp services.** In some cases a signed document could not be sealed, because the timestamp together with the certificates took more room than the document kept for it. Seals and timestamps now keep enough room.
 
 ## v26.28.2
 

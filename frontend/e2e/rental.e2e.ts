@@ -39,6 +39,14 @@ async function undoAll(undos: (() => Promise<void>)[]): Promise<void> {
     expect(failures, 'every change of the story is taken back').toEqual([])
 }
 
+/** What a story sets on the rental besides opening it: the benches' public prices and the longest a loan lasts. */
+interface RentalSetup {
+    /** The benches' public prices in cents, a flat 5 € per loan where left out. */
+    prices?: {dayCents?: number, weekendCents?: number, weekCents?: number, rentalCents?: number}
+    /** The longest a loan of the station lasts, as the station has it where left out. */
+    longestDays?: number
+}
+
 /**
  * Opens the public rental of the manager's station for one story and gives back how to close it again.
  *
@@ -51,9 +59,11 @@ async function undoAll(undos: (() => Promise<void>)[]): Promise<void> {
  * before it fails, and closing takes back everything even where one undo fails.
  *
  * <p>The benches are an inventory of the story's own, offered to the public with a maximum per request of 30, so a
- * guest may ask for twenty.
+ * guest may ask for twenty, at the prices the story sets.
+ *
+ * @param setup the prices and the longest period of the story, a flat 5 € and the station's own period where left out
  */
-async function openRental(manager: Page, admin: Page): Promise<OpenRental> {
+async function openRental(manager: Page, admin: Page, setup: RentalSetup = {}): Promise<OpenRental> {
     const headers = await apiHeaders(manager)
     const stationUid = headers['X-Station-Id']
     expect(stationUid, 'the manager works at a station').toBeTruthy()
@@ -83,7 +93,13 @@ async function openRental(manager: Page, admin: Page): Promise<OpenRental> {
         const {stationId: _station, ...settings} = (await read.json()).settings
         await checked('the rental opens', manager.request.put('/api/v1/lending/rental/settings', {
             headers,
-            data: {...settings, enabled: true, termsText: 'Bitte sauber und pünktlich zurückbringen.', noticeDays: 0},
+            data: {
+                ...settings,
+                enabled: true,
+                termsText: 'Bitte sauber und pünktlich zurückbringen.',
+                noticeDays: 0,
+                longestDays: setup.longestDays ?? settings.longestDays,
+            },
         }))
         undos.push(async () => {
             await checked('the rental settings are put back',
@@ -108,7 +124,7 @@ async function openRental(manager: Page, admin: Page): Promise<OpenRental> {
             {headers, data: {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []}}))
         await checked('the benches carry public terms', manager.request.put(
             `/api/v1/lending/terms/inventory/${inventoryId}?audience=PUBLIC`,
-            {headers, data: {rentalCents: 500, priceNote: null, maxPerRequest: 30, position: null}}))
+            {headers, data: {...(setup.prices ?? {rentalCents: 500}), priceNote: null, maxPerRequest: 30, position: null}}))
 
         return {
             stationUid: stationUid!,
@@ -154,6 +170,26 @@ async function guestPage(browser: Browser, keepsStorage = true): Promise<Page> {
     return page
 }
 
+/**
+ * Picks a day in the list's calendar, turning to later months until the month holding the day shows, and waits until
+ * the calendar has taken the pick, since a click while the previous pick is still being checked is dropped.
+ */
+async function pickDay(guest: Page, day: string): Promise<void> {
+    const calendar = guest.getByTestId('lending-list-calendar')
+    const days = calendar.locator('[data-day]')
+    await expect(days.first(), 'the calendar shows its month').toBeVisible()
+    for (let turns = 0; turns < 3; turns++) {
+        const last = await days.last().getAttribute('data-day')
+        if (last !== null && last >= day) break
+        await calendar.getByRole('button', {name: 'Nächster Monat'}).click()
+        await expect(days.last(), 'the next month shows').not.toHaveAttribute('data-day', last ?? '')
+    }
+    const cell = calendar.locator(`[data-day="${day}"]`).first()
+    await expect(cell, `the calendar reaches ${day}`).toBeVisible()
+    await cell.click()
+    await expect(cell, `the calendar takes ${day}`).toHaveAttribute('aria-pressed', 'true')
+}
+
 /** Puts a number of the story's benches on the guest's list from their product page. */
 async function addBenches(guest: Page, rental: OpenRental, count: number): Promise<void> {
     await guest.goto(`/public/org/${rental.stationUid}/rental/${rental.inventoryId}`)
@@ -190,6 +226,7 @@ test.describe('Public rental', () => {
                 await form.getByTestId('rental-request-mail').fill(mail)
                 await form.getByTestId('rental-request-phone').fill('0170 1234567')
                 await form.getByTestId('rental-request-occasion').fill('Sommerfest')
+                await form.getByTestId('rental-request-billing-address').fill(`${name}\nGartenweg 2\n12345 Musterstadt`)
                 await form.getByTestId('rental-request-consent').check()
                 await form.getByTestId('rental-request-send').click()
                 await expect(guest.getByTestId('rental-request-sent'), 'the request is taken').toBeVisible()
@@ -288,6 +325,101 @@ test.describe('Public rental', () => {
                 await expect(guest.getByTestId('public-rental-not-kept'), 'and the page shows it is kept for the visit only').toBeVisible()
             } finally {
                 await guest.context().close()
+                await rental.close()
+            }
+        })
+
+    /**
+     * Benches priced per day, per weekend and per week: for seven days the estimate takes the week, and the list
+     * shows how the days are priced.
+     */
+    test('the estimate of seven days takes the week price',
+        async ({browser, partnerManagerPage: manager, adminPage: admin}) => {
+            const rental = await openRental(manager, admin, {prices: {dayCents: 300, weekendCents: 700, weekCents: 1500}})
+            const guest = await guestPage(browser)
+            try {
+                await addBenches(guest, rental, 2)
+                await guest.goto(`/public/org/${rental.stationUid}/rental/list`)
+                await pickDay(guest, stationDayAhead(10))
+                await pickDay(guest, stationDayAhead(16))
+
+                await expect(guest.getByTestId('lending-price-cover'), 'the line is priced as one week').toHaveText('Berechnet als 1 Woche')
+                await expect(guest.getByTestId('public-rental-estimate'), 'two benches for a week').toContainText('30,00')
+            } finally {
+                await guest.context().close()
+                await rental.close()
+            }
+        })
+
+    /** A station lends for three days at most: a guest picking four is shown the bound and asked for no estimate. */
+    test('a guest cannot rent for longer than the station lends',
+        async ({browser, partnerManagerPage: manager, adminPage: admin}) => {
+            const rental = await openRental(manager, admin, {prices: {dayCents: 300}, longestDays: 3})
+            const guest = await guestPage(browser)
+            try {
+                await addBenches(guest, rental, 1)
+                await guest.goto(`/public/org/${rental.stationUid}/rental/list`)
+                await pickDay(guest, stationDayAhead(10))
+                await pickDay(guest, stationDayAhead(13))
+
+                await expect(guest.getByTestId('public-rental-too-long'), 'the four days are too long').toContainText('3 Tage')
+                await expect(guest.getByTestId('public-rental-estimate')).toHaveCount(0)
+                const asked = await guest.request.get(`/api/v1/public/station/${rental.stationUid}/rental/estimate`, {
+                    params: {from: stationDayAhead(10), to: stationDayAhead(13), lines: `inventory-${rental.inventoryId}:1`},
+                })
+                expect(asked.ok(), 'the station refuses the four days').toBeFalsy()
+                expect(await asked.text()).toContain('X-238')
+                const sent = await guest.request.post(`/api/v1/public/station/${rental.stationUid}/rental/requests`, {data: {
+                    name: unique('Langgast'),
+                    mail: 'langgast@example.org',
+                    phone: null,
+                    occasion: 'Zeltlager',
+                    dateFrom: stationDayAhead(10),
+                    dateTo: stationDayAhead(13),
+                    lines: [{target: `inventory-${rental.inventoryId}`, quantity: 1}],
+                    answers: {},
+                    billingAddress: 'Langgast\nWeg 1\n12345 Musterstadt',
+                    consent: true,
+                    website: '',
+                }})
+                expect(sent.ok(), 'the station refuses a request for the four days').toBeFalsy()
+                expect(await sent.text()).toContain('X-238')
+            } finally {
+                await guest.context().close()
+                await rental.close()
+            }
+        })
+
+    /** A loan of nine days agreed at once takes one charge for the week and one for the two days left. */
+    test('a guest loan is charged per unit its days are priced in',
+        async ({partnerManagerPage: manager, adminPage: admin}) => {
+            const rental = await openRental(manager, admin, {prices: {dayCents: 300, weekCents: 1500}})
+            const headers = await apiHeaders(manager)
+            const name = unique('Wochengast')
+            try {
+                const made = await manager.request.post('/api/v1/lending/guest-loans', {headers, data: {
+                    name,
+                    mail: `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}@example.org`,
+                    phone: null,
+                    dateFrom: stationDayAhead(40),
+                    dateTo: stationDayAhead(48),
+                    occasion: 'Zeltlager',
+                    lines: [{inventoryId: rental.inventoryId, artId: null, itemId: null, quantity: 2}],
+                }})
+                expect(made.ok(), `the loan is made (${await made.text()})`).toBeTruthy()
+                const loanId: number = (await made.json()).id
+                rental.undoLoan(loanId)
+
+                const read = await manager.request.get(`/api/v1/lending/requests/${loanId}/charges`, {headers})
+                expect(read.ok(), 'the charges are read').toBeTruthy()
+                const charges: {unit: string, quantity: number, unitPriceCents: number}[] = (await read.json()).charges
+                expect(charges.map(charge => [charge.unit, Number(charge.quantity), charge.unitPriceCents]))
+                    .toEqual(expect.arrayContaining([['Wochen', 1, 3000], ['Tage', 2, 600]]))
+                expect(charges).toHaveLength(2)
+
+                await manager.goto(`/org/inventory/lending/request/${loanId}`)
+                await expect(manager.getByTestId('loan-charges'), 'the request page shows the charges').toBeVisible()
+            } finally {
                 await rental.close()
             }
         })
