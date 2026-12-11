@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.generator.service.pdf;
 
+import dev.chojo.ember.util.YesWords;
 import org.jspecify.annotations.Nullable;
 
 /**
