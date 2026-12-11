@@ -8,6 +8,7 @@ import {computed, onMounted, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
+import MultiSelectDropdown from '@/components/input/select/MultiSelectDropdown.vue'
 import IconButton from '@/components/button/IconButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import Alert from '@/components/feedback/Alert.vue'
@@ -77,8 +78,9 @@ watch(() => caretakers.value.map(entry => entry.groupId), async (ids) => {
 
 const nameOf = (groupId: number) => groups.value.find(group => group.id === groupId)?.name ?? `#${groupId}`
 
-const offered = computed(() =>
-  groups.value.filter(group => !caretakers.value.some(entry => entry.groupId === group.id)))
+const groupOptions = computed(() => groups.value.map(group => ({value: String(group.id), label: group.name})))
+
+const chosenIds = computed(() => caretakers.value.map(entry => String(entry.groupId)))
 
 /**
  * Whether the group is known to lack the right to list members, which leaves its care without effect. A
@@ -90,9 +92,14 @@ function listsNoMembers(groupId: number): boolean {
   return !reaches(hierarchy.value, granted.map(entry => entry.permission), StationPermission.MEMBER_LIST)
 }
 
-function add(value: string) {
-  if (!value) return
-  caretakers.value = [...caretakers.value, {groupId: Number(value), access: FieldCareAccess.READ}]
+/** Takes the ticked groups over: those already chosen keep their access, newly ticked ones start reading. */
+function choose(ids: string[]) {
+  const chosen = new Set(ids.map(Number))
+  const kept = caretakers.value.filter(entry => chosen.has(entry.groupId))
+  const added = [...chosen]
+    .filter(groupId => !kept.some(entry => entry.groupId === groupId))
+    .map(groupId => ({groupId, access: FieldCareAccess.READ}))
+  caretakers.value = [...kept, ...added]
 }
 
 function setAccess(groupId: number, access: FieldCareAccess) {
@@ -155,12 +162,9 @@ async function grantList(groupId: number) {
         </Alert>
       </div>
       <Alert v-if="grantFailed" variant="error">{{ t('membersConfig.caretakers.grantFailed') }}</Alert>
-      <SelectInput v-if="mayGrantRead && offered.length > 0" model-value="" class="w-full" data-testid="field-caretaker-add"
-                   :aria-label="t('membersConfig.caretakers.add')"
-                   @update:model-value="value => add(String(value))">
-        <option value="">{{ t('membersConfig.caretakers.add') }}</option>
-        <option v-for="group in offered" :key="group.id" :value="String(group.id)">{{ group.name }}</option>
-      </SelectInput>
+      <MultiSelectDropdown v-if="mayGrantRead && groupOptions.length > 0" :model-value="chosenIds"
+                           :options="groupOptions" :placeholder="t('membersConfig.caretakers.choose')" searchable
+                           data-testid="field-caretaker-add" @update:model-value="choose"/>
       <p v-if="!checksGroups && caretakers.length > 0" class="text-sm text-(--text-muted)"
          data-testid="field-caretaker-needs-list">
         {{ t('membersConfig.caretakers.needsList') }}

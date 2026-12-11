@@ -5773,7 +5773,7 @@ export default {
             edit: 'Lesen und bearbeiten',
             accessOf: 'Zugriff von {group}',
             remove: '{group} entfernen',
-            add: 'Gruppe hinzufügen',
+            choose: 'Gruppen wählen',
             unlisted: 'Diese Gruppe darf die Mitgliederliste nicht einsehen. Ohne diese Berechtigung sieht sie das Feld nicht.',
             grantList: 'Mitgliederliste freigeben',
             grantFailed: 'Die Berechtigung konnte der Gruppe nicht gegeben werden.',

@@ -23,6 +23,7 @@ import {FieldCareAccess, FieldType} from '@/api/generated/schema'
 import {expirySettingsOf, type ExpirySettings} from '@/util/expiry'
 import LabelledField from '@/components/input/LabelledField.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
+import MultiSelectDropdown from '@/components/input/select/MultiSelectDropdown.vue'
 import IconButton from '@/components/button/IconButton.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
@@ -44,6 +45,8 @@ const caretakerRows = [
   {group: t('helpCenter.membersConfig.caretakersGroupA'), access: FieldCareAccess.EDIT, unlisted: false},
   {group: t('helpCenter.membersConfig.caretakersGroupB'), access: FieldCareAccess.READ, unlisted: true},
 ]
+const caretakerGroups = caretakerRows.map(row => row.group)
+const caretakerOptions = caretakerGroups.map(group => ({value: group, label: group}))
 </script>
 
 <template>
@@ -155,9 +158,8 @@ const caretakerRows = [
                 </div>
               </Alert>
             </div>
-            <SelectInput model-value="" class="w-full" :aria-label="t('membersConfig.caretakers.add')">
-              <option value="">{{ t('membersConfig.caretakers.add') }}</option>
-            </SelectInput>
+            <MultiSelectDropdown :model-value="caretakerGroups" :options="caretakerOptions"
+                                 :placeholder="t('membersConfig.caretakers.choose')"/>
           </div>
         </LabelledField>
       </NeutralContainer>

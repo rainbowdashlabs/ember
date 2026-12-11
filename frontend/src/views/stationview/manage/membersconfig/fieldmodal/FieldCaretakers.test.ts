@@ -7,6 +7,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushPromises} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import FieldCaretakers from './FieldCaretakers.vue'
+import MultiSelectDropdown from '@/components/input/select/MultiSelectDropdown.vue'
 import {FieldCareAccess, StationPermission} from '@/api/generated/schema'
 import {createGroup, createSessionInfo} from '@/test/mocks/factories'
 import {sessionWriter} from '@/util/sessionState'
@@ -52,7 +53,8 @@ describe('FieldCaretakers', () => {
         const wrapper = await mountSuspended(FieldCaretakers, {props: {modelValue: [], given: []}})
         await flushPromises()
 
-        await wrapper.get('[data-testid="field-caretaker-add"]').setValue('4')
+        wrapper.getComponent(MultiSelectDropdown).vm.$emit('update:modelValue', ['4'])
+        await flushPromises()
         const added = wrapper.emitted('update:modelValue')!.at(-1)![0] as CaretakerChoice[]
         expect(added).toEqual([{groupId: 4, access: FieldCareAccess.READ}])
 
@@ -64,6 +66,31 @@ describe('FieldCaretakers', () => {
         expect(wrapper.emitted('update:modelValue')!.at(-1)![0]).toEqual([])
         expect(calls.getGroupPermissions).not.toHaveBeenCalled()
         expect(wrapper.find('[data-testid="field-caretaker-limited"]').exists()).toBe(false)
+    })
+
+    it('ticks several groups at once and keeps the access of those already chosen', async () => {
+        sessionWriter().setInfo(createSessionInfo({permissions: [
+            StationPermission.MEMBER_FIELDS, StationPermission.MEMBER_READ, StationPermission.MEMBER_EDIT,
+        ]}))
+        const wrapper = await mountSuspended(FieldCaretakers, {
+            props: {modelValue: [{groupId: 4, access: FieldCareAccess.EDIT}], given: []},
+        })
+        await flushPromises()
+
+        const picker = wrapper.getComponent(MultiSelectDropdown)
+        expect(picker.props('modelValue')).toEqual(['4'])
+        picker.vm.$emit('update:modelValue', ['4', '6'])
+        await flushPromises()
+        const both = wrapper.emitted('update:modelValue')!.at(-1)![0] as CaretakerChoice[]
+        expect(both).toEqual([
+            {groupId: 4, access: FieldCareAccess.EDIT},
+            {groupId: 6, access: FieldCareAccess.READ},
+        ])
+
+        await wrapper.setProps({modelValue: both})
+        picker.vm.$emit('update:modelValue', ['6'])
+        await flushPromises()
+        expect(wrapper.emitted('update:modelValue')!.at(-1)![0]).toEqual([{groupId: 6, access: FieldCareAccess.READ}])
     })
 
     it('marks a group that may not list members and gives it that right beside what it grants', async () => {
