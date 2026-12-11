@@ -16,7 +16,8 @@ import java.util.stream.Collectors;
  * The functions every formula knows, wherever it is written.
  *
  * <p>{@code join}, {@code concat}, {@code coalesce} and {@code in} take any number of values; empty values
- * are left out of the first three, so no separator is left over where a value is not there.
+ * are left out of the first three, so no separator is left over where a value is not there. A text written in
+ * quotes counts as written in {@code join} and {@code concat}, so a blank put between two values stays.
  */
 public enum FormulaFunction {
     /** {@code if(condition, then)} or {@code if(condition, then, otherwise)}; without otherwise it is empty. */
@@ -130,9 +131,19 @@ public enum FormulaFunction {
 
     private static Value joined(String separator, List<Expression> arguments, Evaluation evaluation) {
         String joined = arguments.stream()
-                .map(argument -> argument.evaluate(evaluation).text())
+                .map(argument -> written(argument, evaluation))
                 .flatMap(Optional::stream)
                 .collect(Collectors.joining(separator));
         return Value.of(joined);
+    }
+
+    /**
+     * A part of a text put together: a text written in quotes as it is written, blanks included, so
+     * {@code concat(a, " ", b)} keeps its blank; anything else by its value, and nothing where that is empty.
+     */
+    private static Optional<String> written(Expression argument, Evaluation evaluation) {
+        if (argument instanceof Expression.Text(String text))
+            return text.isEmpty() ? Optional.empty() : Optional.of(text);
+        return argument.evaluate(evaluation).text();
     }
 }

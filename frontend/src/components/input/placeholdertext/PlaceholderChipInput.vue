@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
-import {computed, watch} from 'vue'
+import {computed, watch, watchEffect} from 'vue'
 import {EditorContent, Extension, Node, useEditor, type JSONContent} from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
@@ -30,6 +30,11 @@ import {TemplateTextChip, chipsInLine, copiedText, lineContent, templateChip, te
  * placeholder where the cursor was, or at the end of a text nobody has clicked into yet, a space before it where
  * the text does not end in one; either way the focus stays where it is, so a picker that closes on losing the
  * focus stays open for the next one.
+ *
+ * <p>For an input that completes what is typed, it reports the text up to the cursor on every change
+ * ({@code caret}), lets the completion take a key first ({@code keydown}), replaces what was typed before the
+ * cursor ({@link replaceBefore}), and reports a click on a chip so it can be opened ({@code chip}, then
+ * {@link replaceChip}).
  */
 const text = defineModel<string>({required: true})
 
@@ -44,7 +49,22 @@ const props = withDefaults(defineProps<{
   ariaLabel?: string
   /** The test id of the editable text. */
   testId?: string
-}>(), {labels: undefined, multiline: false, prompt: '', ariaLabel: undefined, testId: undefined})
+  /** Takes a key before the input does, and returns whether it used it. */
+  keydown?: (event: KeyboardEvent) => boolean
+  /**
+   * The list of entries a completion offers for the input, which makes the editable text a combobox: the id of
+   * the list, whether it shows entries, and the id of the entry Enter would pick.
+   */
+  combobox?: {list: string, expanded: boolean, active: string | undefined}
+}>(), {labels: undefined, multiline: false, prompt: '', ariaLabel: undefined, testId: undefined, keydown: undefined,
+  combobox: undefined})
+
+const emit = defineEmits<{
+  /** The text up to the cursor, its chips as `{{token}}`, after every change and every move of the cursor. */
+  caret: [before: string]
+  /** A chip was clicked: its token and where it stands. */
+  chip: [token: string, position: number]
+}>()
 
 const injected = injectPlaceholderLabels()
 const chipLabels = computed<ChipLabels>(() =>
@@ -88,7 +108,12 @@ const editor = useEditor({
       ...(props.ariaLabel ? {'aria-label': props.ariaLabel} : {}),
       ...(props.testId ? {'data-testid': props.testId} : {}),
     }),
-    handleKeyDown: (_view, event) => !props.multiline && event.key === 'Enter',
+    handleKeyDown: (_view, event) => props.keydown?.(event) === true || (!props.multiline && event.key === 'Enter'),
+    handleClickOn: (_view, _position, node, nodePosition) => {
+      if (node.type.name !== TemplateTextChip.name) return false
+      emit('chip', String(node.attrs.key), nodePosition)
+      return true
+    },
     handlePaste: (view, event) => {
       const plain = event.clipboardData?.getData('text/plain')
       if (!plain || !event.clipboardData?.types.includes('text/html')) return false
@@ -103,12 +128,22 @@ const editor = useEditor({
   },
   onSelectionUpdate: ({editor: changed}) => {
     if (changed.isFocused) worked = true
+    reportCaret()
   },
   onUpdate: ({editor: changed}) => {
     const next = templateTextOf(changed.getJSON())
     if (next !== text.value) text.value = next
+    reportCaret()
   },
 })
+
+/** Reports the text up to the cursor, while the input has the focus. */
+function reportCaret() {
+  const current = editor.value
+  if (!current?.isFocused) return
+  const before = current.state.doc.cut(0, current.state.selection.from)
+  emit('caret', templateTextOf(before.toJSON() as JSONContent))
+}
 
 /** Pasted text with its placeholders as chips, as one line where the text takes one. */
 function pastedSlice(pasted: string, schema: Schema): Slice {
@@ -142,6 +177,45 @@ function insert(token: string) {
   current.chain().insertContentAt(end, gap ? [{type: 'text', text: ' '}, chip] : chip).run()
 }
 
+/**
+ * Replaces what was typed right before the cursor with a text or a chip, the cursor behind it. What is
+ * replaced is plain text, so its characters are the positions it takes.
+ *
+ * @param count   how many characters before the cursor go
+ * @param content the text or the token of the placeholder that takes their place
+ */
+function replaceBefore(count: number, content: {text: string} | {token: string}) {
+  const current = editor.value
+  if (!current) return
+  const to = current.state.selection.from
+  const node = 'token' in content ? templateChip(content.token, null, chipLabels.value) : {type: 'text', text: content.text}
+  current.chain().focus().insertContentAt({from: to - count, to}, node).run()
+}
+
+/**
+ * Puts another placeholder in place of the chip at a position, such as an `if` changed in its dialog.
+ *
+ * @param position where the chip stands, as {@code chip} reported it
+ * @param token    the token of the placeholder that takes its place
+ */
+function replaceChip(position: number, token: string) {
+  const current = editor.value
+  if (!current) return
+  current.chain().insertContentAt({from: position, to: position + 1}, templateChip(token, null, chipLabels.value)).run()
+}
+
+watchEffect(() => {
+  const element = editor.value?.view.dom
+  const box = props.combobox
+  if (!element || !box) return
+  element.setAttribute('role', 'combobox')
+  element.setAttribute('aria-controls', box.list)
+  element.setAttribute('aria-autocomplete', 'list')
+  element.setAttribute('aria-expanded', String(box.expanded))
+  if (box.active) element.setAttribute('aria-activedescendant', box.active)
+  else element.removeAttribute('aria-activedescendant')
+})
+
 watch(text, value => {
   const current = editor.value
   if (!current || templateTextOf(current.getJSON()) === value) return
@@ -155,7 +229,7 @@ watch(chipLabels, labels => {
   current.view.dispatch(transaction.setMeta('addToHistory', false))
 })
 
-defineExpose({insert})
+defineExpose({insert, replaceBefore, replaceChip})
 </script>
 
 <template>

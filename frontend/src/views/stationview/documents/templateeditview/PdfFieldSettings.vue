@@ -15,11 +15,11 @@ import FieldTextLayout from './FieldTextLayout.vue'
 import PdfSignatureSettings from './PdfSignatureSettings.vue'
 import FillInSettings from '@/components/documents/FillInSettings.vue'
 import PlaceholderTextInput from './placeholderpicker/PlaceholderTextInput.vue'
-import CheckConditionInput from './CheckConditionInput.vue'
+import CheckRuleInput from './CheckRuleInput.vue'
 
 /**
  * What the chosen field does: the text it prints and how, the value whose yes ticks it or the condition
- * that ticks it ({@link CheckConditionInput}), or who signs
+ * that ticks it ({@link CheckRuleInput}), or who signs
  * in it and what goes with the signature ({@link PdfSignatureSettings}), or what a signer fills in when
  * signing ({@link FillInSettings}). Where it sits is set on the page itself.
  */
@@ -58,16 +58,14 @@ function setText(text: string | undefined) {
                     @update:label="text => field = {...field, text}"
                     @update:required="required => field = {...field, required}"
                     @update:max-length="maxLength => field = {...field, maxLength: maxLength ?? null}"/>
-    <template v-else>
-      <LabelledField :label="t(field.kind === PdfFieldKind.CHECK ? 'documentTemplates.checkWhen' : 'documentTemplates.fieldText')"
-                     :help="t(field.kind === PdfFieldKind.CHECK ? 'documentTemplates.checkWhenHelp' : 'documentTemplates.fieldTextHelp')">
-        <PlaceholderTextInput :model-value="field.text ?? ''" :placeholders="placeholders" :legal="legal"
-                              :aria-label="t(field.kind === PdfFieldKind.CHECK ? 'documentTemplates.checkWhen' : 'documentTemplates.fieldText')"
-                              test-id="pdf-field-text" @update:model-value="setText"/>
-      </LabelledField>
-      <CheckConditionInput v-if="field.kind === PdfFieldKind.CHECK" :model-value="field.checkCondition ?? null"
-                           @update:model-value="checkCondition => field = {...field, checkCondition}"/>
-    </template>
+    <CheckRuleInput v-else-if="field.kind === PdfFieldKind.CHECK" :text="field.text ?? ''"
+                    :condition="field.checkCondition ?? null" :placeholders="placeholders" :legal="legal"
+                    @update:text="setText" @update:condition="checkCondition => field = {...field, checkCondition}"/>
+    <LabelledField v-else :label="t('documentTemplates.fieldText')" :help="t('documentTemplates.fieldTextHelp')">
+      <PlaceholderTextInput :model-value="field.text ?? ''" :placeholders="placeholders" :legal="legal"
+                            :aria-label="t('documentTemplates.fieldText')" test-id="pdf-field-text"
+                            @update:model-value="setText"/>
+    </LabelledField>
     <template v-if="field.kind === PdfFieldKind.TEXT">
       <FieldTextLayout v-model="field"/>
       <ToggleSetting :model-value="field.wrap" :label="t('documentTemplates.wrap')" :hint="t('documentTemplates.wrapHint')"

@@ -201,6 +201,17 @@ class FormulaTest {
         assertEquals(Optional.of("Herr "), text("concat(\"Herr \", [Fax])", values));
     }
 
+    /** A blank written in quotes stays where texts are put together; an empty value is still left out. */
+    @Test
+    void aWrittenBlankStaysInATextPutTogether() {
+        var values = Map.of("Vorname", "Anna", "Nachname", "Weber");
+        assertEquals(Optional.of("Anna Weber"), text("concat([Vorname], \" \", [Nachname])", values));
+        assertEquals(
+                Optional.of("Anna"),
+                text("concat([Vorname], \" \", [Fehlt]) ", values).map(String::strip));
+        assertEquals(Optional.of("Anna,  ,Weber"), text("join(\",\", [Vorname], \"  \", [Nachname])", values));
+    }
+
     /** in compares by the rule of ==, and a missing value is in no list. */
     @Test
     void inComparesLikeEquals() {

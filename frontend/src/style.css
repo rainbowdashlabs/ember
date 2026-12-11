@@ -286,18 +286,25 @@ a:not(:has(button)):not(.row-link):hover {
  * that colour drawn towards the text, darker in the light theme and lighter in the dark one, so it stands
  * out from the words around it in either theme. The text keeps the theme's own colour, which the tint
  * is mixed light or dark enough to carry.
+ *
+ * A label longer than the line, such as a question asked as a whole sentence, wraps between its words, each
+ * line tinted and edged on its own like a highlighted line rather than one blob.
  */
 .markdown-content .placeholder-chip,
 .placeholder-text-input .placeholder-chip {
-    display: inline-block;
+    display: inline;
     padding: 0 0.45em;
     margin: 0 0.1em;
-    border-radius: 9999px;
+    border-radius: 0.6em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    line-height: 1.7;
+    overflow-wrap: break-word;
     font-size: 0.85em;
     color: var(--text);
     background: color-mix(in srgb, var(--color-primary) 35%, var(--bg));
     border: 1px solid color-mix(in srgb, var(--color-primary) 70%, var(--text));
-    white-space: nowrap;
+    white-space: normal;
 }
 
 .markdown-content .placeholder-chip.ProseMirror-selectednode,

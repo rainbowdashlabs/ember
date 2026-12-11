@@ -95,9 +95,13 @@ function closingParenthesis(text: string, from: number): number {
     return -1
 }
 
-/** How many parts an argument list has between its own commas, those in quotes and parentheses left whole. */
-function topLevelPartCount(inner: string): number {
-    let parts = 1
+/**
+ * @param inner an argument list, without its parentheses
+ * @returns its parts between its own commas, those in quotes and parentheses left whole, each as written
+ */
+export function topLevelParts(inner: string): string[] {
+    const parts: string[] = []
+    let from = 0
     let depth = 0
     let quoted = false
     for (let at = 0; at < inner.length; at++) {
@@ -108,8 +112,12 @@ function topLevelPartCount(inner: string): number {
         } else if (char === '"') quoted = true
         else if (char === '(') depth++
         else if (char === ')') depth--
-        else if (char === ',' && depth === 0) parts++
+        else if (char === ',' && depth === 0) {
+            parts.push(inner.slice(from, at))
+            from = at + 1
+        }
     }
+    parts.push(inner.slice(from))
     return parts
 }
 
@@ -126,7 +134,7 @@ function readFormulaCall(text: string, from: number, name: FormulaFunctionName):
     if (!text.startsWith('}}', at)) return null
     const inner = text.slice(from, close)
     if (inner.trim() === '') return null
-    if (name === 'if' && ![2, 3].includes(topLevelPartCount(inner))) return null
+    if (name === 'if' && ![2, 3].includes(topLevelParts(inner).length)) return null
     return {
         end: at + 2,
         expression: {kind: 'formula', name, source: name === 'if' ? inner.trim() : inner, keys: formulaKeys(inner)},
@@ -323,7 +331,23 @@ const FORMULA_KEY = /[A-Za-z][A-Za-z0-9_.]*(?:\|[^\s{}|"\\,()=!<>&?:+*/]+)?/y
  * @returns every key it reads, each once in the order they first appear
  */
 export function formulaKeys(formula: string): string[] {
-    const keys = new Set<string>()
+    return [...new Set(formulaKeySpans(formula).map(span => span.key))]
+}
+
+/** Where a key stands in a formula. */
+export interface FormulaKeySpan {
+    start: number
+    end: number
+    key: string
+}
+
+/**
+ * @param formula a formula with bare keys
+ * @returns every key it reads where it stands, in order, a key written twice listed twice; texts in quotes,
+ *     function names, `true` and `false` left out as in {@link formulaKeys}
+ */
+export function formulaKeySpans(formula: string): FormulaKeySpan[] {
+    const spans: FormulaKeySpan[] = []
     let at = 0
     while (at < formula.length) {
         const char = formula[at]!
@@ -339,10 +363,10 @@ export function formulaKeys(formula: string): string[] {
         }
         const word = found[0]
         const end = at + word.length
-        if (formula[end] !== '(' && !/^(true|false)$/i.test(word)) keys.add(word)
+        if (formula[end] !== '(' && !/^(true|false)$/i.test(word)) spans.push({start: at, end, key: word})
         at = end
     }
-    return [...keys]
+    return spans
 }
 
 /** Where a text in quotes that starts at `start` ends, its escapes skipped, or the end of the formula. */

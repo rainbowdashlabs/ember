@@ -91,4 +91,28 @@ describe('placeholder chips', () => {
         expect(turndown.turndown(html)).toBe('Hallo {{member.firstName}}!')
         editor.destroy()
     })
+
+    it('report a click where chips are opened, and take the placeholder that replaces them with its label', () => {
+        const clicked: string[] = []
+        const conditional = new Map([['if(a, "b")', 'wenn mit: A']])
+        const tokens = placeholderTokens(conditional, (token, replace) => {
+            clicked.push(token)
+            replace('if(a, "c")')
+        })
+        const editor = new Editor({
+            extensions: [StarterKit, ...tokens.extensions],
+            content: tokens.prepare('Vor {{if(a, "b")}} nach'),
+        })
+        let chipAt = -1
+        editor.state.doc.descendants((node, position) => {
+            if (node.type.name === PlaceholderChip.name) chipAt = position
+        })
+        const chip = editor.state.doc.nodeAt(chipAt)!
+
+        editor.view.someProp('handleClickOn', handle => handle(editor.view, chipAt, chip, chipAt, new MouseEvent('click'), true))
+
+        expect(clicked).toEqual(['if(a, "b")'])
+        expect(editor.state.doc.nodeAt(chipAt)?.attrs.key).toBe('if(a, "c")')
+        editor.destroy()
+    })
 })

@@ -7,6 +7,7 @@ import {describe, expect, it} from 'vitest'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import {FormFieldKind, type FormField} from '@/api/generated/schema'
 import FormBindingsPanel from './FormBindingsPanel.vue'
+import TemplateFormulaInput from './placeholderpicker/TemplateFormulaInput.vue'
 
 const NAMED: FormField = {
     name: 'Text1', kind: FormFieldKind.TEXT, rect: {page: 2, x: 10, y: 20, width: 100, height: 12},
@@ -63,8 +64,10 @@ describe('FormBindingsPanel', () => {
         })
         const [text, box] = panel.findAll('[data-testid="form-binding"]')
 
-        expect(text!.find('[data-testid="check-condition"]').exists()).toBe(false)
-        await box!.find('[data-testid="check-condition"]').setValue('profile.16 == "weiblich"')
+        expect(text!.find('[data-testid="check-rule"]').exists()).toBe(false)
+        await box!.get('[data-testid="check-rule"]').setValue('condition')
+        box!.getComponent(TemplateFormulaInput).vm.$emit('update:modelValue', 'profile.16 == "weiblich"')
+        await panel.vm.$nextTick()
 
         expect(panel.emitted('update:modelValue')?.at(-1)).toEqual([
             [{fieldName: 'Weiblich', text: '{{profile.16}}', checkCondition: 'profile.16 == "weiblich"'}],

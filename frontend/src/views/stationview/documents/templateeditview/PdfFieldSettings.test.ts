@@ -10,6 +10,7 @@ import {placeholderOf} from './placeholderpicker/fixtures'
 import {newField} from './pdfFields'
 import type {PageGeometry} from './pdfViewport'
 import PdfFieldSettings from './PdfFieldSettings.vue'
+import TemplateFormulaInput from './placeholderpicker/TemplateFormulaInput.vue'
 
 const GENDER = placeholderOf('profile.16', PlaceholderCategory.MEMBER, ['Mitglied', 'Profil', 'Geschlecht'],
     {values: ['weiblich', 'männlich', 'divers']})
@@ -31,7 +32,9 @@ describe('PdfFieldSettings', () => {
     it('sets the condition a check field ticks on and keeps its text', async () => {
         const settings = await mountSettings(fieldOf(PdfFieldKind.CHECK, '{{profile.16}}'))
 
-        await settings.find('[data-testid="check-condition"]').setValue('profile.16 == "divers"')
+        await settings.get('[data-testid="check-rule"]').setValue('condition')
+        settings.getComponent(TemplateFormulaInput).vm.$emit('update:modelValue', 'profile.16 == "divers"')
+        await settings.vm.$nextTick()
 
         const [sent] = settings.emitted('update:modelValue')!.at(-1) as [PdfField]
         expect(sent.checkCondition).toBe('profile.16 == "divers"')
@@ -41,6 +44,6 @@ describe('PdfFieldSettings', () => {
     it('asks a text field for no condition', async () => {
         const settings = await mountSettings(fieldOf(PdfFieldKind.TEXT, '{{profile.16}}'))
 
-        expect(settings.find('[data-testid="check-condition"]').exists()).toBe(false)
+        expect(settings.find('[data-testid="check-rule"]').exists()).toBe(false)
     })
 })
