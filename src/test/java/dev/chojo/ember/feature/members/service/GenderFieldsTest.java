@@ -48,7 +48,7 @@ class GenderFieldsTest extends RepositoryTestBase {
 
     private static ProfileFieldConfig gender(List<String> answers, Map<String, Map<String, PronounSet>> pronouns) {
         return new ProfileFieldConfig(
-                null, false, false, answers, null, false, null, null, null, null, null, null, null, null, null,
+                null, false, false, answers, null, false, null, null, null, null, null, null, null, null, null, null,
                 pronouns);
     }
 

@@ -260,7 +260,7 @@ export function useQuickSearchResults(query: Ref<string>, scope: Ref<string>) {
   const flatResults = computed<PaletteResult[]>(() => sections.value.flatMap(s => s.items))
 
   async function loadMembers() {
-    if (!inStation.value || !hasPermission(StationPermission.MEMBER_READ)) return
+    if (!inStation.value || !hasPermission(StationPermission.MEMBER_LIST)) return
     try {
       members.value = await listCompletions()
     } catch {

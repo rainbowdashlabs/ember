@@ -2220,3 +2220,27 @@ CREATE TRIGGER finance_dues_report_settle_reported_payment
     ON ember_schema.finance_claim_reported_payment
     FOR EACH ROW
 EXECUTE FUNCTION ember_schema.finance_dues_report_settle();
+
+-- A member group can look after single profile fields: it reads them, and where allowed writes them, without reading the rest of anybody's profile.
+-- MEMBER_LIST shows who the members are and nothing of their profiles. MEMBER_READ implies it in the permission enum, so every holder of MEMBER_READ keeps what it has.
+
+INSERT INTO ember_schema.station_permission (name)
+VALUES ('MEMBER_LIST')
+ON CONFLICT (name) DO NOTHING;
+
+CREATE TABLE ember_schema.profile_field_group_access
+(
+    field_id INT  NOT NULL REFERENCES ember_schema.profile_field (id) ON DELETE CASCADE,
+    group_id INT  NOT NULL REFERENCES ember_schema.member_group (id) ON DELETE CASCADE,
+    access   TEXT NOT NULL CHECK (access IN ('READ', 'EDIT')),
+    PRIMARY KEY (field_id, group_id)
+);
+
+CREATE INDEX idx_profile_field_group_access_group
+    ON ember_schema.profile_field_group_access (group_id);
+
+COMMENT ON TABLE ember_schema.profile_field_group_access IS
+    'Member groups that look after a profile field: they read its answers of every member it is asked of, and with EDIT write them, without reading the rest of the profile.';
+COMMENT ON COLUMN ember_schema.profile_field_group_access.field_id IS 'The station profile field the group looks after.';
+COMMENT ON COLUMN ember_schema.profile_field_group_access.group_id IS 'The member group looking after it, of the same station as the field.';
+COMMENT ON COLUMN ember_schema.profile_field_group_access.access IS 'READ to read the answers, EDIT to read and write them.';

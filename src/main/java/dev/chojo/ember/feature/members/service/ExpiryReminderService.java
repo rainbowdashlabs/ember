@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.members.entity.ProfileFieldValue;
 import dev.chojo.ember.feature.members.entity.SentExpiryReminder;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.ExpiryReminderRepository;
+import dev.chojo.ember.feature.members.repository.FieldCareRepository;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.notifications.entity.ClusterAudience;
 import dev.chojo.ember.feature.notifications.entity.Delivery;
@@ -49,6 +50,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -87,6 +89,7 @@ public class ExpiryReminderService implements TaskSource {
     private final MemberPermissionResolver permissionResolver;
     private final MemberNameResolver memberNameResolver;
     private final Notifier notifier;
+    private final FieldCareRepository care;
 
     @Inject
     public ExpiryReminderService(
@@ -98,7 +101,8 @@ public class ExpiryReminderService implements TaskSource {
             StationReadOnlyGuard readOnlyGuard,
             MemberPermissionResolver permissionResolver,
             MemberNameResolver memberNameResolver,
-            Notifier notifier) {
+            Notifier notifier,
+            FieldCareRepository care) {
         this.profileFields = profileFields;
         this.reminderRepository = reminderRepository;
         this.profileFieldService = profileFieldService;
@@ -108,6 +112,7 @@ public class ExpiryReminderService implements TaskSource {
         this.permissionResolver = permissionResolver;
         this.memberNameResolver = memberNameResolver;
         this.notifier = notifier;
+        this.care = care;
     }
 
     /**
@@ -146,7 +151,7 @@ public class ExpiryReminderService implements TaskSource {
         var zones = new HashMap<Integer, ZoneId>();
         for (ExpiryField field : expiryFields()) {
             var settings = field.config().expiry();
-            if (!settings.remindsAnybody()) continue;
+            if (!settings.remindsAnybody(field.origin() == FieldOrigin.STATION)) continue;
             try {
                 sweepField(field, settings, now, zones);
             } catch (RuntimeException e) {
@@ -165,7 +170,7 @@ public class ExpiryReminderService implements TaskSource {
 
     /**
      * Settles every member of one field owing a reminder, each on their own, then notifies member management
-     * about everyone who was reminded. A member whose reminder fails stays owed and is left out of
+     * and the groups writing the field about everyone who was reminded. A member whose reminder fails stays owed and is left out of
      * management's reminder, without costing the members settled before or after them theirs.
      */
     private void sweepField(ExpiryField field, ExpirySettings settings, Instant now, Map<Integer, ZoneId> zones) {
@@ -185,7 +190,9 @@ public class ExpiryReminderService implements TaskSource {
             if (member.due().sends()) reminded.add(member);
         }
         if (reminded.isEmpty()) return;
-        if (settings.remindManagement()) remindManagement(field, reminded);
+        var notice = membersDue(field, reminded);
+        var told = settings.remindManagement() ? remindManagement(field, notice) : List.<Integer>of();
+        if (settings.remindCaretakers()) remindCaretakers(field, notice, told);
         log.info(
                 "Expiry reminders for {} field '{}' (id={}, owner={}): {} member(s) due",
                 field.origin(),
@@ -294,23 +301,17 @@ public class ExpiryReminderService implements TaskSource {
      * <p>Both are notified on every sweep that has members due, even while an earlier reminder is unread:
      * a later reminder about the same members reads the same as the first, carrying no date, and must
      * still go out.
+     *
+     * @return the station members told, empty for an association
      */
-    private void remindManagement(ExpiryField field, List<DueMember> due) {
-        var names = due.stream()
-                .map(member -> memberNameResolver.called(member.member().id()))
-                .filter(Objects::nonNull)
-                .toList();
-        String named = String.join(", ", names.subList(0, Math.min(NAMED_MEMBERS, names.size())));
-        String members = names.size() > NAMED_MEMBERS ? named + ", …" : named;
-        var params = new NotificationParams.ExpiryReminder(
-                ExpiryReminderKind.MEMBERS_DUE, field.name(), null, null, null, members, due.size());
+    private List<Integer> remindManagement(ExpiryField field, NotificationParams.ExpiryReminder params) {
         if (field.origin() == FieldOrigin.CLUSTER) {
             notifier.notify(
                     ClusterAudience.holders(field.ownerId(), ClusterPermission.CLUSTER_MEMBER_MANAGER),
                     NotificationType.EXPIRY_REMINDER,
                     NotificationData.of(params, NotificationLinks.clusterMembers()),
                     Delivery.EVERY_TIME);
-            return;
+            return List.of();
         }
         var recipients =
                 stationMemberRepository
@@ -319,12 +320,55 @@ public class ExpiryReminderService implements TaskSource {
                         .filter(this::hasLogin)
                         .map(StationMember::id)
                         .toList();
+        if (recipients.isEmpty()) return List.of();
+        notifier.notify(
+                StationAudience.members(recipients),
+                NotificationType.EXPIRY_REMINDER,
+                NotificationData.of(params, NotificationLinks.runningOut(field.id())),
+                Delivery.EVERY_TIME);
+        return recipients;
+    }
+
+    /**
+     * Notifies the members of the groups looking after a station field with writing which members became due, the
+     * same notice the member management receives. Only somebody who may list members reaches the field through
+     * their group, and somebody already told as the member management is not told twice.
+     */
+    private void remindCaretakers(
+            ExpiryField field, NotificationParams.ExpiryReminder params, List<Integer> alreadyTold) {
+        if (field.origin() != FieldOrigin.STATION) return;
+        var recipients = care.findMembersWriting(field.id()).stream()
+                .filter(id -> !alreadyTold.contains(id))
+                .map(stationMemberRepository::findById)
+                .flatMap(Optional::stream)
+                .filter(this::reachesCaredFields)
+                .map(StationMember::id)
+                .toList();
         if (recipients.isEmpty()) return;
         notifier.notify(
                 StationAudience.members(recipients),
                 NotificationType.EXPIRY_REMINDER,
                 NotificationData.of(params, NotificationLinks.runningOut(field.id())),
                 Delivery.EVERY_TIME);
+    }
+
+    /** Whether a caretaker can sign in and may list members, without which their group's care opens nothing. */
+    private boolean reachesCaredFields(StationMember member) {
+        if (member.former() || member.accountId() == null) return false;
+        var held = permissionResolver.resolve(member);
+        return held.contains(StationPermission.LOGIN) && held.contains(StationPermission.MEMBER_LIST);
+    }
+
+    /** The notice naming the first few members who became due for one field and counting all of them. */
+    private NotificationParams.ExpiryReminder membersDue(ExpiryField field, List<DueMember> due) {
+        var names = due.stream()
+                .map(member -> memberNameResolver.called(member.member().id()))
+                .filter(Objects::nonNull)
+                .toList();
+        String named = String.join(", ", names.subList(0, Math.min(NAMED_MEMBERS, names.size())));
+        String members = names.size() > NAMED_MEMBERS ? named + ", …" : named;
+        return new NotificationParams.ExpiryReminder(
+                ExpiryReminderKind.MEMBERS_DUE, field.name(), null, null, null, members, due.size());
     }
 
     /** Whether somebody can sign in and read a notification at all. */

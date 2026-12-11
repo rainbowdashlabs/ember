@@ -34,6 +34,7 @@ const SERVER_CONFIG_KEYS = [
   'repeatEveryDays',
   'remindMember',
   'remindManagement',
+  'remindCaretakers',
   'pronouns',
 ]
 

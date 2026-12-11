@@ -11,6 +11,7 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.feature.cluster.entity.ClusterMember;
 import dev.chojo.ember.feature.cluster.entity.ClusterProfileField;
+import dev.chojo.ember.feature.members.entity.FieldCareAccess;
 import dev.chojo.ember.feature.members.entity.FieldOrigin;
 import dev.chojo.ember.feature.members.entity.ProfileField;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
@@ -42,6 +43,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -87,7 +90,8 @@ class ExpiryReminderServiceTest extends RepositoryTestBase {
                 readOnlyGuard,
                 memberPermissionResolver,
                 memberNameResolver,
-                notifications);
+                notifications,
+                fieldCareRepo);
         station = stationRepo.create("Expiry Sweep " + System.nanoTime());
     }
 
@@ -213,6 +217,40 @@ class ExpiryReminderServiceTest extends RepositoryTestBase {
 
         service.sweep(MARCH_FIRST.plusSeconds(1800));
         assertEquals(3, sent().size(), "the next sweep owes nothing");
+    }
+
+    /**
+     * The groups looking after a field with writing hear what the management hears, where switched on: only
+     * those of them who may list members, and nobody twice; a group that only reads it hears nothing.
+     */
+    @Test
+    void theGroupsWritingAFieldAreRemindedBesideTheManagement() {
+        var field = expiryField("Juleica gültig bis", "{\"remindManagement\":true,\"remindCaretakers\":true}");
+        var anna = member("Anna", StationUserType.MEMBER);
+        var jana = member("Jana", StationUserType.TEAM, StationPermission.MEMBER_LIST);
+        var ole = member("Ole", StationUserType.TEAM);
+        var rita = member("Rita", StationUserType.TEAM, StationPermission.MEMBER_LIST);
+        var maria = member("Maria", StationUserType.TEAM, StationPermission.MEMBER_MANAGER);
+        var youth = memberGroupRepo.create(station.id(), "Jugendleitung");
+        var readers = memberGroupRepo.create(station.id(), "Lesende");
+        memberGroupRepo.addMember(youth.id(), jana.id());
+        memberGroupRepo.addMember(youth.id(), ole.id());
+        memberGroupRepo.addMember(youth.id(), maria.id());
+        memberGroupRepo.addMember(readers.id(), rita.id());
+        var gone = member("Gina", StationUserType.TEAM, StationPermission.MEMBER_LIST);
+        stationMemberRepo.setFormer(gone.id(), true);
+        memberGroupRepo.addMember(youth.id(), gone.id());
+        fieldCareRepo.replaceForField(
+                field.id(), Map.of(youth.id(), FieldCareAccess.EDIT, readers.id(), FieldCareAccess.READ));
+        answer(anna, field, "2026-03-31");
+
+        service.sweep(MARCH_FIRST);
+
+        var told = sent().stream()
+                .filter(one -> one.data().link().equals(NotificationLinks.runningOut(field.id())))
+                .map(one -> Set.copyOf(one.to()))
+                .toList();
+        assertEquals(List.of(Set.of(maria.id()), Set.of(jana.id())), told);
     }
 
     @Test

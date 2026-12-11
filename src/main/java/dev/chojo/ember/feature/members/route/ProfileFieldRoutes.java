@@ -16,11 +16,10 @@ import dev.chojo.ember.feature.members.entity.ProfileField;
 import dev.chojo.ember.feature.members.entity.ProfileFieldAssignment;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
 import dev.chojo.ember.feature.members.entity.ProfileFieldScope;
-import dev.chojo.ember.feature.members.entity.ProfileWriter;
 import dev.chojo.ember.feature.members.entity.PronounLanguage;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.service.FieldAccess;
 import dev.chojo.ember.feature.members.service.FieldDependencies;
-import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.members.service.ProfileFieldService;
 import dev.chojo.ember.feature.members.service.StationMemberService;
 import dev.chojo.ember.feature.question.FieldType;
@@ -51,16 +50,14 @@ public class ProfileFieldRoutes implements Routes {
 
     private final ProfileFieldService profileFieldService;
     private final StationMemberService memberService;
-    private final GuardianPolicy guardianPolicy;
+    private final FieldAccess fieldAccess;
 
     @Inject
     public ProfileFieldRoutes(
-            ProfileFieldService profileFieldService,
-            StationMemberService memberService,
-            GuardianPolicy guardianPolicy) {
+            ProfileFieldService profileFieldService, StationMemberService memberService, FieldAccess fieldAccess) {
         this.profileFieldService = profileFieldService;
         this.memberService = memberService;
-        this.guardianPolicy = guardianPolicy;
+        this.fieldAccess = fieldAccess;
     }
 
     private static boolean isBlank(String s) {
@@ -95,21 +92,25 @@ public class ProfileFieldRoutes implements Routes {
     }
 
     /**
-     * Refuses a member's answers to a reader who is neither that member, nor their guardian, nor
-     * allowed to read the station's members.
+     * How far the caller reaches into a member's answers, refusing one who reads none of them: neither that
+     * member, nor their guardian, nor allowed to read the station's members, nor in a group looking after a
+     * field asked of them.
      */
-    private void requireMayRead(StationSession session, int memberId) {
-        if (session.hasPermission(StationPermission.MEMBER_READ)) return;
-        if (!guardianPolicy.mayActFor(session.user(), memberId)) throw MemberRefusal.PROFILE_NOT_YOURS_TO_READ.raise();
+    private FieldAccess.ProfileReach requireMayRead(StationSession session, int memberId) {
+        var reach = fieldAccess.reachOf(session, memberId);
+        if (!reach.mayRead()) throw MemberRefusal.PROFILE_NOT_YOURS_TO_READ.raise();
+        return reach;
     }
 
     /**
-     * Refuses a member's answers to a writer who is neither that member, nor their guardian, nor
-     * allowed to edit the station's members.
+     * How far the caller reaches into a member's answers, refusing one who writes none of them: neither that
+     * member, nor their guardian, nor allowed to edit the station's members, nor in a group looking after a
+     * field asked of them with writing.
      */
-    private void requireMayWrite(StationSession session, int memberId) {
-        if (session.hasPermission(StationPermission.MEMBER_EDIT)) return;
-        if (!guardianPolicy.mayActFor(session.user(), memberId)) throw MemberRefusal.PROFILE_NOT_YOURS_TO_WRITE.raise();
+    private FieldAccess.ProfileReach requireMayWrite(StationSession session, int memberId) {
+        var reach = fieldAccess.reachOf(session, memberId);
+        if (!reach.mayWrite()) throw MemberRefusal.PROFILE_NOT_YOURS_TO_WRITE.raise();
+        return reach;
     }
 
     @Override
@@ -399,7 +400,8 @@ public class ProfileFieldRoutes implements Routes {
     private void getApplicableFields(Context ctx) {
         int memberId = pathInt(ctx, "memberId");
         requireOwnedMember(ctx, memberId);
-        ctx.json(profileFieldService.findApplicableFields(memberId));
+        var reach = fieldAccess.reachOf(StationSession.from(ctx), memberId);
+        ctx.json(fieldAccess.formAsSeenBy(reach, profileFieldService.findApplicableFields(memberId)));
     }
 
     @OpenApi(
@@ -415,8 +417,8 @@ public class ProfileFieldRoutes implements Routes {
     private void getValues(Context ctx) {
         int memberId = pathInt(ctx, "memberId");
         requireOwnedMember(ctx, memberId);
-        requireMayRead(StationSession.from(ctx), memberId);
-        ctx.json(profileFieldService.findValues(memberId));
+        var reach = requireMayRead(StationSession.from(ctx), memberId);
+        ctx.json(fieldAccess.answersAsSeenBy(reach, profileFieldService.findValues(memberId)));
     }
 
     /**
@@ -445,20 +447,17 @@ public class ProfileFieldRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         int memberId = pathInt(ctx, "memberId");
         requireOwnedMember(ctx, memberId);
-        requireMayWrite(session, memberId);
+        var reach = requireMayWrite(session, memberId);
         var request = ctx.bodyAsClass(SetValuesRequest.class);
-        boolean canEditReadonly = session.hasPermission(StationPermission.MEMBER_EDIT);
 
         List<FieldValueEntry> entries = request.values() != null
                 ? request.values().stream()
                         .map(v -> new FieldValueEntry(v.fieldId(), v.value(), originOf(v)))
                         .toList()
                 : List.of();
-        ctx.json(profileFieldService.setValues(
-                memberId,
-                entries,
-                session.member().id(),
-                ProfileWriter.station(canEditReadonly, session.user().permissions())));
+        var saved = profileFieldService.setValues(
+                memberId, entries, session.member().id(), fieldAccess.writerFor(session, reach));
+        ctx.json(fieldAccess.answersAsSeenBy(reach, saved));
     }
 
     /** An entry that names no origin is the station's own, which is what every older caller sends. */
