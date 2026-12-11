@@ -108,8 +108,9 @@ describe('ProductTile', () => {
 
     it('shows the members\' price of the product where the catalog carries prices', () => {
         const priced = {...summary(), terms: [
-            {artId: 3, itemId: null, priceCents: 100, priceUnit: 'PER_DAY' as const, priceNote: null, maxPerRequest: null},
-            {artId: null, itemId: null, priceCents: 250, priceUnit: 'PER_DAY' as const, priceNote: null, maxPerRequest: 2},
+            {artId: 3, itemId: null, price: {dayCents: 100, weekendCents: null, weekCents: null, rentalCents: null, note: null}, maxPerRequest: null, longestDays: null},
+            {artId: null, itemId: null, price: {dayCents: 250, weekendCents: null, weekCents: 1500, rentalCents: null, note: null}, maxPerRequest: 2,
+                longestDays: 7},
         ]}
         expect(tile(priced).find('[data-testid="lending-price"]').exists()).toBe(false)
 
@@ -122,6 +123,9 @@ describe('ProductTile', () => {
         expect(price).toContain('pro Tag')
         expect(price).toContain('2,50')
         expect(price).toContain('höchstens 2 pro Anfrage')
+        expect(price).toContain('15,00')
+        expect(price).toContain('lendingOffer.unit.PER_WEEK')
+        expect(price).toContain('lendingOffer.terms.longestShort')
     })
 
     it('reads as a card, not as underlined link text', () => {

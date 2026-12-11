@@ -29,7 +29,7 @@ const i18n = createI18n({
 
 function row(line: Partial<CartLineView>, check?: {free: number; state: 'FREE' | 'SHORT' | 'GONE' | 'UNREACHABLE'}, source?: CatalogSource) {
     const full: CartLineView = {id: 4, stationId: 'b1', stationName: 'Nord', inventoryId: 7, artId: 3, itemId: null, quantity: 3,
-        inventoryName: 'Funk', lineName: 'FuG 8b', pictureKey: null, setId: null, priceCents: null, priceUnit: null, priceNote: null, ...line}
+        inventoryName: 'Funk', lineName: 'FuG 8b', pictureKey: null, setId: null, price: null, cover: null, ...line}
     const provide = source ? {[CATALOG_SOURCE]: computed(() => source)} : {}
     return mount(CartLineRow, {props: {line: full, check: check && {lineId: 4, ...check}}, global: {plugins: [i18n], provide}})
 }
@@ -38,11 +38,13 @@ function row(line: Partial<CartLineView>, check?: {free: number; state: 'FREE' |
 describe('CartLineRow', () => {
     it('shows the members\' price of a line on the own list and reads its texts from the source', () => {
         const own = ownCatalogSource('own')
-        const priced = row({priceCents: 250, priceUnit: 'PER_DAY', priceNote: null}, undefined, own)
+        const priced = row({price: {dayCents: 250, weekendCents: null, weekCents: null, rentalCents: null, note: null},
+            cover: {cents: 750, parts: [{unit: 'PER_DAY', count: 3, cents: 750}]}}, undefined, own)
 
         expect(priced.find('[data-testid="lending-price"]').text()).toContain('2,50')
+        expect(priced.find('[data-testid="lending-price-cover"]').exists()).toBe(true)
         expect(priced.findAllComponents(IconButton).map(button => button.props('label'))).toContain('FuG 8b von meiner Liste nehmen')
-        expect(row({priceCents: 250, priceUnit: 'PER_DAY'}).find('[data-testid="lending-price"]').exists()).toBe(false)
+        expect(row({price: {dayCents: 250, weekendCents: null, weekCents: null, rentalCents: null, note: null}}).find('[data-testid="lending-price"]').exists()).toBe(false)
     })
 
     it('shows how many are free where fewer are than asked for', () => {

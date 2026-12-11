@@ -70,7 +70,8 @@ describe('PublicRentalListView', () => {
         clearNuxtState('useCatalogCart')
         vi.clearAllMocks()
         rental.getRentalTerms.mockResolvedValue(TERMS)
-        rental.getRentalEstimate.mockResolvedValue({lines: [{target: 'art-4', priceCents: 250, priceUnit: 'PER_DAY', priceNote: null}], estimateCents: 15000})
+        rental.getRentalEstimate.mockResolvedValue({lines: [{target: 'art-4', price: {dayCents: 250, weekendCents: null, weekCents: null, rentalCents: null, note: null},
+            cover: {cents: 750, parts: [{unit: 'PER_DAY', count: 3, cents: 750}]}}], estimateCents: 15000})
     })
 
     it('sends the request with the list\'s lines and days and empties the list only once it went out', async () => {
@@ -112,7 +113,7 @@ describe('PublicRentalListView', () => {
             expect(rental.getRentalEstimate).toHaveBeenCalledTimes(1)
             expect(rental.getRentalEstimate).toHaveBeenCalledWith('uid-1', '2030-06-12', '2030-06-14',
                 [{target: 'art-4', quantity: 21}, {target: 'item-9', quantity: 1}])
-            expect(wrapper.findAllComponents(CartLineRow)[0]!.props('line').priceCents).toBe(250)
+            expect(wrapper.findAllComponents(CartLineRow)[0]!.props('line').price?.dayCents).toBe(250)
             expect(wrapper.find('[data-testid="public-rental-estimate"]').text()).toContain('150,00')
         } finally {
             vi.useRealTimers()
@@ -146,6 +147,20 @@ describe('PublicRentalListView', () => {
         wrapper.findComponent(ListAvailabilityCalendar).vm.$emit('pick', '2030-06-01', '2030-08-02')
         await flushPromises()
         expect(wrapper.find('[data-testid="public-rental-too-long"]').exists()).toBe(true)
+    })
+
+    it('holds the days to the longest a loan of the station lasts', async () => {
+        rental.getRentalTerms.mockResolvedValue({...TERMS, longestDays: 3})
+        const {wrapper} = await page()
+
+        wrapper.findComponent(ListAvailabilityCalendar).vm.$emit('pick', '2030-06-12', '2030-06-15')
+        await flushPromises()
+        expect(wrapper.find('[data-testid="public-rental-too-long"]').exists()).toBe(true)
+        expect(rental.getRentalEstimate).not.toHaveBeenCalled()
+
+        wrapper.findComponent(ListAvailabilityCalendar).vm.$emit('pick', '2030-06-12', '2030-06-14')
+        await flushPromises()
+        expect(wrapper.find('[data-testid="public-rental-too-long"]').exists()).toBe(false)
     })
 
     it('changes and removes lines in the list', async () => {

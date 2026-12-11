@@ -37,10 +37,11 @@ const i18n = createI18n({
 })
 const global = {plugins: [i18n], renderStubDefaultSlot: true}
 
-function detail(address: ProductDetail['product']['address'], distanceKm: number | null): ProductDetail {
+function detail(address: ProductDetail['product']['address'], distanceKm: number | null, longestDays: number | null = null): ProductDetail {
     return {
-        stationId: 'b1', stationName: 'FF Nord', distanceKm, terms: [],
-        product: {inventoryId: 7, name: 'Zelte', description: '', pictureKey: null, icon: null, color: null, address, kinds: [], pieces: [], sets: [], viaGroups: []},
+        stationId: 'b1', stationName: 'FF Nord', distanceKm, terms: [], longestDays,
+        product: {inventoryId: 7, name: 'Zelte', description: '', pictureKey: null, icon: null, color: null, address, kinds: [], pieces: [], sets: [],
+            viaGroups: [], longestDays},
     }
 }
 
@@ -48,7 +49,7 @@ function detail(address: ProductDetail['product']['address'], distanceKm: number
 describe('product page parts', () => {
     it('shows where the gear is kept with a map search, or no line without an address', () => {
         const header = shallowMount(ProductHeader, {
-            props: {detail: detail({addressLine: 'Wachweg 1', postalCode: '12345', city: 'Nord', country: 'DE'}, 2.25)},
+            props: {detail: detail({addressLine: 'Wachweg 1', postalCode: '12345', city: 'Nord', country: 'DE'}, 2.25, 14)},
             global,
         })
         expect(header.get('[data-testid="lending-product-address"]').text()).toContain('Wachweg 1, 12345 Nord')
@@ -58,6 +59,8 @@ describe('product page parts', () => {
 
         const bare = shallowMount(ProductHeader, {props: {detail: detail(null, null)}, global})
         expect(bare.find('[data-testid="lending-product-address"]').exists()).toBe(false)
+        expect(header.find('[data-testid="lending-product-longest"]').exists()).toBe(true)
+        expect(bare.find('[data-testid="lending-product-longest"]').exists()).toBe(false)
         expect(bare.text()).toContain('Entfernung unbekannt')
     })
 

@@ -47,7 +47,7 @@ function loan(overrides: Partial<OwnLoan> = {}): OwnLoan {
 }
 
 function detail(overrides: Partial<OwnLoan> = {}): OwnLoanDetail {
-    return {loan: loan(overrides), lines: [{label: 'Zelt', quantity: 2, priceCents: 250, priceUnit: 'PER_DAY', priceNote: null}]}
+    return {loan: loan(overrides), lines: [{label: 'Zelt', quantity: 2, price: {dayCents: 250, weekendCents: null, weekCents: null, rentalCents: null, note: null}, cover: null}]}
 }
 
 async function page() {

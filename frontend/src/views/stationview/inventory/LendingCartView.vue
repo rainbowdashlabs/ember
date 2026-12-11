@@ -191,7 +191,7 @@ function backToCatalog() {
         </section>
         <section class="space-y-2">
           <SubHeader>{{ t('lendingCartPage.forAll') }}</SubHeader>
-          <CartDetailsForm :details="details" :disabled="busy" @change="saveDetails"/>
+          <CartDetailsForm :details="details" :longest-days="cart.cart.value?.longestDays" :disabled="busy" @change="saveDetails"/>
         </section>
         <FailureAlert :failure="changeFailure ?? checkFailure ?? sendFailure"/>
         <p v-if="estimate" class="font-medium" data-testid="lending-cart-estimate">{{ estimate }}</p>

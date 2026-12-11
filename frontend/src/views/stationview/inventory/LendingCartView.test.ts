@@ -69,7 +69,7 @@ const i18n = createI18n({
 })
 
 function line(id: number, stationId: string): CartLineView {
-    return {id, stationId, stationName: stationId, inventoryId: 7, artId: 3, itemId: null, quantity: 1, inventoryName: 'Funk', lineName: '', pictureKey: null, setId: null, priceCents: null, priceUnit: null, priceNote: null}
+    return {id, stationId, stationName: stationId, inventoryId: 7, artId: 3, itemId: null, quantity: 1, inventoryName: 'Funk', lineName: '', pictureKey: null, setId: null, price: null, cover: null}
 }
 
 async function page() {
@@ -90,7 +90,7 @@ function sendable(wrapper: Awaited<ReturnType<typeof page>>): boolean {
 describe('LendingCartView', () => {
     beforeEach(() => {
         clearNuxtState('useCatalogCart')
-        stored = {dateFrom: '2030-06-12', dateTo: null, occasion: '', note: '', estimateCents: null, lines: [line(1, 'a'), line(2, 'b')]}
+        stored = {dateFrom: '2030-06-12', dateTo: null, occasion: '', note: '', estimateCents: null, longestDays: null, lines: [line(1, 'a'), line(2, 'b')]}
         source = keptCart()
         checkCart.mockReset().mockResolvedValue([
             {lineId: 1, free: 1, state: 'FREE'},

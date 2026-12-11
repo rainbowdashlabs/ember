@@ -41,7 +41,7 @@ function view(overrides: Partial<GuestRentalView> = {}): GuestRentalView {
     return {
         state: 'REQUESTED', stationUid: 'uid-1', stationSlug: 'ff-nord', stationName: 'FF Nord', guestName: 'Mia',
         dateFrom: '2030-06-12', dateTo: '2030-06-14', occasion: 'Fest', billingAddress: null, estimateCents: 15000,
-        lines: [{target: 'art-4', name: 'Bänke', quantity: 20, priceCents: 250, priceUnit: 'PER_DAY', priceNote: null}],
+        lines: [{target: 'art-4', name: 'Bänke', quantity: 20, price: {dayCents: 250, weekendCents: null, weekCents: null, rentalCents: null, note: null}, cover: null}],
         canConfirm: false, canChange: true, canWithdraw: true, hasDocuments: false, canDeleteData: false, ...overrides,
     }
 }
@@ -67,7 +67,7 @@ describe('RentalManageView', () => {
         const wrapper = await page()
 
         expect(manage.getGuestRental).toHaveBeenCalledWith('tok-1')
-        expect(wrapper.findComponent(OwnLoanLines).props('lines')).toEqual([{label: 'Bänke', quantity: 20, priceCents: 250, priceUnit: 'PER_DAY', priceNote: null}])
+        expect(wrapper.findComponent(OwnLoanLines).props('lines')).toEqual([{label: 'Bänke', quantity: 20, price: {dayCents: 250, weekendCents: null, weekCents: null, rentalCents: null, note: null}, cover: null}])
         expect(wrapper.findComponent(LoanMessageThread).exists()).toBe(true)
         expect(button(wrapper, 'rental-manage-withdraw').exists()).toBe(true)
         expect(button(wrapper, 'rental-manage-delete').exists()).toBe(false)

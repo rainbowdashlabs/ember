@@ -48,6 +48,7 @@ const DETAIL: ProductDetail = {
     stationName: 'FF Nord',
     distanceKm: 4.2,
     terms: [],
+    longestDays: 14,
     product: {
         inventoryId: 7, name: 'Spiele', description: '', pictureKey: null, icon: null, color: null, address: null,
         kinds: [
@@ -56,7 +57,7 @@ const DETAIL: ProductDetail = {
         ],
         pieces: [{itemId: 14, name: 'Siedler von Catan', description: '', pictureKey: null, free: true, fields: null}],
         sets: [],
-        viaGroups: [],
+        viaGroups: [], longestDays: null,
     },
 }
 

@@ -97,10 +97,16 @@ export function keepsLists(): boolean {
     return isStorageAllowed(RENTAL_LISTS_KEY)
 }
 
-/** Whether a list's days are more than the availability can be asked for at once, which no rental may span. */
-export function windowTooLong(list: Pick<CartView, 'dateFrom' | 'dateTo'>): boolean {
+/**
+ * Whether a list's days are more than a rental may span: by default more than the availability can be asked for at
+ * once, otherwise more than the given number of days.
+ *
+ * @param list        the list's days
+ * @param longestDays the days a rental lasts at most
+ */
+export function windowTooLong(list: Pick<CartView, 'dateFrom' | 'dateTo'>, longestDays = RENTAL_AVAILABILITY_MAX_DAYS): boolean {
     if (!list.dateFrom || !list.dateTo) return false
-    return list.dateTo > shiftIsoDate(list.dateFrom, RENTAL_AVAILABILITY_MAX_DAYS - 1)
+    return list.dateTo > shiftIsoDate(list.dateFrom, longestDays - 1)
 }
 
 /**

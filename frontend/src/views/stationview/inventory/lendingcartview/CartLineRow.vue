@@ -10,8 +10,8 @@ import IconButton from '@/components/button/IconButton.vue'
 import PieceThumb from '@/components/inventory/PieceThumb.vue'
 import QuantityStepper from '@/components/input/number/QuantityStepper.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import PriceTag from '@/components/lending/PriceTag.vue'
-import type {CartLineCheck, CartLineView, CatalogTerms} from '@/api/generated/schema'
+import LinePriceTag from '@/components/lending/LinePriceTag.vue'
+import type {CartLineCheck, CartLineView} from '@/api/generated/schema'
 import {offerLook} from '@/util/offerLook'
 import {useCatalogSource} from '@/composables/useCatalogSource'
 
@@ -41,14 +41,6 @@ const look = computed(() => offerLook({
   homogeneous: props.line.itemId == null,
 }, source.value.pictureUrl, 128))
 const name = computed(() => props.line.lineName || props.line.inventoryName)
-const price = computed<CatalogTerms>(() => ({
-  artId: props.line.artId,
-  itemId: props.line.itemId,
-  priceCents: props.line.priceCents,
-  priceUnit: props.line.priceUnit,
-  priceNote: props.line.priceNote,
-  maxPerRequest: null,
-}))
 
 const problem = computed(() => {
   const check = props.check
@@ -66,7 +58,7 @@ const problem = computed(() => {
       <p class="font-medium">{{ name }}</p>
       <MutedText v-if="line.lineName" tag="p">{{ line.inventoryName }}</MutedText>
       <MutedText v-if="line.setId != null" tag="p" data-testid="lending-cart-set-line">{{ t('lendingCartPage.setLine') }}</MutedText>
-      <PriceTag v-if="source.showsPrices" :terms="price"/>
+      <LinePriceTag v-if="source.showsPrices" :price="line.price" :cover="line.cover"/>
       <p v-if="problem" class="text-sm text-error" data-testid="lending-cart-line-problem">{{ problem }}</p>
     </div>
     <QuantityStepper v-if="line.itemId == null" :model-value="line.quantity" :max="MAX_QUANTITY" :disabled="busy"

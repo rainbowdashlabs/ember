@@ -19,7 +19,7 @@ import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import ShareControl from './ShareControl.vue'
 import TermsEditor from './TermsEditor.vue'
 import {hasTerms, inheritedTerms, offersAt, partnerLevel, type OfferLevel, type OfferRow} from './offerRows'
-import {priceText} from './termsDraft'
+import {priceText} from '@/components/lending/linePrice'
 
 /**
  * One row of the offer page at one level: selected for bulk changes, its photo, name and what it counts, who
@@ -65,7 +65,7 @@ const marks = computed(() => props.level.others.flatMap(other => {
 }))
 const otherPrice = computed(() => {
   const other = props.level.otherTerms
-  const text = other ? priceText(other.terms.get(props.row.key), unit => t(`lendingOffer.unit.${unit}`)) : ''
+  const text = other ? priceText(other.terms.get(props.row.key)?.price, unit => t(`lendingOffer.unit.${unit}`)) : ''
   return other && text ? t('lendingOffer.levelMark', {level: t(`lendingOffer.audienceShort.${other.audience}`), state: text}) : ''
 })
 </script>

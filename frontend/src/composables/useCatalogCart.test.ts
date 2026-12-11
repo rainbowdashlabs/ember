@@ -10,11 +10,11 @@ import {stubCatalogSource} from '@/test/catalogSource'
 import {useCatalogCart} from './useCatalogCart'
 
 function line(id: number, stationId: string, inventoryId: number, quantity: number): CartLineView {
-    return {id, stationId, stationName: stationId, inventoryId, artId: null, itemId: null, quantity, inventoryName: '', lineName: '', pictureKey: null, setId: null, priceCents: null, priceUnit: null, priceNote: null}
+    return {id, stationId, stationName: stationId, inventoryId, artId: null, itemId: null, quantity, inventoryName: '', lineName: '', pictureKey: null, setId: null, price: null, cover: null}
 }
 
 function view(lines: CartLineView[]): CartView {
-    return {dateFrom: null, dateTo: null, occasion: '', note: '', estimateCents: null, lines}
+    return {dateFrom: null, dateTo: null, occasion: '', note: '', estimateCents: null, longestDays: null, lines}
 }
 
 /** The list the catalog, the product pages and the list page of one source share. */

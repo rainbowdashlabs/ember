@@ -8,29 +8,39 @@ import {computed, useId} from 'vue'
 import {useI18n} from 'vue-i18n'
 import DecimalInput from '@/components/input/number/DecimalInput.vue'
 import NumberInput from '@/components/input/number/NumberInput.vue'
-import SelectInput from '@/components/input/select/SelectInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
-import {PriceUnit} from '@/api/generated/schema'
+import type {PriceUnit} from '@/api/generated/schema'
+import {PRICE_UNITS} from '@/components/lending/linePrice'
 import type {TermsDraft} from './termsDraft'
 
-/** The fields of a row's terms: price and unit, and unless only the price is set, a note and the maximum per request. */
+/**
+ * The fields of a row's terms: a price per day, weekend, week and loan, any of them empty, and unless only the prices
+ * are asked for, a note, the maximum per request and the longest a loan may last.
+ */
 const draft = defineModel<TermsDraft>({required: true})
 defineProps<{
-  /** Whether only price and unit are asked for, as when several rows get one price. */
+  /** Whether only the prices are asked for, as when several rows get one price. */
   onlyPrice?: boolean
   disabled?: boolean
 }>()
 
 const {t} = useI18n()
-const priceId = useId()
-const unitId = useId()
+const fieldId = useId()
 const noteId = useId()
 const maxId = useId()
-const UNITS = [PriceUnit.PER_RENTAL, PriceUnit.PER_DAY, PriceUnit.PER_WEEKEND, PriceUnit.PER_WEEK] as const
+const longestId = useId()
 
-const euros = computed(() => draft.value.euros as number | undefined)
 const maxPerRequest = computed(() => draft.value.maxPerRequest as number | undefined)
+const longestDays = computed(() => draft.value.longestDays as number | undefined)
+
+function eurosIn(unit: PriceUnit): number | undefined {
+  return draft.value.euros[unit] as number | undefined
+}
+
+function setPrice(unit: PriceUnit, value: number | undefined) {
+  draft.value = {...draft.value, euros: {...draft.value.euros, [unit]: value}}
+}
 
 function set<K extends keyof TermsDraft>(key: K, value: TermsDraft[K]) {
   draft.value = {...draft.value, [key]: value}
@@ -38,21 +48,15 @@ function set<K extends keyof TermsDraft>(key: K, value: TermsDraft[K]) {
 </script>
 
 <template>
-  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2" data-testid="lending-terms-fields">
-    <div class="space-y-1">
-      <FieldLabel :for="priceId">{{ t('lendingOffer.terms.price') }}</FieldLabel>
-      <DecimalInput :id="priceId" :model-value="euros" :disabled="disabled" data-testid="lending-terms-price"
-                    @update:model-value="value => set('euros', value)"/>
+  <div class="space-y-3" data-testid="lending-terms-fields">
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div v-for="unit in PRICE_UNITS" :key="unit" class="space-y-1">
+        <FieldLabel :for="`${fieldId}-${unit}`">{{ t(`lendingOffer.terms.priceIn.${unit}`) }}</FieldLabel>
+        <DecimalInput :id="`${fieldId}-${unit}`" :model-value="eurosIn(unit)" :disabled="disabled"
+                      :data-testid="`lending-terms-price-${unit}`" @update:model-value="value => setPrice(unit, value)"/>
+      </div>
     </div>
-    <div class="space-y-1">
-      <FieldLabel :for="unitId">{{ t('lendingOffer.terms.unit') }}</FieldLabel>
-      <SelectInput :id="unitId" :model-value="draft.unit" class="w-full" :disabled="disabled" data-testid="lending-terms-unit"
-                   @update:model-value="value => set('unit', value as TermsDraft['unit'])">
-        <option value="">{{ t('lendingOffer.terms.noUnit') }}</option>
-        <option v-for="unit in UNITS" :key="unit" :value="unit">{{ t(`lendingOffer.unit.${unit}`) }}</option>
-      </SelectInput>
-    </div>
-    <template v-if="!onlyPrice">
+    <div v-if="!onlyPrice" class="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <div class="space-y-1">
         <FieldLabel :for="noteId">{{ t('lendingOffer.terms.note') }}</FieldLabel>
         <TextInput :id="noteId" :model-value="draft.note" :placeholder="t('lendingOffer.terms.notePlaceholder')" :disabled="disabled"
@@ -63,6 +67,11 @@ function set<K extends keyof TermsDraft>(key: K, value: TermsDraft[K]) {
         <NumberInput :id="maxId" :model-value="maxPerRequest" :disabled="disabled" data-testid="lending-terms-max"
                      @update:model-value="value => set('maxPerRequest', value)"/>
       </div>
-    </template>
+      <div class="space-y-1">
+        <FieldLabel :for="longestId">{{ t('lendingOffer.terms.longestDays') }}</FieldLabel>
+        <NumberInput :id="longestId" :model-value="longestDays" :placeholder="t('lendingOffer.terms.longestDaysPlaceholder')"
+                     :disabled="disabled" data-testid="lending-terms-longest" @update:model-value="value => set('longestDays', value)"/>
+      </div>
+    </div>
   </div>
 </template>

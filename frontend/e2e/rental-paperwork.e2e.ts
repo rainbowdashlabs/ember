@@ -142,7 +142,7 @@ async function openPaperwork(manager: Page): Promise<Paperwork> {
             {headers, data: {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []}}))
         await checked('the tables carry a public price', manager.request.put(
             `/api/v1/lending/terms/inventory/${inventoryId}?audience=PUBLIC`,
-            {headers, data: {priceCents: 800, priceUnit: 'PER_RENTAL', priceNote: null, maxPerRequest: 10, position: null}}))
+            {headers, data: {rentalCents: 800, priceNote: null, maxPerRequest: 10, position: null}}))
 
         const session = await checked('the manager reads their session', manager.request.get('/api/v1/session', {headers}))
         const memberId: number = (await session.json()).member.id

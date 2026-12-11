@@ -16,6 +16,7 @@ import BulkActions from './BulkActions.vue'
 import DescriptionDrawer from './DescriptionDrawer.vue'
 import ShareControl from './ShareControl.vue'
 import TermsEditor from './TermsEditor.vue'
+import LendingPeriodCard from './LendingPeriodCard.vue'
 import type {OfferRow} from './offerRows'
 
 const setShare = vi.fn()
@@ -30,10 +31,14 @@ vi.mock('@/api/lending', () => ({
 const setTerms = vi.fn()
 const removeTerms = vi.fn()
 const setTermsInBulk = vi.fn()
+const getLendingSettings = vi.fn()
+const saveLendingSettings = vi.fn()
 vi.mock('@/api/lendingTerms', () => ({
     setTerms: (...args: unknown[]) => setTerms(...args),
     removeTerms: (...args: unknown[]) => removeTerms(...args),
     setTermsInBulk: (...args: unknown[]) => setTermsInBulk(...args),
+    getLendingSettings: (...args: unknown[]) => getLendingSettings(...args),
+    saveLendingSettings: (...args: unknown[]) => saveLendingSettings(...args),
 }))
 const describeInventory = vi.fn()
 const describeArt = vi.fn()
@@ -141,23 +146,21 @@ describe('offer page controls', () => {
         expect(setShare).toHaveBeenLastCalledWith('art', 5, {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []}, 'MEMBERS')
     })
 
-    it('edits a row\'s terms in place, holds a price without its unit back, and removes them', async () => {
-        const terms = {id: 3, stationId: 's1', audience: 'PUBLIC' as const, inventoryId: 1, artId: null, itemId: null, priceCents: 5000,
-            priceUnit: 'PER_DAY' as const, priceNote: 'Kaution 50 €', maxPerRequest: 4, position: 0}
+    it('edits a row\'s prices per unit in place, with its note, maximum and longest period, and removes them', async () => {
+        const terms = {id: 3, stationId: 's1', audience: 'PUBLIC' as const, inventoryId: 1, artId: null, itemId: null,
+            price: {dayCents: 5000, weekendCents: null, weekCents: null, rentalCents: null, note: 'Kaution 50 €'}, maxPerRequest: 4,
+            longestDays: null, position: 0}
         const editor = mount(TermsEditor, {props: {target: 'inventory', targetId: 1, targetName: 'Zelt', audience: 'PUBLIC', terms}, global})
         expect(editor.get('[data-testid="lending-terms-summary"]').text()).toContain('Kaution 50 €')
 
         await editor.get('[data-testid="lending-terms-edit"]').trigger('click')
-        await editor.get('[data-testid="lending-terms-unit"]').setValue('')
-        expect(editor.find('[data-testid="lending-terms-incomplete"]').exists()).toBe(true)
-        const units = editor.get('[data-testid="lending-terms-unit"]').findAll('option').map(option => option.attributes('value'))
-        expect(units).toEqual(expect.arrayContaining(['PER_RENTAL', 'PER_DAY', 'PER_WEEKEND', 'PER_WEEK']))
-        await editor.get('[data-testid="lending-terms-unit"]').setValue('PER_WEEK')
-        await editor.get('[data-testid="lending-terms-price"]').setValue('12.5')
+        await editor.get('[data-testid="lending-terms-price-PER_WEEK"]').setValue('12.5')
+        await editor.get('[data-testid="lending-terms-price-PER_DAY"]').setValue('')
+        await editor.get('[data-testid="lending-terms-longest"]').setValue('21')
         await editor.get('[data-testid="lending-terms-save"]').trigger('click')
         await flushPromises()
-        expect(setTerms).toHaveBeenCalledWith('inventory', 1, 'PUBLIC',
-            {priceCents: 1250, priceUnit: 'PER_WEEK', priceNote: 'Kaution 50 €', maxPerRequest: 4})
+        expect(setTerms).toHaveBeenCalledWith('inventory', 1, 'PUBLIC', {dayCents: null, weekendCents: null, weekCents: 1250,
+            rentalCents: null, priceNote: 'Kaution 50 €', maxPerRequest: 4, longestDays: 21})
         expect(editor.emitted('changed')).toHaveLength(1)
 
         await editor.get('[data-testid="lending-terms-edit"]').trigger('click')
@@ -166,7 +169,7 @@ describe('offer page controls', () => {
         expect(removeTerms).toHaveBeenCalledWith('inventory', 1, 'PUBLIC')
     })
 
-    it('gives the selected rows one price and keeps their notes and maximums', async () => {
+    it('gives the selected rows the prices typed and keeps every other price, note and maximum', async () => {
         const bulk = mount(BulkActions, {
             props: {rows: [row('inventory', 1), row('art', 5)], partners: [], audience: 'MEMBERS'},
             global: {...global, stubs: {...global.stubs, Modal: {template: '<div><slot/></div>'}}},
@@ -174,24 +177,40 @@ describe('offer page controls', () => {
         expect(bulk.findAllComponents(SecondaryButton).map(button => button.text())).not.toContain('lendingOffer.bulkSome')
 
         await bulk.get('[data-testid="lending-offer-bulk-price"]').trigger('click')
-        await bulk.get('[data-testid="lending-terms-price"]').setValue('10')
-        await bulk.get('[data-testid="lending-terms-unit"]').setValue('PER_RENTAL')
+        expect(bulk.get('[data-testid="lending-offer-bulk-price-apply"]').attributes('disabled')).toBeDefined()
+        await bulk.get('[data-testid="lending-terms-price-PER_RENTAL"]').setValue('10')
         await bulk.get('[data-testid="lending-offer-bulk-price-apply"]').trigger('click')
         await flushPromises()
         expect(setTermsInBulk).toHaveBeenCalledWith('MEMBERS', [
-            {level: 'INVENTORY', id: 1, priceCents: 1000, priceUnit: 'PER_RENTAL', remove: false},
-            {level: 'ART', id: 5, priceCents: 1000, priceUnit: 'PER_RENTAL', remove: false},
+            {level: 'INVENTORY', id: 1, dayCents: null, weekendCents: null, weekCents: null, rentalCents: 1000, remove: false},
+            {level: 'ART', id: 5, dayCents: null, weekendCents: null, weekCents: null, rentalCents: 1000, remove: false},
         ])
         expect(bulk.emitted('done')).toHaveLength(1)
     })
 
     it('shows the terms a row lends on from the row above while it has none of its own', () => {
-        const inherited = {id: 4, stationId: 's1', audience: 'PUBLIC' as const, inventoryId: 1, artId: null, itemId: null, priceCents: 5000,
-            priceUnit: 'PER_DAY' as const, priceNote: null, maxPerRequest: null, position: 0}
+        const inherited = {id: 4, stationId: 's1', audience: 'PUBLIC' as const, inventoryId: 1, artId: null, itemId: null,
+            price: {dayCents: 5000, weekendCents: null, weekCents: null, rentalCents: null, note: null}, maxPerRequest: null,
+            longestDays: null, position: 0}
         const editor = mount(TermsEditor, {props: {target: 'art', targetId: 5, targetName: 'Bänke', audience: 'PUBLIC', inherited}, global})
 
         expect(editor.get('[data-testid="lending-terms-summary"]').text()).toBe('lendingOffer.terms.inherited')
         expect(mount(TermsEditor, {props: {target: 'art', targetId: 5, targetName: 'Bänke', audience: 'PUBLIC'}, global})
             .get('[data-testid="lending-terms-summary"]').text()).toBe('lendingOffer.terms.none')
+    })
+
+    it('reads the station\'s longest period and saves a changed one', async () => {
+        getLendingSettings.mockReset().mockResolvedValue({longestDays: 14})
+        saveLendingSettings.mockReset().mockResolvedValue({longestDays: 21})
+        const card = mount(LendingPeriodCard, {global})
+        await flushPromises()
+
+        const save = card.get('[data-testid="lending-period-save"]')
+        expect(save.attributes('disabled')).toBeDefined()
+        await card.get('[data-testid="lending-period-days"]').setValue('21')
+        await card.get('[data-testid="lending-period-save"]').trigger('click')
+        await flushPromises()
+        expect(saveLendingSettings).toHaveBeenCalledWith({longestDays: 21})
+        expect(card.get('[data-testid="lending-period-save"]').attributes('disabled')).toBeDefined()
     })
 })

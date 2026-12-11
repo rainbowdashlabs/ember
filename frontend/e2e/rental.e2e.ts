@@ -108,7 +108,7 @@ async function openRental(manager: Page, admin: Page): Promise<OpenRental> {
             {headers, data: {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []}}))
         await checked('the benches carry public terms', manager.request.put(
             `/api/v1/lending/terms/inventory/${inventoryId}?audience=PUBLIC`,
-            {headers, data: {priceCents: 500, priceUnit: 'PER_RENTAL', priceNote: null, maxPerRequest: 30, position: null}}))
+            {headers, data: {rentalCents: 500, priceNote: null, maxPerRequest: 30, position: null}}))
 
         return {
             stationUid: stationUid!,

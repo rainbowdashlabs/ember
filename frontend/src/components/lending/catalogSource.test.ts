@@ -43,7 +43,7 @@ function summary(stationId: string, name: string): ProductSummary {
 }
 
 function line(id: number, stationId: string): CartLineView {
-    return {id, stationId, stationName: stationId, inventoryId: 1, artId: null, itemId: null, quantity: 1, inventoryName: '', lineName: '', pictureKey: null, setId: null, priceCents: null, priceUnit: null, priceNote: null}
+    return {id, stationId, stationName: stationId, inventoryId: 1, artId: null, itemId: null, quantity: 1, inventoryName: '', lineName: '', pictureKey: null, setId: null, price: null, cover: null}
 }
 
 /** How the server refuses a call, as the API client hands it on. */
@@ -202,6 +202,15 @@ describe('mergedCatalogSource', () => {
 
         vi.mocked(own.cart.read).mockResolvedValue({...holding(line(5, 'own')), estimateCents: 500})
         expect((await merged.cart.read()).estimateCents).toBe(500)
+    })
+
+    it('holds the joined list to the shortest bound of the lists that have one', async () => {
+        expect((await merged.cart.read()).longestDays).toBeNull()
+
+        vi.mocked(own.cart.read).mockResolvedValue({...holding(line(5, 'own')), longestDays: 7})
+        expect((await merged.cart.read()).longestDays).toBe(7)
+        vi.mocked(partners.cart.read).mockResolvedValue({...holding(line(6, 'b')), longestDays: 3})
+        expect((await merged.cart.read()).longestDays).toBe(3)
     })
 
     it('reads the list of one source when the other cannot be read, and fails only when neither can', async () => {

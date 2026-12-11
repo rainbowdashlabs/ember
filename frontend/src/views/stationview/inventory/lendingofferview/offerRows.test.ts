@@ -62,7 +62,7 @@ describe('offerRows', () => {
 
     it('files terms under the row they belong to, and lets a row without terms lend on those above it', () => {
         const base = {id: 1, stationId: 's1', audience: 'MEMBERS' as const, inventoryId: null, artId: null, itemId: null,
-            priceCents: 1000, priceUnit: 'PER_DAY' as const, priceNote: null, maxPerRequest: null, position: 0}
+            price: {dayCents: 1000, weekendCents: null, weekCents: null, rentalCents: null, note: null}, maxPerRequest: null, longestDays: null, position: 0}
         const byRow = termsByRow([{...base, inventoryId: 1}, {...base, id: 2, artId: 5}, {...base, id: 3, itemId: 9}])
         expect([...byRow.keys()]).toEqual(['inventory:1', 'art:5', 'item:9'])
 

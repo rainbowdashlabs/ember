@@ -10,6 +10,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import type {OfferProduct} from '@/api/generated/schema'
 import BulkActions from './lendingofferview/BulkActions.vue'
 import OfferCard from './lendingofferview/OfferCard.vue'
+import LendingPeriodCard from './lendingofferview/LendingPeriodCard.vue'
 import type {OfferLevel} from './lendingofferview/offerRows'
 import LendingOfferView from './LendingOfferView.vue'
 
@@ -18,14 +19,21 @@ enableAutoUnmount(afterEach)
 const getOffer = vi.fn()
 vi.mock('@/api/lending', () => ({getOffer: (reading: unknown) => getOffer(reading)}))
 const listTerms = vi.fn()
-vi.mock('@/api/lendingTerms', () => ({listTerms: (audience: string) => listTerms(audience)}))
+const getLendingSettings = vi.fn()
+vi.mock('@/api/lendingTerms', () => ({
+    listTerms: (audience: string) => listTerms(audience),
+    getLendingSettings: () => getLendingSettings(),
+}))
 const listPartners = vi.fn()
 vi.mock('@/api/federation', () => ({listPartners: () => listPartners()}))
 vi.mock('@/api/federationGroups', () => ({
     overview: () => Promise.resolve({groups: [], waiting: []}),
     detail: () => Promise.resolve({members: []}),
 }))
-vi.mock('@/composables/useSession', () => ({useSession: () => ({loaded: ref(true), hasPermission: () => true})}))
+const granted = {all: true}
+vi.mock('@/composables/useSession', () => ({
+    useSession: () => ({loaded: ref(true), hasPermission: (permission: string) => granted.all || permission !== 'INVENTORY_LENDING_MANAGER'}),
+}))
 const query = {filter: ref('all'), viewAs: ref(''), audience: ref('PARTNERS')}
 vi.mock('@/composables/useRouteQueryRef', () => ({useRouteQueryRef: (key: 'filter' | 'viewAs' | 'audience') => query[key]}))
 
@@ -50,6 +58,8 @@ describe('LendingOfferView', () => {
         query.audience.value = 'PARTNERS'
         getOffer.mockReset().mockResolvedValue([product(1, true), product(2, false)])
         listTerms.mockReset().mockResolvedValue([])
+        getLendingSettings.mockReset().mockResolvedValue({longestDays: 14})
+        granted.all = true
         listPartners.mockReset().mockResolvedValue([{partner: {id: 9}, partnerStationName: 'Nord'}])
     })
 
@@ -102,7 +112,8 @@ describe('LendingOfferView', () => {
         getOffer.mockImplementation(async (reading: {audience: string}) =>
             [product(1, reading.audience !== 'PUBLIC'), product(2, reading.audience === 'PARTNERS')])
         listTerms.mockImplementation(async (audience: string) => [{id: 1, audience, inventoryId: 1, artId: null, itemId: null,
-            priceCents: audience === 'MEMBERS' ? 1000 : 5000, priceUnit: 'PER_DAY', priceNote: null, maxPerRequest: null, position: 0}])
+            price: {dayCents: audience === 'MEMBERS' ? 1000 : 5000, weekendCents: null, weekCents: null, rentalCents: null, note: null},
+            maxPerRequest: null, longestDays: null, position: 0}])
         query.audience.value = 'MEMBERS'
         const wrapper = await view()
 
@@ -110,8 +121,8 @@ describe('LendingOfferView', () => {
         expect(listTerms).toHaveBeenCalledWith('PUBLIC')
         const level = wrapper.findComponent(OfferCard).props('level') as OfferLevel
         expect(level.audience).toBe('MEMBERS')
-        expect(level.terms.get('inventory:1')?.priceCents).toBe(1000)
-        expect(level.otherTerms?.terms.get('inventory:1')?.priceCents).toBe(5000)
+        expect(level.terms.get('inventory:1')?.price.dayCents).toBe(1000)
+        expect(level.otherTerms?.terms.get('inventory:1')?.price.dayCents).toBe(5000)
         expect(level.others.map(other => [other.audience, other.marks.get('inventory:2')]))
             .toEqual([['PARTNERS', 'all'], ['PUBLIC', 'none']])
     })
@@ -133,5 +144,12 @@ describe('LendingOfferView', () => {
         wrapper.findAllComponents(OfferCard)[1]!.vm.$emit('toggle', 'inventory:2', true)
         await flushPromises()
         expect(wrapper.findComponent(BulkActions).props('rows').map((row: {key: string}) => row.key)).toEqual(['inventory:2'])
+    })
+
+    it('shows the station\'s longest period to those who manage lending only', async () => {
+        expect((await view()).findComponent(LendingPeriodCard).exists()).toBe(true)
+
+        granted.all = false
+        expect((await view()).findComponent(LendingPeriodCard).exists()).toBe(false)
     })
 })

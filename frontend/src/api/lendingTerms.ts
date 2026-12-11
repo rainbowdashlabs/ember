@@ -5,7 +5,7 @@
  */
 import client from './client'
 import type {ShareTarget} from './lending'
-import type {BulkTermsChange, LendingAudience, LendingTerms, TermsChange} from './generated/schema'
+import type {BulkTermsChange, LendingAudience, LendingSettingsChange, LendingSettingsView, LendingTerms, TermsChange} from './generated/schema'
 
 /** The terms of members or the public lending gear: price, unit, note and maximum per request, per row of the offer. */
 export async function listTerms(audience: LendingAudience): Promise<LendingTerms[]> {
@@ -29,4 +29,15 @@ export async function removeTerms(target: ShareTarget, id: number, audience: Len
 /** Several terms in one call: a field left empty keeps what is stored, and a change marked to remove deletes the row. */
 export async function setTermsInBulk(audience: LendingAudience, changes: BulkTermsChange[]): Promise<void> {
     await client.put('/lending/terms/bulk', {changes}, {params: {audience}})
+}
+
+/** The station's lending settings: the longest a loan lasts where an offer sets no period of its own. */
+export async function getLendingSettings(): Promise<LendingSettingsView> {
+    const res = await client.get<LendingSettingsView>('/lending/settings')
+    return res.data
+}
+
+export async function saveLendingSettings(change: LendingSettingsChange): Promise<LendingSettingsView> {
+    const res = await client.put<LendingSettingsView>('/lending/settings', change)
+    return res.data
 }

@@ -9,7 +9,7 @@ import type {CartLineCheck, CartLineView} from '@/api/generated/schema'
 import {checkoutBlock, groupByStation, recount} from './cartGroups'
 
 function line(id: number, stationId: string, stationName = stationId): CartLineView {
-    return {id, stationId, stationName, inventoryId: 7, artId: null, itemId: null, quantity: 1, inventoryName: 'Funk', lineName: '', pictureKey: null, setId: null, priceCents: null, priceUnit: null, priceNote: null}
+    return {id, stationId, stationName, inventoryId: 7, artId: null, itemId: null, quantity: 1, inventoryName: 'Funk', lineName: '', pictureKey: null, setId: null, price: null, cover: null}
 }
 
 function checks(...states: [number, CartLineCheck['state']][]): Map<number, CartLineCheck> {

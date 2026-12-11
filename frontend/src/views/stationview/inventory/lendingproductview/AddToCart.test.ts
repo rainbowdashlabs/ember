@@ -41,11 +41,11 @@ const PRODUCT: RemoteProduct = {
     pieces: [{itemId: 14, name: 'Catan', description: '', pictureKey: 'box', free: true, fields: null}],
     sets: [{setId: 5, name: 'Funkpaket', description: '', pictureKey: null, free: 3,
         parts: [{artId: 3, itemId: null, quantity: 2, name: 'FuG 8b'}, {artId: null, itemId: 14, quantity: 1, name: 'Catan'}]}],
-    viaGroups: [],
+    viaGroups: [], longestDays: null,
 }
 
 function cartLine(line: Partial<CartLineView>): CartLineView {
-    return {id: 1, stationId: 'b1', stationName: 'Nord', inventoryId: 7, artId: null, itemId: null, quantity: 1, inventoryName: 'Funk', lineName: '', pictureKey: null, setId: null, priceCents: null, priceUnit: null, priceNote: null, ...line}
+    return {id: 1, stationId: 'b1', stationName: 'Nord', inventoryId: 7, artId: null, itemId: null, quantity: 1, inventoryName: 'Funk', lineName: '', pictureKey: null, setId: null, price: null, cover: null, ...line}
 }
 
 /** Gear goes in the cart from the product page as a count of a row or as one piece. */

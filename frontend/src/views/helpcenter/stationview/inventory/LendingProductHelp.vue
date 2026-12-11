@@ -57,7 +57,9 @@ const sample = computed<ProductDetail>(() => ({
       ],
     }],
     viaGroups: [SAMPLE_GROUP_UID],
+    longestDays: 14,
   },
+  longestDays: 14,
 }))
 
 const lendingDocuments = computed(() => sampleLendingReader(t, sample.value.product.kinds[0]?.name ?? ''))

@@ -20,8 +20,8 @@ import {useCatalogSource} from '@/composables/useCatalogSource'
 import ProductDescription from './ProductDescription.vue'
 
 /**
- * The top of a product page: photo, station, distance, where the gear is kept, description. The
- * name is the page title above it.
+ * The top of a product page: photo, station, distance, where the gear is kept, the longest a loan of the station
+ * lasts, description. The name is the page title above it.
  */
 const props = defineProps<{
   detail: ProductDetail
@@ -76,6 +76,9 @@ const distance = computed(() => props.detail.distanceKm == null
       <MutedText v-if="address" tag="p" data-testid="lending-product-address">
         {{ address }} ·
         <AppLink v-if="mapHref" :href="mapHref" external :icon="['fas', 'map-location-dot']">{{ t('lendingProduct.openMap') }}</AppLink>
+      </MutedText>
+      <MutedText v-if="detail.longestDays" tag="p" data-testid="lending-product-longest">
+        {{ t('lendingProduct.longest', {count: detail.longestDays}) }}
       </MutedText>
       <PriceTag v-if="source.showsPrices && productTerms" :terms="productTerms"/>
       <ProductDescription :text="product.description"/>

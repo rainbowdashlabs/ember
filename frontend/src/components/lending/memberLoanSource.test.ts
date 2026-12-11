@@ -37,9 +37,9 @@ describe('draftCatalogCart', () => {
     it('starts from a kept list and hands every change on', async () => {
         const kept: number[] = []
         const cart = draftCatalogCart('own', {
-            initial: {dateFrom: '2030-06-12', dateTo: null, occasion: '', note: '', estimateCents: null, lines: [
+            initial: {dateFrom: '2030-06-12', dateTo: null, occasion: '', note: '', estimateCents: null, longestDays: null, lines: [
                 {id: 4, stationId: 'own', stationName: '', inventoryId: 1, inventoryName: '', artId: null, itemId: null, setId: null,
-                    lineName: '', pictureKey: null, quantity: 1, priceCents: null, priceUnit: null, priceNote: null},
+                    lineName: '', pictureKey: null, quantity: 1, price: null, cover: null},
             ]},
             saved: list => kept.push(list.lines.length),
         })

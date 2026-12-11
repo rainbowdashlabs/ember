@@ -22,7 +22,7 @@ import * as termsApi from '@/api/lendingTerms'
 import {LendingAudience, type ShareChange} from '@/api/generated/schema'
 import TermsFields from './TermsFields.vue'
 import {hasTerms, type OfferRow} from './offerRows'
-import {changeOf, draftOf, priceIncomplete} from './termsDraft'
+import {anyPrice, draftOf, pricesOf} from './termsDraft'
 
 /**
  * What can be done with every selected row at once at one level, sent as one call: offer to everybody at the
@@ -69,8 +69,8 @@ function offerToChosen() {
 }
 
 const {run: setPrice, running: pricing, failure: priceFailure} = useAsyncAction(async () => {
-  const {priceCents, priceUnit} = changeOf(priceDraft.value)
-  await termsApi.setTermsInBulk(props.audience, props.rows.map(row => ({level: levelOf(row), id: row.id, priceCents, priceUnit, remove: false})))
+  const prices = pricesOf(priceDraft.value)
+  await termsApi.setTermsInBulk(props.audience, props.rows.map(row => ({level: levelOf(row), id: row.id, ...prices, remove: false})))
   priceOpen.value = false
   emit('done')
 })
@@ -107,9 +107,10 @@ function withdraw() {
       <div class="space-y-3">
         <SectionHeader>{{ t('lendingOffer.bulkPrice') }}</SectionHeader>
         <TermsFields v-model="priceDraft" only-price :disabled="pricing"/>
+        <MutedText tag="p">{{ t('lendingOffer.bulkPriceHint') }}</MutedText>
         <ButtonRow pair align="end">
           <SecondaryButton @click="priceOpen = false">{{ t('common.cancel') }}</SecondaryButton>
-          <PrimaryButton :disabled="pricing || priceIncomplete(priceDraft) || priceDraft.unit === ''" data-testid="lending-offer-bulk-price-apply"
+          <PrimaryButton :disabled="pricing || !anyPrice(priceDraft)" data-testid="lending-offer-bulk-price-apply"
                          @click="setPrice()">
             {{ t('lendingOffer.bulkApply') }}
           </PrimaryButton>

@@ -68,7 +68,8 @@ const lines = computed(() => cart.lines.value.map(line => ({
 const details = computed(() => cart.cart.value)
 const keptInBrowser = ref(true)
 onMounted(() => { keptInBrowser.value = keepsLists() })
-const tooLong = computed(() => details.value != null && windowTooLong(details.value))
+const longestDays = computed(() => Math.min(RENTAL_AVAILABILITY_MAX_DAYS, terms.value?.longestDays ?? RENTAL_AVAILABILITY_MAX_DAYS))
+const tooLong = computed(() => details.value != null && windowTooLong(details.value, longestDays.value))
 const listReady = computed(() => cart.lines.value.length > 0 && !!details.value?.dateFrom && !tooLong.value)
 
 const {estimate, failure: estimateFailure, priced} = useRentalEstimate(stationUid, details, listReady, t)
@@ -117,7 +118,7 @@ function backToCatalog() {
           <SubHeader>{{ t('publicRental.listDays') }}</SubHeader>
           <MutedText tag="p">{{ t('publicRental.listDaysHint') }}</MutedText>
           <Alert v-if="tooLong" variant="error" data-testid="public-rental-too-long">
-            {{ t('publicRental.listTooLong', {days: RENTAL_AVAILABILITY_MAX_DAYS}) }}
+            {{ t('publicRental.listTooLong', {days: longestDays}) }}
           </Alert>
           <ListAvailabilityCalendar :lines="lines" :fetch-availability="fetchAvailability"
                                     :date-from="details?.dateFrom ?? ''" :date-to="details?.dateTo ?? ''" @pick="pick"/>

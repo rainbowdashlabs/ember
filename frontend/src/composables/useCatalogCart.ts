@@ -5,6 +5,7 @@
  */
 import {computed, toValue, type MaybeRefOrGetter, type Ref} from 'vue'
 import type {CartDetails, CartLineView, CartView, NewCartLine} from '@/api/generated/schema'
+import {emptyList} from '@/components/lending/draftCart'
 import {answersOfAny, mergedCartView, servingSource, type CatalogCart, type CatalogSource, type CatalogSources} from '@/components/lending/catalogSource'
 
 /** What the cart holds of one product: its lines and how many pieces they ask for together. */
@@ -37,7 +38,7 @@ export function useCatalogCart(source: MaybeRefOrGetter<CatalogSource>) {
     const cart = computed(() => mergedCartView(parts().map(part => carts.value[part.key])))
 
     function current(): CartView {
-        return cart.value ?? {dateFrom: null, dateTo: null, occasion: '', note: '', estimateCents: null, lines: []}
+        return cart.value ?? emptyList()
     }
 
     async function applyTo(part: CatalogSource, change: (list: CatalogCart) => Promise<CartView>): Promise<void> {

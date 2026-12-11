@@ -19,11 +19,11 @@ vi.mock('@/api/storage', () => ({
 
 function list(lines: Array<{id: number, artId?: number, itemId?: number, quantity: number}>, dateFrom: string | null = null, dateTo: string | null = null): CartView {
     return {
-        dateFrom, dateTo, occasion: '', note: '', estimateCents: null,
+        dateFrom, dateTo, occasion: '', note: '', estimateCents: null, longestDays: null,
         lines: lines.map(line => ({
             id: line.id, stationId: 'uid-1', stationName: '', inventoryId: 3, inventoryName: 'Bänke', artId: line.artId ?? null,
             itemId: line.itemId ?? null, setId: null, lineName: '', pictureKey: null, quantity: line.quantity,
-            priceCents: null, priceUnit: null, priceNote: null,
+            price: null, cover: null,
         })),
     }
 }
@@ -133,6 +133,8 @@ describe('windowTooLong', () => {
         expect(windowTooLong({dateFrom: '2030-06-01', dateTo: '2030-08-01'})).toBe(false)
         expect(windowTooLong({dateFrom: '2030-06-01', dateTo: '2030-08-02'})).toBe(true)
         expect(windowTooLong({dateFrom: '2030-06-01', dateTo: null})).toBe(false)
+        expect(windowTooLong({dateFrom: '2030-06-01', dateTo: '2030-06-03'}, 3)).toBe(false)
+        expect(windowTooLong({dateFrom: '2030-06-01', dateTo: '2030-06-04'}, 3)).toBe(true)
 
         get.mockReset()
         const source = publicCatalogSource('uid-1', 'uid-1')

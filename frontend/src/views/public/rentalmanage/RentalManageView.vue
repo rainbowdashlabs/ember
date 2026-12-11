@@ -59,7 +59,7 @@ const {run: confirm, running: confirming, failure: confirmFailure} = useAsyncAct
 })
 
 const lines = computed(() => (rental.value?.lines ?? []).map(line => ({
-  label: line.name, quantity: line.quantity, priceCents: line.priceCents, priceUnit: line.priceUnit, priceNote: line.priceNote,
+  label: line.name, quantity: line.quantity, price: line.price, cover: line.cover,
 })))
 
 const channel = computed<ThreadChannel>(() => ({

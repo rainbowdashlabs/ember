@@ -63,12 +63,12 @@ export function useRentalEstimate(stationUid: Ref<string>, list: Ref<CartView | 
     }, {immediate: true})
     onBeforeUnmount(() => writer.cancel())
 
-    /** The list's lines with the public price of each, where the estimate has one. */
+    /** The list's lines with the public prices of each and the combination its days are priced at, where the estimate has them. */
     function priced(lines: readonly CartLineView[]): CartLineView[] {
         const prices = new Map((estimate.value?.lines ?? []).map(line => [line.target, line]))
         return lines.map(line => {
             const price = prices.get(rentalTarget(line))
-            return price ? {...line, priceCents: price.priceCents, priceUnit: price.priceUnit, priceNote: price.priceNote} : line
+            return price ? {...line, price: price.price, cover: price.cover} : line
         })
     }
 

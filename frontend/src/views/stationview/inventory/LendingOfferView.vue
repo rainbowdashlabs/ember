@@ -22,6 +22,7 @@ import {useSession} from '@/composables/useSession'
 import BulkActions from './lendingofferview/BulkActions.vue'
 import OfferCard from './lendingofferview/OfferCard.vue'
 import DescriptionDrawer from './lendingofferview/DescriptionDrawer.vue'
+import LendingPeriodCard from './lendingofferview/LendingPeriodCard.vue'
 import {
   choicesByRow, hasTerms, LENDING_AUDIENCES, matchesFilter, OFFER_FILTERS, otherTermsAudience, rowsOf, termsByRow,
   type LevelMarks, type OfferFilter, type OfferLevel, type OfferRow,
@@ -38,6 +39,7 @@ import {
 const {t} = useI18n()
 const {loaded, hasPermission} = useSession()
 const editable = computed(() => hasPermission(StationPermission.INVENTORY_EDIT))
+const managesLending = computed(() => hasPermission(StationPermission.INVENTORY_LENDING_MANAGER))
 
 const filterRaw = useRouteQueryRef('filter', 'all')
 const filter = computed<OfferFilter>(() => (OFFER_FILTERS as readonly string[]).includes(filterRaw.value) ? filterRaw.value as OfferFilter : 'all')
@@ -156,6 +158,7 @@ const drawerOpen = computed({
       </div>
       <MutedText tag="p" data-testid="lending-offer-audience-hint">{{ t(`lendingOffer.audienceHint.${audience}`) }}</MutedText>
     </div>
+    <LendingPeriodCard v-if="managesLending" class="mb-4"/>
     <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div class="flex flex-wrap gap-1" role="group" :aria-label="t('lendingOffer.filterLabel')">
         <SelectionToggleButton v-for="option in OFFER_FILTERS" :key="option" :selected="filter === option"

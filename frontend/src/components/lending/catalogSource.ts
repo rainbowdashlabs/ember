@@ -274,15 +274,18 @@ export function mergedCartView(views: readonly (CartView | null | undefined)[]):
 
 /**
  * Lists joined into one, the days, the occasion and the note taken from the first. The estimate adds up those of the
- * lists that have one, and there is none where no list has one.
+ * lists that have one, and there is none where no list has one. The longest the joined list may last is the shortest
+ * bound of those that have one.
  */
 function joinedCarts(lead: CartView, ...rest: CartView[]): CartView {
     const views = [lead, ...rest]
     const estimates = views.flatMap(view => view.estimateCents == null ? [] : [view.estimateCents])
+    const bounds = views.flatMap(view => view.longestDays == null ? [] : [view.longestDays])
     return {
         ...lead,
         lines: views.flatMap(view => view.lines),
         estimateCents: estimates.length === 0 ? null : estimates.reduce((sum, cents) => sum + cents, 0),
+        longestDays: bounds.length === 0 ? null : Math.min(...bounds),
     }
 }
 

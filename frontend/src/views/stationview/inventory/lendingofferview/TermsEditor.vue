@@ -18,11 +18,13 @@ import type {ShareTarget} from '@/api/lending'
 import * as termsApi from '@/api/lendingTerms'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import TermsFields from './TermsFields.vue'
-import {changeOf, draftOf, priceIncomplete, priceText, type TermsDraft} from './termsDraft'
+import {priceText} from '@/components/lending/linePrice'
+import {changeOf, draftOf, type TermsDraft} from './termsDraft'
 
 /**
- * The terms a product, a kind or a piece is lent on at the level of the members or the public: its price and unit,
- * a note such as a deposit, and the most one request may ask for. Shown as one line, edited in place.
+ * The terms a product, a kind or a piece is lent on at the level of the members or the public: its prices per day,
+ * weekend, week and loan, a note such as a deposit, the most one request may ask for and the longest a loan may last.
+ * Shown as one line, edited in place.
  */
 const props = defineProps<{
   target: ShareTarget
@@ -45,9 +47,10 @@ const open = ref(false)
 const draft = ref<TermsDraft>(draftOf(undefined))
 
 function describe(terms: LendingTerms | undefined): string {
-  const parts = [priceText(terms, unit => t(`lendingOffer.unit.${unit}`))]
+  const parts = [priceText(terms?.price, unit => t(`lendingOffer.unit.${unit}`))]
   if (terms?.maxPerRequest != null) parts.push(t('lendingOffer.terms.maxShort', {count: terms.maxPerRequest}))
-  if (terms?.priceNote) parts.push(terms.priceNote)
+  if (terms?.longestDays != null) parts.push(t('lendingOffer.terms.longestShort', {count: terms.longestDays}))
+  if (terms?.price.note) parts.push(terms.price.note)
   return parts.filter(Boolean).join(' · ')
 }
 
@@ -56,7 +59,6 @@ const summary = computed(() => {
   const inherited = describe(props.inherited)
   return inherited ? t('lendingOffer.terms.inherited', {terms: inherited}) : t('lendingOffer.terms.none')
 })
-const incomplete = computed(() => priceIncomplete(draft.value))
 
 function edit() {
   draft.value = draftOf(props.terms)
@@ -87,14 +89,13 @@ const {run: remove, running: removing, failure: removeFailure} = useAsyncAction(
     </div>
     <div v-if="open" class="space-y-2 rounded-theme border border-(--border) p-3">
       <TermsFields v-model="draft" :disabled="saving || removing"/>
-      <p v-if="incomplete" class="text-sm text-error" data-testid="lending-terms-incomplete">{{ t('lendingOffer.terms.priceNeedsUnit') }}</p>
       <FailureAlert :failure="saveFailure ?? removeFailure"/>
       <ButtonRow align="end">
         <SecondaryButton @click="open = false">{{ t('common.cancel') }}</SecondaryButton>
         <ErrorButton v-if="terms" :disabled="saving || removing" data-confirm-always data-testid="lending-terms-remove" @click="remove()">
           {{ t('lendingOffer.terms.remove') }}
         </ErrorButton>
-        <PrimaryButton :disabled="incomplete || saving || removing" data-testid="lending-terms-save" @click="save()">
+        <PrimaryButton :disabled="saving || removing" data-testid="lending-terms-save" @click="save()">
           {{ t('lendingOffer.terms.save') }}
         </PrimaryButton>
       </ButtonRow>

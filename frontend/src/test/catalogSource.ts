@@ -9,7 +9,7 @@ import {partnerCatalogSource, type CatalogCart, type CatalogSource} from '@/comp
 
 /** An empty list without days, as a station has it before anything was put in. */
 export function emptyCartView(): CartView {
-    return {dateFrom: null, dateTo: null, occasion: '', note: '', estimateCents: null, lines: []}
+    return {dateFrom: null, dateTo: null, occasion: '', note: '', estimateCents: null, longestDays: null, lines: []}
 }
 
 /** What a stub source is given in place of its calls and its list. */

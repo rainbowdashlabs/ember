@@ -8,7 +8,7 @@ import type {CatalogCart} from './catalogSource'
 
 /** A list with nothing on it and no days. */
 export function emptyList(): CartView {
-    return {dateFrom: null, dateTo: null, occasion: '', note: '', estimateCents: null, lines: []}
+    return {dateFrom: null, dateTo: null, occasion: '', note: '', estimateCents: null, longestDays: null, lines: []}
 }
 
 function sameRow(line: CartLineView, next: NewCartLine): boolean {
@@ -65,9 +65,8 @@ export function draftCatalogCart(stationUid: string, options: DraftCartOptions =
                 lineName: line.lineName ?? '',
                 pictureKey: line.pictureKey ?? null,
                 quantity,
-                priceCents: null,
-                priceUnit: null,
-                priceNote: null,
+                price: null,
+                cover: null,
             }])
         },
         setQuantity: (lineId, quantity) => changed(list.lines.map(entry => entry.id === lineId ? {...entry, quantity} : entry)),

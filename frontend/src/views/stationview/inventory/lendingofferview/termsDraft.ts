@@ -4,49 +4,60 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import type {LendingTerms, PriceUnit, TermsChange} from '@/api/generated/schema'
-import {centsOf, formatCents} from '@/util/price'
+import {centsIn, PRICE_UNITS, priceField} from '@/components/lending/linePrice'
+import {centsOf} from '@/util/price'
 
-/** The terms of a row as they are typed: the price in euros, its unit, a note and the maximum per request. */
+/** A number as a field holds it while it is typed: a number, the typed text, or nothing. */
+type TypedNumber = number | string | undefined
+
+/**
+ * The terms of a row as they are typed: a price in euros per unit, a note, the maximum per request and the longest a
+ * loan of the row may last.
+ */
 export interface TermsDraft {
-    euros: number | string | undefined
-    unit: PriceUnit | ''
+    euros: Record<PriceUnit, TypedNumber>
     note: string
-    maxPerRequest: number | string | undefined
+    maxPerRequest: TypedNumber
+    longestDays: TypedNumber
+}
+
+function eurosOf(cents: number | null): TypedNumber {
+    return cents != null ? cents / 100 : undefined
 }
 
 /** The draft a row's terms start from: what is stored, or nothing. */
 export function draftOf(terms: LendingTerms | undefined): TermsDraft {
+    const euros = Object.fromEntries(PRICE_UNITS.map(unit => [unit, eurosOf(centsIn(terms?.price, unit))])) as Record<PriceUnit, TypedNumber>
     return {
-        euros: terms?.priceCents != null ? terms.priceCents / 100 : undefined,
-        unit: terms?.priceUnit ?? '',
-        note: terms?.priceNote ?? '',
+        euros,
+        note: terms?.price.note ?? '',
         maxPerRequest: terms?.maxPerRequest ?? undefined,
+        longestDays: terms?.longestDays ?? undefined,
     }
 }
 
-function wholeNumberOf(value: number | string | undefined): number | null {
+function wholeNumberOf(value: TypedNumber): number | null {
     if (value === undefined || value === '') return null
     const number = Number(value)
     return Number.isFinite(number) ? Math.trunc(number) : null
 }
 
+/** The cents typed for each unit, as the station takes them: an empty field is no price in that unit. */
+export function pricesOf(draft: TermsDraft): Pick<TermsChange, 'dayCents' | 'weekendCents' | 'weekCents' | 'rentalCents'> {
+    return Object.fromEntries(PRICE_UNITS.map(unit => [priceField(unit), centsOf(draft.euros[unit])]))
+}
+
+/** Whether at least one price is typed. */
+export function anyPrice(draft: TermsDraft): boolean {
+    return PRICE_UNITS.some(unit => centsOf(draft.euros[unit]) !== null)
+}
+
 /** What a draft writes: empty fields as nothing, so a draft with nothing at all removes the row. */
 export function changeOf(draft: TermsDraft): TermsChange {
     return {
-        priceCents: centsOf(draft.euros),
-        priceUnit: draft.unit || null,
+        ...pricesOf(draft),
         priceNote: draft.note.trim() || null,
         maxPerRequest: wholeNumberOf(draft.maxPerRequest),
+        longestDays: wholeNumberOf(draft.longestDays),
     }
-}
-
-/** Whether a price is typed without its unit or a unit chosen without a price, which the station refuses. */
-export function priceIncomplete(draft: TermsDraft): boolean {
-    return (centsOf(draft.euros) === null) !== (draft.unit === '')
-}
-
-/** The price of a row's terms as one short text, such as "10,00 € pro Tag", or empty where there is none. */
-export function priceText(terms: LendingTerms | undefined, unitLabel: (unit: PriceUnit) => string): string {
-    if (terms?.priceCents == null || !terms.priceUnit) return ''
-    return `${formatCents(terms.priceCents)} ${unitLabel(terms.priceUnit)}`
 }

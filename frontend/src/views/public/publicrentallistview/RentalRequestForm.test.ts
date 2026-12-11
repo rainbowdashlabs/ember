@@ -103,9 +103,9 @@ describe('RentalRequestForm', () => {
 describe('rentalAskOf', () => {
     it('names the list\'s gear by target and takes one day where only the first was chosen', () => {
         const ask = rentalAskOf({name: 'Mia', mail: 'm@x.de', consent: true}, {
-            dateFrom: '2030-06-12', dateTo: null, occasion: '', note: '', estimateCents: null,
+            dateFrom: '2030-06-12', dateTo: null, occasion: '', note: '', estimateCents: null, longestDays: null,
             lines: [{id: 1, stationId: 'uid-1', stationName: '', inventoryId: 3, inventoryName: '', artId: 4, itemId: null, setId: null,
-                lineName: '', pictureKey: null, quantity: 20, priceCents: null, priceUnit: null, priceNote: null}],
+                lineName: '', pictureKey: null, quantity: 20, price: null, cover: null}],
         })
 
         expect(ask).toEqual({name: 'Mia', mail: 'm@x.de', consent: true, dateFrom: '2030-06-12', dateTo: '2030-06-12', lines: [{target: 'art-4', quantity: 20}]})
