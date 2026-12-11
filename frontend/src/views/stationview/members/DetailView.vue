@@ -12,6 +12,7 @@ import Alert from '@/components/feedback/Alert.vue'
 import DetailModals from './detailview/DetailModals.vue'
 import DetailHeader from './detailview/DetailHeader.vue'
 import DetailStatus from './detailview/DetailStatus.vue'
+import {actsFor, caredTabKind, leavesOpen} from './detailview/caredTab'
 import LoadedTabs from './detailview/LoadedTabs.vue'
 import MemberLinkPanel from './detailview/MemberLinkPanel.vue'
 import TakeBackModal from '@/components/inventory/TakeBackModal.vue'
@@ -25,7 +26,7 @@ import { memberDisplayName } from './listview/useMemberData'
 import type { ChangeEntry } from '@/api/profileFieldChanges'
 import { canHaveGuardians, looksAfterMembers, relationsTabLabel } from './relations/relationSides'
 import {StationModule, StationPermission, type MemberGroup, type MemberWithName, type MyInventoryItem, type Permission, type UserTag} from '@/api/generated/schema'
-import { memberGroups, profileFieldChanges, profileFields, stationMembers, userTags } from '@/api'
+import { managedMembers as managedMembersApi, memberGroups, profileFieldChanges, profileFields, stationMembers, userTags } from '@/api'
 import { useSession } from '@/composables/useSession'
 import { opensPartyFinances } from '@/components/finance/party/partyRef'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
@@ -38,6 +39,16 @@ const { sessionInfo, hasPermission, isGuardian, canManageInventory, isModuleEnab
 const canEdit = computed(() => canEditMemberAccounts())
 const mayMarkFormer = computed(() => canEdit.value && canManageMembers())
 const canReadMembers = computed(() => hasPermission(StationPermission.MEMBER_READ))
+/** Whether the reader sees who the member is and only the fields their groups look after. */
+const listsOnly = computed(() => !canReadMembers.value && hasPermission(StationPermission.MEMBER_LIST))
+/**
+ * Whether a reader of the register who may not edit members writes some of this member's answers, which they
+ * do where a group of theirs looks after a field with writing.
+ */
+const writesCaredFields = ref(false)
+/** The members in the reader's care, whose profiles they reach whole. */
+const wardIds = ref<number[]>([])
+const readerActsFor = computed(() => actsFor(memberId.value, currentMemberId.value, wardIds.value))
 const canReadDocuments = computed(() => hasPermission(StationPermission.DOCUMENT_READ_MEMBER))
 const inventoryEnabled = computed(() => isModuleEnabled(StationModule.INVENTORY))
 const canReadInventory = computed(() => inventoryEnabled.value && hasPermission(StationPermission.INVENTORY_READ))
@@ -127,6 +138,10 @@ const tabs = computed(() => {
       { key: 'relations', label: relationsLabel.value },
     )
   }
+  const cared = caredTabKind(listsOnly.value, writesCaredFields.value)
+  if (cared) {
+    t_.push({ key: 'cared', label: cared === 'profile' ? t('memberDetail.tabProfile') : t('memberDetail.tabCared') })
+  }
   if (canReadDocuments.value) {
     t_.push({ key: 'documents', label: t('memberDetail.tabDocuments') })
   }
@@ -183,15 +198,36 @@ async function loadChanges() {
  */
 async function loadDetail() {
   if (tabs.value.length === 0) return
+  wardIds.value = isGuardian()
+    ? (await managedMembersApi.listManaged().catch(() => [])).map(ward => ward.id)
+    : []
   const allMems = await stationMembers.listMembers()
   allMembers.value = allMems
   member.value = allMems.find(m => m.id === memberId.value) ?? null
   if (canReadMembers.value) {
     await loadMemberRecord()
+    await findCaredFields()
   }
   if (canReadInventory.value) {
     await loadMemberInventory()
   }
+}
+
+/**
+ * Finds out whether a reader of the register who may not edit members still writes some answers of this member
+ * through a group looking after them. Their own profile and those in their care are edited elsewhere.
+ */
+async function findCaredFields() {
+  writesCaredFields.value = false
+  if (canEdit.value || readerActsFor.value) return
+  const form = await profileFields.getMemberFields(memberId.value).catch(() => [])
+  writesCaredFields.value = leavesOpen(form)
+}
+
+/** Reads the answers again after they were written on the tab of looked-after fields, so the profile tab agrees. */
+async function reloadAnswers() {
+  if (!canReadMembers.value) return
+  setValues(await profileFields.getValues(memberId.value))
 }
 
 /** Reads what the profile, permission and relation tabs show, all of it behind the right to read members. */
@@ -226,6 +262,8 @@ const loadedTabsProps = computed(() => ({
   memberId: memberId.value,
   currentMemberId: currentMemberId.value,
   tabs: tabs.value,
+  caredTab: caredTabKind(listsOnly.value, writesCaredFields.value),
+  readerActsFor: readerActsFor.value,
   applicableFields: applicableFields.value,
   changes: changes.value,
   showChangeHistory: showChangeHistory.value,
@@ -291,6 +329,7 @@ const detailModalsProps = computed(() => ({
         v-if="!loading && member"
         v-bind="loadedTabsProps"
         @reload-changes="loadChanges"
+        @answers-saved="reloadAnswers"
         @link-manager="linkManager"
         @remove-manager="removeManager"
         @reorder-managers="reorderManagers"

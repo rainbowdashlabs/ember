@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:df07905c13d032566f4357326c51d5b3e0e9aa96fd0d1ee801d2fee7edef6ff5",
-  "generatedAt": "2026-12-10T21:58:03Z",
+  "schemaHash": "sha256:6846febf64a5a06fa0a07e3cde1928fb523c41d27cecab65fcee5ee0237db48f",
+  "generatedAt": "2026-12-11T11:19:50Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -35412,6 +35412,60 @@
         ]
       },
       "description": "Manager acknowledgements of profile field changes."
+    },
+    "profile_field_group_access": {
+      "feature": "members",
+      "scope": "STATION",
+      "tableHash": "sha256:38231af03138113300a0e653c95ef8c26e57bc13654924e3cf4c9fa23a5770f2",
+      "columns": [
+        {
+          "name": "field_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The station profile field the group looks after."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The member group looking after it, of the same station as the field."
+        },
+        {
+          "name": "access",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "READ to read the answers, EDIT to read and write them."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "field_id",
+          "refTable": "profile_field",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "group_id",
+          "refTable": "member_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Names no person: which group looks after a question, not anybody's answer to it"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no person, so an account leaving has nothing to remove here"
+      },
+      "description": "Member groups that look after a profile field: they read its answers of every member it is asked of, and with EDIT write them, without reading the rest of the profile."
     },
     "profile_field_set": {
       "feature": "members",

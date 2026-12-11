@@ -5,13 +5,13 @@
  */
 package dev.chojo.ember.feature.events.service;
 
-import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.feature.events.entity.EventRegistration;
 import dev.chojo.ember.feature.events.repository.EventRegistrationRepository;
 import dev.chojo.ember.feature.members.entity.MemberTable;
 import dev.chojo.ember.feature.members.entity.MemberTableColumn;
 import dev.chojo.ember.feature.members.entity.MemberTablePeople;
 import dev.chojo.ember.feature.members.entity.MemberTableQuestion;
+import dev.chojo.ember.feature.members.service.FieldReader;
 import dev.chojo.ember.feature.members.service.MemberTableService;
 import dev.chojo.ember.feature.station.entity.Station;
 import jakarta.inject.Inject;
@@ -81,7 +81,7 @@ public class EventMemberTableService {
      * @param eventId            the appointment
      * @param date               the day in question, because a registration belongs to one
      * @param columns            the columns asked for
-     * @param permissions        the reader's own permissions, already expanded
+     * @param reader             the reader
      * @param readsHiddenAnswers whether this reader may see the questions kept for whoever runs it
      * @return the drawn table
      */
@@ -90,12 +90,12 @@ public class EventMemberTableService {
             int eventId,
             LocalDate date,
             List<MemberTableColumn> columns,
-            Set<StationPermission> permissions,
+            FieldReader reader,
             boolean readsHiddenAnswers) {
         var standing = registrationRepository.findByEventAndDate(eventId, date);
         var questions = offerableQuestions(eventId, readsHiddenAnswers);
         var people = peopleOf(standing, questions.keySet());
-        return memberTableService.build(station, people, columns, permissions, questions);
+        return memberTableService.build(station, people, columns, reader, questions);
     }
 
     private MemberTablePeople peopleOf(List<EventRegistration> registrations, Set<Integer> askableQuestions) {

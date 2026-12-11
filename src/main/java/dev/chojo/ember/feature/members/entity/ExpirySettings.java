@@ -23,13 +23,15 @@ import java.util.Objects;
  *                         {@code null} where it goes out once
  * @param remindMember     whether the member, and whoever looks after them, is reminded
  * @param remindManagement whether the member management is reminded
+ * @param remindCaretakers whether the members of the groups looking after the field with writing are reminded
  */
 public record ExpirySettings(
         int warnFromDays,
         List<Integer> reminderDays,
         @Nullable Integer repeatEveryDays,
         boolean remindMember,
-        boolean remindManagement) {
+        boolean remindManagement,
+        boolean remindCaretakers) {
     /** How close a date is when it starts to show, where the field sets none. */
     public static final int DEFAULT_WARN_FROM_DAYS = 30;
 
@@ -38,7 +40,8 @@ public record ExpirySettings(
 
     /**
      * The settings of one field, the missing ones at their defaults: a month's warning, reminders a
-     * month and a week ahead, to the member and not to the member management, and no repeats.
+     * month and a week ahead, to the member and neither to the member management nor to the groups looking
+     * after the field, and no repeats.
      *
      * @param config the field's configuration
      * @return the settings the field works by
@@ -56,7 +59,8 @@ public record ExpirySettings(
                                 .toList(),
                 config.repeatEveryDays(),
                 !Boolean.FALSE.equals(config.remindMember()),
-                Boolean.TRUE.equals(config.remindManagement()));
+                Boolean.TRUE.equals(config.remindManagement()),
+                Boolean.TRUE.equals(config.remindCaretakers()));
     }
 
     /**
@@ -78,9 +82,17 @@ public record ExpirySettings(
     }
 
     /**
-     * Whether anybody is reminded at all. A field reminding nobody is left out of the sweep.
+     * Whether anybody is reminded at all. A field reminding nobody is left out of the sweep, so its reminders
+     * stay owed for whoever is switched on later.
+     *
+     * <p>Groups look after a station's fields only, so reminding them counts for nobody on an association's
+     * field. A station field reminding only its groups is swept even while no group writes it yet: the
+     * groups chosen later take over from the next reminder on, as the member management does.
+     *
+     * @param stationField whether the field is a station's own
+     * @return whether the sweep reaches anybody with this field
      */
-    public boolean remindsAnybody() {
-        return remindMember || remindManagement;
+    public boolean remindsAnybody(boolean stationField) {
+        return remindMember || remindManagement || (stationField && remindCaretakers);
     }
 }

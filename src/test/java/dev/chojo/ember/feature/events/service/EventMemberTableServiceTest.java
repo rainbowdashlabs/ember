@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.events.repository.EventRegistrationFieldRepository;
 import dev.chojo.ember.feature.members.entity.MemberTableColumn;
+import dev.chojo.ember.feature.members.service.FieldReader;
 import dev.chojo.ember.feature.members.service.MemberTableService;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -23,7 +24,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -55,7 +55,7 @@ class EventMemberTableServiceTest extends RepositoryTestBase {
         service = new EventMemberTableService(
                 eventRegistrationRepo,
                 new EventRegistrationFieldService(questionRepo, memberEligibility),
-                new MemberTableService(profileFieldRepo, stationMemberRepo));
+                new MemberTableService(profileFieldRepo, stationMemberRepo, fieldAccess));
 
         station = stationRepo.create("TabellenTerminWache");
         var comingAccount = accountRepo.create("kommt@test.com", "Kim", "Kommt");
@@ -104,8 +104,12 @@ class EventMemberTableServiceTest extends RepositoryTestBase {
         eventRegistrationRepo.create(eventId, withdrawnMemberId, DAY, RegistrationStatus.WITHDRAWN, null);
     }
 
-    private static Set<StationPermission> runsTheAppointment() {
-        return Set.of(StationPermission.USER, StationPermission.EVENT_REGISTRATION, StationPermission.EVENT_EDIT);
+    private static FieldReader runsTheAppointment() {
+        return elsewhere(
+                station.id(),
+                StationPermission.USER,
+                StationPermission.EVENT_REGISTRATION,
+                StationPermission.EVENT_EDIT);
     }
 
     /** A question the appointment asks openly may be a column; one kept back may not. */
@@ -196,7 +200,7 @@ class EventMemberTableServiceTest extends RepositoryTestBase {
                 eventId,
                 DAY,
                 List.of(MemberTableColumn.registrationField(hiddenQuestionId)),
-                Set.of(StationPermission.USER, StationPermission.EVENT_REGISTRATION),
+                elsewhere(station.id(), StationPermission.USER, StationPermission.EVENT_REGISTRATION),
                 false);
 
         assertTrue(table.columns().isEmpty(), "the column is not drawn at all");

@@ -581,6 +581,8 @@ export default {
                 categoryManagersExample: 'Beispiel aus der Demo: Die Gruppe „Betreuer“ verwaltet die Kategorie „Wettbewerbe“. Lisa Weber hat keine Terminberechtigung und betreut trotzdem den Kreiswettbewerb.',
                 owner: 'Organisationseigentümer',
                 ownerText: 'Ein Verwalter kann als Eigentümer der Organisation festgelegt werden. Der Eigentümer hat besondere Rechte:',
+                memberList: 'Nur die Mitgliederliste',
+                memberListText: '„Mitgliederliste einsehen“ zeigt, wer Mitglied ist: Name, Art, Bild, Gruppen und öffentliche Tags. Vom Profil sieht man damit nur die Felder, die eine eigene Gruppe betreut, etwa das Juleica-Datum für die Jugendleitung. „Mitglieder einsehen“ schließt die Mitgliederliste ein und zeigt das ganze Profil.',
                 owner1: 'Dem Eigentümer kann die Berechtigung Stationsadministrator nicht entzogen werden.',
                 owner2: 'Nur der Eigentümer kann die Organisation löschen.',
                 owner3: 'Der Eigentümer kann die Eigentümerschaft an einen anderen Verwalter übertragen.',
@@ -1997,7 +1999,20 @@ volumes:
                 + 'danach alle paar Tage wiederholen, bis ein neues Datum eingetragen ist.',
             expiryRecipients: 'Erinnert werden das Mitglied, wenn es sich anmelden kann, und seine '
                 + 'Erziehungsberechtigten. Die Mitgliederverwaltung bekommt auf Wunsch eine gesammelte '
-                + 'Erinnerung pro Feld, die direkt zur gefilterten Mitgliederliste führt.',
+                + 'Erinnerung pro Feld, die direkt zur gefilterten Mitgliederliste führt. Mit „Betreuende '
+                + 'Gruppen erinnern“ bekommen auch die Gruppen, die das Feld bearbeiten, diese Erinnerung.',
+            caretakersTitle: 'Felder von einer Gruppe betreuen lassen',
+            caretakersText: 'Unter „Betreut von“ wählst du Gruppen, die ein Feld pflegen, etwa die Jugendleitung '
+                + 'das Juleica-Datum. Sie sehen das Feld bei allen Mitgliedern, denen es gestellt wird. Mit „Lesen“ '
+                + 'sehen sie den Wert, mit „Lesen und bearbeiten“ ändern sie ihn auch, selbst wenn das Feld auf '
+                + '„Nur lesen“ steht.',
+            caretakersPrivacy: 'Vom übrigen Profil sehen sie nichts. Dafür brauchen die Mitglieder der Gruppe '
+                + 'die Berechtigung „Mitgliederliste einsehen“. Fehlt sie der Gruppe, weist der Dialog darauf hin. '
+                + 'Darfst du Gruppen verwalten, bietet er an, sie zu ergänzen.',
+            caretakersLimit: 'Du gibst einer Gruppe nicht mehr, als du selbst darfst: Lesen setzt „Mitglieder '
+                + 'einsehen“ voraus, Bearbeiten „Mitglieder bearbeiten“. Einschränken und entfernen geht immer.',
+            caretakersGroupA: 'Jugendleitung',
+            caretakersGroupB: 'Vorstand',
             expiryFilter: 'In der Mitgliederliste filterst du die Spalte eines Ablaufdatums nach gültig, '
                 + 'läuft bald ab, abgelaufen oder leer. So findest du mit einem Filter alle, deren Kurs '
                 + 'bald ausläuft, und kannst ihn wie jeden anderen Filter speichern.',
@@ -2052,6 +2067,8 @@ volumes:
             subtitle: 'Alle Mitglieder der Organisation auf einen Blick.',
             whatIs: 'Die Mitgliederliste',
             whatIsText: 'Hier siehst du alle Mitglieder deiner Organisation in einer Tabelle. Du kannst sie sortieren, filtern und durchsuchen.',
+            listOnlyTitle: 'Wenn du nur die Mitgliederliste siehst',
+            listOnlyText: 'Mit „Mitgliederliste einsehen“ zeigt die Liste Name, Art, Gruppen und öffentliche Tags aller aktuellen Mitglieder. Dazu kommen Spalten für die Felder, die eine deiner Gruppen betreut, mit den Werten der Mitglieder, denen das Feld gestellt wird. E-Mail-Adresse, Eintrittsdatum und ehemalige Mitglieder bleiben dir verborgen.',
             tabsTitle: 'Tabs',
             tabAll: 'Alle - Zeigt alle Mitglieder.',
             tabTrial: 'Probe - Nur Probemitglieder.',
@@ -2107,6 +2124,9 @@ volumes:
             addMember: 'Über Mitglied hinzufügen fügst du Personen zur Gruppe hinzu.',
             rolesTitle: 'Gruppenrollen',
             rolesText: 'Als Verwalter kannst du einer Gruppe Rollen zuweisen. Alle Mitglieder dieser Gruppe erhalten dann automatisch diese Rollen.',
+            caredTitle: 'Betreute Felder',
+            caredExampleField: 'Juleica gültig bis',
+            caredText: 'Unter den Berechtigungen einer Gruppe stehen die Profilfelder, die sie betreut, jeweils mit „Lesen“ oder „Lesen und bearbeiten“. Welche Gruppen ein Feld betreuen, legst du am Feld selbst fest, unter Mitglieder → Einstellungen → Mitglieder Konfiguration.',
             exampleTitle: 'So sieht die Gruppenverwaltung aus',
             permissionsExampleTitle: 'Berechtigungen einer Gruppe',
             permissionsHint: 'Alle Mitglieder dieser Gruppe erhalten die hier gewählten Berechtigungen automatisch.',
@@ -7452,6 +7472,8 @@ volumes:
             movementsText: 'Unter der Liste stehen die Vorgänge des Mitglieds: Ausgaben, Rückgaben und Tausche, die noch laufen.',
             fieldsTitle: 'Profilfelder',
             fieldsText: 'Alle ausgefüllten Profilfelder des Mitglieds werden hier angezeigt.',
+            caredTitle: 'Felder, die deine Gruppe betreut',
+            caredText: 'Siehst du nur die Mitgliederliste, zeigt der Reiter Profil die Gruppen und öffentlichen Tags des Mitglieds und die Felder, die eine deiner Gruppen betreut. Darfst du sie bearbeiten, änderst du sie direkt dort und speicherst. Siehst du das ganze Profil, darfst Mitglieder aber nicht bearbeiten, findest du die Felder, die deine Gruppe pflegt, im Reiter „Betreute Felder“.',
             managersTitle: 'Verwalter',
             managersText: 'Bei regulären Mitgliedern siehst du die zugewiesenen Erziehungsberechtigten. Du kannst bestehende Verwalter zuweisen oder neue erstellen. Bei jemandem, der selbst Mitglieder betreut, heißt der Tab „Verwaltete Mitglieder" und listet diese Mitglieder auf; ein Klick öffnet deren Seite.',
             inventoryTitle: 'Inventar',
