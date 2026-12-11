@@ -12561,6 +12561,7 @@ export default {
         closeSettings: 'Einstellungen schließen',
         datePart: 'Datum',
         timePart: 'Uhrzeit',
+        endBeforeStart: 'Das Ende liegt vor dem Beginn.',
         send: 'Abschicken',
         continue: 'Weiter',
         export: 'Exportieren',

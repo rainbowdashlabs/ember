@@ -3,7 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {computed, reactive, ref, toRef, watch} from 'vue'
+import {computed, reactive, ref, watch} from 'vue'
 import {events} from '@/api'
 import {needsDayOfWeek} from '@/api/events'
 import {namesMembers} from '@/api/fieldTypes'
@@ -22,7 +22,6 @@ import {toRestriction} from '@/components/input/restriction'
 import {createEventFormState, endsBeforeStart, eventTypeNamed} from './eventFormState'
 import {modelBindings} from './modelBindings'
 import {instantToLocalInput} from '@/util/format'
-import {useEndFollowsStart} from '@/composables/useEndFollowsStart'
 import {entryOf, namedEntries} from '../eventshared/eventQuestions'
 import {deadlineForCopy, deadlineRuleOf, noDeadline} from '../eventshared/registrationDeadline'
 import {signUpRulesOf} from '../templateeditview/signUpRules'
@@ -86,14 +85,16 @@ export function useEventForm() {
    */
   const savedQueueOrder = ref<QueueOrder | null>(null)
 
-  watch(() => state.startTime, (val) => {
-    if (val && !state.endTime) {
-      state.endTime = endAfter(val)
-    }
+  watch(() => [state.startTime, state.endTime], ([startTime, endTime]) => {
+    if (copiedLength.value === null || !startTime || endTime !== startTime) return
+    state.endTime = endAfter(startTime)
+    copiedLength.value = null
   })
-  useEndFollowsStart(toRef(state, 'startTime'), toRef(state, 'endTime'))
 
-  /** The end a start entered into an empty end gives: the copied length after it, or the start itself. */
+  /**
+   * The end a copy's first start gives: the copied length after it. The start and end fields fill an empty
+   * end with the start itself, and this moves it on from there.
+   */
   function endAfter(start: string): string {
     if (copiedLength.value === null) return start
     const begins = new Date(start).getTime()

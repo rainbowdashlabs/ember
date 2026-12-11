@@ -3,7 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {ref, watch} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {attendance, eventGroups} from '@/api'
 import type {
   AttendanceTemplateField,
@@ -19,14 +19,22 @@ import {useEventFieldDefaults} from '../eventeditview/useEventFieldDefaults'
  * their own once the event group itself is saved, since a new event group has no id before that.
  *
  * <p>It also holds the fields of the chosen template, which both the pre-fills and the event group's
- * own fields are tied to, and drops the pre-fills of fields the chosen template does not have.
+ * own fields are tied to, and drops the pre-fills of fields the chosen template does not have. A sheet
+ * field one of the event group's own fields fills in is not offered a pre-fill and none is sent for it,
+ * the same as in the appointment editor.
+ *
+ * @param answeredFieldIds the sheet fields the event group's own fields are tied to
  */
-export function useEventGroupSettings() {
+export function useEventGroupSettings(answeredFieldIds: () => number[] = () => []) {
   const templateId = ref('')
   const categoryId = ref('')
   const reminders = ref<number[]>([])
   const fieldDefaults = useEventFieldDefaults()
   const templateFields = ref<AttendanceTemplateField[]>([])
+  const prefillableFields = computed(() => {
+    const answered = new Set(answeredFieldIds())
+    return templateFields.value.filter(field => !answered.has(field.id))
+  })
 
   watch(templateId, async id => {
     const fields = id ? await attendance.listTemplateFields(Number(id)).catch(() => []) : []
@@ -47,8 +55,13 @@ export function useEventGroupSettings() {
       templateId: templateId.value ? Number(templateId.value) : null,
       categoryId: categoryId.value ? Number(categoryId.value) : null,
       reminderDays: reminders.value,
-      fieldDefaults: templateId.value ? fieldDefaults.toEntries() : [],
+      fieldDefaults: templateId.value ? prefillsToSend() : [],
     }
+  }
+
+  function prefillsToSend() {
+    const answered = new Set(answeredFieldIds())
+    return fieldDefaults.toEntries().filter(entry => entry.fieldId == null || !answered.has(entry.fieldId))
   }
 
   async function load(eventGroupId: number) {
@@ -83,7 +96,7 @@ export function useEventGroupSettings() {
   }
 
   return {
-    templateId, categoryId, reminders, fieldDefaults, templateFields,
+    templateId, categoryId, reminders, fieldDefaults, templateFields, prefillableFields,
     takeFrom, setTemplate, setCategory, setReminders, request, fill, load, save,
   }
 }

@@ -63,7 +63,9 @@ export function useEventGroupEditor(canFederate: Ref<boolean>, defaultSetName: s
   const questions = ref<RegistrationFieldDefinition[]>([])
   const fields = ref<EventFieldEntry[]>([])
   const withdrawalDeadline = ref<RegistrationDeadline>(noDeadline())
-  const dateSettings = useEventGroupSettings()
+  const dateSettings = useEventGroupSettings(() => fields.value
+      .map(field => field.attendanceFieldId)
+      .filter((id): id is number => id != null))
   const requirements = useDocumentRequirements()
   const fromTemplate = useEventGroupTemplate()
 

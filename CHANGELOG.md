@@ -40,6 +40,8 @@ Organisations keep their finances in Ember: accounts, bookings, invoices and bud
 - **Score formulas of waiting lists.** Formulas can combine conditions with and, or and not. While a formula is typed, the input offers the fields, the functions and the answers of a choice field, and marks a mistake where it starts. Texts compare whatever their case, a number written with a comma counts as a number and a date written as day.month.year as a date, which can move entries on lists that rely on such values. A field written in quotes in a stored formula loses its quotes with the update and keeps working.
 - **Placeholders and questions in document templates.** Placeholders show as labelled chips in every text of a template, including titles, file names, PDF fields and form fields. Two functions combine placeholders: one prints the first value that is present, the other joins all present values with a separator. The member, both guardians, the issuer and whoever creates a document share one set of placeholders: names, birth date, age, member since, member type, email address, gender, pronouns and a salutation such as "Mr" or "Ms". An empty value takes the blank after it along, so a missing salutation leaves no gap before the name. Questions no text uses any more can be removed in one step. Placeholders that share a name show where they come from, and every full name reads "First and last name".
 
+- **Start and end fields work alike everywhere.** Appointments, event groups, attendance sheets, forms and quiz tests ask for a start and an end in the same way. An empty end takes the start, a changed start moves the end along, and an end before the start is pointed out.
+
 ### Changes
 
 - **Station becomes organisation.** The interface, the help center, mails and notifications use the word organisation instead of station, since Ember is also used by support associations and other bodies. The organisation pages moved from `/station` to `/org`, the public pages from `/public/station` to `/public/org`, and the help center from `/helpcenter/station` to `/helpcenter/org`. Old addresses in calendars, mails, bookmarks and printed sheets keep working and lead to the new ones. The inventory menu groups movements, lost, damaged and procurement under Handling.
@@ -51,6 +53,8 @@ Organisations keep their finances in Ember: accounts, bookings, invoices and bud
 - **Hints in dialogs.** The explanation behind an info icon was cut off inside dialogs and showed twice on a desktop browser. It now opens above the icon in full, once.
 - **Large numbers moved with an organisation.** In some cases an organisation moved to another server lost large numbers on the way, such as file sizes above 2 GB. They now arrive unchanged.
 - **New appointments read as restricted.** In some cases a newly created appointment was treated as meant for only part of the organisation, so it could not be shared with partners right away. A new appointment is now read as open to everybody unless an audience is set.
+- **Prefills of event groups offered linked fields.** The prefills of an event group's attendance sheet also listed fields that one of the event group's own fields already fills in. These fields are no longer offered there, as in the appointment form.
+- **Cut-off dates in event group appointments.** The start and end of an event group's appointments were drawn so narrow that the day and the time were cut off. They now take half a row each, and an empty end takes the start, as in the appointment form.
 
 ## v26.28.2
 
