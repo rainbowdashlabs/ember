@@ -2258,3 +2258,10 @@ COMMENT ON COLUMN ember_schema.document_template_field.check_equals IS
     'For a check field: the value its filled text has to match, ignoring case and surrounding blanks, for the cross to print. NULL prints the cross on any text that means yes.';
 COMMENT ON COLUMN ember_schema.document_template_form_binding.check_equals IS
     'For a check box: the value the filled text has to match, ignoring case and surrounding blanks, for the box to be ticked. NULL ticks it on any text that means yes.';
+
+-- Waiting-list formulas no longer paste the values of fields into their text, so a field written in quotes, as in
+-- "[Erfahrung]" == "fortgeschritten", would now be the words in the quotes. Such a field loses its quotes once.
+
+UPDATE ember_schema.waiting_list
+SET scoring_formula = regexp_replace(scoring_formula, '"(\[[^]"]*\])"', '\1', 'g')
+WHERE scoring_formula ~ '"\[[^]"]*\]"';

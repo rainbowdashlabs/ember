@@ -322,7 +322,7 @@ class WaitingListServiceTest extends RepositoryTestBase {
                         listId,
                         "Scored",
                         "",
-                        "[Alter] * (\"[Erfahrung]\" == \"fortgeschritten\" ? 2 : 1)",
+                        "[Alter] * ([Erfahrung] == \"fortgeschritten\" ? 2 : 1)",
                         180,
                         null,
                         null,
@@ -352,7 +352,7 @@ class WaitingListServiceTest extends RepositoryTestBase {
         var entry = service.createEntry(listId, "Max", "", guardians("", "test@test.com"), Map.of(), "");
         var values = service.findEntryValues(entry.id());
         var fields = service.findFieldsByList(listId);
-        assertEquals(0.0, service.evaluateScore(entry, values, fields, null));
+        assertEquals(0.0, service.evaluateScore(entry, values, fields, (String) null));
     }
 
     @Test
