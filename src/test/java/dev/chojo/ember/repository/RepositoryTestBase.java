@@ -588,7 +588,8 @@ public abstract class RepositoryTestBase {
      * @return the catalogue
      */
     protected static PlaceholderCatalogue newPlaceholderCatalogue() {
-        return new PlaceholderCatalogue(profileFieldRepo, clusterProfileFieldService, stationRepo, newOwnerStores());
+        return new PlaceholderCatalogue(
+                profileFieldRepo, clusterProfileFieldService, stationRepo, newOwnerStores(), stationMemberRepo);
     }
 
     /**

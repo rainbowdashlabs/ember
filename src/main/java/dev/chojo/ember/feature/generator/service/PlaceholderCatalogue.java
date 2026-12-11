@@ -32,6 +32,7 @@ import dev.chojo.ember.feature.generator.service.OfferedFields.SectionedField;
 import dev.chojo.ember.feature.generator.service.store.OwnerStores;
 import dev.chojo.ember.feature.members.entity.ProfileFieldScope;
 import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
+import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -82,21 +83,27 @@ public class PlaceholderCatalogue {
     /** How the first and the second guardian are written in front of a key. */
     public static final List<String> GUARDIANS = List.of("guardian1.", "guardian2.");
 
+    private static final Set<PlaceholderCategory> GUARDIAN_CATEGORIES =
+            Set.of(PlaceholderCategory.GUARDIAN1, PlaceholderCategory.GUARDIAN2);
+
     private final ProfileFieldRepository profileFields;
     private final ClusterProfileFieldService associationFields;
     private final StationRepository stations;
     private final OwnerStores stores;
+    private final StationMemberRepository members;
 
     @Inject
     public PlaceholderCatalogue(
             ProfileFieldRepository profileFields,
             ClusterProfileFieldService associationFields,
             StationRepository stations,
-            OwnerStores stores) {
+            OwnerStores stores,
+            StationMemberRepository members) {
         this.profileFields = profileFields;
         this.associationFields = associationFields;
         this.stations = stations;
         this.stores = stores;
+        this.members = members;
     }
 
     /**
@@ -106,9 +113,15 @@ public class PlaceholderCatalogue {
      * @param station        the station's questions, none for an association
      * @param association    the association's questions, those that reach the station for a station
      * @param hasAssociation whether there is an association to name
+     * @param hasGuardians   whether a guardian can be named: at a station only where a member has one, for an
+     *                       association always, since any of its stations may
      */
     private record Asked(
-            DocumentLanguage language, OfferedFields station, OfferedFields association, boolean hasAssociation) {}
+            DocumentLanguage language,
+            OfferedFields station,
+            OfferedFields association,
+            boolean hasAssociation,
+            boolean hasGuardians) {}
 
     /**
      * Every placeholder a template of the owner can name, in the order the picker shows them: by
@@ -125,7 +138,11 @@ public class PlaceholderCatalogue {
         var out = new ArrayList<>(offered);
         out.addAll(older(asked, offered));
         out.sort(Comparator.comparing(Placeholder::category));
-        return out;
+        if (asked.hasGuardians()) return out;
+        return out.stream()
+                .map(placeholder ->
+                        GUARDIAN_CATEGORIES.contains(placeholder.category()) ? placeholder.notOffered() : placeholder)
+                .toList();
     }
 
     /**
@@ -260,7 +277,8 @@ public class PlaceholderCatalogue {
                         OfferedFields.reaching(Arrays.stream(ProfileFieldScope.values())
                                 .flatMap(role -> associationFields.findForStation(stationId, role).stream())
                                 .toList()),
-                        stores.associationOf(stationId).isPresent());
+                        stores.associationOf(stationId).isPresent(),
+                        members.hasGuardians(stationId));
             }
             case Owner.Association association ->
                 new Asked(
@@ -269,8 +287,9 @@ public class PlaceholderCatalogue {
                         OfferedFields.ofAssociation(
                                 associationFields.findByCluster(association.clusterId()),
                                 associationFields.findAssignmentsByCluster(association.clusterId())),
+                        true,
                         true);
-            case Owner.Instance ignored -> new Asked(language, OfferedFields.NONE, OfferedFields.NONE, false);
+            case Owner.Instance ignored -> new Asked(language, OfferedFields.NONE, OfferedFields.NONE, false, true);
         };
     }
 

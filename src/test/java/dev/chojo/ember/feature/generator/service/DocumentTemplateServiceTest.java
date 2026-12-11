@@ -99,8 +99,12 @@ class DocumentTemplateServiceTest extends RepositoryTestBase {
         station = stationRepo.create("Template Service Wache");
         owner = new Owner.Station(station.id());
         var account = accountRepo.create("template-service@test.com", "Tara", "Vorlage");
-        stationMemberRepo.create(station.id(), account.id());
+        var author = stationMemberRepo.create(station.id(), account.id());
         authorId = account.id();
+        var child = stationMemberRepo.create(
+                station.id(),
+                accountRepo.create("template-child@test.com", "Kim", "Kind").id());
+        stationMemberRepo.addManager(author.id(), child.id());
         textField = field("Schule", ProfileFieldScope.MEMBER, ProfileFieldScope.GUARDIAN);
         guardianField = field("Arbeitgeber", ProfileFieldScope.GUARDIAN);
         trialField = field("Schnupperwunsch", ProfileFieldScope.TRIAL);
@@ -905,6 +909,25 @@ class DocumentTemplateServiceTest extends RepositoryTestBase {
                 letter("Ältere Schlüssel", "{{pronoun.subject}} {{profile." + genderField + "}}")
                         .build(),
                 authorId));
+    }
+
+    /**
+     * An organisation where nobody has a guardian offers no guardian values; they stay known, so a template that
+     * names them keeps its labels. Once a member has a guardian, they are offered.
+     */
+    @Test
+    void guardiansAreOfferedOnlyWhereAMemberHasOne() {
+        var lonely = new Owner.Station(
+                stationRepo.create("Template Service Ohne Eltern").id());
+        var guardian = service.catalogue(lonely).placeholders().stream()
+                .filter(candidate -> candidate.key().equals("guardian1.firstName"))
+                .findFirst()
+                .orElseThrow();
+
+        assertFalse(guardian.offered());
+        assertEquals("Erziehungsberechtigte 1: Vorname", guardian.label());
+        assertTrue(placeholder("guardian1.firstName").offered());
+        assertTrue(placeholder("guardian2.profile." + guardianField).offered());
     }
 
     /** The mail address stands with the member's details and may go into a legal document. */

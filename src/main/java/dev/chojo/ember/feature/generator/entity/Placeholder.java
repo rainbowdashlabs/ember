@@ -95,6 +95,11 @@ public record Placeholder(
         return new Placeholder(key, shown, category, path, informal, eventOnly, dateKind, values, offered);
     }
 
+    /** @return the same value, known and labelled but not offered, such as a guardian's where nobody has one */
+    public Placeholder notOffered() {
+        return new Placeholder(key, label, category, path, informal, eventOnly, dateKind, values, false);
+    }
+
     /**
      * @param older a key templates wrote for the same value before
      * @return the same value under the older key, known and labelled but no longer offered
