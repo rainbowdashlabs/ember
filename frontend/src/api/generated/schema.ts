@@ -103887,6 +103887,8 @@ export interface components {
             isPublic: boolean;
             /** Format: int32 */
             joinGroupId: number | null;
+            /** Format: int32 */
+            joinTagId: number | null;
             joinUserType: components["schemas"]["StationUserType"];
             /** Format: int32 */
             minAgeJoin: number | null;
@@ -104141,6 +104143,8 @@ export interface components {
             isPublic?: boolean | null;
             /** Format: int32 */
             joinGroupId?: number | null;
+            /** Format: int32 */
+            joinTagId?: number | null;
             /** Format: int32 */
             minAgeJoin?: number | null;
             /** Format: int32 */

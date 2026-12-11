@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:6846febf64a5a06fa0a07e3cde1928fb523c41d27cecab65fcee5ee0237db48f",
-  "generatedAt": "2026-12-11T11:19:50Z",
+  "schemaHash": "sha256:3184baddf7f599d36a2d417a4cd7f898dd7532908e979addd3d5b4f78e978801",
+  "generatedAt": "2026-12-11T15:23:11Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -43291,7 +43291,7 @@
     "waiting_list": {
       "feature": "waitinglist",
       "scope": "STATION",
-      "tableHash": "sha256:1d9cb56a8644e17dae71c1d7d3ca9fc54b238727856d70b496c60e018ee3fb73",
+      "tableHash": "sha256:083eab600b7e68a9e95e65e5a9745ddd687a1a140e03179fdf9886514692496d",
       "columns": [
         {
           "name": "id",
@@ -43402,12 +43402,25 @@
           "nullable": false,
           "verified": true,
           "description": "True where the list writes to the people on it, which is the state of every list existing before this column. False where it sends nothing at all: a public registration lands without a confirmation link, an invitation is passed on by hand, and the confirmation cycle with its reminders, its warning and its removal does not run."
+        },
+        {
+          "name": "join_tag_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Tag given to members when they join the station from this list."
         }
       ],
       "foreignKeys": [
         {
           "column": "join_group_id",
           "refTable": "member_group",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "join_tag_id",
+          "refTable": "user_tag",
           "refColumn": "id",
           "onDelete": "SET NULL"
         },

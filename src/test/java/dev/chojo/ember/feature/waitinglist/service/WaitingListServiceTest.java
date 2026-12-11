@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.waitinglist.service;
 
 import de.chojo.sadu.queries.api.call.Call;
 import de.chojo.sadu.queries.api.query.Query;
+import dev.chojo.ember.api.UserSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.MemberRefusal;
@@ -27,10 +28,12 @@ import dev.chojo.ember.feature.mail.service.EmailService;
 import dev.chojo.ember.feature.members.entity.RuleNode;
 import dev.chojo.ember.feature.members.entity.RuleOwner;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.service.UserTagService;
 import dev.chojo.ember.feature.members.service.UserTypeChangeService;
 import dev.chojo.ember.feature.notifications.service.Notifier;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.feature.waitinglist.entity.GuardianInput;
@@ -141,7 +144,13 @@ class WaitingListServiceTest extends RepositoryTestBase {
                     }
                 })),
                 newGdprDeletionService(),
-                modules);
+                modules,
+                new UserTagService(
+                        userTagRepo,
+                        memberGroupRepo,
+                        memberRuleRepo,
+                        newGroupMemberships(),
+                        new DomainEventBus(Set.of())));
         station = stationRepo.create("WaitlistStation");
     }
 
@@ -1625,6 +1634,75 @@ class WaitingListServiceTest extends RepositoryTestBase {
                         .refusal());
 
         memberGroupRepo.delete(ruled.id());
+    }
+
+    private static WaitingListEntry inTrial(int listId, String name) {
+        var entry = service.createEntry(listId, name, "Trial", guardians("Parent", name + "@test.com"), Map.of(), "");
+        return service.moveToTesting(invite(entry.id()).id(), "");
+    }
+
+    private static UserSession manager() {
+        var account = accountRepo.create("manager-" + UUID.randomUUID() + "@test.com", "List", "Manager", station.id());
+        return signedIn(stationMemberRepo.create(station.id(), account.id()), StationPermission.WAITLIST_EDIT);
+    }
+
+    /**
+     * The membership is created when the trial begins and dated that day. Joining dates it anew to the day of
+     * joining, so the trial does not count as time in the station, and gives the list's join tag.
+     */
+    @Test
+    void joiningDatesTheMembershipToThatDayAndGivesTheJoinTag() {
+        var list = service.create(station.id(), "Join Tag", "", null, 180, null, null, 5, false, true, null, null);
+        var tag = userTagRepo.create(station.id(), "WL Joined " + UUID.randomUUID());
+        service.setJoinTag(list.id(), tag.id(), manager());
+        var testing = inTrial(list.id(), "Tagged");
+        stationMemberRepo.setJoinDate(testing.memberId(), LocalDate.of(2020, 1, 1));
+
+        var joined = service.moveToJoined(testing.id());
+
+        var today = LocalDate.now(
+                StationFormat.timezoneOf(stationRepo.findById(station.id()).orElseThrow()));
+        assertEquals(
+                today,
+                stationMemberRepo.findById(joined.memberId()).orElseThrow().joinDate());
+        assertEquals(
+                List.of(joined.memberId()),
+                userTagRepo.findMembers(tag.id()).stream()
+                        .map(StationMember::id)
+                        .toList());
+        userTagRepo.delete(tag.id());
+    }
+
+    /** A list cannot give a tag of another station, nor one a rule fills, and leaves a tag a rule took over since. */
+    @Test
+    void aJoinTagMustBeHereAndNotKeptByARule() {
+        var list =
+                service.create(station.id(), "Join Tag Refused", "", null, 180, null, null, 5, false, true, null, null);
+        var elsewhere = stationRepo.create("WL Tag Elsewhere " + UUID.randomUUID());
+        var foreign = userTagRepo.create(elsewhere.id(), "Foreign");
+        var ruled = userTagRepo.create(station.id(), "WL Ruled Tag " + UUID.randomUUID());
+        memberRuleRepo.replace(station.id(), RuleOwner.tag(ruled.id()), RuleNode.all());
+        var by = manager();
+
+        assertEquals(
+                WaitingListRefusal.WAITING_LIST_JOIN_TAG_NOT_HERE,
+                assertThrows(RefusalResponse.class, () -> service.setJoinTag(list.id(), foreign.id(), by))
+                        .refusal());
+        assertEquals(
+                WaitingListRefusal.WAITING_LIST_JOIN_TAG_KEPT_BY_RULE,
+                assertThrows(RefusalResponse.class, () -> service.setJoinTag(list.id(), ruled.id(), by))
+                        .refusal());
+
+        var later = userTagRepo.create(station.id(), "WL Later Ruled " + UUID.randomUUID());
+        service.setJoinTag(list.id(), later.id(), by);
+        memberRuleRepo.replace(station.id(), RuleOwner.tag(later.id()), RuleNode.none());
+        var joined = service.moveToJoined(inTrial(list.id(), "Untagged").id());
+
+        assertEquals(WaitingListEntryStatus.JOINED, joined.status());
+        assertTrue(userTagRepo.findMembers(later.id()).isEmpty());
+        userTagRepo.delete(later.id());
+        userTagRepo.delete(ruled.id());
+        stationRepo.delete(elsewhere.id());
     }
 
     /**

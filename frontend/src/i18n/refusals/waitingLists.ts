@@ -94,4 +94,6 @@ export default {
     'W-071': ENTRY_NOT_HERE,
     'W-072': 'Dieser Termin hat schon begonnen, es wurde nichts gespeichert',
     'W-073': 'Einer der Termine hat schon begonnen, es wurde nichts geändert',
+    'W-074': 'Dieses Tag gibt es hier nicht, es wurde nichts gespeichert',
+    'W-075': 'Dieses Tag nimmt seine Mitglieder aus einer Regel und kann deshalb nicht beim Beitritt vergeben werden. Es wurde nichts gespeichert',
 }

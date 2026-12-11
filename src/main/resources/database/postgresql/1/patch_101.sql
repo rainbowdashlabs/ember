@@ -2244,3 +2244,10 @@ COMMENT ON TABLE ember_schema.profile_field_group_access IS
 COMMENT ON COLUMN ember_schema.profile_field_group_access.field_id IS 'The station profile field the group looks after.';
 COMMENT ON COLUMN ember_schema.profile_field_group_access.group_id IS 'The member group looking after it, of the same station as the field.';
 COMMENT ON COLUMN ember_schema.profile_field_group_access.access IS 'READ to read the answers, EDIT to read and write them.';
+
+-- A waiting list can give everybody it takes in a tag, next to its join group.
+
+ALTER TABLE ember_schema.waiting_list
+    ADD COLUMN join_tag_id INT REFERENCES ember_schema.user_tag (id) ON DELETE SET NULL;
+
+COMMENT ON COLUMN ember_schema.waiting_list.join_tag_id IS 'Tag given to members when they join the station from this list.';

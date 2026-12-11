@@ -9317,6 +9317,8 @@ export default {
         noFinishedEntries: 'Keine abgeschlossenen Einträge.',
         testingGroup: 'Probegruppe',
         joinGroup: 'Beitrittsgruppe',
+        joinTag: 'Beitritts-Tag',
+        noTag: 'Kein Tag',
         attendanceThreshold: 'Anwesenheiten bis Aufnahme',
         attendanceCount: 'Anwesenheiten',
         noGroup: 'Keine Gruppe',

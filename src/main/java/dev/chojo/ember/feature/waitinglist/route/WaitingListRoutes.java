@@ -520,7 +520,8 @@ public class WaitingListRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(WaitingListRequest.class);
         validateFormula(request.scoringFormula(), List.of());
-        var list = service.create(
+        service.requireJoinTagFits(session.member().stationId(), request.joinTagId(), session.user());
+        var created = service.create(
                 session.member().stationId(),
                 request.name(),
                 Objects.requireNonNullElse(request.description(), ""),
@@ -533,6 +534,8 @@ public class WaitingListRoutes implements Routes {
                 !Boolean.FALSE.equals(request.sendsMail()),
                 request.minAgeRegister(),
                 request.minAgeJoin());
+        var list = service.setJoinTag(created.id(), request.joinTagId(), session.user())
+                .orElse(created);
         ctx.status(HttpStatus.CREATED).json(list);
     }
 
@@ -560,8 +563,10 @@ public class WaitingListRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = WaitingList.class)))
     private void update(Context ctx) {
         int id = pathInt(ctx, "id");
-        requireOwnedOrNotFound(ctx, id, service::findById, WaitingList::stationId);
+        var owned = requireOwnedOrNotFound(ctx, id, service::findById, WaitingList::stationId);
         var request = ctx.bodyAsClass(WaitingListRequest.class);
+        var by = StationSession.from(ctx).user();
+        service.requireJoinTagFits(owned.stationId(), request.joinTagId(), by);
         var fieldNames = service.findFieldsByList(id).stream()
                 .map(WaitingListField::name)
                 .toList();
@@ -579,6 +584,7 @@ public class WaitingListRoutes implements Routes {
                         !Boolean.FALSE.equals(request.sendsMail()),
                         request.minAgeRegister(),
                         request.minAgeJoin())
+                .flatMap(saved -> service.setJoinTag(saved.id(), request.joinTagId(), by))
                 .orElseThrow(WaitingListRefusal.WAITING_LIST_NOT_CHANGED::raise);
         ctx.json(updated);
     }
@@ -1382,6 +1388,7 @@ public class WaitingListRoutes implements Routes {
      * @param sendsMail whether the list writes to the people on it, sending nothing at all where it
      *                  is false. Unanswered reads as true, which is what every list did before the
      *                  setting existed.
+     * @param joinTagId the tag given to everybody the list takes in, null for none
      */
     public record WaitingListRequest(
             String name,
@@ -1390,6 +1397,7 @@ public class WaitingListRoutes implements Routes {
             @Nullable Integer confirmIntervalDays,
             @Nullable Integer testingGroupId,
             @Nullable Integer joinGroupId,
+            @Nullable Integer joinTagId,
             @Nullable Integer attendanceThreshold,
             @Nullable Boolean isPublic,
             @Nullable Boolean sendsMail,

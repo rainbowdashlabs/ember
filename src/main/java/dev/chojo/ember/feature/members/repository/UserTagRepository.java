@@ -271,6 +271,19 @@ public class UserTagRepository {
     }
 
     /**
+     * Whether people are given a tag on joining, because a waiting list names it as its join tag.
+     *
+     * @param tagId the tag
+     */
+    public boolean handedOut(int tagId) {
+        return query("SELECT EXISTS (SELECT 1 FROM waiting_list WHERE join_tag_id = :tag_id) AS handed_out;")
+                .single(call().bind("tag_id", tagId))
+                .map(row -> row.getBoolean("handed_out"))
+                .first()
+                .orElse(false);
+    }
+
+    /**
      * Removes a member from a tag.
      */
     public boolean removeMember(int tagId, int memberId) {

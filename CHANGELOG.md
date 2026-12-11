@@ -36,6 +36,7 @@ Organisations keep their finances in Ember: accounts, bookings, invoices and bud
 - **Members leaving with open finances.** Before a member is marked former, the dialog lists what is still open in the finances: open items, running reimbursements and accounts or funds they are the only treasurer of. None of this stops them from leaving, and amounts show only to those who read the finances concerned. Afterwards the treasurers concerned are notified, or those who set up the finances where nobody else keeps the books. Running reimbursements can still be paid out, and approval, payout and rejection reach the former member by plain mail until the reimbursement is done. Their bank details are removed once nothing is open any more.
 - **Prices, invoices and reimbursements for procurements.** A procurement can carry a price. Where the organisation keeps its finances, an incoming invoice that is open or paid can be linked to it or uploaded into the invoice inbox, and gear a member bought can be linked to their paid reimbursement instead. One invoice or reimbursement can cover several procurements, and its amount is split evenly as their prices, keeping a price set by hand. People who cannot see the invoice or reimbursement in the finances see only whether it is submitted, open, paid or cancelled, never the receipt. The procurement page sums the costs per inventory of what is ordered and of what was delivered in the current financial year, and the page of an invoice shows its procurements.
 - **Quiz catalogs and test protocols for chosen partners.** A quiz catalog or a test protocol is shared with every partner, with chosen partners or with federation groups, instead of being only switched on or off.
+- **Waiting lists give a tag on joining.** Next to the join group, a waiting list can name a tag that everybody it takes in receives. A tag that takes its members from a rule cannot be chosen.
 
 ### Changes
 
@@ -48,6 +49,7 @@ Organisations keep their finances in Ember: accounts, bookings, invoices and bud
 - **Hints in dialogs.** The explanation behind an info icon was cut off inside dialogs and showed twice on a desktop browser. It now opens above the icon in full, once.
 - **Large numbers moved with an organisation.** In some cases an organisation moved to another server lost large numbers on the way, such as file sizes above 2 GB. They now arrive unchanged.
 - **New appointments read as restricted.** In some cases a newly created appointment was treated as meant for only part of the organisation, so it could not be shared with partners right away. A new appointment is now read as open to everybody unless an audience is set.
+- **Join date of members from the waiting list.** A member taken in from a waiting list kept the day their trial began as their join date, so the trial counted as membership. Joining now sets the join date to the day of joining.
 
 ## v26.28.2
 

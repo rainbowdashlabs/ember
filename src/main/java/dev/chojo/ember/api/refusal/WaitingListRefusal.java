@@ -274,7 +274,16 @@ public enum WaitingListRefusal implements Refusal {
 
     /** Inviting to a date whose appointment has already begun, or no longer exists. */
     WAITING_LIST_INVITE_DATE_PASSED(
-            73, HttpStatus.CONFLICT, "One of the dates has already begun, so nothing was changed");
+            73, HttpStatus.CONFLICT, "One of the dates has already begun, so nothing was changed"),
+
+    /** A waiting list whose join tag belongs to another station, or is gone. */
+    WAITING_LIST_JOIN_TAG_NOT_HERE(74, HttpStatus.NOT_FOUND, "That tag is not here, so nothing was saved"),
+
+    /** A waiting list whose join tag takes its members from a rule. */
+    WAITING_LIST_JOIN_TAG_KEPT_BY_RULE(
+            75,
+            HttpStatus.CONFLICT,
+            "That tag takes its members from a rule, so it cannot be given on joining and nothing was saved");
 
     private final Definition definition;
 
