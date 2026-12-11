@@ -67,6 +67,7 @@ export function newField(
         required: false,
         maxLength: null,
         keepSize: false,
+        checkCondition: null,
     }
 }
 

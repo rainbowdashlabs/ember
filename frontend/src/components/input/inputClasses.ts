@@ -3,6 +3,12 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+/** The frame every bordered field shares: border, background, text colour and the dark theme. */
+const BORDERED_FRAME =
+    'rounded-theme border border-bg-light-accent bg-bg-light text-(--text)' +
+    ' transition-colors duration-150 outline-none' +
+    ' dark:border-bg-dark-accent dark:bg-bg-dark'
+
 /**
  * Canonical class list for the standard bordered text-style field
  * (text input, password, number, date/time, select, textarea, …).
@@ -14,11 +20,17 @@
  * with `${BORDERED_INPUT_CLASSES} w-full` etc.
  */
 export const BORDERED_INPUT_CLASSES =
-    'px-3 py-2 rounded-theme border border-bg-light-accent bg-bg-light text-(--text)' +
-    ' transition-colors duration-150 outline-none' +
+    'px-3 py-2 ' + BORDERED_FRAME +
     ' focus:border-primary focus:ring-1 focus:ring-primary' +
-    ' disabled:opacity-50 disabled:cursor-not-allowed' +
-    ' dark:border-bg-dark-accent dark:bg-bg-dark'
+    ' disabled:opacity-50 disabled:cursor-not-allowed'
+
+/**
+ * The frame of {@link BORDERED_INPUT_CLASSES} for a box holding an editable element rather than being one,
+ * such as a rich text line: the focus ring shows while anything inside has the focus, and the padding is left
+ * to the element inside, so clicking anywhere in the box reaches it.
+ */
+export const BORDERED_BOX_CLASSES =
+    BORDERED_FRAME + ' focus-within:border-primary focus-within:ring-1 focus-within:ring-primary'
 
 /**
  * Inline borderless variant - same focus / disabled language as

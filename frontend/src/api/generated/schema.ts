@@ -93693,6 +93693,7 @@ export interface components {
             TEXT: components["schemas"]["TextAnswer"];
         };
         FormBinding: {
+            checkCondition: string | null;
             fieldName: string;
             text: string;
         };
@@ -98231,6 +98232,7 @@ export interface components {
         };
         PdfField: {
             align: components["schemas"]["TextAlign"];
+            checkCondition: string | null;
             fontFamily: string | null;
             fontSize: number;
             fontStyle: components["schemas"]["FontStyle"] | null;
@@ -98378,7 +98380,9 @@ export interface components {
             informal: boolean;
             key: string;
             label: string;
+            offered: boolean;
             path: string[];
+            values: string[];
         };
         PlaceholderCatalogueResponse: {
             dateFormats: components["schemas"]["DateFormatOption"][];
@@ -98388,7 +98392,7 @@ export interface components {
             placeholders: components["schemas"]["Placeholder"][];
         };
         /** @enum {string} */
-        PlaceholderCategory: "MEMBER" | "PRONOUNS" | "GUARDIAN1" | "GUARDIAN2" | "STATION" | "ASSOCIATION" | "APPOINTMENT" | "ISSUER" | "DOCUMENT" | "FINANCE" | "QUESTION";
+        PlaceholderCategory: "MEMBER" | "GUARDIAN1" | "GUARDIAN2" | "STATION" | "ASSOCIATION" | "APPOINTMENT" | "ISSUER" | "CREATOR" | "DOCUMENT" | "FINANCE" | "QUESTION";
         PlaceholderValues: {
             values?: {
                 [key: string]: string;
@@ -98946,11 +98950,12 @@ export interface components {
             roles: components["schemas"]["PronounRole"][];
         };
         /** @enum {string} */
-        PronounRole: "SUBJECT" | "OBJECT" | "DATIVE" | "POSSESSIVE";
+        PronounRole: "SUBJECT" | "OBJECT" | "DATIVE" | "POSSESSIVE" | "SALUTATION";
         PronounSet: {
             dative: string | null;
             object: string | null;
             possessive: string | null;
+            salutation: string | null;
             subject: string | null;
         };
         ProtocolChecksRequest: {
@@ -108030,13 +108035,13 @@ export const PeerSource = {
 export const PlaceholderCategory = {
     APPOINTMENT: "APPOINTMENT",
     ASSOCIATION: "ASSOCIATION",
+    CREATOR: "CREATOR",
     DOCUMENT: "DOCUMENT",
     FINANCE: "FINANCE",
     GUARDIAN1: "GUARDIAN1",
     GUARDIAN2: "GUARDIAN2",
     ISSUER: "ISSUER",
     MEMBER: "MEMBER",
-    PRONOUNS: "PRONOUNS",
     QUESTION: "QUESTION",
     STATION: "STATION",
 } as const;
@@ -108113,6 +108118,7 @@ export const PronounRole = {
     DATIVE: "DATIVE",
     OBJECT: "OBJECT",
     POSSESSIVE: "POSSESSIVE",
+    SALUTATION: "SALUTATION",
     SUBJECT: "SUBJECT",
 } as const;
 

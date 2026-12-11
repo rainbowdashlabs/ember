@@ -18,7 +18,9 @@ import dev.chojo.ember.feature.generator.entity.PdfFieldKind;
 import dev.chojo.ember.feature.generator.entity.PdfLayout;
 import dev.chojo.ember.feature.generator.entity.PdfOriginal;
 import dev.chojo.ember.feature.generator.entity.SignatureRole;
+import dev.chojo.ember.feature.generator.entity.TemplateFormula;
 import dev.chojo.ember.feature.generator.entity.TextAlign;
+import dev.chojo.ember.util.formula.FormulaException;
 import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
@@ -37,6 +39,9 @@ import java.util.Objects;
  * of that name that can be filled. A binding
  * with an empty text is no binding: the form field keeps what it shows.
  *
+ * <p>Only a check field and the binding of a check box keep a value to compare their filled text with;
+ * any other field or binding drops one it was sent, since nothing would read it.
+ *
  * <p>A template without a PDF can have no fields yet, since there are no pages to hold them.
  */
 final class PdfLayoutChecks {
@@ -51,6 +56,9 @@ final class PdfLayoutChecks {
 
     /** The text size a field without one starts at. */
     static final double DEFAULT_FONT_SIZE = 10;
+
+    /** The longest condition a check may have. */
+    static final int MAX_CHECK_CONDITION = 1_000;
 
     private PdfLayoutChecks() {}
 
@@ -93,11 +101,12 @@ final class PdfLayoutChecks {
         if (field.kind() == PdfFieldKind.SIGNATURE) return signature(field, rect, maxText);
         if (field.kind() == PdfFieldKind.FILL_IN) return fillIn(field, rect);
         String text = Objects.requireNonNullElse(field.text(), "").strip();
-        if (text.isEmpty()) throw DocumentRefusal.DOCUMENT_TEMPLATE_FIELD_INCOMPLETE.raise();
+        String condition = field.kind() == PdfFieldKind.CHECK ? checkedCondition(field.checkCondition()) : null;
+        if (text.isEmpty() && condition == null) throw DocumentRefusal.DOCUMENT_TEMPLATE_FIELD_INCOMPLETE.raise();
         requireFits(text, maxText);
         double size = checkedSize(field);
         var align = Objects.requireNonNullElse(field.align(), TextAlign.LEFT);
-        if (field.kind() != PdfFieldKind.TEXT) return new PdfField(field.kind(), rect, text, size, align, false, null);
+        if (field.kind() == PdfFieldKind.CHECK) return check(rect, text, size, align, condition);
         return new PdfField(
                 PdfFieldKind.TEXT,
                 rect,
@@ -114,6 +123,53 @@ final class PdfLayoutChecks {
                 false,
                 null,
                 field.keepSize() && !field.wrap());
+    }
+
+    /**
+     * A check field as it is kept: its condition decides where it has one, its text otherwise. The text is
+     * kept either way, so taking the condition away brings it back.
+     */
+    private static PdfField check(
+            FieldRect rect, String text, double size, TextAlign align, @Nullable String condition) {
+        return new PdfField(
+                PdfFieldKind.CHECK,
+                rect,
+                text,
+                size,
+                align,
+                false,
+                null,
+                null,
+                FontStyle.REGULAR,
+                false,
+                false,
+                null,
+                false,
+                null,
+                false,
+                condition);
+    }
+
+    /**
+     * Reads the condition of a check as a formula, so a condition that cannot be read is refused when the
+     * template is saved rather than ticking nothing later. Whether its keys exist is checked with the other
+     * placeholders of the template.
+     *
+     * @param raw the condition as the editor sent it
+     * @return the condition without surrounding blanks, or null where it is empty
+     */
+    static @Nullable String checkedCondition(@Nullable String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        String condition = raw.strip();
+        if (condition.length() > MAX_CHECK_CONDITION) {
+            throw DocumentRefusal.DOCUMENT_TEMPLATE_TEXT_TOO_LONG.raise(RefusalDetail.count(MAX_CHECK_CONDITION));
+        }
+        try {
+            TemplateFormula.parse(condition);
+        } catch (FormulaException e) {
+            throw DocumentRefusal.DOCUMENT_TEMPLATE_CONDITION_NOT_READ.raise(RefusalDetail.text(condition));
+        }
+        return condition;
     }
 
     /**
@@ -211,17 +267,21 @@ final class PdfLayoutChecks {
             if (binding == null) continue;
             String name = binding.fieldName();
             String text = Objects.requireNonNullElse(binding.text(), "").strip();
-            if (name == null || text.isEmpty()) continue;
+            boolean conditioned = binding.checkCondition() != null
+                    && !binding.checkCondition().isBlank();
+            if (name == null || (text.isEmpty() && !conditioned)) continue;
             if (text.length() > maxText) {
                 throw DocumentRefusal.DOCUMENT_TEMPLATE_TEXT_TOO_LONG.raise(RefusalDetail.count(maxText));
             }
-            boolean fillable = original.inspection()
+            var kind = original.inspection()
                     .formField(name)
                     .map(FormField::kind)
-                    .map(FormFieldKind::fillable)
-                    .orElse(false);
-            if (!fillable) throw DocumentRefusal.DOCUMENT_TEMPLATE_FORM_FIELD_UNKNOWN.raise(RefusalDetail.text(name));
-            byName.put(name, new FormBinding(name, text));
+                    .filter(FormFieldKind::fillable)
+                    .orElseThrow(
+                            () -> DocumentRefusal.DOCUMENT_TEMPLATE_FORM_FIELD_UNKNOWN.raise(RefusalDetail.text(name)));
+            String condition = kind == FormFieldKind.CHECK ? checkedCondition(binding.checkCondition()) : null;
+            if (text.isEmpty() && condition == null) continue;
+            byName.put(name, new FormBinding(name, text, condition));
         }
         return List.copyOf(byName.values());
     }

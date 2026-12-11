@@ -25,6 +25,7 @@ export const ROLE_WORD: Readonly<Record<PronounRole, keyof PronounSet>> = {
     [PronounRole.OBJECT]: 'object',
     [PronounRole.DATIVE]: 'dative',
     [PronounRole.POSSESSIVE]: 'possessive',
+    [PronounRole.SALUTATION]: 'salutation',
 }
 
 /**
@@ -72,6 +73,7 @@ export function loadPronounOffer(): Promise<PronounOffer> {
 function sameSet(left: PronounSet | undefined, right: PronounSet): boolean {
     return !!left && left.subject === right.subject && left.object === right.object
         && (left.dative ?? null) === (right.dative ?? null) && left.possessive === right.possessive
+        && (left.salutation ?? null) === (right.salutation ?? null)
 }
 
 function matches(pronouns: AnswerPronouns, preset: AnswerPronouns): boolean {
@@ -79,11 +81,14 @@ function matches(pronouns: AnswerPronouns, preset: AnswerPronouns): boolean {
         && Object.keys(pronouns).every(language => language in preset)
 }
 
-/** Whether no language names a word, which is the same as using the name. */
+/**
+ * Whether no language names a word, the salutation included, which is the same as using the name and no
+ * salutation.
+ */
 export function saysNothing(pronouns: AnswerPronouns | undefined): boolean {
     if (!pronouns) return true
     return Object.values(pronouns).every(set =>
-        [set.subject, set.object, set.dative, set.possessive].every(word => !word?.trim()))
+        [set.subject, set.object, set.dative, set.possessive, set.salutation].every(word => !word?.trim()))
 }
 
 /**

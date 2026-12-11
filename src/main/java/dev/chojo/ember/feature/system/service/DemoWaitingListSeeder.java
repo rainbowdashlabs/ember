@@ -86,7 +86,7 @@ public class DemoWaitingListSeeder implements DemoPerStationSeeder {
                 stationId,
                 "Jugendfeuerwehr",
                 "Warteliste für neue Mitglieder der Jugendfeuerwehr (10–18 Jahre). Melde dich an und wir laden dich zu einer Schnupperübung ein.",
-                "age([Geburtsdatum]) * (\"[Erfahrung]\" == \"fortgeschritten\" ? 2 : 1)",
+                "age([Geburtsdatum]) * ([Erfahrung] == \"fortgeschritten\" ? 2 : 1)",
                 180,
                 gaesteGroup.id(),
                 joinGroupId,

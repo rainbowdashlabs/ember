@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {mergeAttributes, Node} from '@tiptap/vue-3'
+import {Plugin} from '@tiptap/pm/state'
 import type TurndownService from 'turndown'
 import type {EditorTokens} from './editorTokens'
 import {replaceTemplatePlaceholders} from '@/util/placeholders'
@@ -18,7 +19,7 @@ export type PlaceholderLabels = Pick<ReadonlyMap<string, string>, 'get'>
  *
  * <p>It is one atom: the cursor steps over it and a backspace takes it out whole, so nobody ends up
  * with half a key in the text. The chip carries the key and the label it was drawn with; the label is
- * only for the eye, the key is what is stored.
+ * only for the eye, the key is what is stored. Hovered, a chip shows how it is written, which nothing reads back.
  */
 export const PlaceholderChip = Node.create({
     name: 'placeholderChip',
@@ -47,19 +48,46 @@ export const PlaceholderChip = Node.create({
     },
 
     renderHTML({node, HTMLAttributes}) {
-        return ['span', mergeAttributes(HTMLAttributes, {class: 'placeholder-chip'}), node.attrs.label || node.attrs.key]
+        return ['span', mergeAttributes(HTMLAttributes, {class: 'placeholder-chip', title: `{{${String(node.attrs.key)}}}`}),
+            node.attrs.label || node.attrs.key]
     },
 })
 
 /**
- * Placeholders as chips in the markdown editor: stored markdown turns its `{{key}}` into chips with
- * the label the catalogue gives the key, and a chip is written back as `{{key}}`.
- *
- * @param labels the label of every key, from the station's catalogue
+ * What a click on a chip does, where an editor opens its chips: it is handed the chip's token and a way to put
+ * another placeholder in its place.
  */
-export function placeholderTokens(labels: PlaceholderLabels): EditorTokens {
+export type PlaceholderChipClick = (token: string, replace: (token: string) => void) => void
+
+/** The chip extension whose chips report a click, putting the replacement in with its label. */
+function clickableChip(labels: PlaceholderLabels, onChip: PlaceholderChipClick) {
+    return PlaceholderChip.extend({
+        addProseMirrorPlugins() {
+            return [new Plugin({
+                props: {
+                    handleClickOn: (view, _position, node, nodePosition) => {
+                        if (node.type.name !== PlaceholderChip.name) return false
+                        onChip(String(node.attrs.key), token => view.dispatch(view.state.tr.replaceWith(
+                            nodePosition, nodePosition + 1, node.type.create({key: token, label: labels.get(token) ?? token}))))
+                        return true
+                    },
+                },
+            })]
+        },
+    })
+}
+
+/**
+ * Placeholders as chips in the markdown editor: stored markdown turns its `{{key}}` into chips with
+ * the label the catalogue gives the key, and a chip is written back as `{{key}}`. Where a click is
+ * handled, a click on a chip goes to it.
+ *
+ * @param labels  the label of every key, from the station's catalogue
+ * @param onChip  what a click on a chip does, or nothing where chips are not opened
+ */
+export function placeholderTokens(labels: PlaceholderLabels, onChip?: PlaceholderChipClick): EditorTokens {
     return {
-        extensions: [PlaceholderChip],
+        extensions: [onChip ? clickableChip(labels, onChip) : PlaceholderChip],
         prepare: (markdown: string) => replaceTemplatePlaceholders(markdown, key =>
             `<span class="placeholder-chip" data-placeholder="${escapeHtml(key)}">${escapeHtml(labels.get(key) ?? key)}</span>`),
         extendTurndown: (turndown: TurndownService) => {

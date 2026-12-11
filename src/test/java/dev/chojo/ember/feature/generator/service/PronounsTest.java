@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.generator.service;
 
+import dev.chojo.ember.feature.generator.entity.PersonRole;
 import dev.chojo.ember.feature.generator.entity.PossessiveEnding;
 import dev.chojo.ember.feature.generator.entity.PronounKey;
 import dev.chojo.ember.feature.generator.entity.PronounRole;
@@ -21,12 +22,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * ending a possessive takes, or the first name and its genitive where there are none.
  */
 class PronounsTest {
-    private static final PronounSet ER = new PronounSet("er", "ihn", "ihm", "sein");
-    private static final PronounSet SIE = new PronounSet("sie", "sie", "ihr", "ihr");
-    private static final PronounSet HE = new PronounSet("he", "him", null, "his");
+    private static final PronounSet ER = new PronounSet("er", "ihn", "ihm", "sein", "Herr");
+    private static final PronounSet SIE = new PronounSet("sie", "sie", "ihr", "ihr", "Frau");
+    private static final PronounSet HE = new PronounSet("he", "him", null, "his", "Mr");
 
     private static PronounKey key(PronounRole role, boolean start, PossessiveEnding ending) {
-        return new PronounKey(role, start, ending);
+        return new PronounKey(PersonRole.MEMBER, role, start, ending);
     }
 
     private static PronounKey key(PronounRole role) {
@@ -58,6 +59,16 @@ class PronounsTest {
         assertEquals("Lenas", Pronouns.of(key(PronounRole.POSSESSIVE), null, "Lena", DE));
     }
 
+    /** A set with only a salutation prints it, and its pronouns are the name. */
+    @Test
+    void aSetWithOnlyASalutationUsesTheNameForItsPronouns() {
+        var greeting = new PronounSet(null, null, null, null, "Hallo");
+
+        assertEquals("Hallo", Pronouns.of(key(PronounRole.SALUTATION), greeting, "Kim", DE));
+        assertEquals("Kim", Pronouns.of(key(PronounRole.SUBJECT), greeting, "Kim", DE));
+        assertEquals("Kims", Pronouns.of(key(PronounRole.POSSESSIVE), greeting, "Kim", DE));
+    }
+
     @Test
     void aNameEndingInAHissingSoundTakesAnApostrophe() {
         assertEquals("Max'", Pronouns.genitive("Max", DE));
@@ -82,8 +93,11 @@ class PronounsTest {
             assertEquals(pronoun, PronounKey.parse(pronoun.key()).orElseThrow());
         }
         assertEquals(
-                "pronoun.possessive.start.en",
+                "member.pronoun.possessive.start.en",
                 key(PronounRole.POSSESSIVE, true, PossessiveEnding.EN).key());
+        assertEquals(
+                key(PronounRole.POSSESSIVE, true, PossessiveEnding.EN),
+                PronounKey.parse("pronoun.possessive.start.en").orElseThrow());
         assertTrue(PronounKey.parse("pronoun.subject.en").isEmpty(), "only a possessive takes an ending");
         assertTrue(PronounKey.parse("pronoun.genitive").isEmpty());
         assertTrue(PronounKey.parse("pronoun.possessive.start.en.e").isEmpty());
