@@ -1967,9 +1967,10 @@ volumes:
                 + 'und Ember erinnert rechtzeitig daran.',
             typeBoolean: 'Ja/Nein - Schalter.',
             typeEnum: 'Auswahl - Auswahl aus vorgegebenen Werten. Die Werte trägst du einzeln ein, einen pro Zeile; mit den Pfeilen änderst du ihre Reihenfolge.',
-            typeGender: 'Geschlecht - Eine Auswahl, deren Antworten festlegen, mit welchen Pronomen Dokumente über '
-                + 'das Mitglied schreiben. Neu angelegt bringt sie männlich und weiblich mit, weitere Antworten '
-                + 'kommen dazu. Jede Antwort steht für er, sie, eigene Pronomen je Sprache oder den Vornamen. '
+            typeGender: 'Geschlecht - Eine Auswahl, deren Antworten festlegen, welche Pronomen in Dokumenten '
+                + 'für die Person stehen. Neu angelegt bringt sie männlich und weiblich mit, weitere Antworten '
+                + 'kommen dazu. Jede Antwort steht für er und Herr, sie und Frau, eigene Pronomen und eine eigene '
+                + 'Anrede je Sprache oder den Vornamen ohne Anrede. '
                 + 'Pro Organisation gibt es ein Geschlechtsfeld, das eigene oder das des Verbands. Ein bestehendes '
                 + 'Auswahlfeld lässt sich zum Geschlecht umstellen; die gegebenen Antworten bleiben erhalten.',
             typeAge: 'Alter - Wird automatisch aus einem Datumsfeld berechnet. Weil niemand es einträgt, '
@@ -2179,7 +2180,7 @@ volumes:
             missingText: 'Fehlen Angaben, nennt Ember sie vor dem Erstellen. Du kannst trotzdem erstellen, die '
                 + 'Lücken stehen dann als Linien zum Ausfüllen im Dokument. Vorlagen für Termine stehen beim '
                 + 'Erstellen für ein Mitglied nicht zur Wahl, ihnen fehlen ohne Termin die Angaben.',
-            issuerText: 'Nennt das Dokument eine ausstellende Person, zeigt der Dialog, wen die Vorlage dafür '
+            issuerText: 'Hat das Dokument eine ausstellende Person, zeigt der Dialog, wen die Vorlage dafür '
                 + 'vorsieht. Mit „Andere ausstellende Person" wählst du für dieses eine Dokument ein anderes '
                 + 'Mitglied der Organisation und seine Funktion, die Vorschau zeigt sie sofort. Die Vorlage bleibt, wie sie '
                 + 'ist. Beim Erstellen für mehrere Mitglieder geht das genauso, nach der ersten Vorschau, und gilt dann '
@@ -2423,12 +2424,12 @@ volumes:
                 + 'sind in einer solchen Vorlage nicht erlaubt; ein Hinweis zeigt sie an, bevor du speicherst.',
             issuerTitle: 'Ausstellende Person',
             issuerText: 'Unter Allgemein wählst du, wer die Dokumente der Vorlage ausstellt: ein aktuelles Mitglied '
-                + 'der Organisation und seine Funktion, etwa „Jugendfeuerwehrwartin". Die Platzhalter „Ausstellende Person: '
-                + 'Vor- und Nachname" und „Ausstellende Person: Funktion" stehen im eigenen Bereich Ausstellende Person. Sie füllen '
-                + 'sich in jedem Dokument der Vorlage mit dem amtlichen Namen und der Funktion, auch in selbst '
+                + 'der Organisation und seine Funktion, etwa „Jugendfeuerwehrwartin". Ihre Angaben, ihre Pronomen und ihre Anrede '
+                + 'sowie „Ausstellende Person: Funktion" stehen im eigenen Bereich Ausstellende Person. Sie füllen '
+                + 'sich in jedem Dokument der Vorlage mit den Daten dieser Person und der Funktion, auch in selbst '
                 + 'erstellten. Die Unterschriftszeile der ausstellenden Person gehört ebenfalls dieser Person.',
             issuerMissingText: 'Ist niemand gewählt, oder ist die gewählte Person kein Mitglied der Organisation mehr, '
-                + 'fehlen Name und Funktion: Die Vorschau nennt sie als fehlend, Selbst-Erstellen wartet, bis jemand '
+                + 'fehlen Name und Funktion: Die Vorschau zeigt sie als fehlend, Selbst-Erstellen wartet, bis jemand '
                 + 'gewählt ist, und die Verwaltung erstellt mit Linien zum Ausfüllen. Wird die Person gelöscht, ist '
                 + 'in der Vorlage niemand mehr gewählt. Beim Duplizieren innerhalb derselben Organisation bleibt die ausstellende '
                 + 'Person erhalten.',
@@ -2458,7 +2459,7 @@ volumes:
                 + 'Text, Kopf- und Fußzeile erscheinen im Editor in der gewählten Schrift.',
             bodyTitle: 'Text, Platzhalter und Sichtbarkeit',
             bodyText: 'Einen Text schreibst du im gewohnten Editor. Darüber stehen die Bereiche der Platzhalter, '
-                + 'etwa Mitglied, Pronomen oder Organisation. Wähle einen Bereich und klicke dich weiter, zum Beispiel '
+                + 'etwa Mitglied, Erziehungsberechtigte 1 oder Organisation. Wähle einen Bereich und klicke dich weiter, zum Beispiel '
                 + 'Mitglied › Profil › Medizinisches › Allergien, oder suche direkt nach einem Feld. Ein Klick setzt '
                 + 'das Feld an der Stelle des Cursors ein. Im Text erscheint es als farbiges Feld mit seinem Namen. '
                 + 'Titel, Dateiname, PDF-Felder, Formularfelder, Vorschläge und Erklärungen zeigen Platzhalter '
@@ -2471,9 +2472,15 @@ volumes:
                 + 'zweiten Baustein mit eigener Sichtbarkeit. Unter „Erziehungsberechtigte" legst du zusätzlich fest, '
                 + 'ob ein Baustein nur mit oder nur ohne zweite erziehungsberechtigte Person erscheint, etwa für '
                 + '„beide Erziehungsberechtigte".',
-            placeholdersText: 'Beim Erstellen füllt Ember jedes Feld mit den Daten des Mitglieds, so wie sie gerade '
-                + 'eingetragen sind. Namen sind immer die amtlichen Namen, nur der Rufname ist eine Ausnahme. Die '
-                + 'E-Mail-Adresse ist die des Kontos, ohne Konto oder ohne erreichbare Adresse fehlt sie.',
+            placeholdersText: 'Beim Erstellen füllt Ember jedes Feld mit den Daten, so wie sie gerade eingetragen sind. '
+                + 'Jede Person, deren Daten in einem Dokument stehen können, hat dieselben Angaben unter Stammdaten: das Mitglied, '
+                + 'beide Erziehungsberechtigte, die ausstellende Person und wer das Dokument erstellt. Das sind Vorname, '
+                + 'Nachname, Vor- und Nachname, Rufname, Geburtsdatum, Alter, Mitglied seit, Mitgliedsart, '
+                + 'E-Mail-Adresse und Geschlecht, dazu ihre Pronomen und ihre Anrede. Namen sind immer die amtlichen '
+                + 'Namen, nur der Rufname ist eine Ausnahme. Die E-Mail-Adresse ist die des Kontos, ohne Konto oder '
+                + 'ohne erreichbare Adresse fehlt sie. Geburtsdatum und Geschlecht stammen aus den Feldern der '
+                + 'Organisation dafür. Ein leerer Wert nimmt das Leerzeichen danach mit, so steht ohne Anrede kein '
+                + 'Leerzeichen vor dem Nachnamen.',
             placeholderNamesText: 'Tragen zwei Felder denselben Namen, etwa ein Profilfeld der Organisation und eines des '
                 + 'Verbands, steht in Klammern dahinter, woher sie kommen, zum Beispiel „Dienstgrad (Profil des '
                 + 'Verbands)". Eine Abfrage braucht deshalb einen Namen, den kein anderes Feld der Vorlage trägt.',
@@ -2661,12 +2668,15 @@ volumes:
                 + 'verkleinere sie in Prozent und aktualisiere die Vorschau. Die Felder der Vorlage drucken in '
                 + 'derselben Schrift und Größe wie der Text an ihrer Stelle.',
             pronounsTitle: 'Pronomen und Sprache',
-            pronounsText: 'Pronomen folgen dem Geschlechtsfeld der Organisation: Jede Antwort dort legt fest, welche Pronomen in '
-                + 'Dokumenten stehen, je Sprache, oder dass der Vorname steht. Ohne Antwort steht ebenfalls der '
-                + 'Vorname. Die Sprache der Vorlage stellst du unter Allgemein ein.',
+            pronounsText: 'Pronomen und Anrede folgen dem Geschlechtsfeld der Organisation: Jede Antwort dort legt fest, '
+                + 'welche Pronomen und welche Anrede in Dokumenten stehen, je Sprache, oder dass der Vorname und keine '
+                + 'Anrede steht. Ohne Antwort steht ebenfalls der Vorname. Jede Person hat ihre eigenen, nach ihrer '
+                + 'eigenen Antwort, im Bereich der Person unter Pronomen. Die Sprache der Vorlage stellst du unter '
+                + 'Allgemein ein.',
             pronounsNameText: 'Pronomen-Platzhalter gibt es als er/sie, ihn/sie, ihm/ihr und sein/ihr, jeweils auch '
                 + 'für den Satzanfang. Sein/ihr gibt es zusätzlich mit Endung, etwa seine/ihre oder seinen/ihren. '
-                + 'Steht der Vorname, wird beim Besitz „Lenas" geschrieben, ohne Endung.',
+                + 'Steht der Vorname, wird beim Besitz „Lenas" geschrieben, ohne Endung. Die Anrede ist Herr, Frau '
+                + 'oder nichts, etwa für „Sehr geehrte Frau Weber".',
             selfServiceTitle: 'Für wen',
             selfServiceText: '„Für wen“ legt fest, für welche Mitglieder die Vorlage erstellt wird, ganz gleich von wem: '
                 + 'von der Verwaltung, in Serien, vor Ort, bei Terminen und von den Mitgliedern selbst. So erscheint eine '
