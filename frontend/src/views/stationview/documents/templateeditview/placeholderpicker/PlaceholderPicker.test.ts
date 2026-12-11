@@ -54,7 +54,7 @@ describe('PlaceholderPicker', () => {
     it('walks down a path and back along its steps', async () => {
         const wrapper = picker()
         await wrapper.find('[data-testid="placeholder-category-MEMBER"]').trigger('click')
-        expect(entries(wrapper)).toEqual(['Stammdaten', 'Profil'])
+        expect(entries(wrapper)).toEqual(['Stammdaten', 'Profil', 'Pronomen'])
 
         await choose(wrapper, 'Profil')
         await choose(wrapper, 'Medizinisches')
@@ -63,7 +63,7 @@ describe('PlaceholderPicker', () => {
 
         await wrapper.find('[data-testid="placeholder-picker-path"] button').trigger('click')
         expect(steps(wrapper)).toEqual(['Mitglied'])
-        expect(entries(wrapper)).toEqual(['Stammdaten', 'Profil'])
+        expect(entries(wrapper)).toEqual(['Stammdaten', 'Profil', 'Pronomen'])
     })
 
     it('shows how a placeholder is written when it is hovered, and nothing for a step', async () => {

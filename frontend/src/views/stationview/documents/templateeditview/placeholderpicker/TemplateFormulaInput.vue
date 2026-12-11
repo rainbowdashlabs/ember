@@ -52,7 +52,7 @@ watch(formula, value => {
   if (chipTextAsFormula(chipText.value) !== value) chipText.value = formulaAsChipText(value)
 })
 
-const references = computed<FormulaReference[]>(() => props.placeholders.map(placeholder => ({
+const references = computed<FormulaReference[]>(() => props.placeholders.filter(placeholder => placeholder.offered).map(placeholder => ({
   name: placeholder.key,
   label: placeholder.label,
   hint: placeholder.path.slice(0, -1).join(' › '),
