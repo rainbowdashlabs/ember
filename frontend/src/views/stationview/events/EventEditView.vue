@@ -20,6 +20,7 @@ import {
   EditScopeKind,
   EventChangePart,
   EventType,
+  StationModule,
   StationPermission,
   type ChangeNotice,
 } from '@/api/generated/schema'
@@ -27,7 +28,7 @@ import {isRecurringEvent} from '@/api/events'
 import {namesMembers} from '@/api/fieldTypes'
 import EventGroupPartNotice from './eventshared/EventGroupPartNotice.vue'
 import AddToEventGroupCard from './eventeditview/AddToEventGroupCard.vue'
-import {todayIsoDate} from '@/util/format'
+import {stationDayOf, todayIsoDate} from '@/util/format'
 import EventEditBody from './eventeditview/EventEditBody.vue'
 import CreatedNotice from '@/components/wizard/CreatedNotice.vue'
 import {returnToOf} from '@/util/returnTo'
@@ -40,6 +41,9 @@ import {useSaveChoice, type SaveChoice} from './eventeditview/useSaveChoice'
 import TemplateFilesNote from './eventeditview/TemplateFilesNote.vue'
 import {eventFederationPort, eventFieldDefaultsPort} from './eventeditview/eventOwnerPorts'
 import DocumentRequirementsEditor from './eventshared/DocumentRequirementsEditor.vue'
+import EventFeeSection from './eventshared/EventFeeSection.vue'
+import {usePendingEventFee} from './eventshared/usePendingEventFee'
+import {usePermissions} from '@/composables/usePermissions'
 import {namedEntries} from './eventshared/eventQuestions'
 import {useSession} from '@/composables/useSession'
 import {useAsyncAction} from '@/composables/useAsyncAction'
@@ -53,6 +57,8 @@ const eventRoutes = useEventRoutes()
 const {loaded, hasPermission, sessionInfo, stationTimezone} = useSession()
 
 const canFederate = computed(() => hasPermission(StationPermission.EVENTS_FEDERATE))
+const {isModuleEnabled} = usePermissions()
+const fee = usePendingEventFee()
 /**
  * The appointment the editor saves into: the one it was opened on, or the appointment a change of one
  * date or of later dates was saved into, once that save went through. A part that failed after it is
@@ -147,6 +153,7 @@ const {loading, failure} = useAsyncLoader(async () => {
       openedName.value = form.state.name
       opened.value = snapshotOf()
       openedRecurring.value = isRecurringEvent(form.state.eventType)
+      openedDay.value = startDay.value
       watch(attachments.attachments, () => { attachmentsChanged.value = true }, {deep: true})
     } else if (copySourceId.value !== null) {
       templateFiles.value = await copying.copy(copySourceId.value)
@@ -157,6 +164,21 @@ const {loading, failure} = useAsyncLoader(async () => {
     throw e
   }
 })
+
+/** A fee drafted for a one-off appointment is let go once it becomes a repeating one, whose fee is asked per date. */
+watch(() => isRecurringEvent(form.state.eventType), recurring => {
+  if (recurring) fee.pending.value = null
+})
+
+/** The station's day the appointment starts on as the editor holds it, which a one-off appointment's fee is asked on. */
+const startDay = computed(() =>
+    form.state.startTime ? stationDayOf(new Date(form.state.startTime), stationTimezone.value) : null)
+
+/** The day the appointment started on when the editor opened, whose fees a saved appointment shows. */
+const openedDay = ref<string | null>(null)
+
+/** Whether the fee is set here: the station keeps its finances and the appointment is no part of an event group. */
+const offersFee = computed(() => isModuleEnabled(StationModule.FINANCE))
 
 /** Whether the appointment may join an event group: saved, one-time, in none yet, and in a station. */
 const joinsGroup = computed(() =>
@@ -200,6 +222,7 @@ async function writeEvent(choice: SaveChoice | null): Promise<number> {
   }
 
   await editor.writeParts(savedEventId, isEdit.value || createdId.value !== null)
+  if (!isEdit.value && !isRecurringEvent(form.state.eventType) && startDay.value) await fee.askOn({eventId: savedEventId, eventDate: startDay.value})
   if (scoped) await tellLater(savedEventId, choice.notice)
   return savedEventId
 }
@@ -358,6 +381,12 @@ const bodyHandlers = {
           v-bind="bodyProps"
           v-on="bodyHandlers"
       >
+        <template v-if="offersFee" #fee>
+          <EventFeeSection v-model:pending="fee.pending.value" :event-id="isEdit ? eventId : null"
+                           :date="isEdit ? openedDay : startDay" :event-name="form.state.name" embedded
+                           :owner="isEdit ? {kind: 'event', id: eventId!} : null" :series="isRecurringEvent(form.state.eventType)"/>
+        </template>
+
         <DocumentRequirementsEditor
             v-model="documentRequirements.chosen.value"
             compact

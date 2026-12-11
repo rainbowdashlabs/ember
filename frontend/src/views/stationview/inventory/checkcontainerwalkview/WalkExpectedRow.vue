@@ -57,7 +57,7 @@ const {t} = useI18n()
     <ErrorBadge v-else-if="row.result === 'DAMAGED'">{{ t('inventory.checkContainer.statusDamaged') }}</ErrorBadge>
     <ErrorBadge v-else-if="row.result === 'NOT_IN_POSSESSION'">{{ t('inventory.checkContainer.statusMissing') }}</ErrorBadge>
     <InfoBadge v-else>{{ t('inventory.checkContainer.statusPending') }}</InfoBadge>
-    <div class="flex gap-1">
+    <div class="flex gap-1" role="toolbar" :aria-label="t('inventory.checkContainer.resultActions')">
       <IconButton v-if="row.result === 'PENDING'" :icon="['fas', 'check']" :label="t('inventory.checkContainer.markConfirmed')" @click="emit('confirm')" />
       <IconButton v-if="row.result !== 'NOT_IN_POSSESSION'" :icon="['fas', 'xmark']" :label="t('inventory.checkContainer.markMissing')" @click="emit('missing')" />
       <IconButton v-if="row.result !== 'DAMAGED'" :icon="['fas', 'screwdriver-wrench']" :label="t('inventory.checkContainer.markDamaged')" @click="emit('damaged')" />

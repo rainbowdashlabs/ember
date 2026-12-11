@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
-import {computed} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
@@ -13,6 +13,8 @@ import CommentSection from '@/components/comment/CommentSection.vue'
 import NoteEditor from '@/components/comment/NoteEditor.vue'
 import EventGeneralInfoPanel from './EventGeneralInfoPanel.vue'
 import AttachmentsPanel from '@/components/attachments/AttachmentsPanel.vue'
+import EventBudgetPanel from '@/components/finance/EventBudgetPanel.vue'
+import EventFeePanel from './EventFeePanel.vue'
 import DocumentsToBringPanel from './DocumentsToBringPanel.vue'
 import {eventAttachmentReader} from './attachmentReaders'
 import {isRecurringEvent} from '@/api/events'
@@ -22,6 +24,7 @@ import {
   StationPermission,
   type AbsentMemberResponse,
   type AppointmentField,
+  type EventBudget,
   type StationEvent,
 } from '@/api/generated/schema'
 import type {MemberLike} from '@/components/input/select/memberOption'
@@ -56,6 +59,13 @@ const attachmentReader = computed(() => eventAttachmentReader(props.eventId, t('
 
 const {isModuleEnabled} = useSession()
 const keepsDocuments = computed(() => isModuleEnabled(StationModule.DOCUMENTS))
+const keepsFinances = computed(() => isModuleEnabled(StationModule.FINANCE))
+/** The budget the appointment spends as its panel loaded it, handed to the fee panel so it is read once. */
+const eventBudget = ref<EventBudget | null>(null)
+
+function budgetLoaded(budget: EventBudget) {
+  eventBudget.value = budget
+}
 
 /**
  * Whoever writes the event, which is more than whoever runs it.
@@ -92,6 +102,10 @@ const readsAbsences = computed(() => props.hasPermission(StationPermission.EVENT
     <AttachmentsPanel :reader="attachmentReader"/>
 
     <DocumentsToBringPanel v-if="keepsDocuments && effectiveDate" :event-id="eventId" :date="effectiveDate"/>
+
+    <EventBudgetPanel v-if="keepsFinances" :owner="{kind: 'event', id: eventId}" :on-loaded="budgetLoaded"/>
+    <EventFeePanel v-if="keepsFinances && effectiveDate" :event-id="eventId" :date="effectiveDate" :event-name="event.name"
+                   :can-ask="canEditEvent && isRecurringEvent(event.eventType)" :budget="eventBudget"/>
 
     <NeutralContainer v-if="isRecurringEvent(event.eventType) && readsAbsences" class="space-y-3">
       <SubHeader>{{ t('eventDetail.absentMembers') }}</SubHeader>

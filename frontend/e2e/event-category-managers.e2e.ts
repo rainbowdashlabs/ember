@@ -74,7 +74,7 @@ test.describe('Kategorie-Verwalter', () => {
 
             try {
                 const name = unique('Jugendabend')
-                await leader.goto('/station/events/new')
+                await leader.goto('/org/events/new')
                 await leader.getByPlaceholder('Name des Termins').fill(name)
                 const times = momentFields(leader)
                 const day = stationDayAhead(10)
@@ -89,10 +89,10 @@ test.describe('Kategorie-Verwalter', () => {
                 await leader.getByRole('switch', {name: 'Anmeldung muss bestätigt werden'}).click()
                 await leader.getByRole('button', {name: /Speichern|Erstellen/}).last().click()
 
-                await leader.waitForURL(/\/station\/events(\?[^#]*)?$/)
-                await leader.goto(`/station/events?search=${encodeURIComponent(name)}`)
+                await leader.waitForURL(/\/org\/events(\?[^#]*)?$/)
+                await leader.goto(`/org/events?search=${encodeURIComponent(name)}`)
                 await leader.getByTestId('event-entry').filter({hasText: name}).first().click()
-                await leader.waitForURL(/\/station\/events\/\d+/)
+                await leader.waitForURL(/\/org\/events\/\d+/)
                 created = Number(leader.url().match(/events\/(\d+)/)?.[1])
 
                 const renamed = `${name} geändert`
@@ -110,7 +110,7 @@ test.describe('Kategorie-Verwalter', () => {
                 const registration = await signedUp.json() as {id: number, status: string}
                 expect(registration.status, 'the sign-up waits for a decision').toBe('PENDING')
 
-                await leader.goto(`/station/events/${created}`)
+                await leader.goto(`/org/events/${created}`)
                 await leader.getByRole('tab', {name: 'Anmeldungen'}).click()
                 await leader.getByRole('button', {name: 'Bestätigen'}).first().click()
                 await expect.poll(async () => {
@@ -127,7 +127,7 @@ test.describe('Kategorie-Verwalter', () => {
                     return (await off.json() as unknown[]).length
                 }, {message: 'the date is called off', timeout: 15000}).toBe(1)
 
-                await leader.goto(`/station/events/${foreign}`)
+                await leader.goto(`/org/events/${foreign}`)
                 await expect(leader.getByTestId('event-type')).toBeVisible({timeout: 15000})
                 await expect(leader.getByTestId('event-edit'), 'no edit button on another category').toHaveCount(0)
             } finally {

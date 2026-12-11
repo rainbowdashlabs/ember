@@ -19,7 +19,7 @@ public enum PlaceholderCategory {
     /** The second guardian of the member. */
     GUARDIAN2("Erziehungsberechtigte 2", "Guardian 2"),
     /** The station that files the document. */
-    STATION("Wache", "Station"),
+    STATION("Organisation", "Station"),
     /** The association the station of the member belongs to. */
     ASSOCIATION("Verband", "Association"),
     /** The appointment a document is generated for. */
@@ -28,6 +28,8 @@ public enum PlaceholderCategory {
     ISSUER("Ausstellende Person", "Issuer"),
     /** The document itself. */
     DOCUMENT("Dokument", "Document"),
+    /** The invoice or donation receipt a finance template draws, and the holder that issues it. */
+    FINANCE("Finanzen", "Finance"),
     /** What the template asks the person generating the document. */
     QUESTION("Abfragen", "Questions");
 

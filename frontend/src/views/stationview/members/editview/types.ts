@@ -7,7 +7,6 @@ import type {
     MemberGroup,
     MemberGroupSet,
     MemberWithName,
-    MyInventoryItem,
     Permission,
     UserTag,
 } from '@/api/generated/schema'
@@ -29,5 +28,4 @@ export interface MemberEditData {
     groupIds: Set<number>
     tagIds: Set<number>
     lockedPermissions: Map<string, string>
-    memberInventory: MyInventoryItem[]
 }

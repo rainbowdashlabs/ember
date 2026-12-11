@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {ref, type Ref} from 'vue'
-import {eventGroups, memberGroups as memberGroupsApi, stationMembers, userTags as userTagsApi} from '@/api'
+import {eventGroups, events, memberGroups as memberGroupsApi, stationMembers, userTags as userTagsApi} from '@/api'
 import type {RequirementOwner} from '@/api/appointmentDocuments'
 import type {
   EventFieldEntry,
@@ -12,6 +12,7 @@ import type {
   EventGroupDetails,
   MemberGroup,
   MemberWithName,
+  RegistrationDeadline,
   RegistrationFieldDefinition,
   UserTag,
 } from '@/api/generated/schema'
@@ -61,6 +62,7 @@ export function useEventGroupEditor(canFederate: Ref<boolean>, defaultSetName: s
   const view = ref<RestrictionSelection>(emptyRestriction())
   const questions = ref<RegistrationFieldDefinition[]>([])
   const fields = ref<EventFieldEntry[]>([])
+  const withdrawalDeadline = ref<RegistrationDeadline>(noDeadline())
   const dateSettings = useEventGroupSettings()
   const requirements = useDocumentRequirements()
   const fromTemplate = useEventGroupTemplate()
@@ -80,6 +82,11 @@ export function useEventGroupEditor(canFederate: Ref<boolean>, defaultSetName: s
     groupMembers.value = new Map(ofGroups)
   }
 
+  /** Reads the withdrawal deadline of a stored event group, which is kept beside it. */
+  async function loadWithdrawalDeadline(eventGroupId: number) {
+    withdrawalDeadline.value = deadlineRuleOf((await events.getWithdrawalDeadline({kind: 'group', id: eventGroupId})).rule)
+  }
+
   /** Fills the form from the stored event group. */
   function fill(loadedDetail: EventGroupDetail) {
     detail.value = loadedDetail
@@ -93,8 +100,8 @@ export function useEventGroupEditor(canFederate: Ref<boolean>, defaultSetName: s
 
   /**
    * Fills a new event group from an appointment template: its description, category, attendance template with
-   * its pre-fills, reminders, the fields an event group can take, its questions, documents to bring and
-   * audiences. Times and sets stay as they are; the files are attached once it is saved.
+   * its pre-fills, reminders, the fields an event group can take, its questions, documents to bring, withdrawal
+   * deadline and audiences. Times and sets stay as they are; the files are attached once it is saved.
    */
   async function applyTemplate(templateId: number) {
     const template = await fromTemplate.read(templateId)
@@ -113,6 +120,7 @@ export function useEventGroupEditor(canFederate: Ref<boolean>, defaultSetName: s
       view.value = toRestriction(template.restriction.view)
     }
     await requirements.takeFrom({kind: 'event-templates', id: templateId})
+    withdrawalDeadline.value = deadlineRuleOf((await events.getWithdrawalDeadline({kind: 'template', id: templateId})).rule)
   }
 
   /** The details as they are saved: an empty description and a minimum of none or zero, with its days, left out. */
@@ -166,13 +174,15 @@ export function useEventGroupEditor(canFederate: Ref<boolean>, defaultSetName: s
   }
 
   /**
-   * Writes what is saved after the event group itself: its date settings, documents to bring and partner share.
+   * Writes what is saved after the event group itself: its date settings, withdrawal deadline, documents to bring
+   * and partner share.
    * A new event group that is not shared sends nothing about sharing, since there is nothing to take away.
    *
    * @param existed whether the event group existed before this save
    */
   async function writeSettings(savedId: number, existed: boolean) {
     await dateSettings.save(savedId)
+    await events.setWithdrawalDeadline({kind: 'group', id: savedId}, withdrawalDeadline.value)
     await requirements.save(eventGroupRequirementOwner(savedId))
     if (existed || federationShare.state.federationShared) {
       await federationShare.save(eventGroupFederationPort(savedId))
@@ -192,6 +202,8 @@ export function useEventGroupEditor(canFederate: Ref<boolean>, defaultSetName: s
     view,
     questions,
     fields,
+    withdrawalDeadline,
+    loadWithdrawalDeadline,
     dateSettings,
     requirements,
     fromTemplate,

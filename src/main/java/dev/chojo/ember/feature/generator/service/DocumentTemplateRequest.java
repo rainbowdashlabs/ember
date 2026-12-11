@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.generator.entity.DocumentTemplateKind;
 import dev.chojo.ember.feature.generator.entity.FormBinding;
 import dev.chojo.ember.feature.generator.entity.LetterPage;
 import dev.chojo.ember.feature.generator.entity.PdfField;
+import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.entity.TemplateQuestion;
 import dev.chojo.ember.feature.generator.entity.TemplateSigning;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
@@ -58,6 +59,8 @@ import java.util.List;
  *                        left out, it asks nothing
  * @param headerEdgeId    the shared header a letter prints instead of {@code header}, or null for its own
  * @param footerEdgeId    the shared footer a letter prints instead of {@code footer}, or null for its own
+ * @param financeKind     which outgoing finance document the template draws; left out, a new template draws
+ *                        none and a change keeps what the template had
  */
 public record DocumentTemplateRequest(
         @Nullable DocumentTemplateKind kind,
@@ -84,9 +87,10 @@ public record DocumentTemplateRequest(
         @Nullable TemplateSigning signing,
         @Nullable List<TemplateQuestion> questions,
         @Nullable Integer headerEdgeId,
-        @Nullable Integer footerEdgeId) {
+        @Nullable Integer footerEdgeId,
+        @Nullable TemplateFinanceKind financeKind) {
 
-    /** A request whose letter prints its own header and footer. */
+    /** A request whose letter prints its own header and footer and that leaves the finance kind as it is. */
     public DocumentTemplateRequest(
             @Nullable DocumentTemplateKind kind,
             @Nullable String name,
@@ -136,7 +140,119 @@ public record DocumentTemplateRequest(
                 signing,
                 questions,
                 null,
+                null,
                 null);
+    }
+
+    /** A request that leaves the finance kind as it is. */
+    public DocumentTemplateRequest(
+            @Nullable DocumentTemplateKind kind,
+            @Nullable String name,
+            @Nullable String titlePattern,
+            @Nullable String fileNamePattern,
+            @Nullable List<String> tags,
+            boolean hidden,
+            @Nullable Boolean keepOnArchive,
+            boolean legal,
+            boolean forAppointments,
+            boolean selfService,
+            @Nullable Integer cooldownDays,
+            @Nullable RestrictionAudience audience,
+            @Nullable DocumentLanguage language,
+            @Nullable Integer issuerId,
+            @Nullable String issuerFunction,
+            @Nullable List<BlockRowRequest> header,
+            @Nullable List<BlockRowRequest> footer,
+            @Nullable List<BlockRowRequest> body,
+            @Nullable LetterPage page,
+            @Nullable List<PdfField> fields,
+            @Nullable List<FormBinding> formBindings,
+            @Nullable TemplateSigning signing,
+            @Nullable List<TemplateQuestion> questions,
+            @Nullable Integer headerEdgeId,
+            @Nullable Integer footerEdgeId) {
+        this(
+                kind,
+                name,
+                titlePattern,
+                fileNamePattern,
+                tags,
+                hidden,
+                keepOnArchive,
+                legal,
+                forAppointments,
+                selfService,
+                cooldownDays,
+                audience,
+                language,
+                issuerId,
+                issuerFunction,
+                header,
+                footer,
+                body,
+                page,
+                fields,
+                formBindings,
+                signing,
+                questions,
+                headerEdgeId,
+                footerEdgeId,
+                null);
+    }
+
+    /** A request whose letter prints its own header and footer. */
+    public DocumentTemplateRequest(
+            @Nullable DocumentTemplateKind kind,
+            @Nullable String name,
+            @Nullable String titlePattern,
+            @Nullable String fileNamePattern,
+            @Nullable List<String> tags,
+            boolean hidden,
+            @Nullable Boolean keepOnArchive,
+            boolean legal,
+            boolean forAppointments,
+            boolean selfService,
+            @Nullable Integer cooldownDays,
+            @Nullable RestrictionAudience audience,
+            @Nullable DocumentLanguage language,
+            @Nullable Integer issuerId,
+            @Nullable String issuerFunction,
+            @Nullable List<BlockRowRequest> header,
+            @Nullable List<BlockRowRequest> footer,
+            @Nullable List<BlockRowRequest> body,
+            @Nullable LetterPage page,
+            @Nullable List<PdfField> fields,
+            @Nullable List<FormBinding> formBindings,
+            @Nullable TemplateSigning signing,
+            @Nullable List<TemplateQuestion> questions,
+            @Nullable TemplateFinanceKind financeKind) {
+        this(
+                kind,
+                name,
+                titlePattern,
+                fileNamePattern,
+                tags,
+                hidden,
+                keepOnArchive,
+                legal,
+                forAppointments,
+                selfService,
+                cooldownDays,
+                audience,
+                language,
+                issuerId,
+                issuerFunction,
+                header,
+                footer,
+                body,
+                page,
+                fields,
+                formBindings,
+                signing,
+                questions,
+                null,
+                null,
+                financeKind);
     }
 
     /** A request that asks nothing. */

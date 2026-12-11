@@ -80,6 +80,7 @@ class SetupServiceTest extends RepositoryTestBase {
                         new DomainEventBus(Set.of())),
                 clusterRepo,
                 new ModuleAvailability(stationRepo, clusterRepo),
+                new DomainEventBus(Set.of()),
                 mock(GroupDeparture.class));
         logoService = newStationLogoService();
         setupService = new SetupService(

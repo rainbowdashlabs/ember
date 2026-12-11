@@ -47,6 +47,7 @@ const DETAILS: Record<StationModule, ModuleDetails> = {
     [StationModule.BOARDS]: {labelKey: 'stationManage.moduleBoards', icon: ['fas', 'table-columns'], descriptionKey: 'stationManage.moduleBoardsText'},
     [StationModule.PROCEDURES]: {labelKey: 'stationManage.moduleProcedures', icon: ['fas', 'list-check'], descriptionKey: 'stationManage.moduleProceduresText'},
     [StationModule.DOCUMENTS]: {labelKey: 'stationManage.moduleDocuments', icon: ['fas', 'file'], descriptionKey: 'stationManage.moduleDocumentsText'},
+    [StationModule.FINANCE]: {labelKey: 'stationManage.moduleFinance', icon: ['fas', 'coins'], descriptionKey: 'stationManage.moduleFinanceText'},
 }
 
 /**

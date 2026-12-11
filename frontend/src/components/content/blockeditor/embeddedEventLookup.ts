@@ -18,7 +18,7 @@ export type EmbeddedEventSource =
  * single event, so every event block sends them to the station's public calendar.
  */
 export function publicEventsAddress(stationUid: string): string {
-    return `/public/station/${stationUid}/calendar`
+    return `/public/org/${stationUid}/calendar`
 }
 
 /** An event as an event block shows it, whichever way it was found. */

@@ -64,7 +64,7 @@ describe('FederationStep', () => {
             expect(view.find(`[data-testid="visibility-${value}"]`).exists()).toBe(true)
         }
         const contents = view.find('[data-testid="public-listing-contents"]').text()
-        expect(contents).toContain('der Name der Wache')
+        expect(contents).toContain('der Name der Organisation')
         expect(contents).toContain('die Position auf der Karte')
         expect(contents).toContain('die ungefähre Mitgliederzahl')
         expect(contents).toContain('Andere Instanzen holen diese Angaben regelmäßig ab')

@@ -5,10 +5,12 @@
  */
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
-import {StationModule, StationPermission, type SidebarCounts} from '@/api/generated/schema'
+import {StationModule, StationPermission, type FinanceRoles, type SidebarCounts} from '@/api/generated/schema'
 import {STATION_NAV, type StationNavContext} from '@/data/sidebar/stationNav'
 import type {NavNode} from '@/data/sidebar/navTypes'
 import {navPages, resolveNav} from '@/util/navTree'
+
+const NO_FINANCE_ROLES: FinanceRoles = {readsAccount: false, readsStationAccount: false, keepsBooks: false, ownsBudget: false, readsBudgetPlan: false, keepsFundBooks: false, sortsInbox: false, worksReimbursements: false}
 
 /**
  * The station sidebar for one reader: what they may reach is there, and nothing else.
@@ -20,6 +22,7 @@ describe('STATION_NAV', () => {
         messagesEnabled = true,
         managedCategories: number[] = [],
         counts: Partial<SidebarCounts> = {},
+        finance: Partial<FinanceRoles> = {},
     ): StationNavContext {
         const session = {
             hasPermission: (permission: string) => permissions.includes(permission),
@@ -29,7 +32,7 @@ describe('STATION_NAV', () => {
             canTestProtocol: () => permissions.includes(StationPermission.PROTOCOL_TESTER),
             isManager: () => permissions.includes(StationPermission.STATION_ADMINISTRATOR),
             hasAnyMemberPermission: () => permissions.some(permission => permission.startsWith('MEMBER_')),
-            sessionInfo: {value: {setupCompletedAt: '2026-01-01T00:00:00Z', messagesEnabled}},
+            sessionInfo: {value: {setupCompletedAt: '2026-01-01T00:00:00Z', messagesEnabled, finance: {...NO_FINANCE_ROLES, ...finance}}},
         }
         const everythingElse = new Proxy(session, {get: (target, name) => name in target ? target[name as keyof typeof target] : () => false})
         return {
@@ -64,11 +67,11 @@ describe('STATION_NAV', () => {
         }
 
         it('leads a member without rights to their own documents alone while nothing is offered to create', () => {
-            expect(documentPages([])).toEqual(['/station/documents'])
+            expect(documentPages([])).toEqual(['/org/documents'])
         })
 
         it('leads to creating documents where something is offered for the reader or a member in their care', () => {
-            expect(documentPages([], {selfServiceDocuments: 1})).toEqual(['/station/documents', '/station/documents/self-service'])
+            expect(documentPages([], {selfServiceDocuments: 1})).toEqual(['/org/documents', '/org/documents/self-service'])
         })
 
         it('groups the store with the generated documents, and the templates with headers, footers, fonts and the page', () => {
@@ -76,31 +79,101 @@ describe('STATION_NAV', () => {
             const groups = documents?.kind === 'group' ? documents.children.filter(child => child.kind === 'group') : []
 
             expect(groups.map(group => [group.key, navPages([group]).map(page => page.to)])).toEqual([
-                ['documents-archive', ['/station/documents/store', '/station/documents/generated']],
+                ['documents-archive', ['/org/documents/store', '/org/documents/generated']],
                 ['documents-design', [
-                    '/station/documents/templates', '/station/documents/letterheads', '/station/documents/fonts',
-                    '/station/documents/page-defaults',
+                    '/org/documents/templates', '/org/documents/letterheads', '/org/documents/fonts',
+                    '/org/documents/page-defaults',
                 ]],
             ])
         })
 
         it('shows the store and the generated documents to whoever reads them', () => {
             expect(documentPages([StationPermission.DOCUMENT_READ, StationPermission.DOCUMENT_READ_MEMBER])).toEqual([
-                '/station/documents', '/station/documents/store', '/station/documents/generated',
+                '/org/documents', '/org/documents/store', '/org/documents/generated',
             ])
         })
 
         it('opens the store to whoever reads member documents alone', () => {
             expect(documentPages([StationPermission.DOCUMENT_READ_MEMBER])).toEqual([
-                '/station/documents', '/station/documents/store', '/station/documents/generated',
+                '/org/documents', '/org/documents/store', '/org/documents/generated',
             ])
         })
 
         it('shows templates, headers and footers, fonts and the page for new templates to whoever writes templates', () => {
             expect(documentPages([StationPermission.DOCUMENT_TEMPLATE_EDIT])).toEqual([
-                '/station/documents', '/station/documents/templates', '/station/documents/letterheads', '/station/documents/fonts',
-                '/station/documents/page-defaults',
+                '/org/documents', '/org/documents/templates', '/org/documents/letterheads', '/org/documents/fonts',
+                '/org/documents/page-defaults',
             ])
+        })
+    })
+
+    describe('finance', () => {
+        function financePages(permissions: string[], finance: Partial<FinanceRoles> = {}, modules?: string[]) {
+            const found = section(resolveNav(STATION_NAV, readerWith(permissions, modules, true, [], {}, finance), key => key), 'finance')
+            return found ? navPages([found]).map(page => page.to) : []
+        }
+
+        it('counts what waits in the finances on the overview, the invoices and the reimbursements', () => {
+            const counts = {financeOwn: 1, financeInvoices: 2, financeReimbursements: 3}
+            const finance = section(resolveNav(STATION_NAV, readerWith([], undefined, true, [], counts, {sortsInbox: true, worksReimbursements: true}), key => key), 'finance')
+            const badges = (nodes: NavNode[]): [string, number][] => nodes.flatMap(node =>
+                [[node.key, node.badge] as [string, number], ...badges(node.kind === 'group' ? node.children : [])])
+
+            expect(finance?.badge).toBe(6)
+            expect(Object.fromEntries(badges(finance?.kind === 'group' ? finance.children : []))).toMatchObject({
+                'finance-overview': 1, 'finance-bookkeeping': 5, 'finance-invoices': 2, 'finance-reimbursements': 3,
+            })
+        })
+
+        it('leads a member without a role in the finances to their own finances only', () => {
+            expect(financePages([])).toEqual(['/org/finance'])
+        })
+
+        it('adds the budget plan for whoever it shows anything', () => {
+            expect(financePages([], {readsBudgetPlan: true})).toEqual(['/org/finance', '/org/finance/budgets'])
+        })
+
+        it('adds the accounts for a reader of a shared account, and not the dues of the station', () => {
+            expect(financePages([], {readsAccount: true, readsBudgetPlan: true})).toEqual(['/org/finance', '/org/finance/budgets', '/org/finance/accounts'])
+        })
+
+        it('adds the dues for a reader of an account of the station', () => {
+            expect(financePages([], {readsAccount: true, readsStationAccount: true, readsBudgetPlan: true})).toEqual([
+                '/org/finance', '/org/finance/budgets', '/org/finance/accounts', '/org/finance/dues',
+            ])
+        })
+
+        it('leads whoever keeps the books of an account of the station everywhere but the setup', () => {
+            expect(financePages([], {readsAccount: true, readsStationAccount: true, keepsBooks: true, readsBudgetPlan: true, sortsInbox: true, worksReimbursements: true})).toEqual([
+                '/org/finance', '/org/finance/budgets', '/org/finance/accounts', '/org/finance/invoices', '/org/finance/reimbursements',
+                '/org/finance/dues', '/org/finance/documents', '/org/finance/address-book',
+            ])
+        })
+
+        it('leads whoever keeps the books of one fund only to its invoices, reimbursements and dues, not the pages of whole accounts', () => {
+            expect(financePages([], {readsAccount: true, readsStationAccount: true, keepsFundBooks: true, readsBudgetPlan: true, worksReimbursements: true})).toEqual([
+                '/org/finance', '/org/finance/budgets', '/org/finance/accounts', '/org/finance/invoices', '/org/finance/reimbursements',
+                '/org/finance/dues',
+            ])
+        })
+
+        it('leads whoever sets up the finances to the plan, the accounts, the inbox, the reimbursements to sort and the setup', () => {
+            expect(financePages([StationPermission.FINANCE_MANAGER], {readsBudgetPlan: true, sortsInbox: true, worksReimbursements: true})).toEqual([
+                '/org/finance', '/org/finance/budgets', '/org/finance/accounts', '/org/finance/invoices', '/org/finance/reimbursements',
+                '/org/finance/setup',
+            ])
+        })
+
+        it('leaves the subgroups out where none of their pages is left', () => {
+            const finance = section(resolveNav(STATION_NAV, readerWith([], undefined, true, [], {}, {readsBudgetPlan: true}), key => key), 'finance')
+
+            expect(finance?.kind === 'group' && finance.children.map(child => child.key)).toEqual(['finance-overview', 'finance-budgets'])
+        })
+
+        it('is gone while the station runs no finances', () => {
+            const others = Object.values(StationModule).filter(module => module !== StationModule.FINANCE)
+
+            expect(financePages([StationPermission.FINANCE_MANAGER], {readsBudgetPlan: true}, others)).toEqual([])
         })
     })
 
@@ -120,7 +193,7 @@ describe('STATION_NAV', () => {
             const quiz = section(nav([]), 'quiz-protocols')
 
             expect(quiz?.label).toBe('sidebar.quiz')
-            expect(navPages([quiz!]).some(page => page.to.startsWith('/station/protocols'))).toBe(false)
+            expect(navPages([quiz!]).some(page => page.to.startsWith('/org/protocols'))).toBe(false)
         })
 
         it('is not there at a station that runs neither', () => {
@@ -131,7 +204,7 @@ describe('STATION_NAV', () => {
     it('keeps pages reached from inside others out of the listing but in the palette', () => {
         const manage = section(nav([StationPermission.STATION_ADMINISTRATOR]), 'manage')
 
-        expect(navPages([manage!]).find(page => page.to === '/station/manage/storage/backend')?.paletteOnly).toBe(true)
+        expect(navPages([manage!]).find(page => page.to === '/org/manage/storage/backend')?.paletteOnly).toBe(true)
     })
 
     describe('one kind per entry', () => {
@@ -139,20 +212,20 @@ describe('STATION_NAV', () => {
             const members = section(nav([StationPermission.MEMBER_READ, StationPermission.MEMBER_EDIT]), 'members')
 
             expect(members?.kind).toBe('group')
-            expect(members?.to).toBe('/station/members/list')
+            expect(members?.to).toBe('/org/members/list')
             expect(members?.kind === 'group' && members.children[0]?.label).toBe('sidebar.memberList')
         })
 
         it('opens the first page the reader may see when the landing page is not theirs', () => {
             const members = section(nav([StationPermission.MEMBER_EDIT]), 'members')
 
-            expect(members?.to).toBe('/station/members/create')
+            expect(members?.to).toBe('/org/members/create')
         })
 
         it('turns a section left with only its landing page into a page under the section name', () => {
             const forms = section(nav([]), 'forms')
 
-            expect(forms).toMatchObject({kind: 'page', label: 'sidebar.forms', to: '/station/forms'})
+            expect(forms).toMatchObject({kind: 'page', label: 'sidebar.forms', to: '/org/forms'})
         })
 
         it('keeps a section that has more than its landing page', () => {
@@ -174,7 +247,7 @@ describe('STATION_NAV', () => {
             const pages = inventoryPages(Object.values(StationModule))
 
             expect(pages).toEqual(expect.arrayContaining([
-                '/station/inventory/movements', '/station/inventory/procurement', '/station/inventory/checks/member', '/station/inventory/lending',
+                '/org/inventory/movements', '/org/inventory/procurement', '/org/inventory/checks/member', '/org/inventory/lending',
             ]))
         })
 
@@ -182,11 +255,11 @@ describe('STATION_NAV', () => {
             const on = Object.values(StationModule).filter(module => module !== StationModule.INVENTORY_MOVEMENTS && module !== StationModule.INVENTORY_LENDING)
             const pages = inventoryPages(on)
 
-            expect(pages).not.toContain('/station/inventory/movements')
-            expect(pages).not.toContain('/station/inventory/flows')
-            expect(pages).not.toContain('/station/inventory/lending')
-            expect(pages).toContain('/station/inventory/procurement')
-            expect(pages).toContain('/station/inventory')
+            expect(pages).not.toContain('/org/inventory/movements')
+            expect(pages).not.toContain('/org/inventory/flows')
+            expect(pages).not.toContain('/org/inventory/lending')
+            expect(pages).toContain('/org/inventory/procurement')
+            expect(pages).toContain('/org/inventory')
         })
     })
 
@@ -200,21 +273,21 @@ describe('STATION_NAV', () => {
         it('shows the dashboard and the sign-ups to whoever edits and decides every appointment', () => {
             const pages = eventPages([StationPermission.EVENT_EDIT, StationPermission.EVENT_REGISTRATION])
 
-            expect(pages).toEqual(expect.arrayContaining(['/station/events', '/station/events/registrations']))
+            expect(pages).toEqual(expect.arrayContaining(['/org/events', '/org/events/registrations']))
         })
 
         it('shows the dashboard and the sign-ups to a manager of a category without either right', () => {
             const pages = eventPages([], [4])
 
-            expect(pages).toEqual(expect.arrayContaining(['/station/events', '/station/events/registrations']))
-            expect(pages).not.toContain('/station/events/categories')
+            expect(pages).toEqual(expect.arrayContaining(['/org/events', '/org/events/registrations']))
+            expect(pages).not.toContain('/org/events/categories')
         })
 
         it('leaves both out for a member who runs no appointment', () => {
             const pages = eventPages([])
 
-            expect(pages).not.toContain('/station/events')
-            expect(pages).not.toContain('/station/events/registrations')
+            expect(pages).not.toContain('/org/events')
+            expect(pages).not.toContain('/org/events/registrations')
         })
     })
 
@@ -227,7 +300,7 @@ describe('STATION_NAV', () => {
         }
 
         it('sit in the station management for whoever handles them, even without any other right there', () => {
-            expect(managePages(nav(manager))).toEqual(['/station/manage/chats'])
+            expect(managePages(nav(manager))).toEqual(['/org/manage/chats'])
         })
 
         function monitoringPages(nodes: NavNode[]) {
@@ -236,19 +309,19 @@ describe('STATION_NAV', () => {
         }
 
         it('put the reported messages under monitoring, without the station figures for a chat manager', () => {
-            expect(monitoringPages(nav(manager))).toEqual(['/station/messages/reports'])
+            expect(monitoringPages(nav(manager))).toEqual(['/org/messages/reports'])
             expect(section(nav(manager), 'message-reports'), 'no longer a page of its own').toBeUndefined()
         })
 
         it('keep the station figures beside the reports for an administrator', () => {
             expect(monitoringPages(nav([StationPermission.STATION_ADMINISTRATOR, ...manager])))
-                .toEqual(expect.arrayContaining(['/station/monitoring/traffic', '/station/messages/reports']))
+                .toEqual(expect.arrayContaining(['/org/monitoring/traffic', '/org/messages/reports']))
         })
 
         it('show only the chats to whoever may edit them but not moderate', () => {
             const editor = nav([StationPermission.MESSAGE_CHAT_EDIT])
 
-            expect(managePages(editor)).toEqual(['/station/manage/chats'])
+            expect(managePages(editor)).toEqual(['/org/manage/chats'])
             expect(monitoringPages(editor)).toEqual([])
         })
 
@@ -256,7 +329,7 @@ describe('STATION_NAV', () => {
             const moderator = nav([StationPermission.MESSAGE_CHAT_MODERATE])
 
             expect(managePages(moderator)).toEqual([])
-            expect(monitoringPages(moderator)).toEqual(['/station/messages/reports'])
+            expect(monitoringPages(moderator)).toEqual(['/org/messages/reports'])
         })
 
         it('are gone once the instance turned messages off', () => {
@@ -267,13 +340,13 @@ describe('STATION_NAV', () => {
         })
 
         it('stand among the other management pages for a station manager', () => {
-            expect(managePages(nav([StationPermission.STATION_GENERAL, ...manager]))).toContain('/station/manage/chats')
+            expect(managePages(nav([StationPermission.STATION_GENERAL, ...manager]))).toContain('/org/manage/chats')
         })
     })
     describe('absences', () => {
         function absencesShown(modules: string[]) {
             const profile = section(nav([], modules), 'profile-section')
-            return navPages([profile!]).some(page => page.to === '/station/profile/absences')
+            return navPages([profile!]).some(page => page.to === '/org/profile/absences')
         }
 
         it('are there while appointments or attendance run', () => {
@@ -288,6 +361,26 @@ describe('STATION_NAV', () => {
                 .filter(module => module !== StationModule.EVENTS && module !== StationModule.ATTENDANCE)
 
             expect(absencesShown(neither)).toBe(false)
+        })
+    })
+    describe('mail import', () => {
+        function mailImportShown(modules: string[]) {
+            const manage = section(nav([StationPermission.STATION_ADMINISTRATOR, StationPermission.STATION_MAIL], modules), 'manage')
+            return manage !== undefined && navPages([manage]).some(page => page.to === '/org/manage/mail-import')
+        }
+
+        function without(...off: string[]) {
+            return Object.values(StationModule).filter(module => !off.includes(module))
+        }
+
+        it('is there while the documents or the finances run, since a rule files into either', () => {
+            expect(mailImportShown(Object.values(StationModule))).toBe(true)
+            expect(mailImportShown(without(StationModule.DOCUMENTS))).toBe(true)
+            expect(mailImportShown(without(StationModule.FINANCE))).toBe(true)
+        })
+
+        it('is gone once neither the documents nor the finances run', () => {
+            expect(mailImportShown(without(StationModule.DOCUMENTS, StationModule.FINANCE))).toBe(false)
         })
     })
 })

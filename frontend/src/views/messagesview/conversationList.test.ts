@@ -41,7 +41,7 @@ describe('the list of conversations', () => {
   it('marks a station chat with its station and whether it is closed', () => {
     const marker = list([STATION_CHAT]).get('[data-testid="conversation-station-chat"]').text()
 
-    expect(marker).toContain('Wachenchat · Wache Nord')
+    expect(marker).toContain('Organisationschat · Wache Nord')
     expect(marker).toContain(deDE.messages.station.closed)
   })
 

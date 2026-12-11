@@ -21,11 +21,11 @@ const HALF_STOP = '2'
 
 /** Opens the template whose name is given, by way of the list every station starts on. */
 async function openTemplate(page: Page, name: string) {
-    await page.goto('/station/events/templates')
+    await page.goto('/org/events/templates')
     const row = page.locator(`[data-testid="template-row"][data-name="${name}"]`).first()
     await row.waitFor()
     await row.getByRole('button').first().click()
-    await page.waitForURL(/\/station\/events\/templates\/\d+/)
+    await page.waitForURL(/\/org\/events\/templates\/\d+/)
     await openFormSection(page, 'fields')
     await page.getByTestId('question-name').first().waitFor()
 }
@@ -131,24 +131,24 @@ test.describe('Event templates', () => {
      * one was to enter every question again.
      */
     test('a template can be duplicated', async ({managerPage: page}) => {
-        await page.goto('/station/events/templates')
+        await page.goto('/org/events/templates')
         const original = page.locator('[data-testid="template-row"][data-name="Standard-Übung"]').first()
         await original.waitFor()
         const questions = await (async () => {
             await openTemplate(page, 'Standard-Übung')
             const names = await fieldNames(page)
-            await page.goto('/station/events/templates')
+            await page.goto('/org/events/templates')
             return names
         })()
 
         await original.getByLabel('Duplizieren').click()
-        await page.waitForURL(/\/station\/events\/templates\/\d+/)
+        await page.waitForURL(/\/org\/events\/templates\/\d+/)
         await openFormSection(page, 'fields')
         await page.getByTestId('question-name').first().waitFor()
 
         expect(await fieldNames(page), 'the copy asks the same things').toEqual(questions)
 
-        await page.goto('/station/events/templates')
+        await page.goto('/org/events/templates')
         await expect(page.locator('[data-testid="template-row"][data-name="Standard-Übung (Kopie)"]')
             .first()).toBeVisible()
     })
@@ -164,11 +164,11 @@ test.describe('Event templates', () => {
     test('applying a template brings its attendance sheet along', async ({managerPage: page}) => {
         const name = unique('Vorlage')
 
-        await page.goto('/station/events/templates')
+        await page.goto('/org/events/templates')
         await page.getByRole('button', {name: 'Vorlage erstellen'}).first().click()
         await page.getByPlaceholder('z.B. Standard-Übung').fill(name)
         await page.getByRole('button', {name: 'Vorlage erstellen'}).last().click()
-        await page.waitForURL(/\/station\/events\/templates\/\d+/)
+        await page.waitForURL(/\/org\/events\/templates\/\d+/)
 
         const onTemplate = page.getByTestId('template-attendance-template')
         await onTemplate.selectOption({index: 1})
@@ -177,7 +177,7 @@ test.describe('Event templates', () => {
         await save.click()
         await expect(save).toHaveClass(/bg-success/)
 
-        await page.goto('/station/events/new')
+        await page.goto('/org/events/new')
         await page.getByTestId('apply-template').selectOption({label: name})
         await openFormSection(page, 'fields')
 
@@ -194,7 +194,7 @@ test.describe('Event templates', () => {
      * not offered a second time, because the field has only one answer to give.
      */
     test('a question of the attendance sheet is taken into the appointment', async ({managerPage: page}) => {
-        await page.goto('/station/events/new')
+        await page.goto('/org/events/new')
         await openFormSection(page, 'fields')
 
         const sheet = page.getByTestId('event-attendance-template')
@@ -221,11 +221,11 @@ test.describe('Event templates', () => {
     test('a template names the group its appointments are for', async ({managerPage: page}) => {
         const name = unique('Zielgruppe')
 
-        await page.goto('/station/events/templates')
+        await page.goto('/org/events/templates')
         await page.getByRole('button', {name: 'Vorlage erstellen'}).first().click()
         await page.getByPlaceholder('z.B. Standard-Übung').fill(name)
         await page.getByRole('button', {name: 'Vorlage erstellen'}).last().click()
-        await page.waitForURL(/\/station\/events\/templates\/\d+/)
+        await page.waitForURL(/\/org\/events\/templates\/\d+/)
 
         await openFormSection(page, 'audience')
         await page.getByTestId('restrict-registration').click()
@@ -238,7 +238,7 @@ test.describe('Event templates', () => {
         await save.click()
         await expect(save).toHaveClass(/bg-success/)
 
-        await page.goto('/station/events/new')
+        await page.goto('/org/events/new')
         await page.getByTestId('apply-template').selectOption({label: name})
         await openFormSection(page, 'audience')
 

@@ -226,6 +226,36 @@ public class EventGroupPartnerService {
     }
 
     /**
+     * The parts a partner member's standing sign-up for an event group holds.
+     *
+     * @param eventGroupId   the event group
+     * @param partnerId      the partner the member belongs to
+     * @param remoteMemberId the member as the partner names them
+     * @return the appointments of the parts, empty where the member holds no standing sign-up
+     */
+    public Set<Integer> heldPartsOf(int eventGroupId, int partnerId, UUID remoteMemberId) {
+        return partners.find(eventGroupId, partnerId, remoteMemberId)
+                .filter(EventGroupPartnerRegistration::active)
+                .map(signUp -> heldParts(signUp).keySet())
+                .orElse(Set.of());
+    }
+
+    /**
+     * The state of a partner member's standing sign-up for an event group, which a withdrawal deadline holds back
+     * once confirmed.
+     *
+     * @param eventGroupId   the event group
+     * @param partnerId      the partner the member belongs to
+     * @param remoteMemberId the member as the partner names them
+     * @return the state, empty where the member holds no standing sign-up
+     */
+    public Optional<RegistrationStatus> statusOf(int eventGroupId, int partnerId, UUID remoteMemberId) {
+        return partners.find(eventGroupId, partnerId, remoteMemberId)
+                .filter(EventGroupPartnerRegistration::active)
+                .map(EventGroupPartnerRegistration::status);
+    }
+
+    /**
      * Whether a partner's member holds or waits for a place in an event group. A member who does may still
      * withdraw after the event group stopped being shared with their station, so no place stays taken that
      * nobody can give back.

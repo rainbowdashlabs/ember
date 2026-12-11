@@ -99,7 +99,8 @@ public class ResponseHeaderPolicy {
      * configuration is revalidated every time because it names the running version, which is the one
      * thing a deployment changes, and held for an hour it made every deployment look as though it had
      * not happened, while its tag still makes asking again a {@code 304} on all the days nothing
-     * changed; a waiting-list entry behind its own link is nobody's to keep, so it is stored nowhere, and neither
+     * changed; the budgets a station shows in public are revalidated every time too, so a station that
+     * stops showing them takes them off its pages at once; a waiting-list entry behind its own link is nobody's to keep, so it is stored nowhere, and neither
      * is a shared item, a shared form or a quiz test taken by link, which change while they are open;
      * everything else under {@code /public/} is publicly cacheable; a picture of sample text in a font is
      * kept privately for a week, a font file for the template editor for a year where the address names
@@ -125,6 +126,12 @@ public class ResponseHeaderPolicy {
         }
 
         if (path.equals(API_PREFIX + "/public/config")) {
+            ctx.header("Cache-Control", "public, no-cache");
+            addETag(ctx);
+            return;
+        }
+
+        if (path.startsWith(API_PREFIX + "/public/pages/") && path.endsWith("/finance-budgets")) {
             ctx.header("Cache-Control", "public, no-cache");
             addETag(ctx);
             return;

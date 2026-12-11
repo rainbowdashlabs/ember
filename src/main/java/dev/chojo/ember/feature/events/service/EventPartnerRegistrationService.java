@@ -71,6 +71,8 @@ public class EventPartnerRegistrationService implements FederationServer {
     private final PartnerQuestionService partnerQuestions;
     private final DomainEventBus eventBus;
 
+    private final WithdrawalDeadlineService withdrawalDeadlines;
+
     @Inject
     public EventPartnerRegistrationService(
             EventFederationRepository federationRepository,
@@ -85,7 +87,9 @@ public class EventPartnerRegistrationService implements FederationServer {
             EventGroupRepository eventGroupRepository,
             EventRegistrationService registrationService,
             PartnerQuestionService partnerQuestions,
-            DomainEventBus eventBus) {
+            DomainEventBus eventBus,
+            WithdrawalDeadlineService withdrawalDeadlines) {
+        this.withdrawalDeadlines = withdrawalDeadlines;
         this.federationRepository = federationRepository;
         this.shares = shares;
         this.places = places;
@@ -735,6 +739,9 @@ public class EventPartnerRegistrationService implements FederationServer {
             ServingPartner partner, int eventId, RemoteEventRoutes.RemoteRegistrationRequest request) {
         shares.requireSharedWith(partner, eventId);
         registrationService.requireOwnSignUp(eventId);
+        federationRepository
+                .findRegistration(eventId, partner.partnerId(), request.remoteMemberId(), request.eventDate())
+                .ifPresent(held -> withdrawalDeadlines.requireOpen(eventId, request.eventDate(), held.status()));
         withdrawRegistration(eventId, partner.partnerId(), request.remoteMemberId(), request.eventDate());
     }
 

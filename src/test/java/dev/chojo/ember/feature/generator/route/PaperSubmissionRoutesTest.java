@@ -92,6 +92,7 @@ class PaperSubmissionRoutesTest {
                 11,
                 null,
                 Instant.EPOCH,
+                false,
                 false);
     }
 

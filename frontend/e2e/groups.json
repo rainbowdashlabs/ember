@@ -17,6 +17,7 @@
     "cluster-storage",
     "cluster-storage-backend",
     "cross-station",
+    "renamed-address",
     "two-stations"
   ],
   "inventory": [
@@ -58,6 +59,7 @@
     "event-group-wizard",
     "event-wizard",
     "expiry-dates",
+    "finance",
     "form",
     "form-wizard",
     "groups",

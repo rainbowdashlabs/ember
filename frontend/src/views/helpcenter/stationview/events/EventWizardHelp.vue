@@ -52,6 +52,10 @@ const repeatCount = ref<number | undefined>(undefined)
       </NeutralContainer>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.eventWizard.feeTitle')">
+      <p>{{ t('helpCenter.eventWizard.feeText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.eventWizard.createTitle')">
       <p>{{ t('helpCenter.eventWizard.createText') }}</p>
       <p>{{ t('helpCenter.eventWizard.draftText') }}</p>

@@ -27,7 +27,7 @@ const {t} = useI18n()
       {{ t('landing.hero.ctaDemo') }}
     </PrimaryButton>
   </a>
-  <router-link v-else to="/helpcenter/station/basics/hosting">
+  <router-link v-else to="/helpcenter/org/basics/hosting">
     <PrimaryButton :icon="['fas', 'server']" class="cta">
       {{ t('landing.hero.ctaHost') }}
     </PrimaryButton>

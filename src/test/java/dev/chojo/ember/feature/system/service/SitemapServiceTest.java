@@ -94,9 +94,9 @@ class SitemapServiceTest {
 
         String map = service.forStation(OPEN);
 
-        assertTrue(map.contains("https://ember.test/public/station/nord/calendar"));
-        assertTrue(map.contains("https://ember.test/public/station/nord/knowledge/file/4"));
-        assertTrue(map.contains("https://ember.test/public/station/nord/page/about"));
+        assertTrue(map.contains("https://ember.test/public/org/nord/calendar"));
+        assertTrue(map.contains("https://ember.test/public/org/nord/knowledge/file/4"));
+        assertTrue(map.contains("https://ember.test/public/org/nord/page/about"));
         assertTrue(map.contains("2026-09-01T10:00:00Z"));
     }
 

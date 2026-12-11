@@ -97,6 +97,7 @@ export const EventGroupWizardSteps = {
   BLOCKS: 'blocks',
   APPOINTMENTS: 'appointments',
   SIGN_UP: 'signUp',
+  FEE: 'fee',
   WHO: 'who',
   QUESTIONS: 'questions',
   PARTNERS: 'partners',
@@ -107,12 +108,15 @@ export const EventGroupWizardSteps = {
 export interface EventGroupWizardOffers {
   templates: boolean
   partners: boolean
+  /** Whether the station keeps its finances and the reader keeps the books of an account. */
+  fee: boolean
 }
 
 /**
  * The steps of the event group wizard, in order. The blocks come before the appointments, so each appointment
  * can be put into its block as it is written. A group needs a name and at least one appointment, each with a
- * name, start and end, in a block that exists; the rest may be left as it is.
+ * name, start and end, in a block that exists; the rest may be left as it is. A fee is asked only where the reader
+ * may ask one.
  *
  * @param text   the translated texts of a step, by its id and the text's name, read whenever they are shown
  * @param offers what the station and the reader make available
@@ -137,6 +141,7 @@ export function eventGroupWizardSteps(
       valid: a => a.parts.length > 0 && a.parts.every(part => newPartComplete(part) && part.setIndex < a.sets.length),
     }),
     step(s.SIGN_UP, {optional: true}),
+    step(s.FEE, {applies: () => offers.fee, optional: true}),
     step(s.WHO, {optional: true}),
     step(s.QUESTIONS, {optional: true}),
     step(s.PARTNERS, {applies: () => offers.partners, optional: true}),

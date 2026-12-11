@@ -102,7 +102,7 @@ watch(sessionReady, (ready) => {
     if (isAdmin()) {
       router.replace('/admin/dashboard/overview')
     } else {
-      const target = route.path.startsWith('/station') ? route.fullPath : null
+      const target = route.path.startsWith('/org') ? route.fullPath : null
       router.replace({
         name: 'cross-station-dashboard',
         query: target ? {redirect: target} : {},
@@ -113,7 +113,7 @@ watch(sessionReady, (ready) => {
   if (
       hasPermission(StationPermission.STATION_ADMINISTRATOR)
       && sessionInfo.value?.setupCompletedAt == null
-      && !route.path.startsWith('/station/setup')
+      && !route.path.startsWith('/org/setup')
   ) {
     router.replace({name: 'station-setup'})
     return

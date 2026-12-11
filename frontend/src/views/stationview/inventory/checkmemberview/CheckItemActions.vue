@@ -11,7 +11,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import InfoButton from '@/components/button/InfoButton.vue'
 import type {CheckResult, InventoryItem, RequiredInventoryItem} from '@/api/generated/schema'
 
-/** Everything a check can do about one piece in somebody's hands, in one row of buttons. */
+/** Everything a check can do about one piece in somebody's hands, as one toolbar of buttons used piece by piece. */
 const props = defineProps<{
   item: InventoryItem
   req: RequiredInventoryItem
@@ -30,7 +30,7 @@ const size = 'text-xs px-3 py-1.5 sm:px-2 sm:py-1 flex-1 sm:flex-none'
 </script>
 
 <template>
-  <div class="flex gap-1 shrink-0">
+  <div class="flex gap-1 shrink-0" role="toolbar" :aria-label="t('inventory.check.resultActions')">
     <SuccessButton
         :class="[size, {'opacity-40': props.result && props.result !== 'CONFIRMED'}]"
         @click="emit('setResult', item.id, 'CONFIRMED')"

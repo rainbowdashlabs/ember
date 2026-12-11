@@ -24,6 +24,8 @@ import {noDeadline} from './eventshared/registrationDeadline'
 const api = vi.hoisted(() => ({
     events: {
         getTemplate: vi.fn(),
+        getWithdrawalDeadline: vi.fn(async () => ({rule: {kind: 'NONE' as const, at: null, offsetMinutes: null, anchor: null}, closesAt: null})),
+        setWithdrawalDeadline: vi.fn(async () => ({rule: {kind: 'NONE' as const, at: null, offsetMinutes: null, anchor: null}, closesAt: null})),
         listCategories: vi.fn(),
         updateTemplate: vi.fn(),
         setTemplateReminders: vi.fn(),

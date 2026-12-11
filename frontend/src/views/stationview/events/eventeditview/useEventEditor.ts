@@ -5,7 +5,7 @@
  */
 import {ref, watch, type Ref} from 'vue'
 import {events} from '@/api'
-import type {EventAttachment, RegistrationFieldDefinition} from '@/api/generated/schema'
+import type {EventAttachment, RegistrationDeadline, RegistrationFieldDefinition} from '@/api/generated/schema'
 import {useEventForm} from './useEventForm'
 import {createEventFormState} from './eventFormState'
 import {useEventGroupPart} from './useEventGroupPart'
@@ -18,6 +18,7 @@ import {
 } from './eventOwnerPorts'
 import {useDocumentRequirements} from '../eventshared/useDocumentRequirements'
 import {namedEntries} from '../eventshared/eventQuestions'
+import {deadlineRuleOf, noDeadline} from '../eventshared/registrationDeadline'
 
 /** A question as an appointment editor works on it: its definition, without the id of wherever it is stored. */
 export function asDefinition(field: RegistrationFieldDefinition): RegistrationFieldDefinition {
@@ -117,8 +118,12 @@ export function useEventEditor(
    * appointment.
    */
   async function applyEventTemplate(templateId: number): Promise<CarriedNotes> {
-    const detail = await events.getTemplate(templateId)
+    const [detail, withdrawal] = await Promise.all([
+      events.getTemplate(templateId),
+      events.getWithdrawalDeadline({kind: 'template', id: templateId}),
+    ])
     form.applyTemplate(detail)
+    form.state.withdrawalDeadline = deadlineRuleOf(withdrawal.rule)
     registrationFields.value = [...registrationFields.value, ...detail.registrationFields.map(asDefinition)]
     await documentRequirements.takeFrom({kind: 'event-templates', id: templateId})
     return takeOverCarried(templateId)
@@ -139,10 +144,16 @@ export function useEventEditor(
     federationShare.clear()
   }
 
+  /** The withdrawal deadline to store: none where nobody signs up, since there is nothing to withdraw from. */
+  function withdrawalToSave(): RegistrationDeadline {
+    return form.state.requiresRegistration ? form.state.withdrawalDeadline : noDeadline()
+  }
+
   /**
    * Writes everything that hangs off an appointment once the appointment itself is saved: field starting
-   * values, reminders, the waiting list order or a part's own limit, fields, questions, the partner share,
-   * the documents to sign and, for a new appointment, the files added before it existed.
+   * values, reminders, the withdrawal deadline of an appointment of its own, the waiting list order or a
+   * part's own limit, fields, questions, the partner share, the documents to sign and, for a new
+   * appointment, the files added before it existed.
    *
    * @param savedEventId the appointment to write into
    * @param existed      whether the appointment existed before this save, so its field defaults are replaced
@@ -152,6 +163,7 @@ export function useEventEditor(
     const inGroup = groupPart.part.value !== null
     await fieldDefaults.save(eventFieldDefaultsPort(savedEventId), existed)
     await events.setEventReminders(savedEventId, form.state.reminders)
+    if (!inGroup) await events.setWithdrawalDeadline({kind: 'event', id: savedEventId}, withdrawalToSave())
     const queueOrder = form.queueOrderToSave()
     if (queueOrder && !inGroup) await events.setQueueOrder(savedEventId, queueOrder)
     if (inGroup) await groupPart.saveOwnLimit(savedEventId, form.state.registrationLimit || null)

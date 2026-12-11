@@ -23,7 +23,7 @@ import {ONE_PIXEL_PNG} from './fixtures/pictures'
  */
 test.describe.configure({mode: 'serial'})
 
-const LIST = '/station/lost-and-found'
+const LIST = '/org/lost-and-found'
 
 /** The dialog's submit carries the same label as the button that opens it, so the last is taken. */
 async function report(page: Page, description: string, options?: {image?: boolean; foundAt?: string}) {
@@ -467,7 +467,7 @@ test.describe('Lost and found', () => {
                 expect(announced, 'the station hears about a find').toBeTruthy()
                 expect(announced.link.route, 'the notice names a page').toBe('lost-and-found')
 
-                await memberPage.goto('/station/dashboard/overview')
+                await memberPage.goto('/org/dashboard/overview')
                 await memberPage.getByText(followed).first().click()
                 await expect(memberPage).toHaveURL(new RegExp(`${LIST}(\\?[^#]*)?$`))
                 await expect(card(memberPage, followed)).toBeVisible()
@@ -524,7 +524,7 @@ test.describe('Lost and found', () => {
 
             await setLostAndFound(page, false)
             try {
-                await page.goto('/station/dashboard/overview')
+                await page.goto('/org/dashboard/overview')
                 await allSections(page)
                 await expect(sidebarEntry(page, 'Fundbüro')).toHaveCount(0)
             } finally {
@@ -577,7 +577,7 @@ async function noticeWithdrawn(page: Page, type: string, itemId: number) {
 
 /** Flips the lost and found for the station whose page this is, waiting for the switch to settle. */
 async function setLostAndFound(page: Page, enabled: boolean): Promise<void> {
-    await page.goto('/station/manage/modules')
+    await page.goto('/org/manage/modules')
     const toggle = page.locator('[data-testid="module-toggle"][data-module="LOST_AND_FOUND"]').getByRole('switch')
     await expect(toggle).toHaveAttribute('aria-checked', String(!enabled))
     await toggle.click()

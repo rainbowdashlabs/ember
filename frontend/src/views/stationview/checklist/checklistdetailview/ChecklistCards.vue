@@ -82,7 +82,7 @@ const {show: showDelete, target: pendingDelete, requestDelete, confirm: confirmD
                 :column-id="column.id"
                 :checked="isCheckedFn(entry.id, column.id)"
                 :note="noteFn(entry.id, column.id)"
-                :disabled="!!entry.deletedAt || readOnly"
+                :disabled="!!entry.deletedAt || readOnly || column.duesPlanId !== null"
                 @changed="(cell) => emit('cell-change', cell)"
             />
           </div>

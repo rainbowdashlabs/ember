@@ -21,7 +21,7 @@ const {hasPermission, loaded, load: reloadSession} = useSession()
 const router = useRouter()
 watch(loaded, (isLoaded) => {
   if (isLoaded && !hasPermission(StationPermission.STATION_MODULES)) {
-    router.replace('/station/dashboard/overview')
+    router.replace('/org/dashboard/overview')
   }
 }, {immediate: true})
 
@@ -59,7 +59,8 @@ const {loading, failure: loadFailure} = useAsyncLoader(async () => {
       <FailureAlert :failure="failure"/>
 
       <StationModuleList v-if="!loading" :disabled-modules="disabledModules" :cluster-denied="clusterDenied"
-                         :cluster-name="clusterName" :saving="modulesSaving" @toggle="toggleModule"/>
+                         :cluster-name="clusterName" :saving="modulesSaving"
+                         :sets-up-finances="hasPermission(StationPermission.FINANCE_MANAGER)" @toggle="toggleModule"/>
     </div>
   </ViewContent>
 </template>

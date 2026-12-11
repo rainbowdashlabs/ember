@@ -8,6 +8,8 @@ package dev.chojo.ember.feature.station.service;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.StationRefusal;
+import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.event.events.StationModuleEnabled;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.account.entity.AccountCredential;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
@@ -55,6 +57,7 @@ public class StationService {
     private final StationMemberInviteService inviteService;
     private final ClusterRepository clusterRepository;
     private final ModuleAvailability moduleAvailability;
+    private final DomainEventBus eventBus;
 
     private final GroupDeparture groupDeparture;
 
@@ -67,8 +70,10 @@ public class StationService {
             StationMemberInviteService inviteService,
             ClusterRepository clusterRepository,
             ModuleAvailability moduleAvailability,
+            DomainEventBus eventBus,
             GroupDeparture groupDeparture) {
         this.moduleAvailability = moduleAvailability;
+        this.eventBus = eventBus;
         this.groupDeparture = groupDeparture;
         this.stationRepository = stationRepository;
         this.memberRepository = memberRepository;
@@ -120,6 +125,7 @@ public class StationService {
      */
     public Station create(String name) {
         var station = stationRepository.create(name, DiscoveryVisibility.NEW_STATION_DEFAULT);
+        stationRepository.switchOffForNewStation(station.id());
         federationService.ensureStationKey(station.id());
         var slug = SlugGenerator.uniqueSlug(
                 name, (s, _) -> stationRepository.findBySlug(s).isPresent(), 0);
@@ -137,6 +143,7 @@ public class StationService {
      */
     public Station createWithManager(String name, String managerEmail) {
         var station = stationRepository.create(name, DiscoveryVisibility.NEW_STATION_DEFAULT);
+        stationRepository.switchOffForNewStation(station.id());
         assignManager(station.id(), managerEmail);
         log.info("Station created with manager: id={}, name='{}', manager='{}'", station.id(), name, managerEmail);
         return station;
@@ -450,23 +457,30 @@ public class StationService {
     /**
      * Replaces all disabled modules for a station with the given set. Meant for setting a station up
      * at once; switching single modules goes through {@link #setModuleDisabled}, which leaves the
-     * others alone, so two managers switching at once do not undo each other.
+     * others alone, so two managers switching at once do not undo each other. Every module this switches on that
+     * was off is announced as {@link StationModuleEnabled}.
      */
     public void setDisabledModules(int stationId, Set<StationModule> modules) {
+        Set<StationModule> before = stationRepository.findDisabledModules(stationId);
         stationRepository.setDisabledModules(stationId, modules);
         log.info("Station modules updated: station={}, disabled={}", stationId, modules);
+        before.stream()
+                .filter(module -> !modules.contains(module))
+                .forEach(module -> eventBus.publish(new StationModuleEnabled(stationId, module)));
     }
 
     /**
-     * Switches one module of a station off or on and leaves the others alone.
+     * Switches one module of a station off or on and leaves the others alone. A module switched on that was off is
+     * announced as {@link StationModuleEnabled}.
      *
      * @param stationId the station
      * @param module    the module
      * @param disabled  whether the station switches it off
      */
     public void setModuleDisabled(int stationId, StationModule module, boolean disabled) {
-        stationRepository.setModuleDisabled(stationId, module, disabled);
+        boolean switched = stationRepository.setModuleDisabled(stationId, module, disabled);
         log.info("Station module switched: station={}, module={}, disabled={}", stationId, module, disabled);
+        if (switched && !disabled) eventBus.publish(new StationModuleEnabled(stationId, module));
     }
 
     /**

@@ -13,7 +13,7 @@ import {useCatalogQuery} from './useCatalogQuery'
 async function catalogAt(address: string) {
     const router = createRouter({
         history: createMemoryHistory(),
-        routes: [{path: '/station/inventory/lending', component: {template: '<div/>'}}],
+        routes: [{path: '/org/inventory/lending', component: {template: '<div/>'}}],
     })
     let state!: ReturnType<typeof useCatalogQuery>
     const Probe = defineComponent({
@@ -30,7 +30,7 @@ async function catalogAt(address: string) {
 /** The catalog keeps its filters in the address beside the tab's own station, which it never touches. */
 describe('useCatalogQuery', () => {
     it('reads the partner apart from the own station and falls back on an unknown order', async () => {
-        const {state} = await catalogAt('/station/inventory/lending?station=own&partner=p1&sort=bogus&q=funk')
+        const {state} = await catalogAt('/org/inventory/lending?org=own&partner=p1&sort=bogus&q=funk')
 
         expect(state.station.value).toBe('p1')
         expect(state.sort.value).toBe('best')
@@ -38,27 +38,27 @@ describe('useCatalogQuery', () => {
     })
 
     it('writes the order and the partner without dropping the own station, and drops defaults', async () => {
-        const {router, state} = await catalogAt('/station/inventory/lending?station=own')
+        const {router, state} = await catalogAt('/org/inventory/lending?org=own')
 
         state.sort.value = 'name'
         await flushPromises()
         state.station.value = 'p2'
         await flushPromises()
-        expect(router.currentRoute.value.query).toEqual({station: 'own', sort: 'name', partner: 'p2'})
+        expect(router.currentRoute.value.query).toEqual({org: 'own', sort: 'name', partner: 'p2'})
 
         state.sort.value = 'best'
         await flushPromises()
         state.station.value = ''
         await flushPromises()
-        expect(router.currentRoute.value.query).toEqual({station: 'own'})
+        expect(router.currentRoute.value.query).toEqual({org: 'own'})
     })
 
     it('sets both days in one step, a missing last day dropping the old one', async () => {
-        const {router, state} = await catalogAt('/station/inventory/lending?station=own&from=2030-06-01&to=2030-06-03')
+        const {router, state} = await catalogAt('/org/inventory/lending?org=own&from=2030-06-01&to=2030-06-03')
 
         state.setDays('2030-06-12', '')
         await flushPromises()
-        expect(router.currentRoute.value.query).toEqual({station: 'own', from: '2030-06-12'})
+        expect(router.currentRoute.value.query).toEqual({org: 'own', from: '2030-06-12'})
 
         state.setDays('2030-06-12', '2030-06-14')
         await flushPromises()

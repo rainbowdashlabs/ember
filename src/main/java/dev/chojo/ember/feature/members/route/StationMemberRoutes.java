@@ -14,6 +14,7 @@ import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.auth.StepUpCategory;
 import dev.chojo.ember.api.refusal.MemberRefusal;
 import dev.chojo.ember.feature.legal.service.GdprDeletionService;
+import dev.chojo.ember.feature.members.entity.FormerCheckReport;
 import dev.chojo.ember.feature.members.entity.MemberCompletion;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
 import dev.chojo.ember.feature.members.entity.MemberWithName;
@@ -195,6 +196,7 @@ public class StationMemberRoutes implements Routes {
                 StationPermission.MEMBER_EDIT,
                 StepUpCategory.ROLE_CHANGE);
         routes.put(prefix + "/station-members/{id}/join-date", this::setJoinDate, StationPermission.MEMBER_EDIT);
+        routes.get(prefix + "/station-members/{id}/former-check", this::formerCheck, StationPermission.MEMBER_EDIT);
         routes.post(prefix + "/station-members/{id}/mark-former", this::markFormer, StationPermission.MEMBER_EDIT);
         routes.post(prefix + "/station-members/{id}/reactivate", this::reactivate, StationPermission.MEMBER_EDIT);
         routes.post(
@@ -556,6 +558,19 @@ public class StationMemberRoutes implements Routes {
         StationSession session = StationSession.from(ctx);
         ctx.json(asSeenBy(
                 session, memberViews.withCompleteness(memberService.findFormerByStation(session.stationId()))));
+    }
+
+    @OpenApi(
+            path = "/api/v1/station-members/{id}/former-check",
+            methods = HttpMethod.GET,
+            summary = "What marking a member former would meet: what keeps it from happening and what stays open",
+            tags = {"Station Members"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FormerCheckReport.class)))
+    private void formerCheck(Context ctx) {
+        int memberId = pathInt(ctx, "id");
+        requireOwnedMember(ctx, memberId);
+        ctx.json(formerMemberService.check(StationSession.from(ctx), memberId));
     }
 
     @OpenApi(

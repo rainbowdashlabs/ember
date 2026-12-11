@@ -40,6 +40,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import QueueSection from '../eventshared/QueueSection.vue'
 import QueueDialogs from '../eventshared/QueueDialogs.vue'
 import {useQueueActions} from '../eventshared/useQueueActions'
+import {useEventGroupFee} from './useEventGroupFee'
 import {eventGroupQueueRoutes} from '../eventshared/queueRoutes'
 import {isSignUpComplete, signUpColumns} from './eventGroupTables'
 import {eventGroups, stationMembers} from '@/api'
@@ -150,7 +151,8 @@ const actions = useQueueActions(
     eventGroupQueueRoutes(props.detail.eventGroup.id),
     (id, partner) => partner
       ? partnerSignUps.value.find(entry => entry.id === id)?.status
-      : signUps.value.find(entry => entry.memberId === id)?.status)
+      : signUps.value.find(entry => entry.memberId === id)?.status,
+    useEventGroupFee(() => props.detail))
 
 const columns = computed(() => signUpColumns(t))
 

@@ -7,13 +7,17 @@
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import IconButton from '@/components/button/IconButton.vue'
-import DeleteButton from '@/components/button/DeleteButton.vue'
+import ActionsMenu from '@/components/button/ActionsMenu.vue'
+import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import type {TestProtocolSection} from '@/api/generated/schema'
 import {useProtocolEditor} from './protocolEditor'
 
-/** The line naming a section of the editor, with what it is worth and what can be done with it. */
+/**
+ * The line showing a section's name in the editor and what it is worth, with a button to add a check point and a menu
+ * holding the rest of what can be done with the section.
+ */
 const props = defineProps<{
   section: TestProtocolSection
   depth: number
@@ -35,12 +39,20 @@ const canPasteHere = computed(() => editor.cut.value !== null && editor.canPaste
       <IconButton v-if="canPasteHere" :icon="['fas', 'paste']" :label="t('protocol.pasteInto', {name: section.name})"
                   class="text-[var(--color-primary)]" @click="editor.pasteInto(section.id)"/>
       <IconButton :icon="['fas', 'plus']" :label="t('protocol.addItem')" @click="editor.addItem(section.id)"/>
-      <IconButton :icon="['fas', 'folder-plus']" :label="t('protocol.addSubsection')"
-                  @click="editor.addSubsection(section.id)"/>
-      <IconButton :icon="['fas', 'scissors']" :label="t('protocol.cutSection')" :disabled="isCut"
-                  @click="editor.cutSection(section)"/>
-      <IconButton :icon="['fas', 'pen']" :label="t('common.edit')" @click="editor.editSection(section)"/>
-      <DeleteButton :label="t('common.delete')" @click="editor.deleteSection(section.id)"/>
+      <ActionsMenu :label="t('protocol.sectionMenu', {name: section.name})" :test-id="`protocol-section-menu-${section.id}`">
+        <DropdownMenuItem :icon="['fas', 'folder-plus']" @click="editor.addSubsection(section.id)">
+          {{ t('protocol.addSubsection') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem :icon="['fas', 'scissors']" :disabled="isCut" :data-testid="`protocol-section-cut-${section.id}`" @click="editor.cutSection(section)">
+          {{ t('protocol.cutSection') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem :icon="['fas', 'pen']" @click="editor.editSection(section)">
+          {{ t('common.edit') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem :icon="['fas', 'trash']" destructive @click="editor.deleteSection(section.id)">
+          {{ t('common.delete') }}
+        </DropdownMenuItem>
+      </ActionsMenu>
     </template>
   </div>
 </template>

@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.events.service.EventCategoryService;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.repository.LendingCartRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
+import dev.chojo.ember.feature.finance.service.FinanceTodos;
 import dev.chojo.ember.feature.generator.service.SelfServiceDocumentService;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
 import dev.chojo.ember.feature.inventory.service.ItemMovementService;
@@ -48,6 +49,7 @@ public class SidebarCountService {
     private final GuardianPolicy guardians;
     private final EventCategoryService eventCategories;
     private final SelfServiceDocumentService selfServiceDocuments;
+    private final FinanceTodos financeTodos;
 
     @Inject
     public SidebarCountService(
@@ -67,7 +69,8 @@ public class SidebarCountService {
             StationMemberService stationMemberService,
             GuardianPolicy guardians,
             EventCategoryService eventCategories,
-            SelfServiceDocumentService selfServiceDocuments) {
+            SelfServiceDocumentService selfServiceDocuments,
+            FinanceTodos financeTodos) {
         this.eventCategories = eventCategories;
         this.notificationInbox = notificationInbox;
         this.requirementsService = requirementsService;
@@ -85,6 +88,7 @@ public class SidebarCountService {
         this.stationMemberService = stationMemberService;
         this.guardians = guardians;
         this.selfServiceDocuments = selfServiceDocuments;
+        this.financeTodos = financeTodos;
     }
 
     public SidebarCounts getCounts(StationSession session) {
@@ -149,6 +153,8 @@ public class SidebarCountService {
                             stationId, memberId, guardians.householdOf(memberId));
         }
 
+        var finance = financeTodos.countsOf(session);
+
         return new SidebarCounts(
                 notifications,
                 requirements,
@@ -163,7 +169,10 @@ public class SidebarCountService {
                 myInventoryCount,
                 openMovements,
                 procedureCount,
-                selfServiceDocuments.countOffered(session));
+                selfServiceDocuments.countOffered(session),
+                finance.invoices(),
+                finance.reimbursements(),
+                finance.own());
     }
 
     /**
@@ -196,7 +205,13 @@ public class SidebarCountService {
             int openMovements,
             int procedureCount,
             /** The documents the reader may generate for themselves and the members in their care. */
-            int selfServiceDocuments) {}
+            int selfServiceDocuments,
+            /** The invoices in the finance inbox to sort and the incoming invoices to pay soon. */
+            int financeInvoices,
+            /** The reimbursements waiting to be sorted, approved or paid by the reader. */
+            int financeReimbursements,
+            /** The open amounts the reader and the members in their care owe. */
+            int financeOwn) {}
 
     /**
      * The sign-ups waiting for the reader's decision: the whole station's for whoever runs events or handles
