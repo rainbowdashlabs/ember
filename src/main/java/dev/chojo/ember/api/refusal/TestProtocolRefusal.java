@@ -118,7 +118,11 @@ public enum TestProtocolRefusal implements Refusal {
     PROTOCOL_MEMBER_SECTIONS_OPEN(
             26,
             HttpStatus.CONFLICT,
-            "Every section has to be marked as checked before the examination is finished, so it was not finished");
+            "Every section has to be marked as checked before the examination is finished, so it was not finished"),
+
+    /** Members added to or removed from a test run that is already closed. */
+    PROTOCOL_RUN_CLOSED_FOR_MEMBERS(
+            27, HttpStatus.CONFLICT, "That test run is closed, so its members were not changed");
 
     private final Definition definition;
 

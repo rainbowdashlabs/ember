@@ -20,26 +20,22 @@ import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import DateInput from '@/components/input/datetime/DateInput.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
-import RestrictionPicker from '@/components/input/RestrictionPicker.vue'
 import {emptyRestriction} from '@/components/input/restriction'
-import MemberSelectInput from '@/components/input/select/MemberSelectInput.vue'
-import {fromMember} from '@/components/input/select/memberOption'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import { useSession } from '@/composables/useSession'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import { describeFailure } from '@/util/failure'
-import { protocol, stationMembers, memberGroups, userTags } from '@/api'
+import { protocol } from '@/api'
 import {
   RunStatus,
   StationPermission,
-  type MemberGroup,
-  type MemberWithName,
   type TestProtocol,
   type TestProtocolRun,
-  type UserTag,
 } from '@/api/generated/schema'
 import type {RestrictionSelection} from '@/api/types'
+import RunAudienceFields from './runaudience/RunAudienceFields.vue'
+import {runAudienceOf} from './runaudience/runAudience'
 import { formatDate, todayIsoDate } from '@/util/format'
 
 const { t } = useI18n()
@@ -49,9 +45,6 @@ const canCreateRun = computed(() => hasPermission(StationPermission.PROTOCOL_CRE
 
 const runs = ref<TestProtocolRun[]>([])
 const protocols = ref<TestProtocol[]>([])
-const members = ref<MemberWithName[]>([])
-const allGroups = ref<MemberGroup[]>([])
-const allTags = ref<UserTag[]>([])
 
 const showCreateModal = ref(false)
 const newProtocolId = ref<string>('')
@@ -59,26 +52,13 @@ const newName = ref('')
 const newDate = ref(todayIsoDate())
 const restriction = ref<RestrictionSelection>(emptyRestriction())
 
-const memberOptions = computed(() => members.value.map(fromMember))
-const selectedMemberValues = computed(() => restriction.value.memberIds.map(String))
-
-function onMembersChange(values: string[]) {
-  restriction.value.memberIds = values.map(Number)
-}
-
 const {loading, failure, reload: loadData} = useAsyncLoader(async () => {
-  const [r, p, m, groups, tags] = await Promise.all([
+  const [r, p] = await Promise.all([
     protocol.listRuns(),
     protocol.listProtocols(),
-    stationMembers.listMembers(),
-    memberGroups.listGroups(),
-    userTags.listChoosableTags(),
   ])
   runs.value = r
   protocols.value = Array.isArray(p) ? p : (p.protocols ?? [])
-  members.value = m
-  allGroups.value = groups
-  allTags.value = tags
 }, {autoLoad: false})
 
 function protocolName(id: number) { return protocols.value.find(p => p.id === id)?.name ?? '?' }
@@ -93,10 +73,7 @@ async function handleCreate() {
     const run = await protocol.createRun(Number(newProtocolId.value), {
       name: newName.value.trim(),
       testDate: newDate.value,
-      memberIds: restriction.value.memberIds.length > 0 ? restriction.value.memberIds : undefined,
-      userTypes: restriction.value.userTypes.length > 0 ? restriction.value.userTypes : undefined,
-      groupIds: restriction.value.groupIds.length > 0 ? restriction.value.groupIds : undefined,
-      tagIds: restriction.value.tagIds.length > 0 ? restriction.value.tagIds : undefined,
+      ...runAudienceOf(restriction.value),
     })
     showCreateModal.value = false
     router.push({ name: 'protocol-run-plan', params: { id: run.id } })
@@ -160,26 +137,7 @@ watch(loaded, (v) => { if (v) loadData() }, { immediate: true })
         <TextInput v-model="newName" :placeholder="t('protocol.runName')" required />
         <DateInput v-model="newDate" />
 
-        <div>
-          <FieldLabel class="mb-1">{{ t('protocol.selectByRestriction') }}</FieldLabel>
-          <RestrictionPicker
-            v-model="restriction"
-            :groups="allGroups"
-            :tags="allTags"
-            :show-mode="false"
-          />
-        </div>
-
-        <div>
-          <FieldLabel class="mb-1">{{ t('protocol.selectMembers') }}</FieldLabel>
-          <MemberSelectInput
-            multiple
-            :members="memberOptions"
-            :selected="selectedMemberValues"
-            :placeholder="t('protocol.selectMembers')"
-            @update:selected="onMembersChange"
-          />
-        </div>
+        <RunAudienceFields v-if="showCreateModal" v-model="restriction"/>
 
         <ButtonRow pair align="end">
           <SecondaryButton type="button" @click="showCreateModal = false">{{ t('common.cancel') }}</SecondaryButton>

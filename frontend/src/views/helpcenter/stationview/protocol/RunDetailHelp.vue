@@ -44,6 +44,9 @@ const { t } = useI18n()
       <HelpSection :title="t('helpCenter.protocolRunDetail.planTitle')">
         <p>{{ t('helpCenter.protocolRunDetail.planText') }}</p>
       </HelpSection>
+      <HelpSection :title="t('helpCenter.protocolRunDetail.membersEditTitle')">
+        <p>{{ t('helpCenter.protocolRunDetail.membersEditText') }}</p>
+      </HelpSection>
     </HelpPermissionGuard>
 
     <HelpPermissionGuard :permissions="[StationPermission.PROTOCOL_MANAGER]"

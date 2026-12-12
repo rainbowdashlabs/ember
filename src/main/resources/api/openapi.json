@@ -47468,6 +47468,33 @@
         } ]
       }
     },
+    "/api/v1/protocols/runs/{id}/members" : {
+      "post" : {
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RunAudience"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/protocols/runs/{runId}/members/{memberId}" : {
+      "delete" : {
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/protocols/runs/{runId}/members/{memberId}/checks" : {
       "get" : {
         "responses" : {
@@ -88845,6 +88872,13 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "mode" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RestrictionMode"
+            }, {
+              "type" : "null"
+            } ]
           }
         }
       },
@@ -94709,6 +94743,45 @@
           }
         },
         "required" : [ "memberId", "testId", "attemptId" ]
+      },
+      "RunAudience" : {
+        "type" : "object",
+        "properties" : {
+          "memberIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "userTypes" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "groupIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "tagIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "mode" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RestrictionMode"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
       },
       "RunDetailResponse" : {
         "type" : "object",

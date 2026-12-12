@@ -404,6 +404,18 @@ public class TestProtocolRepository {
                 .changed();
     }
 
+    /**
+     * Takes a member off a run. Their checks and finished sections go with them.
+     *
+     * @return whether the member was on the run
+     */
+    public boolean removeRunMember(int runId, int memberId) {
+        return query("DELETE FROM test_protocol_run_member WHERE run_id = :run_id AND member_id = :member_id;")
+                .single(call().bind("run_id", runId).bind("member_id", memberId))
+                .update()
+                .changed();
+    }
+
     public boolean unlockMember(int runMemberId) {
         return query("UPDATE test_protocol_run_member SET locked_by = NULL, locked_at = NULL WHERE id = :id;")
                 .single(call().bind("id", runMemberId))

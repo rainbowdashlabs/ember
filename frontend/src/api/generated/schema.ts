@@ -59150,6 +59150,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/protocols/runs/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RunAudience"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/protocols/runs/{runId}/members/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/protocols/runs/{runId}/members/{memberId}/checks": {
         parameters: {
             query?: never;
@@ -86979,6 +87049,7 @@ export interface components {
         ProtocolRunRequest: {
             groupIds?: number[] | null;
             memberIds?: number[] | null;
+            mode?: components["schemas"]["RestrictionMode"] | null;
             name?: string;
             tagIds?: number[] | null;
             testDate?: components["schemas"]["LocalDate"] | null;
@@ -88913,6 +88984,13 @@ export interface components {
             memberId: number;
             /** Format: int32 */
             testId: number;
+        };
+        RunAudience: {
+            groupIds?: number[] | null;
+            memberIds?: number[] | null;
+            mode?: components["schemas"]["RestrictionMode"] | null;
+            tagIds?: number[] | null;
+            userTypes?: string[] | null;
         };
         RunDetailResponse: {
             members: components["schemas"]["RunMemberWithProgress"][];
@@ -93736,6 +93814,7 @@ export type RuleSubject = components['schemas']['RuleSubject'];
 export type RuleUnit = components['schemas']['RuleUnit'];
 export type RuleValue = components['schemas']['RuleValue'];
 export type RunAttempt = components['schemas']['RunAttempt'];
+export type RunAudience = components['schemas']['RunAudience'];
 export type RunDetailResponse = components['schemas']['RunDetailResponse'];
 export type RunExaminers = components['schemas']['RunExaminers'];
 export type RunMemberWithProgress = components['schemas']['RunMemberWithProgress'];

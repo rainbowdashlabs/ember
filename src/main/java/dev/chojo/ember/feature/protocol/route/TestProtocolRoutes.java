@@ -24,6 +24,7 @@ import dev.chojo.ember.feature.protocol.service.TestProtocolGuards;
 import dev.chojo.ember.feature.protocol.service.TestProtocolPdfService;
 import dev.chojo.ember.feature.protocol.service.TestProtocolRunService;
 import dev.chojo.ember.feature.protocol.service.TestProtocolRunService.ProtocolRunRequest;
+import dev.chojo.ember.feature.protocol.service.TestProtocolRunService.RunAudience;
 import dev.chojo.ember.feature.protocol.service.TestProtocolService;
 import dev.chojo.ember.feature.protocol.service.TestProtocolService.SharedProtocolView;
 import dev.chojo.ember.util.DocumentName;
@@ -116,6 +117,11 @@ public class TestProtocolRoutes implements Routes {
         routes.put(
                 prefix + "/protocols/{id}/sections/order", this::reorderSections, StationPermission.PROTOCOL_CONFIGURE);
         routes.post(prefix + "/protocols/{id}/runs", this::createRun, StationPermission.PROTOCOL_CREATE);
+        routes.post(prefix + "/protocols/runs/{id}/members", this::addRunMembers, StationPermission.PROTOCOL_CREATE);
+        routes.delete(
+                prefix + "/protocols/runs/{runId}/members/{memberId}",
+                this::removeRunMember,
+                StationPermission.PROTOCOL_CREATE);
 
         routes.post(prefix + "/protocols/sections/{id}/items", this::createItem, StationPermission.PROTOCOL_CONFIGURE);
         routes.get(
@@ -417,6 +423,30 @@ public class TestProtocolRoutes implements Routes {
         var run = runs.start(
                 protocolId, session.stationId(), session.member().id(), ctx.bodyAsClass(ProtocolRunRequest.class));
         ctx.status(HttpStatus.CREATED).json(run);
+    }
+
+    @OpenApi(
+            path = "/api/v1/protocols/runs/{id}/members",
+            methods = HttpMethod.POST,
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = RunAudience.class)),
+            responses = @OpenApiResponse(status = "204"))
+    private void addRunMembers(Context ctx) {
+        var session = StationSession.from(ctx);
+        int id = ctx.pathParamAsClass("id", Integer.class).get();
+        var run = guards.requireRun(ctx, id);
+        runs.addMembers(run, session.stationId(), ctx.bodyAsClass(RunAudience.class));
+        ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    @OpenApi(
+            path = "/api/v1/protocols/runs/{runId}/members/{memberId}",
+            methods = HttpMethod.DELETE,
+            responses = @OpenApiResponse(status = "204"))
+    private void removeRunMember(Context ctx) {
+        int runId = ctx.pathParamAsClass("runId", Integer.class).get();
+        int memberId = ctx.pathParamAsClass("memberId", Integer.class).get();
+        runs.removeMember(guards.requireRun(ctx, runId), memberId);
+        ctx.status(HttpStatus.NO_CONTENT);
     }
 
     @OpenApi(

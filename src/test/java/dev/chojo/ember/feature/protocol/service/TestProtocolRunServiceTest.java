@@ -11,12 +11,15 @@ import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.api.refusal.TestProtocolRefusal;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
-import dev.chojo.ember.feature.members.repository.MemberGroupRepository;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
-import dev.chojo.ember.feature.members.repository.UserTagRepository;
 import dev.chojo.ember.feature.members.service.PrivateTags;
+import dev.chojo.ember.feature.protocol.entity.TestProtocolRun;
 import dev.chojo.ember.feature.protocol.entity.TestProtocolRunMember;
 import dev.chojo.ember.feature.protocol.service.TestProtocolRunService.ProtocolRunRequest;
+import dev.chojo.ember.feature.protocol.service.TestProtocolRunService.RunAudience;
+import dev.chojo.ember.feature.restriction.RestrictionMember;
+import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.restriction.repository.RestrictionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -44,8 +47,7 @@ class TestProtocolRunServiceTest {
     private TestProtocolService protocols;
     private TestProtocolPdfService pdfs;
     private StationMemberRepository members;
-    private MemberGroupRepository groups;
-    private UserTagRepository tags;
+    private RestrictionRepository restrictions;
     private AccountRepository accounts;
     private TestProtocolRunService service;
 
@@ -58,32 +60,84 @@ class TestProtocolRunServiceTest {
         protocols = mock(TestProtocolService.class);
         pdfs = mock(TestProtocolPdfService.class);
         members = mock(StationMemberRepository.class);
-        groups = mock(MemberGroupRepository.class);
-        tags = mock(UserTagRepository.class);
+        restrictions = mock(RestrictionRepository.class);
         accounts = mock(AccountRepository.class);
-        service = new TestProtocolRunService(protocols, pdfs, members, groups, tags, accounts, mock(PrivateTags.class));
+        service = new TestProtocolRunService(protocols, pdfs, members, restrictions, accounts, mock(PrivateTags.class));
         when(protocols.createRun(anyInt(), anyInt(), any(), any(), anyInt())).thenReturn(RUN);
     }
 
+    private void stationHolds() {
+        when(restrictions.findStationMembers(3))
+                .thenReturn(List.of(
+                        new RestrictionMember(1, StationUserType.TRIAL, List.of(), List.of()),
+                        new RestrictionMember(2, StationUserType.MEMBER, List.of(), List.of()),
+                        new RestrictionMember(4, StationUserType.MEMBER, List.of(7), List.of()),
+                        new RestrictionMember(6, StationUserType.TRIAL, List.of(7), List.of())));
+    }
+
     @Test
-    void aRunIsFilledFromTheNamedMembersKindsGroupsAndTagsOfTheStationOnly() {
-        when(members.findByStation(3))
-                .thenReturn(List.of(member(1, 3, "a", null), member(2, 3, "b", null), member(4, 3, "d", null)));
-        when(members.findByStationAndUserType(3, StationUserType.MEMBER)).thenReturn(List.of(member(2, 3, "b", null)));
-        when(groups.findMembers(7)).thenReturn(List.of(member(4, 3, "d", null)));
-        when(tags.findMembers(8)).thenReturn(List.of(member(9, 6, "foreign", null)));
+    void withoutAModeAMemberMatchingAnyKindGroupOrTagIsTested() {
+        stationHolds();
 
         var run = service.start(
-                1, 3, 11, new ProtocolRunRequest("Herbst", DAY, List.of(1), List.of("MEMBER"), List.of(7), List.of(8)));
+                1,
+                3,
+                11,
+                new ProtocolRunRequest("Herbst", DAY, List.of(1), List.of("MEMBER"), List.of(7), List.of(8), null));
 
         assertEquals(RUN, run);
         verify(protocols).createRun(1, 3, "Herbst", DAY, 11);
-        verify(protocols).addRunMembers(5, List.of(1, 2, 4));
+        verify(protocols).addRunMembers(5, List.of(1, 2, 4, 6));
+    }
+
+    @Test
+    void withAndOnlyMembersMatchingEveryKindNamedAreTestedBesideThoseNamedOneByOne() {
+        stationHolds();
+
+        service.start(
+                1,
+                3,
+                11,
+                new ProtocolRunRequest(
+                        "Herbst", DAY, List.of(1), List.of("MEMBER"), List.of(7), null, RestrictionMode.AND));
+
+        verify(protocols).addRunMembers(5, List.of(1, 4));
+    }
+
+    @Test
+    void membersAddedLaterAreChosenLikeAtTheStart() {
+        stationHolds();
+
+        service.addMembers(RUN, 3, new RunAudience(null, List.of("MEMBER"), List.of(7), null, RestrictionMode.AND));
+
+        verify(protocols).addRunMembers(5, List.of(4));
+    }
+
+    @Test
+    void aClosedRunTakesNoMembersAndLosesNone() {
+        var closed = new TestProtocolRun(5, 1, 3, "Herbst", DAY, TestProtocolRun.RunStatus.CLOSED, 11, null);
+
+        var added = assertThrows(
+                RefusalResponse.class,
+                () -> service.addMembers(closed, 3, new RunAudience(List.of(1), null, null, null, null)));
+        var removed = assertThrows(RefusalResponse.class, () -> service.removeMember(closed, 1));
+
+        assertEquals(TestProtocolRefusal.PROTOCOL_RUN_CLOSED_FOR_MEMBERS, added.refusal());
+        assertEquals(TestProtocolRefusal.PROTOCOL_RUN_CLOSED_FOR_MEMBERS, removed.refusal());
+        verify(protocols, never()).addRunMembers(anyInt(), any());
+        verify(protocols, never()).removeRunMember(anyInt(), anyInt());
+    }
+
+    @Test
+    void aMemberIsTakenOffAnOpenRun() {
+        service.removeMember(RUN, 4);
+
+        verify(protocols).removeRunMember(5, 4);
     }
 
     @Test
     void aRunNamingNobodyIsStartedTodayAndLeftEmpty() {
-        service.start(1, 3, 11, new ProtocolRunRequest("Herbst", null, null, null, null, null));
+        service.start(1, 3, 11, new ProtocolRunRequest("Herbst", null, null, null, null, null, null));
 
         verify(protocols).createRun(eq(1), eq(3), eq("Herbst"), eq(LocalDate.now()), eq(11));
         verify(protocols, never()).addRunMembers(anyInt(), any());

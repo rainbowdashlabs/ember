@@ -32,6 +32,9 @@ import {
   type RunMemberWithProgress,
 } from '@/api/generated/schema'
 import RunMemberCard from './rundetailview/RunMemberCard.vue'
+import AddRunMembersModal from './rundetailview/AddRunMembersModal.vue'
+import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
+import { useConfirmDelete } from '@/composables/useConfirmDelete'
 import { useRunAttempts } from './rundetailview/useRunAttempts'
 import { protocolTree } from './protocolTree'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
@@ -70,6 +73,29 @@ const {loading, failure, reload: loadData} = useAsyncLoader(async () => {
   const protocolData = await protocol.getProtocol(runData.run.protocolId)
   topSections.value = protocolTree(protocolData.sections, []).childrenOf(null)
 }, {autoLoad: false})
+
+const addingMembers = ref(false)
+
+const {show: confirmingRemove, target: removing, requestDelete: requestRemove, confirm: confirmRemove} =
+  useConfirmDelete<RunMemberWithProgress>({
+    onDelete: entry => protocol.removeRunMember(runId.value, entry.member.memberId),
+    onSuccess: () => loadData(),
+    failure,
+  })
+
+/** Whether anything has been recorded for an entry, which removing it would delete. */
+function hasResults(entry: RunMemberWithProgress): boolean {
+  return entry.member.completed || entry.sectionsDone > 0 || entry.member.totalScore > 0
+}
+
+const removeMessage = computed(() => {
+  const entry = removing.value
+  if (!entry) return ''
+  const name = memberName(entry.member.memberId)
+  return hasResults(entry)
+    ? t('protocol.removeMemberWithResults', {name})
+    : t('protocol.removeMemberConfirm', {name})
+})
 
 const canPlan = computed(() => hasPermission(StationPermission.PROTOCOL_CREATE) && run.value?.status === RunStatus.OPEN)
 const mayGrade = computed(() => canTestProtocol() && scope.value?.mayGrade === true)
@@ -148,6 +174,9 @@ watch(loaded, (v) => { if (v) loadData() }, { immediate: true })
                          @click="router.push({ name: 'protocol-run-plan', params: { id: runId } })">
           {{ t('protocol.plan.open') }}
         </SecondaryButton>
+        <SecondaryButton v-if="canPlan" :icon="['fas', 'user-plus']" @click="addingMembers = true">
+          {{ t('protocol.addMembers') }}
+        </SecondaryButton>
         <SecondaryButton @click="router.push({ name: 'protocol-evaluation', params: { id: runId } })">
           <font-awesome-icon :icon="['fas', 'chart-bar']" class="mr-1" /> {{ t('protocol.evaluation') }}
         </SecondaryButton>
@@ -177,9 +206,20 @@ watch(loaded, (v) => { if (v) loadData() }, { immediate: true })
           :examiner-names="examinerNames"
           :can-grade="run.status === RunStatus.OPEN && mayGrade && !rm.member.completed"
           :attempt="runAttempts.attemptOf(rm.member.memberId)"
+          :can-remove="canPlan"
           @grade="startGrading(rm.member.memberId)"
+          @remove="requestRemove(rm)"
         />
       </div>
     </template>
+
+    <AddRunMembersModal v-model="addingMembers" :run-id="runId" :on-added="loadData"/>
+    <ConfirmDeleteModal
+        v-model="confirmingRemove"
+        :message="removeMessage"
+        :title="t('protocol.removeMember')"
+        :confirm-label="t('protocol.removeMember')"
+        @confirm="confirmRemove"
+    />
   </ViewContent>
 </template>

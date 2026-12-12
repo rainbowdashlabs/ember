@@ -1,5 +1,17 @@
 # Änderungsprotokoll
 
+## v26.28.3
+
+Prüfungsläufe wählen ihre Prüflinge nach Rolle, Gruppe und Tag mit einem Und/Oder-Schalter, und ein offener Lauf nimmt weitere Mitglieder auf oder gibt welche ab.
+
+### Verbesserungen
+
+- **Prüflinge eines Prüfungslaufs.** Rolle, Gruppe und Tag eines Prüfungslaufs werden mit einem Und/Oder-Schalter verknüpft, wie bei anderen Auswahlen von Personen. Bisher galt immer Oder, ohne dass das zu sehen war. Einzeln gewählte Mitglieder sind immer dabei. Solange ein Lauf offen ist, kommen weitere Mitglieder auf dem gleichen Weg dazu, und ein Mitglied lässt sich aus dem Lauf entfernen. Dabei werden die eingetragenen Ergebnisse gelöscht, und die Rückfrage weist darauf hin.
+
+### Fehlerbehebungen
+
+- **Katalogauswahl in Testabschnitten.** In manchen Fällen schrumpfte die Katalogauswahl einer Fragen-Quelle auf einen leeren Pfeil. Der gewählte Katalog war dann weder zu sehen noch zu ändern. Die Auswahl behält jetzt ihre Breite, und die Zeile bricht stattdessen um.
+
 ## v26.28.2
 
 Fragenkataloge lassen sich für den Quiz-Block der öffentlichen Website freigeben. Der Betreuerschlüssel der Anwesenheitsabrechnung rechnet für die erste Gruppe Kinder eine feste Zahl an Betreuern ab.

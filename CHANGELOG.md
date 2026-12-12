@@ -1,5 +1,17 @@
 # Changelog
 
+## v26.28.3
+
+Test runs choose their examinees by role, group and tag with an And/Or switch, and an open run takes in further members or lets go of some.
+
+### Improvements
+
+- **Examinees of a test run.** Role, group and tag choices for a test run combine with an And/Or switch, as in other audience pickers. Before, they always combined with Or, without any indication. Members picked one by one are always included. While a run is open, further members are added the same way, and a member is removed from it. Removing a member deletes the results recorded for them, and the confirmation points this out.
+
+### Fixes
+
+- **Catalog picker in test sections.** In some cases the catalog of a question source in a test section shrank to an empty arrow, so the chosen catalog could not be seen or changed. The picker now keeps its width and the row wraps instead.
+
 ## v26.28.2
 
 Quiz catalogs can be opened to the quiz block of the public website. The caregiver key of the attendance billing bills a set number of caregivers for the first group of children.
