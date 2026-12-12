@@ -117852,6 +117852,10 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
+          "joinTagId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "joinUserType" : {
             "$ref" : "#/components/schemas/StationUserType"
           },
@@ -117874,7 +117878,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "id", "stationId", "name", "description", "scoringFormula", "confirmIntervalDays", "createdAt", "visibleFields", "testingGroupId", "joinGroupId", "joinUserType", "attendanceThreshold", "isPublic", "sendsMail", "minAgeRegister", "minAgeJoin" ]
+        "required" : [ "id", "stationId", "name", "description", "scoringFormula", "confirmIntervalDays", "createdAt", "visibleFields", "testingGroupId", "joinGroupId", "joinTagId", "joinUserType", "attendanceThreshold", "isPublic", "sendsMail", "minAgeRegister", "minAgeJoin" ]
       },
       "WaitingListAccessResponse" : {
         "type" : "object",
@@ -118591,6 +118595,10 @@
             "format" : "int32"
           },
           "joinGroupId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "joinTagId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },

@@ -1010,7 +1010,13 @@ public enum MemberRefusal implements Refusal {
     FIELD_CARE_GRANTS_MORE_THAN_YOURS(
             274,
             HttpStatus.FORBIDDEN,
-            "You may only let a group read answers you may read and change answers you may change, so nothing was saved");
+            "You may only let a group read answers you may read and change answers you may change, so nothing was saved"),
+
+    /** A rule for a tag that a waiting list gives to the people it takes in. */
+    RULE_TAG_HANDED_OUT(
+            275,
+            HttpStatus.CONFLICT,
+            "This tag is given to people on joining, so it cannot take its members from a rule");
 
     private final Definition definition;
 

@@ -2105,7 +2105,7 @@ volumes:
                 + 'halbe Stunde, damit etwa ein Geburtstag die Gruppe von selbst ändert. Solange eine Regel gilt, '
                 + 'lassen sich die Mitglieder nicht von Hand ändern; Gruppen mit Regel tragen dafür ein eigenes Zeichen.',
             rulesLimits: 'Eine Gruppe in einem Gruppenset oder eine, die beim Beitritt vergeben wird, kann keine '
-                + 'Regel haben. Vergibt die Gruppe Berechtigungen, brauchst du diese Berechtigungen selbst, um ihre '
+                + 'Regel haben, ebenso ein Tag, das eine Warteliste beim Beitritt vergibt. Vergibt die Gruppe Berechtigungen, brauchst du diese Berechtigungen selbst, um ihre '
                 + 'Regel zu speichern, und ebenso, um Gruppen oder Tags zu ändern, nach denen ihre Regel fragt. Wer '
                 + 'Felder, das Alter oder die Dauer der Mitgliedschaft in Regeln nutzt, braucht das Recht, Mitglieder zu '
                 + 'sehen, und bekommt nur die Felder angeboten, '
@@ -5447,9 +5447,11 @@ volumes:
             groupsTitle: 'Gruppen für Probezeit und Beitritt',
             groupsText: 'Die Gruppe für die Probezeit muss Mitglieder auf Probe aufnehmen, die Gruppe für den Beitritt '
                 + 'Mitglieder. Passt eine Gruppe nicht, lässt sich die Liste nicht speichern. Beim Beitritt verlässt '
-                + 'das Mitglied Gruppen, die nur Mitglieder auf Probe aufnehmen.',
-            groupsRuleText: 'Eine Gruppe, die ihre Mitglieder aus einer Regel bekommt, ist in beiden Auswahlen '
-                + 'ausgegraut: Wer in ihr ist, bestimmt die Regel, nicht die Warteliste.',
+                + 'das Mitglied Gruppen, die nur Mitglieder auf Probe aufnehmen. Ein Beitritts-Tag bekommt jedes '
+                + 'aufgenommene Mitglied zusätzlich, und das Beitrittsdatum wird auf den Tag der Aufnahme gesetzt.',
+            groupsRuleText: 'Eine Gruppe oder ein Tag, das seine Mitglieder aus einer Regel bekommt, ist in den '
+                + 'Auswahlen ausgegraut: Wer darin ist, bestimmt die Regel, nicht die Warteliste. Eine Gruppe, die '
+                + 'Berechtigungen vergibt, kann nur auswählen, wer diese Berechtigungen selbst hat.',
             tip: 'Tipp: Nutze die Bewertungsformel, um die Warteliste automatisch nach Priorität zu sortieren. Die Formel wird bei jeder Ansicht neu berechnet.',
         },
         quiz: {

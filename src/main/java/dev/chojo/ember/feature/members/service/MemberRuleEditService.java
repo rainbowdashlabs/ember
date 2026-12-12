@@ -203,6 +203,8 @@ public class MemberRuleEditService {
             if (group.groupSetId() != null) throw MemberRefusal.RULE_GROUP_IN_A_SET.raise();
             if (memberships.handedOut(group.id())) throw MemberRefusal.RULE_GROUP_HANDED_OUT.raise(group.name());
             memberships.requireMayFill(group, session.user(), MemberRefusal.GROUP_GRANTS_MORE_THAN_YOURS_ON_RULE);
+        } else if (tagRepository.handedOut(owner.id())) {
+            throw MemberRefusal.RULE_TAG_HANDED_OUT.raise(nameOf(owner));
         }
         memberships.requireMayChangeThroughRules(stationId, owner, session.user());
         var all = new HashMap<>(ruleRepository.findByStation(stationId));
