@@ -11,6 +11,7 @@ Test runs choose their examinees by role, group and tag with an And/Or switch, a
 
 ### Fixes
 
+- **Large numbers moved with an organisation.** In some cases an organisation moved to another server lost large numbers on the way, such as file sizes above 2 GB. They now arrive unchanged.
 - **Hints in dialogs.** The explanation behind an info icon was cut off inside dialogs and showed twice on a desktop browser. It now opens above the icon in full, once.
 - **New appointments read as restricted.** In some cases a newly created appointment was treated as meant for only part of the organisation, so it could not be shared with partners right away. A new appointment is now read as open to everybody unless an audience is set.
 - **Catalog picker in test sections.** In some cases the catalog of a question source in a test section shrank to an empty arrow, so the chosen catalog could not be seen or changed. The picker now keeps its width and the row wraps instead.

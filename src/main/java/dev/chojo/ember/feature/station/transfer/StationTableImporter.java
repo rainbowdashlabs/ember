@@ -104,8 +104,10 @@ public class StationTableImporter implements TableImporter {
                             e.getKey(),
                             val instanceof byte[] b ? b : Base64.getDecoder().decode(val.toString()));
                 case "bool" -> c.bind(e.getKey(), val instanceof Boolean b ? b : Boolean.parseBoolean(val.toString()));
-                case "int4", "int8" ->
+                case "int2", "int4" ->
                     c.bind(e.getKey(), val instanceof Number n ? n.intValue() : Integer.parseInt(val.toString()));
+                case "int8" ->
+                    c.bind(e.getKey(), val instanceof Number n ? n.longValue() : Long.parseLong(val.toString()));
                 case "timestamptz", "timestamp" ->
                     c.bind(e.getKey(), asInstant(val), StandardValueConverter.INSTANT_TIMESTAMP);
                 default -> c.bind(e.getKey(), val.toString());
