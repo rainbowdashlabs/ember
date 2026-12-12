@@ -1967,9 +1967,10 @@ volumes:
                 + 'und Ember erinnert rechtzeitig daran.',
             typeBoolean: 'Ja/Nein - Schalter.',
             typeEnum: 'Auswahl - Auswahl aus vorgegebenen Werten. Die Werte trägst du einzeln ein, einen pro Zeile; mit den Pfeilen änderst du ihre Reihenfolge.',
-            typeGender: 'Geschlecht - Eine Auswahl, deren Antworten festlegen, mit welchen Pronomen Dokumente über '
-                + 'das Mitglied schreiben. Neu angelegt bringt sie männlich und weiblich mit, weitere Antworten '
-                + 'kommen dazu. Jede Antwort steht für er, sie, eigene Pronomen je Sprache oder den Vornamen. '
+            typeGender: 'Geschlecht - Eine Auswahl, deren Antworten festlegen, welche Pronomen in Dokumenten '
+                + 'für die Person stehen. Neu angelegt bringt sie männlich und weiblich mit, weitere Antworten '
+                + 'kommen dazu. Jede Antwort steht für er und Herr, sie und Frau, eigene Pronomen und eine eigene '
+                + 'Anrede je Sprache oder den Vornamen ohne Anrede. '
                 + 'Pro Organisation gibt es ein Geschlechtsfeld, das eigene oder das des Verbands. Ein bestehendes '
                 + 'Auswahlfeld lässt sich zum Geschlecht umstellen; die gegebenen Antworten bleiben erhalten.',
             typeAge: 'Alter - Wird automatisch aus einem Datumsfeld berechnet. Weil niemand es einträgt, '
@@ -2164,8 +2165,8 @@ volumes:
             subtitle: 'Briefe und PDFs, aus denen Ember Dokumente für Mitglieder erstellt',
             whatIs: 'Wofür Vorlagen da sind',
             whatIsText: 'Eine Vorlage ist ein Brief mit Briefkopf und Text, in dem Platzhalter für die Daten eines '
-                + 'Mitglieds stehen: Name, Geburtsdatum, Mitglied seit, Profilfelder, Erziehungsberechtigte und die '
-                + 'Organisation. Daraus erstellt Ember für ein Mitglied ein fertiges PDF, zum Beispiel eine '
+                + 'Mitglieds stehen: Name, Geburtsdatum, Mitglied seit, E-Mail-Adresse, Profilfelder, '
+                + 'Erziehungsberechtigte und die Organisation. Daraus erstellt Ember für ein Mitglied ein fertiges PDF, zum Beispiel eine '
                 + 'Teilnahmebescheinigung.',
             whatIsPdfText: 'Eine PDF-Vorlage ist ein fertiges Formular, etwa eine Einverständniserklärung. Du lädst '
                 + 'es als PDF hoch und setzt Felder auf seine Seiten. Ember füllt sie für jedes Mitglied aus, das '
@@ -2179,7 +2180,7 @@ volumes:
             missingText: 'Fehlen Angaben, nennt Ember sie vor dem Erstellen. Du kannst trotzdem erstellen, die '
                 + 'Lücken stehen dann als Linien zum Ausfüllen im Dokument. Vorlagen für Termine stehen beim '
                 + 'Erstellen für ein Mitglied nicht zur Wahl, ihnen fehlen ohne Termin die Angaben.',
-            issuerText: 'Nennt das Dokument eine ausstellende Person, zeigt der Dialog, wen die Vorlage dafür '
+            issuerText: 'Hat das Dokument eine ausstellende Person, zeigt der Dialog, wen die Vorlage dafür '
                 + 'vorsieht. Mit „Andere ausstellende Person" wählst du für dieses eine Dokument ein anderes '
                 + 'Mitglied der Organisation und seine Funktion, die Vorschau zeigt sie sofort. Die Vorlage bleibt, wie sie '
                 + 'ist. Beim Erstellen für mehrere Mitglieder geht das genauso, nach der ersten Vorschau, und gilt dann '
@@ -2423,12 +2424,12 @@ volumes:
                 + 'sind in einer solchen Vorlage nicht erlaubt; ein Hinweis zeigt sie an, bevor du speicherst.',
             issuerTitle: 'Ausstellende Person',
             issuerText: 'Unter Allgemein wählst du, wer die Dokumente der Vorlage ausstellt: ein aktuelles Mitglied '
-                + 'der Organisation und seine Funktion, etwa „Jugendfeuerwehrwartin". Die Platzhalter „Ausstellende Person: '
-                + 'Name" und „Ausstellende Person: Funktion" stehen im eigenen Bereich Ausstellende Person. Sie füllen '
-                + 'sich in jedem Dokument der Vorlage mit dem amtlichen Namen und der Funktion, auch in selbst '
+                + 'der Organisation und seine Funktion, etwa „Jugendfeuerwehrwartin". Ihre Angaben, ihre Pronomen und ihre Anrede '
+                + 'sowie „Ausstellende Person: Funktion" stehen im eigenen Bereich Ausstellende Person. Sie füllen '
+                + 'sich in jedem Dokument der Vorlage mit den Daten dieser Person und der Funktion, auch in selbst '
                 + 'erstellten. Die Unterschriftszeile der ausstellenden Person gehört ebenfalls dieser Person.',
             issuerMissingText: 'Ist niemand gewählt, oder ist die gewählte Person kein Mitglied der Organisation mehr, '
-                + 'fehlen Name und Funktion: Die Vorschau nennt sie als fehlend, Selbst-Erstellen wartet, bis jemand '
+                + 'fehlen Name und Funktion: Die Vorschau zeigt sie als fehlend, Selbst-Erstellen wartet, bis jemand '
                 + 'gewählt ist, und die Verwaltung erstellt mit Linien zum Ausfüllen. Wird die Person gelöscht, ist '
                 + 'in der Vorlage niemand mehr gewählt. Beim Duplizieren innerhalb derselben Organisation bleibt die ausstellende '
                 + 'Person erhalten.',
@@ -2458,18 +2459,32 @@ volumes:
                 + 'Text, Kopf- und Fußzeile erscheinen im Editor in der gewählten Schrift.',
             bodyTitle: 'Text, Platzhalter und Sichtbarkeit',
             bodyText: 'Einen Text schreibst du im gewohnten Editor. Darüber stehen die Bereiche der Platzhalter, '
-                + 'etwa Mitglied, Pronomen oder Organisation. Wähle einen Bereich und klicke dich weiter, zum Beispiel '
+                + 'etwa Mitglied, Erziehungsberechtigte 1 oder Organisation. Wähle einen Bereich und klicke dich weiter, zum Beispiel '
                 + 'Mitglied › Profil › Medizinisches › Allergien, oder suche direkt nach einem Feld. Ein Klick setzt '
                 + 'das Feld an der Stelle des Cursors ein. Im Text erscheint es als farbiges Feld mit seinem Namen. '
-                + 'Bei Titel, Dateiname und PDF-Feldern öffnet „Platzhalter einfügen" dieselbe Auswahl. Über '
+                + 'Titel, Dateiname, PDF-Felder, Formularfelder, Vorschläge und Erklärungen zeigen Platzhalter '
+                + 'ebenso als farbige Felder, dort öffnet „Platzhalter einfügen" dieselbe Auswahl. Mit der '
+                + 'Rücktaste verschwindet ein Feld als Ganzes. Ein Platzhalter, den die Vorlage nicht kennt, ist als '
+                + 'Warnung gefärbt. Über '
                 + '„Sichtbarkeit" im Menü eines Bausteins erscheint er nur für '
                 + 'bestimmte Gruppen, Mitgliedsarten oder Tags. Für andere Mitglieder fällt er weg, und eine Zeile '
                 + 'ohne Inhalt verschwindet ganz. Einen anderen Text für die übrigen Mitglieder schreibst du in einen '
                 + 'zweiten Baustein mit eigener Sichtbarkeit. Unter „Erziehungsberechtigte" legst du zusätzlich fest, '
                 + 'ob ein Baustein nur mit oder nur ohne zweite erziehungsberechtigte Person erscheint, etwa für '
                 + '„beide Erziehungsberechtigte".',
-            placeholdersText: 'Beim Erstellen füllt Ember jedes Feld mit den Daten des Mitglieds, so wie sie gerade '
-                + 'eingetragen sind. Namen sind immer die amtlichen Namen, nur der Rufname ist eine Ausnahme.',
+            placeholdersText: 'Beim Erstellen füllt Ember jedes Feld mit den Daten, so wie sie gerade eingetragen sind. '
+                + 'Jede Person, deren Daten in einem Dokument stehen können, hat dieselben Angaben unter Stammdaten: das Mitglied, '
+                + 'beide Erziehungsberechtigte, die ausstellende Person und wer das Dokument erstellt. Das sind Vorname, '
+                + 'Nachname, Vor- und Nachname, Rufname, Geburtsdatum, Alter, Mitglied seit, Mitgliedsart, '
+                + 'E-Mail-Adresse und Geschlecht, dazu ihre Pronomen und ihre Anrede. Die Erziehungsberechtigten '
+                + 'erscheinen in der Auswahl erst, wenn ein Mitglied der Organisation welche hat. Namen sind immer die amtlichen '
+                + 'Namen, nur der Rufname ist eine Ausnahme. Die E-Mail-Adresse ist die des Kontos, ohne Konto oder '
+                + 'ohne erreichbare Adresse fehlt sie. Geburtsdatum und Geschlecht stammen aus den Feldern der '
+                + 'Organisation dafür. Ein leerer Wert nimmt das Leerzeichen danach mit, so steht ohne Anrede kein '
+                + 'Leerzeichen vor dem Nachnamen.',
+            placeholderNamesText: 'Tragen zwei Felder denselben Namen, etwa ein Profilfeld der Organisation und eines des '
+                + 'Verbands, steht in Klammern dahinter, woher sie kommen, zum Beispiel „Dienstgrad (Profil des '
+                + 'Verbands)". Eine Abfrage braucht deshalb einen Namen, den kein anderes Feld der Vorlage trägt.',
             fontText: 'Einzelne Wörter druckst du in einer anderen Schrift. Markiere sie und wähle im Menü des '
                 + 'Editors unter „Schriftart" eine Schrift. Zur Auswahl stehen alle Schriften der Organisation, ihres '
                 + 'Verbands und der Instanz und die mitgelieferten, jede mit einer Zeile Beispieltext. Im Editor '
@@ -2484,6 +2499,44 @@ volumes:
                 + 'eckigen Klammern wie [Vorname Nachname] oder [Geburtsdatum] werden zu Platzhaltern, alles andere '
                 + 'bleibt Text. Der Text landet als ein Baustein im Brief, ein Bild auf eigener Zeile als eigener '
                 + 'Bildbaustein. Kopf- und Fußzeile richtest du danach selbst ein.',
+            functionsTitle: 'Formeln in Texten',
+            functionsText: 'Über den Texten von PDF- und Formularfeldern, Fragen, Titel und Dateiname schaltest du zwischen '
+                + '„Text" und „Formel" um, Briefbausteine haben keinen Schalter. Als Formel tippst du die Namen der '
+                + 'Felder direkt und wählst sie aus der Liste. join(", ", Straße, PLZ, Ort) verbindet alle vorhandenen '
+                + 'Werte mit dem Trennzeichen in Anführungszeichen, ohne ein überzähliges Trennzeichen. '
+                + 'coalesce(Telefon, Mobil) setzt den ersten vorhandenen Wert ein, concat und age gehen ebenso. '
+                + 'Eine Formel, die nur Texte und Felder zusammensetzt, wird als '
+                + 'gewöhnlicher Text gespeichert. Jede andere erscheint im Text als ein Feld „Formel mit: …", ein '
+                + 'Klick darauf öffnet sie wieder als Formel.',
+            functionsMissingText: 'Eine Formel gilt als fehlend, wenn sie nichts einsetzt und mindestens einer '
+                + 'ihrer Werte fehlt. Setzt sie etwas ein, fehlt nichts. Für Datumsformate und Teile, die vergleichen '
+                + 'oder rechnen, gilt dasselbe wie bei Bedingungen.',
+            conditionsTitle: 'Bedingungen und Text nach Bedingung',
+            conditionsText: "Eine Bedingung prüft Werte des Mitglieds, etwa ob das Geschlecht weiblich ist. Tippe den "
+                + 'Namen eines Felds und wähle es aus der Liste. Es erscheint als Feld wie im übrigen Text. Nach == '
+                + '(gleich) oder != (ungleich) stehen die Antworten einer Auswahl oder des Geschlechts zur Wahl. '
+                + "Bedingungen verbindest du mit && (und) und {'|'}{'|'} (oder), ein ! davor kehrt eine um. Groß- und "
+                + 'Kleinschreibung zählen beim Vergleich nicht. Ein Fehler ist unter der Eingabe markiert, mit der '
+                + 'Stelle, an der er beginnt.',
+            conditionsFunctionsText: 'Dazu gibt es Funktionen. in(Feld, "a", "b") trifft zu, wenn der Wert einer der '
+                + 'genannten ist, und empty(Feld), wenn das Feld leer ist. age(Datum) zählt die vollen Jahre bis zum '
+                + 'Tag des Dokuments, age(Datum, Termin) bis zu einem anderen Tag, etwa dem Beginn des Termins. '
+                + 'Texte setzt du mit + zusammen, etwa "Herr " + Nachname, oder mit concat("Herr ", Nachname). Zwei '
+                + 'Zahlen zählt + zusammen.',
+            conditionsMissingText: 'Fehlt ein Wert, trifft kein Vergleich mit ihm zu, auch kein !=. Ein Ankreuzfeld '
+                + 'bleibt dann leer. Ist keiner der Werte seiner Bedingung vorhanden, steht die Bedingung unter den '
+                + 'fehlenden Werten.',
+            ifText: 'Mit „Wenn …" neben „Platzhalter einfügen" setzt du einen Text ein, der von einer Bedingung '
+                + 'abhängt, in jeden Text der Vorlage, auch in Briefbausteine, Kopf- und Fußzeile. Im Fenster stehen '
+                + 'die Bedingung, der Text für den Fall, dass sie zutrifft, und der Text für alle anderen. Beide Texte '
+                + 'schreibst du wie jeden anderen, mit Platzhaltern. Ohne zweiten Text steht dort nichts. Im Text '
+                + 'erscheint das Ganze als ein Feld „wenn mit: …", ein Klick darauf öffnet es wieder.',
+            ifMissingText: 'Ein fehlender Wert in der Bedingung führt zum zweiten Text und gilt nicht als fehlend. '
+                + 'Fehlt ein Wert in dem Text, der gesetzt wird, steht er unter den fehlenden Werten.',
+            conditionsLimitsText: 'Ein Datum steht in einer Bedingung mit einem der fertigen Formate aus der Auswahl. '
+                + 'Ein eigenes Format mit Leerzeichen geht nur im gewöhnlichen Text, auch nicht in den Texten von '
+                + '„Wenn …". Ein Teil, der vergleicht oder '
+                + 'rechnet, statt einen Text oder ein Feld einzusetzen, druckt true, false oder eine Zahl mit Punkt.',
             datesTitle: 'Datumsformate',
             datesText: 'Wählst du ein Datum aus, etwa Geburtsdatum, Mitglied seit, das heutige Datum oder ein '
                 + 'Datumsfeld im Profil, fragt die Auswahl zum Schluss nach dem Format. Jedes Format zeigt ein '
@@ -2550,7 +2603,13 @@ volumes:
             pdfTitle: 'PDF und Felder',
             pdfText: 'Eine PDF-Vorlage füllt ein hochgeladenes Formular aus. Speichere die Vorlage, lade das PDF hoch '
                 + 'und setze Felder auf seine Seiten: ein Textfeld schreibt Text mit Platzhaltern, ein Ankreuzfeld setzt '
-                + 'ein Kreuz, wenn sein Wert Ja ist, und ein Unterschriftsfeld bleibt leer zum Unterschreiben.',
+                + 'ein Kreuz, wenn sein Text Ja bedeutet oder seine Bedingung zutrifft, und ein Unterschriftsfeld bleibt '
+                + 'leer zum Unterschreiben.',
+            pdfCheckText: 'Unter „Angekreuzt, wenn" wählst du bei einem Ankreuzfeld, ob sein Text entscheidet oder '
+                + 'eine Bedingung. Mit dem Text wird angekreuzt, wenn er nicht leer ist und nicht „Nein" lautet. Mit '
+                + 'einer Bedingung wird angekreuzt, wenn sie zutrifft. So kreuzen drei Felder für weiblich, männlich '
+                + 'und divers genau eines an, das dritte etwa mit Geschlecht != "weiblich" && Geschlecht != '
+                + '"männlich". Die Ankreuzfelder eines hochgeladenen Formulars bieten dieselbe Wahl.',
             pdfFieldsText: 'Ziehe ein Feld an seine Stelle und an der Ecke auf die richtige Größe. Mit den '
                 + 'Pfeiltasten verschiebst du es genauer. Ein Text, der nicht passt, wird kleiner oder bricht in weitere '
                 + 'Zeilen um. Mit „Größe beibehalten" bleibt er so groß und läuft über das Feld hinaus weiter. '
@@ -2578,6 +2637,9 @@ volumes:
                 + 'einem Format wie Postleitzahl, eine Zahl zwischen zwei Grenzen oder nur ganz. Eine Auswahl bietet '
                 + 'genau ihre Einträge an. Eine Antwort außerhalb der Grenzen nimmt Ember nicht an. Liegt ein '
                 + 'Vorschlag außerhalb, gilt er als nicht beantwortet.',
+            questionsUnusedText: 'Kommt eine Abfrage in keinem Text der Vorlage mehr vor, erscheint „Ungenutzte '
+                + 'Abfragen entfernen". Nach einer Rückfrage mit der Liste dieser Abfragen verschwinden sie aus der '
+                + 'Vorlage. Endgültig entfernt sind sie erst, wenn du die Vorlage speicherst.',
             wordFormTitle: 'Word-Formular importieren',
             wordFormText: 'Hast du ein Formular als Word-Datei mit Feldern zum Ausfüllen, wähle in der Liste der '
                 + 'Vorlagen „Aus Word-Formular erstellen". Ember macht daraus eine PDF-Vorlage mit demselben Aussehen '
@@ -2607,12 +2669,15 @@ volumes:
                 + 'verkleinere sie in Prozent und aktualisiere die Vorschau. Die Felder der Vorlage drucken in '
                 + 'derselben Schrift und Größe wie der Text an ihrer Stelle.',
             pronounsTitle: 'Pronomen und Sprache',
-            pronounsText: 'Pronomen folgen dem Geschlechtsfeld der Organisation: Jede Antwort dort legt fest, welche Pronomen in '
-                + 'Dokumenten stehen, je Sprache, oder dass der Vorname steht. Ohne Antwort steht ebenfalls der '
-                + 'Vorname. Die Sprache der Vorlage stellst du unter Allgemein ein.',
+            pronounsText: 'Pronomen und Anrede folgen dem Geschlechtsfeld der Organisation: Jede Antwort dort legt fest, '
+                + 'welche Pronomen und welche Anrede in Dokumenten stehen, je Sprache, oder dass der Vorname und keine '
+                + 'Anrede steht. Ohne Antwort steht ebenfalls der Vorname. Jede Person hat ihre eigenen, nach ihrer '
+                + 'eigenen Antwort, im Bereich der Person unter Pronomen. Die Sprache der Vorlage stellst du unter '
+                + 'Allgemein ein.',
             pronounsNameText: 'Pronomen-Platzhalter gibt es als er/sie, ihn/sie, ihm/ihr und sein/ihr, jeweils auch '
                 + 'für den Satzanfang. Sein/ihr gibt es zusätzlich mit Endung, etwa seine/ihre oder seinen/ihren. '
-                + 'Steht der Vorname, wird beim Besitz „Lenas" geschrieben, ohne Endung.',
+                + 'Steht der Vorname, wird beim Besitz „Lenas" geschrieben, ohne Endung. Die Anrede ist Herr, Frau '
+                + 'oder nichts, etwa für „Sehr geehrte Frau Weber".',
             selfServiceTitle: 'Für wen',
             selfServiceText: '„Für wen“ legt fest, für welche Mitglieder die Vorlage erstellt wird, ganz gleich von wem: '
                 + 'von der Verwaltung, in Serien, vor Ort, bei Terminen und von den Mitgliedern selbst. So erscheint eine '
@@ -5358,7 +5423,9 @@ volumes:
             invites: 'Einladungslinks',
             invitesText: 'Jeder Einladungslink kann einmal (oder mehrfach) benutzt werden. Teile den Link per E-Mail oder Nachricht. Nach der Anmeldung erhält der Nutzer einen persönlichen Link, um seinen Status einzusehen.',
             scoring: 'Bewertungsformel',
-            scoringText: 'Du kannst eine Formel definieren, um jeden Eintrag automatisch mit einer Punktzahl zu bewerten. Die Formel verwendet die Feldnamen als Variablen.',
+            scoringText: 'Eine Formel bewertet jeden Eintrag mit einer Punktzahl. Felder stehen darin in eckigen Klammern. Eine offene Klammer bietet die Felder an, ein Wort die Funktionen, und nach == stehen die Antworten eines Auswahlfelds zur Wahl. Ein Fehler ist unter der Eingabe markiert, mit der Stelle, an der er beginnt.',
+            compare: 'Texte vergleichen',
+            compareText: "Ein Feld vergleichst du ohne Anführungszeichen um das Feld, nur der Text steht in Anführungszeichen. Groß- und Kleinschreibung zählen dabei nicht. Bedingungen verbindest du mit && (und) und {'|'}{'|'} (oder), ein ! davor kehrt eine um.",
             formulaSyntax: 'Formel-Syntax',
             fieldRef: 'Feld-Referenz',
             fieldRefText: 'Verwende den Feldnamen in eckigen Klammern, um den Wert eines Feldes einzusetzen, z.B. [Alter].',
@@ -5368,7 +5435,7 @@ volumes:
             generatedFields: 'Automatische Felder',
             generatedFieldsText: 'Diese Felder werden automatisch berechnet und können in der Formel verwendet werden:',
             waitDays: 'Wartezeit in Tagen',
-            ageField: 'Berechnetes Alter aus einem Datumsfeld (z.B. alter_Geburtstag)',
+            ageField: 'Volle Jahre aus einem Datumsfeld, ein leeres Datum zählt als 0',
             confirmation: 'Bestätigung alle 6 Monate',
             confirmationText: 'Einträge müssen regelmäßig bestätigt werden (Standard: alle 180 Tage). Wenn eine Person nicht bestätigt, wird sie per E-Mail erinnert. Nach 30 weiteren Tagen ohne Bestätigung wird der Eintrag automatisch entfernt.',
             noMailTitle: 'Warteliste ohne E-Mails',
@@ -9659,7 +9726,8 @@ volumes:
                 ageDoubled: '[Alter] * 2',
                 ageConditional: '[Alter] > 8 ? [Alter] * 2 : [Alter]',
                 waitDaysField: '[wartezeit_tage]',
-                birthdayAgeField: '[alter_Geburtstag]',
+                birthdayAgeField: 'age([Geburtsdatum])',
+                textCompare: '[Erfahrung] == "fortgeschritten" && [Alter] >= 10 ? 10 : 0',
                 phoneNumber: 'Telefonnummer',
             },
             news: {

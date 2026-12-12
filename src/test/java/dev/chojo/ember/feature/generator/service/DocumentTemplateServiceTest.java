@@ -22,6 +22,8 @@ import dev.chojo.ember.feature.generator.entity.LetterPage;
 import dev.chojo.ember.feature.generator.entity.LetterPart;
 import dev.chojo.ember.feature.generator.entity.Placeholder;
 import dev.chojo.ember.feature.generator.entity.SignatureRole;
+import dev.chojo.ember.feature.generator.entity.TemplateQuestion;
+import dev.chojo.ember.feature.generator.entity.TemplateQuestionKind;
 import dev.chojo.ember.feature.generator.entity.TemplateSigning;
 import dev.chojo.ember.feature.generator.repository.DocumentTemplateRepository;
 import dev.chojo.ember.feature.generator.repository.LetterEdgeRepository;
@@ -47,6 +49,8 @@ import tools.jackson.databind.node.JsonNodeFactory;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.divider;
 import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.fillIn;
@@ -87,20 +91,28 @@ class DocumentTemplateServiceTest extends RepositoryTestBase {
     private static int trialField;
     private static int unaskedField;
     private static int allergiesField;
+    private static int badgeField;
+    private static int genderField;
 
     @BeforeAll
     static void setup() {
         station = stationRepo.create("Template Service Wache");
         owner = new Owner.Station(station.id());
         var account = accountRepo.create("template-service@test.com", "Tara", "Vorlage");
-        stationMemberRepo.create(station.id(), account.id());
+        var author = stationMemberRepo.create(station.id(), account.id());
         authorId = account.id();
+        var child = stationMemberRepo.create(
+                station.id(),
+                accountRepo.create("template-child@test.com", "Kim", "Kind").id());
+        stationMemberRepo.addManager(author.id(), child.id());
         textField = field("Schule", ProfileFieldScope.MEMBER, ProfileFieldScope.GUARDIAN);
         guardianField = field("Arbeitgeber", ProfileFieldScope.GUARDIAN);
         trialField = field("Schnupperwunsch", ProfileFieldScope.TRIAL);
         unaskedField = field("Ungefragt");
         memberQuestion("Medizinisches", FieldType.SECTION, 1);
         allergiesField = memberQuestion("Allergien", FieldType.TEXT, 2);
+        badgeField = memberQuestion("Schwimmabzeichen", FieldType.CHOICE, 3, "Bronze", "Silber", " ", "Gold", "Silber");
+        genderField = memberQuestion("Geschlecht", FieldType.GENDER, 4, "weiblich", "männlich", "divers");
 
         var media = mock(MediaLibraryService.class);
         when(media.findByHash(any(), anyString())).thenReturn(Optional.empty());
@@ -141,10 +153,15 @@ class DocumentTemplateServiceTest extends RepositoryTestBase {
         return id;
     }
 
-    /** A question on the member's form, at the given place. */
-    private static int memberQuestion(String name, FieldType type, int position) {
+    /** A question on the member's form, at the given place, offering the answers given where it is a choice. */
+    private static int memberQuestion(String name, FieldType type, int position, String... options) {
+        var config = options.length == 0
+                ? ProfileFieldConfig.empty()
+                : ProfileFieldConfig.parse(Stream.of(options)
+                        .map(option -> '"' + option + '"')
+                        .collect(Collectors.joining(",", "{\"options\":[", "]}")));
         int id = profileFieldRepo
-                .create(station.id(), name, type, ProfileFieldConfig.empty(), false, false, null)
+                .create(station.id(), name, type, config, false, false, null)
                 .id();
         profileFieldRepo.assignToRole(id, ProfileFieldScope.MEMBER, position, null, null, null);
         return id;
@@ -796,6 +813,196 @@ class DocumentTemplateServiceTest extends RepositoryTestBase {
                 .allMatch(Placeholder::informal));
     }
 
+    /** A check can be ticked by one answer of a choice or of the gender question, exactly as it is filled in. */
+    @Test
+    void theCatalogueListsTheAnswersOfAChoiceAndOfTheGenderQuestion() {
+        assertEquals(
+                List.of("Bronze", "Silber", "Gold"),
+                placeholder("profile." + badgeField).values());
+        assertEquals(
+                List.of("weiblich", "männlich", "divers"),
+                placeholder("profile." + genderField).values());
+        assertEquals(List.of(), placeholder("profile." + textField).values());
+        assertEquals(List.of(), placeholder("member.firstName").values());
+    }
+
+    /**
+     * Every key of a function is held to the rules of a key on its own, and a function written wrongly is
+     * refused like an unknown placeholder.
+     */
+    @Test
+    void functionsOfPlaceholdersAreHeldToTheRulesOfTheirKeys() {
+        var saved = service.create(
+                owner,
+                letter(
+                                "Funktion",
+                                "{{coalesce(member.calledName, member.firstName)}}",
+                                "{{join(\", \", today|long, station.name)}}")
+                        .build(),
+                authorId);
+        assertEquals(
+                List.of(
+                        "{{coalesce(member.calledName, member.firstName)}}",
+                        "{{join(\", \", today|long, station.name)}}"),
+                texts(saved.body()));
+
+        for (String text : List.of(
+                "{{coalesce(member.firstName, member.shoeSize)}}",
+                "{{concat(\"x\", member.shoeSize)}}",
+                "{{join(\" \")}}",
+                "{{first(member.firstName, member.lastName)}}",
+                "{{coalesce(member.firstName member.lastName)}}")) {
+            refused(
+                    DocumentRefusal.DOCUMENT_TEMPLATE_PLACEHOLDER_UNKNOWN,
+                    () -> service.create(owner, letter("Falsch", text).build(), authorId));
+        }
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_DATE_FORMAT_INVALID,
+                () -> service.create(
+                        owner,
+                        letter("Format", "{{coalesce(member.birthDate|QQ, today)}}")
+                                .build(),
+                        authorId));
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_FORMAT_NOT_A_DATE,
+                () -> service.create(
+                        owner,
+                        letter("Kein Datum", "{{join(\" \", member.firstName|long, today)}}")
+                                .build(),
+                        authorId));
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_APPOINTMENT_VALUES_OUTSIDE,
+                () -> service.create(
+                        owner,
+                        letter("Termin", "{{coalesce(event.name, station.name)}}")
+                                .build(),
+                        authorId));
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_CALLED_NAME_IN_LEGAL,
+                () -> service.create(
+                        owner,
+                        letter("Rufname", "{{coalesce(member.calledName, member.firstName)}}")
+                                .legal()
+                                .build(),
+                        authorId));
+    }
+
+    /**
+     * The gender stands with every person's details, offering the answers of the gender field, and no longer among
+     * the profile answers; the keys templates wrote before, the gender as a profile answer and the member's
+     * pronouns without a person, stay known under the labels of what took their place but are not offered.
+     */
+    @Test
+    void theGenderIsAValueOfEveryPersonAndOlderKeysStayKnown() {
+        var gender = placeholder("guardian2.gender");
+        var older = placeholder("profile." + genderField);
+        var pronoun = placeholder("pronoun.subject");
+
+        assertEquals(List.of("weiblich", "männlich", "divers"), gender.values());
+        assertTrue(gender.offered());
+        assertFalse(older.offered());
+        assertEquals(placeholder("member.gender").label(), older.label());
+        assertFalse(pronoun.offered());
+        assertEquals(placeholder("member.pronoun.subject").label(), pronoun.label());
+        assertNotNull(service.create(
+                owner,
+                letter("Ältere Schlüssel", "{{pronoun.subject}} {{profile." + genderField + "}}")
+                        .build(),
+                authorId));
+    }
+
+    /**
+     * An organisation where nobody has a guardian offers no guardian values; they stay known, so a template that
+     * names them keeps its labels. Once a member has a guardian, they are offered.
+     */
+    @Test
+    void guardiansAreOfferedOnlyWhereAMemberHasOne() {
+        var lonely = new Owner.Station(
+                stationRepo.create("Template Service Ohne Eltern").id());
+        var guardian = service.catalogue(lonely).placeholders().stream()
+                .filter(candidate -> candidate.key().equals("guardian1.firstName"))
+                .findFirst()
+                .orElseThrow();
+
+        assertFalse(guardian.offered());
+        assertEquals("Erziehungsberechtigte 1: Vorname", guardian.label());
+        assertTrue(placeholder("guardian1.firstName").offered());
+        assertTrue(placeholder("guardian2.profile." + guardianField).offered());
+    }
+
+    /** The mail address stands with the member's details and may go into a legal document. */
+    @Test
+    void theCatalogueOffersTheMailAddressWithTheMembersDetails() {
+        var email = placeholder("member.email");
+
+        assertEquals("E-Mail-Adresse", email.label());
+        assertEquals(List.of("Mitglied", "Stammdaten", "E-Mail-Adresse"), email.path());
+        assertFalse(email.informal());
+        assertNotNull(service.create(
+                owner, letter("Kontakt", "{{member.email}}").legal().build(), authorId));
+    }
+
+    /**
+     * A question the author adds or renames takes a label of its own: none of the template's other questions and
+     * none of the owner's values may carry it, whatever its case. A clash brought about later by a new profile
+     * question does not stop the template from being saved again.
+     */
+    @Test
+    void aQuestionAddedOrRenamedIsRefusedALabelAlreadyInUse() {
+        var place = new TemplateQuestion("ort", "Ort", TemplateQuestionKind.TEXT, "", false);
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_QUESTION_LABEL_TAKEN,
+                () -> service.create(
+                        owner,
+                        letter("Zweimal", "{{ask.ort}}")
+                                .questions(
+                                        place,
+                                        new TemplateQuestion("stadt", " ort ", TemplateQuestionKind.TEXT, "", false))
+                                .build(),
+                        authorId));
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_QUESTION_LABEL_TAKEN,
+                () -> service.create(
+                        owner,
+                        letter("Wie ein Wert", "{{ask.vorname}}")
+                                .questions(new TemplateQuestion(
+                                        "vorname", "vorname", TemplateQuestionKind.TEXT, "", false))
+                                .build(),
+                        authorId));
+
+        var course = new TemplateQuestion("kurs", "Lehrgang", TemplateQuestionKind.TEXT, "", false);
+        var request =
+                letter("Lehrgangsnachweis", "{{ask.kurs}}").questions(course).build();
+        var saved = service.create(owner, request, authorId);
+        memberQuestion("Lehrgang", FieldType.TEXT, 5);
+
+        assertNotNull(service.update(owner, saved.id(), request, authorId));
+        refused(
+                DocumentRefusal.DOCUMENT_TEMPLATE_QUESTION_LABEL_TAKEN,
+                () -> service.update(
+                        owner,
+                        saved.id(),
+                        letter("Lehrgangsnachweis", "{{ask.kurs}}")
+                                .questions(new TemplateQuestion("kurs", "Schule", TemplateQuestionKind.TEXT, "", false))
+                                .build(),
+                        authorId));
+    }
+
+    /** A guardian and the issuer are named in full like the member. */
+    @Test
+    void everyFullNameReadsTheSame() {
+        assertEquals("Vor- und Nachname", placeholder("member.fullName").label());
+        assertEquals(
+                "Erziehungsberechtigte 1: Vor- und Nachname",
+                placeholder("guardian1.fullName").label());
+        assertEquals(
+                "Erziehungsberechtigte 2: Vor- und Nachname",
+                placeholder("guardian2.fullName").label());
+        assertEquals(
+                "Ausstellende Person: Vor- und Nachname",
+                placeholder("issuer.fullName").label());
+    }
+
     @Test
     void theCatalogueNamesWhatEachPartOfALetterHolds() {
         var parts = service.catalogue(owner).letterParts();
@@ -851,11 +1058,14 @@ class DocumentTemplateServiceTest extends RepositoryTestBase {
                 List.of("Erziehungsberechtigte 2", "Profil", "Schule"),
                 placeholder("guardian2.profile." + textField).path());
         assertEquals(
-                List.of("Pronomen", "Wer (er / sie)", "Er / Sie / Vorname (Satzanfang)"),
-                placeholder("pronoun.subject.start").path());
+                List.of("Mitglied", "Pronomen", "Wer (er / sie)", "Er / Sie / Vorname (Satzanfang)"),
+                placeholder("member.pronoun.subject.start").path());
         assertEquals(
-                List.of("Pronomen", "Wessen (sein / ihr)", "Am Satzanfang", "Seinen / Ihren / Vornamens"),
-                placeholder("pronoun.possessive.start.en").path());
+                List.of("Mitglied", "Pronomen", "Wessen (sein / ihr)", "Am Satzanfang", "Seinen / Ihren / Vornamens"),
+                placeholder("member.pronoun.possessive.start.en").path());
+        assertEquals(
+                List.of("Erziehungsberechtigte 1", "Pronomen", "Anrede (Herr / Frau)", "Herr / Frau / nichts"),
+                placeholder("guardian1.pronoun.salutation").path());
         assertEquals(
                 List.of("Organisation", "Name der Organisation"),
                 placeholder("station.name").path());

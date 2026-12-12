@@ -70,7 +70,8 @@ function setKind(written: string | number | null | undefined) {
     </LabelledField>
     <LabelledField :label="t('documentTemplates.questions.suggestion')" :help="t(`documentTemplates.questions.suggestionHelp.${question.kind}`)">
       <PlaceholderTextInput v-model="question.suggestion" :placeholders="placeholders" :legal="legal"
-                            :prompt="t('documentTemplates.questions.suggestionPlaceholder')"/>
+                            :prompt="t('documentTemplates.questions.suggestionPlaceholder')"
+                            :aria-label="t('documentTemplates.questions.suggestion')"/>
     </LabelledField>
     <LabelledField :label="t('documentTemplates.questions.key')" :help="t('documentTemplates.questions.keyHelp', {written})">
       <TextInput v-model="question.key" data-testid="template-question-key"/>

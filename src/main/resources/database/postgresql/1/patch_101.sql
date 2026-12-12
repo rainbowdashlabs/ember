@@ -2245,6 +2245,73 @@ COMMENT ON COLUMN ember_schema.profile_field_group_access.field_id IS 'The stati
 COMMENT ON COLUMN ember_schema.profile_field_group_access.group_id IS 'The member group looking after it, of the same station as the field.';
 COMMENT ON COLUMN ember_schema.profile_field_group_access.access IS 'READ to read the answers, EDIT to read and write them.';
 
+-- A check field and a check box of an uploaded form can be ticked by a condition, so three boxes bound to the same
+-- answer tick exactly one of them, and a box can stand for "neither of these".
+
+ALTER TABLE ember_schema.document_template_field
+    ADD COLUMN IF NOT EXISTS check_condition TEXT NULL;
+
+ALTER TABLE ember_schema.document_template_form_binding
+    ADD COLUMN IF NOT EXISTS check_condition TEXT NULL;
+
+COMMENT ON COLUMN ember_schema.document_template_field.check_condition IS
+    'For a check field: the formula over the template''s placeholders that prints the cross where it holds, such as member.gender == "divers". NULL prints the cross where the filled text means yes.';
+COMMENT ON COLUMN ember_schema.document_template_form_binding.check_condition IS
+    'For a check box: the formula over the template''s placeholders that ticks the box where it holds. NULL ticks it where the filled text means yes.';
+
+-- Waiting-list formulas no longer paste the values of fields into their text, so a field written in quotes, as in
+-- "[Erfahrung]" == "fortgeschritten", would now be the words in the quotes. Such a field loses its quotes once.
+
+UPDATE ember_schema.waiting_list
+SET scoring_formula = regexp_replace(scoring_formula, '"(\[[^]"]*\])"', '\1', 'g')
+WHERE scoring_formula ~ '"\[[^]"]*\]"';
+
+-- The pronouns of a gender field's answer gain the salutation before the surname. An answer whose words are those
+-- of a predefined answer takes its salutation (Frau, Herr, Ms, Mr); any other answer takes none, so nothing stands
+-- before its surname.
+
+CREATE OR REPLACE FUNCTION pg_temp.with_salutations(pronouns JSONB) RETURNS JSONB AS
+$$
+SELECT COALESCE(jsonb_object_agg(answer.key, CASE WHEN jsonb_typeof(answer.value) <> 'object' THEN answer.value ELSE (
+    SELECT COALESCE(jsonb_object_agg(language.key,
+        CASE
+            WHEN jsonb_typeof(language.value) <> 'object' OR language.value ? 'salutation' THEN language.value
+            ELSE language.value || jsonb_build_object('salutation',
+                CASE
+                    WHEN language.key = 'de' AND language.value ->> 'subject' = 'sie'
+                        AND language.value ->> 'possessive' = 'ihr' THEN 'Frau'
+                    WHEN language.key = 'de' AND language.value ->> 'subject' = 'er'
+                        AND language.value ->> 'possessive' = 'sein' THEN 'Herr'
+                    WHEN language.key = 'en' AND language.value ->> 'subject' = 'she' THEN 'Ms'
+                    WHEN language.key = 'en' AND language.value ->> 'subject' = 'he' THEN 'Mr'
+                END)
+        END), '{}'::JSONB)
+    FROM jsonb_each(answer.value) AS language) END), '{}'::JSONB)
+FROM jsonb_each(pronouns) AS answer;
+$$ LANGUAGE sql IMMUTABLE;
+
+UPDATE ember_schema.profile_field
+SET config = jsonb_set(config, '{pronouns}', pg_temp.with_salutations(config -> 'pronouns'))
+WHERE field_type = 'GENDER'
+  AND jsonb_typeof(config -> 'pronouns') = 'object';
+
+UPDATE ember_schema.cluster_profile_field
+SET config = jsonb_set(config, '{pronouns}', pg_temp.with_salutations(config -> 'pronouns'))
+WHERE field_type = 'GENDER'
+  AND jsonb_typeof(config -> 'pronouns') = 'object';
+
+-- A document can read the values of the issuer and of whoever creates it like those of the member and the
+-- guardians, and records them among the people whose data it holds.
+
+ALTER TABLE ember_schema.document_generation_subject
+    DROP CONSTRAINT IF EXISTS document_generation_subject_role_check;
+
+ALTER TABLE ember_schema.document_generation_subject
+    ADD CONSTRAINT document_generation_subject_role_check CHECK (role IN ('MEMBER', 'GUARDIAN', 'ISSUER', 'CREATOR'));
+
+COMMENT ON COLUMN ember_schema.document_generation_subject.role IS
+    'MEMBER for the member the document is about, GUARDIAN for a guardian, ISSUER for the issuer and CREATOR for whoever created it, where the document holds their data.';
+
 -- A waiting list can give everybody it takes in a tag, next to its join group.
 
 ALTER TABLE ember_schema.waiting_list

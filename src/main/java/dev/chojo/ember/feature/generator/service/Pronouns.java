@@ -21,7 +21,8 @@ import java.util.Locale;
  * language, the official first name stands wherever a pronoun would, and its genitive stands for the
  * possessive: "Lenas", and "Max'" for a name ending in a hissing sound. A possessive's ending is added
  * to a pronoun only ("seinen"); the name takes none. A pronoun at the start of a sentence is written
- * with a capital; a name already has one.
+ * with a capital; a name already has one. The salutation is the one word that has no stand-in: without one,
+ * nothing stands before the surname.
  */
 public final class Pronouns {
 
@@ -38,10 +39,11 @@ public final class Pronouns {
      */
     public static String of(
             PronounKey pronoun, @Nullable PronounSet words, String firstName, DocumentLanguage language) {
-        if (words == null) {
+        if (words == null || pronoun.role() != PronounRole.SALUTATION && !words.hasPronouns()) {
             return switch (pronoun.role()) {
                 case POSSESSIVE -> genitive(firstName, language);
                 case SUBJECT, OBJECT, DATIVE -> firstName;
+                case SALUTATION -> "";
             };
         }
         String ending =

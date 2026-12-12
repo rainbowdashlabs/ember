@@ -6,9 +6,16 @@
 package dev.chojo.ember.feature.generator.service.wordform;
 
 import dev.chojo.ember.feature.generator.entity.BuiltInPlaceholder;
+import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
+import dev.chojo.ember.feature.generator.entity.PersonPlaceholder;
+import dev.chojo.ember.feature.generator.entity.PersonRole;
+import dev.chojo.ember.feature.generator.entity.PronounKey;
 import dev.chojo.ember.feature.generator.entity.TemplateQuestionKind;
+import dev.chojo.ember.feature.generator.service.Pronouns;
+import dev.chojo.ember.feature.members.entity.PronounPreset;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -22,16 +29,8 @@ final class FormSamples {
 
     private static final String DAY = "30.09.2026";
 
-    private static final Map<String, String> MEMBER = Map.of(
-            BuiltInPlaceholder.MEMBER_FIRST_NAME.key(), "Max",
-            BuiltInPlaceholder.MEMBER_LAST_NAME.key(), "Mustermann",
-            BuiltInPlaceholder.MEMBER_FULL_NAME.key(), "Max Mustermann",
-            BuiltInPlaceholder.MEMBER_BIRTH_DATE.key(), "01.04.2012",
-            BuiltInPlaceholder.MEMBER_JOIN_DATE.key(), "15.09.2020",
-            BuiltInPlaceholder.MEMBER_AGE.key(), "14",
-            BuiltInPlaceholder.STATION_NAME.key(), "Jugendfeuerwehr Musterstadt",
-            BuiltInPlaceholder.GENERATED_BY.key(), "Erika Musterfrau",
-            BuiltInPlaceholder.TODAY.key(), DAY);
+    private static final Map<String, String> BUILT_IN = Map.of(
+            BuiltInPlaceholder.STATION_NAME.key(), "Jugendfeuerwehr Musterstadt", BuiltInPlaceholder.TODAY.key(), DAY);
 
     private FormSamples() {}
 
@@ -42,7 +41,12 @@ final class FormSamples {
      * @return what the preview fills it with
      */
     static String of(FormSpot spot, @Nullable String memberKey, TemplateQuestionKind kind) {
-        if (memberKey != null) return MEMBER.getOrDefault(memberKey, "A-12345");
+        if (memberKey != null) {
+            return PersonPlaceholder.of(memberKey)
+                    .map(FormSamples::personSample)
+                    .or(() -> PronounKey.parse(memberKey).map(FormSamples::pronounSample))
+                    .orElseGet(() -> BUILT_IN.getOrDefault(memberKey, "A-12345"));
+        }
         String preset = spot.preset();
         return switch (kind) {
             case CHECK -> YES;
@@ -54,5 +58,29 @@ final class FormSamples {
                         : spot.limits().choices().stream().findFirst().orElse("Auswahl");
             case TEXT -> preset == null ? "Beispieltext" : preset;
         };
+    }
+
+    /** A value of a person as long as a real one: the member is Max, a guardian Maria, anyone else Erika. */
+    private static String personSample(PersonPlaceholder placeholder) {
+        boolean member = placeholder.role() == PersonRole.MEMBER;
+        boolean guardian = placeholder.role().ofTheMember() && !member;
+        String first = member ? "Max" : guardian ? "Maria" : "Erika";
+        String last = member || guardian ? "Mustermann" : "Musterfrau";
+        return switch (placeholder.field()) {
+            case FIRST_NAME, CALLED_NAME -> first;
+            case LAST_NAME -> last;
+            case FULL_NAME -> first + " " + last;
+            case BIRTH_DATE -> member ? "01.04.2012" : "12.06.1984";
+            case AGE -> member ? "14" : "42";
+            case JOIN_DATE -> "15.09.2020";
+            case USER_TYPE -> "Mitglied";
+            case EMAIL -> first.toLowerCase(Locale.ROOT) + "@example.org";
+            case GENDER -> member ? "männlich" : "weiblich";
+        };
+    }
+
+    /** A pronoun or salutation as the male preset writes it in German: er, seinen, Herr. */
+    private static String pronounSample(PronounKey pronoun) {
+        return Pronouns.of(pronoun, PronounPreset.MALE.in(DocumentLanguage.DE), "Max", DocumentLanguage.DE);
     }
 }

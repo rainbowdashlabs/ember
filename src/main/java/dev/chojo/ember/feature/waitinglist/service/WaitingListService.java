@@ -61,6 +61,7 @@ import dev.chojo.ember.feature.waitinglist.repository.WaitingListRepository;
 import dev.chojo.ember.lifecycle.Schedule;
 import dev.chojo.ember.lifecycle.ScheduledTask;
 import dev.chojo.ember.lifecycle.TaskSource;
+import dev.chojo.ember.util.formula.Formula;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -81,7 +82,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Singleton
@@ -1175,10 +1175,11 @@ public class WaitingListService implements TaskSource {
                 .filter(e -> e.status() == WaitingListEntryStatus.WAITING)
                 .toList();
         record Scored(WaitingListEntry e, double score) {}
+        var formula = ScoreEvaluator.read(list.scoringFormula());
         var ranked = waiting.stream()
                 .map(e -> {
                     var values = repository.findEntryValues(e.id());
-                    return new Scored(e, evaluateScore(e, values, fields, list.scoringFormula()));
+                    return new Scored(e, evaluateScore(e, values, fields, formula));
                 })
                 .sorted((a, b) -> {
                     int cmp = Double.compare(b.score(), a.score());
@@ -1263,12 +1264,36 @@ public class WaitingListService implements TaskSource {
         return age.map(years -> years < minAge).orElse(false);
     }
 
+    /**
+     * @param entry   the entry on the list
+     * @param values  its answers
+     * @param fields  the fields of the list
+     * @param formula the list's score formula, or null or blank for none
+     * @return the entry's score, zero without a formula
+     */
     public double evaluateScore(
             WaitingListEntry entry,
             List<WaitingListEntryValue> values,
             List<WaitingListField> fields,
             @Nullable String formula) {
-        if (formula == null || formula.isBlank()) return 0.0;
+        return evaluateScore(entry, values, fields, ScoreEvaluator.read(formula));
+    }
+
+    /**
+     * Scores an entry with a formula read once for the whole list.
+     *
+     * @param entry   the entry on the list
+     * @param values  its answers
+     * @param fields  the fields of the list
+     * @param formula the list's score formula as {@link ScoreEvaluator#read(String)} gave it, null for none
+     * @return the entry's score, zero without a formula
+     */
+    public double evaluateScore(
+            WaitingListEntry entry,
+            List<WaitingListEntryValue> values,
+            List<WaitingListField> fields,
+            @Nullable Formula formula) {
+        if (formula == null) return 0.0;
         Map<String, String> variables = new HashMap<>();
         for (var field : fields) {
             String value = values.stream()
@@ -1281,7 +1306,7 @@ public class WaitingListService implements TaskSource {
         }
 
         putWaitingTime(variables, entry);
-        return ScoreEvaluator.evaluate(substituteAgeCalls(formula, variables), variables);
+        return ScoreEvaluator.score(formula, variables, LocalDate.now());
     }
 
     private static void putWaitingTime(Map<String, String> variables, WaitingListEntry entry) {
@@ -1290,29 +1315,6 @@ public class WaitingListService implements TaskSource {
         variables.put("wartezeit_monate", String.valueOf(waitingDays / 30));
         variables.put("wartezeit_quartale", String.valueOf(waitingDays / 91));
         variables.put("wartezeit_jahre", String.valueOf(waitingDays / 365));
-    }
-
-    /** Replaces every {@code age([field])} call with the age in years the field's date gives today. */
-    private static String substituteAgeCalls(String formula, Map<String, String> variables) {
-        var agePattern = Pattern.compile("age\\(\\[([^]]+)]\\)");
-        var matcher = agePattern.matcher(formula);
-        var sb = new StringBuilder();
-        while (matcher.find()) {
-            String fieldName = matcher.group(1);
-            String dateValue = variables.getOrDefault(fieldName, "");
-            long age = 0;
-            if (!dateValue.isEmpty()) {
-                try {
-                    var birthDate = LocalDate.parse(dateValue);
-                    age = ChronoUnit.YEARS.between(birthDate, LocalDate.now());
-                } catch (Exception e) {
-                    log.warn("Field '{}' does not hold a date, its age counts as 0 in the score", fieldName, e);
-                }
-            }
-            matcher.appendReplacement(sb, String.valueOf(age));
-        }
-        matcher.appendTail(sb);
-        return sb.toString();
     }
 
     /**

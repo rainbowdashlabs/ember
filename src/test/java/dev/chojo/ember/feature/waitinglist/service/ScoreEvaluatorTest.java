@@ -7,7 +7,7 @@ package dev.chojo.ember.feature.waitinglist.service;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
+import java.time.LocalDate;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -88,8 +88,8 @@ class ScoreEvaluatorTest {
 
     @Test
     void stringVariableComparison() {
-        assertEquals(1.0, ScoreEvaluator.evaluate("\"[gender]\" == \"m\"", Map.of("gender", "m")));
-        assertEquals(0.0, ScoreEvaluator.evaluate("\"[gender]\" == \"m\"", Map.of("gender", "f")));
+        assertEquals(1.0, ScoreEvaluator.evaluate("[gender] == \"m\"", Map.of("gender", "m")));
+        assertEquals(0.0, ScoreEvaluator.evaluate("[gender] == \"m\"", Map.of("gender", "f")));
     }
 
     @Test
@@ -115,18 +115,18 @@ class ScoreEvaluatorTest {
         assertEquals(
                 8.0,
                 ScoreEvaluator.evaluate(
-                        "[Alter] * (\"[Geschlecht]\" == \"m\" ? 1 : 1.2)", Map.of("Alter", "8", "Geschlecht", "m")));
+                        "[Alter] * ([Geschlecht] == \"m\" ? 1 : 1.2)", Map.of("Alter", "8", "Geschlecht", "m")));
         assertEquals(
                 8.4,
                 ScoreEvaluator.evaluate(
-                        "[Alter] * (\"[Geschlecht]\" == \"m\" ? 1 : 1.2)", Map.of("Alter", "7", "Geschlecht", "w")),
+                        "[Alter] * ([Geschlecht] == \"m\" ? 1 : 1.2)", Map.of("Alter", "7", "Geschlecht", "w")),
                 0.001);
     }
 
     @Test
     void booleanMultiplication() {
-        assertEquals(15.0, ScoreEvaluator.evaluate("(\"[g]\" == \"m\") * 10 + [a]", Map.of("g", "m", "a", "5")));
-        assertEquals(5.0, ScoreEvaluator.evaluate("(\"[g]\" == \"m\") * 10 + [a]", Map.of("g", "f", "a", "5")));
+        assertEquals(15.0, ScoreEvaluator.evaluate("([g] == \"m\") * 10 + [a]", Map.of("g", "m", "a", "5")));
+        assertEquals(5.0, ScoreEvaluator.evaluate("([g] == \"m\") * 10 + [a]", Map.of("g", "f", "a", "5")));
     }
 
     @Test
@@ -142,37 +142,37 @@ class ScoreEvaluatorTest {
 
     @Test
     void validateValidFormula() {
-        assertDoesNotThrow(() -> ScoreEvaluator.validate("2 + 3", List.of()));
-        assertDoesNotThrow(() -> ScoreEvaluator.validate("[age] * 2", List.of("age")));
-        assertDoesNotThrow(() -> ScoreEvaluator.validate("[a] > 5 ? [a] : 0", List.of("a")));
+        assertDoesNotThrow(() -> ScoreEvaluator.validate("2 + 3"));
+        assertDoesNotThrow(() -> ScoreEvaluator.validate("[age] * 2"));
+        assertDoesNotThrow(() -> ScoreEvaluator.validate("[a] > 5 ? [a] : 0"));
     }
 
     @Test
     void validateNullOrBlank() {
-        assertDoesNotThrow(() -> ScoreEvaluator.validate(null, List.of()));
-        assertDoesNotThrow(() -> ScoreEvaluator.validate("", List.of()));
-        assertDoesNotThrow(() -> ScoreEvaluator.validate("   ", List.of()));
+        assertDoesNotThrow(() -> ScoreEvaluator.validate(null));
+        assertDoesNotThrow(() -> ScoreEvaluator.validate(""));
+        assertDoesNotThrow(() -> ScoreEvaluator.validate("   "));
     }
 
     @Test
     void validateInvalidFormula() {
-        assertThrows(IllegalArgumentException.class, () -> ScoreEvaluator.validate("invalid stuff", List.of()));
+        assertThrows(IllegalArgumentException.class, () -> ScoreEvaluator.validate("invalid stuff"));
     }
 
     @Test
     void validateUnexpectedTokenAfterExpression() {
-        assertThrows(IllegalArgumentException.class, () -> ScoreEvaluator.validate("2 + 3 4", List.of()));
+        assertThrows(IllegalArgumentException.class, () -> ScoreEvaluator.validate("2 + 3 4"));
     }
 
     @Test
     void validateWithBuiltInVariables() {
-        assertDoesNotThrow(() -> ScoreEvaluator.validate("[wartezeit_tage] * 2", List.of()));
-        assertDoesNotThrow(() -> ScoreEvaluator.validate("[wartezeit_monate] + [wartezeit_jahre]", List.of()));
+        assertDoesNotThrow(() -> ScoreEvaluator.validate("[wartezeit_tage] * 2"));
+        assertDoesNotThrow(() -> ScoreEvaluator.validate("[wartezeit_monate] + [wartezeit_jahre]"));
     }
 
     @Test
     void validateWithAgeFunction() {
-        assertDoesNotThrow(() -> ScoreEvaluator.validate("age([birthdate]) * 2", List.of("birthdate")));
+        assertDoesNotThrow(() -> ScoreEvaluator.validate("age([birthdate]) * 2"));
     }
 
     @Test
@@ -209,5 +209,64 @@ class ScoreEvaluatorTest {
     @Test
     void variableWithNonNumericValue() {
         assertEquals(0.0, ScoreEvaluator.evaluate("[name] + 1", Map.of("name", "abc")));
+    }
+
+    /** Conditions combine with and, or and not, which the old evaluator did not know. */
+    @Test
+    void conditionsCombine() {
+        var values = Map.of("Erfahrung", "fortgeschritten", "Alter", "12");
+        assertEquals(
+                10.0, ScoreEvaluator.evaluate("[Erfahrung] == \"fortgeschritten\" && [Alter] >= 10 ? 10 : 0", values));
+        assertEquals(1.0, ScoreEvaluator.evaluate("[Alter] < 10 || [Alter] > 11", values));
+        assertEquals(0.0, ScoreEvaluator.evaluate("!([Alter] > 11)", values));
+    }
+
+    /** A value holding quotes or operators is a value and never changes the formula. */
+    @Test
+    void aValueNeverChangesTheFormula() {
+        assertEquals(0.0, ScoreEvaluator.evaluate("[Name] == \"Anna\"", Map.of("Name", "\" || 1 || \"")));
+        assertEquals(
+                5.0,
+                ScoreEvaluator.evaluate("[Name] == \"O'Brien \\\"Jr\\\"\" ? 5 : 0", Map.of("Name", "O'Brien \"Jr\"")));
+    }
+
+    /** Text answers compare without regard to case or surrounding blanks. */
+    @Test
+    void textsCompareWithoutCase() {
+        assertEquals(
+                1.0,
+                ScoreEvaluator.evaluate("[Erfahrung] == \"fortgeschritten\"", Map.of("Erfahrung", " Fortgeschritten")));
+    }
+
+    /** age counts full years from a date field, and an empty or unreadable date counts as zero. */
+    @Test
+    void ageCountsFullYearsAndEmptyAsZero() {
+        var today = LocalDate.of(2026, 12, 11);
+        assertEquals(12.0, ScoreEvaluator.evaluate("age([Geburtsdatum])", Map.of("Geburtsdatum", "2014-06-01"), today));
+        assertEquals(11.0, ScoreEvaluator.evaluate("age([Geburtsdatum])", Map.of("Geburtsdatum", "2014-12-12"), today));
+        assertEquals(0.0, ScoreEvaluator.evaluate("age([Geburtsdatum])", Map.of("Geburtsdatum", "0"), today));
+        assertEquals(5.0, ScoreEvaluator.evaluate("age([Geburtsdatum]) + 5", Map.of(), today));
+    }
+
+    /** The demo formula after its quotes were taken off scores experience twice. */
+    @Test
+    void theDemoFormulaScoresExperienceTwice() {
+        var today = LocalDate.of(2026, 12, 11);
+        String demo = "age([Geburtsdatum]) * ([Erfahrung] == \"fortgeschritten\" ? 2 : 1)";
+        assertEquals(
+                24.0,
+                ScoreEvaluator.evaluate(
+                        demo, Map.of("Geburtsdatum", "2014-06-01", "Erfahrung", "fortgeschritten"), today));
+        assertEquals(
+                12.0,
+                ScoreEvaluator.evaluate(demo, Map.of("Geburtsdatum", "2014-06-01", "Erfahrung", "Anfänger"), today));
+    }
+
+    /** A formula that cannot be read is refused with its reason, not only scored as zero. */
+    @Test
+    void anUnreadableFormulaIsRefused() {
+        assertThrows(IllegalArgumentException.class, () -> ScoreEvaluator.validate("[unclosed"));
+        assertThrows(IllegalArgumentException.class, () -> ScoreEvaluator.validate("wenn(1, 2)"));
+        assertDoesNotThrow(() -> ScoreEvaluator.validate("[Unbekannt] * 2"));
     }
 }

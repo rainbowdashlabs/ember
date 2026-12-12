@@ -519,7 +519,7 @@ public class WaitingListRoutes implements Routes {
     private void create(Context ctx) {
         StationSession session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(WaitingListRequest.class);
-        validateFormula(request.scoringFormula(), List.of());
+        validateFormula(request.scoringFormula());
         service.requireMayHandOut(
                 session.member().stationId(),
                 null,
@@ -574,10 +574,7 @@ public class WaitingListRoutes implements Routes {
         var by = StationSession.from(ctx).user();
         service.requireMayHandOut(
                 owned.stationId(), owned, request.testingGroupId(), request.joinGroupId(), request.joinTagId(), by);
-        var fieldNames = service.findFieldsByList(id).stream()
-                .map(WaitingListField::name)
-                .toList();
-        validateFormula(request.scoringFormula(), fieldNames);
+        validateFormula(request.scoringFormula());
         var updated = service.update(
                         id,
                         request.name(),
@@ -799,10 +796,11 @@ public class WaitingListRoutes implements Routes {
         for (var g : allGuardians) {
             guardianMap.computeIfAbsent(g.entryId(), _ -> new ArrayList<>()).add(g);
         }
+        var formula = ScoreEvaluator.read(list.scoringFormula());
         var result = entries.stream()
                 .map(entry -> {
                     var values = service.findEntryValues(entry.id());
-                    double score = service.evaluateScore(entry, values, fields, list.scoringFormula());
+                    double score = service.evaluateScore(entry, values, fields, formula);
                     var entryGuardians = guardianMap.getOrDefault(entry.id(), List.of());
                     var age = service.ageOf(listId, values);
                     return new WaitingListEntryWithScore(
@@ -1156,10 +1154,10 @@ public class WaitingListRoutes implements Routes {
         return message;
     }
 
-    private void validateFormula(@Nullable String formula, List<String> fieldNames) {
+    private void validateFormula(@Nullable String formula) {
         if (formula == null || formula.isBlank()) return;
         try {
-            ScoreEvaluator.validate(formula, fieldNames);
+            ScoreEvaluator.validate(formula);
         } catch (IllegalArgumentException e) {
             log.warn("Invalid scoring formula: {}", formula, e);
             throw WaitingListRefusal.SCORING_FORMULA_NOT_READ.raise();
