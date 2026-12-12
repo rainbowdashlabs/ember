@@ -495,6 +495,12 @@ public class TestProtocolService implements FederationServer {
         log.info("Added {} members to protocol run {}", memberIds.size(), runId);
     }
 
+    /** Takes a member off a run, together with everything recorded for them on it. */
+    public void removeRunMember(int runId, int memberId) {
+        if (repository.removeRunMember(runId, memberId))
+            log.info("Removed member {} from protocol run {}", memberId, runId);
+    }
+
     public boolean lockMember(int runId, int memberId, int lockedBy) {
         var rm = repository.findRunMember(runId, memberId);
         boolean locked = rm.filter(testProtocolRunMember -> repository.lockMember(testProtocolRunMember.id(), lockedBy))

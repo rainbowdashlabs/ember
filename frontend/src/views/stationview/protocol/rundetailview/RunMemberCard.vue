@@ -12,6 +12,7 @@ import ErrorBadge from '@/components/badge/ErrorBadge.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import RunMemberSections from './RunMemberSections.vue'
 import RunMemberTestLink from './RunMemberTestLink.vue'
+import DeleteButton from '@/components/button/DeleteButton.vue'
 import type {RunAttempt, RunMemberWithProgress, TestProtocolSection} from '@/api/generated/schema'
 
 /**
@@ -30,10 +31,13 @@ defineProps<{
   canGrade: boolean
   /** The quiz attempt that counts this entry, where the reader may see it. */
   attempt?: RunAttempt | null
+  /** Whether the member may be taken off the run. */
+  canRemove?: boolean
 }>()
 
 const emit = defineEmits<{
   grade: []
+  remove: []
 }>()
 
 const {t} = useI18n()
@@ -57,6 +61,7 @@ const {t} = useI18n()
         <SuccessBadge v-if="entry.member.completed">{{ t('protocol.completed') }}</SuccessBadge>
         <ErrorBadge v-else-if="entry.member.lockedBy">{{ t('protocol.locked') }}</ErrorBadge>
         <SecondaryBadge v-else>{{ t('protocol.pending') }}</SecondaryBadge>
+        <DeleteButton v-if="canRemove" :label="t('protocol.removeMember')" @click="emit('remove')"/>
       </div>
     </div>
     <RunMemberSections :sections="sections" :done-section-ids="entry.doneSectionIds" :examiner-names="examinerNames"/>

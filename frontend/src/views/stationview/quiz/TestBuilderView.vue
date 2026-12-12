@@ -15,7 +15,6 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import { RestrictionMode, type MemberGroup, type QuizCatalog, type QuizCategory, type QuizSectionDetail, type UserTag } from '@/api/generated/schema'
 import { quiz, memberGroups, userTags } from '@/api'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
-import {useEndFollowsStart} from '@/composables/useEndFollowsStart'
 import { describeFailure } from '@/util/failure'
 import TestMetadataForm from './testbuilderview/TestMetadataForm.vue'
 import {availableQuestions, offerOf, offeredCategoryIds, type CatalogOffer} from './testbuilderview/catalogOffer'
@@ -50,7 +49,6 @@ const shuffle = ref(false)
 const forced = ref(false)
 const startAt = ref('')
 const endAt = ref('')
-useEndFollowsStart(startAt, endAt)
 
 const allGroups = ref<MemberGroup[]>([])
 const allTags = ref<UserTag[]>([])

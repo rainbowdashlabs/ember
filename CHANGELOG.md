@@ -1,12 +1,28 @@
 # Changelog
 
-## v26.28.2
+## v26.28.3
 
-Quiz catalogs can be opened to the quiz block of the public website. The caregiver key of the attendance billing bills a set number of caregivers for the first group of children.
+Test runs choose their examinees by role, group and tag with an And/Or switch, and an open run takes in further members or lets go of some. The caregiver key of the attendance billing bills a set number of caregivers for the first group of children.
 
 ### Improvements
 
+- **Start and end fields work alike everywhere.** Appointments, event groups, attendance sheets, forms and quiz tests ask for a start and an end in the same way. An empty end takes the start, a changed start moves the end along, and an end before the start is pointed out.
 - **Caregiver key with a first group.** The billed attendance report sets how many caregivers the first group of children bills, and every further started group bills one more. The defaults are ten children per caregiver and two caregivers for the first group: two up to ten children, three from eleven and four from twenty-one. Saved filters keep billing as before. An attendance sheet can bill every caregiver present with all their hours, whatever the number of children, for example at a training for caregivers only.
+- **Examinees of a test run.** Role, group and tag choices for a test run combine with an And/Or switch, as in other audience pickers. Before, they always combined with Or, without any indication. Members picked one by one are always included. While a run is open, further members are added the same way, and a member is removed from it. Removing a member deletes the results recorded for them, and the confirmation points this out.
+
+### Fixes
+
+- **Prefills of event groups offered linked fields.** The prefills of an event group's attendance sheet also listed fields that one of the event group's own fields already fills in. These fields are no longer offered there, as in the appointment form.
+- **Cut-off dates in event group appointments.** The start and end of an event group's appointments were drawn so narrow that the day and the time were cut off. They now take half a row each, and an empty end takes the start, as in the appointment form.
+- **Join date of members from the waiting list.** A member taken in from a waiting list kept the day their trial began as their join date, so the trial counted as membership. Joining now sets the join date to the day of joining.
+- **Large numbers moved with an organisation.** In some cases an organisation moved to another server lost large numbers on the way, such as file sizes above 2 GB. They now arrive unchanged.
+- **Hints in dialogs.** The explanation behind an info icon was cut off inside dialogs and showed twice on a desktop browser. It now opens above the icon in full, once.
+- **New appointments read as restricted.** In some cases a newly created appointment was treated as meant for only part of the organisation, so it could not be shared with partners right away. A new appointment is now read as open to everybody unless an audience is set.
+- **Catalog picker in test sections.** In some cases the catalog of a question source in a test section shrank to an empty arrow, so the chosen catalog could not be seen or changed. The picker now keeps its width and the row wraps instead.
+
+## v26.28.2
+
+Quiz catalogs can be opened to the quiz block of the public website. Monitoring pages show correct API response times and name every kind of stored file.
 
 ### Fixes
 

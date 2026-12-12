@@ -11,7 +11,7 @@ import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import TextAreaInput from '@/components/input/text/TextAreaInput.vue'
-import DateTimeInput from '@/components/input/datetime/DateTimeInput.vue'
+import DateTimeRangeInput from '@/components/input/datetime/DateTimeRangeInput.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import NumberInput from '@/components/input/number/NumberInput.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
@@ -56,16 +56,8 @@ function fourteenMatching() {
         <TextInput :model-value="'Jugendflamme Stufe 1 - Wissenstest'" disabled />
         <TextAreaInput :model-value="'Theoretischer Teil der Prüfung'" disabled />
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <FieldLabel hint class="mb-1">{{ t('quiz.tests.startAt') }}</FieldLabel>
-            <DateTimeInput :model-value="'2025-06-15T09:00'" disabled />
-          </div>
-          <div>
-            <FieldLabel hint class="mb-1">{{ t('quiz.tests.endAt') }}</FieldLabel>
-            <DateTimeInput :model-value="'2025-06-15T12:00'" disabled />
-          </div>
-        </div>
+        <DateTimeRangeInput start="2025-06-15T09:00" end="2025-06-15T12:00"
+                            :start-label="t('quiz.tests.startAt')" :end-label="t('quiz.tests.endAt')" disabled />
 
         <div class="flex flex-wrap gap-6">
           <FieldLabel inline>

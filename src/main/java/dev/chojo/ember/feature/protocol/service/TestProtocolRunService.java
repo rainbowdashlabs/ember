@@ -10,11 +10,13 @@ import dev.chojo.ember.api.refusal.TestProtocolRefusal;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
 import dev.chojo.ember.feature.members.entity.NameParts;
 import dev.chojo.ember.feature.members.entity.StationMember;
-import dev.chojo.ember.feature.members.repository.MemberGroupRepository;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
-import dev.chojo.ember.feature.members.repository.UserTagRepository;
 import dev.chojo.ember.feature.members.service.PrivateTags;
 import dev.chojo.ember.feature.protocol.entity.TestProtocolRun;
+import dev.chojo.ember.feature.restriction.RestrictionAudience;
+import dev.chojo.ember.feature.restriction.RestrictionMember;
+import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.restriction.repository.RestrictionRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -24,12 +26,8 @@ import org.slf4j.LoggerFactory;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -43,8 +41,7 @@ public class TestProtocolRunService {
     private final TestProtocolService protocols;
     private final TestProtocolPdfService pdfs;
     private final StationMemberRepository members;
-    private final MemberGroupRepository groups;
-    private final UserTagRepository tags;
+    private final RestrictionRepository restrictions;
     private final AccountRepository accounts;
     private final PrivateTags privateTags;
 
@@ -53,15 +50,13 @@ public class TestProtocolRunService {
             TestProtocolService protocols,
             TestProtocolPdfService pdfs,
             StationMemberRepository members,
-            MemberGroupRepository groups,
-            UserTagRepository tags,
+            RestrictionRepository restrictions,
             AccountRepository accounts,
             PrivateTags privateTags) {
         this.protocols = protocols;
         this.pdfs = pdfs;
         this.members = members;
-        this.groups = groups;
-        this.tags = tags;
+        this.restrictions = restrictions;
         this.accounts = accounts;
         this.privateTags = privateTags;
     }
@@ -70,8 +65,11 @@ public class TestProtocolRunService {
      * Starts a run of a protocol and fills it with the members the request names, directly or
      * through a kind of member, a group or a tag.
      *
-     * <p>A group or tag of another station resolves to members of that station, so the run is
-     * filled only from the members of the station starting it, whatever was asked for.
+     * <p>Members named one by one are always tested. The kinds, groups and tags combine by the
+     * request's mode: with {@link RestrictionMode#OR} one match is enough, with
+     * {@link RestrictionMode#AND} each of them named needs one. A request without a mode reads as
+     * {@link RestrictionMode#OR}. Only current members of the station starting the run are taken,
+     * so a group or tag of another station adds nobody.
      *
      * @param protocolId the protocol, already checked to belong to the station
      * @param stationId  the station starting the run
@@ -85,28 +83,58 @@ public class TestProtocolRunService {
                 request.name(),
                 Objects.requireNonNullElseGet(request.testDate(), LocalDate::now),
                 createdBy);
-        var named = new LinkedHashSet<Integer>();
-        named.addAll(orEmpty(request.memberIds()));
-        for (String userType : orEmpty(request.userTypes())) {
-            addIds(named, members.findByStationAndUserType(stationId, StationUserType.valueOf(userType)));
-        }
-        for (int groupId : orEmpty(request.groupIds())) addIds(named, groups.findMembers(groupId));
-        for (int tagId : orEmpty(request.tagIds())) addIds(named, tags.findMembers(tagId));
-        named.retainAll(stationMemberIds(stationId));
-        if (!named.isEmpty()) protocols.addRunMembers(run.id(), new ArrayList<>(named));
+        fill(run.id(), stationId, request.audience());
         return run;
+    }
+
+    /**
+     * Adds members to a run that is still open, chosen the same way as when it was started. Members
+     * already on the run stay as they are.
+     *
+     * @param run       the run, already checked to belong to the station
+     * @param stationId the station holding the run
+     */
+    public void addMembers(TestProtocolRun run, int stationId, RunAudience audience) {
+        requireOpen(run);
+        privateTags.requireChoosable(orEmpty(audience.tagIds()));
+        fill(run.id(), stationId, audience);
+    }
+
+    /**
+     * Takes a member off a run that is still open, together with everything recorded for them on it.
+     *
+     * @param run the run, already checked to belong to the station
+     */
+    public void removeMember(TestProtocolRun run, int memberId) {
+        requireOpen(run);
+        protocols.removeRunMember(run.id(), memberId);
+    }
+
+    private static void requireOpen(TestProtocolRun run) {
+        if (run.status() == TestProtocolRun.RunStatus.CLOSED) {
+            throw TestProtocolRefusal.PROTOCOL_RUN_CLOSED_FOR_MEMBERS.raise();
+        }
+    }
+
+    private void fill(int runId, int stationId, RunAudience request) {
+        var audience = new RestrictionAudience(
+                orEmpty(request.userTypes()).stream()
+                        .map(StationUserType::valueOf)
+                        .toList(),
+                orEmpty(request.groupIds()),
+                orEmpty(request.tagIds()),
+                orEmpty(request.memberIds()),
+                Objects.requireNonNullElse(request.mode(), RestrictionMode.OR));
+        if (audience.namesNobody()) return;
+        var chosen = restrictions.findStationMembers(stationId).stream()
+                .filter(audience::includes)
+                .map(RestrictionMember::memberId)
+                .toList();
+        if (!chosen.isEmpty()) protocols.addRunMembers(runId, chosen);
     }
 
     private static <T> List<T> orEmpty(@Nullable List<T> list) {
         return list == null ? List.of() : list;
-    }
-
-    private static void addIds(Set<Integer> ids, List<StationMember> found) {
-        found.forEach(member -> ids.add(member.id()));
-    }
-
-    private Set<Integer> stationMemberIds(int stationId) {
-        return members.findByStation(stationId).stream().map(StationMember::id).collect(Collectors.toSet());
     }
 
     /**
@@ -170,6 +198,8 @@ public class TestProtocolRunService {
      * @param userTypes the kinds of member whose members are tested, or {@code null} for none
      * @param groupIds the groups whose members are tested, or {@code null} for none
      * @param tagIds the tags whose members are tested, or {@code null} for none
+     * @param mode whether a member needs every kind, group and tag named or one of them, or
+     *     {@code null} for one of them
      */
     public record ProtocolRunRequest(
             String name,
@@ -177,5 +207,30 @@ public class TestProtocolRunService {
             @Nullable List<Integer> memberIds,
             @Nullable List<String> userTypes,
             @Nullable List<Integer> groupIds,
-            @Nullable List<Integer> tagIds) {}
+            @Nullable List<Integer> tagIds,
+            @Nullable RestrictionMode mode) {
+
+        /** The members this request names to be tested. */
+        public RunAudience audience() {
+            return new RunAudience(memberIds, userTypes, groupIds, tagIds, mode);
+        }
+    }
+
+    /**
+     * Members to put on a run: named one by one, and through kinds of member, groups and tags that
+     * combine by the mode.
+     *
+     * @param memberIds the members to test, or {@code null} for none named directly
+     * @param userTypes the kinds of member whose members are tested, or {@code null} for none
+     * @param groupIds the groups whose members are tested, or {@code null} for none
+     * @param tagIds the tags whose members are tested, or {@code null} for none
+     * @param mode whether a member needs every kind, group and tag named or one of them, or
+     *     {@code null} for one of them
+     */
+    public record RunAudience(
+            @Nullable List<Integer> memberIds,
+            @Nullable List<String> userTypes,
+            @Nullable List<Integer> groupIds,
+            @Nullable List<Integer> tagIds,
+            @Nullable RestrictionMode mode) {}
 }

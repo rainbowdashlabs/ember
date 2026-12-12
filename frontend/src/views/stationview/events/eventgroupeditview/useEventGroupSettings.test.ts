@@ -57,4 +57,18 @@ describe('useEventGroupSettings', () => {
 
     expect(settings.request()).toEqual({templateId: null, categoryId: null, reminderDays: [], fieldDefaults: []})
   })
+
+  it('offers no pre-fill for a sheet field one of the event group\'s fields fills in and sends none for it', async () => {
+    api.attendance.listTemplateFields.mockResolvedValue([{id: 11, name: 'Ausbilder'}, {id: 12, name: 'Thema'}])
+    const answered: number[] = []
+    const settings = useEventGroupSettings(() => answered)
+    await settings.load(7)
+    await flushPromises()
+
+    expect(settings.prefillableFields.value.map(field => field.id)).toEqual([11, 12])
+
+    answered.push(11)
+
+    expect(settings.request().fieldDefaults).toEqual([])
+  })
 })

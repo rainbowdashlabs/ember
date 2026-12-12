@@ -11,7 +11,7 @@ import TextInput from '@/components/input/text/TextInput.vue'
 import TextAreaInput from '@/components/input/text/TextAreaInput.vue'
 import NumberInput from '@/components/input/number/NumberInput.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
-import DateTimeInput from '@/components/input/datetime/DateTimeInput.vue'
+import DateTimeRangeInput from '@/components/input/datetime/DateTimeRangeInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 
 const title = defineModel<string>('title', { required: true })
@@ -33,16 +33,8 @@ const timeLimitId = useId()
       <TextInput v-model="title" :placeholder="t('quiz.tests.titlePlaceholder')" />
       <TextAreaInput v-model="description" :placeholder="t('quiz.tests.descriptionPlaceholder')" />
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <FieldLabel hint class="mb-1">{{ t('quiz.tests.startAt') }}</FieldLabel>
-          <DateTimeInput v-model="startAt" />
-        </div>
-        <div>
-          <FieldLabel hint class="mb-1">{{ t('quiz.tests.endAt') }}</FieldLabel>
-          <DateTimeInput v-model="endAt" />
-        </div>
-      </div>
+      <DateTimeRangeInput v-model:start="startAt" v-model:end="endAt"
+                          :start-label="t('quiz.tests.startAt')" :end-label="t('quiz.tests.endAt')" test-id="test-period" />
 
       <div class="flex flex-wrap gap-6">
         <FieldLabel inline>

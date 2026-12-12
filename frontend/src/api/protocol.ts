@@ -10,6 +10,7 @@ import type {
     EvaluationResponse,
     ExaminerCandidate,
     GradingScope,
+    RunAudience,
     RunExaminers,
     ProtocolDetailResponse,
     ProtocolItemRequest,
@@ -127,6 +128,14 @@ export const deleteRun = runs.remove
 export async function createRun(protocolId: number, data: ProtocolRunRequest): Promise<TestProtocolRun> {
     const res = await client.post<TestProtocolRun>(`/protocols/${protocolId}/runs`, data)
     return res.data
+}
+
+export async function addRunMembers(runId: number, audience: RunAudience): Promise<void> {
+    await client.post(`/protocols/runs/${runId}/members`, audience)
+}
+
+export async function removeRunMember(runId: number, memberId: number): Promise<void> {
+    await client.delete(`/protocols/runs/${runId}/members/${memberId}`)
 }
 
 export async function closeRun(id: number): Promise<TestProtocolRun> {

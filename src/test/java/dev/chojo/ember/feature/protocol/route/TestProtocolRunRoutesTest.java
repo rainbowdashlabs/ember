@@ -17,7 +17,9 @@ import dev.chojo.ember.feature.protocol.service.TestProtocolGuards;
 import dev.chojo.ember.feature.protocol.service.TestProtocolPdfService;
 import dev.chojo.ember.feature.protocol.service.TestProtocolRunService;
 import dev.chojo.ember.feature.protocol.service.TestProtocolRunService.ProtocolRunRequest;
+import dev.chojo.ember.feature.protocol.service.TestProtocolRunService.RunAudience;
 import dev.chojo.ember.feature.protocol.service.TestProtocolService;
+import dev.chojo.ember.feature.restriction.RestrictionMode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -86,7 +88,27 @@ class TestProtocolRunRoutesTest {
                         1,
                         STATION,
                         TestSessions.MEMBER_ID,
-                        new ProtocolRunRequest("Herbst", DAY, List.of(4), null, null, null));
+                        new ProtocolRunRequest("Herbst", DAY, List.of(4), null, null, null, null));
+    }
+
+    @Test
+    void membersAreAddedToAndTakenOffARunOfTheStation() {
+        harness.run((server, client) -> {
+            var planner = harness.as(TestSessions.member(STATION, StationPermission.PROTOCOL_CREATE));
+            var added = client.post(
+                    PREFIX + "/protocols/runs/5/members", body("{\"groupIds\": [7], \"mode\": \"AND\"}"), planner);
+            var removed = client.delete(PREFIX + "/protocols/runs/5/members/4", null, planner);
+            var foreign = harness.as(TestSessions.member(9, StationPermission.PROTOCOL_CREATE));
+
+            assertEquals(204, added.code());
+            assertEquals(204, removed.code());
+            assertEquals(
+                    404,
+                    client.delete(PREFIX + "/protocols/runs/5/members/4", null, foreign)
+                            .code());
+        });
+        verify(runs).addMembers(RUN, STATION, new RunAudience(null, null, List.of(7), null, RestrictionMode.AND));
+        verify(runs).removeMember(RUN, 4);
     }
 
     @Test

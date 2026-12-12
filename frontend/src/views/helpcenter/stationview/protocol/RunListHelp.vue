@@ -74,6 +74,10 @@ const { t } = useI18n()
       <p>{{ t('helpCenter.protocolRunList.step3') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.protocolRunList.audienceTitle')">
+      <p>{{ t('helpCenter.protocolRunList.audienceText') }}</p>
+    </HelpSection>
+
     <HelpTip>{{ t('helpCenter.protocolRunList.tip') }}</HelpTip>
   </HelpArticle>
 </template>
