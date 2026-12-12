@@ -297,6 +297,22 @@ Combined
   format-check          Every Spotless format checked, nothing changed: Java, the frontend sources,
                         the locales and the data tracking file
 
+Remote builds
+  remote <cmd> [args]   Run any build, test or verification command on the build host instead of
+                        here, e.g. `remote be-verify` or `remote be-test1 '*PageServiceTest*'`. The
+                        working tree is synced there, the output streams here, the exit code is the
+                        host's, and the reports and every source file the command changed (formatting,
+                        generators) come back. Several worktrees and agents run at once; the host
+                        always keeps at least 10 % of its CPU and memory free
+  remote-setup <host> [--slots N]
+                        Check and prepare an ssh host once (asks for sudo only on rootful Docker) and
+                        record it in ~/.config/ember/remote.env; N runs at once, default 3
+  remote-status         Slots, the remote runs holding them and the resource budget on the host
+  remote-shell          A shell in this checkout's build container on the host
+  remote-sync           Only sync this checkout to the host
+  remote-image          Build the build image on the host now
+  remote-prune          Remove the host's copies of checkouts that no longer exist here, and old images
+
 Parallel checkouts
   docker-app* and docker-storage* drive the one development stack with its fixed names and ports,
   so they take a machine-wide lock and wait for each other. Everything else, the end-to-end stacks
@@ -319,7 +335,7 @@ e2e_distribution() {
 # The command names are hyphenated, and the first hyphen also reads as a group: `docker app` is
 # accepted for `docker-app`, and both reach the same arm below. Naming the group alone lists what
 # is in it.
-COMMAND_GROUPS=(fe be docker ci release db)
+COMMAND_GROUPS=(fe be docker ci release db remote)
 
 is_group() {
     local candidate
@@ -555,10 +571,12 @@ case "$cmd" in
         EMBER_SIGNING_SAMPLES="$samples" run ./gradlew testPeopleServices --rerun \
             --tests '*SignedDocumentMatrixTest' --tests '*IssuerSignedLettersTest' \
             --tests '*SigningStateAssemblerTest' "$@"
-        if command -v nix-shell >/dev/null 2>&1; then
+        if command -v verapdf >/dev/null 2>&1; then
+            verapdf --flavour 3b --format text "$samples"/*.pdf
+        elif command -v nix-shell >/dev/null 2>&1; then
             nix-shell -p verapdf --run "verapdf --flavour 3b --format text $samples/*.pdf"
         else
-            echo "be-signing-samples: nix-shell is missing, so veraPDF did not check the samples" >&2
+            echo "be-signing-samples: neither veraPDF nor nix-shell is there, so veraPDF did not check the samples" >&2
         fi
         echo "Samples in $samples"
         ;;
@@ -680,6 +698,14 @@ case "$cmd" in
         "$ROOT/toolchain.sh" fe-api-types
         ;;
     format-check)  cd "$ROOT"; run ./gradlew spotlessCheck "$@" ;;
+
+    remote-setup)  exec bash "$ROOT/scripts/remote.sh" setup "$@" ;;
+    remote-status) exec bash "$ROOT/scripts/remote.sh" status "$@" ;;
+    remote-shell)  exec bash "$ROOT/scripts/remote.sh" shell "$@" ;;
+    remote-sync)   exec bash "$ROOT/scripts/remote.sh" sync "$@" ;;
+    remote-image)  exec bash "$ROOT/scripts/remote.sh" image "$@" ;;
+    remote-prune)  exec bash "$ROOT/scripts/remote.sh" prune "$@" ;;
+    remote-*)      exec bash "$ROOT/scripts/remote.sh" run "${cmd#remote-}" "$@" ;;
 
     help|-h|--help) usage ;;
     *) echo "Unknown command: $cmd" >&2; echo >&2; usage >&2; exit 2 ;;
