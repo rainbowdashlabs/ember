@@ -101,7 +101,7 @@ public class SitemapService {
         var slug = station.publicSlug() != null
                 ? station.publicSlug()
                 : station.uid().toString();
-        var stationBase = baseUrl() + "/public/station/" + slug;
+        var stationBase = baseUrl() + "/public/org/" + slug;
         var urls = new ArrayList<UrlEntry>();
         if (station.publicCalendarEnabled()) {
             urls.add(new UrlEntry(stationBase + "/calendar", "0.7", "daily", null));

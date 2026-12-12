@@ -84,10 +84,10 @@ class EventTemplateCarriedRoutesTest {
                 .thenReturn(List.of(new EventFieldDefault(TEMPLATE, 12, "VALUE", "Greta")));
         when(shares.find(TEMPLATE))
                 .thenReturn(Optional.of(new EventTemplateShareService.TemplateShare(
-                        new EventFederationShare(1, TEMPLATE, ShareScope.SPECIFIC), List.of(21))));
-        when(shares.set(eq(STATION), eq(TEMPLATE), eq(ShareScope.SPECIFIC), any()))
+                        new EventFederationShare(1, TEMPLATE, ShareScope.SPECIFIC), List.of(21), List.of())));
+        when(shares.set(eq(STATION), eq(TEMPLATE), eq(ShareScope.SPECIFIC), any(), any()))
                 .thenReturn(new EventTemplateShareService.TemplateShare(
-                        new EventFederationShare(1, TEMPLATE, ShareScope.SPECIFIC), List.of(21)));
+                        new EventFederationShare(1, TEMPLATE, ShareScope.SPECIFIC), List.of(21), List.of()));
         harness = RouteHarness.serving(
                 new EventTemplateAttachmentRoutes(attachments, templates),
                 new EventTemplateSharingRoutes(templates, fieldDefaults, shares));
@@ -218,7 +218,7 @@ class EventTemplateCarriedRoutesTest {
             assertEquals(21, answer.path("partnerIds").path(0).asInt());
         });
 
-        verify(shares).set(STATION, TEMPLATE, ShareScope.SPECIFIC, List.of(21, 99));
+        verify(shares).set(STATION, TEMPLATE, ShareScope.SPECIFIC, List.of(21, 99), null);
     }
 
     /** A manager lists, attaches, renames, orders and removes the files of their own template. */

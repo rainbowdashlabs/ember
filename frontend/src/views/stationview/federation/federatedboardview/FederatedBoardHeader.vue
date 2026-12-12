@@ -46,7 +46,7 @@ const router = useRouter()
   <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
     <div class="flex items-center gap-3">
       <IconButton :icon="['fas', 'arrow-left']" :label="t('common.back')"
-                  @click="router.push('/station/federation/boards')"/>
+                  @click="router.push('/org/federation/boards')"/>
       <SectionHeader>{{ boardName }}</SectionHeader>
       <span class="text-xs font-mono text-(--text-muted) bg-(--bg-accent) px-1.5 py-0.5 rounded">{{ shortKey }}</span>
       <InfoBadge v-if="isReadOnly" class="inline-flex items-center gap-1">

@@ -294,7 +294,7 @@ describe('BatchCreateView', () => {
             await create(wrapper)
 
             expect(wrapper.text()).toContain('1 Termine erstellt')
-            expect(wrapper.text()).toContain('nicht alle für Partnerwachen freigegeben')
+            expect(wrapper.text()).toContain('nicht alle für Partnerorganisationen freigegeben')
             expect(wrapper.findComponent(BatchEditTable).exists()).toBe(false)
             expect(wrapper.find('[data-testid="batch-open-overview"]').exists()).toBe(true)
         } finally {

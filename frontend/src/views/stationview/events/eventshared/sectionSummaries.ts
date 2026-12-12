@@ -84,15 +84,20 @@ export function audienceSummary(registration: RestrictionSelection, view: Restri
 }
 
 /**
- * With which partner stations the appointment is shared.
+ * With which partner stations and federation groups the appointment is shared.
  *
  * @param shared     whether it is shared at all
- * @param scope      the share scope, `SPECIFIC` for a choice of partners
+ * @param scope      the share scope, `SPECIFIC` for a choice of groups and partners
  * @param partnerIds the partners chosen
+ * @param groupUids  the federation groups chosen
  */
-export function sharingSummary(shared: boolean, scope: string | null | undefined, partnerIds: readonly number[], t: Translate): string {
+export function sharingSummary(
+    shared: boolean, scope: string | null | undefined, partnerIds: readonly number[], t: Translate,
+    groupUids: readonly string[] = [],
+): string {
     if (!shared) return t('formSections.notShared')
     if (scope === 'SPECIFIC') {
+        if (groupUids.length > 0) return t('formSections.sharedWithGroups', {groups: groupUids.length, count: partnerIds.length})
         return partnerIds.length > 0 ? t('formSections.sharedWith', {count: partnerIds.length}) : t('formSections.notShared')
     }
     return t('formSections.sharedWithAll')

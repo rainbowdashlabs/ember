@@ -185,6 +185,12 @@ const joinsQueue = computed(() => signUpQueues(places.value, !!props.event.requi
  */
 const closesAt = ref<string | null>(null)
 
+/**
+ * Until when a member takes back their own confirmed place on the date on screen, an event group's for a part of
+ * one. Null where they may always.
+ */
+const withdrawalClosesAt = ref<string | null>(null)
+
 /** Whether the server has answered for the date on screen, before which nothing offers an answer. */
 const closesAtKnown = ref(false)
 
@@ -195,8 +201,12 @@ const closesAtKnown = ref(false)
 async function loadClosesAt() {
   const date = props.effectiveDate
   closesAtKnown.value = false
-  const deadlines = await events.getDateDeadlines(props.eventId, date).catch(() => null)
+  const [deadlines, withdrawal] = await Promise.all([
+    events.getDateDeadlines(props.eventId, date).catch(() => null),
+    date ? events.getWithdrawalDeadline({kind: 'event', id: props.eventId}, date).catch(() => null) : Promise.resolve(null),
+  ])
   if (date !== props.effectiveDate) return
+  withdrawalClosesAt.value = withdrawal?.closesAt ?? null
   const rule = props.event.registrationDeadline
   closesAt.value = deadlines ? deadlines.registrationClosesAt : rule.kind === DeadlineKind.FIXED ? rule.at : null
   closesAtKnown.value = true
@@ -341,6 +351,7 @@ const {failure: restoreFailure, run: restoreDate} = useAsyncAction(async () => {
       <SuccessBadge>{{ t('events.requiresRegistration') }}</SuccessBadge>
       <InfoBadge v-if="event.requiresConfirmation">{{ t('events.requiresConfirmation') }}</InfoBadge>
       <span v-if="closesAt" class="text-(--text-muted)" data-testid="event-closes-at">{{ t('events.registrationDeadline') }}: {{ formatDateTime(closesAt, stationTimezone) }}</span>
+      <span v-if="withdrawalClosesAt" class="text-(--text-muted)" data-testid="event-withdrawal-closes-at">{{ t('events.withdrawalDeadline') }}: {{ formatDateTime(withdrawalClosesAt, stationTimezone) }}</span>
       <span v-if="places" class="text-(--text-muted)" data-testid="event-places">{{ placesLabel(places, t) }}</span>
       <span v-if="event.minRegistrations" class="text-(--text-muted)">{{ t('events.minRegistrations') }}: {{ event.minRegistrations }}</span>
       <span v-if="event.minRegistrations && event.thresholdDays != null" class="text-(--text-muted)">{{ t('events.thresholdDays') }}: {{ t('events.thresholdDaysValue', {days: event.thresholdDays}) }}</span>
@@ -353,6 +364,7 @@ const {failure: restoreFailure, run: restoreDate} = useAsyncAction(async () => {
           :answers="answers"
           :requires-registration="!!event.requiresRegistration"
           :closes-at="closesAt"
+          :withdrawal-closes-at="withdrawalClosesAt"
           :has-managed-members="hasManagedMembers"
           :registering="registering"
           :sign-up-queues="joinsQueue"

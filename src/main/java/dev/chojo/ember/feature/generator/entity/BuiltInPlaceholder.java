@@ -13,44 +13,27 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The placeholders every station has, whatever questions it asks.
+ * The placeholders every station has that belong to no person: the station, its association, the appointment, the
+ * document, an invoice or a donation receipt, and the function of the issuer.
  *
- * <p>The profile questions add theirs on top as {@code profile.<id>}, and the guardians' answers to them
- * as {@code guardian1.profile.<id>} and {@code guardian2.profile.<id>}; an association's questions the same
- * way with {@code associationProfile.<id>}. The pronouns for the member are {@link PronounKey}s.
+ * <p>The values of a person, the member, a guardian, the issuer or whoever creates the document, are
+ * {@link PersonPlaceholder}s, the same fields for each. The profile questions add theirs on top as
+ * {@code profile.<id>}, and the guardians' answers to them as {@code guardian1.profile.<id>} and
+ * {@code guardian2.profile.<id>}; an association's questions the same way with {@code associationProfile.<id>}.
+ * The pronouns for the member are {@link PronounKey}s.
  *
- * <p>Names are official names throughout: the register's first name and surname, never the name a
- * member is called by. {@link #MEMBER_CALLED_NAME} is the one exception and is kept out of legal
- * templates.
- *
- * <p>The values of a person stand in the picker below the {@link PlaceholderSubgroup#DETAILS details}
- * of the member or the guardian, the others right below their category. A guardian's value is named
- * shortly there, and its label puts the guardian in front; so does the label of a value of the issuer
- * ({@link DocumentIssuer}), "Ausstellende Person: Name".
+ * <p>The values of the {@link PlaceholderCategory#FINANCE finance} category are filled only in an invoice or a
+ * donation receipt a finance template draws ({@link FinanceFacts}).
  *
  * <p>A value that holds a date has one key, whatever it prints like: the format is written after a bar
- * ({@link PlaceholderKey}), so the join date as month and year is {@code member.joinDate|monthYear}.
+ * ({@link PlaceholderKey}), so the start of an appointment as a long date is {@code event.start|long}.
  */
 public enum BuiltInPlaceholder {
-    MEMBER_FIRST_NAME("member.firstName", PlaceholderCategory.MEMBER, "Vorname", "First name"),
-    MEMBER_LAST_NAME("member.lastName", PlaceholderCategory.MEMBER, "Nachname", "Last name"),
-    MEMBER_FULL_NAME("member.fullName", PlaceholderCategory.MEMBER, "Vor- und Nachname", "Full name"),
-    MEMBER_CALLED_NAME("member.calledName", PlaceholderCategory.MEMBER, "Rufname", "Called name"),
-    MEMBER_BIRTH_DATE("member.birthDate", PlaceholderCategory.MEMBER, "Geburtsdatum", "Date of birth"),
-    MEMBER_AGE("member.age", PlaceholderCategory.MEMBER, "Alter", "Age"),
-    MEMBER_JOIN_DATE("member.joinDate", PlaceholderCategory.MEMBER, "Mitglied seit", "Member since"),
-    MEMBER_USER_TYPE("member.userType", PlaceholderCategory.MEMBER, "Mitgliedsart", "Member type"),
-    GUARDIAN1_FULL_NAME("guardian1.fullName", PlaceholderCategory.GUARDIAN1, "Name", "Name"),
-    GUARDIAN1_FIRST_NAME("guardian1.firstName", PlaceholderCategory.GUARDIAN1, "Vorname", "First name"),
-    GUARDIAN1_LAST_NAME("guardian1.lastName", PlaceholderCategory.GUARDIAN1, "Nachname", "Last name"),
-    GUARDIAN2_FULL_NAME("guardian2.fullName", PlaceholderCategory.GUARDIAN2, "Name", "Name"),
-    GUARDIAN2_FIRST_NAME("guardian2.firstName", PlaceholderCategory.GUARDIAN2, "Vorname", "First name"),
-    GUARDIAN2_LAST_NAME("guardian2.lastName", PlaceholderCategory.GUARDIAN2, "Nachname", "Last name"),
-    STATION_NAME("station.name", PlaceholderCategory.STATION, "Name der Wache", "Station name"),
-    STATION_ADDRESS("station.address", PlaceholderCategory.STATION, "Straße der Wache", "Station street"),
+    STATION_NAME("station.name", PlaceholderCategory.STATION, "Name der Organisation", "Station name"),
+    STATION_ADDRESS("station.address", PlaceholderCategory.STATION, "Straße der Organisation", "Station street"),
     STATION_POSTAL_CODE(
-            "station.postalCode", PlaceholderCategory.STATION, "Postleitzahl der Wache", "Station postal code"),
-    STATION_CITY("station.city", PlaceholderCategory.STATION, "Ort der Wache", "Station city"),
+            "station.postalCode", PlaceholderCategory.STATION, "Postleitzahl der Organisation", "Station postal code"),
+    STATION_CITY("station.city", PlaceholderCategory.STATION, "Ort der Organisation", "Station city"),
     ASSOCIATION_NAME("association.name", PlaceholderCategory.ASSOCIATION, "Name des Verbands", "Association name"),
     ASSOCIATION_ADDRESS(
             "association.address", PlaceholderCategory.ASSOCIATION, "Anschrift des Verbands", "Association address"),
@@ -63,10 +46,56 @@ public enum BuiltInPlaceholder {
             PlaceholderCategory.APPOINTMENT,
             "Treffpunkt des Termins",
             "Appointment meeting point"),
-    ISSUER_FULL_NAME("issuer.fullName", PlaceholderCategory.ISSUER, "Name", "Name"),
     ISSUER_FUNCTION("issuer.function", PlaceholderCategory.ISSUER, "Funktion", "Function"),
     TODAY("today", PlaceholderCategory.DOCUMENT, "Heutiges Datum", "Today's date"),
-    GENERATED_BY("generatedBy.fullName", PlaceholderCategory.DOCUMENT, "Erstellt von", "Generated by");
+    FINANCE_NUMBER("finance.number", PlaceholderCategory.FINANCE, "Nummer", "Number"),
+    FINANCE_DATE("finance.date", PlaceholderCategory.FINANCE, "Ausstellungsdatum", "Date of issue"),
+    FINANCE_DUE_DATE("finance.dueDate", PlaceholderCategory.FINANCE, "Fällig am", "Due date"),
+    FINANCE_AMOUNT("finance.amount", PlaceholderCategory.FINANCE, "Betrag", "Amount"),
+    FINANCE_AMOUNT_IN_WORDS(
+            "finance.amountInWords", PlaceholderCategory.FINANCE, "Betrag in Worten", "Amount in words"),
+    FINANCE_NET_AMOUNT("finance.netAmount", PlaceholderCategory.FINANCE, "Nettobetrag", "Net amount"),
+    FINANCE_VAT_AMOUNTS(
+            "finance.vatAmounts", PlaceholderCategory.FINANCE, "Umsatzsteuer je Steuersatz", "VAT per rate"),
+    FINANCE_GROSS_AMOUNT("finance.grossAmount", PlaceholderCategory.FINANCE, "Bruttobetrag", "Gross amount"),
+    FINANCE_POSITIONS("finance.positions", PlaceholderCategory.FINANCE, "Positionen", "Positions"),
+    FINANCE_PURPOSE("finance.purpose", PlaceholderCategory.FINANCE, "Zweck", "Purpose"),
+    FINANCE_RECIPIENT_NAME("finance.recipientName", PlaceholderCategory.FINANCE, "Empfänger", "Recipient"),
+    FINANCE_RECIPIENT_ADDRESS(
+            "finance.recipientAddress", PlaceholderCategory.FINANCE, "Anschrift des Empfängers", "Recipient's address"),
+    FINANCE_DONATION_DATE(
+            "finance.donationDate", PlaceholderCategory.FINANCE, "Tag der Zuwendung", "Date of the donation"),
+    FINANCE_DONATIONS(
+            "finance.donations", PlaceholderCategory.FINANCE, "Aufstellung der Zuwendungen", "List of donations"),
+    FINANCE_YEAR("finance.year", PlaceholderCategory.FINANCE, "Jahr der Zuwendungen", "Year of the donations"),
+    FINANCE_RECEIPT_KIND(
+            "finance.receiptKind", PlaceholderCategory.FINANCE, "Art der Zuwendung", "Kind of the donation"),
+    FINANCE_HOLDER_NAME("finance.holderName", PlaceholderCategory.FINANCE, "Aussteller", "Issuing holder"),
+    FINANCE_HOLDER_ADDRESS(
+            "finance.holderAddress", PlaceholderCategory.FINANCE, "Anschrift des Ausstellers", "Holder's address"),
+    FINANCE_TAX_NUMBER("finance.taxNumber", PlaceholderCategory.FINANCE, "Steuernummer", "Tax number"),
+    FINANCE_TAX_OFFICE("finance.taxOffice", PlaceholderCategory.FINANCE, "Finanzamt", "Tax office"),
+    FINANCE_EXEMPTION_DATE(
+            "finance.exemptionNoticeDate",
+            PlaceholderCategory.FINANCE,
+            "Datum des Freistellungsbescheids",
+            "Date of the exemption notice"),
+    FINANCE_EXEMPTION_PERIOD(
+            "finance.exemptionPeriod",
+            PlaceholderCategory.FINANCE,
+            "Veranlagungszeitraum des Freistellungsbescheids",
+            "Assessment period of the exemption notice"),
+    FINANCE_EXEMPTION_STATEMENT(
+            "finance.exemptionStatement",
+            PlaceholderCategory.FINANCE,
+            "Satz zur Steuerbegünstigung",
+            "Statement of the tax privilege"),
+    FINANCE_EXEMPT_PURPOSES(
+            "finance.exemptPurposes", PlaceholderCategory.FINANCE, "Begünstigte Zwecke", "Exempt purposes"),
+    FINANCE_SIGNATORY("finance.signatory", PlaceholderCategory.FINANCE, "Unterzeichnende Person", "Signatory"),
+    FINANCE_VAT_NOTE("finance.vatNote", PlaceholderCategory.FINANCE, "Hinweis zur Umsatzsteuer", "VAT note"),
+    FINANCE_IBAN("finance.iban", PlaceholderCategory.FINANCE, "IBAN des Kontos", "Account IBAN"),
+    FINANCE_BANK_NAME("finance.bankName", PlaceholderCategory.FINANCE, "Bank des Kontos", "Account bank");
 
     private final String key;
     private final PlaceholderCategory category;
@@ -101,10 +130,23 @@ public enum BuiltInPlaceholder {
         return needsNoMember() || category == PlaceholderCategory.APPOINTMENT;
     }
 
+    /**
+     * @return whether an empty value is a value of its own rather than a missing one: the VAT of an invoice that
+     *         charges none prints nothing
+     */
+    public boolean mayBeEmpty() {
+        return this == FINANCE_VAT_AMOUNTS;
+    }
+
+    /** @return whether only a finance template may use it, since only a finance document has its value */
+    public boolean financeOnly() {
+        return category == PlaceholderCategory.FINANCE;
+    }
+
     /** @return what kind of date it holds, or null where it holds none */
     public @Nullable DateKind dateKind() {
         return switch (this) {
-            case MEMBER_BIRTH_DATE, MEMBER_JOIN_DATE, TODAY -> DateKind.DATE;
+            case TODAY, FINANCE_DATE, FINANCE_DUE_DATE, FINANCE_DONATION_DATE, FINANCE_EXEMPTION_DATE -> DateKind.DATE;
             case EVENT_START, EVENT_END -> DateKind.DATE_TIME;
             default -> null;
         };
@@ -117,17 +159,12 @@ public enum BuiltInPlaceholder {
     public Placeholder in(DocumentLanguage language) {
         String name = language.pick(german, english);
         String categoryWord = category.word(language);
-        boolean guardian = category.guardian();
-        var path = guardian || category == PlaceholderCategory.MEMBER
-                ? List.of(categoryWord, PlaceholderSubgroup.DETAILS.word(language), name)
-                : List.of(categoryWord, name);
-        boolean namedByWhose = guardian || category == PlaceholderCategory.ISSUER;
         return new Placeholder(
                 key,
-                namedByWhose ? categoryWord + ": " + name : name,
+                category == PlaceholderCategory.ISSUER ? categoryWord + ": " + name : name,
                 category,
-                path,
-                this == MEMBER_CALLED_NAME,
+                List.of(categoryWord, name),
+                false,
                 category == PlaceholderCategory.APPOINTMENT,
                 dateKind());
     }
@@ -143,12 +180,14 @@ public enum BuiltInPlaceholder {
 
     /**
      * @param keys the keys a document names
-     * @return whether one of them is a value of the issuer
+     * @return whether one of them is a value of the issuer, a field of theirs or their function
      */
     public static boolean namesIssuer(Collection<String> keys) {
         return keys.stream()
-                .map(BuiltInPlaceholder::of)
-                .flatMap(Optional::stream)
-                .anyMatch(placeholder -> placeholder.category == PlaceholderCategory.ISSUER);
+                .anyMatch(key -> of(key).filter(value -> value.category == PlaceholderCategory.ISSUER)
+                                .isPresent()
+                        || PersonPlaceholder.of(key)
+                                .filter(value -> value.role() == PersonRole.ISSUER)
+                                .isPresent());
     }
 }

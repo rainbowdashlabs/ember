@@ -14,8 +14,6 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -69,14 +67,15 @@ public class RemoteStationListingService {
     public Optional<PublishedRemoteStation> findPublished(UUID stationUid) {
         var self = pingService.selfIdentity();
         return cacheRepository.findPublishedElsewhere(self.publicKey(), self.baseUrl(), stationUid).stream()
-                .filter(published -> webAddress(published.instanceBaseUrl()).isPresent())
+                .filter(published ->
+                        WebOrigins.webAddress(published.instanceBaseUrl()).isPresent())
                 .findFirst();
     }
 
     private static Optional<RemoteStation> toRemoteStation(PublishedRemoteStation published) {
         var card = published.card();
         var uid = parseUid(card.stationUid());
-        var instance = webAddress(published.instanceBaseUrl());
+        var instance = WebOrigins.webAddress(published.instanceBaseUrl());
         if (uid.isEmpty() || instance.isEmpty()) return Optional.empty();
         String logoUrl = published.logoStored()
                 ? RemoteStationLogoService.publicAddress(published.instancePublicKey(), uid.get())
@@ -97,7 +96,7 @@ public class RemoteStationListingService {
     private static @Nullable String publicPageUrl(PublishedRemoteStation published) {
         var named = published.card().contactUrl();
         if (named == null || named.isBlank()) return null;
-        return StationAddresses.publicPageAt(
+        return StationAddresses.remotePublicPageAt(
                 WebOrigins.stripTrailingSlash(published.instanceBaseUrl()), pathSegment(published.card()));
     }
 
@@ -106,18 +105,6 @@ public class RemoteStationListingService {
         try {
             return Optional.of(UUID.fromString(uid));
         } catch (IllegalArgumentException notAnIdentifier) {
-            return Optional.empty();
-        }
-    }
-
-    private static Optional<URI> webAddress(String baseUrl) {
-        if (baseUrl == null) return Optional.empty();
-        try {
-            var uri = new URI(baseUrl);
-            var scheme = uri.getScheme();
-            boolean web = "https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme);
-            return web && uri.getHost() != null ? Optional.of(uri) : Optional.empty();
-        } catch (URISyntaxException notAnAddress) {
             return Optional.empty();
         }
     }

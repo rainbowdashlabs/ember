@@ -15,7 +15,7 @@ import rule from './route-view-content.mjs'
  *
  * @vitest-environment node
  */
-const PAGE = join(import.meta.dirname, 'fixtures', 'pages', 'src', 'pages', 'station', 'catalogs', 'index.vue')
+const PAGE = join(import.meta.dirname, 'fixtures', 'pages', 'src', 'pages', 'org', 'catalogs', 'index.vue')
 
 /** A page of the fixture tree rendering the named view under the given layout. */
 function page(view: string, layout = 'station') {

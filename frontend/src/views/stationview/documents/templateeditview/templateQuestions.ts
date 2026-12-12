@@ -12,6 +12,8 @@ import {
     type TemplateQuestion,
 } from '@/api/generated/schema'
 import {NO_LIMITS} from '@/components/documents/questionLimits'
+import {formulaKeys, parsePlaceholderKey, templateKeys} from '@/util/placeholders'
+import type {TemplateDraft} from './templateDraft'
 
 /** The kinds of question a template can ask, in the order they are offered. */
 export const QUESTION_KINDS: readonly TemplateQuestionKind[] = [
@@ -24,6 +26,60 @@ export const QUESTION_KINDS: readonly TemplateQuestionKind[] = [
 
 /** What a template writes before the key of a question to name its answer. */
 export const ANSWER_PREFIX = 'ask.'
+
+/** Every text a value holds, however deep: the strings of a draft's fields, rows, cells and their settings. */
+function textsIn(value: unknown): string[] {
+    if (typeof value === 'string') return value.includes('{{') ? [value] : []
+    if (Array.isArray(value)) return value.flatMap(textsIn)
+    if (value !== null && typeof value === 'object') return Object.values(value).flatMap(textsIn)
+    return []
+}
+
+/** Every condition of a check a value holds, however deep: the `checkCondition` of fields and bindings. */
+function conditionsIn(value: unknown): string[] {
+    if (Array.isArray(value)) return value.flatMap(conditionsIn)
+    if (value === null || typeof value !== 'object') return []
+    return Object.entries(value).flatMap(([name, inner]) =>
+        name === 'checkCondition' && typeof inner === 'string' ? [inner] : conditionsIn(inner))
+}
+
+/** The keys of the values a text names, without their formats, the keys within functions among them. */
+function baseKeysIn(text: string): string[] {
+    return templateKeys(text).map(key => parsePlaceholderKey(key).base)
+}
+
+/**
+ * The keys of the questions whose answers a template names anywhere it writes: the title and the file name, the
+ * blocks of a letter with every setting of theirs such as a signature line's statement, the fields of a PDF with
+ * their statements, values and conditions, the form fields' values and conditions, and the suggestions of the
+ * other questions. A question
+ * naming its own answer in its suggestion does not count. Each text is read the way the server reads it, a
+ * function's keys and a date's format included.
+ *
+ * @param draft the template in the editor
+ * @returns for each question by its position, whether its answer is named
+ */
+export function namedAnswers(draft: TemplateDraft): boolean[] {
+    const {questions, ...rest} = draft
+    const written = new Set([
+        ...textsIn(rest).flatMap(baseKeysIn),
+        ...conditionsIn(rest).flatMap(formulaKeys).map(key => parsePlaceholderKey(key).base),
+    ])
+    const suggested = questions.map(question => new Set(baseKeysIn(question.suggestion)))
+    return questions.map((question, index) => {
+        const answer = `${ANSWER_PREFIX}${question.key}`
+        return written.has(answer) || suggested.some((keys, other) => other !== index && keys.has(answer))
+    })
+}
+
+/**
+ * @param draft the template in the editor
+ * @returns the questions no text of the template names, in their order
+ */
+export function unusedQuestions(draft: TemplateDraft): TemplateQuestion[] {
+    const named = namedAnswers(draft)
+    return draft.questions.filter((_, index) => !named[index])
+}
 
 /** The longest key of a question, as the server takes it. */
 const MAX_KEY = 40
@@ -46,6 +102,8 @@ export function answerPlaceholders(questions: readonly TemplateQuestion[], categ
             informal: false,
             eventOnly: false,
             dateKind: question.kind === TemplateQuestionKind.DATE ? DateKind.DATE : null,
+            values: question.kind === TemplateQuestionKind.CHOICE ? [...(question.limits?.choices ?? [])] : [],
+            offered: true,
         }))
 }
 

@@ -15,7 +15,7 @@ import type {Page} from '@playwright/test'
  * one definition serves several forms is exactly the thing an API call cannot show.
  */
 test.describe('Profile fields', () => {
-    const FIELDS = '/station/members/config'
+    const FIELDS = '/org/members/config'
 
     async function openFields(page: Page) {
         await page.goto(FIELDS)

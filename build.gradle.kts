@@ -23,7 +23,7 @@ application {
 
 group = "dev.chojo"
 // CalVer as YY.MINOR.MICRO -> https://calver.org/
-version = "26.28.2"
+version = "26.29.0"
 
 repositories {
     maven("https://eldonexus.de/repository/maven-proxies/")
@@ -60,6 +60,7 @@ dependencies {
     implementation(libs.commons.codec)
     implementation(libs.zxing.core)
     implementation(libs.zxing.javase)
+    implementation(libs.iban4j)
     implementation(libs.webauthn.server)
 
     implementation(libs.angus)
@@ -148,19 +149,38 @@ data class TestSuite(
  * attendance and waiting lists, documents and signing. Together they take about half the time of all
  * service tests, so they run as a suite of their own beside the rest of the service tests.
  */
-val peopleServicePackages = listOf(
+val peopleFeatures = listOf(
     "account", "accountlink", "passkey", "twofactor",
     "members", "events", "attendance", "waitinglist",
     "generator", "documents", "signing",
-).map { "dev.chojo.ember.feature.$it.service.*" }
+)
+
+val peopleServicePackages = peopleFeatures.map { "dev.chojo.ember.feature.$it.service.*" }
+
+/**
+ * The route tests of the same features, which take nearly half the time of the suite of the rest. They
+ * run in a suite of their own so that one stays well inside the time a CI job is given. The signing
+ * routes send large pictures and seal checks, so this suite needs the larger heap as well.
+ */
+val peopleRoutePackages = peopleFeatures.map { "dev.chojo.ember.feature.$it.route.*" }
+
+/** The service tests of the finance feature, run as a suite of their own for the same reason. */
+val financeServicePackages = listOf("dev.chojo.ember.feature.finance.service.*")
 
 val testSuites = listOf(
     TestSuite("testRepositories", "Runs the repository tests", listOf("*.repository.*")),
-    TestSuite("testServices", "Runs the service tests the people suite leaves", listOf("*.service.*"), excludes = peopleServicePackages),
+    TestSuite("testServices", "Runs the service tests the people suite leaves", listOf("*.service.*"), excludes = peopleServicePackages + financeServicePackages),
     TestSuite(
         "testPeopleServices",
         "Runs the service tests of accounts, members, appointments, documents and signing",
         peopleServicePackages,
+    ),
+    TestSuite("testFinanceServices", "Runs the service tests of the finance feature", financeServicePackages),
+    TestSuite(
+        "testPeopleRoutes",
+        "Runs the route tests of accounts, members, appointments, documents and signing",
+        peopleRoutePackages,
+        heap = "2g",
     ),
     TestSuite("testTracking", "Runs the data tracking verification tests", listOf("dev.chojo.ember.tracking.*"), forks = 1),
     TestSuite(

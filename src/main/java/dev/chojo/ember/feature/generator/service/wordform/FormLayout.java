@@ -5,11 +5,13 @@
  */
 package dev.chojo.ember.feature.generator.service.wordform;
 
-import dev.chojo.ember.feature.generator.entity.BuiltInPlaceholder;
 import dev.chojo.ember.feature.generator.entity.FieldRect;
 import dev.chojo.ember.feature.generator.entity.FontStyle;
 import dev.chojo.ember.feature.generator.entity.PdfField;
 import dev.chojo.ember.feature.generator.entity.PdfFieldKind;
+import dev.chojo.ember.feature.generator.entity.PersonField;
+import dev.chojo.ember.feature.generator.entity.PersonPlaceholder;
+import dev.chojo.ember.feature.generator.entity.PersonRole;
 import dev.chojo.ember.feature.generator.entity.QuestionLimits;
 import dev.chojo.ember.feature.generator.entity.TemplateQuestion;
 import dev.chojo.ember.feature.generator.entity.TemplateQuestionKind;
@@ -143,8 +145,8 @@ final class FormLayout {
     }
 
     private boolean firstNameApart(List<FormSpot> spots) {
-        return spots.stream()
-                .anyMatch(spot -> BuiltInPlaceholder.MEMBER_FIRST_NAME.key().equals(memberKey(spot, false)));
+        return spots.stream().anyMatch(spot -> PersonPlaceholder.key(PersonRole.MEMBER, PersonField.FIRST_NAME)
+                .equals(memberKey(spot, false)));
     }
 
     private String sampleOf(FormSpot spot, boolean firstNameApart) {
@@ -218,9 +220,10 @@ final class FormLayout {
         if (spot.kind() == FormSpotKind.CHECK) return null;
         String key = GapWords.keyOf(spot.label(), fields);
         if (firstNameApart
-                && BuiltInPlaceholder.MEMBER_FULL_NAME.key().equals(key)
+                && PersonPlaceholder.key(PersonRole.MEMBER, PersonField.FULL_NAME)
+                        .equals(key)
                 && "name".equalsIgnoreCase(spot.label())) {
-            return BuiltInPlaceholder.MEMBER_LAST_NAME.key();
+            return PersonPlaceholder.key(PersonRole.MEMBER, PersonField.LAST_NAME);
         }
         return key;
     }

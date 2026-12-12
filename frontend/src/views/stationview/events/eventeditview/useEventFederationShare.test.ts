@@ -12,6 +12,7 @@ import {eventFederationPort, templateFederationPort} from './eventOwnerPorts'
 
 const api = vi.hoisted(() => ({
     federation: {listPartners: vi.fn()},
+    federationGroups: {overview: vi.fn()},
     events: {
         getFederationShare: vi.fn(),
         setFederationShare: vi.fn(),
@@ -45,7 +46,7 @@ describe('useEventFederationShare', () => {
         await share.save(eventFederationPort(12))
 
         expect(api.events.getFederationShare).toHaveBeenCalledWith(12)
-        expect(api.events.setFederationShare).toHaveBeenCalledWith(12, ShareScope.SPECIFIC, [4])
+        expect(api.events.setFederationShare).toHaveBeenCalledWith(12, ShareScope.SPECIFIC, [4], [])
         expect(api.events.setPartnerPlaces).toHaveBeenCalledWith(12, 4, 2, true)
     })
 
@@ -92,10 +93,47 @@ describe('useEventFederationShare', () => {
         await share.save(templateFederationPort(31))
 
         expect(api.events.getTemplateFederationShare).toHaveBeenCalledWith(31)
-        expect(api.events.setTemplateFederationShare).toHaveBeenCalledWith(31, ShareScope.SPECIFIC, [6])
+        expect(api.events.setTemplateFederationShare).toHaveBeenCalledWith(31, ShareScope.SPECIFIC, [6], [])
         expect(api.events.getPartnerPlaces).not.toHaveBeenCalled()
         expect(api.events.setPartnerPlaces).not.toHaveBeenCalled()
         expect(api.events.setFederationShare).not.toHaveBeenCalled()
+    })
+
+    it('writes the chosen federation groups with the partners', async () => {
+        api.events.getFederationShare.mockResolvedValue({shared: true, scope: ShareScope.SPECIFIC, partnerIds: [], groupUids: ['g-north']})
+        const share = useEventFederationShare(ref(true))
+
+        await share.load(eventFederationPort(12))
+        await share.save(eventFederationPort(12))
+
+        expect(api.events.setFederationShare).toHaveBeenCalledWith(12, ShareScope.SPECIFIC, [], ['g-north'])
+    })
+
+    /** A group reaches whoever it holds, so a partner it holds is covered and its places are written. */
+    it('writes places for a partner a chosen group holds', async () => {
+        api.federation.listPartners.mockResolvedValue([
+            {partner: {id: 5, status: FederationStatus.ACTIVE}, partnerStationName: 'Wache 5', groups: [{uid: 'g-north', name: 'Nord'}]},
+        ])
+        api.events.getFederationShare.mockResolvedValue({shared: true, scope: ShareScope.SPECIFIC, partnerIds: [], groupUids: ['g-north']})
+        api.events.getPartnerPlaces.mockResolvedValue([{partnerId: 5, partnerConfirms: false, slotBudget: 3}])
+        const share = useEventFederationShare(ref(true))
+
+        await share.load(eventFederationPort(12))
+        await share.save(eventFederationPort(12))
+
+        expect(api.events.setPartnerPlaces).toHaveBeenCalledWith(12, 5, 3, false)
+    })
+
+    it('takes over the groups of a template the station is still in, counting the others as dropped', async () => {
+        api.federationGroups.overview.mockResolvedValue({groups: [{uid: 'g-north'}], waiting: []})
+        api.events.getTemplateFederationShare.mockResolvedValue({
+            shared: true, scope: ShareScope.SPECIFIC, partnerIds: [], groupUids: ['g-north', 'g-left'],
+        })
+        const share = useEventFederationShare(ref(true))
+
+        expect(await share.takeFrom(templateFederationPort(31))).toEqual({skipped: false, droppedPartners: 1})
+        expect(share.state.federationGroupUids).toEqual(['g-north'])
+        expect(share.state.federationShared).toBe(true)
     })
 
     it('takes a template share away when it is switched off', async () => {

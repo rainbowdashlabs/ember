@@ -73,7 +73,7 @@ describe('offer page controls', () => {
     })
 
     it('shows the choice as text where it is only shown, and reopens the partners of a chosen-partners rule', async () => {
-        const some = {grant: 'GRANT' as const, scope: 'SPECIFIC' as const, partnerIds: [1, 2]}
+        const some = {grant: 'GRANT' as const, scope: 'SPECIFIC' as const, partnerIds: [1, 2], groups: []}
         const shown = mount(ShareControl, {props: {target: 'inventory', targetId: 1, targetName: 'Funk', share: some, readonly: true}, global})
         expect(shown.find('select').exists()).toBe(false)
 

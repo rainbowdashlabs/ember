@@ -31,15 +31,15 @@ describe('RowLink', () => {
     }
 
     it('renders an address a reader can copy, open in a tab or reach with the keyboard', () => {
-        const link = row({to: '/station/inventory/7'})
+        const link = row({to: '/org/inventory/7'})
 
         expect(link.find('a').exists()).toBe(true)
-        expect(link.find('a').attributes('href')).toBe('/station/inventory/7')
+        expect(link.find('a').attributes('href')).toBe('/org/inventory/7')
         expect(link.text()).toContain('Anhänger')
     })
 
     it('leaves a button inside the row to itself rather than opening the page as well', async () => {
-        const link = row({to: '/station/inventory/7'}, '<span>Anhänger</span><button>Löschen</button>')
+        const link = row({to: '/org/inventory/7'}, '<span>Anhänger</span><button>Löschen</button>')
 
         const press = new MouseEvent('click', {bubbles: true, cancelable: true})
         link.find('button').element.dispatchEvent(press)
@@ -59,7 +59,7 @@ describe('RowLink', () => {
      * link cannot act on.
      */
     it('refuses the press before the link is in a position to follow it', () => {
-        const link = row({to: '/station/inventory/7'}, '<span>Anhänger</span><button>Löschen</button>')
+        const link = row({to: '/org/inventory/7'}, '<span>Anhänger</span><button>Löschen</button>')
         const button = link.find('button').element
 
         let refusedAlready: boolean | null = null
@@ -72,7 +72,7 @@ describe('RowLink', () => {
     })
 
     it('opens the page when the row itself is pressed', () => {
-        const link = row({to: '/station/inventory/7'})
+        const link = row({to: '/org/inventory/7'})
 
         const press = new MouseEvent('click', {bubbles: true, cancelable: true})
         link.find('span').element.dispatchEvent(press)
@@ -97,7 +97,7 @@ describe('RowLink', () => {
      * exception, so losing it here would repaint every row in the product.
      */
     it('does not paint itself as a link', () => {
-        const link = row({to: '/station/inventory/7'})
+        const link = row({to: '/org/inventory/7'})
 
         const classes = link.find('a').classes()
         expect(classes).toContain('row-link')

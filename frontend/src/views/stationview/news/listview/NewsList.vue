@@ -20,6 +20,7 @@ export interface UnifiedNewsItem {
   publicBlog?: boolean
   stationName?: string
   stationUid?: string
+  viaGroups?: string[]
   localEntry?: NewsResponse
 }
 
@@ -53,6 +54,7 @@ defineProps<{
       :public-blog="item.publicBlog"
       :station-name="item.stationName"
       :station-uid="item.stationUid"
+      :via-groups="item.viaGroups"
       :comment-count="item.commentCount"
       :local-entry="item.localEntry"
       :can-edit-news="canEditNews"

@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.station.service;
 
 import dev.chojo.ember.feature.federation.service.MovedStationSwitchover;
+import dev.chojo.ember.feature.federationgroup.transport.GroupsOnTheMove;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -23,15 +24,18 @@ public class StationTransferService {
     private final StationRepository stationRepository;
     private final StationExportService exportService;
     private final MovedStationSwitchover switchover;
+    private final GroupsOnTheMove groupsOnTheMove;
 
     @Inject
     public StationTransferService(
             StationRepository stationRepository,
             StationExportService exportService,
-            MovedStationSwitchover switchover) {
+            MovedStationSwitchover switchover,
+            GroupsOnTheMove groupsOnTheMove) {
         this.stationRepository = stationRepository;
         this.exportService = exportService;
         this.switchover = switchover;
+        this.groupsOnTheMove = groupsOnTheMove;
     }
 
     /**
@@ -64,7 +68,10 @@ public class StationTransferService {
                 destinationUrl == null ? "<unknown>" : destinationUrl);
         exportService.markTransferComplete(stationId);
         stationRepository.markMovedAway(stationId, destinationUrl);
-        stationRepository.findById(stationId).ifPresent(moved -> switchover.switchOver(moved, destinationUrl));
+        stationRepository.findById(stationId).ifPresent(moved -> {
+            switchover.switchOver(moved, destinationUrl);
+            groupsOnTheMove.leave(moved, destinationUrl);
+        });
     }
 
     /**

@@ -10,12 +10,12 @@ import type {Page} from '@playwright/test'
 
 /** Opens the edit page of the member the wizard just created, found in the list by their surname. */
 async function openEditPage(page: Page, surname: string) {
-    await page.goto('/station/members/list')
+    await page.goto('/org/members/list')
     await page.getByPlaceholder(/Suche/).first().fill(surname)
     await page.getByTestId('member-row').first().getByRole('link', {name: 'Details'}).click()
-    await page.waitForURL(/\/station\/members\/detail\/(\d+)/)
+    await page.waitForURL(/\/org\/members\/detail\/(\d+)/)
     const id = page.url().match(/detail\/(\d+)/)?.[1]
-    await page.goto(`/station/members/edit/${id}`)
+    await page.goto(`/org/members/edit/${id}`)
 }
 
 /** Creates a group with its rules over the API, which is what the groups page sends. */
@@ -45,7 +45,7 @@ test.describe('Groups', () => {
     test('a set is made, a member moves within it and a type change leaves a bound group',
         async ({managerPage: page}) => {
             const setName = unique('Stufen')
-            await page.goto('/station/members/groups')
+            await page.goto('/org/members/groups')
             await page.getByRole('button', {name: 'Neues Gruppenset'}).click()
             await page.getByPlaceholder('Name des Gruppensets').fill(setName)
             await page.getByRole('dialog').getByRole('button', {name: 'Speichern'}).click()
@@ -96,7 +96,7 @@ test.describe('Groups', () => {
         await createGroup(page, name, {groupSetId: null, userTypes: []})
         const surname = await createMember(page)
 
-        await page.goto('/station/members/groups')
+        await page.goto('/org/members/groups')
         await page.getByTestId('group-row').filter({hasText: name}).click()
         await page.getByRole('combobox', {name: 'Mitglieder', exact: true}).selectOption('rule')
         await page.getByRole('button', {name: 'Bedingung', exact: true}).click()

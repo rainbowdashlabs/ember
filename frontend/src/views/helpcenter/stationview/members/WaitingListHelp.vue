@@ -236,6 +236,12 @@ const sampleFields = [
           </div>
 
           <div>
+            <span class="font-medium">{{ t('helpCenter.waitingList.compare') }}</span>
+            <p class="text-(--text-muted)">{{ t('helpCenter.waitingList.compareText') }}</p>
+            <CodeSnippet block class="mt-1">{{ t('helpCenter.sample.members.textCompare') }}</CodeSnippet>
+          </div>
+
+          <div>
             <span class="font-medium">{{ t('helpCenter.waitingList.generatedFields') }}</span>
             <p class="text-(--text-muted)">{{ t('helpCenter.waitingList.generatedFieldsText') }}</p>
             <div class="mt-1 space-y-1 text-xs">

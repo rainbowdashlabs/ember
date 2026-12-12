@@ -46,13 +46,15 @@ const {t} = useI18n()
     <FormSection
         :title="t('formSections.sharing')"
         :summary="sharingSummary(federationShare.state.federationShared, federationShare.state.federationScope,
-                                 federationShare.state.federationPartnerIds, t)"
+                                 federationShare.state.federationPartnerIds, t,
+                                 federationShare.state.federationGroupUids)"
         data-testid="form-section-sharing"
     >
       <FederationCard
           :shared="federationShare.state.federationShared"
           :scope="federationShare.state.federationScope"
           :partner-ids="federationShare.state.federationPartnerIds"
+          :group-uids="federationShare.state.federationGroupUids"
           :partners="federationShare.partners.value"
           :can-federate="canFederate"
           :hint="t('eventTemplates.federationHint')"
@@ -60,6 +62,7 @@ const {t} = useI18n()
           @update:shared="federationShare.handlers['update:federationShared']"
           @update:scope="federationShare.handlers['update:federationScope']"
           @update:partner-ids="federationShare.handlers['update:federationPartnerIds']"
+          @update:group-uids="federationShare.handlers['update:federationGroupUids']"
       />
     </FormSection>
   </NeutralContainer>

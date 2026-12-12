@@ -44,6 +44,8 @@ public enum MailImportOutcome {
     SIGNATURE_NOT_ALIGNED,
     /** It carries a signature that does not hold, which is what a message altered on the way looks like. */
     SIGNATURE_FAILED,
+    /** The rule files into a module the station has switched off, so it took nothing. */
+    MODULE_OFF,
     /** Something went wrong that none of the others describes. */
     FAILED
 }

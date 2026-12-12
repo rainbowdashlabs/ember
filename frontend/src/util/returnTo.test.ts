@@ -9,7 +9,7 @@ import {returnToOf} from './returnTo'
 /** Only a path within the application is gone back to. */
 describe('returnToOf', () => {
     it('takes a path within the application', () => {
-        expect(returnToOf({returnTo: '/station/setup/kb-seed'})).toBe('/station/setup/kb-seed')
+        expect(returnToOf({returnTo: '/org/setup/kb-seed'})).toBe('/org/setup/kb-seed')
     })
 
     it('takes nothing else', () => {

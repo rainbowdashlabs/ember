@@ -45,15 +45,15 @@ const stationName = ref('')
 const stationIdentifier = computed(() => publicSlug.value || stationId.value)
 const publicKbUrl = computed(() => {
   if (!stationIdentifier.value) return ''
-  return `${window.location.origin}/public/station/${stationIdentifier.value}/knowledge`
+  return `${window.location.origin}/public/org/${stationIdentifier.value}/knowledge`
 })
 const publicCalendarUrl = computed(() => {
   if (!stationIdentifier.value) return ''
-  return `${window.location.origin}/public/station/${stationIdentifier.value}/calendar`
+  return `${window.location.origin}/public/org/${stationIdentifier.value}/calendar`
 })
 const publicPagesUrl = computed(() => {
   if (!stationIdentifier.value) return ''
-  return `${window.location.origin}/public/station/${stationIdentifier.value}/page`
+  return `${window.location.origin}/public/org/${stationIdentifier.value}/page`
 })
 
 const {loading, failure, reload: loadSettings} = useAsyncLoader(async () => {

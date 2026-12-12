@@ -5,6 +5,9 @@
  */
 package dev.chojo.ember.feature.events.service;
 
+import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.event.events.EventDateMoved;
+import dev.chojo.ember.event.events.EventSignUpsChanged;
 import dev.chojo.ember.feature.events.entity.EventRegistration;
 import dev.chojo.ember.feature.events.entity.OccurrenceRule;
 import dev.chojo.ember.feature.events.entity.StationCalendar;
@@ -64,6 +67,7 @@ public class EventMoveService {
     private final OccurrenceCalendar occurrenceCalendar;
     private final MemberNameResolver nameResolver;
     private final Notifier notifier;
+    private final DomainEventBus eventBus;
 
     @Inject
     public EventMoveService(
@@ -73,7 +77,8 @@ public class EventMoveService {
             EventDateCancellationRepository cancellationRepository,
             OccurrenceCalendar occurrenceCalendar,
             MemberNameResolver nameResolver,
-            Notifier notifier) {
+            Notifier notifier,
+            DomainEventBus eventBus) {
         this.registrationRepository = registrationRepository;
         this.fieldRepository = fieldRepository;
         this.reminderRepository = reminderRepository;
@@ -81,6 +86,7 @@ public class EventMoveService {
         this.occurrenceCalendar = occurrenceCalendar;
         this.nameResolver = nameResolver;
         this.notifier = notifier;
+        this.eventBus = eventBus;
     }
 
     /**
@@ -147,6 +153,7 @@ public class EventMoveService {
             fieldRepository.moveDateValues(after.id(), from, to);
             cancellationRepository.moveDate(after.id(), from, to);
             log.info("Event {} moved from {} to {}, taking {} registrations along", after.id(), from, to, moved);
+            eventBus.publish(new EventDateMoved(after.stationId(), after.id(), from, to));
         }
     }
 
@@ -176,6 +183,15 @@ public class EventMoveService {
         reminderRepository.deleteSentOn(after.id(), gone);
         cancellationRepository.deleteOn(after.id(), gone);
         log.info("Event {} no longer falls on {}, withdrew {} registrations there", after.id(), gone, withdrawn.size());
+        if (!withdrawn.isEmpty()) {
+            eventBus.publish(new EventSignUpsChanged(
+                    after.stationId(),
+                    after.id(),
+                    withdrawn.stream()
+                            .map(registration ->
+                                    new EventSignUpsChanged.SignUp(registration.memberId(), registration.eventDate()))
+                            .toList()));
+        }
         return withdrawn;
     }
 

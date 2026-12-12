@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationHttpClient;
 import dev.chojo.ember.feature.federation.service.OutboundHttp;
 import dev.chojo.ember.feature.federation.service.RemoteUrlValidator;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.knowledgebase.entity.KbAccessLevel;
 import dev.chojo.ember.feature.knowledgebase.entity.KbFile;
@@ -94,7 +95,8 @@ class KbBulkServiceTest extends RepositoryTestBase {
                 new FederationFanout(new TaskScheduler()),
                 new FederationEntityResolver(federationRepo),
                 mock(KbPdfExportService.class),
-                accessService);
+                accessService,
+                new ShareGroupTargets());
         tagService = new KbTagService(knowledgeBaseRepo);
         trashService = new KbTrashService(
                 knowledgeBaseRepo,

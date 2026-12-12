@@ -64,7 +64,7 @@ useHead({
       </SectionHeader>
       <div class="closing-actions mt-6">
         <LandingCta :registration-enabled="registrationEnabled" :demo-url="demoUrl" :is-demo="isDemo"/>
-        <router-link to="/helpcenter/station/basics" class="link-quiet">
+        <router-link to="/helpcenter/org/basics" class="link-quiet">
           {{ t('landing.closing.linkHelp') }}
         </router-link>
       </div>

@@ -117,6 +117,12 @@ const questionTypes = [
       <QuestionBatchHelp />
     </HelpPermissionGuard>
 
+    <HelpPermissionGuard :permissions="[StationPermission.QUIZ_LIVE_HOST]" :label="t('helpCenter.permissionLabel.quizLiveHost')">
+      <HelpSection :title="t('helpCenter.quizLive.catalogTitle')">
+        <p>{{ t('helpCenter.quizLive.catalogText') }}</p>
+      </HelpSection>
+    </HelpPermissionGuard>
+
     <HelpSection :title="t('helpCenter.quiz.categoriesTitle')">
       <p>{{ t('helpCenter.quiz.categoriesText') }}</p>
       <NeutralContainer>

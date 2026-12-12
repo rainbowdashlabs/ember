@@ -71,6 +71,12 @@ public interface DemoSeeder {
     int FEDERATED_MODULES = 70;
 
     /**
+     * The federation group, once every station it joins and every pair it takes over exists. A band of its
+     * own, because joining rewrites pairs that the federated modules read and write in parallel.
+     */
+    int FEDERATION_GROUP = 75;
+
+    /**
      * The notification showcase, which references entities from every earlier band.
      */
     int SHOWCASE = 80;

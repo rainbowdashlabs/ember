@@ -38,10 +38,10 @@ export function usePublicStationAddress(provided?: Ref<PublicStationInfo | null>
     const stationUid = computed(() => station.value?.stationUid ?? routeParam.value)
     const stationTimezone = computed(() => station.value?.timezone ?? null)
     const stationAddress = computed(() => station.value?.publicSlug || stationUid.value)
-    const basePath = computed(() => `/public/station/${stationAddress.value}`)
+    const basePath = computed(() => `/public/org/${stationAddress.value}`)
 
     const canonicalPath = computed(() => (routeParam.value
-        ? route.path.replace(`/public/station/${routeParam.value}`, basePath.value)
+        ? route.path.replace(`/public/org/${routeParam.value}`, basePath.value)
         : route.path))
 
     return {station, stationUid, stationTimezone, stationAddress, basePath, canonicalPath}

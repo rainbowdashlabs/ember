@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.board.entity.AccessData;
 import dev.chojo.ember.feature.board.entity.BoardChecklistItem;
 import dev.chojo.ember.feature.board.entity.BoardComment;
+import dev.chojo.ember.feature.board.entity.BoardGrant;
 import dev.chojo.ember.feature.board.entity.BoardLabel;
 import dev.chojo.ember.feature.board.entity.BoardLane;
 import dev.chojo.ember.feature.board.entity.BoardShareMode;
@@ -48,6 +49,7 @@ import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationHttpClient;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.entity.TagVisibility;
@@ -135,7 +137,7 @@ class FederatedBoardProxyTest extends RepositoryTestBase {
         groupService = mock(MemberGroupService.class);
         tagService = mock(UserTagService.class);
 
-        federatedBoardService = new FederatedBoardService(federatedBoardRepo, privateTags);
+        federatedBoardService = new FederatedBoardService(federatedBoardRepo, privateTags, new ShareGroupTargets());
         boardService = new BoardService(boardRepo, memberService, groupService, tagService, privateTags);
         var resolver = new MemberNameResolver(
                 newStationMemberService(null, null),
@@ -226,6 +228,7 @@ class FederatedBoardProxyTest extends RepositoryTestBase {
                 .orElseThrow();
         when(federationRepository.findPartnerByStationAndRemoteUid(station2.id(), station1.uid()))
                 .thenReturn(Optional.of(servingRow()));
+        when(federationRepository.findPartnerById(partnerId)).thenReturn(Optional.of(localPartner()));
     }
 
     /**
@@ -252,10 +255,7 @@ class FederatedBoardProxyTest extends RepositoryTestBase {
      */
     private static void shareWithAskingStation(BoardShareMode mode) {
         federatedBoardService.shareBoard(
-                boardId,
-                List.of(
-                        new FederatedBoardService.PartnerShareConfig(partnerId, mode),
-                        new FederatedBoardService.PartnerShareConfig(servingId, mode)));
+                boardId, List.of(new FederatedBoardService.PartnerShareConfig(servingId, mode)));
     }
 
     @AfterAll
@@ -356,8 +356,7 @@ class FederatedBoardProxyTest extends RepositoryTestBase {
     @Test
     @Order(11)
     void getEffectiveShareModeFull() {
-        federatedBoardService.shareBoard(
-                boardId, List.of(new FederatedBoardService.PartnerShareConfig(partnerId, BoardShareMode.FULL)));
+        shareWithAskingStation(BoardShareMode.FULL);
         var mode = accessService.getEffectiveShareMode(partnerId, boardId);
         assertTrue(mode.isPresent());
         assertEquals(BoardShareMode.FULL, mode.get());
@@ -481,8 +480,7 @@ class FederatedBoardProxyTest extends RepositoryTestBase {
     @Test
     @Order(43)
     void cannotWriteWhenReadOnly() {
-        federatedBoardService.shareBoard(
-                boardId, List.of(new FederatedBoardService.PartnerShareConfig(partnerId, BoardShareMode.READ_ONLY)));
+        shareWithAskingStation(BoardShareMode.READ_ONLY);
         assertFalse(accessService.canWrite(partnerId, boardUid, boardId, memberId));
     }
 
@@ -670,12 +668,19 @@ class FederatedBoardProxyTest extends RepositoryTestBase {
                         "RMT",
                         "Remote desc",
                         BoardShareMode.FULL,
-                        StationUserType.MEMBER)));
+                        StationUserType.MEMBER,
+                        null,
+                        List.of(UUID.randomUUID()))));
 
         var discovered = discoveryService.discoverBoards(station1.id());
         assertFalse(discovered.isEmpty());
         assertEquals("Remote Board", discovered.getFirst().name());
         assertEquals(BoardShareMode.FULL, discovered.getFirst().shareMode());
+        assertEquals(List.of(), discovered.getFirst().viaGroups(), "a group holding no pair here is not taken");
+        assertEquals(
+                List.of(new BoardGrant(BoardShareMode.FULL, StationUserType.MEMBER)),
+                discovered.getFirst().grants(),
+                "a partner sending no grants is read by its summary");
     }
 
     /**
@@ -725,7 +730,9 @@ class FederatedBoardProxyTest extends RepositoryTestBase {
                 "A description",
                 BoardShareMode.FULL,
                 "Partner Station",
-                StationUserType.MEMBER);
+                StationUserType.MEMBER,
+                List.of(),
+                List.of());
         assertEquals(1, db.partnerId());
         assertEquals("550e8400-e29b-41d4-a716-446655440000", db.partnerStationUid());
         assertEquals(testUid, db.remoteBoardUid());
@@ -2271,10 +2278,8 @@ class FederatedBoardProxyTest extends RepositoryTestBase {
         federatedBoardService.shareBoard(
                 boardId,
                 List.of(new FederatedBoardService.PartnerShareConfig(
-                        partnerId, BoardShareMode.FULL, StationUserType.MANAGER)));
+                        servingId, BoardShareMode.FULL, StationUserType.MANAGER)));
         when(federationRepository.findPartnerById(partnerId)).thenReturn(Optional.of(localPartner()));
-        when(federationRepository.findPartnerByStationAndRemoteUid(station2.id(), station1.uid()))
-                .thenReturn(Optional.of(localPartner()));
         when(memberService.findById(memberId))
                 .thenReturn(Optional.of(new StationMember(
                         memberId, station1.id(), null, null, false, null, null, StationUserType.MEMBER, null)));
@@ -2286,10 +2291,7 @@ class FederatedBoardProxyTest extends RepositoryTestBase {
                         memberId, station1.id(), null, null, false, null, null, StationUserType.MANAGER, null)));
         assertTrue(accessService.canView(partnerId, boardUid, boardId, memberId));
 
-        federatedBoardService.shareBoard(
-                boardId, List.of(new FederatedBoardService.PartnerShareConfig(partnerId, BoardShareMode.FULL)));
-        when(federationRepository.findPartnerByStationAndRemoteUid(station2.id(), station1.uid()))
-                .thenReturn(Optional.of(servingRow()));
+        shareWithAskingStation(BoardShareMode.FULL);
         reset(memberService);
     }
 

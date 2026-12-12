@@ -30,16 +30,17 @@ public record PdfLayout(List<PdfField> fields, List<FormBinding> bindings) {
     }
 
     /**
-     * @return every text of the fields and the form fields that can name placeholders, which leaves out the
-     *     labels of fields to fill in at signing
+     * @return every text of the fields and the form fields that can hold placeholders, which leaves out the
+     *     labels of fields to fill in at signing; a check with a condition contributes its condition in place
+     *     of its text, which then decides nothing
      */
     public Stream<String> texts() {
         return Stream.concat(
                 fields.stream()
                         .filter(field -> field.kind() != PdfFieldKind.FILL_IN)
-                        .map(PdfField::text)
+                        .map(field -> field.kind() == PdfFieldKind.CHECK ? field.checkText() : field.text())
                         .filter(Objects::nonNull),
-                bindings.stream().map(FormBinding::text));
+                bindings.stream().map(FormBinding::checkText));
     }
 
     /** @return the family of uploaded fonts every field names that does not print in the default font */

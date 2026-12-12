@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.members.service;
 
 import dev.chojo.ember.api.refusal.MemberRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.feature.members.entity.FieldOrigin;
 import dev.chojo.ember.feature.members.entity.ProfileWriter;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.question.Question;
@@ -17,6 +18,7 @@ import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * One answer to a profile question on its way into storage, whether the station asked it or its
@@ -85,7 +87,8 @@ public final class ProfileAnswers {
      *
      * <p>The same two locks whoever asked the question: the association's lock against the station,
      * which only the association passes, and the question's own lock for this audience, which only the
-     * member management passes.
+     * member management passes. Somebody writing as a group looking after fields writes exactly those
+     * station fields, each past its own lock, and nothing else.
      *
      * @param field  the question as the member meets it
      * @param writer who writes the answer
@@ -93,6 +96,8 @@ public final class ProfileAnswers {
      */
     public static boolean writable(ProfileFieldService.MergedField field, ProfileWriter writer) {
         if (field.readonlyAtStation() && !writer.owningAssociation()) return false;
+        Set<Integer> looksAfter = writer.editableFields();
+        if (looksAfter != null) return field.origin() == FieldOrigin.STATION && looksAfter.contains(field.id());
         return writer.management() || !field.readonly();
     }
 

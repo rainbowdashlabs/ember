@@ -13,7 +13,8 @@ import BoardGeneralSection from '@/views/stationview/boards/boardsettingsview/Bo
 import BoardLanesSection from '@/views/stationview/boards/boardsettingsview/BoardLanesSection.vue'
 import BoardFieldsSection from '@/views/stationview/boards/boardsettingsview/BoardFieldsSection.vue'
 import BoardFederationSection from '@/views/stationview/boards/boardsettingsview/BoardFederationSection.vue'
-import {FieldType} from '@/api/generated/schema'
+import {FieldType, StationUserType, type FederationGroupTargetResponse} from '@/api/generated/schema'
+import {provideSampleGroups, SAMPLE_GROUP_UID} from '@/views/helpcenter/stationview/federationGroupSamples'
 import {
     demoAvailablePartners,
     demoFederationTargets,
@@ -25,6 +26,11 @@ import {
 } from './boardsettingshelp/fixtures'
 
 const {t} = useI18n()
+provideSampleGroups(t)
+
+const groupTargets: FederationGroupTargetResponse[] = [
+    {groupUid: SAMPLE_GROUP_UID, shareMode: 'READ_ONLY', requiredUserType: StationUserType.TEAM},
+]
 
 const lanes = demoLaneDrafts()
 const fields = demoFieldDrafts()
@@ -88,6 +94,8 @@ const federationTargets = demoFederationTargets()
         <HelpSection :title="t('helpCenter.boardSettings.federationTitle')">
             <p>{{ t('helpCenter.boardSettings.federationText') }}</p>
             <p>{{ t('helpCenter.boardSettings.federationText2') }}</p>
+            <p>{{ t('helpCenter.federationGroupShare.boardGroupsText') }}</p>
+            <p>{{ t('helpCenter.federationGroupShare.boardRulesText') }}</p>
             <BoardFederationSection
                 can-federate
                 :targets="federationTargets"
@@ -95,6 +103,7 @@ const federationTargets = demoFederationTargets()
                 has-full-mode
                 :add-partner-id="null"
                 :federated-edit-user-types="[]"
+                :group-targets="groupTargets"
                 :role-options="demoRoleOptions"
                 :partner-name="demoPartnerName"
             />

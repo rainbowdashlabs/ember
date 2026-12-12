@@ -50,7 +50,8 @@ class InventoryShareRoutesTest {
                         null,
                         null,
                         true,
-                        List.of(new SharePartner(7, "Wache Nord")))));
+                        List.of(new SharePartner(7, "Wache Nord")),
+                        List.of())));
         var harness = RouteHarness.serving(
                 new InventoryShareRoutes(mock(InventoryShareService.class), overview, mock(LendingOfferService.class)));
 

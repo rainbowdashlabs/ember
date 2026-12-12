@@ -82,6 +82,8 @@ onBeforeUnmount(() => document.removeEventListener('click', onClickOutside))
     <div class="text-left">
       <div class="flex items-center gap-1">
         <span class="font-semibold truncate">{{ column.label }}</span>
+        <font-awesome-icon v-if="column.feeTieCleared" :icon="['fas', 'link-slash']" class="text-(--text-muted)" :title="t('checklist.columnFeeCleared')"
+                           :data-testid="`checklist-column-fee-cleared-${column.id}`"/>
         <div class="relative">
           <IconButton :icon="['fas', 'ellipsis']" :label="t('checklist.editColumn')" @click="toggleMenu"/>
           <div

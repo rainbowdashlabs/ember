@@ -6,7 +6,7 @@
 import { ref, computed } from 'vue'
 import {parseFieldConfig} from '@/api/profileFields'
 import {calculatedAnswer} from '@/util/profileFields'
-import { accountLinks, profileFields, stationMembers } from '@/api'
+import { accountLinks, memberTable, profileFields, stationMembers } from '@/api'
 import type {
   GroupEntry,
   LinkStatus,
@@ -103,6 +103,24 @@ export const STATION_MEMBER_SOURCE: MemberDataSource = {
     return {members: members.map(member => ({...member, linkStatus: statusOf.get(member.id)})), fields, assignments, roles}
   },
   loadManagers: (memberId) => stationMembers.getManagers(memberId),
+}
+
+/**
+ * The station's roll as somebody sees it who may only list members: who is there, and the questions their
+ * groups look after, which are exactly the profile columns a table of theirs may carry. Nothing of the
+ * register, so neither permissions nor account links are asked for.
+ */
+export const LISTED_MEMBER_SOURCE: MemberDataSource = {
+  load: async () => {
+    const [members, fields, assignments, columns] = await Promise.all([
+      stationMembers.listRichMembers(),
+      profileFields.listFields(),
+      profileFields.listAssignments(),
+      memberTable.listColumns(),
+    ])
+    const readable = new Set(columns.map(column => column.fieldId).filter(id => id != null))
+    return {members, fields: fields.filter(field => readable.has(field.id)), assignments, roles: []}
+  },
 }
 
 export function useMemberData(source: MemberDataSource = STATION_MEMBER_SOURCE) {

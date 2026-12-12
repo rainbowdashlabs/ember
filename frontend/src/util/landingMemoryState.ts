@@ -77,7 +77,7 @@ function areaOf(path: string): Omit<LandingMemory, 'account'> | null {
         const clusterUid = tabClusterId()
         return {area: 'cluster', ...(clusterUid ? {clusterUid} : {})}
     }
-    if (path === '/station' || path.startsWith('/station/')) {
+    if (path === '/org' || path.startsWith('/org/')) {
         const stationId = tabStationId()
         return stationId ? {area: 'station', stationId} : null
     }

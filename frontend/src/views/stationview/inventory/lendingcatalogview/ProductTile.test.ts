@@ -34,14 +34,14 @@ function summary(overrides: Partial<ProductSummary['product']> = {}, distanceKm:
         distanceKm,
         product: {
             inventoryId: 7, name: 'Funk', teaser: 'Digitale Handfunkgeräte', pictureKey: null, icon: null, color: null,
-            kinds: 3, pieces: 0, free: 14, matched: [], rank: 0, sets: [], ...overrides,
+            kinds: 3, pieces: 0, free: 14, matched: [], rank: 0, sets: [], viaGroups: [], ...overrides,
         },
     }
 }
 
 function tile(value: ProductSummary) {
     return mount(ProductTile, {
-        props: {summary: value, link: '/station/inventory/lending/product/x/7'},
+        props: {summary: value, link: '/org/inventory/lending/product/x/7'},
         global: {plugins: [i18n], stubs: {RouterLink: {template: '<a><slot/></a>'}}},
     })
 }

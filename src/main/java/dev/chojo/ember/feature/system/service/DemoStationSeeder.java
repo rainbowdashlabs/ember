@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.system.service;
 
 import dev.chojo.ember.api.auth.InstanceUserType;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceOnboardingRepository;
 import dev.chojo.ember.feature.knowledgebase.entity.PublicKbMode;
 import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -27,17 +28,25 @@ import java.nio.file.Path;
  * <p>Which stations those are is {@link DemoStations}, and the only thing that differs between them is
  * what a {@link DemoStationProfile} carries: they are otherwise set up line for line the same, so a
  * difference seen later is somebody else's doing.
+ *
+ * <p>Every one of them keeps its finances: finance is on, as every station is created here, and counts as switched
+ * on before, so the demo's own permissions stay as the member seeder sets them.
  */
 @Singleton
 public class DemoStationSeeder implements DemoSeeder {
     private static final Logger log = LoggerFactory.getLogger(DemoStationSeeder.class);
     private final AccountRepository accountRepository;
     private final StationRepository stationRepository;
+    private final FinanceOnboardingRepository financeOnboarding;
 
     @Inject
-    public DemoStationSeeder(AccountRepository accountRepository, StationRepository stationRepository) {
+    public DemoStationSeeder(
+            AccountRepository accountRepository,
+            StationRepository stationRepository,
+            FinanceOnboardingRepository financeOnboarding) {
         this.accountRepository = accountRepository;
         this.stationRepository = stationRepository;
+        this.financeOnboarding = financeOnboarding;
     }
 
     @Override
@@ -66,6 +75,7 @@ public class DemoStationSeeder implements DemoSeeder {
         var station = stationRepository.create(profile.name(), profile.uid());
         stationRepository.updateTimezone(station.id(), "Europe/Berlin");
         stationRepository.updateLocale(station.id(), "de-DE");
+        financeOnboarding.markGranted(station.id());
         stationRepository.updatePublicSlug(station.id(), profile.publicSlug());
         stationRepository.updatePublicCalendarEnabled(station.id(), true);
         stationRepository.updatePublicPagesEnabled(station.id(), true);

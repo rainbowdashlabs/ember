@@ -29,6 +29,7 @@ import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.repository.InventoryShareRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
@@ -92,7 +93,8 @@ class LendingServiceTest extends RepositoryTestBase {
         federationRepo = new FederationRepository();
         shareRepo = new InventoryShareRepository();
         federationService = TestFederationServices.of(federationRepo, stationRepo);
-        shareService = new InventoryShareService(shareRepo, federationService, inventoryRepo, artRepo);
+        shareService = new InventoryShareService(
+                shareRepo, federationService, inventoryRepo, artRepo, new ShareGroupTargets());
         httpClient = mock(FederationHttpClient.class);
         service = newLendingService(
                 new DomainEventBus(Set.of()),

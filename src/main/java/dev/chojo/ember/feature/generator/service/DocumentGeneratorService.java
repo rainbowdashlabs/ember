@@ -15,12 +15,17 @@ import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplateDraft;
 import dev.chojo.ember.feature.generator.entity.FieldStatements;
+import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
 import dev.chojo.ember.feature.generator.entity.LetterContent;
 import dev.chojo.ember.feature.generator.entity.MemberView;
 import dev.chojo.ember.feature.generator.entity.MissingValue;
 import dev.chojo.ember.feature.generator.entity.PdfContent;
+import dev.chojo.ember.feature.generator.entity.PersonField;
+import dev.chojo.ember.feature.generator.entity.PersonPlaceholder;
+import dev.chojo.ember.feature.generator.entity.PersonRole;
 import dev.chojo.ember.feature.generator.entity.Placeholder;
+import dev.chojo.ember.feature.generator.entity.PlaceholderExpression;
 import dev.chojo.ember.feature.generator.entity.PlaceholderTokens;
 import dev.chojo.ember.feature.generator.entity.ResolvedValues;
 import dev.chojo.ember.feature.generator.entity.SignatureRole;
@@ -147,6 +152,7 @@ public class DocumentGeneratorService {
      * @param missing   the placeholders without a value, in the words of the template's owner
      * @param answers   what the template's questions were answered with, by the key of the question, as an
      *                  answer is sent; empty where it asks nothing
+     * @param invoice   the positions of an invoice a letter prints as a table, null for every other document
      */
     public record Prepared(
             Source source,
@@ -156,7 +162,33 @@ public class DocumentGeneratorService {
             IssuerUse issuer,
             SignerCaptions signers,
             List<MissingValue> missing,
-            Map<String, String> answers) {}
+            Map<String, String> answers,
+            FinanceFacts.@Nullable Invoice invoice) {
+
+        /**
+         * What a document other than an invoice is drawn from.
+         *
+         * @param source    the template
+         * @param stationId the station the document is drawn and filed at
+         * @param view      which blocks of a letter the member sees
+         * @param resolved  the values and what is missing
+         * @param issuer    the issuer as the document names them
+         * @param signers   the names printed under the signature fields
+         * @param missing   the placeholders without a value
+         * @param answers   what the template's questions were answered with
+         */
+        public Prepared(
+                Source source,
+                int stationId,
+                MemberView view,
+                ResolvedValues resolved,
+                IssuerUse issuer,
+                SignerCaptions signers,
+                List<MissingValue> missing,
+                Map<String, String> answers) {
+            this(source, stationId, view, resolved, issuer, signers, missing, answers, null);
+        }
+    }
 
     /**
      * The issuer as one member's document names them.
@@ -237,13 +269,26 @@ public class DocumentGeneratorService {
          * @return the keys, in the order they first appear
          */
         public Set<String> valueKeys(MemberView view) {
+            var keys = new LinkedHashSet<String>();
+            valueExpressions(view).forEach(expression -> keys.addAll(expression.keys()));
+            return keys;
+        }
+
+        /**
+         * The placeholders and functions of placeholders in what a member sees of the template, each once,
+         * as {@link #valueKeys} reads their keys.
+         *
+         * @param view what of a letter the member sees
+         * @return the placeholders, in the order they first appear
+         */
+        public Collection<PlaceholderExpression> valueExpressions(MemberView view) {
             var texts =
                     switch (content) {
                         case LetterContent letter -> LetterLayout.visibleTexts(letter, view).stream();
                         case PdfContent pdf -> pdf.texts();
                     };
             var statements = signatureStatements(view).values().stream();
-            return PlaceholderCatalogue.keysOf(titlePattern, fileNamePattern, Stream.concat(texts, statements));
+            return PlaceholderCatalogue.expressionsOf(titlePattern, fileNamePattern, Stream.concat(texts, statements));
         }
 
         /**
@@ -471,7 +516,15 @@ public class DocumentGeneratorService {
         var labels = new LinkedHashMap<String, String>();
         prepared.missing().forEach(missing -> labels.put(missing.key(), missing.label()));
         var drawn = drawing.draw(new Sheet(
-                prepared.stationId(), prepared.view(), title, values, labels, false, prepared.signers(), today));
+                prepared.stationId(),
+                prepared.view(),
+                title,
+                values,
+                labels,
+                false,
+                prepared.signers(),
+                today,
+                prepared.invoice()));
         return new Rendered(drawn.pdf(), title, fileName(source, values), prepared.resolved(), drawn.unprintable());
     }
 
@@ -506,10 +559,13 @@ public class DocumentGeneratorService {
                 Map.of(),
                 QuestionAnswers.suggested(source.questions(), values.values(), today),
                 today);
-        var resolved = QuestionAnswers.printed(values, keys, source.questions(), answers, source.language());
+        var resolved = withFunctions(
+                QuestionAnswers.printed(values, keys, source.questions(), answers, source.language()),
+                source.valueExpressions(view));
         var known = source.labelled(catalogue.byKey(source.owner()));
+        var language = catalogue.language(source.owner());
         var missing = resolved.missing().stream()
-                .map(key -> new MissingValue(key, PlaceholderCatalogue.labelOf(known, key)))
+                .map(token -> new MissingValue(token, labelOf(known, token, language)))
                 .toList();
         var prepared = new Prepared(
                 source,
@@ -521,6 +577,54 @@ public class DocumentGeneratorService {
                 missing,
                 answers);
         return prepared;
+    }
+
+    /**
+     * Draws an invoice or a donation receipt from a finance template, about no member: what the document
+     * states ({@link GenerationContext#finance()}), today's date, the station's data and the template's issuer.
+     * A value that reads a member stays a line to fill in, and every missing value is listed, so the caller
+     * refuses an incomplete document before filing it.
+     *
+     * @param template  the finance template
+     * @param stationId the station that issues the document
+     * @param context   who draws it, who issues it and what it states
+     * @return the values and what is missing, ready for {@link #render(Prepared)}
+     */
+    public Prepared prepareFinance(DocumentTemplate template, int stationId, GenerationContext context) {
+        var source = sourceOf(template);
+        var view = NOBODY_IN_PARTICULAR;
+        var keys = new LinkedHashSet<>(source.valueKeys(view));
+        var asked = QuestionAnswers.askedIn(keys);
+        var read = new LinkedHashSet<>(keys);
+        read.removeAll(asked);
+        read.addAll(QuestionAnswers.suggestionKeys(source.questions()));
+        var values = resolver.forFinance(stationId, read, source.language(), context);
+        var today = today(stationId);
+        var answers = QuestionAnswers.answers(
+                source.questions(),
+                Map.of(),
+                QuestionAnswers.suggested(source.questions(), values.values(), today),
+                today);
+        var resolved = QuestionAnswers.printed(values, keys, source.questions(), answers, source.language());
+        var known = source.labelled(catalogue.byKey(source.owner()));
+        var missing = resolved.missing().stream()
+                .map(key -> new MissingValue(key, PlaceholderCatalogue.labelOf(known, key)))
+                .toList();
+        return new Prepared(
+                source,
+                stationId,
+                view,
+                resolved,
+                new IssuerUse(context.issuer(), false, false, null),
+                SignerCaptions.roles(source.language()),
+                missing,
+                answers,
+                invoiceOf(context));
+    }
+
+    private static FinanceFacts.@Nullable Invoice invoiceOf(GenerationContext context) {
+        var facts = context.finance();
+        return facts == null ? null : facts.invoice();
     }
 
     /**
@@ -549,6 +653,23 @@ public class DocumentGeneratorService {
         return filled(
                 prepared.source().signatureStatements(prepared.view()),
                 prepared.resolved().values());
+    }
+
+    /**
+     * The values of a document with its functions worked out: the value of each under its token, and a
+     * function that fills in nothing missing in place of its missing keys ({@link PlaceholderTokens#missing}).
+     */
+    private static ResolvedValues withFunctions(
+            ResolvedValues resolved, Collection<PlaceholderExpression> expressions) {
+        return new ResolvedValues(
+                PlaceholderTokens.withFunctions(resolved.values(), expressions),
+                PlaceholderTokens.missing(resolved.missing(), resolved.values(), expressions),
+                resolved.subjects());
+    }
+
+    /** The words a missing placeholder or function is shown by, from its token. */
+    private static String labelOf(Map<String, Placeholder> known, String token, DocumentLanguage language) {
+        return PlaceholderCatalogue.labelOf(known, PlaceholderTokens.ofToken(token), language);
     }
 
     private static Map<String, String> filled(Map<String, String> statements, Map<String, String> values) {
@@ -589,14 +710,20 @@ public class DocumentGeneratorService {
     }
 
     private PdfStamper.Stamped drawnWithoutMember(Source source) {
-        var keys = PlaceholderCatalogue.keysOf(
+        var expressions = PlaceholderCatalogue.expressionsOf(
                 source.titlePattern(),
                 source.fileNamePattern(),
                 source.content().texts());
-        var values = resolver.withoutMember(source.owner(), source.language(), keys);
+        var keys = new LinkedHashSet<String>();
+        expressions.forEach(expression -> keys.addAll(expression.keys()));
+        var values = PlaceholderTokens.withFunctions(
+                resolver.withoutMember(source.owner(), source.language(), keys), expressions);
         var known = source.labelled(catalogue.byKey(source.owner()));
+        var language = catalogue.language(source.owner());
         var labels = new LinkedHashMap<String, String>();
         keys.forEach(key -> labels.put(key, PlaceholderCatalogue.labelOf(known, key)));
+        expressions.forEach(expression ->
+                labels.putIfAbsent(expression.token(), PlaceholderCatalogue.labelOf(known, expression, language)));
         Integer stationId = source.owner() instanceof Owner.Station station ? station.stationId() : null;
         return drawingOf(source)
                 .draw(new Sheet(
@@ -607,7 +734,8 @@ public class DocumentGeneratorService {
                         labels,
                         true,
                         SignerCaptions.roles(source.language()),
-                        () -> today(stationId)));
+                        () -> today(stationId),
+                        null));
     }
 
     /**
@@ -627,6 +755,7 @@ public class DocumentGeneratorService {
         private final Set<Integer> memberIds;
         private final PlaceholderResolver.Batch values;
         private final Map<Owner, Map<String, Placeholder>> labels = new HashMap<>();
+        private final Map<Owner, DocumentLanguage> languages = new HashMap<>();
         private final Map<Source, Drawing> drawings = new IdentityHashMap<>();
         private @Nullable Map<Integer, RestrictionMember> audiences;
 
@@ -660,7 +789,7 @@ public class DocumentGeneratorService {
             if (source.legal()) PlaceholderCatalogue.requireOfficial(keys);
             boolean signs = source.asksIssuerToSign(view);
             boolean named = signs || BuiltInPlaceholder.namesIssuer(keys);
-            if (named) keys.add(BuiltInPlaceholder.ISSUER_FULL_NAME.key());
+            if (named) keys.add(PersonPlaceholder.key(PersonRole.ISSUER, PersonField.FULL_NAME));
             var read = new LinkedHashSet<>(keys);
             read.removeAll(QuestionAnswers.askedIn(keys));
             var data = values.resolve(stationId, memberId, read, source.language(), context);
@@ -669,8 +798,10 @@ public class DocumentGeneratorService {
                     context.answers(),
                     suggested(source, stationId, memberId, context),
                     today(stationId));
-            var resolved = QuestionAnswers.printed(data, keys, source.questions(), answers, source.language());
-            String issuerName = resolved.values().get(BuiltInPlaceholder.ISSUER_FULL_NAME.key());
+            var resolved = withFunctions(
+                    QuestionAnswers.printed(data, keys, source.questions(), answers, source.language()),
+                    source.valueExpressions(view));
+            String issuerName = resolved.values().get(PersonPlaceholder.key(PersonRole.ISSUER, PersonField.FULL_NAME));
             var issuer = new IssuerUse(context.issuer(), named, signs, issuerName);
             var signers = values.captions(memberId, source.language(), issuerName);
             return new Prepared(
@@ -744,8 +875,9 @@ public class DocumentGeneratorService {
         private List<MissingValue> missingOf(Source source, ResolvedValues resolved) {
             if (resolved.missing().isEmpty()) return List.of();
             var known = source.labelled(labels.computeIfAbsent(source.owner(), catalogue::byKey));
+            var language = languages.computeIfAbsent(source.owner(), catalogue::language);
             return resolved.missing().stream()
-                    .map(key -> new MissingValue(key, PlaceholderCatalogue.labelOf(known, key)))
+                    .map(token -> new MissingValue(token, labelOf(known, token, language)))
                     .toList();
         }
 
@@ -773,6 +905,7 @@ public class DocumentGeneratorService {
      * @param showLabels whether a placeholder without a value shows its label
      * @param signers    the names printed under the signature fields
      * @param today      the day the document is dated, read only where it prints one
+     * @param invoice    the positions of an invoice, or null for any other document and for a look at a template
      */
     private record Sheet(
             @Nullable Integer stationId,
@@ -782,7 +915,8 @@ public class DocumentGeneratorService {
             Map<String, String> labels,
             boolean showLabels,
             SignerCaptions signers,
-            Supplier<LocalDate> today) {}
+            Supplier<LocalDate> today,
+            FinanceFacts.@Nullable Invoice invoice) {}
 
     /** What a template is drawn with, read once for as many documents as are drawn from it. */
     private sealed interface Drawing permits LetterDrawing, PdfDrawing {
@@ -813,7 +947,8 @@ public class DocumentGeneratorService {
                     sheet.labels(),
                     sheet.showLabels(),
                     sheet.signers(),
-                    sheet.today().get());
+                    sheet.today().get(),
+                    sheet.invoice());
             return new PdfStamper.Stamped(letters.render(job, setting), List.of());
         }
     }
@@ -830,10 +965,12 @@ public class DocumentGeneratorService {
             return pdfs.render(
                     original,
                     sheet.view().guardians(),
-                    text -> PlaceholderTokens.replace(text, key -> {
-                        String value = sheet.values().get(key);
-                        if (value != null) return value;
-                        return sheet.showLabels() ? "[" + sheet.labels().getOrDefault(key, key) + "]" : "";
+                    text -> PlaceholderTokens.replace(text, expression -> {
+                        var value = PlaceholderTokens.valueOf(expression, sheet.values());
+                        if (value.isPresent()) return value.get();
+                        if (!sheet.showLabels() || expression instanceof PlaceholderExpression.Check) return "";
+                        String token = expression.token();
+                        return "[" + sheet.labels().getOrDefault(token, token) + "]";
                     }),
                     sheet.signers());
         }

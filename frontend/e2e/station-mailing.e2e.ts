@@ -18,7 +18,7 @@ import {test, expect} from './fixtures/auth'
  */
 test.describe.configure({mode: 'serial'})
 
-const MAILING = '/station/manage/mailing'
+const MAILING = '/org/manage/mailing'
 
 /** The rows of the list, in the order they are tried. */
 function rows(page: import('@playwright/test').Page) {

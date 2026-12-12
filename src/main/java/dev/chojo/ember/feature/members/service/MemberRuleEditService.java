@@ -84,6 +84,7 @@ public class MemberRuleEditService {
     private final MemberRuleService rules;
     private final Provider<MemberNameResolver> names;
     private final SelfAnsweredRules selfAnswered;
+    private final Provider<FieldAccess> fieldAccess;
 
     @Inject
     public MemberRuleEditService(
@@ -96,7 +97,8 @@ public class MemberRuleEditService {
             GroupMembershipService memberships,
             MemberRuleService rules,
             Provider<MemberNameResolver> names,
-            SelfAnsweredRules selfAnswered) {
+            SelfAnsweredRules selfAnswered,
+            Provider<FieldAccess> fieldAccess) {
         this.ruleRepository = ruleRepository;
         this.groupRepository = groupRepository;
         this.tagRepository = tagRepository;
@@ -107,6 +109,7 @@ public class MemberRuleEditService {
         this.rules = rules;
         this.names = names;
         this.selfAnswered = selfAnswered;
+        this.fieldAccess = fieldAccess;
     }
 
     /** Every operator a check can use, per subject and field type, as the builder offers them. */
@@ -200,6 +203,8 @@ public class MemberRuleEditService {
             if (group.groupSetId() != null) throw MemberRefusal.RULE_GROUP_IN_A_SET.raise();
             if (memberships.handedOut(group.id())) throw MemberRefusal.RULE_GROUP_HANDED_OUT.raise(group.name());
             memberships.requireMayFill(group, session.user(), MemberRefusal.GROUP_GRANTS_MORE_THAN_YOURS_ON_RULE);
+        } else if (tagRepository.handedOut(owner.id())) {
+            throw MemberRefusal.RULE_TAG_HANDED_OUT.raise(nameOf(owner));
         }
         memberships.requireMayChangeThroughRules(stationId, owner, session.user());
         var all = new HashMap<>(ruleRepository.findByStation(stationId));
@@ -271,8 +276,7 @@ public class MemberRuleEditService {
      */
     private ReadableFields readableFields(StationSession session) {
         var scopes = ProfileFieldScopes.readableBy(session.user().permissions());
-        var station = new HashSet<Integer>();
-        fieldRepository.findReadableBy(session.stationId(), scopes).forEach(field -> station.add(field.id()));
+        var station = fieldAccess.get().readableFieldIds(FieldReader.onMemberScreens(session));
         var cluster = new HashSet<Integer>();
         for (var scope : scopes) {
             clusterFields

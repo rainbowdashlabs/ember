@@ -432,7 +432,179 @@ public enum FederationRefusal implements Refusal {
     LENDING_DOCUMENT_TOO_LARGE(101, HttpStatus.BAD_REQUEST, "This document is too large to hand to a partner station"),
 
     /** A document a lending partner handed over whose bytes this instance cannot read. */
-    LENDING_DOCUMENT_UNREADABLE(102, HttpStatus.BAD_GATEWAY, "The partner station sent a document that cannot be read");
+    LENDING_DOCUMENT_UNREADABLE(102, HttpStatus.BAD_GATEWAY, "The partner station sent a document that cannot be read"),
+
+    /** A federation group this instance neither hosts nor knows. */
+    GROUP_NOT_HERE(103, HttpStatus.NOT_FOUND, "That federation group is not here"),
+
+    /** Something only a managing station of the group may do, asked by one that does not manage it. */
+    GROUP_MANAGERS_ONLY(104, HttpStatus.FORBIDDEN, "Only a managing station of the group may do that"),
+
+    /** A station acting in a group, or named in one, that is no member of it. */
+    GROUP_NOT_A_MEMBER(105, HttpStatus.NOT_FOUND, "That station is no member of the group"),
+
+    /** A station asking to join a group it already belongs to. */
+    GROUP_ALREADY_MEMBER(106, HttpStatus.CONFLICT, "The station is already a member of the group"),
+
+    /** A station that was removed from the group and has not been let back. */
+    GROUP_STATION_REMOVED(
+            107, HttpStatus.FORBIDDEN, "The station was removed from the group and may join again only once let back"),
+
+    /** A request to join a group that admits stations by invite only. */
+    GROUP_INVITE_ONLY(108, HttpStatus.FORBIDDEN, "The group admits stations by invite only"),
+
+    /** A station asking again too soon after the group declined it. */
+    GROUP_REQUEST_COOLING_DOWN(
+            109, HttpStatus.TOO_MANY_REQUESTS, "The group declined this station a short while ago, ask again later"),
+
+    /** A group that has as many member stations as a group may have. */
+    GROUP_FULL(110, HttpStatus.CONFLICT, "The group has as many member stations as it may have"),
+
+    /** A station that is in as many federation groups as a station may be. */
+    GROUP_LIMIT_OF_STATION(111, HttpStatus.CONFLICT, "The station is in as many federation groups as it may be"),
+
+    /** A group with as many requests waiting as it takes. */
+    GROUP_TOO_MANY_WAITING(
+            112, HttpStatus.TOO_MANY_REQUESTS, "Too many requests are waiting at the group, ask again later"),
+
+    /** An invite code that is used, expired or unknown. */
+    GROUP_INVITE_NOT_VALID(113, HttpStatus.FORBIDDEN, "That invite code is used, expired or unknown"),
+
+    /** The last managing station leaving, or stepping down, while other members remain. */
+    GROUP_LAST_MANAGER(
+            114,
+            HttpStatus.CONFLICT,
+            "The last managing station cannot leave or step down while other stations remain, so nothing was saved"),
+
+    /** A request to join that is not waiting at this group. */
+    GROUP_REQUEST_NOT_HERE(115, HttpStatus.NOT_FOUND, "That request is not waiting at the group any more"),
+
+    /** A membership whose signature does not fit the station key it names. */
+    GROUP_MEMBERSHIP_SIGNATURE_NOT_GOOD(
+            116, HttpStatus.FORBIDDEN, "The station's signature over its membership was not accepted"),
+
+    /** Group settings without a name. */
+    GROUP_NAME_MISSING(117, HttpStatus.BAD_REQUEST, "Give the group a name, so nothing was saved"),
+
+    /** Group settings whose name or description is longer than allowed. */
+    GROUP_TEXT_TOO_LONG(
+            118,
+            HttpStatus.BAD_REQUEST,
+            "Keep the name to 100 characters and the description to 2000, so nothing was saved"),
+
+    /** A station marking itself as not to be paired with. */
+    GROUP_EXCLUDES_ITSELF(
+            119, HttpStatus.BAD_REQUEST, "A station cannot mark itself as not to be paired, so nothing was saved"),
+
+    /** A managing station removing itself instead of leaving. */
+    GROUP_REMOVES_ITSELF(120, HttpStatus.BAD_REQUEST, "A station leaves the group instead of removing itself"),
+
+    /** The station a cluster keeps its own things on, which joins no group. */
+    GROUP_CLUSTER_HOME(121, HttpStatus.FORBIDDEN, "A cluster's own station cannot be in a federation group"),
+
+    /** A ban lifted that is not on the group's list. */
+    GROUP_BAN_NOT_HERE(122, HttpStatus.NOT_FOUND, "That station is not removed from the group"),
+
+    /** An invite withdrawn that the group does not have. */
+    GROUP_INVITE_NOT_HERE(123, HttpStatus.NOT_FOUND, "The group has no such invite"),
+
+    /** The station hosting a group leaving, stepping down or being removed before it handed the host role on. */
+    GROUP_HOST_HANDS_OVER(
+            124,
+            HttpStatus.CONFLICT,
+            "The station hosting the group hands that role to another managing station first, so nothing was saved"),
+
+    /** A group with as many open invites as it may have. */
+    GROUP_TOO_MANY_INVITES(
+            125,
+            HttpStatus.CONFLICT,
+            "The group has as many open invites as it may have, withdraw one first, so nothing was saved"),
+
+    /** A call about a federation group that arrived without a part, or with a part longer than allowed. */
+    GROUP_CALL_INCOMPLETE(126, HttpStatus.BAD_REQUEST, "The call about the group arrived incomplete or too large"),
+
+    /** A call about a federation group signed too long ago, or one seen before. */
+    GROUP_CALL_OUT_OF_TIME(
+            127, HttpStatus.BAD_REQUEST, "The call about the group was signed too long ago or seen before"),
+
+    /** A call about a federation group whose station signature does not fit the station's key. */
+    GROUP_CALL_SIGNATURE_NOT_GOOD(
+            128, HttpStatus.FORBIDDEN, "The station's signature over the call about the group was not accepted"),
+
+    /** A request to join from an instance this one does not know from discovery, or one it blocks. */
+    GROUP_INSTANCE_NOT_KNOWN(
+            129, HttpStatus.FORBIDDEN, "The instance asking is not known here from discovery or is blocked"),
+
+    /** A roster that cannot be read, is not signed by the group's host, or is not meant for this instance. */
+    GROUP_ROSTER_NOT_GOOD(130, HttpStatus.FORBIDDEN, "The roster of the group was not accepted"),
+
+    /** The instance hosting a federation group did not answer, or answered with something unreadable. */
+    GROUP_HOST_UNREACHABLE(
+            131, HttpStatus.BAD_GATEWAY, "The instance hosting the group did not answer, try again later"),
+
+    /** An instance sending more requests to join than this one takes. */
+    GROUP_CALLS_TOO_MANY(132, HttpStatus.TOO_MANY_REQUESTS, "Too many requests to join came from that instance"),
+
+    /** A connection ended by the station while a federation group holds it, which ends only with the group. */
+    FEDERATION_GROUP_PARTNER_NOT_DELETABLE(
+            133,
+            HttpStatus.CONFLICT,
+            "A federation group holds this connection, it ends when the station leaves the group, so nothing was changed"),
+
+    /** A call about a federation group that this instance handed to another host. */
+    GROUP_MOVED(134, HttpStatus.GONE, "The federation group is hosted by another instance now"),
+
+    /** A host handed to a member that does not manage the group. */
+    GROUP_NEW_HOST_NOT_MANAGER(
+            135, HttpStatus.CONFLICT, "Only a managing station can host the group, so nothing was changed"),
+
+    /** A change to a federation group while its handover to another host waits for an answer. */
+    GROUP_HANDOVER_RUNNING(
+            136,
+            HttpStatus.CONFLICT,
+            "The group is being handed to another host and takes no changes meanwhile, so nothing was saved"),
+
+    /** A handover the other instance cannot take: it answered without the route, or refused it outright. */
+    GROUP_HANDOVER_NOT_TAKEN(
+            137, HttpStatus.BAD_GATEWAY, "The other instance cannot take the group over, so it stays here"),
+
+    /** A federation group asked to join from discovery that discovery here does not list. */
+    GROUP_NOT_IN_DISCOVERY(140, HttpStatus.NOT_FOUND, "That federation group is not listed in discovery here"),
+
+    /** The logo of a federation group that this instance keeps none of, or does not show. */
+    GROUP_LOGO_NOT_HERE(141, HttpStatus.NOT_FOUND, "This instance keeps no logo for that federation group"),
+
+    /** A code entered to join a federation group that is no group or invite code. */
+    GROUP_CODE_NOT_A_GROUP_CODE(
+            142, HttpStatus.BAD_REQUEST, "That is no federation group code or invite code, so nothing was saved"),
+
+    /** A logo set for a federation group hosted by another instance, which only its host keeps. */
+    GROUP_LOGO_ONLY_ON_HOST(
+            143,
+            HttpStatus.CONFLICT,
+            "The logo of a federation group is set at the station hosting it, so nothing was saved"),
+
+    /** A change to the members of a federation group that gives no member. */
+    GROUP_STATION_MISSING(144, HttpStatus.BAD_REQUEST, "Choose a station of the group, so nothing was saved"),
+
+    /** Settings of a federation group that leave out the join policy, the visibility or the features. */
+    GROUP_SETTINGS_INCOMPLETE(
+            145,
+            HttpStatus.BAD_REQUEST,
+            "Give who may join, who sees the group and what it is meant for, so nothing was saved"),
+
+    /** A role given to a member of a federation group without the role itself. */
+    GROUP_ROLE_MISSING(146, HttpStatus.BAD_REQUEST, "Choose the role, so nothing was saved"),
+
+    /** A message to the managers of a federation group longer than a message may be. */
+    GROUP_MESSAGE_TOO_LONG(
+            147, HttpStatus.BAD_REQUEST, "A message to the group may be at most 1000 characters, so nothing was sent"),
+
+    /** Something shared with a federation group the sharing station is no member of. */
+    SHARE_GROUP_NOT_JOINED(
+            150,
+            HttpStatus.BAD_REQUEST,
+            "Only federation groups the station is a member of can be shared with, so nothing was saved");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

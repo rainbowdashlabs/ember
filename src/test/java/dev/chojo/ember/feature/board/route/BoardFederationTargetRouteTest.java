@@ -12,6 +12,7 @@ import dev.chojo.ember.api.LocalRouteServer;
 import dev.chojo.ember.api.UserSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
+import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.board.entity.BoardShareMode;
 import dev.chojo.ember.feature.board.service.BoardService;
@@ -19,6 +20,8 @@ import dev.chojo.ember.feature.board.service.BoardTicketService;
 import dev.chojo.ember.feature.board.service.FederatedBoardNotificationService;
 import dev.chojo.ember.feature.board.service.FederatedBoardService;
 import dev.chojo.ember.feature.board.service.SharedBoardChangeService;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
+import dev.chojo.ember.feature.federationgroup.service.GroupFixture;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.service.MemberGroupService;
 import dev.chojo.ember.feature.members.service.StationMemberService;
@@ -33,6 +36,7 @@ import tools.jackson.databind.JsonNode;
 
 import java.net.http.HttpResponse;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -75,7 +79,7 @@ class BoardFederationTargetRouteTest extends RepositoryTestBase {
                 .first()
                 .orElseThrow();
 
-        federatedBoardService = new FederatedBoardService(federatedBoardRepo, privateTags);
+        federatedBoardService = new FederatedBoardService(federatedBoardRepo, privateTags, new ShareGroupTargets());
         var boardService = new BoardService(
                 boardRepo,
                 mock(StationMemberService.class),
@@ -149,6 +153,31 @@ class BoardFederationTargetRouteTest extends RepositoryTestBase {
 
         assertNotEquals(200, saved.statusCode());
         assertTrue(federatedBoardService.findShareTargets(boardId).isEmpty());
+    }
+
+    @Test
+    void aGroupTargetIsSavedAndReadBackAndAGroupTheStationIsNotInIsRefused() throws Exception {
+        var groups = new GroupFixture(stationRepo, clusterRepo);
+        var stranger = stationRepo.create("BoardFederationTargetStranger " + UUID.randomUUID());
+        var groupUid = groups.groupOf(station);
+        var foreign = groups.groupOf(stranger);
+
+        var saved = put("""
+                {"targets": [], "groups": [{"groupUid": "%s", "shareMode": "FULL", "requiredUserType": "TEAM"}],
+                 "editUserTypes": []}""".formatted(groupUid));
+
+        assertEquals(200, saved.statusCode(), saved.body());
+        var group = LocalRouteServer.json(get()).get("groups").get(0);
+        assertEquals(groupUid.toString(), group.get("groupUid").asString());
+        assertEquals(BoardShareMode.FULL.name(), group.get("shareMode").asString());
+        assertEquals(StationUserType.TEAM.name(), group.get("requiredUserType").asString());
+
+        var refused = put("""
+                {"targets": [], "groups": [{"groupUid": "%s"}], "editUserTypes": []}""".formatted(foreign));
+        assertEquals(400, refused.statusCode());
+        assertTrue(refused.body().contains(FederationRefusal.SHARE_GROUP_NOT_JOINED.message()), refused.body());
+        assertEquals(1, federatedBoardService.findShareGroupTargets(boardId).size());
+        stationRepo.delete(stranger.id());
     }
 
     private static HttpResponse<String> put(String body) throws Exception {

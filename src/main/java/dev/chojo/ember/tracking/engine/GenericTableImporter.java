@@ -120,6 +120,18 @@ public final class GenericTableImporter {
         return null;
     }
 
+    private static @Nullable Long toLong(@Nullable Object val) {
+        if (val instanceof Number n) return n.longValue();
+        if (val instanceof String s) {
+            try {
+                return Long.parseLong(s);
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return null;
+    }
+
     private static String buildInsertSql(String tableName, Map<String, BoundValue> bind, boolean hasIdPk) {
         if (bind.isEmpty()) return "SELECT 1;";
         var cols = new StringBuilder();
@@ -193,16 +205,20 @@ public final class GenericTableImporter {
      * Binds one non-null value by its column type. A uuid or jsonb value is bound as a string; its
      * cast lives in the SQL. An array is bound as an SQL array of its element type.
      */
-    private static Call bindOne(Call c, String name, BoundValue bv) {
+    static Call bindOne(Call c, String name, BoundValue bv) {
         Object val = bv.value();
         String type = bv.type();
         if (ArrayValues.isArray(type)) return ArrayValues.bind(c, name, val, type);
         return switch (type == null ? "" : type) {
             case "timestamptz", "timestamp" -> c.bind(name, asInstant(val), StandardValueConverter.INSTANT_TIMESTAMP);
             case "bytea" -> c.bind(name, asBytes(val));
-            case "int4", "int8" -> {
+            case "int2", "int4" -> {
                 Integer i = toInteger(val);
                 yield i == null ? c.bind(name, (Integer) null) : c.bind(name, i);
+            }
+            case "int8" -> {
+                Long l = toLong(val);
+                yield l == null ? c.bind(name, (Long) null) : c.bind(name, l);
             }
             case "numeric", "float4", "float8" -> {
                 Double d = toDouble(val);
@@ -571,7 +587,7 @@ public final class GenericTableImporter {
     /**
      * Holds a value with its declared PG type so the binder can pick the right converter/cast.
      */
-    private record BoundValue(Object value, String type) {}
+    record BoundValue(Object value, String type) {}
 
     /**
      * Whether an optional reference to a row that has not arrived may arrive empty.

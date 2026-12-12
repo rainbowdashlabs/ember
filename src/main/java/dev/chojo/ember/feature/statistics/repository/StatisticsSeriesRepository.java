@@ -296,7 +296,9 @@ public class StatisticsSeriesRepository {
                             (SELECT count(*) FROM federation_quiz_share)             AS quiz,
                             (SELECT count(*) FROM federation_protocol_share)         AS protocol,
                             (SELECT count(*) FROM event_federation_share)            AS event,
-                            (SELECT count(*) FROM federation_inventory_share_target) AS inventory;""")
+                            (SELECT count(*) FROM federation_inventory_share_target) AS inventory,
+                            (SELECT count(*) FROM finance_account_share)
+                                + (SELECT count(*) FROM finance_fund_share)          AS finance;""")
                 .single()
                 .map(row -> List.of(
                         new ShareCount(FederationShareKind.KNOWLEDGE_BASE, row.getInt("knowledge_base")),
@@ -304,7 +306,8 @@ public class StatisticsSeriesRepository {
                         new ShareCount(FederationShareKind.QUIZ, row.getInt("quiz")),
                         new ShareCount(FederationShareKind.PROTOCOL, row.getInt("protocol")),
                         new ShareCount(FederationShareKind.EVENT, row.getInt("event")),
-                        new ShareCount(FederationShareKind.INVENTORY, row.getInt("inventory"))))
+                        new ShareCount(FederationShareKind.INVENTORY, row.getInt("inventory")),
+                        new ShareCount(FederationShareKind.FINANCE, row.getInt("finance"))))
                 .first()
                 .orElseThrow();
     }

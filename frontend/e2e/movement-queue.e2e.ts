@@ -92,7 +92,7 @@ test.describe('Movement queue', () => {
         expect(before.state, 'a fresh movement is open').toBe('OPEN')
         const stepsBefore = await answered(page, headers, id)
 
-        await page.goto('/station/inventory/movements')
+        await page.goto('/org/inventory/movements')
         const row = movementRow(page, id)
         await expect(row).toBeVisible({timeout: 15000})
         await expect(row.getByTestId('movement-step'),
@@ -138,7 +138,7 @@ test.describe('Movement queue', () => {
         expect((await standingOf(page, headers, id)).state, 'which is not the same as finishing it')
             .toBe('CANCELLED')
 
-        await page.goto('/station/inventory/movements')
+        await page.goto('/org/inventory/movements')
         await setMovementFilter(page, MovementFilterColumn.STEP, [])
         const row = movementRow(page, id)
         await expect(row, 'which the queue shows once the ticks stop keeping it to what is still running')
@@ -171,7 +171,7 @@ test.describe('Movement queue', () => {
             expect(await custodyOf(page, headers, itemId), 'and the piece went with it')
                 .not.toBe('WITH_MEMBER')
 
-            await page.goto('/station/inventory/movements')
+            await page.goto('/org/inventory/movements')
             const row = movementRow(page, id)
             await expect(row).toBeVisible({timeout: 15000})
 
@@ -207,7 +207,7 @@ test.describe('Movement queue', () => {
             const about = (rows: {inventoryName: string; purpose?: string}[]) =>
                 rows.filter(row => row.inventoryName === `Wizardinventar ${stamp}`)
 
-            await page.goto('/station/inventory/movements')
+            await page.goto('/org/inventory/movements')
             await page.getByTestId('movement-create').click()
             await expect(page.getByTestId('movement-wizard')).toBeVisible()
 

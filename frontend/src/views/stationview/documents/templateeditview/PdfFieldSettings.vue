@@ -8,19 +8,18 @@ import {useI18n} from 'vue-i18n'
 import DeleteButton from '@/components/button/DeleteButton.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
-import TextInput from '@/components/input/text/TextInput.vue'
 import ToggleSetting from '@/components/input/toggle/ToggleSetting.vue'
 import {PdfFieldKind, type FontFamilyOption, type PdfField, type Placeholder} from '@/api/generated/schema'
 import FieldFontSettings from './FieldFontSettings.vue'
 import FieldTextLayout from './FieldTextLayout.vue'
 import PdfSignatureSettings from './PdfSignatureSettings.vue'
 import FillInSettings from '@/components/documents/FillInSettings.vue'
-import PlaceholderPopover from './placeholderpicker/PlaceholderPopover.vue'
-import {withPlaceholder} from '@/util/placeholderText'
-import type {PlaceholderChoice} from './placeholderpicker/placeholderKey'
+import PlaceholderTextInput from './placeholderpicker/PlaceholderTextInput.vue'
+import CheckRuleInput from './CheckRuleInput.vue'
 
 /**
- * What the chosen field does: the text it prints and how, the value whose yes ticks it, or who signs
+ * What the chosen field does: the text it prints and how, the value whose yes ticks it or the condition
+ * that ticks it ({@link CheckRuleInput}), or who signs
  * in it and what goes with the signature ({@link PdfSignatureSettings}), or what a signer fills in when
  * signing ({@link FillInSettings}). Where it sits is set on the page itself.
  */
@@ -42,10 +41,6 @@ const {t} = useI18n()
 function setText(text: string | undefined) {
   field.value = {...field.value, text: text ?? ''}
 }
-
-function append(choice: PlaceholderChoice) {
-  setText(withPlaceholder(field.value.text ?? '', choice.key))
-}
 </script>
 
 <template>
@@ -63,13 +58,14 @@ function append(choice: PlaceholderChoice) {
                     @update:label="text => field = {...field, text}"
                     @update:required="required => field = {...field, required}"
                     @update:max-length="maxLength => field = {...field, maxLength: maxLength ?? null}"/>
-    <template v-else>
-      <LabelledField :label="t(field.kind === PdfFieldKind.CHECK ? 'documentTemplates.checkWhen' : 'documentTemplates.fieldText')"
-                     :help="t(field.kind === PdfFieldKind.CHECK ? 'documentTemplates.checkWhenHelp' : 'documentTemplates.fieldTextHelp')">
-        <TextInput :model-value="field.text ?? ''" data-testid="pdf-field-text" @update:model-value="setText"/>
-      </LabelledField>
-      <PlaceholderPopover :placeholders="placeholders" :legal="legal" @pick="append"/>
-    </template>
+    <CheckRuleInput v-else-if="field.kind === PdfFieldKind.CHECK" :text="field.text ?? ''"
+                    :condition="field.checkCondition ?? null" :placeholders="placeholders" :legal="legal"
+                    @update:text="setText" @update:condition="checkCondition => field = {...field, checkCondition}"/>
+    <LabelledField v-else :label="t('documentTemplates.fieldText')" :help="t('documentTemplates.fieldTextHelp')">
+      <PlaceholderTextInput :model-value="field.text ?? ''" :placeholders="placeholders" :legal="legal"
+                            :aria-label="t('documentTemplates.fieldText')" test-id="pdf-field-text"
+                            @update:model-value="setText"/>
+    </LabelledField>
     <template v-if="field.kind === PdfFieldKind.TEXT">
       <FieldTextLayout v-model="field"/>
       <ToggleSetting :model-value="field.wrap" :label="t('documentTemplates.wrap')" :hint="t('documentTemplates.wrapHint')"

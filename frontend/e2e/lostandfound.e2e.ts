@@ -3,10 +3,9 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import type {APIRequestContext, Page} from '@playwright/test'
-import type {DemoAccount} from './fixtures/auth'
+import type {Page} from '@playwright/test'
 import {stationDayAhead, displayedDay} from './fixtures/stationDay'
-import {test, expect, apiHeaders, demoAccounts, otherStationManager, pageAsThrowaway} from './fixtures/auth'
+import {test, expect, apiHeaders, otherStationManager, pageAsThrowaway} from './fixtures/auth'
 import {allSections, sidebarEntry} from './fixtures/sidebar'
 import {unique} from './fixtures/unique'
 import {pickMemberByName} from './fixtures/memberMenu'
@@ -24,7 +23,7 @@ import {ONE_PIXEL_PNG} from './fixtures/pictures'
  */
 test.describe.configure({mode: 'serial'})
 
-const LIST = '/station/lost-and-found'
+const LIST = '/org/lost-and-found'
 
 /** The dialog's submit carries the same label as the button that opens it, so the last is taken. */
 async function report(page: Page, description: string, options?: {image?: boolean; foundAt?: string}) {
@@ -87,20 +86,6 @@ async function reportWithoutPicture(page: Page, description: string): Promise<nu
         await page.request.delete(`/api/v1/lost-and-found/${id}`, {headers})
     }
     throw new Error('Every number filed under carried a picture left behind by an earlier run')
-}
-
-/**
- * Somebody who looks after a member, at the station the shared manager acts for. A guardian from
- * another station would be signed in at a lost and found that never sees the find this story files.
- */
-async function guardianOfTheStation(request: APIRequestContext): Promise<DemoAccount> {
-    const manager = (await cast()).manager
-    const accounts = await demoAccounts(request)
-    const guardian = accounts.find(account => !!account.email
-        && account.stationId === manager.stationId
-        && account.permissions.includes('MEMBER_GUARDIAN'))
-    if (!guardian) throw new Error('The station the stories act on has nobody looking after a member')
-    return guardian
 }
 
 /** How many claimed items the sidebar shows are waiting to be handed over. */
@@ -393,7 +378,7 @@ test.describe('Lost and found', () => {
      * what the picker in the dialog is for, and the entry has to show the child's name afterwards.
      */
     test('a guardian claims a find for somebody in their care', async ({browser, request, managerPage}) => {
-        const guardianPage = await pageAsThrowaway(browser, request, [], await guardianOfTheStation(request))
+        const guardianPage = await pageAsThrowaway(browser, request, [], (await cast()).guardians.lostFoundSpec)
         const item = unique('Fundstueck-Kind')
 
         try {
@@ -482,7 +467,7 @@ test.describe('Lost and found', () => {
                 expect(announced, 'the station hears about a find').toBeTruthy()
                 expect(announced.link.route, 'the notice names a page').toBe('lost-and-found')
 
-                await memberPage.goto('/station/dashboard/overview')
+                await memberPage.goto('/org/dashboard/overview')
                 await memberPage.getByText(followed).first().click()
                 await expect(memberPage).toHaveURL(new RegExp(`${LIST}(\\?[^#]*)?$`))
                 await expect(card(memberPage, followed)).toBeVisible()
@@ -539,7 +524,7 @@ test.describe('Lost and found', () => {
 
             await setLostAndFound(page, false)
             try {
-                await page.goto('/station/dashboard/overview')
+                await page.goto('/org/dashboard/overview')
                 await allSections(page)
                 await expect(sidebarEntry(page, 'Fundbüro')).toHaveCount(0)
             } finally {
@@ -592,7 +577,7 @@ async function noticeWithdrawn(page: Page, type: string, itemId: number) {
 
 /** Flips the lost and found for the station whose page this is, waiting for the switch to settle. */
 async function setLostAndFound(page: Page, enabled: boolean): Promise<void> {
-    await page.goto('/station/manage/modules')
+    await page.goto('/org/manage/modules')
     const toggle = page.locator('[data-testid="module-toggle"][data-module="LOST_AND_FOUND"]').getByRole('switch')
     await expect(toggle).toHaveAttribute('aria-checked', String(!enabled))
     await toggle.click()

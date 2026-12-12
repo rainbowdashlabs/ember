@@ -16,7 +16,7 @@ import SectionHeader from '@/components/typography/SectionHeader.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
-import DateTimeInput from '@/components/input/datetime/DateTimeInput.vue'
+import DateTimeRangeInput from '@/components/input/datetime/DateTimeRangeInput.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import NumberInput from '@/components/input/number/NumberInput.vue'
@@ -38,9 +38,15 @@ import {
   DeadlineKind,
   type RegistrationDeadline,
   type RegistrationFieldDefinition,
+  ShareScope,
 } from '@/api/generated/schema'
+import GroupSharePickerHelp from '@/views/helpcenter/stationview/federationgroupshelp/GroupSharePickerHelp.vue'
+import FederationCard from '@/views/stationview/events/eventeditview/FederationCard.vue'
+import {provideSampleGroups, SAMPLE_GROUP_UID, samplePartners} from '@/views/helpcenter/stationview/federationGroupSamples'
 
 const {t} = useI18n()
+const samplePartnerList = samplePartners(t)
+provideSampleGroups(t)
 
 defineProps<{
   /** The help page of the wizard that creates the same, where this article explains creating one. */
@@ -108,11 +114,8 @@ const groupTemplates = computed(() => [{id: 4, name: t('helpCenter.eventEdit.exa
       <p>{{ t('helpCenter.eventEdit.generalFollowText') }}</p>
       <NeutralContainer class="space-y-4 mt-3">
         <TextInput model-value="Übungsabend" :aria-label="t('events.name')" class="text-lg font-semibold" disabled/>
-        <div class="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3">
-          <DateTimeInput model-value="2026-05-25T18:00" :label="t('events.startTime')" disabled/>
-          <span class="text-sm text-(--text-muted)">{{ t('events.until') }}</span>
-          <DateTimeInput model-value="2026-05-25T20:00" :label="t('events.endTime')" disabled/>
-        </div>
+        <DateTimeRangeInput start="2026-05-25T18:00" end="2026-05-25T20:00"
+                            :start-label="t('events.startTime')" :end-label="t('events.endTime')" disabled/>
         <div class="flex flex-wrap items-center gap-3">
           <label class="flex items-center gap-2 text-sm font-medium">
             <ToggleInput :model-value="true" disabled/>
@@ -199,6 +202,10 @@ const groupTemplates = computed(() => [{id: 4, name: t('helpCenter.eventEdit.exa
       <p>{{ t('helpCenter.eventEdit.deadlineAfterText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.eventEdit.withdrawalTitle')">
+      <p>{{ t('helpCenter.eventEdit.withdrawalText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.eventEdit.queueTitle')">
       <p>{{ t('helpCenter.eventEdit.queueText') }}</p>
       <p>{{ t('helpCenter.eventEdit.queueOrderText') }}</p>
@@ -265,6 +272,22 @@ const groupTemplates = computed(() => [{id: 4, name: t('helpCenter.eventEdit.exa
     <HelpSection :title="t('helpCenter.eventEdit.federationTitle')">
       <p>{{ t('helpCenter.eventEdit.federationText') }}</p>
       <p>{{ t('helpCenter.eventEdit.federationPlacesText') }}</p>
+    </HelpSection>
+
+    <GroupSharePickerHelp>
+      <FederationCard
+          :shared="true"
+          :scope="ShareScope.SPECIFIC"
+          :partner-ids="[6]"
+          :group-uids="[SAMPLE_GROUP_UID]"
+          :partners="samplePartnerList"
+          can-federate
+          compact
+      />
+    </GroupSharePickerHelp>
+
+    <HelpSection :title="t('helpCenter.eventEdit.feeTitle')">
+      <p>{{ t('helpCenter.eventEdit.feeText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.eventEdit.saveTitle')">

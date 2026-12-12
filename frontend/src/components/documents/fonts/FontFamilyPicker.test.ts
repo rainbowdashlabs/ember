@@ -63,7 +63,7 @@ describe('FontFamilyPicker', () => {
         await open()
         expect(panelIsOpen()).toBe(true)
         const entries = options().map(option => option.text())
-        expect(entries).toEqual(['Liberation SansStandard', 'HausschriftVerband', 'Liberation SerifMitgeliefert', 'ZierschriftWache'])
+        expect(entries).toEqual(['Liberation SansStandard', 'HausschriftVerband', 'Liberation SerifMitgeliefert', 'ZierschriftOrganisation'])
         expect(samples()).toEqual([
             '/samples/standard/REGULAR/Liberation Sans',
             '/samples/Hausschrift/REGULAR/a1',

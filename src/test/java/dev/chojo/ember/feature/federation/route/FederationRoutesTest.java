@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.federation.service.FederationEnrollmentService;
 import dev.chojo.ember.feature.federation.service.FederationService;
 import dev.chojo.ember.feature.federation.service.IncomingPairRequestService;
 import dev.chojo.ember.feature.federation.service.OutgoingPairRequestService;
+import dev.chojo.ember.feature.federationgroup.service.StationGroupService;
 import io.javalin.testtools.Request;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -76,6 +77,7 @@ class FederationRoutesTest {
     private IncomingPairRequestService incoming;
     private OutgoingPairRequestService outgoing;
     private FederationEnrollmentService enrollment;
+    private StationGroupService groups;
     private RouteHarness harness;
 
     @Test
@@ -110,7 +112,8 @@ class FederationRoutesTest {
         incoming = mock(IncomingPairRequestService.class);
         outgoing = mock(OutgoingPairRequestService.class);
         enrollment = mock(FederationEnrollmentService.class);
-        harness = RouteHarness.serving(new FederationRoutes(federation, enrollment, incoming, outgoing));
+        groups = mock(StationGroupService.class);
+        harness = RouteHarness.serving(new FederationRoutes(federation, enrollment, incoming, outgoing, groups));
     }
 
     @Test

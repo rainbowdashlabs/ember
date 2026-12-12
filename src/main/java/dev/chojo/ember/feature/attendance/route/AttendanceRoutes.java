@@ -34,6 +34,7 @@ import dev.chojo.ember.feature.attendance.service.MemberCheckNotesService;
 import dev.chojo.ember.feature.events.service.EventAuthority;
 import dev.chojo.ember.feature.members.entity.MemberAbsence;
 import dev.chojo.ember.feature.members.entity.NameParts;
+import dev.chojo.ember.feature.members.service.FieldReader;
 import dev.chojo.ember.feature.members.service.MemberIdentityFactory;
 import dev.chojo.ember.feature.members.service.MemberNameResolver;
 import dev.chojo.ember.feature.members.service.StationMemberService;
@@ -726,7 +727,7 @@ public class AttendanceRoutes implements Routes {
         int id = pathInt(ctx, "id");
         verifySessionOwnership(id, userSession);
         ctx.json(memberCheckNotesService
-                .findForStation(userSession.stationId(), userSession.user().permissions())
+                .findForStation(FieldReader.elsewhere(userSession))
                 .values());
     }
 

@@ -11,6 +11,8 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationFree;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.QuizRefusal;
+import dev.chojo.ember.feature.federation.entity.ShareScope;
+import dev.chojo.ember.feature.federation.share.ShareAudience;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.CatalogProgress;
 import dev.chojo.ember.feature.quiz.entity.CatalogTransfer;
@@ -264,24 +266,24 @@ public class QuizCatalogRoutes implements Routes {
             summary = "List which of the station's catalogs its partners may see",
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = CatalogSharing.class)))
     private void listSharing(Context ctx) {
+        int stationId = StationSession.from(ctx).stationId();
         ctx.json(new CatalogSharing(
-                federationService.findSharedCatalogIds(StationSession.from(ctx).stationId())));
+                federationService.findSharedCatalogIds(stationId), federationService.findSharingAudiences(stationId)));
     }
 
     @OpenApi(
             path = "/api/v1/quiz/catalogs/{id}/sharing",
             methods = HttpMethod.PUT,
-            summary = "Share a catalog with every partner, or stop sharing it",
+            summary = "Share a catalog with every partner or with partners and federation groups, or stop sharing it",
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = CatalogSharingRequest.class)),
             responses = @OpenApiResponse(status = "204"))
     private void setSharing(Context ctx) {
         int id = pathInt(ctx, "id");
         guards.requireOwnedCatalog(ctx, id);
+        var req = ctx.bodyAsClass(CatalogSharingRequest.class);
         federationService.setShared(
-                StationSession.from(ctx).stationId(),
-                id,
-                ctx.bodyAsClass(CatalogSharingRequest.class).shared());
+                StationSession.from(ctx).stationId(), id, req.shared(), req.scope(), req.partnerIds(), req.groupUids());
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
@@ -289,15 +291,24 @@ public class QuizCatalogRoutes implements Routes {
      * Which of the station's catalogs its federation partners may see.
      *
      * @param catalogIds the shared catalogs, each once
+     * @param audiences  who each shared catalog reaches
      */
-    public record CatalogSharing(List<Integer> catalogIds) {}
+    public record CatalogSharing(List<Integer> catalogIds, List<ShareAudience> audiences) {}
 
     /**
-     * Whether a catalog is to be shared with every partner of its station.
+     * Whether and with whom a catalog is to be shared.
      *
-     * @param shared whether partners may see it
+     * @param shared     whether partners may see it
+     * @param scope      every partner, or the partners and groups given; absent to keep whom a shared one
+     *                   reaches, or every partner for a new share
+     * @param partnerIds the partners named
+     * @param groupUids  the federation groups named, each one the station is a member of
      */
-    public record CatalogSharingRequest(boolean shared) {}
+    public record CatalogSharingRequest(
+            boolean shared,
+            @Nullable ShareScope scope,
+            @Nullable List<Integer> partnerIds,
+            @Nullable List<UUID> groupUids) {}
 
     @OpenApi(
             path = "/api/v1/quiz/catalogs/{id}",

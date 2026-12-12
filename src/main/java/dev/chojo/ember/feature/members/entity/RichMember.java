@@ -33,14 +33,15 @@ import static org.slf4j.LoggerFactory.getLogger;
  * @param uid                  the stable UUID for federation identity
  * @param accountId            the linked account identifier, or null for decoupled former members
  * @param name                 the display name (from account first/last name or display_name fallback)
- * @param email                the account email address
+ * @param email                the account email address, null for a reader who may only list members
  * @param accountSetupPending  {@code true} when nobody has yet made the linked account theirs: no password of
  *                             their own choosing and no sign-in. Flagged in the member list so managers can
  *                             chase the recipient or resend the setup mail
  * @param setupMailExpiresAt   when the most recent password-setup link expires, or null when none was sent
  * @param mailReaches          who a letter about this member actually arrives at: their own address
  *                             where it is a real one, or a guardian's where it is not. The member list offers to
- *                             send the setup mail only where it does, because sending it otherwise cannot work
+ *                             send the setup mail only where it does, because sending it otherwise cannot work.
+ *                             Null for a reader who may only list members
  * @param former               whether this member has been marked as a former member
  * @param userType             the station user type (e.g. MEMBER, TEAM, MANAGER)
  * @param roles                the list of role names assigned to this member
@@ -62,13 +63,13 @@ public record RichMember(
         String lastName,
         /** The name this station calls them by, so a screen can show and change it. */
         @Nullable String nickname,
-        String email,
+        @Nullable String email,
         boolean accountSetupPending,
         @Nullable Instant setupMailExpiresAt,
-        MailReaches mailReaches,
+        @Nullable MailReaches mailReaches,
         boolean former,
         StationUserType userType,
-        LocalDate joinDate,
+        @Nullable LocalDate joinDate,
         List<String> roles,
         List<GroupEntry> groups,
         List<TagEntry> tags,
@@ -193,6 +194,41 @@ public record RichMember(
                 tags,
                 profileValues,
                 profileComplete,
+                identity);
+    }
+
+    /**
+     * The same member as a reader who may only list members sees them: who they are, their groups and
+     * their public tags, and nothing of the register behind them.
+     *
+     * <p>The answers are left as they are, because which of them a reader reaches is decided with the
+     * fields, by {@link #withReadableValues(Set)}.
+     *
+     * @return this member without email, account state, whom mail reaches, join date, permissions, private tags
+     *         and whether their profile is complete, which hints at answers the reader does not reach
+     */
+    public RichMember listedOnly() {
+        return new RichMember(
+                id,
+                stationId,
+                uid,
+                accountId,
+                name,
+                firstName,
+                lastName,
+                nickname,
+                null,
+                false,
+                null,
+                null,
+                former,
+                userType,
+                null,
+                List.of(),
+                groups,
+                tags.stream().filter(tag -> !tag.visibility().restricted()).toList(),
+                profileValues,
+                true,
                 identity);
     }
 

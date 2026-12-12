@@ -14,7 +14,10 @@ import SelectionToggleButton from '@/components/button/SelectionToggleButton.vue
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import LocalProtocolRow from './protocollistview/LocalProtocolRow.vue'
 import SharedProtocolRow from './protocollistview/SharedProtocolRow.vue'
-import { useShareToggle } from '@/composables/useShareToggle'
+import { useShareAudiences } from '@/composables/useShareAudiences'
+import ShareAudienceModal from '@/components/federationgroup/ShareAudienceModal.vue'
+import GroupFilterChips from '@/components/input/GroupFilterChips.vue'
+import { useGroupFilter } from '@/composables/useGroupFilter'
 import Modal from '@/components/feedback/Modal.vue'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
@@ -28,7 +31,7 @@ import { useConfirmAction } from '@/composables/useConfirmAction'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import { describeFailure } from '@/util/failure'
 import { protocol, federation } from '@/api'
-import { StationPermission, type TestProtocol, type SharedProtocolView } from '@/api/generated/schema'
+import { CapabilityType, StationPermission, type TestProtocol, type SharedProtocolView } from '@/api/generated/schema'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -56,7 +59,10 @@ const partnerStations = computed(() => {
   return [...map.entries()].map(([id, name]) => ({ id, name }))
 })
 
+const groupFilter = useGroupFilter(() => sharedProtocols.value, { enabled: () => showFederated.value })
+
 const filteredProtocols = computed(() => {
+  if (groupFilter.chosen.value !== null) return []
   if (!searchQuery.value.trim()) return protocols.value
   const q = searchQuery.value.trim().toLowerCase()
   return protocols.value.filter(
@@ -66,7 +72,7 @@ const filteredProtocols = computed(() => {
 
 const filteredShared = computed(() => {
   if (!showFederated.value) return []
-  let result = sharedProtocols.value
+  let result = sharedProtocols.value.filter(s => groupFilter.passes(s.viaGroups))
   if (searchQuery.value.trim()) {
     const q = searchQuery.value.trim().toLowerCase()
     result = result.filter(
@@ -135,10 +141,21 @@ async function copySharedProtocol(shared: SharedProtocolView) {
   await reload()
 }
 
-const shares = useShareToggle({
-  listShared: async () => (await protocol.getSharing()).protocolIds,
-  setShared: protocol.setSharing,
+const shares = useShareAudiences({
+  listAudiences: async () => (await protocol.getSharing()).audiences,
+  setAudience: protocol.setSharing,
 }, canShare, failure)
+const sharing = ref<TestProtocol | null>(null)
+const showShare = ref(false)
+
+function openShare(entry: TestProtocol) {
+  sharing.value = entry
+  showShare.value = true
+}
+
+async function saveShare(choice: Parameters<typeof shares.save>[1]) {
+  if (sharing.value && await shares.save(sharing.value.id, choice)) showShare.value = false
+}
 
 watch(loaded, (v) => {
   if (!v) return
@@ -178,6 +195,7 @@ watch(loaded, (v) => {
           {{ station.name }}
         </option>
       </SelectInput>
+      <GroupFilterChips v-if="showFederated" v-model="groupFilter.chosen.value" :groups="groupFilter.offered.value" />
     </div>
 
     <AsyncSection
@@ -196,7 +214,7 @@ watch(loaded, (v) => {
           :shared="shares.isShared(p.id)"
           :sharing="shares.isBusy(p.id)"
           @remove="requestDelete"
-          @toggle-share="shares.toggle(p.id)"
+          @share="openShare"
         />
 
         <SharedProtocolRow
@@ -207,6 +225,15 @@ watch(loaded, (v) => {
         />
       </div>
     </AsyncSection>
+
+    <ShareAudienceModal
+      v-model="showShare"
+      :name="sharing?.name ?? ''"
+      :capability="CapabilityType.PROTOCOL_SHARE"
+      :audience="sharing ? shares.audienceOf(sharing.id) : undefined"
+      :busy="sharing ? shares.isBusy(sharing.id) : false"
+      @save="saveShare"
+    />
 
     <Modal v-model="showCreateModal">
       <SubHeader class="mb-3">{{ t('protocol.create') }}</SubHeader>

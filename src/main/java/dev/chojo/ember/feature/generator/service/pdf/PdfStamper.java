@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.generator.entity.PdfLayout;
 import dev.chojo.ember.feature.generator.entity.SignatureRole;
 import dev.chojo.ember.feature.generator.entity.SignerCaptions;
 import dev.chojo.ember.feature.generator.entity.TextAlign;
+import dev.chojo.ember.util.YesWords;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -296,7 +297,7 @@ public class PdfStamper {
                         field.fontFamily(),
                         Objects.requireNonNullElse(field.fontStyle(), FontStyle.REGULAR),
                         field.keepSize() && !field.wrap());
-            case CHECK -> YesWords.saysYes(text) ? new Mark.Cross() : new Mark.Nothing();
+            case CHECK -> YesWords.saysYes(fill.apply(field.checkText())) ? new Mark.Cross() : new Mark.Nothing();
             case SIGNATURE -> new Mark.Line();
             case FILL_IN -> new Mark.Nothing();
         };

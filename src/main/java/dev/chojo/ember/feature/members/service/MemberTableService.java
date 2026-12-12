@@ -33,7 +33,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Draws a table of people with the columns a station chose, cut to what the reader may see.
@@ -43,10 +42,9 @@ import java.util.Set;
  * two opinions about who may read an address, and two places to fix when a question is added.
  *
  * <p>The cutting happens here and nowhere else. A caller passes which people and which columns; what
- * the reader is actually allowed to read is worked out from their own permissions through
- * {@link ProfileFieldScopes}, and a column they may not read is dropped rather than emptied. A column
- * of blanks shows a room that something was withheld about these people in particular, which is worse
- * than not offering the column at all.
+ * the reader is actually allowed to read is worked out by {@link FieldAccess}, and a column they may not
+ * read is dropped rather than emptied. A column of blanks shows a room that something was withheld about
+ * these people in particular, which is worse than not offering the column at all.
  */
 @Singleton
 public class MemberTableService {
@@ -54,12 +52,16 @@ public class MemberTableService {
 
     private final ProfileFieldRepository profileFieldRepository;
     private final StationMemberRepository stationMemberRepository;
+    private final FieldAccess fieldAccess;
 
     @Inject
     public MemberTableService(
-            ProfileFieldRepository profileFieldRepository, StationMemberRepository stationMemberRepository) {
+            ProfileFieldRepository profileFieldRepository,
+            StationMemberRepository stationMemberRepository,
+            FieldAccess fieldAccess) {
         this.profileFieldRepository = profileFieldRepository;
         this.stationMemberRepository = stationMemberRepository;
+        this.fieldAccess = fieldAccess;
     }
 
     /**
@@ -68,17 +70,17 @@ public class MemberTableService {
      * <p>Offered and drawn come from the same place on purpose: a picker that offered more than the
      * table will draw teaches a station to expect columns that never arrive.
      *
-     * @param stationId   the station whose questions these are
-     * @param permissions the reader's own permissions, already expanded
+     * @param reader the reader, and the screen the table is drawn on
      * @return the builtin columns and the profile questions this reader may read
      */
-    public List<MemberTable.MemberTableHeader> offerableColumns(int stationId, Set<StationPermission> permissions) {
+    public List<MemberTable.MemberTableHeader> offerableColumns(FieldReader reader) {
         var offered = new ArrayList<MemberTable.MemberTableHeader>();
         for (var builtin : Builtin.values()) {
+            if (!builtin.shownTo(reader)) continue;
             offered.add(new MemberTable.MemberTableHeader(
                     builtin.label, MemberTableColumnKind.BUILTIN, builtin.key, null, builtin.type));
         }
-        for (var field : readableFields(stationId, permissions).values()) {
+        for (var field : fieldAccess.readableFields(reader)) {
             offered.add(new MemberTable.MemberTableHeader(
                     field.name(),
                     MemberTableColumnKind.PROFILE_FIELD,
@@ -95,7 +97,7 @@ public class MemberTableService {
      * @param station        the station the people belong to
      * @param people         who the table is about, and what the naming screen knows beyond that
      * @param requested      the columns asked for, which may name more than this reader may read
-     * @param permissions    the reader's own permissions, already expanded
+     * @param reader         the reader, and the screen the table is drawn on
      * @param questions      an appointment's own questions, by question id, and empty where the table
      *                       is not drawn for one
      * @return the table, carrying only the columns that survived
@@ -104,14 +106,15 @@ public class MemberTableService {
             Station station,
             MemberTablePeople people,
             List<MemberTableColumn> requested,
-            Set<StationPermission> permissions,
+            FieldReader reader,
             Map<Integer, MemberTableQuestion> questions) {
-        var readable = readableFields(station.id(), permissions);
+        var access = fieldAccess.readable(reader);
+        var readable = byId(access.fields());
         var kept = new ArrayList<MemberTableColumn>();
         var headers = new ArrayList<MemberTable.MemberTableHeader>();
         for (var column : requested) {
             if (!column.isWellFormed()) continue;
-            var header = headerOf(column, readable, questions);
+            var header = headerOf(column, reader, readable, questions);
             if (header == null) continue;
             kept.add(column);
             headers.add(header);
@@ -120,16 +123,16 @@ public class MemberTableService {
         var members = membersById(station.id());
         var cellsOf = new Cells(
                 people,
-                valuesOfChosenFields(kept, readable),
+                valuesOfChosenFields(kept, readable, access),
                 readable,
                 questions,
                 namesOf(members),
                 station,
-                permissions.contains(StationPermission.MEMBER_READ));
+                reader.holds(StationPermission.MEMBER_READ));
         var rows = new ArrayList<MemberTable.MemberTableRow>();
         for (var memberId : people.memberIds()) {
             var member = members.get(memberId);
-            if (member == null) continue;
+            if (member == null || (member.former() && listsOnly(reader))) continue;
             var cells = new ArrayList<String>(kept.size());
             for (var column : kept) {
                 cells.add(cellsOf.valueOf(column, member));
@@ -140,15 +143,23 @@ public class MemberTableService {
     }
 
     /**
+     * Whether the reader reads the member screens with the right to list members alone: who is a member today,
+     * by name and kind, and the fields their groups look after.
+     */
+    private static boolean listsOnly(FieldReader reader) {
+        return reader.memberScreens() && !reader.holds(StationPermission.MEMBER_READ);
+    }
+
+    /**
      * The questions of this station this reader may read, by id.
      *
      * <p>Everything else in here asks this first. A field absent from this map is one the reader may
-     * not see, and there is deliberately no other way to reach a value.
+     * not see, and there is deliberately no other way to reach a value. Whose answers to it the reader
+     * reaches is kept beside it in {@link FieldAccess.ReadableFields}.
      */
-    private Map<Integer, ProfileField> readableFields(int stationId, Set<StationPermission> permissions) {
-        var scopes = ProfileFieldScopes.readableBy(permissions);
+    private static Map<Integer, ProfileField> byId(List<ProfileField> fields) {
         var byId = new LinkedHashMap<Integer, ProfileField>();
-        for (var field : profileFieldRepository.findReadableBy(stationId, scopes)) {
+        for (var field : fields) {
             byId.put(field.id(), field);
         }
         return byId;
@@ -157,12 +168,15 @@ public class MemberTableService {
     /** The header a requested column is drawn under, or null where this reader may not have it. */
     private MemberTable.@Nullable MemberTableHeader headerOf(
             MemberTableColumn column,
+            FieldReader reader,
             Map<Integer, ProfileField> readable,
             Map<Integer, MemberTableQuestion> questions) {
         return switch (column.kind()) {
             case BUILTIN -> {
                 var builtin = Builtin.of(column.key());
-                yield builtin == null ? null : headerOf(column, builtin.label, builtin.type);
+                yield builtin == null || !builtin.shownTo(reader)
+                        ? null
+                        : headerOf(column, builtin.label, builtin.type);
             }
             case PROFILE_FIELD -> {
                 var field = readable.get(column.fieldId());
@@ -204,12 +218,12 @@ public class MemberTableService {
      * ever given: a value that was never fetched cannot be printed by mistake.
      */
     private Map<Integer, Map<Integer, String>> valuesOfChosenFields(
-            List<MemberTableColumn> kept, Map<Integer, ProfileField> readable) {
+            List<MemberTableColumn> kept, Map<Integer, ProfileField> readable, FieldAccess.ReadableFields access) {
         var wanted = new LinkedHashMap<Integer, Map<Integer, String>>();
         for (var column : kept) {
             Integer fieldId = column.fieldId();
             if (column.kind() != MemberTableColumnKind.PROFILE_FIELD || fieldId == null) continue;
-            collectField(fieldId, readable, wanted);
+            collectField(fieldId, readable, access, wanted);
         }
         return wanted;
     }
@@ -222,17 +236,20 @@ public class MemberTableService {
      * which the reader may only do because the age itself passed the scopes.
      */
     private void collectField(
-            int fieldId, Map<Integer, ProfileField> readable, Map<Integer, Map<Integer, String>> into) {
+            int fieldId,
+            Map<Integer, ProfileField> readable,
+            FieldAccess.ReadableFields access,
+            Map<Integer, Map<Integer, String>> into) {
         if (into.containsKey(fieldId)) return;
         var field = readable.get(fieldId);
         if (field == null) return;
         var answers = new HashMap<Integer, String>();
         for (var value : profileFieldRepository.findValuesOfField(fieldId)) {
-            answers.put(value.memberId(), value.value());
+            if (access.reads(fieldId, value.memberId())) answers.put(value.memberId(), value.value());
         }
         into.put(fieldId, answers);
         var source = ageSourceOf(field, readable);
-        if (source != null) collectField(source.id(), readable, into);
+        if (source != null) collectField(source.id(), readable, access, into);
     }
 
     /**
@@ -343,22 +360,32 @@ public class MemberTableService {
      * door in front of the table is what decides whether they may see the person.
      */
     private enum Builtin {
-        NAME("name", "Name", MemberTableCellType.TEXT),
-        MEMBER_TYPE("memberType", "Benutzertyp", MemberTableCellType.ENUM),
-        GROUPS("groups", "Gruppen", MemberTableCellType.TEXT),
-        TAGS("tags", "Tags", MemberTableCellType.TEXT),
-        EMAIL("email", "E-Mail", MemberTableCellType.TEXT),
-        JOIN_DATE("joinDate", "Eintritt", MemberTableCellType.DATE),
-        REGISTRATION_STATUS("registrationStatus", "Anmeldung", MemberTableCellType.ENUM);
+        NAME("name", "Name", MemberTableCellType.TEXT, true),
+        MEMBER_TYPE("memberType", "Benutzertyp", MemberTableCellType.ENUM, true),
+        GROUPS("groups", "Gruppen", MemberTableCellType.TEXT, false),
+        TAGS("tags", "Tags", MemberTableCellType.TEXT, false),
+        EMAIL("email", "E-Mail", MemberTableCellType.TEXT, false),
+        JOIN_DATE("joinDate", "Eintritt", MemberTableCellType.DATE, false),
+        REGISTRATION_STATUS("registrationStatus", "Anmeldung", MemberTableCellType.ENUM, false);
 
         private final String key;
         private final String label;
         private final MemberTableCellType type;
+        private final boolean listed;
 
-        Builtin(String key, String label, MemberTableCellType type) {
+        Builtin(String key, String label, MemberTableCellType type, boolean listed) {
             this.key = key;
             this.label = label;
             this.type = type;
+            this.listed = listed;
+        }
+
+        /**
+         * Whether the reader may have this column. On the member screens, a reader who may only list members
+         * has the name and the kind of member, and nothing of the register.
+         */
+        boolean shownTo(FieldReader reader) {
+            return listed || !listsOnly(reader);
         }
 
         static @Nullable Builtin of(String key) {
@@ -391,8 +418,14 @@ public class MemberTableService {
                                 .map(RichMember.TagEntry::name)
                                 .reduce((a, b) -> a + ", " + b)
                                 .orElse("");
-                    case EMAIL -> member.email() == null ? "" : member.email();
-                    case JOIN_DATE -> member.joinDate().format(DAY);
+                    case EMAIL -> {
+                        var email = member.email();
+                        yield email == null ? "" : email;
+                    }
+                    case JOIN_DATE -> {
+                        var joined = member.joinDate();
+                        yield joined == null ? "" : joined.format(DAY);
+                    }
                     case REGISTRATION_STATUS -> people.registrationStatus().getOrDefault(member.id(), "");
                 };
             }

@@ -9,6 +9,7 @@ import dev.chojo.ember.api.MemberIdentity;
 import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.event.events.EventGroupPartnerSignUpStatusChanged;
+import dev.chojo.ember.feature.events.entity.AppointmentOwner;
 import dev.chojo.ember.feature.events.entity.EventFederationRegistration;
 import dev.chojo.ember.feature.events.entity.EventGroup;
 import dev.chojo.ember.feature.events.entity.EventGroupPartnerRegistration;
@@ -25,6 +26,7 @@ import dev.chojo.ember.feature.events.route.RemoteEventGroupRoutes.RemoteEventGr
 import dev.chojo.ember.feature.events.service.EventGroupRules.SetResult;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
 import dev.chojo.ember.feature.generator.service.EventRequirementService;
@@ -80,6 +82,7 @@ public class EventGroupPartnerService {
     private final EventGroupQueue queue;
     private final PartnerPlacesService places;
     private final DomainEventBus eventBus;
+    private final ShareGroupTargets groupTargets;
 
     @Inject
     public EventGroupPartnerService(
@@ -93,7 +96,9 @@ public class EventGroupPartnerService {
             FederationTransport transport,
             EventGroupQueue queue,
             PartnerPlacesService places,
-            DomainEventBus eventBus) {
+            DomainEventBus eventBus,
+            ShareGroupTargets groupTargets) {
+        this.groupTargets = groupTargets;
         this.queue = queue;
         this.places = places;
         this.eventBus = eventBus;
@@ -132,8 +137,32 @@ public class EventGroupPartnerService {
      * @param partnerIds   the partners named
      */
     public void share(int stationId, int eventGroupId, ShareScope scope, List<Integer> partnerIds) {
+        share(stationId, eventGroupId, scope, partnerIds, List.of());
+    }
+
+    /**
+     * Shares an event group with partners and federation groups, and every part with it, as
+     * {@link #share(int, int, ShareScope, List)} does.
+     *
+     * @param stationId    the station asking
+     * @param eventGroupId the event group
+     * @param scope        every partner, or the ones named
+     * @param partnerIds   the partners named
+     * @param groupUids    the federation groups named
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the station is no member of a group named
+     */
+    public void share(
+            int stationId,
+            int eventGroupId,
+            ShareScope scope,
+            List<Integer> partnerIds,
+            @Nullable Collection<UUID> groupUids) {
         eventGroups.requireEventGroup(stationId, eventGroupId);
         var targets = scope == ShareScope.SPECIFIC ? List.copyOf(partnerIds) : List.<Integer>of();
+        var stored =
+                partners.findShare(eventGroupId).map(EventGroupShare::groupUids).orElse(List.of());
+        var groups =
+                scope == ShareScope.SPECIFIC ? groupTargets.resolve(stationId, groupUids, stored) : List.<Integer>of();
         Transactions.run(() -> {
             eventGroups.lockEventGroup(stationId, eventGroupId);
             if (!eventGroups.viewAudience(eventGroupId).namesNobody()
@@ -143,12 +172,17 @@ public class EventGroupPartnerService {
             requirements.requireEventGroupShareable(eventGroupId);
             for (var part : eventGroups.findParts(eventGroupId)) {
                 requirements.requireShareable(part.eventId());
-                shareAppointment(part.eventId(), scope, targets);
+                shareAppointment(part.eventId(), scope, targets, groups);
             }
-            partners.setShare(eventGroupId, scope, targets);
-            places.retainSharedWith(PlacesKind.EVENT_GROUP, eventGroupId, scope, targets);
+            partners.setShare(eventGroupId, scope, targets, groups);
+            places.retainSharedWith(PlacesKind.EVENT_GROUP, eventGroupId, scope, targets, groups);
         });
-        log.info("Event group {} shared with partners ({}, {} named)", eventGroupId, scope, targets.size());
+        log.info(
+                "Event group {} shared with partners ({}, {} partner(s), {} group(s))",
+                eventGroupId,
+                scope,
+                targets.size(),
+                groups.size());
     }
 
     /**
@@ -166,14 +200,15 @@ public class EventGroupPartnerService {
                 federation.removeShare(part.eventId());
             }
             partners.removeShare(eventGroupId);
-            places.retainSharedWith(PlacesKind.EVENT_GROUP, eventGroupId, null, List.of());
+            places.retainSharedWith(PlacesKind.EVENT_GROUP, eventGroupId, null, List.of(), List.of());
         });
         log.info("Event group {} no longer shared with partners", eventGroupId);
     }
 
-    private void shareAppointment(int eventId, ShareScope scope, List<Integer> targets) {
+    private void shareAppointment(int eventId, ShareScope scope, List<Integer> targets, List<Integer> groups) {
         var share = federation.setShare(eventId, scope);
         federation.setShareTargets(share.id(), targets);
+        federation.setShareGroups(AppointmentOwner.EVENT, share.id(), groups);
     }
 
     /**
@@ -188,6 +223,36 @@ public class EventGroupPartnerService {
             throw EventRefusal.EVENT_GROUP_NOT_HERE.raise();
         }
         return eventGroupId;
+    }
+
+    /**
+     * The parts a partner member's standing sign-up for an event group holds.
+     *
+     * @param eventGroupId   the event group
+     * @param partnerId      the partner the member belongs to
+     * @param remoteMemberId the member as the partner names them
+     * @return the appointments of the parts, empty where the member holds no standing sign-up
+     */
+    public Set<Integer> heldPartsOf(int eventGroupId, int partnerId, UUID remoteMemberId) {
+        return partners.find(eventGroupId, partnerId, remoteMemberId)
+                .filter(EventGroupPartnerRegistration::active)
+                .map(signUp -> heldParts(signUp).keySet())
+                .orElse(Set.of());
+    }
+
+    /**
+     * The state of a partner member's standing sign-up for an event group, which a withdrawal deadline holds back
+     * once confirmed.
+     *
+     * @param eventGroupId   the event group
+     * @param partnerId      the partner the member belongs to
+     * @param remoteMemberId the member as the partner names them
+     * @return the state, empty where the member holds no standing sign-up
+     */
+    public Optional<RegistrationStatus> statusOf(int eventGroupId, int partnerId, UUID remoteMemberId) {
+        return partners.find(eventGroupId, partnerId, remoteMemberId)
+                .filter(EventGroupPartnerRegistration::active)
+                .map(EventGroupPartnerRegistration::status);
     }
 
     /**

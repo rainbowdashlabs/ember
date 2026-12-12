@@ -49,8 +49,9 @@ export interface Cast {
      * lists, concurrently, and a guardian speaks for somebody: two stories doing that at once
      * settle it between them. The signing stories' guardian has no second factor, so the password
      * confirms a signature: a code from the demo authenticator could be used only once per window.
+     * The lost and found guardian keeps the charges the demo seeded, since no story replaces them.
      */
-    guardians: Record<'guardianSpec' | 'sidebarSpec' | 'passkeySpec' | 'signingSpec', CastMember>
+    guardians: Record<'guardianSpec' | 'sidebarSpec' | 'passkeySpec' | 'signingSpec' | 'lostFoundSpec', CastMember>
     /**
      * The members the passkey stories act as, one apiece. Several of them end a session or refuse a
      * password on purpose, so no two may be the same person.

@@ -131,7 +131,7 @@ public class QuizPaperSheetService {
      * The link a sheet's QR code leads to: its entry page at its station.
      */
     String entryLink(String stationUid, QuizPaperSheet sheet) {
-        return apiConfig.baseUrl() + "/station/quiz/paper/" + sheet.code() + "?station=" + stationUid;
+        return apiConfig.baseUrl() + "/org/quiz/paper/" + sheet.code() + "?org=" + stationUid;
     }
 
     private static List<@Nullable Integer> blank(int count) {

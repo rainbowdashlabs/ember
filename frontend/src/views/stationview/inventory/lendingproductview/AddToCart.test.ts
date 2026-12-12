@@ -34,6 +34,7 @@ const PRODUCT: RemoteProduct = {
     pieces: [{itemId: 14, name: 'Catan', description: '', pictureKey: 'box', free: true, fields: null}],
     sets: [{setId: 5, name: 'Funkpaket', description: '', pictureKey: null, free: 3,
         parts: [{artId: 3, itemId: null, quantity: 2, name: 'FuG 8b'}, {artId: null, itemId: 14, quantity: 1, name: 'Catan'}]}],
+    viaGroups: [],
 }
 
 function cartLine(line: Partial<CartLineView>): CartLineView {

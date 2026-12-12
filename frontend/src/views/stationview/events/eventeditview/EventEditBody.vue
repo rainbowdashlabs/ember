@@ -100,6 +100,7 @@ const registrationFields = defineModel<RegistrationFieldDefinition[]>('registrat
 const {signUpHeld} = useQuestionsRequireSignUp(() => registrationFields.value.length > 0, requiresRegistration)
 const requiresConfirmation = defineModel<boolean>('requiresConfirmation', {required: true})
 const registrationDeadline = defineModel<RegistrationDeadline>('registrationDeadline', {required: true})
+const withdrawalDeadline = defineModel<RegistrationDeadline>('withdrawalDeadline', {required: true})
 const registrationLimit = defineModel<number | undefined>('registrationLimit')
 const queueOrder = defineModel<QueueOrder>('queueOrder')
 const minRegistrations = defineModel<number | undefined>('minRegistrations')
@@ -111,6 +112,7 @@ const reminders = defineModel<number[]>('reminders', {required: true})
 const federationShared = defineModel<boolean>('federationShared', {required: true})
 const federationScope = defineModel<string>('federationScope', {required: true})
 const federationPartnerIds = defineModel<number[]>('federationPartnerIds', {required: true})
+const federationGroupUids = defineModel<string[]>('federationGroupUids', {default: () => []})
 const federationPlaces = defineModel<Record<number, {decides: boolean; budget: number | null}>>(
     'federationPlaces', {required: true})
 
@@ -218,6 +220,7 @@ function override(field: AppointmentField) {
         v-model:requires-registration="requiresRegistration"
         v-model:requires-confirmation="requiresConfirmation"
         v-model:registration-deadline="registrationDeadline"
+        v-model:withdrawal-deadline="withdrawalDeadline"
         v-model:registration-limit="registrationLimit"
         v-model:queue-order="queueOrder"
         v-model:min-registrations="minRegistrations" v-model:threshold-days="thresholdDays"
@@ -281,6 +284,10 @@ function override(field: AppointmentField) {
       <RegistrationFieldsEditor v-model="registrationFields" :all-members="props.allMembers" compact untitled/>
     </FormSection>
 
+    <FormSection v-if="$slots.fee" :title="t('formSections.fee')" data-testid="form-section-fee">
+      <slot name="fee"/>
+    </FormSection>
+
     <FormSection
         :title="t('formSections.documents')"
         :summary="documentsSummary(props.documentCount ?? 0, props.fileCount ?? 0, t)"
@@ -292,7 +299,7 @@ function override(field: AppointmentField) {
     <FormSection
         v-if="!props.eventGroupPart"
         :title="t('formSections.sharing')"
-        :summary="sharingSummary(federationShared, federationScope, federationPartnerIds, t)"
+        :summary="sharingSummary(federationShared, federationScope, federationPartnerIds, t, federationGroupUids)"
         :attention="!!props.federationNote || attentionKeys.includes('sharing')"
         data-testid="form-section-sharing"
     >
@@ -300,6 +307,7 @@ function override(field: AppointmentField) {
           v-model:shared="federationShared"
           v-model:scope="federationScope"
           v-model:partner-ids="federationPartnerIds"
+          v-model:group-uids="federationGroupUids"
           v-model:places="federationPlaces"
           compact
           :partners="props.partners"

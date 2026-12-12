@@ -3,7 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {computed, reactive, ref, toRef, watch} from 'vue'
+import {computed, reactive, ref, watch} from 'vue'
 import {events} from '@/api'
 import {needsDayOfWeek} from '@/api/events'
 import {namesMembers} from '@/api/fieldTypes'
@@ -14,6 +14,7 @@ import {
     type EventFieldEntry,
     type EventRequest,
     type EventRestrictions,
+    type RegistrationDeadline,
     type StationEvent,
     type TemplateDetailResponse,
 } from '@/api/generated/schema'
@@ -21,7 +22,6 @@ import {toRestriction} from '@/components/input/restriction'
 import {createEventFormState, endsBeforeStart, eventTypeNamed} from './eventFormState'
 import {modelBindings} from './modelBindings'
 import {instantToLocalInput} from '@/util/format'
-import {useEndFollowsStart} from '@/composables/useEndFollowsStart'
 import {entryOf, namedEntries} from '../eventshared/eventQuestions'
 import {deadlineForCopy, deadlineRuleOf, noDeadline} from '../eventshared/registrationDeadline'
 import {signUpRulesOf} from '../templateeditview/signUpRules'
@@ -29,24 +29,26 @@ import {copyStartDay, lengthOf, placedOn} from './copyDates'
 
 /**
  * What the editor reads of a saved appointment to fill its form: the appointment, both audiences, its
- * own fields with their values and its reminders.
+ * own fields with their values, its reminders and its withdrawal deadline.
  */
 export interface EventEditDetail {
   event: StationEvent
   restrictions: EventRestrictions
   fields: AppointmentField[]
   reminders: number[]
+  withdrawalDeadline: RegistrationDeadline
 }
 
 /** Reads what the editor fills its form from. */
 export async function fetchEditDetail(id: number): Promise<EventEditDetail> {
-  const [event, restrictions, fields, reminders] = await Promise.all([
+  const [event, restrictions, fields, reminders, withdrawal] = await Promise.all([
     events.getEvent(id),
     events.getRestrictions(id),
     events.getEventFields(id, null, true),
     events.getEventReminders(id),
+    events.getWithdrawalDeadline({kind: 'event', id}),
   ])
-  return {event, restrictions, fields, reminders}
+  return {event, restrictions, fields, reminders, withdrawalDeadline: withdrawal.rule}
 }
 
 /**
@@ -83,14 +85,16 @@ export function useEventForm() {
    */
   const savedQueueOrder = ref<QueueOrder | null>(null)
 
-  watch(() => state.startTime, (val) => {
-    if (val && !state.endTime) {
-      state.endTime = endAfter(val)
-    }
+  watch(() => [state.startTime, state.endTime], ([startTime, endTime]) => {
+    if (copiedLength.value === null || !startTime || endTime !== startTime) return
+    state.endTime = endAfter(startTime)
+    copiedLength.value = null
   })
-  useEndFollowsStart(toRef(state, 'startTime'), toRef(state, 'endTime'))
 
-  /** The end a start entered into an empty end gives: the copied length after it, or the start itself. */
+  /**
+   * The end a copy's first start gives: the copied length after it. The start and end fields fill an empty
+   * end with the start itself, and this moves it on from there.
+   */
   function endAfter(start: string): string {
     if (copiedLength.value === null) return start
     const begins = new Date(start).getTime()
@@ -219,6 +223,7 @@ export function useEventForm() {
     state.restriction = toRestriction(detail.restrictions.register)
     state.viewRestriction = toRestriction(detail.restrictions.view)
     state.reminders = [...detail.reminders]
+    state.withdrawalDeadline = deadlineForCopy(detail.withdrawalDeadline)
     copiedFromId.value = detail.event.id
     placeCopy(detail.event, today, nextDate)
   }
@@ -268,6 +273,7 @@ export function useEventForm() {
     state.restriction = toRestriction(detail.restrictions.register)
     state.viewRestriction = toRestriction(detail.restrictions.view)
     state.reminders = detail.reminders
+    state.withdrawalDeadline = deadlineRuleOf(detail.withdrawalDeadline)
   }
 
   function buildPayload(): EventRequest {

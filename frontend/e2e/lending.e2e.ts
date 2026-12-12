@@ -237,7 +237,7 @@ test.describe('Lending offer', () => {
         const before = await browse(borrowerPage.request, borrowerHeaders)
         expect(before?.some(entry => entry.inventoryName === name)).toBe(false)
 
-        await managerPage.goto(`/station/inventory/detail/${inventoryId}`)
+        await managerPage.goto(`/org/inventory/detail/${inventoryId}`)
         await expect(managerPage.getByTestId('app-shell')).toBeVisible()
         await expect(managerPage.getByTestId('lending-share-state')).toHaveText('Nicht angeboten')
 
@@ -246,18 +246,18 @@ test.describe('Lending offer', () => {
         await managerPage.getByTestId('lending-share-grant').selectOption('GRANT')
         await managerPage.getByTestId('lending-share-scope').selectOption('ALL_PARTNERS')
         await managerPage.getByTestId('lending-share-save').click()
-        await expect(managerPage.getByTestId('lending-share-state')).toHaveText('Allen Partnerwachen angeboten')
+        await expect(managerPage.getByTestId('lending-share-state')).toHaveText('Allen Partnerorganisationen angeboten')
 
         await expect(async () => {
             const offered = await browse(borrowerPage.request, borrowerHeaders)
             expect(offeredCount(offered, name), 'the drawer is offered whole').toBe(2)
         }).toPass()
 
-        await managerPage.goto('/station/inventory/lending/shares')
+        await managerPage.goto('/org/inventory/lending/shares')
         await expect(managerPage.getByTestId('app-shell')).toBeVisible()
         await expect(managerPage.getByTestId('lending-shares-offered').getByText(name)).toBeVisible()
 
-        await managerPage.goto(`/station/inventory/edit/${inventoryId}`)
+        await managerPage.goto(`/org/inventory/edit/${inventoryId}`)
         await expect(managerPage.getByTestId('inventory-arts')).toBeVisible()
         await managerPage.getByTestId('lending-share-button').first().click()
         await expect(managerPage.getByTestId('lending-share-modal')).toBeVisible()
@@ -269,7 +269,7 @@ test.describe('Lending offer', () => {
             expect(offeredCount(offered, name), 'the withheld kind is gone and the rest stays').toBe(1)
         }).toPass()
 
-        await managerPage.goto(`/station/inventory/detail/${inventoryId}`)
+        await managerPage.goto(`/org/inventory/detail/${inventoryId}`)
         await managerPage.getByTestId('lending-share-edit').click()
         await managerPage.getByTestId('lending-share-grant').selectOption('WITHHOLD')
         await managerPage.getByTestId('lending-share-save').click()
@@ -294,7 +294,7 @@ test.describe('Lending offer', () => {
         const name = unique('Listenregal')
         await stockedInventory(page, name)
 
-        await page.goto('/station/inventory/manage')
+        await page.goto('/org/inventory/manage')
         await expect(page.getByTestId('app-shell')).toBeVisible()
         const card = page.getByTestId('inventory-card').filter({has: page.getByText(name, {exact: true})})
         await expect(card.getByTestId('inventory-badge-share')).toHaveText('Nicht angeboten')
@@ -304,7 +304,7 @@ test.describe('Lending offer', () => {
         await page.getByTestId('lending-share-grant').selectOption('GRANT')
         await page.getByTestId('lending-share-scope').selectOption('ALL_PARTNERS')
         await page.getByTestId('lending-share-save').click()
-        await expect(card.getByTestId('inventory-badge-share')).toHaveText('Allen Partnerwachen angeboten')
+        await expect(card.getByTestId('inventory-badge-share')).toHaveText('Allen Partnerorganisationen angeboten')
 
         await card.getByTestId('lending-share-button').click()
         await expect(page.getByTestId('lending-share-modal')).toBeVisible()
@@ -326,14 +326,14 @@ test.describe('Lending offer', () => {
         if (!created.ok()) throw new Error(`Creating the inventory answered ${created.status()}`)
         const inventory = await created.json()
 
-        await page.goto('/station/inventory/manage')
+        await page.goto('/org/inventory/manage')
         await expect(page.getByTestId('app-shell')).toBeVisible()
         const card = page.getByTestId('inventory-card').filter({has: page.getByText(name, {exact: true})})
         await expect(card).toBeVisible()
         await expect(card.getByTestId('inventory-badge-share')).toHaveCount(0)
         await expect(card.getByTestId('lending-share-button')).toHaveCount(0)
 
-        await page.goto(`/station/inventory/detail/${inventory.id}`)
+        await page.goto(`/org/inventory/detail/${inventory.id}`)
         await expect(page.getByTestId('app-shell')).toBeVisible()
         await expect(page.getByTestId('lending-share-panel')).toHaveCount(0)
 
@@ -349,7 +349,7 @@ test.describe('Lending offer', () => {
      * decisions stand side by side.
      */
     test('the offer screen separates what is given from what is held back', async ({managerPage: page}) => {
-        await page.goto('/station/inventory/lending/shares')
+        await page.goto('/org/inventory/lending/shares')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
         await expect(page.getByTestId('lending-shares-offered')).toBeVisible()
@@ -358,11 +358,11 @@ test.describe('Lending offer', () => {
 
     /** The way into the offer screen, which the sidebar shows only somebody who may manage lending. */
     test('the lending screen leads to what the station offers', async ({managerPage: page}) => {
-        await page.goto('/station/inventory/lending')
+        await page.goto('/org/inventory/lending')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
         await page.getByRole('navigation').getByRole('link', {name: 'Angebot', exact: true}).click()
-        await page.waitForURL(/\/station\/inventory\/lending\/offer/)
+        await page.waitForURL(/\/org\/inventory\/lending\/offer/)
         await expect(page.getByTestId('lending-offer-card').first()).toBeVisible()
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
@@ -372,7 +372,7 @@ test.describe('Lending offer', () => {
      * to a partner from three days ago until four days ahead, so its bar is in the first four weeks.
      */
     test('the lending calendar shows a loan of the station as a bar', async ({managerPage: page}) => {
-        await page.goto('/station/inventory/lending/calendar')
+        await page.goto('/org/inventory/lending/calendar')
 
         await expect(page.getByTestId('lending-calendar')).toBeVisible()
         await expect(page.getByTestId('lending-calendar-bar').first()).toBeVisible()
@@ -390,7 +390,7 @@ test.describe('Lending offer', () => {
             await offerToEveryPartner(page, inventoryId)
             const setName = `${name} Paket`
 
-            await page.goto(`/station/inventory/edit/${inventoryId}`)
+            await page.goto(`/org/inventory/edit/${inventoryId}`)
             const sets = page.getByTestId('inventory-sets')
             await expect(sets).toBeVisible()
             await sets.getByTestId('add-set').click()
@@ -412,7 +412,7 @@ test.describe('Lending offer', () => {
             await expect(row).toContainText(`1× ${name} gut`)
             await expect(row).toContainText(`${name} B`)
 
-            await page.goto('/station/inventory/lending/offer')
+            await page.goto('/org/inventory/lending/offer')
             const card = page.getByTestId('lending-offer-card').filter({hasText: name})
             const offered = card.getByTestId(`set-row-${setName}`)
             await expect(offered).toContainText(`1× ${name} gut`)
@@ -435,7 +435,7 @@ test.describe('Lending offer', () => {
         })
         expect(made.ok(), await made.text()).toBe(true)
 
-        await page.goto(`/station/inventory/edit/${inventoryId}`)
+        await page.goto(`/org/inventory/edit/${inventoryId}`)
         const sets = page.getByTestId('inventory-sets')
         await sets.getByTestId(`set-row-${setName}`).getByRole('button', {name: `Set „${setName}“ bearbeiten`}).click()
         const field = page.getByTestId('set-editor').getByTestId('inventory-picture-field')
@@ -501,7 +501,7 @@ test.describe('Lending offer', () => {
             })
             expect(need.ok(), await need.text()).toBe(true)
 
-            await page.goto(`/station/events/${eventId}/${stationDay(new Date(start))}`)
+            await page.goto(`/org/events/${eventId}/${stationDay(new Date(start))}`)
             await expect(page.getByTestId('app-shell')).toBeVisible()
             await page.getByRole('tab', {name: 'Ausrüstung'}).click()
             await page.getByTestId('equipment-borrow').click()
@@ -621,7 +621,7 @@ test.describe('Lending offer', () => {
         })
         expect(half.ok(), await half.text()).toBe(true)
 
-        await lender.goto('/station/inventory/lending/blocks')
+        await lender.goto('/org/inventory/lending/blocks')
         const lines = lender.getByTestId('lending-block-line').filter({hasText: shelf})
         await expect(lines).toHaveCount(4)
         await expect(lines.filter({hasText: `${shelf} Karten`})).toHaveCount(1)
@@ -693,7 +693,7 @@ test.describe('Lending offer', () => {
             expect(other.ok(), await other.text()).toBe(true)
             await offerToEveryPartner(lender, inventoryId)
 
-            await lender.goto(`/station/inventory/detail/${inventoryId}`)
+            await lender.goto(`/org/inventory/detail/${inventoryId}`)
             await expect(lender.getByText(kindName).first(), 'the list is grouped by kind').toBeVisible()
             const editedRow = lender.getByRole('row').filter({hasText: 'Leiter eins'})
             const edit = lender.getByTestId('actions-menu').getByText('Bearbeiten')
@@ -712,12 +712,12 @@ test.describe('Lending offer', () => {
             await dialog.getByRole('button', {name: 'Speichern'}).click()
             await expect(dialog).toHaveCount(0)
 
-            await lender.goto(`/station/inventory/item/${editedId}`)
+            await lender.goto(`/org/inventory/item/${editedId}`)
             const values = lender.getByTestId('item-field-values')
             await expect(values, 'the piece page shows the value').toContainText('Länge')
             await expect(values).toContainText('2 m')
 
-            await lender.goto(`/station/inventory/detail/${inventoryId}`)
+            await lender.goto(`/org/inventory/detail/${inventoryId}`)
             await lender.getByTestId('column-picker-trigger').click()
             await lender.getByTestId('column-picker-list').getByLabel(`Länge (${kindName})`).check()
             await lender.keyboard.press('Escape')
@@ -725,7 +725,7 @@ test.describe('Lending offer', () => {
                 .toContainText('2 m')
 
             const borrowerPage = await pageAsThrowaway(browser, request, [], borrower)
-            await borrowerPage.goto(`/station/inventory/lending/product/${lenderStation}/${inventoryId}`)
+            await borrowerPage.goto(`/org/inventory/lending/product/${lenderStation}/${inventoryId}`)
             const kindRow = borrowerPage.getByTestId('lending-product-kinds').locator('li').filter({hasText: kindName}).first()
             const kindValues = kindRow.getByTestId('lending-shared-values').first()
             await expect(kindValues, 'the partner reads the shared values under the kind').toContainText('Länge:')

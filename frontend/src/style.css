@@ -286,22 +286,60 @@ a:not(:has(button)):not(.row-link):hover {
  * that colour drawn towards the text, darker in the light theme and lighter in the dark one, so it stands
  * out from the words around it in either theme. The text keeps the theme's own colour, which the tint
  * is mixed light or dark enough to carry.
+ *
+ * A label longer than the line, such as a question asked as a whole sentence, wraps between its words, each
+ * line tinted and edged on its own like a highlighted line rather than one blob.
  */
-.markdown-content .placeholder-chip {
-    display: inline-block;
+.markdown-content .placeholder-chip,
+.placeholder-text-input .placeholder-chip {
+    display: inline;
     padding: 0 0.45em;
     margin: 0 0.1em;
-    border-radius: 9999px;
+    border-radius: 0.6em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    line-height: 1.7;
+    overflow-wrap: break-word;
     font-size: 0.85em;
     color: var(--text);
     background: color-mix(in srgb, var(--color-primary) 35%, var(--bg));
     border: 1px solid color-mix(in srgb, var(--color-primary) 70%, var(--text));
-    white-space: nowrap;
+    white-space: normal;
 }
 
-.markdown-content .placeholder-chip.ProseMirror-selectednode {
+.markdown-content .placeholder-chip.ProseMirror-selectednode,
+.placeholder-text-input .placeholder-chip.ProseMirror-selectednode {
     outline: 2px solid var(--color-primary);
     outline-offset: 1px;
+}
+
+/**
+ * A placeholder of a template text the catalogue has no label for, which the server refuses: tinted with the
+ * warning colour and showing how it is written.
+ */
+.placeholder-text-input .placeholder-chip--unknown {
+    background: color-mix(in srgb, var(--color-warning) 30%, var(--bg));
+    border-color: var(--color-warning-accent);
+}
+
+/** The editable text of a template text input, a line of text as tall as any other input. */
+.placeholder-text-input .placeholder-text-editor {
+    outline: none;
+    min-height: 1.5rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.placeholder-text-input .placeholder-text-editor p {
+    margin: 0;
+}
+
+.placeholder-text-input .placeholder-text-editor p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    color: var(--text-muted);
+    pointer-events: none;
+    height: 0;
 }
 
 .markdown-content h1 {

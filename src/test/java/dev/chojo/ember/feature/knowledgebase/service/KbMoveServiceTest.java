@@ -25,6 +25,7 @@ import dev.chojo.ember.feature.federation.service.FederationHttpClient;
 import dev.chojo.ember.feature.federation.service.FederationService;
 import dev.chojo.ember.feature.federation.service.OutboundHttp;
 import dev.chojo.ember.feature.federation.service.RemoteUrlValidator;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.knowledgebase.entity.KbAccessLevel;
 import dev.chojo.ember.feature.knowledgebase.entity.KbFile;
@@ -105,7 +106,8 @@ class KbMoveServiceTest extends RepositoryTestBase {
                 new FederationFanout(new TaskScheduler()),
                 new FederationEntityResolver(federationRepo),
                 mock(KbPdfExportService.class),
-                accessService);
+                accessService,
+                new ShareGroupTargets());
         service = new KbMoveService(knowledgeBaseRepo, accessService, federationService, stationRepo);
 
         station = stationRepo.create("KbMoveStation");

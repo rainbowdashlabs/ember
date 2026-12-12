@@ -119,6 +119,7 @@ export function useKbBrowse(navigation: ReturnType<typeof useKbNavigation>) {
             file: {id: item.remoteId, name: item.title, description: item.description},
             stationName: item.stationName,
             sourceStationUid: item.stationUid,
+            viaGroups: item.viaGroups ?? [],
         }
     }
 
@@ -129,6 +130,7 @@ export function useKbBrowse(navigation: ReturnType<typeof useKbNavigation>) {
             description: item.description,
             stationName: item.stationName,
             sourceStationUid: item.stationUid,
+            viaGroups: item.viaGroups ?? [],
         }
     }
 

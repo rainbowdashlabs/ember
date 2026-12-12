@@ -16,6 +16,10 @@ const getOffer = vi.fn()
 vi.mock('@/api/lending', () => ({getOffer: (partnerId?: number) => getOffer(partnerId)}))
 const listPartners = vi.fn()
 vi.mock('@/api/federation', () => ({listPartners: () => listPartners()}))
+vi.mock('@/api/federationGroups', () => ({
+    overview: () => Promise.resolve({groups: [], waiting: []}),
+    detail: () => Promise.resolve({members: []}),
+}))
 vi.mock('@/composables/useSession', () => ({useSession: () => ({loaded: ref(true), hasPermission: () => true})}))
 const query = {filter: ref('all'), viewAs: ref('')}
 vi.mock('@/composables/useRouteQueryRef', () => ({useRouteQueryRef: (key: 'filter' | 'viewAs') => query[key]}))
@@ -24,7 +28,7 @@ const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {},
 
 function product(inventoryId: number, offered: boolean): OfferProduct {
     return {inventoryId, name: `P${inventoryId}`, description: '', pictureKey: null, icon: null, color: null, homogeneous: true,
-        pieceCount: 1, share: offered ? {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []} : null, offered, visible: null, kinds: [], pieces: [], sets: []}
+        pieceCount: 1, share: offered ? {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: [], groups: []} : null, offered, visible: null, kinds: [], pieces: [], sets: []}
 }
 
 async function view() {

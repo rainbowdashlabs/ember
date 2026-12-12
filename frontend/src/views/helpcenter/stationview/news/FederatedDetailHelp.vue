@@ -14,8 +14,11 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import StationBadge from '@/components/badge/StationBadge.vue'
 import ProseContent from '@/components/display/ProseContent.vue'
+import ViaGroupBadges from '@/components/federationgroup/ViaGroupBadges.vue'
+import {SAMPLE_GROUP_UID, sampleShareGroups} from '@/views/helpcenter/stationview/federationGroupSamples'
 
 const {t} = useI18n()
+const shareGroups = sampleShareGroups(t)
 
 const AUTHOR = 'Markus Lehmann'
 const PUBLISHED = '28.04.2026 20:05'
@@ -27,6 +30,7 @@ const BODY = ref('<p>Wir laden euch herzlich zum gemeinsamen Übungstag am 15. J
                :subtitle="t('helpCenter.federatedNewsDetail.subtitle')">
     <HelpSection :title="t('helpCenter.federatedNewsDetail.whatIs')">
       <p>{{ t('helpCenter.federatedNewsDetail.whatIsText') }}</p>
+      <p>{{ t('helpCenter.federationGroupShare.badgeText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.federatedNewsDetail.howTo')">
@@ -44,6 +48,7 @@ const BODY = ref('<p>Wir laden euch herzlich zum gemeinsamen Übungstag am 15. J
             <SubHeader>{{ t('helpCenter.newsList.federatedTitle') }}</SubHeader>
             <p class="text-xs text-(--text-muted) flex items-center gap-1.5 mt-1">
               <StationBadge :station-name="t('news.partnerNews')"/>
+              <ViaGroupBadges :via-groups="[SAMPLE_GROUP_UID]" :groups="shareGroups"/>
               <span>{{ AUTHOR }} &middot; {{ PUBLISHED }}</span>
             </p>
           </div>

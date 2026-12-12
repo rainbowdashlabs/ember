@@ -9,6 +9,7 @@ import {ref} from 'vue'
 import {createI18n} from 'vue-i18n'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import type {CartLineView, ProductList, ProductSummary} from '@/api/generated/schema'
+import GroupFilterChips from '@/components/input/GroupFilterChips.vue'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import ProductTile from './ProductTile.vue'
 import CatalogFilters from './CatalogFilters.vue'
@@ -28,6 +29,11 @@ vi.mock('@/composables/useLendingCart', () => ({
     }),
 }))
 vi.mock('@/api/lending', () => ({listProducts: (options: unknown) => listProducts(options)}))
+const stationGroups = [{uid: 'g-north', name: 'Kreis Nord'}, {uid: 'g-idle', name: 'Kreis Ruhig'}]
+vi.mock('@/api/federationGroups', () => ({
+    overview: () => Promise.resolve({groups: stationGroups, waiting: []}),
+    detail: () => Promise.resolve({members: []}),
+}))
 
 function freshQuery() {
     return {dateFrom: ref(''), dateTo: ref(''), search: ref(''), station: ref(''), sort: ref<CatalogSort>('best'), onlyInCart: ref(false)}
@@ -35,7 +41,7 @@ function freshQuery() {
 
 let query = freshQuery()
 vi.mock('./useCatalogQuery', () => ({useCatalogQuery: () => query}))
-const routeQuery: Record<string, string> = {station: 'own'}
+const routeQuery: Record<string, string> = {org: 'own'}
 vi.mock('vue-router', () => ({useRoute: () => ({query: routeQuery})}))
 
 const i18n = createI18n({
@@ -55,7 +61,7 @@ const i18n = createI18n({
 function product(stationId: string, stationName: string, name: string): ProductSummary {
     return {
         stationId, stationName, distanceKm: null,
-        product: {inventoryId: name.length, name, teaser: '', pictureKey: null, icon: null, color: null, kinds: 1, pieces: 0, free: 1, matched: [], rank: 0, sets: []},
+        product: {inventoryId: name.length, name, teaser: '', pictureKey: null, icon: null, color: null, kinds: 1, pieces: 0, free: 1, matched: [], rank: 0, sets: [], viaGroups: []},
     }
 }
 
@@ -102,9 +108,24 @@ describe('CatalogSection', () => {
         expect(listProducts).toHaveBeenCalledWith({q: 'funk', from: '2030-06-12', to: undefined})
         expect(names(wrapper)).toEqual(['Zelt', 'Bänke'])
         expect(wrapper.findComponent(ProductTile).props('link')).toEqual({
-            name: 'inventory-lending-product', params: {stationId: 'b', inventoryId: 4}, query: {station: 'own'},
+            name: 'inventory-lending-product', params: {stationId: 'b', inventoryId: 4}, query: {org: 'own'},
         })
         expect(wrapper.find('[data-testid="lending-catalog-today-hint"]').exists()).toBe(false)
+    })
+
+    /** Gear a federation group brings is filtered by that group, and only groups some gear came through are offered. */
+    it('narrows to the gear one federation group brings', async () => {
+        const grouped = product('a', 'FF Nord', 'Bänke')
+        grouped.product.viaGroups = ['g-north']
+        listProducts.mockResolvedValue(answer([product('b', 'FF Süd', 'Zelt'), grouped]))
+        const wrapper = await section()
+
+        const chips = wrapper.findComponent(GroupFilterChips)
+        expect(chips.props('groups')).toEqual([stationGroups[0]])
+        chips.vm.$emit('update:modelValue', 'g-north')
+        await flushPromises()
+
+        expect(names(wrapper)).toEqual(['Bänke'])
     })
 
     it('narrows to one station and sorts by name on its own', async () => {
@@ -142,8 +163,8 @@ describe('CatalogSection', () => {
 
         const tiles = wrapper.findAllComponents(ProductTile)
         expect(tiles.map(tile => tile.props('set')?.name ?? tile.props('summary').product.name)).toEqual(['Zelt', 'Aufbaupaket', 'Bänke'])
-        expect(tiles[0]!.props('link')).toEqual({name: 'inventory-lending-product', params: {stationId: 'b', inventoryId: 4}, query: {station: 'own'}})
-        expect(tiles[1]!.props('link')).toEqual({name: 'inventory-lending-product', params: {stationId: 'b', inventoryId: 4}, query: {station: 'own', set: '9'}})
+        expect(tiles[0]!.props('link')).toEqual({name: 'inventory-lending-product', params: {stationId: 'b', inventoryId: 4}, query: {org: 'own'}})
+        expect(tiles[1]!.props('link')).toEqual({name: 'inventory-lending-product', params: {stationId: 'b', inventoryId: 4}, query: {org: 'own', set: '9'}})
         expect(tiles.map(tile => tile.props('inCart'))).toEqual([1, 2, 0])
 
         query.sort.value = 'name'

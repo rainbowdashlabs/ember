@@ -13,11 +13,13 @@ import DragList from '@/components/input/DragList.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
-import type {Placeholder, TemplateQuestionKind} from '@/api/generated/schema'
+import type {Placeholder, TemplateQuestion, TemplateQuestionKind} from '@/api/generated/schema'
 import {moveWithin} from '@/util/reorder'
 import type {TemplateDraft} from './templateDraft'
 import QuestionRow from './QuestionRow.vue'
-import {ANSWER_PREFIX, QUESTION_KINDS, newQuestion} from './templateQuestions'
+import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
+import {useConfirmAction} from '@/composables/useConfirmAction'
+import {QUESTION_KINDS, namedAnswers, newQuestion} from './templateQuestions'
 
 /**
  * What a template asks the person generating a document: a text, a date, a number, one of a few
@@ -29,6 +31,9 @@ import {ANSWER_PREFIX, QUESTION_KINDS, newQuestion} from './templateQuestions'
  * nobody is asked: in self service, in a run over many members and on an appointment's copy. A check
  * whose suggestion names a yes or no question of the profile follows the member's data until the
  * person generating ticks or clears it.
+ *
+ * <p>Questions no text of the template names any more can be removed together, after a confirmation that lists
+ * them; what counts as named is {@link namedAnswers}. The editor saves the change with the rest.
  */
 const draft = defineModel<TemplateDraft>({required: true})
 
@@ -39,11 +44,15 @@ defineProps<{
 
 const {t} = useI18n()
 
-/** Everything the template writes except its questions, where an answer can be named. */
-const written = computed(() => {
-  const {questions: _questions, ...rest} = draft.value
-  return JSON.stringify(rest)
-})
+const named = computed(() => namedAnswers(draft.value))
+const unused = computed(() => draft.value.questions.filter((_, index) => !named.value[index]))
+
+const {show: showRemoveUnused, target: removing, request: requestRemoveUnused, confirm: removeUnused} =
+  useConfirmAction<TemplateQuestion[]>({
+    onConfirm: async questions => {
+      draft.value.questions = draft.value.questions.filter(question => !questions.includes(question))
+    },
+  })
 
 function add(kind: TemplateQuestionKind) {
   draft.value.questions = [...draft.value.questions, newQuestion(kind, draft.value.questions)]
@@ -60,10 +69,6 @@ function reorder(from: number, to: number) {
 function takenBesides(index: number): string[] {
   return draft.value.questions.filter((_, at) => at !== index).map(question => question.key)
 }
-
-function named(key: string): boolean {
-  return written.value.includes(`${ANSWER_PREFIX}${key}}`) || written.value.includes(`${ANSWER_PREFIX}${key}|`)
-}
 </script>
 
 <template>
@@ -74,7 +79,7 @@ function named(key: string): boolean {
     <DragList :items="draft.questions" :key-fn="(_, index) => index" @reorder="reorder">
       <template #default="{item, index}">
         <QuestionRow :model-value="item" :placeholders="placeholders" :legal="draft.legal" :taken="takenBesides(index)"
-                     :named="named(item.key)" class="mb-4 border-b border-(--border) pb-4"
+                     :named="named[index] ?? false" class="mb-4 border-b border-(--border) pb-4"
                      @update:model-value="question => draft.questions[index] = question" @remove="remove(index)"/>
       </template>
     </DragList>
@@ -83,6 +88,18 @@ function named(key: string): boolean {
                        @click="add(kind)">
         {{ t(`documentTemplates.questions.add.${kind}`) }}
       </SecondaryButton>
+      <SecondaryButton v-if="unused.length > 0" :icon="['fas', 'broom']" data-testid="template-questions-remove-unused"
+                       @click="requestRemoveUnused(unused)">
+        {{ t('documentTemplates.questions.removeUnused') }}
+      </SecondaryButton>
     </ButtonRow>
+    <ConfirmDeleteModal v-model="showRemoveUnused" :title="t('documentTemplates.questions.removeUnused')"
+                        :message="t('documentTemplates.questions.removeUnusedMessage')"
+                        :confirm-label="t('documentTemplates.questions.removeUnusedConfirm')"
+                        confirm-test-id="template-questions-remove-unused-confirm" @confirm="removeUnused">
+      <ul class="list-disc space-y-1 pl-5" data-testid="template-questions-unused">
+        <li v-for="(question, at) in removing ?? []" :key="at">{{ question.label || question.key }}</li>
+      </ul>
+    </ConfirmDeleteModal>
   </NeutralContainer>
 </template>

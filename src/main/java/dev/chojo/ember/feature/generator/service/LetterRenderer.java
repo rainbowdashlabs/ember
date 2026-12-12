@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.content.entity.CellConfig;
 import dev.chojo.ember.feature.content.entity.ContentCell;
 import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
 import dev.chojo.ember.feature.generator.entity.FillInField;
+import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.LetterContent;
 import dev.chojo.ember.feature.generator.entity.LetterEdgeLink;
 import dev.chojo.ember.feature.generator.entity.LetterEdgePart;
@@ -129,6 +130,8 @@ public class LetterRenderer {
      * @param showLabels whether a placeholder without a value shows its label rather than a line to fill in
      * @param signers    the names printed under the signature fields
      * @param date       the day the document is dated
+     * @param invoice    the positions of an invoice, which the positions block prints as a table; null for any other
+     *                   document and for a look at a template, where the block prints its columns over sample rows
      */
     public record LetterJob(
             Owner owner,
@@ -141,7 +144,39 @@ public class LetterRenderer {
             Map<String, String> labels,
             boolean showLabels,
             SignerCaptions signers,
-            LocalDate date) {}
+            LocalDate date,
+            FinanceFacts.@Nullable Invoice invoice) {
+
+        /**
+         * What a letter without positions is rendered from.
+         *
+         * @param owner      the station or the association that keeps the letter
+         * @param stationId  the station the letter is drawn at, or null
+         * @param title      the title the PDF carries
+         * @param letter     the letter
+         * @param view       what of the letter the member it is for sees
+         * @param language   the language the letter is set in
+         * @param values     the value of every placeholder that has one
+         * @param labels     the words for every placeholder
+         * @param showLabels whether a placeholder without a value shows its label
+         * @param signers    the names printed under the signature fields
+         * @param date       the day the document is dated
+         */
+        public LetterJob(
+                Owner owner,
+                @Nullable Integer stationId,
+                String title,
+                LetterContent letter,
+                MemberView view,
+                DocumentLanguage language,
+                Map<String, String> values,
+                Map<String, String> labels,
+                boolean showLabels,
+                SignerCaptions signers,
+                LocalDate date) {
+            this(owner, stationId, title, letter, view, language, values, labels, showLabels, signers, date, null);
+        }
+    }
 
     /**
      * One text as Typst, with the pictures it shows.
@@ -269,6 +304,11 @@ public class LetterRenderer {
                                 fields.stream().map(FillInField::name).toList());
                     }
 
+                    @Override
+                    public Map<String, Object> positions(ContentCell cell) {
+                        return PositionTable.of(job.invoice(), job.language());
+                    }
+
                     private String textFile(int index, ContentCell cell) {
                         String file = "block-" + index + ".typ";
                         var text = convert(current, cell.content(), "b" + index + "-");
@@ -343,19 +383,39 @@ public class LetterRenderer {
      * Pandoc passes through untouched wherever it stands, and swapped for the lookup afterwards. The
      * markdown Pandoc is handed names every picture by the file it was placed as, or by its address where
      * it could not be read, so a text whose pictures come and go is converted for each state.
+     *
+     * <p>A placeholder that takes the blank after it along ({@link PlaceholderTokens#replaceTakingBlanks}) keeps
+     * that blank through the conversion, so Pandoc reads the words around it as before; afterwards marker and
+     * blank become a lookup with {@code gap: true}, which prints the blank after its value only where there is
+     * one, so an empty salutation leaves no blank in front of the name.
      */
     Converted convert(int stationId, String markdown, String picturePrefix) {
         var placed = pictures.place(stationId, markdown, picturePrefix);
         var keys = new ArrayList<String>();
-        String marked = PlaceholderTokens.replace(placed.markdown(), key -> {
-            keys.add(key);
-            return marker(keys.size() - 1);
+        var takingBlanks = new ArrayList<Boolean>();
+        String marked = PlaceholderTokens.replaceTakingBlanks(placed.markdown(), (expression, takesBlank) -> {
+            keys.add(expression.token());
+            takingBlanks.add(takesBlank);
+            return takesBlank ? marker(keys.size() - 1) + " " : marker(keys.size() - 1);
         });
         String typst = converted.get(Sha256.hex(marked), ignored -> toTypst(stationId, marked));
         for (int index = 0; index < keys.size(); index++) {
-            typst = typst.replace(marker(index), "#ph(\"" + keys.get(index) + "\");");
+            String lookup = "#ph(\"" + typstString(keys.get(index)) + "\"";
+            String gapped = marker(index) + " ";
+            if (takingBlanks.get(index) && typst.contains(gapped)) {
+                typst = typst.replace(gapped, lookup + ", gap: true);");
+            }
+            typst = typst.replace(marker(index), lookup + ");");
         }
         return new Converted(typst, placed.pictures());
+    }
+
+    /**
+     * A token as the inside of a Typst string. A key holds no quote and no backslash, the separator of a
+     * function may.
+     */
+    private static String typstString(String token) {
+        return token.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
     /** @return how many converted texts are kept, which shows how often Pandoc ran */

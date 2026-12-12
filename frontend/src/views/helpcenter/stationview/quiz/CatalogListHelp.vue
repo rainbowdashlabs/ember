@@ -16,6 +16,8 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import BulletList from '@/components/typography/BulletList.vue'
 import HelpPermissionGuard from '@/components/helpcenter/HelpPermissionGuard.vue'
 import { StationPermission } from '@/api/generated/schema'
+import GroupSharePickerHelp from '@/views/helpcenter/stationview/federationgroupshelp/GroupSharePickerHelp.vue'
+import GroupBadgeHelp from '@/views/helpcenter/stationview/federationgroupshelp/GroupBadgeHelp.vue'
 
 const { t } = useI18n()
 </script>
@@ -80,6 +82,7 @@ const { t } = useI18n()
       <HelpSection :title="t('helpCenter.quiz.catalogShareTitle')">
         <p>{{ t('helpCenter.quiz.catalogShareText') }}</p>
       </HelpSection>
+      <GroupSharePickerHelp/>
     </HelpPermissionGuard>
 
     <HelpSection :title="t('helpCenter.quiz.catalogPublicTitle')">
@@ -89,6 +92,8 @@ const { t } = useI18n()
     <HelpSection :title="t('helpCenter.quiz.catalogCopyTitle')">
       <p>{{ t('helpCenter.quiz.catalogCopyText') }}</p>
     </HelpSection>
+
+    <GroupBadgeHelp/>
 
     <HelpTip>{{ t('helpCenter.quiz.catalogListTip') }}</HelpTip>
   </HelpArticle>

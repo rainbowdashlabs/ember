@@ -32,7 +32,7 @@ test.describe('Members', () => {
     test('a member is created through the wizard', async ({managerPage: page}) => {
         const surname = await createMember(page)
 
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
         await expect(page.getByText(surname).first()).toBeVisible()
     })
 
@@ -50,17 +50,17 @@ test.describe('Members', () => {
 
         const rows = page.getByTestId('member-row')
 
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
         await expect(rows.first()).toBeVisible()
 
         for (let index = 0; index < Math.min(await rows.count(), 6); index += 1) {
             if (index > 0) {
-                await page.goto('/station/members/list')
+                await page.goto('/org/members/list')
                 await expect(rows.first()).toBeVisible()
             }
 
             await rows.nth(index).getByRole('link', {name: 'Details'}).click()
-            await page.waitForURL(/\/station\/members\/detail\/\d+/)
+            await page.waitForURL(/\/org\/members\/detail\/\d+/)
 
             const mark = page.getByRole('button', {name: 'Als ehemalig markieren'})
             const offered = await mark.waitFor({state: 'visible', timeout: 5_000}).then(() => true, () => false)
@@ -86,7 +86,7 @@ test.describe('Members', () => {
     test('a member with nothing outstanding is marked former', async ({managerPage: page}) => {
         const surname = unique('Abschied')
 
-        await page.goto('/station/members/create')
+        await page.goto('/org/members/create')
         await page.getByRole('button', {name: 'Weiter'}).first().click()
         await page.getByPlaceholder('Vorname').fill('Testperson')
         await page.getByPlaceholder('Nachname').fill(surname)
@@ -98,18 +98,18 @@ test.describe('Members', () => {
             await next.click()
         }
 
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
         await page.getByPlaceholder(/Suche/).first().fill(surname)
         await page.getByTestId('member-row').filter({hasText: surname}).first()
             .getByRole('link', {name: 'Details'}).click()
-        await page.waitForURL(/\/station\/members\/detail\/\d+/)
+        await page.waitForURL(/\/org\/members\/detail\/\d+/)
 
         await page.getByRole('button', {name: 'Als ehemalig markieren'}).first().click()
         await expect(page.getByText('Mitglied als ehemalig markieren')).toBeVisible()
         await page.getByRole('dialog').getByRole('button', {name: 'Als ehemalig markieren'}).click()
         await expect(page.getByRole('button', {name: 'Als ehemalig markieren'})).toHaveCount(0)
 
-        await page.goto('/station/members/former')
+        await page.goto('/org/members/former')
         await expect(page.getByText(surname).first()).toBeVisible()
     })
 
@@ -138,7 +138,7 @@ test.describe('Members', () => {
             })
             expect(chosen.ok(), 'the person makes themselves findable').toBeTruthy()
 
-            await page.goto('/station/members/create')
+            await page.goto('/org/members/create')
             await page.getByRole('button', {name: 'Weiter', exact: true}).first().click()
             await page.getByPlaceholder('Name eingeben').fill(surname)
             await page.getByTestId('invite-candidate').filter({hasText: surname})
@@ -167,7 +167,7 @@ test.describe('Members', () => {
     })
 
     test('the member list shows the station and filters by name', async ({managerPage: page}) => {
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
         const rows = page.getByRole('row')
@@ -189,17 +189,17 @@ test.describe('Members', () => {
         const surname = unique('Umbenannt')
         const created = await createMember(page)
 
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
         await page.getByPlaceholder(/Suche/).first().fill(created)
         await page.getByTestId('member-row').first().getByRole('link', {name: 'Details'}).click()
-        await page.waitForURL(/\/station\/members\/detail\/(\d+)/)
+        await page.waitForURL(/\/org\/members\/detail\/(\d+)/)
         const id = page.url().match(/detail\/(\d+)/)?.[1]
 
-        await page.goto(`/station/members/edit/${id}`)
+        await page.goto(`/org/members/edit/${id}`)
         await page.getByTestId('member-last-name').fill(surname)
         await page.getByRole('button', {name: 'Speichern'}).first().click()
 
-        await page.goto(`/station/members/detail/${id}`)
+        await page.goto(`/org/members/detail/${id}`)
         await expect(page.getByText(surname).first()).toBeVisible()
     })
 
@@ -212,19 +212,19 @@ test.describe('Members', () => {
         const created = await createMember(page)
         const address = `${unique('neu').toLowerCase()}@test.example`
 
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
         await page.getByPlaceholder(/Suche/).first().fill(created)
         await page.getByTestId('member-row').first().getByRole('link', {name: 'Details'}).click()
-        await page.waitForURL(/\/station\/members\/detail\/(\d+)/)
+        await page.waitForURL(/\/org\/members\/detail\/(\d+)/)
         const id = page.url().match(/detail\/(\d+)/)?.[1]
 
-        await page.goto(`/station/members/edit/${id}`)
+        await page.goto(`/org/members/edit/${id}`)
         await page.getByTestId('member-email').fill(address)
         await page.getByRole('button', {name: 'Speichern'}).first().click()
         await expect(page.getByRole('button', {name: 'Gespeichert'}), 'the save went through after its fresh proof')
             .toBeVisible({timeout: 15_000})
 
-        await page.goto(`/station/members/edit/${id}`)
+        await page.goto(`/org/members/edit/${id}`)
         await expect(page.getByTestId('member-email'), 'the new address is the one on the account')
             .toHaveValue(address)
     })
@@ -245,7 +245,7 @@ test.describe('Members', () => {
         const tag = unique('Tag')
         const surname = await createMember(page)
 
-        await page.goto('/station/members/tags')
+        await page.goto('/org/members/tags')
         await page.getByRole('button', {name: 'Tag erstellen'}).click()
         await page.getByPlaceholder('Tag-Name eingeben').fill(tag)
         await page.getByRole('button', {name: 'Speichern'}).click()
@@ -272,7 +272,7 @@ test.describe('Members', () => {
         const field = unique('Feld')
         const created = await createMember(page)
 
-        await page.goto('/station/members/config')
+        await page.goto('/org/members/config')
         await page.getByRole('button', {name: 'Feld hinzufügen'}).first().click()
         await page.getByPlaceholder('Name des Feldes').fill(field)
         await page.getByRole('button', {name: 'Speichern'}).click()
@@ -280,13 +280,13 @@ test.describe('Members', () => {
         await expect(page.getByTestId(`field-row-${field}`)).toBeVisible()
         await askOfMembers(page, field)
 
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
         await page.getByPlaceholder(/Suche/).first().fill(created)
         await page.getByTestId('member-row').first().getByRole('link', {name: 'Details'}).click()
-        await page.waitForURL(/\/station\/members\/detail\/(\d+)/)
+        await page.waitForURL(/\/org\/members\/detail\/(\d+)/)
         const id = page.url().match(/detail\/(\d+)/)?.[1]
 
-        await page.goto(`/station/members/edit/${id}`)
+        await page.goto(`/org/members/edit/${id}`)
         await expect(page.getByText(field).first()).toBeVisible()
     })
 
@@ -300,7 +300,7 @@ test.describe('Members', () => {
         const field = unique('Auswahlfeld')
         const created = await createMember(page)
 
-        await page.goto('/station/members/config')
+        await page.goto('/org/members/config')
         await page.getByRole('button', {name: 'Feld hinzufügen'}).first().click()
         const dialog = page.locator('[role="dialog"]').first()
         await dialog.getByPlaceholder('Name des Feldes').fill(field)
@@ -315,13 +315,13 @@ test.describe('Members', () => {
         await expect(page.getByTestId(`field-row-${field}`)).toBeVisible()
         await askOfMembers(page, field)
 
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
         await page.getByPlaceholder(/Suche/).first().fill(created)
         await page.getByTestId('member-row').first().getByRole('link', {name: 'Details'}).click()
-        await page.waitForURL(/\/station\/members\/detail\/(\d+)/)
+        await page.waitForURL(/\/org\/members\/detail\/(\d+)/)
         const id = page.url().match(/detail\/(\d+)/)?.[1]
 
-        await page.goto(`/station/members/edit/${id}`)
+        await page.goto(`/org/members/edit/${id}`)
         const choice = page.locator('select').filter({hasText: 'Ja, mit Begleitung'}).first()
         await expect(choice, 'both choices reached the member').toBeVisible()
         await expect(choice.locator('option', {hasText: 'Nein'}).first()).toHaveCount(1)
@@ -335,7 +335,7 @@ test.describe('Members', () => {
     test('a heading is placed among the fields and asks for nothing', async ({managerPage: page}) => {
         const heading = unique('Abschnitt')
 
-        await page.goto('/station/members/config')
+        await page.goto('/org/members/config')
         await page.getByRole('button', {name: 'Feld hinzufügen'}).first().click()
         const dialog = page.getByRole('dialog')
         await dialog.getByPlaceholder('Name des Feldes').fill(heading)
@@ -361,7 +361,7 @@ test.describe('Members', () => {
         const dateField = unique('Eintritt')
         const created = await createMember(page)
 
-        await page.goto('/station/members/config')
+        await page.goto('/org/members/config')
         await page.getByRole('button', {name: 'Feld hinzufügen'}).first().click()
         const sectionDialog = page.getByRole('dialog')
         await sectionDialog.getByPlaceholder('Name des Feldes').fill(heading)
@@ -378,20 +378,20 @@ test.describe('Members', () => {
         await expect(page.getByTestId(`field-row-${dateField}`)).toBeVisible()
         await askOfMembers(page, dateField)
 
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
         await page.getByPlaceholder(/Suche/).first().fill(created)
         await page.getByTestId('member-row').first().getByRole('link', {name: 'Details'}).click()
-        await page.waitForURL(/\/station\/members\/detail\/(\d+)/)
+        await page.waitForURL(/\/org\/members\/detail\/(\d+)/)
         const id = page.url().match(/detail\/(\d+)/)?.[1]
 
-        await page.goto(`/station/members/edit/${id}`)
+        await page.goto(`/org/members/edit/${id}`)
         const birthday = stationDayAhead(-2600)
         await page.locator(`[data-field="${dateField}"] input`).fill(birthday)
         const save = page.locator('.save-button').last()
         await save.click()
         await expect(save, 'the answer was kept before the page is left').toHaveClass(/bg-success/)
 
-        await page.goto(`/station/members/detail/${id}`)
+        await page.goto(`/org/members/detail/${id}`)
         await expect(page.getByTestId('field-section').filter({hasText: heading}),
             'the heading stands as one').toHaveCount(1)
         await expect(page.getByTestId('field-entry').filter({hasText: heading}),
@@ -411,7 +411,7 @@ test.describe('Members', () => {
     test('a question put to a group is still at that group afterwards', async ({managerPage: page}) => {
         const field = unique('Gruppenfeld')
 
-        await page.goto('/station/members/config')
+        await page.goto('/org/members/config')
         await page.getByRole('button', {name: 'Feld hinzufügen'}).first().click()
         await page.getByPlaceholder('Name des Feldes').fill(field)
         await page.getByRole('button', {name: 'Speichern'}).click()
@@ -453,7 +453,7 @@ test.describe('Members', () => {
         await page.getByRole('button', {name: 'Importieren'}).click()
         await expect(page.getByText('Import abgeschlossen')).toBeVisible()
 
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
         await page.getByPlaceholder(/Suche/).first().fill(surname)
         await expect(page.getByTestId('member-row')).toHaveCount(1)
     })
@@ -488,7 +488,7 @@ test.describe('Members', () => {
         await page.getByRole('button', {name: 'Importieren'}).click()
         await expect(page.getByText('Import abgeschlossen')).toBeVisible()
 
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
         await page.getByPlaceholder(/Suche/).first().fill(stays)
         await expect(page.getByTestId('member-row')).toHaveCount(1)
         await page.getByPlaceholder(/Suche/).first().fill(struck)
@@ -498,7 +498,7 @@ test.describe('Members', () => {
         await page.getByRole('button', {name: 'Importieren'}).click()
         await expect(page.getByText('Import abgeschlossen')).toBeVisible()
 
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
         await page.getByPlaceholder(/Suche/).first().fill(stays)
         await expect(page.getByTestId('member-row'), 'nobody was doubled').toHaveCount(1)
         await page.getByPlaceholder(/Suche/).first().fill(struck)
@@ -520,7 +520,7 @@ test.describe('Members', () => {
 
     /** Puts a file in front of the wizard and carries it to the mapping step. */
     async function uploadCsv(page: Page, csv: string) {
-        await page.goto('/station/members/import')
+        await page.goto('/org/members/import')
         await page.setInputFiles('input[type="file"]',
             {name: 'mitglieder.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf-8')})
         await page.getByRole('button', {name: 'Weiter'}).click()
@@ -529,10 +529,10 @@ test.describe('Members', () => {
 
     /** Opens the imported person, found by the surname they were read in under. */
     async function openImported(page: Page, surname: string) {
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
         await page.getByPlaceholder(/Suche/).first().fill(surname)
         await page.getByTestId('member-row').first().getByRole('link', {name: 'Details'}).click()
-        await page.waitForURL(/\/station\/members\/detail\/\d+/)
+        await page.waitForURL(/\/org\/members\/detail\/\d+/)
     }
 
     /**
@@ -634,7 +634,7 @@ test.describe('Members', () => {
      * file with nothing in it looks like a success until it is opened.
      */
     test('the member list exports a file', async ({managerPage: page}) => {
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
 
         await page.getByRole('button', {name: 'Exportieren'}).click()
         await page.getByRole('checkbox').nth(1).check()
@@ -652,7 +652,7 @@ test.describe('Members', () => {
      * look at it. The story reads that list, which is where a station notices a new address.
      */
     test('the changes members made are listed for the manager', async ({managerPage: page}) => {
-        await page.goto('/station/members/changes')
+        await page.goto('/org/members/changes')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
         await expect(page.getByRole('tab', {name: 'Offene Änderungen'})).toBeVisible()
@@ -670,9 +670,9 @@ test.describe('Members', () => {
     test('a note is shown to whoever may read notes and hidden from the rest', async ({managerPage, browser, request}) => {
         const note = unique('Notiz')
 
-        await managerPage.goto('/station/members/list')
+        await managerPage.goto('/org/members/list')
         await managerPage.getByTestId('member-row').first().getByRole('link', {name: 'Details'}).click()
-        await managerPage.waitForURL(/\/station\/members\/detail\/(\d+)/)
+        await managerPage.waitForURL(/\/org\/members\/detail\/(\d+)/)
         const id = managerPage.url().match(/detail\/(\d+)/)?.[1]
 
         await managerPage.getByRole('tab', {name: 'Notizen'}).click()
@@ -686,7 +686,7 @@ test.describe('Members', () => {
         const helper = (await cast()).plainTeam
         const helperPage = await pageAsThrowaway(browser, request, [], helper)
 
-        await helperPage.goto(`/station/members/detail/${id}`)
+        await helperPage.goto(`/org/members/detail/${id}`)
         await expect(helperPage.getByTestId('app-shell')).toBeVisible()
         await expect(helperPage.getByRole('tab', {name: 'Notizen'})).toHaveCount(0)
         await expect(helperPage.getByText(note)).toHaveCount(0)
@@ -747,7 +747,7 @@ test.describe('Members', () => {
     test('a member entered without a login carries no address', async ({managerPage: page}) => {
         const surname = unique('Ohnezugang')
 
-        await page.goto('/station/members/create')
+        await page.goto('/org/members/create')
         await expect(page.getByTestId('app-shell')).toBeVisible()
         await page.getByRole('button', {name: 'Weiter'}).first().click()
 
@@ -761,7 +761,7 @@ test.describe('Members', () => {
         await page.getByRole('button', {name: 'Weiter'}).first().click()
         await finishTheWizard(page)
 
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
         const row = await searchForMember(page, surname)
 
         await expect(row, 'no address was invented on the way to the server').not.toContainText('.local')
@@ -771,7 +771,7 @@ test.describe('Members', () => {
     test('a member entered today is written to from the list afterwards', async ({managerPage: page}) => {
         const surname = unique('Spaeter')
 
-        await page.goto('/station/members/create')
+        await page.goto('/org/members/create')
         await expect(page.getByTestId('app-shell')).toBeVisible()
         await page.getByRole('button', {name: 'Weiter'}).first().click()
 
@@ -789,7 +789,7 @@ test.describe('Members', () => {
             await next.click()
         }
 
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
         await page.getByPlaceholder(/Suche/).first().fill(surname)
         const row = page.getByTestId('member-row').first()
         await expect(row).toBeVisible()
@@ -807,7 +807,7 @@ test.describe('Members', () => {
      * which is what stops a guessed URL from working.
      */
     test('a member without the right cannot open the member list', async ({memberPage: page}) => {
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
 
         await expect(page.getByRole('table')).toHaveCount(0)
     })

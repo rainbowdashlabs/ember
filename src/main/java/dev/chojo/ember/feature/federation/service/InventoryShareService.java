@@ -10,12 +10,16 @@ import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.federation.entity.CapabilityType;
 import dev.chojo.ember.feature.federation.entity.Direction;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
+import dev.chojo.ember.feature.federation.entity.InventoryGroupTarget;
 import dev.chojo.ember.feature.federation.entity.InventoryShare;
 import dev.chojo.ember.feature.federation.entity.ShareGrant;
 import dev.chojo.ember.feature.federation.entity.ShareLevel;
 import dev.chojo.ember.feature.federation.entity.SharePolicy;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
 import dev.chojo.ember.feature.federation.repository.InventoryShareRepository;
+import dev.chojo.ember.feature.federation.repository.InventoryShareRepository.GroupGrant;
+import dev.chojo.ember.feature.federation.repository.InventoryShareRepository.HeldGroupTarget;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
@@ -30,12 +34,10 @@ import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -57,17 +59,20 @@ public class InventoryShareService {
     private final FederationService federationService;
     private final InventoryRepository inventoryRepository;
     private final InventoryArtRepository artRepository;
+    private final ShareGroupTargets groupTargets;
 
     @Inject
     public InventoryShareService(
             InventoryShareRepository repository,
             FederationService federationService,
             InventoryRepository inventoryRepository,
-            InventoryArtRepository artRepository) {
+            InventoryArtRepository artRepository,
+            ShareGroupTargets groupTargets) {
         this.repository = repository;
         this.federationService = federationService;
         this.inventoryRepository = inventoryRepository;
         this.artRepository = artRepository;
+        this.groupTargets = groupTargets;
     }
 
     /**
@@ -103,17 +108,27 @@ public class InventoryShareService {
             return SharePolicy.closed();
         }
 
-        var targets = new HashMap<Integer, Set<Integer>>();
-        for (var target : repository.findTargetsByStation(ownerStationId)) {
-            targets.computeIfAbsent(target.shareId(), id -> new HashSet<>()).add(target.partnerId());
-        }
-
-        return SharePolicy.of(repository.findByStation(ownerStationId), share -> reaches(share, targets, partner.id()));
+        return reachOf(ownerStationId).policyFor(repository.findByStation(ownerStationId), partner.id());
     }
 
-    private static boolean reaches(InventoryShare share, Map<Integer, Set<Integer>> targets, int partnerId) {
-        if (share.shareScope() == ShareScope.ALL_PARTNERS) return true;
-        return targets.getOrDefault(share.id(), Set.of()).contains(partnerId);
+    /**
+     * Who a station's rules reach, by name and through federation groups, read once.
+     *
+     * @param stationId the station whose rules these are
+     * @return the reach
+     */
+    InventoryReach reachOf(int stationId) {
+        return InventoryReach.of(findTargetsByStation(stationId), findHeldGroupTargets(stationId));
+    }
+
+    /**
+     * The group targets of a station's rules with each partner their group holds, read at once.
+     *
+     * @param stationId the station whose rules these are
+     * @return one row per group target and held partner
+     */
+    public List<HeldGroupTarget> findHeldGroupTargets(int stationId) {
+        return repository.findHeldGroupTargets(stationId);
     }
 
     private FederationPartner findPartnership(int ownerStationId, UUID partnerStationUid) {
@@ -143,6 +158,23 @@ public class InventoryShareService {
         return repository.findTargets(shareId);
     }
 
+    /** The federation groups one share targets, each with its grant, empty when it reaches everybody. */
+    public List<ShareGroup> findGroupTargets(int shareId) {
+        return repository.findGroupTargets(shareId).stream()
+                .map(target -> new ShareGroup(target.groupUid(), target.grant()))
+                .toList();
+    }
+
+    /** The federation groups every share of a station targets, by share, read at once. */
+    public Map<Integer, List<ShareGroup>> findGroupTargetsByStation(int stationId) {
+        var groups = new HashMap<Integer, List<ShareGroup>>();
+        for (var target : repository.findGroupTargetsByStation(stationId)) {
+            groups.computeIfAbsent(target.shareId(), id -> new ArrayList<>())
+                    .add(new ShareGroup(target.groupUid(), target.grant()));
+        }
+        return groups;
+    }
+
     public Optional<InventoryShare> findForInventory(int stationId, int inventoryId) {
         return repository.findForInventory(stationId, inventoryId);
     }
@@ -162,9 +194,26 @@ public class InventoryShareService {
      */
     public InventoryShare setInventoryShare(
             int stationId, int inventoryId, ShareScope scope, ShareGrant grant, List<Integer> partnerIds) {
+        return setInventoryShare(stationId, inventoryId, scope, grant, partnerIds, List.of());
+    }
+
+    /**
+     * The same, aimed at federation groups as well, each with its own grant.
+     *
+     * @param groups the groups named, read only with a specific scope
+     * @throws RefusalResponse when the station is no member of a group named
+     */
+    public InventoryShare setInventoryShare(
+            int stationId,
+            int inventoryId,
+            ShareScope scope,
+            ShareGrant grant,
+            List<Integer> partnerIds,
+            @Nullable List<ShareGroup> groups) {
         requireOwnInventory(stationId, inventoryId);
+        var grants = groupGrants(stationId, scope, grant, groups, repository.findForInventory(stationId, inventoryId));
         var share = repository.upsertInventoryShare(stationId, inventoryId, scope, grant);
-        repository.setTargets(share.id(), scope == ShareScope.SPECIFIC ? partnerIds : List.of());
+        writeTargets(share, partnerIds, grants);
         log.info("Station {} set lending share {} on inventory {}", stationId, grant, inventoryId);
         return share;
     }
@@ -178,9 +227,26 @@ public class InventoryShareService {
      */
     public InventoryShare setArtShare(
             int stationId, int artId, ShareScope scope, ShareGrant grant, List<Integer> partnerIds) {
+        return setArtShare(stationId, artId, scope, grant, partnerIds, List.of());
+    }
+
+    /**
+     * The same, aimed at federation groups as well, each with its own grant.
+     *
+     * @param groups the groups named, read only with a specific scope
+     * @throws RefusalResponse when the station is no member of a group named
+     */
+    public InventoryShare setArtShare(
+            int stationId,
+            int artId,
+            ShareScope scope,
+            ShareGrant grant,
+            List<Integer> partnerIds,
+            @Nullable List<ShareGroup> groups) {
         requireOwnArt(stationId, artId);
+        var grants = groupGrants(stationId, scope, grant, groups, repository.findForArt(stationId, artId));
         var share = repository.upsertArtShare(stationId, artId, scope, grant);
-        repository.setTargets(share.id(), scope == ShareScope.SPECIFIC ? partnerIds : List.of());
+        writeTargets(share, partnerIds, grants);
         log.info("Station {} set lending share {} on kind {}", stationId, grant, artId);
         return share;
     }
@@ -192,11 +258,56 @@ public class InventoryShareService {
      */
     public InventoryShare setItemShare(
             int stationId, int itemId, ShareScope scope, ShareGrant grant, List<Integer> partnerIds) {
+        return setItemShare(stationId, itemId, scope, grant, partnerIds, List.of());
+    }
+
+    /**
+     * The same, aimed at federation groups as well, each with its own grant.
+     *
+     * @param groups the groups named, read only with a specific scope
+     * @throws RefusalResponse when the station is no member of a group named
+     */
+    public InventoryShare setItemShare(
+            int stationId,
+            int itemId,
+            ShareScope scope,
+            ShareGrant grant,
+            List<Integer> partnerIds,
+            @Nullable List<ShareGroup> groups) {
         requireOwnItem(stationId, itemId);
+        var grants = groupGrants(stationId, scope, grant, groups, repository.findForItem(stationId, itemId));
         var share = repository.upsertItemShare(stationId, itemId, scope, grant);
-        repository.setTargets(share.id(), scope == ShareScope.SPECIFIC ? partnerIds : List.of());
+        writeTargets(share, partnerIds, grants);
         log.info("Station {} set lending share {} on item {}", stationId, grant, itemId);
         return share;
+    }
+
+    private List<GroupGrant> groupGrants(
+            int stationId,
+            ShareScope scope,
+            ShareGrant grant,
+            @Nullable List<ShareGroup> groups,
+            Optional<InventoryShare> existing) {
+        if (scope != ShareScope.SPECIFIC || groups == null || groups.isEmpty()) return List.of();
+        var stored = existing.map(share -> repository.findGroupTargets(share.id()).stream()
+                        .map(InventoryGroupTarget::groupUid)
+                        .toList())
+                .orElse(List.of());
+        var ids = groupTargets.resolveByUid(
+                stationId, groups.stream().map(ShareGroup::groupUid).toList(), stored);
+        var grants = new ArrayList<GroupGrant>();
+        for (var group : groups) {
+            Integer id = ids.get(group.groupUid());
+            if (id == null || grants.stream().anyMatch(known -> known.groupId() == id)) continue;
+            grants.add(new GroupGrant(id, Objects.requireNonNullElse(group.grant(), grant)));
+        }
+        return grants;
+    }
+
+    private void writeTargets(InventoryShare share, List<Integer> partnerIds, List<GroupGrant> grants) {
+        boolean specific = share.shareScope() == ShareScope.SPECIFIC;
+        repository.setTargets(share.id(), specific ? partnerIds : List.of());
+        repository.setGroupTargets(share.id(), specific ? grants : List.of());
     }
 
     /**
@@ -229,9 +340,9 @@ public class InventoryShareService {
         if (scope == null) throw FederationRefusal.SHARE_SCOPE_MISSING.raise();
         List<Integer> partners = Objects.requireNonNullElse(change.partnerIds(), List.of());
         switch (level) {
-            case INVENTORY -> setInventoryShare(stationId, change.id(), scope, grant, partners);
-            case ART -> setArtShare(stationId, change.id(), scope, grant, partners);
-            case ITEM -> setItemShare(stationId, change.id(), scope, grant, partners);
+            case INVENTORY -> setInventoryShare(stationId, change.id(), scope, grant, partners, change.groups());
+            case ART -> setArtShare(stationId, change.id(), scope, grant, partners, change.groups());
+            case ITEM -> setItemShare(stationId, change.id(), scope, grant, partners, change.groups());
         }
     }
 
@@ -259,13 +370,37 @@ public class InventoryShareService {
      * @param grant      what to set, or {@code null} to remove the setting
      * @param scope      who it reaches, needed with a grant
      * @param partnerIds the partnerships a specific scope reaches
+     * @param groups     the federation groups a specific scope reaches, each with its own grant
      */
     public record ShareChange(
             @Nullable ShareLevel level,
             int id,
             @Nullable ShareGrant grant,
             @Nullable ShareScope scope,
-            @Nullable List<Integer> partnerIds) {}
+            @Nullable List<Integer> partnerIds,
+            @Nullable List<ShareGroup> groups) {
+
+        /** A change aimed at partners only. */
+        public ShareChange(
+                @Nullable ShareLevel level,
+                int id,
+                @Nullable ShareGrant grant,
+                @Nullable ShareScope scope,
+                @Nullable List<Integer> partnerIds) {
+            this(level, id, grant, scope, partnerIds, null);
+        }
+    }
+
+    /**
+     * A federation group a lending rule is aimed at. A partner the rule targets directly follows the rule's own grant
+     * even where it is a member of the group, so one piece can be held back from one member of a group it is
+     * offered to.
+     *
+     * @param groupUid the group, one the station is a member of
+     * @param grant    whether the gear goes to the group's members or is held back from them; absent for the
+     *                 rule's own grant
+     */
+    public record ShareGroup(UUID groupUid, @Nullable ShareGrant grant) {}
 
     /** Removes what was set for an inventory, which leaves it unshared unless a row is written again. */
     public boolean removeInventoryShare(int stationId, int inventoryId) {

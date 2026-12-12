@@ -18,7 +18,7 @@ async function createBoard(page: Page): Promise<string> {
     const board = unique('Board')
     const key = uniqueKey()
 
-    await page.goto('/station/boards/manage')
+    await page.goto('/org/boards/manage')
     await page.getByRole('button', {name: 'Board erstellen'}).click()
 
     const fields = page.getByRole('textbox')
@@ -26,7 +26,7 @@ async function createBoard(page: Page): Promise<string> {
     await fields.nth(1).fill(key)
     await page.getByRole('button', {name: 'Erstellen'}).last().click()
 
-    await page.waitForURL(new RegExp(`/station/boards/${key}`, 'i'))
+    await page.waitForURL(new RegExp(`/org/boards/${key}`, 'i'))
     return key
 }
 
@@ -34,7 +34,7 @@ async function createBoard(page: Page): Promise<string> {
 async function createTicket(page: Page, key: string): Promise<string> {
     const ticket = unique('Ticket')
 
-    await page.goto(`/station/boards/${key}/tickets/new`)
+    await page.goto(`/org/boards/${key}/tickets/new`)
     await page.getByRole('textbox').first().fill(ticket)
 
     const description = page.locator('[contenteditable="true"]').first()
@@ -244,21 +244,21 @@ test.describe('Boards', () => {
         const key = await createBoard(page)
         const ticket = await createTicket(page, key)
 
-        await page.goto(`/station/boards/${key}/settings`)
+        await page.goto(`/org/boards/${key}/settings`)
         await page.getByText('Backlog', {exact: true}).locator('xpath=following-sibling::button').click()
         await expect(page.getByText('Gespeichert')).toBeVisible()
 
-        await page.goto(`/station/boards/${key}`)
+        await page.goto(`/org/boards/${key}`)
         await page.getByText(ticket).first().click()
         await page.waitForURL(/\/tickets\/[\w-]+/i)
 
         await page.getByText('Offen', {exact: true}).first().click()
         await page.getByText('Backlog', {exact: true}).last().click()
 
-        await page.goto(`/station/boards/${key}/backlog`)
+        await page.goto(`/org/boards/${key}/backlog`)
         await expect(page.getByText(ticket).first()).toBeVisible()
 
-        await page.goto(`/station/boards/${key}`)
+        await page.goto(`/org/boards/${key}`)
         await expect(page.getByText(ticket)).toHaveCount(0)
     })
 
@@ -268,12 +268,12 @@ test.describe('Boards', () => {
      * the seeder ages for exactly this, and holds it to listing them under the board's name.
      */
     test('the archive of a board lists what has been done for a while', async ({managerPage: page}) => {
-        await page.goto('/station/boards')
+        await page.goto('/org/boards')
 
         const board = page.locator('main [class*="cursor-pointer"]').first()
         await expect(board).toBeVisible()
         await board.click()
-        await page.waitForURL(/\/station\/boards\/[^/]+(\?[^#]*)?$/)
+        await page.waitForURL(/\/org\/boards\/[^/]+(\?[^#]*)?$/)
 
         await page.goto(below(page.url(), 'archived'))
         await expect(page.getByText(/archiviert/).first()).toBeVisible()
@@ -307,13 +307,13 @@ test.describe('Boards', () => {
         expect(written.ok(), `the organiser wrote a comment (${await written.text()})`).toBeTruthy()
         const commentId = (await written.json()).id
 
-        await memberPage.goto('/station/dashboard/overview')
+        await memberPage.goto('/org/dashboard/overview')
         const notice = memberPage.getByTestId('notification-entry').filter({hasText: `${key}-${ticketNumber}`})
         await expect(notice).toHaveCount(1, {timeout: 15000})
 
         await notice.click()
         await memberPage.waitForURL(
-            new RegExp(`/station/boards/${key}/tickets/${ticketNumber}\\?.*comment=${commentId}`, 'i'))
+            new RegExp(`/org/boards/${key}/tickets/${ticketNumber}\\?.*comment=${commentId}`, 'i'))
 
         await managerPage.goto(memberPage.url())
         await expect(managerPage.getByText(ticket).first()).toBeVisible({timeout: 30000})
@@ -321,7 +321,7 @@ test.describe('Boards', () => {
 
     /** Boards are not open to everyone: whoever may not use them is offered none. */
     test('a member without the right reaches no board', async ({memberPage: page}) => {
-        await page.goto('/station/boards')
+        await page.goto('/org/boards')
 
         await expect(page.getByRole('button', {name: 'Board erstellen'})).toHaveCount(0)
     })

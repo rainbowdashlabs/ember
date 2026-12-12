@@ -27,7 +27,7 @@ const PICTURE = 'iVBORw0KGgoAAAANSUhEUgAAAPAAAAB4CAIAAABD1OhwAAABW0lEQVR4nO3SQQk
     + 'KQYmhRDk2JoUgxNiqFJMTQphibF0KQYmhRDk3IBEKuoNezOBt0AAAAASUVORK5CYII='
 
 /** Any station page will do: the button to report a problem sits in the station layout itself. */
-const SOMEWHERE = '/station/dashboard/overview'
+const SOMEWHERE = '/org/dashboard/overview'
 
 async function openReportDialog(page: Page) {
     await page.goto(SOMEWHERE)

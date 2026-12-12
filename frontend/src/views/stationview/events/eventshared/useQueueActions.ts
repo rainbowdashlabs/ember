@@ -6,7 +6,7 @@
 import {ref, type Ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {shiftIsHeld} from '@/util/modifierKeys'
-import {RegistrationStatus, WhenFull} from '@/api/generated/schema'
+import {RegistrationStatus, SignUpPaymentState, WhenFull} from '@/api/generated/schema'
 import type {EnrichedFederationRegistration, RegistrationResponse} from '@/api/generated/schema'
 import {appointmentQueueRoutes, type QueueRoutes} from './queueRoutes'
 import {useFullDateChoice} from '@/composables/useFullDateChoice'
@@ -23,6 +23,27 @@ export function appointmentStatuses(
     return (id: number, partner: boolean) => partner
         ? partners().find(entry => entry.registration.id === id)?.registration.status
         : registrations().find(entry => entry.id === id)?.status
+}
+
+/**
+ * Whether a sign-up owes a fee that turning it down lets go: one still open or paid in part, or one not asked yet.
+ *
+ * @param state how far the member paid, nothing where they owe no fee
+ */
+export function owesOpenFee(state: SignUpPaymentState | undefined): boolean {
+    return state === SignUpPaymentState.OPEN || state === SignUpPaymentState.PARTLY_PAID
+        || state === SignUpPaymentState.NOT_ASKED
+}
+
+/**
+ * A fee a denial would let go, for {@link useQueueActions}: whether a sign-up owes one, and keeping it owed once the
+ * sign-up is denied, where whoever denies decides so.
+ */
+export interface QueueFee {
+    /** Whether the sign-up, by its id, owes a fee that turning it down lets go. */
+    owes(id: number): boolean
+    /** Keeps the fee of the denied sign-up owed. */
+    keep(id: number): Promise<void>
 }
 
 /**
@@ -43,6 +64,8 @@ export function appointmentStatuses(
  * @param failure  the screen's failure channel
  * @param routes   where the actions go, an appointment date's sign-ups unless set otherwise
  * @param statusOf the status a sign-up has now, by its id and whether it is a partner's
+ * @param fee      the fee a member's sign-up owes, whose denial then asks whether it stays owed; a partner's
+ *                 member owes their station, not this one, and is not asked about
  */
 export function useQueueActions(
     places: () => Places | null,
@@ -50,11 +73,16 @@ export function useQueueActions(
     failure: Ref<Failure | null>,
     routes: QueueRoutes = appointmentQueueRoutes,
     statusOf: (id: number, partner: boolean) => RegistrationStatus | null | undefined = () => undefined,
+    fee?: QueueFee,
 ) {
     const {t} = useI18n()
     const fullDate = useFullDateChoice()
     const busy = ref(false)
     const denyQuestion = ref(false)
+    /** Whether the sign-up the question is about owes a fee, which the question then offers to keep owed. */
+    const denyOwesFee = ref(false)
+    /** Whether the fee of the sign-up being denied stays owed, as whoever denies chose. */
+    const keepFee = ref(false)
     let settleDeny: ((denied: boolean) => void) | null = null
 
     /**
@@ -68,6 +96,11 @@ export function useQueueActions(
         return new Promise(resolve => {
             settleDeny = resolve
         })
+    }
+
+    /** Sets whether the fee of the sign-up being denied stays owed. */
+    function chooseKeepFee(kept: boolean) {
+        keepFee.value = kept
     }
 
     /** Takes the answer to {@link askDeny}. */
@@ -126,12 +159,27 @@ export function useQueueActions(
         return done && sent
     }
 
+    /** Keeps the fee of a denied sign-up owed; nothing on screen changes, so nothing is read back. */
+    async function keepOwed(id: number) {
+        try {
+            await fee!.keep(id)
+        } catch (e) {
+            failure.value = describeFailure(e, t)
+        }
+    }
+
     /** Denies a member's or a partner's member's sign-up, asking first where it holds a place. */
     async function deny(id: number, partner = false) {
-        if (statusOf(id, partner) === RegistrationStatus.ACCEPTED && !await askDeny()) return false
-        return actSaying(() => partner
+        const holdsPlace = statusOf(id, partner) === RegistrationStatus.ACCEPTED
+        const owes = holdsPlace && !partner && !!fee?.owes(id)
+        denyOwesFee.value = owes
+        keepFee.value = false
+        if (holdsPlace && !await askDeny()) return false
+        const denied = await actSaying(() => partner
             ? routes.decidePartner(id, RegistrationStatus.DENIED)
             : routes.decide(id, RegistrationStatus.DENIED), t('registrationQueue.denied'))
+        if (denied && owes && keepFee.value) await keepOwed(id)
+        return denied
     }
 
     /** Moves somebody on the waiting list up by hand, ahead of everybody before them. */
@@ -161,6 +209,9 @@ export function useQueueActions(
         fullDateQuestion: fullDate.question,
         answerFullDate: fullDate.answer,
         denyQuestion,
+        denyOwesFee,
+        keepFee,
+        chooseKeepFee,
         answerDeny,
         sendAsking: fullDate.sendAsking,
         accept,

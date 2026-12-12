@@ -65,7 +65,7 @@ class DiscoveryRoutesTest {
                 true,
                 true,
                 "hier",
-                "/public/station/hier",
+                "/public/org/hier",
                 "Hauptstraße 1",
                 null,
                 null,

@@ -11,6 +11,7 @@ import RowLink from '@/components/navigation/RowLink.vue'
 import IconButton from '@/components/button/IconButton.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import SuccessBadge from '@/components/badge/SuccessBadge.vue'
+import ViaGroupBadges from '@/components/federationgroup/ViaGroupBadges.vue'
 import {BoardShareMode, type DiscoveredBoard} from '@/api/generated/schema'
 
 const props = defineProps<{
@@ -25,7 +26,7 @@ const emit = defineEmits<{
 const {t} = useI18n()
 
 /** The partner's board as this station reads it. */
-const boardPage = computed(() => `/station/federation/boards/${props.board.partnerStationUid}/${props.board.shortKey}`)
+const boardPage = computed(() => `/org/federation/boards/${props.board.partnerStationUid}/${props.board.shortKey}`)
 
 function truncate(text: string, maxLength: number): string {
     if (text.length <= maxLength) return text
@@ -41,6 +42,7 @@ function truncate(text: string, maxLength: number): string {
                     <div class="flex items-center gap-2 flex-wrap">
                         <span class="font-semibold">{{ board.name }}</span>
                         <code class="text-xs font-mono bg-bg-light-accent dark:bg-bg-dark-accent px-1.5 py-0.5 rounded">{{ board.shortKey }}</code>
+                        <ViaGroupBadges :via-groups="board.viaGroups"/>
                     </div>
                     <p v-if="board.description" class="text-sm mt-1 text-text-light-secondary dark:text-text-dark-secondary">
                         {{ truncate(board.description, 120) }}

@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.federation.transport;
 
 import dev.chojo.ember.api.PublicIdModule;
 import dev.chojo.ember.api.refusal.FederationRefusal;
+import dev.chojo.ember.feature.federation.contract.Acting;
 import dev.chojo.ember.feature.federation.contract.FederationRequest;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.entity.FederationPartner.FederationStatus;
@@ -115,8 +116,14 @@ public class LocalFederationTransport implements FederationTransport {
     private @Nullable Object call(FederationPartner partner, FederationRequest request, @Nullable Object body) {
         var endpoint = request.endpoint();
         FederationHandler<Object, Object> handler = endpoints.get().handlerFor(endpoint);
-        Object payload = endpoint.requestType() == Void.class ? null : convert(body, endpoint.requestType());
+        Object payload =
+                endpoint.acting() ? actingOf(body, endpoint.requestType()) : convert(body, endpoint.requestType());
         return handler.serve(servingSide(partner), PathParams.of(request), payload);
+    }
+
+    private Acting<?> actingOf(@Nullable Object value, Class<?> bodyType) {
+        if (value instanceof Acting<?> acting) return acting;
+        return mapper.convertValue(value, mapper.constructType(Acting.typeOf(bodyType)));
     }
 
     private <T> @Nullable T convert(@Nullable Object value, Class<T> type) {

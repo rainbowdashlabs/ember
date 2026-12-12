@@ -55,6 +55,7 @@ public sealed interface Refusal
                 EventRefusal,
                 FederationRefusal,
                 FeedRefusal,
+                FinanceRefusal,
                 FormRefusal,
                 GeneralRefusal,
                 InsightsRefusal,
@@ -259,6 +260,8 @@ public sealed interface Refusal
         FORMS("F", "forms and answers"),
         /** The feed a member reads, and the tokens it is read by. */
         FEED("FD", "the feed"),
+        /** The station's money: holders, accounts, bookings and invoices. */
+        FINANCE("FI", "finances"),
         /** Anything with no area of its own: faults, the store, and the shared loaders. */
         GENERAL("G", "failures that belong to no one feature"),
         /** Inventory: items, containers, movements and checks. */

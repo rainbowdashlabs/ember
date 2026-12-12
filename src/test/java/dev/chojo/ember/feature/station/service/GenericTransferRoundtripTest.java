@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.federation.service.LendingUidClashes;
+import dev.chojo.ember.feature.federationgroup.transport.GroupsOnTheMove;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.messages.repository.ConversationRepository;
 import dev.chojo.ember.feature.messages.repository.MessageReportRepository;
@@ -51,6 +52,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
 /**
  * Drives a full export → import round-trip through {@link StationExportService} and
@@ -90,6 +92,7 @@ class GenericTransferRoundtripTest extends RepositoryTestBase {
                 stationRepo,
                 TestStationKeys.transfer(),
                 TestStationKeys.partnersLeftBehind(),
+                mock(GroupsOnTheMove.class),
                 TestStationKeys.aiKeyTransfer(),
                 new Api());
         var stationImporter = new StationTableImporter(stationRepo);
@@ -103,6 +106,7 @@ class GenericTransferRoundtripTest extends RepositoryTestBase {
                 TestStationKeys.partnerFixup(new FederationRepository(), null),
                 TestStationKeys.transfer(),
                 TestStationKeys.partnersLeftBehind(),
+                mock(GroupsOnTheMove.class),
                 new LendingUidClashes(new LendingRepository()),
                 TestStationKeys.aiKeyTransfer(),
                 TestRemoteUrlValidator.permissive(),
@@ -205,6 +209,30 @@ class GenericTransferRoundtripTest extends RepositoryTestBase {
 
         var targetAccount = accountRepo.findByEmail(email).orElseThrow();
         assertEquals("Bea", targetAccount.firstName(), "the existing account's name stays untouched");
+    }
+
+    /**
+     * A station's modules arrive as they were: a source station keeps a FINANCE row while finance is off there, so a
+     * bundle without one comes from a station using finance and leaves it on, and a bundle with one leaves it off.
+     */
+    @Test
+    void financeArrivesAsTheSourceHadIt() {
+        var on = stationRepo.create("Finance On Source");
+        stationRepo.setDisabledModules(on.id(), Set.of(StationModule.QUIZ));
+        var off = stationRepo.create("Finance Off Source");
+        stationRepo.switchOffForNewStation(off.id());
+        Map<String, Object> onBundle = collectBundle(on.id());
+        Map<String, Object> offBundle = collectBundle(off.id());
+        stationRepo.delete(on.id());
+        stationRepo.delete(off.id());
+
+        var keptOn = importService.importStation(onBundle);
+        var keptOff = importService.importStation(offBundle);
+
+        assertEquals(Set.of(StationModule.QUIZ), stationRepo.findDisabledModules(keptOn.stationId()));
+        assertEquals(Set.of(StationModule.FINANCE), stationRepo.findDisabledModules(keptOff.stationId()));
+        stationRepo.delete(keptOn.stationId());
+        stationRepo.delete(keptOff.stationId());
     }
 
     /**

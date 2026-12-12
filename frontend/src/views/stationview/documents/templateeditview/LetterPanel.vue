@@ -12,7 +12,7 @@ import ContentBlockEditor from '@/components/content/ContentBlockEditor.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import type {TemplateSource} from '@/api/documentTemplates'
-import {LetterEdgePart, LetterPart, type ContentRow, type LetterEdgeResponse} from '@/api/generated/schema'
+import {LetterEdgePart, LetterPart, TemplateFinanceKind, type ContentRow, type LetterEdgeResponse} from '@/api/generated/schema'
 import type {LetterEdgeSource} from '@/api/letterEdges'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import type {Failure} from '@/util/failure'
@@ -26,6 +26,8 @@ import LetterImportField from './LetterImportField.vue'
 import PageSettings from './PageSettings.vue'
 import {printedPage, spacingOf} from './edgeSpacing'
 import {letterBlockOptions, type LetterCatalogue} from './letterBlockOptions'
+import IfDialog from './placeholderpicker/IfDialog.vue'
+import {useIfDialog} from './placeholderpicker/useIfDialog'
 import type {TemplateDraft} from './templateDraft'
 
 /**
@@ -46,7 +48,7 @@ import type {TemplateDraft} from './templateDraft'
 const draft = defineModel<TemplateDraft>({required: true})
 
 const props = defineProps<{
-  catalogue: Omit<LetterCatalogue, 'legal'>
+  catalogue: Omit<LetterCatalogue, 'legal' | 'invoice'>
   defaultFamily: string
   source: TemplateSource
   /** The shared headers and footers the template may print. */
@@ -67,9 +69,15 @@ const emit = defineEmits<{
 const {t} = useI18n()
 const {sessionInfo, actingStation} = useSession()
 const stationUid = computed(() => actingStation() ?? sessionInfo.value?.stationId ?? '')
-const catalogue = computed<LetterCatalogue>(() => ({...props.catalogue, legal: draft.value.legal}))
+const catalogue = computed<LetterCatalogue>(() => ({
+  ...props.catalogue,
+  legal: draft.value.legal,
+  invoice: draft.value.financeKind === TemplateFinanceKind.INVOICE,
+}))
 
-provideBlockEditorOptions(() => letterBlockOptions(catalogue.value, LetterPart.BODY))
+const {open: ifOpen, source: ifSource, start: startIf, save: saveIf} = useIfDialog()
+provideBlockEditorOptions(() => letterBlockOptions(catalogue.value, LetterPart.BODY,
+  {open: startIf, label: t('documentTemplates.ifInsert')}))
 const bodyFont = useEditorFontArea(() => draft.value.page.bodyFont ?? null, () => draft.value.page.fontSizePt)
 
 function imported(rows: ContentRow[]) {
@@ -143,5 +151,7 @@ const footerFont = pageFont('footerFont')
     </div>
     <PageSettings v-model="draft.page" :fonts="catalogue.fonts" :default-family="defaultFamily" :fixed="fixedByEdges"
                   :linked="{headerFont: draft.headerEdgeId != null, footerFont: draft.footerEdgeId != null}"/>
+    <IfDialog v-if="ifOpen" v-model="ifOpen" :placeholders="catalogue.placeholders" :legal="catalogue.legal"
+              :source="ifSource" @save="saveIf"/>
   </div>
 </template>

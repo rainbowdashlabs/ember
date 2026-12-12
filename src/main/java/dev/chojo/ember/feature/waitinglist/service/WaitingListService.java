@@ -5,12 +5,14 @@
  */
 package dev.chojo.ember.feature.waitinglist.service;
 
+import dev.chojo.ember.api.UserSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.Refusal;
 import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.api.refusal.WaitingListRefusal;
 import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.event.events.MemberJoinDateChanged;
 import dev.chojo.ember.event.events.StationAudienceChanged;
 import dev.chojo.ember.event.events.WaitlistInvitationAnswered;
 import dev.chojo.ember.event.events.WaitlistInvitationDatesGone;
@@ -26,6 +28,7 @@ import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.members.service.GroupMembershipService;
 import dev.chojo.ember.feature.members.service.StationMemberInviteService;
+import dev.chojo.ember.feature.members.service.UserTagService;
 import dev.chojo.ember.feature.members.service.UserTypeChangeService;
 import dev.chojo.ember.feature.notifications.entity.Delivery;
 import dev.chojo.ember.feature.notifications.entity.NotificationData;
@@ -58,6 +61,7 @@ import dev.chojo.ember.feature.waitinglist.repository.WaitingListRepository;
 import dev.chojo.ember.lifecycle.Schedule;
 import dev.chojo.ember.lifecycle.ScheduledTask;
 import dev.chojo.ember.lifecycle.TaskSource;
+import dev.chojo.ember.util.formula.Formula;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -78,7 +82,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Singleton
@@ -98,6 +101,7 @@ public class WaitingListService implements TaskSource {
     private final DomainEventBus eventBus;
     private final GdprDeletionService deletion;
     private final ModuleAvailability modules;
+    private final UserTagService tags;
 
     @Inject
     public WaitingListService(
@@ -113,7 +117,8 @@ public class WaitingListService implements TaskSource {
             WaitlistInvitationMessage invitationMessage,
             DomainEventBus eventBus,
             GdprDeletionService deletion,
-            ModuleAvailability modules) {
+            ModuleAvailability modules,
+            UserTagService tags) {
         this.repository = repository;
         this.stationRepository = stationRepository;
         this.stationMemberRepository = stationMemberRepository;
@@ -127,6 +132,65 @@ public class WaitingListService implements TaskSource {
         this.eventBus = eventBus;
         this.deletion = deletion;
         this.modules = modules;
+        this.tags = tags;
+    }
+
+    /**
+     * Sets the tag the list gives everybody it takes in, or clears it with null.
+     *
+     * @param listId the list
+     * @param tagId  the tag
+     * @param by     who is asking
+     * @return the list as saved, empty where it is gone
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse where the tag is not the station's, takes its members
+     *         from a rule, or reaches through rules a group granting more than the caller holds
+     */
+    public Optional<WaitingList> setJoinTag(int listId, @Nullable Integer tagId, UserSession by) {
+        var list = repository.findById(listId).orElse(null);
+        if (list == null) return Optional.empty();
+        if (!Objects.equals(list.joinTagId(), tagId)) requireJoinTagFits(list.stationId(), tagId, by);
+        return repository.setJoinTag(listId, tagId);
+    }
+
+    /**
+     * Refuses what a list would hand out that the caller may not hand out, before anything of the list is
+     * saved: a testing or join group granting permissions the caller does not hold, directly or through the
+     * rules asking about it, and a join tag the list cannot give. Only what the list did not hand out before
+     * is checked, so a list stays editable for somebody who did not set up its groups.
+     *
+     * @param stationId      the station of the list
+     * @param before         the list as saved, or null for a new one
+     * @param testingGroupId the testing group asked for, or null for none
+     * @param joinGroupId    the join group asked for, or null for none
+     * @param joinTagId      the join tag asked for, or null for none
+     * @param by             who is asking
+     */
+    public void requireMayHandOut(
+            int stationId,
+            @Nullable WaitingList before,
+            @Nullable Integer testingGroupId,
+            @Nullable Integer joinGroupId,
+            @Nullable Integer joinTagId,
+            UserSession by) {
+        var refusal = WaitingListRefusal.WAITING_LIST_GROUP_GRANTS_MORE_THAN_YOURS;
+        if (before == null || !Objects.equals(before.testingGroupId(), testingGroupId)) {
+            groupMemberships.requireMayHandOut(stationId, testingGroupId, by, refusal);
+        }
+        if (before == null || !Objects.equals(before.joinGroupId(), joinGroupId)) {
+            groupMemberships.requireMayHandOut(stationId, joinGroupId, by, refusal);
+        }
+        if (before == null || !Objects.equals(before.joinTagId(), joinTagId)) {
+            requireJoinTagFits(stationId, joinTagId, by);
+        }
+    }
+
+    private void requireJoinTagFits(int stationId, @Nullable Integer tagId, UserSession by) {
+        tags.requireHandOut(
+                stationId,
+                tagId,
+                WaitingListRefusal.WAITING_LIST_JOIN_TAG_NOT_HERE,
+                WaitingListRefusal.WAITING_LIST_JOIN_TAG_KEPT_BY_RULE,
+                by);
     }
 
     public List<WaitingList> findByStation(int stationId) {
@@ -918,12 +982,16 @@ public class WaitingListService implements TaskSource {
     }
 
     /**
-     * Move a TESTING entry to JOINED: remove testing group, set MEMBER type, assign join group,
+     * Move a TESTING entry to JOINED: remove testing group, set MEMBER type, assign join group and join tag,
      * and create guardian accounts for any guardian the trial did not already take on, which is the
      * case for an entry that went into testing before guardians arrived with the trial.
      *
      * <p>The type is set before the join group is added, because a group bound to members takes
      * nobody who is still on trial.
+     *
+     * <p>The member's join date becomes the day of joining in the station's timezone. The membership was
+     * created when the trial began and carried that day until now, so the trial would otherwise count as
+     * time in the station.
      */
     public WaitingListEntry moveToJoined(int entryId) {
         var entry =
@@ -947,6 +1015,11 @@ public class WaitingListService implements TaskSource {
             if (joinGroupId != null) {
                 groupMemberships.joinAutomatically(joinGroupId, memberId);
             }
+            Integer joinTagId = list.joinTagId();
+            if (joinTagId != null) {
+                tags.tagAutomatically(joinTagId, memberId);
+            }
+            markJoinedToday(list.stationId(), memberId);
 
             createGuardianAccounts(entry, memberId, list);
         }
@@ -954,6 +1027,13 @@ public class WaitingListService implements TaskSource {
         repository.updateEntryStatusWithTimestamp(entryId, WaitingListEntryStatus.JOINED, "joined_at");
         log.info("Moved waiting-list entry {} to joined on station {}", entryId, list.stationId());
         return repository.findEntryById(entryId).orElseThrow();
+    }
+
+    private void markJoinedToday(int stationId, int memberId) {
+        var today = LocalDate.now(
+                StationFormat.timezoneOf(stationRepository.findById(stationId).orElse(null)));
+        stationMemberRepository.setJoinDate(memberId, today);
+        eventBus.publish(new MemberJoinDateChanged(stationId, memberId));
     }
 
     /**
@@ -1095,10 +1175,11 @@ public class WaitingListService implements TaskSource {
                 .filter(e -> e.status() == WaitingListEntryStatus.WAITING)
                 .toList();
         record Scored(WaitingListEntry e, double score) {}
+        var formula = ScoreEvaluator.read(list.scoringFormula());
         var ranked = waiting.stream()
                 .map(e -> {
                     var values = repository.findEntryValues(e.id());
-                    return new Scored(e, evaluateScore(e, values, fields, list.scoringFormula()));
+                    return new Scored(e, evaluateScore(e, values, fields, formula));
                 })
                 .sorted((a, b) -> {
                     int cmp = Double.compare(b.score(), a.score());
@@ -1183,12 +1264,36 @@ public class WaitingListService implements TaskSource {
         return age.map(years -> years < minAge).orElse(false);
     }
 
+    /**
+     * @param entry   the entry on the list
+     * @param values  its answers
+     * @param fields  the fields of the list
+     * @param formula the list's score formula, or null or blank for none
+     * @return the entry's score, zero without a formula
+     */
     public double evaluateScore(
             WaitingListEntry entry,
             List<WaitingListEntryValue> values,
             List<WaitingListField> fields,
             @Nullable String formula) {
-        if (formula == null || formula.isBlank()) return 0.0;
+        return evaluateScore(entry, values, fields, ScoreEvaluator.read(formula));
+    }
+
+    /**
+     * Scores an entry with a formula read once for the whole list.
+     *
+     * @param entry   the entry on the list
+     * @param values  its answers
+     * @param fields  the fields of the list
+     * @param formula the list's score formula as {@link ScoreEvaluator#read(String)} gave it, null for none
+     * @return the entry's score, zero without a formula
+     */
+    public double evaluateScore(
+            WaitingListEntry entry,
+            List<WaitingListEntryValue> values,
+            List<WaitingListField> fields,
+            @Nullable Formula formula) {
+        if (formula == null) return 0.0;
         Map<String, String> variables = new HashMap<>();
         for (var field : fields) {
             String value = values.stream()
@@ -1201,7 +1306,7 @@ public class WaitingListService implements TaskSource {
         }
 
         putWaitingTime(variables, entry);
-        return ScoreEvaluator.evaluate(substituteAgeCalls(formula, variables), variables);
+        return ScoreEvaluator.score(formula, variables, LocalDate.now());
     }
 
     private static void putWaitingTime(Map<String, String> variables, WaitingListEntry entry) {
@@ -1210,29 +1315,6 @@ public class WaitingListService implements TaskSource {
         variables.put("wartezeit_monate", String.valueOf(waitingDays / 30));
         variables.put("wartezeit_quartale", String.valueOf(waitingDays / 91));
         variables.put("wartezeit_jahre", String.valueOf(waitingDays / 365));
-    }
-
-    /** Replaces every {@code age([field])} call with the age in years the field's date gives today. */
-    private static String substituteAgeCalls(String formula, Map<String, String> variables) {
-        var agePattern = Pattern.compile("age\\(\\[([^]]+)]\\)");
-        var matcher = agePattern.matcher(formula);
-        var sb = new StringBuilder();
-        while (matcher.find()) {
-            String fieldName = matcher.group(1);
-            String dateValue = variables.getOrDefault(fieldName, "");
-            long age = 0;
-            if (!dateValue.isEmpty()) {
-                try {
-                    var birthDate = LocalDate.parse(dateValue);
-                    age = ChronoUnit.YEARS.between(birthDate, LocalDate.now());
-                } catch (Exception e) {
-                    log.warn("Field '{}' does not hold a date, its age counts as 0 in the score", fieldName, e);
-                }
-            }
-            matcher.appendReplacement(sb, String.valueOf(age));
-        }
-        matcher.appendTail(sb);
-        return sb.toString();
     }
 
     /**

@@ -171,10 +171,10 @@ class NotificationTextTest {
                 NotificationLinks.runningOut(17));
 
         assertEquals(
-                BASE + "/station/members/list?field=17&state=expiring%2Cexpired",
+                BASE + "/org/members/list?field=17&state=expiring%2Cexpired",
                 text.resolveNotificationUrl(BASE, LinkHome.station(null), data));
         assertEquals(
-                BASE + "/station/profile/managed?member=4",
+                BASE + "/org/profile/managed?member=4",
                 text.resolveNotificationUrl(
                         BASE,
                         LinkHome.station(null),
@@ -213,11 +213,10 @@ class NotificationTextTest {
      */
     @Test
     void theReadMarkerJoinsWhateverQueryTheAddressAlreadyCarries() {
+        assertEquals(BASE + "/org/events/42?read=7", NotificationText.withReadMarker(BASE + "/org/events/42", 7));
         assertEquals(
-                BASE + "/station/events/42?read=7", NotificationText.withReadMarker(BASE + "/station/events/42", 7));
-        assertEquals(
-                BASE + "/station/news/3?comment=5&read=7",
-                NotificationText.withReadMarker(BASE + "/station/news/3?comment=5", 7));
+                BASE + "/org/news/3?comment=5&read=7",
+                NotificationText.withReadMarker(BASE + "/org/news/3?comment=5", 7));
     }
 
     @Test
@@ -229,17 +228,16 @@ class NotificationTextTest {
                 new NotificationParams.MemberAddedToGroup("Alpha", null),
                 new NotificationData.NotificationLink("bogus-route"));
         assertEquals(
-                BASE + "/station/dashboard/overview",
-                text.resolveNotificationUrl(BASE, LinkHome.station(null), unknown));
+                BASE + "/org/dashboard/overview", text.resolveNotificationUrl(BASE, LinkHome.station(null), unknown));
 
         var known = NotificationData.of(
                 new NotificationParams.NewEvent("Probe", ""),
                 new NotificationData.NotificationLink("event-detail", Map.of("id", 42)));
-        assertEquals(BASE + "/station/events/42", text.resolveNotificationUrl(BASE, LinkHome.station(null), known));
+        assertEquals(BASE + "/org/events/42", text.resolveNotificationUrl(BASE, LinkHome.station(null), known));
 
         var stationUid = UUID.fromString("00000000-0000-0000-0000-000000000042");
         assertEquals(
-                BASE + "/station/events/42?station=" + stationUid,
+                BASE + "/org/events/42?org=" + stationUid,
                 text.resolveNotificationUrl(BASE, LinkHome.station(stationUid), known));
 
         var cluster = NotificationData.of(
@@ -289,7 +287,7 @@ class NotificationTextTest {
                 text.resolveNotificationUrl(
                         BASE, home, NotificationData.of(params, new NotificationData.NotificationLink("bogus-route"))));
         assertEquals(
-                BASE + "/station/news/7",
+                BASE + "/org/news/7",
                 text.resolveNotificationUrl(BASE, home, NotificationData.of(params, NotificationLinks.news(7))),
                 "a station page is not given the association's identity");
     }
@@ -299,8 +297,7 @@ class NotificationTextTest {
     void theStartPageIsTheAreasOwn() {
         var uid = UUID.fromString("00000000-0000-0000-0000-000000000042");
         assertEquals(
-                BASE + "/station/dashboard/overview?station=" + uid,
-                NotificationText.landingUrl(BASE, LinkHome.station(uid)));
+                BASE + "/org/dashboard/overview?org=" + uid, NotificationText.landingUrl(BASE, LinkHome.station(uid)));
         assertEquals(BASE + "/cluster?cluster=" + uid, NotificationText.landingUrl(BASE, LinkHome.cluster(uid)));
         assertEquals(BASE + "/cluster", NotificationText.landingUrl(BASE, LinkHome.cluster(null)));
     }
@@ -310,7 +307,7 @@ class NotificationTextTest {
     void thePreferencesAreTheAreasOwn() {
         var uid = UUID.fromString("00000000-0000-0000-0000-000000000042");
         assertEquals(
-                BASE + "/station/profile/settings/notifications?station=" + uid,
+                BASE + "/org/profile/settings/notifications?org=" + uid,
                 NotificationText.preferencesUrl(BASE, LinkHome.station(uid)));
         assertEquals(
                 BASE + "/cluster/notifications?cluster=" + uid,
@@ -329,7 +326,7 @@ class NotificationTextTest {
         var stationUid = UUID.fromString("00000000-0000-0000-0000-000000000042");
 
         assertEquals(
-                BASE + "/station/news/7?comment=42&station=" + stationUid,
+                BASE + "/org/news/7?comment=42&org=" + stationUid,
                 text.resolveNotificationUrl(BASE, LinkHome.station(stationUid), data));
     }
 
@@ -342,7 +339,7 @@ class NotificationTextTest {
 
         String url = text.resolveNotificationUrl(BASE, LinkHome.station(null), data);
 
-        assertEquals(BASE + "/station/boards/DEV/tickets/42?comment=601", url);
+        assertEquals(BASE + "/org/boards/DEV/tickets/42?comment=601", url);
         assertFalse(url.contains("{"), "no part of the route was left unfilled");
     }
 
@@ -521,6 +518,17 @@ class NotificationTextTest {
         assertFalse(text.resolveFeedTitle("de", reminder).contains("2026-09-20"));
     }
 
+    /** The due day of an invoice reads the way the reader's language writes it. */
+    @Test
+    void anInvoiceDueDayReadsInTheReadersLanguage() {
+        var due = notificationWith(
+                NotificationType.FINANCE_INVOICE_DUE,
+                new NotificationParams.InvoiceDue("RE-2026-0001", LocalDate.parse("2026-09-20"), true),
+                207);
+        assertTrue(text.resolveMessage("de", due).contains("20.09.2026"), text.resolveMessage("de", due));
+        assertTrue(text.resolveMessage("en", due).contains("Sep 20, 2026"), text.resolveMessage("en", due));
+    }
+
     /** Where every placeholder falls away the title is the bare category, never "News: ". */
     @Test
     void resolveFeedTitleFallsBackToCategoryWhenNoTemplateMatches() {
@@ -621,5 +629,55 @@ class NotificationTextTest {
 
         assertTrue(text.resolveMessage("de", cancelled).startsWith("Terminreihe abgesagt"));
         assertTrue(text.resolveMessage("en", cancelled).startsWith("Event group cancelled"));
+    }
+
+    /**
+     * Owed dues read with their kind and the amount in the reader's money format and where to pay them; without an
+     * IBAN the payee and the purpose remain, and an older notice without a kind reads with the plain word for dues.
+     */
+    @Test
+    void owedDuesReadWithWhereToPay() {
+        var transfer = notificationWith(
+                NotificationType.FINANCE_DUES_OWED,
+                new NotificationParams.DuesOwed(
+                        "Beitrag 2027",
+                        "MEMBERSHIP_FEE",
+                        6000L,
+                        "Förderverein",
+                        "DE89370400440532013000",
+                        "B7K3F9Q Beitrag 2027"),
+                8);
+        var cash = notificationWith(
+                NotificationType.FINANCE_DUES_OWED,
+                new NotificationParams.DuesOwed(
+                        "Zeltlager", "PARTICIPATION_FEE", 4000L, "Kasse", null, "B4MX2PH Zeltlager"),
+                9);
+        var older = notificationWith(
+                NotificationType.FINANCE_DUES_OWED, new NotificationParams.DuesOwed("Beitrag 2026"), 10);
+
+        String german = text.resolveMessage("de", transfer);
+        assertTrue(german.startsWith("Zu zahlen (Mitgliedsbeitrag): Beitrag 2027"), german);
+        assertTrue(text.resolveMessage("en", transfer).startsWith("To pay (membership fee): Beitrag 2027"));
+        assertTrue(text.resolveMessage("de", cash).startsWith("Zu zahlen (Teilnahmebeitrag): Zeltlager"));
+        assertTrue(german.contains("60,00"), german);
+        assertTrue(german.contains("IBAN DE89370400440532013000"), german);
+        assertTrue(german.contains("B7K3F9Q Beitrag 2027"), german);
+        assertTrue(text.resolveMessage("en", transfer).contains("60.00"));
+        assertFalse(text.resolveMessage("de", cash).contains("IBAN"));
+        assertTrue(text.resolveMessage("de", cash).contains("an Kasse"));
+        assertEquals("Zu zahlen (Beitrag): Beitrag 2026", text.resolveMessage("de", older));
+    }
+
+    /** Paid dues name their kind in both languages, and the feed titles stay neutral about it. */
+    @Test
+    void paidDuesNameTheirKind() {
+        var paid = notificationWith(
+                NotificationType.FINANCE_DUES_PAID,
+                new NotificationParams.DuesPaid("Sammlung Jugend", "COLLECTION"),
+                11);
+
+        assertEquals("Sammlung bezahlt: Sammlung Jugend", text.resolveMessage("de", paid));
+        assertEquals("Paid (collection): Sammlung Jugend", text.resolveMessage("en", paid));
+        assertEquals("Zahlung eingegangen: Sammlung Jugend", text.resolveFeedTitle("de", paid));
     }
 }

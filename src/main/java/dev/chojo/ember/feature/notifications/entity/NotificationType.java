@@ -171,6 +171,16 @@ public enum NotificationType {
             NotificationParams.FederationRequestAnswered.class, "notification.federationRequestAccepted"),
     FEDERATION_REQUEST_DECLINED(
             NotificationParams.FederationRequestAnswered.class, "notification.federationRequestDeclined"),
+    FEDERATION_GROUP_REQUEST_RECEIVED(
+            NotificationParams.FederationGroupRequestReceived.class, "notification.federationGroupRequestReceived"),
+    FEDERATION_GROUP_REQUEST_ACCEPTED(
+            NotificationParams.FederationGroupNotice.class, "notification.federationGroupRequestAccepted"),
+    FEDERATION_GROUP_REQUEST_DECLINED(
+            NotificationParams.FederationGroupNotice.class, "notification.federationGroupRequestDeclined"),
+    FEDERATION_GROUP_REMOVED(NotificationParams.FederationGroupNotice.class, "notification.federationGroupRemoved"),
+    FEDERATION_GROUP_DISSOLVED(NotificationParams.FederationGroupNotice.class, "notification.federationGroupDissolved"),
+    FEDERATION_GROUP_HOST_CHANGED(
+            NotificationParams.FederationGroupHostChanged.class, "notification.federationGroupHostChanged"),
     NAME_CHANGE_REQUESTED(NotificationParams.NameChangeRequested.class, "notification.nameChangeRequested"),
     NAME_CHANGE_APPROVED(NotificationParams.NameChangeApproved.class, "notification.nameChangeApproved"),
     NAME_CHANGE_DENIED(NotificationParams.NameChangeDenied.class, "notification.nameChangeDenied"),
@@ -186,7 +196,36 @@ public enum NotificationType {
     SIGNATURE_WITHDRAWN(NotificationParams.SignatureWithdrawn.class, "notification.signatureWithdrawn"),
     PARTNER_SIGNATURE_WITHDRAWN(
             NotificationParams.PartnerSignatureWithdrawn.class, "notification.partnerSignatureWithdrawn"),
-    MESSAGE_REPORTED(NotificationParams.MessageReported.class, "notification.messageReported");
+    MESSAGE_REPORTED(NotificationParams.MessageReported.class, "notification.messageReported"),
+    FINANCE_REIMBURSEMENT_SUBMITTED(
+            NotificationParams.ReimbursementSubmitted.class,
+            "notification.financeReimbursementSubmitted",
+            StationModule.FINANCE),
+    FINANCE_REIMBURSEMENT_ASSIGNED(
+            NotificationParams.ReimbursementSubmitted.class,
+            "notification.financeReimbursementAssigned",
+            StationModule.FINANCE),
+    FINANCE_REIMBURSEMENT_APPROVED(
+            NotificationParams.ReimbursementProgress.class,
+            "notification.financeReimbursementApproved",
+            StationModule.FINANCE),
+    FINANCE_REIMBURSEMENT_PAID(
+            NotificationParams.ReimbursementProgress.class,
+            "notification.financeReimbursementPaid",
+            StationModule.FINANCE),
+    FINANCE_REIMBURSEMENT_REJECTED(
+            NotificationParams.ReimbursementRejected.class,
+            "notification.financeReimbursementRejected",
+            StationModule.FINANCE),
+    FINANCE_DUES_OWED(NotificationParams.DuesOwed.class, "notification.financeDuesOwed", StationModule.FINANCE),
+    FINANCE_DUES_PAID(NotificationParams.DuesPaid.class, "notification.financeDuesPaid", StationModule.FINANCE),
+    FINANCE_DUES_OVERDUE(NotificationParams.DuesOwed.class, "notification.financeDuesOverdue", StationModule.FINANCE),
+    FINANCE_BANK_CHANGED(
+            NotificationParams.BankChanged.class, "notification.financeBankChanged", StationModule.FINANCE),
+    FINANCE_MEMBER_LEFT(NotificationParams.MemberLeft.class, "notification.financeMemberLeft", StationModule.FINANCE),
+    FINANCE_INVOICE_DUE(NotificationParams.InvoiceDue.class, "notification.financeInvoiceDue", StationModule.FINANCE),
+    FINANCE_INBOX_ARRIVED(
+            NotificationParams.InboxArrived.class, "notification.financeInboxArrived", StationModule.FINANCE);
 
     private final Class<? extends NotificationParams> paramsType;
     private final String localeKey;

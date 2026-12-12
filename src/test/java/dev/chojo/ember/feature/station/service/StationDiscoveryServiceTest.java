@@ -145,7 +145,7 @@ class StationDiscoveryServiceTest {
         assertFalse(entries.get(1).isOwnStation());
         assertTrue(entries.get(1).alreadyFederated());
         assertTrue(entries.get(2).hasPublicWiki());
-        assertEquals("/public/station/" + OPEN, entries.get(2).publicPageUrl());
+        assertEquals("/public/org/" + OPEN, entries.get(2).publicPageUrl());
         assertNull(entries.get(1).publicPageUrl());
         assertEquals(1.0, entries.get(2).latitude());
         assertEquals("Kreis", entries.get(2).clusterName());

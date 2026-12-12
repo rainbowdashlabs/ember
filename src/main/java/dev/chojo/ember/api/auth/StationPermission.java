@@ -262,13 +262,23 @@ public enum StationPermission implements RouteRole {
     DOCUMENT_MANAGER(StationModule.DOCUMENTS, DOCUMENT_EDIT_MEMBER, DOCUMENT_TEMPLATE_EDIT, DOCUMENT_SIGN_OTHERS),
 
     /**
+     * Allows seeing who the members are: the member list and search, a member's name, type, picture,
+     * groups and public tags.
+     *
+     * <p>Nothing of a profile comes with it. A holder reads the answers of only those fields a group of
+     * theirs looks after, which is how somebody keeps one date up to date for everybody without
+     * reading everybody's address. Reading every answer is {@link #MEMBER_READ}.
+     */
+    MEMBER_LIST,
+
+    /**
      * Allows reading all member data.
      *
      * <p>Reading a member's documents is {@link #DOCUMENT_READ_MEMBER} and not part of this: an address
      * and a medical certificate are different things to be allowed to read. Whoever held this before
      * the two were apart was given both, so nobody lost anything.
      */
-    MEMBER_READ,
+    MEMBER_READ(MEMBER_LIST),
 
     /**
      * Allows creating and editing member notes.
@@ -423,9 +433,14 @@ public enum StationPermission implements RouteRole {
      */
     TEST_CATALOG_EDIT(StationModule.QUIZ, TEST_CATALOG_VIEW),
     /**
+     * Allows hosting a live quiz from a catalog: showing its questions on a projector while members answer on
+     * their phones
+     */
+    QUIZ_LIVE_HOST(StationModule.QUIZ, TEST_CATALOG_VIEW),
+    /**
      * Allows configuring new quizzes
      */
-    TEST_CONFIGURE(StationModule.QUIZ, TEST_CATALOG_EDIT),
+    TEST_CONFIGURE(StationModule.QUIZ, TEST_CATALOG_EDIT, QUIZ_LIVE_HOST),
 
     /**
      * Allows reading the test results of users
@@ -504,6 +519,28 @@ public enum StationPermission implements RouteRole {
      * Allows publishing/unpublishing and deleting public pages, and setting the landing page.
      */
     PAGE_MANAGER(PAGE_EDIT, PAGE_FORMS_VIEW, PAGE_POLLS_VIEW),
+
+    /**
+     * Allows filing a reimbursement: asking back money the member laid out for the station. Reimbursements the
+     * member filed stay theirs to read, change and withdraw after the permission is taken away.
+     */
+    FINANCE_REIMBURSE(StationModule.FINANCE),
+
+    /**
+     * Allows reading the budget plan where the station opens it to its members. Owners of a budget and readers
+     * of an account see what that role shows them without it.
+     */
+    FINANCE_BUDGET_READ(StationModule.FINANCE),
+
+    /**
+     * Allows setting up the station's finances: the holders money belongs to, the accounts, who keeps
+     * the books of each account and who reads it.
+     *
+     * <p>It deliberately shows no balance and no booking. Reading an account takes being named among its
+     * bookkeepers or viewers, which the holder of this permission can do for themselves, so a station
+     * administrator is not handed every account of the station by holding it.
+     */
+    FINANCE_MANAGER(StationModule.FINANCE, FINANCE_REIMBURSE, FINANCE_BUDGET_READ),
 
     /**
      * Allows reading procedures assigned to the member.
@@ -605,6 +642,7 @@ public enum StationPermission implements RouteRole {
             CHECKLIST_MANAGER,
             DOCUMENT_MANAGER,
             EVENT_MANAGER,
+            FINANCE_MANAGER,
             INVENTORY_MANAGER,
             KNOWLEDGE_MANAGER,
             LOGIN,

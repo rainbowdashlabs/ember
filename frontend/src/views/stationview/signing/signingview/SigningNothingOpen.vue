@@ -15,6 +15,6 @@ const {t} = useI18n()
 <template>
   <InfoContainer class="space-y-3 max-w-3xl" data-testid="signing-nothing-open">
     <p>{{ t('signing.flow.nothingOpen') }}</p>
-    <AppLink href="/station/requirements" :icon="['fas', 'clipboard-check']">{{ t('signing.done.toRequirements') }}</AppLink>
+    <AppLink href="/org/requirements" :icon="['fas', 'clipboard-check']">{{ t('signing.done.toRequirements') }}</AppLink>
   </InfoContainer>
 </template>

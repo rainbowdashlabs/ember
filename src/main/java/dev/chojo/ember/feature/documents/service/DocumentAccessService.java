@@ -73,6 +73,7 @@ public class DocumentAccessService {
      * @param document the document being read
      */
     public void requireReadable(StationSession session, Document document) {
+        if (document.invoice()) throw DocumentRefusal.DOCUMENT_NOT_YOURS_TO_READ.raise();
         boolean byPermission = documentService.mayRead(
                 document, readsEveryMember(session), session.hasPermission(StationPermission.DOCUMENT_READ));
         if (byPermission) return;

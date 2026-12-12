@@ -21,19 +21,19 @@ async function hasMouse(page: Page): Promise<boolean> {
 
 /** The questions of an event template, each one a card rather than a line. */
 async function openTemplateQuestions(page: Page) {
-    await page.goto('/station/events/templates')
+    await page.goto('/org/events/templates')
     await page.locator('[data-testid="template-row"][data-name="Standard-Übung"]').first()
         .getByRole('button').first().click()
-    await page.waitForURL(/\/station\/events\/templates\/\d+/)
+    await page.waitForURL(/\/org\/events\/templates\/\d+/)
     await openFormSection(page, 'fields')
     await page.getByTestId('question-name').first().waitFor()
 }
 
 /** The fields of the first attendance sheet, which is a list every station has, one line per field. */
 async function openAttendanceFields(page: Page) {
-    await page.goto('/station/attendance/config')
+    await page.goto('/org/attendance/config')
     await page.getByLabel('Bearbeiten').first().click()
-    await page.waitForURL(/\/station\/attendance\/config\/edit\/\d+/)
+    await page.waitForURL(/\/org\/attendance\/config\/edit\/\d+/)
     await page.getByTestId('attendance-field-row').first().waitFor()
 }
 
@@ -70,7 +70,7 @@ test.describe('Sorting', () => {
      * card puts each of them where the eye looks for it and makes it a larger thing to press.
      */
     test('tall rows stand their controls up and short rows lay them out beside', async ({managerPage: page}) => {
-        await page.goto('/station/events/categories')
+        await page.goto('/org/events/categories')
         await expect(page.getByTestId('drag-controls').first()).toHaveAttribute('data-layout', 'inline')
 
         await openTemplateQuestions(page)

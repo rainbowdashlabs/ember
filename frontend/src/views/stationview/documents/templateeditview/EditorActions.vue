@@ -17,7 +17,7 @@ import type {DocumentTemplateResponse} from '@/api/generated/schema'
  *
  * <p>A template is archived rather than deleted, because the documents generated from it keep naming
  * it; an archived one comes back with the same button. Duplicating copies the template as it was last
- * saved.
+ * saved. A locked template offers none of this, only the way back to the list.
  */
 defineProps<{
   saved: DocumentTemplateResponse | null
@@ -27,6 +27,8 @@ defineProps<{
   canSave: boolean
   /** The route of the list the template belongs to. */
   listRoute: string
+  /** Whether the reader may only look at the template, as one for invoices or donation receipts they do not keep. */
+  locked?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -48,15 +50,15 @@ const router = useRouter()
       <SecondaryButton :icon="['fas', 'arrow-left']" @click="router.push({name: listRoute})">
         {{ t('documentTemplates.backToList') }}
       </SecondaryButton>
-      <SecondaryButton v-if="saved" :icon="['fas', 'copy']" :disabled="duplicating" data-testid="template-duplicate"
+      <SecondaryButton v-if="saved && !locked" :icon="['fas', 'copy']" :disabled="duplicating" data-testid="template-duplicate"
                        @click="emit('duplicate')">
         {{ t('documentTemplates.duplicate') }}
       </SecondaryButton>
-      <SecondaryButton v-if="saved" :icon="['fas', saved.archivedAt ? 'box-open' : 'box-archive']" data-testid="template-archive"
+      <SecondaryButton v-if="saved && !locked" :icon="['fas', saved.archivedAt ? 'box-open' : 'box-archive']" data-testid="template-archive"
                        @click="emit('archive', !saved.archivedAt)">
         {{ saved.archivedAt ? t('documentTemplates.restore') : t('documentTemplates.archive') }}
       </SecondaryButton>
-      <SaveButton :action="save" :disabled="!canSave" data-testid="template-save"/>
+      <SaveButton v-if="!locked" :action="save" :disabled="!canSave" data-testid="template-save"/>
     </ButtonRow>
   </div>
 </template>

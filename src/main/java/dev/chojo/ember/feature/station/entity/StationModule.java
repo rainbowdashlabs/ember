@@ -44,6 +44,11 @@ public enum StationModule implements RouteRole {
      */
     DOCUMENTS,
     /**
+     * The station's money: the parties it belongs to, the accounts it sits in, what is booked on them
+     * and the invoices behind the bookings.
+     */
+    FINANCE,
+    /**
      * Handing items over between members, the store and partners, with its flows.
      */
     INVENTORY_MOVEMENTS(INVENTORY),
@@ -116,6 +121,16 @@ public enum StationModule implements RouteRole {
             if (disabled.contains(current)) return true;
         }
         return false;
+    }
+
+    /**
+     * The modules a new station starts without. The station switches them on once it wants them, so no organisation
+     * gets pages it never asked for.
+     *
+     * @return a new set of those modules
+     */
+    public static Set<StationModule> offWhenCreated() {
+        return EnumSet.of(FINANCE);
     }
 
     /**

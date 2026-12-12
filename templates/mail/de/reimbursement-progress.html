@@ -1,0 +1,17 @@
+{% extends '_layout.html' %}
+{% block body %}
+      <h2>Hallo {{ name }},</h2>
+      {% if approved %}
+      <p><strong>{{ stationName }}</strong> hat deine Erstattung „{{ description }}“ freigegeben. Sie wird als Nächstes ausgezahlt.</p>
+      {% endif %}
+      {% if paid %}
+      <p><strong>{{ stationName }}</strong> hat deine Erstattung „{{ description }}“ ausgezahlt.</p>
+      {% endif %}
+      {% if rejected %}
+      <p><strong>{{ stationName }}</strong> hat deine Erstattung „{{ description }}“ abgelehnt.</p>
+      {% if reason %}
+      <p><strong>Begründung:</strong> {{ reason }}</p>
+      {% endif %}
+      {% endif %}
+      <p class="hint">Du bist bei {{ stationName }} ausgeschieden, während die Erstattung noch lief. Deshalb kommt diese Nachricht per E-Mail. Sobald die Erstattung abgeschlossen ist, wird deine Adresse dort gelöscht.</p>
+{% endblock %}

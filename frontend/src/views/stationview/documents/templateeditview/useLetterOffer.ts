@@ -10,11 +10,14 @@ import {
     type FontFamilyOption,
     type Placeholder,
     type PlaceholderCatalogueResponse,
+    type TemplateFinanceKind,
 } from '@/api/generated/schema'
 import type {PlaceholderLabels} from '@/components/input/markdowneditor/placeholderChip'
+import {providePlaceholderLabels} from '@/components/input/placeholdertext/placeholderLabelsContext'
 import {provideFontSamples} from '@/composables/useFontSamples'
 import {useEditorFonts} from '@/composables/useEditorFonts'
 import {placeholdersOfTemplate} from './placeholderpicker/placeholderTree'
+import {distinctLabels} from './placeholderpicker/distinctLabels'
 import {placeholderLabels, providePlaceholderDates, type PlaceholderDates} from './placeholderpicker/placeholderDates'
 import type {TemplateScreens} from '../templateScreens'
 
@@ -28,6 +31,8 @@ export interface LetterOfferOptions {
     extra: () => Placeholder[]
     /** The font families the letter shows, whose files are loaded while the editor is open. */
     usedFamilies: () => readonly (string | null)[]
+    /** Which finance document the letter draws, deciding between finance and member values; none where left out. */
+    financeKind?: () => TemplateFinanceKind
 }
 
 /**
@@ -37,7 +42,8 @@ export interface LetterOfferOptions {
  *
  * <p>The font pickers below draw their samples through the owner's font source, which this provides, and
  * the files of the families the letter uses are loaded while the editor is open ({@link useEditorFonts}).
- * The placeholder pickers below get the date formats and tokens of the catalogue, the owner's check of an
+ * The template text inputs below get the labels their chips show. The placeholder pickers below get the date
+ * formats and tokens of the catalogue, the owner's check of an
  * own format, and the language their examples are written in. The default font is named as the owner's
  * font list names it; where the list cannot be read, it goes unnamed.
  *
@@ -49,9 +55,9 @@ export function useLetterOffer(screens: TemplateScreens, options: LetterOfferOpt
     const offer = shallowRef<PlaceholderCatalogueResponse>({
         placeholders: [], dateFormats: [], dateTokens: [], letterParts: [], language: DocumentLanguage.DE,
     })
-    const catalogue = computed<Placeholder[]>(() => [...offer.value.placeholders, ...options.extra()])
-    const placeholders = computed(() => placeholdersOfTemplate(catalogue.value, options.forAppointments()))
-    const dataPlaceholders = computed(() => placeholdersOfTemplate(offer.value.placeholders, options.forAppointments()))
+    const catalogue = computed<Placeholder[]>(() => distinctLabels([...offer.value.placeholders, ...options.extra()]))
+    const placeholders = computed(() => placeholdersOfTemplate(catalogue.value, options.forAppointments(), options.financeKind?.()))
+    const dataPlaceholders = computed(() => placeholdersOfTemplate(offer.value.placeholders, options.forAppointments(), options.financeKind?.()))
     const fontList = shallowRef<DocumentFontsResponse | null>(null)
     const fonts = computed<readonly FontFamilyOption[]>(() => fontList.value?.reachable ?? [])
     provideFontSamples(screens.fonts.sample)
@@ -68,12 +74,15 @@ export function useLetterOffer(screens: TemplateScreens, options: LetterOfferOpt
     })
     providePlaceholderDates(dates)
 
-    const labels = computed<PlaceholderLabels>(() => placeholderLabels(catalogue.value, dates.value))
+    const labels = computed<PlaceholderLabels>(() => placeholderLabels(catalogue.value, dates.value, offer.value.language))
+    const catalogueRead = shallowRef(false)
+    providePlaceholderLabels(computed(() => ({labels: labels.value, loaded: catalogueRead.value})))
 
     /** Reads the owner's catalogue and fonts; fonts that cannot be read leave the list empty. */
     async function load() {
         const [offered, reached] = await Promise.all([source.catalogue(), screens.fonts.list().catch(() => null)])
         offer.value = offered
+        catalogueRead.value = true
         fontList.value = reached
     }
 
