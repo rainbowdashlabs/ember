@@ -598,7 +598,8 @@ case "$cmd" in
         if command -v verapdf >/dev/null 2>&1; then
             verapdf --flavour 3b --format text "$samples"/*.pdf
         elif command -v nix-shell >/dev/null 2>&1; then
-            nix-shell -p verapdf --run "verapdf --flavour 3b --format text $samples/*.pdf"
+            nix-shell -E 'with import ./nix/nixpkgs.nix; mkShell { packages = [ verapdf ]; }' \
+                --run "verapdf --flavour 3b --format text $samples/*.pdf"
         else
             echo "be-signing-samples: neither veraPDF nor nix-shell is there, so veraPDF did not check the samples" >&2
         fi

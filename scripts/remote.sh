@@ -139,27 +139,13 @@ checkout_id() {
     printf '%s-%s' "${slug:0:24}" "$sum"
 }
 
-# The nixpkgs revision the build image evaluates shell.nix against: this machine's own when it runs
-# NixOS, so the remote shell has the very versions the local one has, otherwise the Dockerfile's pin.
-nixpkgs_revision() {
-    local revision=""
-    if command -v nixos-version >/dev/null 2>&1; then
-        revision="$(nixos-version --json 2>/dev/null | sed -n 's/.*"nixpkgsRevision":"\([0-9a-f]*\)".*/\1/p')"
-    fi
-    [ -n "$revision" ] || revision="$(sed -n 's/^ARG NIXPKGS_REV=//p' "$ROOT/docker/remote.Dockerfile")"
-    printf '%s' "$revision"
-}
-
 image_files() {
-    printf '%s\n' docker/remote.Dockerfile docker/remote-entry.sh shell.nix
+    printf '%s\n' docker/remote.Dockerfile docker/remote-entry.sh nix/nixpkgs.nix shell.nix
 }
 
 # The tag of the build image this checkout needs: a checksum of everything the image is built from.
 image_tag() {
-    {
-        image_files | while read -r file; do cat "$ROOT/$file"; done
-        nixpkgs_revision
-    } | sha256sum | cut -c1-16
+    image_files | while read -r file; do cat "$ROOT/$file"; done | sha256sum | cut -c1-16
 }
 
 ensure_image() {
@@ -167,10 +153,10 @@ ensure_image() {
     tag="$(image_tag)"
     context="$EMBER_REMOTE_DIR/image/$tag"
     if ! ssh_host "docker image inspect $(quote "ember-remote:$tag") >/dev/null 2>&1"; then
-        ssh_host "mkdir -p $(quote "$context/docker")"
+        ssh_host "mkdir -p $(quote "$context")"
         (cd "$ROOT" && image_files | rsync_host -q --files-from=- ./ "$EMBER_REMOTE_HOST:$context/")
     fi
-    host_action ensure-image "$EMBER_REMOTE_DIR" "$(checkout_id)" "$tag" "$context" "$(nixpkgs_revision)"
+    host_action ensure-image "$EMBER_REMOTE_DIR" "$(checkout_id)" "$tag" "$context"
     IMAGE_TAG="$tag"
 }
 

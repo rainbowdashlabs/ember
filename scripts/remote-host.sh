@@ -235,7 +235,7 @@ action_set_slots() {
 # slice like every run, because realising the nix shell can compile large packages from source on
 # every core the host has.
 action_ensure_image() {
-    local dir="$1" id="$2" tag="$3" context="$4" nixpkgs_rev="$5" image="$IMAGE_REPO:$3" lock
+    local dir="$1" id="$2" tag="$3" context="$4" image="$IMAGE_REPO:$3" lock
     printf '%s\n' "$tag" >"$dir/state/$id/image"
     docker image inspect "$image" >/dev/null 2>&1 && return 0
     [ -f "$context/docker/remote.Dockerfile" ] || die "the build context of $image is missing; run the command again"
@@ -245,8 +245,7 @@ action_ensure_image() {
     flock "$lock"
     if ! docker image inspect "$image" >/dev/null 2>&1; then
         echo "remote: building the build image $image once; this takes a while" >&2
-        docker build --cgroup-parent "$SLICE" -f "$context/docker/remote.Dockerfile" \
-            --build-arg "NIXPKGS_REV=$nixpkgs_rev" -t "$image" "$context" >&2
+        docker build --cgroup-parent "$SLICE" -f "$context/docker/remote.Dockerfile" -t "$image" "$context" >&2
     fi
     exec {lock}<&-
 }
