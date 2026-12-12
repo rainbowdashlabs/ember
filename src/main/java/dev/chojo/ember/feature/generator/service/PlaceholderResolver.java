@@ -788,10 +788,12 @@ public class PlaceholderResolver {
                             .collect(Collectors.joining("\n"));
                 case LOAN_PIECES ->
                     facts.pieces().stream()
-                            .map(piece -> piece.internalId() == null
-                                            || piece.internalId().isBlank()
-                                    ? piece.name()
-                                    : piece.name() + " (" + piece.internalId() + ")")
+                            .map(piece -> {
+                                String internalId = piece.internalId();
+                                return internalId == null || internalId.isBlank()
+                                        ? piece.name()
+                                        : piece.name() + " (" + internalId + ")";
+                            })
                             .collect(Collectors.joining("\n"));
                 default -> null;
             };

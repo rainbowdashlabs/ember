@@ -298,14 +298,14 @@ public class LoanInvoiceService {
         var found = new ArrayList<Issued>();
         boolean currentSeen = false;
         for (LoanInvoice invoice : invoices.findByRequest(requestId)) {
-            var state = invoice.invoiceId() == null
+            Integer invoiceId = invoice.invoiceId();
+            var state = invoiceId == null
                     ? null
-                    : claims.stateOfInvoice(stationId, invoice.invoiceId()).orElse(null);
-            var document = invoice.financeDocumentId() == null
+                    : claims.stateOfInvoice(stationId, invoiceId).orElse(null);
+            Integer documentId = invoice.financeDocumentId();
+            var document = documentId == null
                     ? null
-                    : documentRecords
-                            .findById(stationId, invoice.financeDocumentId())
-                            .orElse(null);
+                    : documentRecords.findById(stationId, documentId).orElse(null);
             boolean cancelled = state != null && state.cancelled();
             boolean current = !currentSeen && !cancelled;
             if (current) currentSeen = true;
@@ -320,11 +320,10 @@ public class LoanInvoiceService {
         }
         String address =
                 loans.billingAddress(loan.id()).orElseThrow(FederationRefusal.LENDING_INVOICE_WITHOUT_ADDRESS::raise);
-        String mail = loan.borrowerGuestId() == null
+        Integer guestId = loan.borrowerGuestId();
+        String mail = guestId == null
                 ? null
-                : guests.findById(loan.borrowerGuestId())
-                        .map(found -> found.mail())
-                        .orElse(null);
+                : guests.findById(guestId).map(found -> found.mail()).orElse(null);
         return new FinanceDocumentRecipient(null, null, loan.borrowerName(), address, mail);
     }
 

@@ -340,6 +340,7 @@ public class PublicCatalogService extends LevelCatalog {
 
         RemoteProductSummary summary(RemoteProductSummary product) {
             int cap = cap(product.inventoryId(), null, null);
+            var matchedKinds = product.matchedKinds();
             return new RemoteProductSummary(
                     product.inventoryId(),
                     product.name(),
@@ -357,9 +358,9 @@ public class PublicCatalogService extends LevelCatalog {
                                     set.setId(), set.name(), set.teaser(), set.pictureKey(), Math.min(set.free(), cap)))
                             .toList(),
                     null,
-                    product.matchedKinds() == null
+                    matchedKinds == null
                             ? null
-                            : product.matchedKinds().stream()
+                            : matchedKinds.stream()
                                     .map(kind -> new RemoteKindTile(
                                             kind.artId(),
                                             kind.name(),

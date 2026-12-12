@@ -36,6 +36,7 @@ import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The rental agreements of guest loans: which template the station draws them from and whether a loan waits for its
@@ -374,7 +375,7 @@ public class RentalAgreements {
                 loan.id(),
                 new AgreementSignatures.Signing(
                         signing.documentId(),
-                        signing.signerName() == null ? "" : signing.signerName(),
+                        Objects.requireNonNullElse(signing.signerName(), ""),
                         picture,
                         signing.confirmed(),
                         new AgreementSignatures.Way.ByLink(

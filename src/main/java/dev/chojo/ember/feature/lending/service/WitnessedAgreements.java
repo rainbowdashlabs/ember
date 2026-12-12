@@ -15,6 +15,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Objects;
 
 /**
  * The rental agreement of a guest loan signed on site: the guest signs on a device of the station in front of a
@@ -108,7 +109,7 @@ public class WitnessedAgreements {
         boolean canSign = state != null && !state.signed() && AgreementSignatures.signable(loan);
         return new WitnessedLoan(
                 loan.id(),
-                loan.borrowerName() == null ? "" : loan.borrowerName(),
+                Objects.requireNonNullElse(loan.borrowerName(), ""),
                 loan.requestedDateFrom(),
                 loan.requestedDateTo(),
                 agreement,
@@ -149,7 +150,7 @@ public class WitnessedAgreements {
                 loanId,
                 new AgreementSignatures.Signing(
                         signing.documentId(),
-                        signing.signerName() == null ? "" : signing.signerName(),
+                        Objects.requireNonNullElse(signing.signerName(), ""),
                         AgreementSignatures.pictureOf(signing.picture()),
                         signing.confirmed(),
                         new AgreementSignatures.Way.Witnessed(
