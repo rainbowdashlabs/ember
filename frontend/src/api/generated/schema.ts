@@ -22709,6 +22709,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/document-template-library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The templates the station may load from the library */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryEntry"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/document-template-library/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Load a template of the library as a new template of the station */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentTemplateResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/document-template-preview": {
         parameters: {
             query?: never;
@@ -100467,6 +100550,13 @@ export interface components {
             maxColumns: number;
             part: components["schemas"]["LetterPart"];
         };
+        LibraryEntry: {
+            financeKind: components["schemas"]["TemplateFinanceKind"];
+            key: string;
+            kindInUse: boolean;
+            mayLoad: boolean;
+            name: string;
+        };
         Likert: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -110509,6 +110599,7 @@ export type LetterPage = components['schemas']['LetterPage'];
 export type LetterPageDefault = components['schemas']['LetterPageDefault'];
 export type LetterPart = components['schemas']['LetterPart'];
 export type LetterPartRules = components['schemas']['LetterPartRules'];
+export type LibraryEntry = components['schemas']['LibraryEntry'];
 export type Likert = components['schemas']['Likert'];
 export type LikertAnswer = components['schemas']['LikertAnswer'];
 export type LineCheck = components['schemas']['LineCheck'];

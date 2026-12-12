@@ -17747,6 +17747,63 @@
         }
       }
     },
+    "/api/v1/document-template-library" : {
+      "get" : {
+        "summary" : "The templates the station may load from the library",
+        "tags" : [ "Documents" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LibraryEntry"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/document-template-library/{key}" : {
+      "post" : {
+        "summary" : "Load a template of the library as a new template of the station",
+        "tags" : [ "Documents" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentTemplateResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "key",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
     "/api/v1/document-template-preview" : {
       "post" : {
         "summary" : "Draw a document template as the editor holds it, for a member or with its placeholders",
@@ -98964,6 +99021,27 @@
           }
         },
         "required" : [ "part", "maxColumns", "kinds" ]
+      },
+      "LibraryEntry" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "financeKind" : {
+            "$ref" : "#/components/schemas/TemplateFinanceKind"
+          },
+          "mayLoad" : {
+            "type" : "boolean"
+          },
+          "kindInUse" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "key", "name", "financeKind", "mayLoad", "kindInUse" ]
       },
       "Likert" : {
         "type" : "object",

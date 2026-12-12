@@ -352,4 +352,38 @@ public record DocumentTemplateRequest(
                 formBindings,
                 null);
     }
+
+    /**
+     * @param newName what the template is to be called
+     * @return the same template under another name
+     */
+    public DocumentTemplateRequest named(String newName) {
+        return new DocumentTemplateRequest(
+                kind,
+                newName,
+                titlePattern,
+                fileNamePattern,
+                tags,
+                hidden,
+                keepOnArchive,
+                legal,
+                forAppointments,
+                selfService,
+                cooldownDays,
+                audience,
+                language,
+                issuerId,
+                issuerFunction,
+                header,
+                footer,
+                body,
+                page,
+                fields,
+                formBindings,
+                signing,
+                questions,
+                headerEdgeId,
+                footerEdgeId,
+                financeKind);
+    }
 }

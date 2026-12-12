@@ -23,9 +23,8 @@ import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoicePaymentService;
 import dev.chojo.ember.feature.finance.service.FinanceInvoiceService;
-import dev.chojo.ember.feature.generator.entity.SignatureRole;
-import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateService;
+import dev.chojo.ember.feature.generator.service.TemplateLibrary;
 import dev.chojo.ember.feature.inventory.entity.Glyph;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryArt;
@@ -85,11 +84,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.cell;
-import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.rows;
-import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.signature;
-import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.text;
-
 /**
  * The station's own beer tables and benches, rented to the public and lent to its members, with everything a lending
  * manager finds on a busy summer: member loans asked for, agreed, out, overdue and back, guests waiting for their
@@ -122,21 +116,6 @@ public class DemoRentalSeeder implements DemoPerStationSeeder {
     private static final String TERMS_TEXT = """
             Die Garnituren werden am Gerätehaus abgeholt und dort sauber und vollständig zurückgegeben. \
             Schäden meldet ihr bitte sofort. Bezahlt wird nach Rechnung innerhalb von zwei Wochen.""";
-    private static final String AGREEMENT_TEXT = """
-            **Mietvertrag über Bierzeltgarnituren**
-
-            Zwischen {{loan.lender}} und {{loan.borrowerName}}\\
-            {{loan.billingAddress}}
-
-            Zeitraum: {{loan.period}}\\
-            Anlass: {{loan.occasion}}
-
-            Gemietet wird:
-
-            {{loan.lines}}
-
-            Die Garnituren werden am Gerätehaus abgeholt und sauber und vollständig zurückgegeben. Schäden werden sofort \
-            gemeldet und nach Aufwand berechnet.""";
     private static final String PAGE_TEXT = """
             # Bierbänke mieten
 
@@ -359,7 +338,7 @@ public class DemoRentalSeeder implements DemoPerStationSeeder {
 
         /**
          * The invoices of loans go to the association's giro account, booked as income of its events, and guests
-         * sign a rental agreement drawn from the station's template with a line for the borrower.
+         * sign a rental agreement drawn from the library's rental agreement the station loaded.
          */
         private void paperwork() {
             FinanceAccount giro = accounts.findByStation(stationId).stream()
@@ -375,13 +354,7 @@ public class DemoRentalSeeder implements DemoPerStationSeeder {
                     Objects.requireNonNull(admin.accountId(), "the station administrator is seeded with an account");
             var template = templates.create(
                     new Owner.Station(stationId),
-                    DemoFinanceSeeder.template(
-                            "Mietvertrag",
-                            TemplateFinanceKind.RENTAL_AGREEMENT,
-                            rows(List.of(
-                                    List.of(cell(100, text(AGREEMENT_TEXT))),
-                                    List.of(cell(
-                                            50, signature(SignatureRole.BORROWER, "Mieterin oder Mieter", null)))))),
+                    TemplateLibrary.require(TemplateLibrary.RENTAL_AGREEMENT).template(),
                     author,
                     true);
             agreements.set(manager, new AgreementSettingsChange(template.id(), false));

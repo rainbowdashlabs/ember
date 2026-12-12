@@ -50,6 +50,21 @@ public class DocumentTemplateRepository {
      * @return the template as written
      */
     public DocumentTemplate create(Owner owner, DocumentTemplateDraft draft, @Nullable Integer authorId) {
+        return create(owner, draft, authorId, false);
+    }
+
+    /**
+     * Creates a template, in use or archived from the start. A template archived from the start may draw a finance
+     * kind another template in use of the owner already draws.
+     *
+     * @param owner    the station or the association that keeps it
+     * @param draft    what it contains
+     * @param authorId the account that creates it, or null for a template the product sets up itself
+     * @param archived whether it is archived from the start
+     * @return the template as written
+     */
+    public DocumentTemplate create(
+            Owner owner, DocumentTemplateDraft draft, @Nullable Integer authorId, boolean archived) {
         return SqlSupport.insertReturning(
                 """
                         INSERT INTO document_template(station_id, cluster_id, kind, name, title_pattern,
@@ -57,15 +72,16 @@ public class DocumentTemplateRepository {
                                                       for_appointments, self_service, self_service_cooldown_days,
                                                       restriction_mode, language, issuer_id, issuer_function,
                                                       signature_retention_months, signed_copy_attached,
-                                                      finance_kind, created_by, updated_by)
+                                                      finance_kind, created_by, updated_by, archived_at)
                         VALUES (:station_id, :cluster_id, :kind, :name, :title_pattern,
                                 :file_name_pattern, :tags, :hidden, :keep_on_archive, :legal,
                                 :for_appointments, :self_service, :cooldown_days, :restriction_mode,
                                 :language, :issuer_id, :issuer_function, :retention_months, :copy_attached,
-                                :finance_kind, :author, :author)
+                                :finance_kind, :author, :author, CASE WHEN :archived THEN now() END)
                         RETURNING %s;""",
                 bindDraft(OwnerColumns.bind(owner).bind("kind", draft.kind()), draft)
-                        .bind("author", authorId),
+                        .bind("author", authorId)
+                        .bind("archived", archived),
                 DocumentTemplate.map(),
                 DocumentTemplate.COLUMNS);
     }
