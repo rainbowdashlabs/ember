@@ -2311,3 +2311,10 @@ ALTER TABLE ember_schema.document_generation_subject
 
 COMMENT ON COLUMN ember_schema.document_generation_subject.role IS
     'MEMBER for the member the document is about, GUARDIAN for a guardian, ISSUER for the issuer and CREATOR for whoever created it, where the document holds their data.';
+
+-- A waiting list can give everybody it takes in a tag, next to its join group.
+
+ALTER TABLE ember_schema.waiting_list
+    ADD COLUMN join_tag_id INT REFERENCES ember_schema.user_tag (id) ON DELETE SET NULL;
+
+COMMENT ON COLUMN ember_schema.waiting_list.join_tag_id IS 'Tag given to members when they join the station from this list.';

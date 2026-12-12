@@ -24,6 +24,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  *                  confirmation cycle with its reminders, its warning and the removal that follows
  *                  them does not run: an installation nobody outside can reach sends links nobody
  *                  can open, and a list kept for local tracking speaks to its people in person.
+ * @param joinTagId the tag everybody the list takes in is given on joining, next to the join group
  */
 public record WaitingList(
         int id,
@@ -36,6 +37,7 @@ public record WaitingList(
         List<Integer> visibleFields,
         @Nullable Integer testingGroupId,
         @Nullable Integer joinGroupId,
+        @Nullable Integer joinTagId,
         StationUserType joinUserType,
         int attendanceThreshold,
         boolean isPublic,
@@ -55,6 +57,7 @@ public record WaitingList(
                 parseVisibleFields(row.getString("visible_fields")),
                 row.getObject("testing_group_id", Integer.class),
                 row.getObject("join_group_id", Integer.class),
+                row.getObject("join_tag_id", Integer.class),
                 row.getEnum("join_user_type", StationUserType.class),
                 row.getInt("attendance_threshold"),
                 row.getBoolean("public"),
