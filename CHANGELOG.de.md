@@ -11,6 +11,7 @@ Prüfungsläufe wählen ihre Prüflinge nach Rolle, Gruppe und Tag mit einem Und
 
 ### Fehlerbehebungen
 
+- **Hinweise in Dialogen.** Die Erklärung hinter einem Info-Symbol war in Dialogen abgeschnitten und erschien im Browser am Desktop doppelt. Sie öffnet sich jetzt vollständig über dem Symbol, und nur einmal.
 - **Neue Termine galten als eingeschränkt.** In manchen Fällen galt ein neu angelegter Termin als nur für einen Teil der Organisation bestimmt und ließ sich deshalb nicht sofort mit Partnern teilen. Ein neuer Termin gilt jetzt für alle, solange keine Zielgruppe festgelegt ist.
 - **Katalogauswahl in Testabschnitten.** In manchen Fällen schrumpfte die Katalogauswahl einer Fragen-Quelle auf einen leeren Pfeil. Der gewählte Katalog war dann weder zu sehen noch zu ändern. Die Auswahl behält jetzt ihre Breite, und die Zeile bricht stattdessen um.
 
