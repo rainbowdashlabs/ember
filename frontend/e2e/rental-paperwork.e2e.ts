@@ -345,7 +345,7 @@ test.describe('Rental paperwork', () => {
                 await manager.goto('/org/inventory/lending')
                 const waiting = manager.getByTestId('lending-overview-lend').getByTestId('lending-overview-row').filter({hasText: name})
                 await waiting.getByRole('link').first().click()
-                await manager.waitForURL(/\/station\/inventory\/lending\/request\/\d+/)
+                await manager.waitForURL(/\/org\/inventory\/lending\/request\/\d+/)
                 const loanId = Number(manager.url().match(/request\/(\d+)/)?.[1])
                 paperwork.endLoan(loanId)
                 await manager.getByRole('button', {name: 'Genehmigen'}).click()

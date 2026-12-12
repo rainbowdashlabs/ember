@@ -242,7 +242,7 @@ test.describe('Public rental', () => {
                 const waiting = manager.getByTestId('lending-overview-lend').getByTestId('lending-overview-row').filter({hasText: name})
                 await expect(waiting, 'the station finds the guest\'s request').toBeVisible()
                 await waiting.getByRole('link').first().click()
-                await manager.waitForURL(/\/station\/inventory\/lending\/request\/\d+/)
+                await manager.waitForURL(/\/org\/inventory\/lending\/request\/\d+/)
                 rental.undoLoan(Number(manager.url().match(/request\/(\d+)/)?.[1]))
                 const card = manager.getByTestId('lending-guest-card')
                 await expect(card, 'the request shows how to reach the guest').toContainText(mail)
