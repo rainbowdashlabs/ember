@@ -5,7 +5,8 @@
  */
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
-import {PdfFieldKind, SignatureRole} from '@/api/generated/schema'
+import {PdfFieldKind, SignatureRole, TemplateFinanceKind} from '@/api/generated/schema'
+import {signersOf} from '@/components/documents/signers'
 import {freeSigner, movedBy, newField, resizedBy} from './pdfFields'
 import type {PageGeometry} from './pdfViewport'
 
@@ -50,6 +51,18 @@ describe('PDF fields in the editor', () => {
         ]
         expect(freeSigner(four)).toBe(SignatureRole.ANY_GUARDIAN)
         expect(freeSigner([...four, {...first, role: SignatureRole.ANY_GUARDIAN}])).toBeNull()
+    })
+
+    it('asks the borrower and then the issuer to sign a rental agreement, and nobody else', () => {
+        const signers = signersOf(TemplateFinanceKind.RENTAL_AGREEMENT)
+        const borrower = newField(PdfFieldKind.SIGNATURE, 1, upright, [], undefined, signers)
+        const issuer = newField(PdfFieldKind.SIGNATURE, 1, upright, [borrower], undefined, signers)
+
+        expect(borrower.role).toBe(SignatureRole.BORROWER)
+        expect(issuer.role).toBe(SignatureRole.ISSUER)
+        expect(freeSigner([borrower, issuer], signers)).toBeNull()
+        expect(signersOf(TemplateFinanceKind.NONE)).not.toContain(SignatureRole.BORROWER)
+        expect(newField(PdfFieldKind.FILL_IN, 1, upright, [borrower]).role).toBe(SignatureRole.PARTICIPANT)
     })
 
     it('gives a new field to fill in the signer of the first signature field, without taking a signer away', () => {

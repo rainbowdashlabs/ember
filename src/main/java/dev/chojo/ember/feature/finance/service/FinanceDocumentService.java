@@ -32,6 +32,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceReach;
 import dev.chojo.ember.feature.finance.entity.Iban;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceIssueExtras;
 import dev.chojo.ember.feature.finance.entity.InvoicePositionDraft;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.ReceiptKind;
@@ -42,12 +43,14 @@ import dev.chojo.ember.feature.finance.repository.FinanceCategoryRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDocumentRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceFeatureLinkRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
 import dev.chojo.ember.feature.generator.entity.ExemptionStatement;
 import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
 import dev.chojo.ember.feature.generator.entity.MissingValue;
+import dev.chojo.ember.feature.generator.entity.PlaceholderContributor;
 import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.service.DocumentGeneratorService;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateService;
@@ -131,6 +134,7 @@ public class FinanceDocumentService {
     private final StationRepository stations;
     private final FinanceClaimService claims;
     private final GuardianPolicy guardians;
+    private final FinanceInvoiceFeatureLinkRepository featureLinks;
 
     @Inject
     public FinanceDocumentService(
@@ -154,7 +158,8 @@ public class FinanceDocumentService {
             MailTemplateRenderer mailTexts,
             StationRepository stations,
             FinanceClaimService claims,
-            GuardianPolicy guardians) {
+            GuardianPolicy guardians,
+            FinanceInvoiceFeatureLinkRepository featureLinks) {
         this.documents = documents;
         this.access = access;
         this.accounts = accounts;
@@ -176,6 +181,7 @@ public class FinanceDocumentService {
         this.stations = stations;
         this.claims = claims;
         this.guardians = guardians;
+        this.featureLinks = featureLinks;
     }
 
     /**
@@ -406,6 +412,22 @@ public class FinanceDocumentService {
      * @return the document
      */
     public FinanceDocument issueInvoice(StationSession session, FinanceInvoiceIssue request) {
+        return issueInvoice(session, request, InvoiceIssueExtras.NONE);
+    }
+
+    /**
+     * Issues an invoice for another feature, such as the rental of gear, as {@link #issueInvoice(StationSession,
+     * FinanceInvoiceIssue)} does: the caller still has to keep the books of the account or fund. The feature's own
+     * values print on the template where the invoice leaves a key without one, and its mark goes on the invoice in
+     * the same transaction, so the list of outgoing invoices links it to the feature's page.
+     *
+     * @param session the caller, who keeps the books of the account or fund
+     * @param request what the invoice states
+     * @param extras  what the issuing feature adds
+     * @return the document; its {@link FinanceDocument#invoiceId()} is the invoice
+     */
+    public FinanceDocument issueInvoice(
+            StationSession session, FinanceInvoiceIssue request, InvoiceIssueExtras extras) {
         var readable = access.requireBookkeeperOfFund(session, request.accountId(), request.fundId());
         var account = readable.account();
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
@@ -426,7 +448,8 @@ public class FinanceDocumentService {
                 checkedText(request.purpose(), PURPOSE_LIMIT),
                 issuedOn,
                 request.dueDate(),
-                null));
+                null,
+                extras));
         return reread(session, id);
     }
 
@@ -480,7 +503,8 @@ public class FinanceDocumentService {
                     FinanceDuesService.purposeOf(current),
                     issuedOn,
                     dueDate,
-                    claims.ofDuesEntry(current.id()).id());
+                    claims.ofDuesEntry(current.id()).id(),
+                    InvoiceIssueExtras.NONE);
             return filed;
         });
         return reread(session, id);
@@ -756,7 +780,8 @@ public class FinanceDocumentService {
             String purpose,
             LocalDate issuedOn,
             @Nullable LocalDate dueDate,
-            @Nullable Integer billsClaim) {
+            @Nullable Integer billsClaim,
+            InvoiceIssueExtras extras) {
         var totals = positions.totals();
         long amount = totals.grossCents();
         var holder =
@@ -781,7 +806,7 @@ public class FinanceDocumentService {
                 iban == null ? null : new Iban(iban).grouped(),
                 account.bankName(),
                 invoiceFacts(totals));
-        var stored = draw(session, template, facts);
+        var stored = draw(session, template, facts, extras.placeholders());
         int me = session.member().id();
         var draft = new InvoiceDraft(
                 InvoiceDirection.OUTGOING,
@@ -824,6 +849,8 @@ public class FinanceDocumentService {
                 purpose,
                 template));
         documents.addPositions(id, positions.positions());
+        var link = extras.link();
+        if (link != null) featureLinks.add(invoice.id(), link);
         log.info("Issued invoice {} as finance document {}", reference, id);
         return id;
     }
@@ -933,8 +960,14 @@ public class FinanceDocumentService {
 
     /** Draws a document from its template, refusing one with values missing, and files its PDF. */
     private int draw(StationSession session, DocumentTemplate template, FinanceFacts facts) {
+        return draw(session, template, facts, PlaceholderContributor.NONE);
+    }
+
+    /** Draws a document as {@link #draw(StationSession, DocumentTemplate, FinanceFacts)} does, with added values. */
+    private int draw(
+            StationSession session, DocumentTemplate template, FinanceFacts facts, PlaceholderContributor extra) {
         var context = GenerationContext.forFinance(session.member().id(), template.issuer(), facts);
-        var prepared = generator.prepareFinance(template, session.stationId(), context);
+        var prepared = generator.prepareFinance(template, session.stationId(), context, extra);
         generator.requireComplete(prepared, FinanceRefusal.FINANCE_DOCUMENT_INCOMPLETE);
         var rendered = generator.render(prepared);
         return files.storeInvoice(

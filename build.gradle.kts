@@ -167,15 +167,19 @@ val peopleRoutePackages = peopleFeatures.map { "dev.chojo.ember.feature.$it.rout
 /** The service tests of the finance feature, run as a suite of their own for the same reason. */
 val financeServicePackages = listOf("dev.chojo.ember.feature.finance.service.*")
 
+/** The service tests of lending, run as a suite of their own, since the rest of the service tests would outgrow their time with them. */
+val lendingServicePackages = listOf("dev.chojo.ember.feature.lending.service.*")
+
 val testSuites = listOf(
     TestSuite("testRepositories", "Runs the repository tests", listOf("*.repository.*")),
-    TestSuite("testServices", "Runs the service tests the people suite leaves", listOf("*.service.*"), excludes = peopleServicePackages + financeServicePackages),
+    TestSuite("testServices", "Runs the service tests the people suite leaves", listOf("*.service.*"), excludes = peopleServicePackages + financeServicePackages + lendingServicePackages),
     TestSuite(
         "testPeopleServices",
         "Runs the service tests of accounts, members, appointments, documents and signing",
         peopleServicePackages,
     ),
     TestSuite("testFinanceServices", "Runs the service tests of the finance feature", financeServicePackages),
+    TestSuite("testLendingServices", "Runs the service tests of the lending feature", lendingServicePackages),
     TestSuite(
         "testPeopleRoutes",
         "Runs the route tests of accounts, members, appointments, documents and signing",

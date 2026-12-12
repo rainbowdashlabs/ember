@@ -5,9 +5,9 @@
  */
 package dev.chojo.ember.tracking.engine;
 
-import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.knowledgebase.entity.KbFileType;
+import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import dev.chojo.ember.tracking.DataTracking;
@@ -196,21 +196,14 @@ class GenericTableExporterTest extends RepositoryTestBase {
 
         assertEquals(
                 List.of(request.id()),
-                exporter.export("federation_lending_request", lending.id(), 0, 100).stream()
+                exporter.export("lending_request", lending.id(), 0, 100).stream()
                         .map(row -> row.get("id"))
                         .toList());
+        assertEquals(2, exporter.export("lending_request", asking.id(), 0, 100).size());
         assertEquals(
-                2,
-                exporter.export("federation_lending_request", asking.id(), 0, 100)
-                        .size());
+                1, exporter.export("lending_request_item", lending.id(), 0, 100).size());
         assertEquals(
-                1,
-                exporter.export("federation_lending_request_item", lending.id(), 0, 100)
-                        .size());
-        assertEquals(
-                1,
-                exporter.export("federation_lending_request_item", asking.id(), 0, 100)
-                        .size());
+                1, exporter.export("lending_request_item", asking.id(), 0, 100).size());
     }
 
     /**

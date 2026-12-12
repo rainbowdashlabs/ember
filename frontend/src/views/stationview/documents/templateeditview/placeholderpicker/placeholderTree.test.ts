@@ -59,6 +59,20 @@ describe('the placeholders a template can name', () => {
         expect(offered).not.toContain('member.pronoun.subject')
         expect(offered).toContain('generatedBy.email')
     })
+
+    it('offers the values of a loan to an invoice and a rental agreement only, and no finance value to a rental agreement', () => {
+        const finance = placeholderOf('finance.amount', PlaceholderCategory.FINANCE, ['Finanzen', 'Betrag'])
+        const loan = placeholderOf('loan.borrowerName', PlaceholderCategory.LOAN, ['Ausleihe', 'Name der ausleihenden Person'])
+        const catalogue = [...CATALOGUE, finance, loan]
+
+        const agreement = keys(placeholdersOfTemplate(catalogue, false, TemplateFinanceKind.RENTAL_AGREEMENT))
+        expect(agreement).toContain('loan.borrowerName')
+        expect(agreement).not.toContain('finance.amount')
+        expect(agreement).not.toContain('member.calledName')
+        expect(keys(placeholdersOfTemplate(catalogue, false, TemplateFinanceKind.INVOICE))).toContain('loan.borrowerName')
+        expect(keys(placeholdersOfTemplate(catalogue, false, TemplateFinanceKind.DONATION_RECEIPT))).not.toContain('loan.borrowerName')
+        expect(keys(placeholdersOfTemplate(catalogue, false))).not.toContain('loan.borrowerName')
+    })
 })
 
 describe('the path the picker walks', () => {

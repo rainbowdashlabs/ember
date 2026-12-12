@@ -94,15 +94,25 @@ export interface InventoryRoutes {
     lendingRequest?: string
     /** The station's own offer, product by product, with its sharing and texts. */
     lendingOffer?: string
-    /** The lending catalog: every partner's gear as products. */
-    lendingCatalog?: string
-    /** One partner product of the lending catalog. */
-    lendingProduct?: string
-    /** The station's cart of gear to borrow. */
-    lendingCart?: string
     /** What the station currently puts on offer to its partners. Absent at an association for the same reason. */
     lendingShares?: string
+    /** The station's own gear as its members borrow it. Absent at an association for the same reason. */
+    lendingOwn?: string
+    lendingOwnProduct?: string
+    lendingOwnCart?: string
+    /** The member's own loans from the station. */
+    lendingOwnLoans?: string
+    lendingOwnLoan?: string
 }
+
+/** The pages on which a member borrows the station's own gear and follows their loans. */
+export const OWN_LENDING_ROUTES = {
+    lendingOwn: 'inventory-lending-own',
+    lendingOwnProduct: 'inventory-lending-own-product',
+    lendingOwnCart: 'inventory-lending-own-cart',
+    lendingOwnLoans: 'inventory-lending-own-loans',
+    lendingOwnLoan: 'inventory-lending-own-loan',
+} as const
 
 export const STATION_INVENTORY_ROUTES: InventoryRoutes = {
     manage: 'inventory-manage',
@@ -134,10 +144,8 @@ export const STATION_INVENTORY_ROUTES: InventoryRoutes = {
     lendingBlocksCreate: 'inventory-lending-blocks-create',
     lendingRequest: 'inventory-lending-request',
     lendingOffer: 'inventory-lending-offer',
-    lendingCatalog: 'inventory-lending-catalog',
-    lendingProduct: 'inventory-lending-product',
-    lendingCart: 'inventory-lending-cart',
     lendingShares: 'inventory-lending-shares',
+    ...OWN_LENDING_ROUTES,
 }
 
 const INVENTORY_ROUTES: InjectionKey<InventoryRoutes> = Symbol('inventoryRoutes')

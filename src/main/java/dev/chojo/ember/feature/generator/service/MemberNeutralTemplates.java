@@ -68,7 +68,7 @@ public class MemberNeutralTemplates {
      *         partners are asked to sign
      */
     public boolean asksMemberSideToSign(DocumentTemplate template) {
-        return signers(templates.contentOf(template)).anyMatch(role -> role != SignatureRole.ISSUER);
+        return signers(templates.contentOf(template)).anyMatch(MemberNeutralTemplates::memberSide);
     }
 
     /**
@@ -118,7 +118,16 @@ public class MemberNeutralTemplates {
         return cell.restriction() != null || cell.guardianCondition() != null;
     }
 
-    private static Stream<SignatureRole> signers(TemplateContent content) {
+    /** Whether a signer is the member or a guardian, rather than the issuer or the borrower of a loan. */
+    private static boolean memberSide(SignatureRole role) {
+        return role != SignatureRole.ISSUER && role != SignatureRole.BORROWER;
+    }
+
+    /**
+     * @param content the content of a template
+     * @return who its signature lines or fields ask to sign, once per line or field
+     */
+    static Stream<SignatureRole> signers(TemplateContent content) {
         return switch (content) {
             case LetterContent letter ->
                 cells(letter).map(MemberNeutralTemplates::signerOf).filter(Objects::nonNull);

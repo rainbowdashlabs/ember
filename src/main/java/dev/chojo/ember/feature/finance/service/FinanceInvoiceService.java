@@ -51,7 +51,6 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -59,6 +58,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * The invoices kept with a station's finances.
@@ -158,15 +158,11 @@ public class FinanceInvoiceService {
     public Set<Integer> readableAmong(StationSession session, Collection<Integer> invoiceIds) {
         if (invoiceIds.isEmpty()) return Set.of();
         var reader = reader(access.actorOf(session));
-        var readable = new HashSet<Integer>();
-        for (int id : invoiceIds) {
-            invoices.findById(id)
-                    .filter(invoice -> invoice.stationId() == session.stationId())
-                    .filter(invoice -> !reader.unapprovedReceipt(invoice))
-                    .filter(reader::reads)
-                    .ifPresent(invoice -> readable.add(invoice.id()));
-        }
-        return readable;
+        return invoices.findByIds(session.stationId(), invoiceIds).stream()
+                .filter(invoice -> !reader.unapprovedReceipt(invoice))
+                .filter(reader::reads)
+                .map(FinanceInvoice::id)
+                .collect(Collectors.toSet());
     }
 
     /**

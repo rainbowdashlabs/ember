@@ -12,7 +12,9 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import type {NewCartLine} from '@/api/generated/schema'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import {useLendingCart} from '@/composables/useLendingCart'
+import {useCatalogCart} from '@/composables/useCatalogCart'
+import type {CatalogSource} from '@/components/lending/catalogSource'
+import {useCatalogSource} from '@/composables/useCatalogSource'
 
 /** Puts a chosen number of one row in the cart, up to what can still go in. */
 const props = defineProps<{
@@ -24,10 +26,13 @@ const props = defineProps<{
   name: string
   /** What the cart already holds of the row, or null for nothing. */
   heldText: string | null
+  /** The catalog the gear comes from, where it is not the one of the page. */
+  source?: CatalogSource
 }>()
 
 const {t} = useI18n()
-const cart = useLendingCart()
+const source = useCatalogSource(() => props.source)
+const cart = useCatalogCart(source)
 const quantity = ref(1)
 watch(() => props.left, value => { quantity.value = Math.min(Math.max(1, quantity.value), Math.max(1, value)) })
 
@@ -40,7 +45,7 @@ const {run, running, failure} = useAsyncAction(() => cart.add({...props.line, qu
       <QuantityStepper v-model="quantity" :max="Math.max(1, left)" :disabled="left < 1"
                        :label="t('lendingCart.quantityOf', {name})"/>
       <PrimaryButton :icon="['fas', 'cart-shopping']" :disabled="left < 1 || running" data-testid="lending-cart-add" @click="run()">
-        {{ t('lendingCart.add') }}
+        {{ t(source.labels.list.add) }}
       </PrimaryButton>
     </div>
     <MutedText v-if="heldText" data-testid="lending-row-in-cart">{{ heldText }}</MutedText>

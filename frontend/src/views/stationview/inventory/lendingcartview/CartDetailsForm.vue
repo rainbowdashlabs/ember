@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
-import {ref, useId, watch} from 'vue'
+import {computed, ref, useId, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import DateInput from '@/components/input/datetime/DateInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
@@ -12,13 +12,16 @@ import TextAreaInput from '@/components/input/text/TextAreaInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import type {CartDetails} from '@/api/generated/schema'
+import {lastAllowedDay} from '@/components/lending/loanPeriod'
 
 /**
  * The days, the occasion and the note the whole cart asks with. A day is kept as soon as it is
- * picked, a text once its field is left.
+ * picked, a text once its field is left. Where the list may last only so long, the last day cannot be picked later.
  */
 const props = defineProps<{
   details: Required<{[K in keyof CartDetails]: string}>
+  /** The days the list may last at most, where it is bounded. */
+  longestDays?: number | null
   disabled?: boolean
 }>()
 
@@ -30,6 +33,8 @@ const {t} = useI18n()
 const ids = {from: useId(), to: useId(), occasion: useId(), note: useId()}
 const draft = ref({...props.details})
 watch(() => props.details, next => { draft.value = {...next} })
+
+const lastDay = computed(() => lastAllowedDay(draft.value.dateFrom, props.longestDays))
 
 function save() {
   const next = draft.value
@@ -53,10 +58,11 @@ function save() {
       </div>
       <div class="space-y-1">
         <FieldLabel :for="ids.to">{{ t('lending.dateTo') }}</FieldLabel>
-        <DateInput :id="ids.to" v-model="draft.dateTo" :min="draft.dateFrom || undefined" :disabled="disabled"
+        <DateInput :id="ids.to" v-model="draft.dateTo" :min="draft.dateFrom || undefined" :max="lastDay" :disabled="disabled"
                    data-testid="lending-cart-to" @update:model-value="save"/>
       </div>
     </div>
+    <MutedText v-if="longestDays" tag="p" data-testid="lending-cart-longest">{{ t('lendingCartPage.longestHint', {count: longestDays}) }}</MutedText>
     <div class="space-y-1">
       <FieldLabel :for="ids.occasion">{{ t('lendingCartPage.occasion') }}</FieldLabel>
       <TextInput :id="ids.occasion" v-model="draft.occasion" :disabled="disabled" :placeholder="t('lendingCartPage.occasionPlaceholder')"

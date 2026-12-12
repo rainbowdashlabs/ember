@@ -24,10 +24,13 @@ import java.util.List;
  * @param from        when the gear goes, the occurrence's start less the lead
  * @param to          when it is back, the occurrence's end plus the trail
  * @param own         how many of the station's own pieces are free for that window
+ * @param reserved    how many of the station's own pieces are set aside for this appointment over that
+ *                    window, which counts towards the line beside the free ones
  * @param borrowed    how many pieces are already here on loan against this line
  * @param outstanding how many pieces have been asked of a partner and not yet arrived
  * @param stock       how many pieces of this kind the station holds at all
- * @param claimed     how much of that stock is spoken for over the window
+ * @param claimed     how much of that stock is spoken for over the window by others than this
+ *                    appointment's own reservations
  * @param overClaim   the appointments that have promised the same stock to somebody else
  */
 public record NeedCoverage(
@@ -36,6 +39,7 @@ public record NeedCoverage(
         Instant from,
         Instant to,
         int own,
+        int reserved,
         int borrowed,
         int outstanding,
         int stock,
@@ -49,7 +53,7 @@ public record NeedCoverage(
      */
     @JsonProperty("missing")
     public int missing() {
-        return Math.max(0, need.quantity() - own - borrowed - outstanding);
+        return Math.max(0, need.quantity() - own - reserved - borrowed - outstanding);
     }
 
     /**

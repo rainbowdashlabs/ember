@@ -7,6 +7,7 @@
 import {computed, onBeforeUnmount, ref} from 'vue'
 import {useDebounceFn, useEventListener} from '@vueuse/core'
 import {useI18n} from 'vue-i18n'
+import {formatCents} from '@/util/price'
 import {useRoute, useRouter} from 'vue-router'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
@@ -17,22 +18,28 @@ import ButtonRow from '@/components/button/ButtonRow.vue'
 import StationBadge from '@/components/badge/StationBadge.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
-import * as carts from '@/api/lendingCart'
-import type {CartDetails, CartLineCheck, CartView, CheckoutView} from '@/api/generated/schema'
+import type {CartDetails, CartLineCheck, CartView} from '@/api/generated/schema'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
-import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
-import {useLendingCart} from '@/composables/useLendingCart'
+import {useCatalogCart} from '@/composables/useCatalogCart'
+import {servingSource, type CatalogCheckout, type CatalogSource} from '@/components/lending/catalogSource'
+import {useCatalogSource} from '@/composables/useCatalogSource'
 import CartDetailsForm from './lendingcartview/CartDetailsForm.vue'
 import CartLineRow from './lendingcartview/CartLineRow.vue'
 import CheckoutOutcome from './lendingcartview/CheckoutOutcome.vue'
 import {checkoutBlock, groupByStation, recount} from './lendingcartview/cartGroups'
 
+/** The list of a catalog: its lines by lending station, what is free of them on its days, and sending it. */
+const props = defineProps<{
+  /** The catalog the list belongs to, where it is not the one of the page. */
+  source?: CatalogSource
+}>()
+
 const {t} = useI18n()
 const route = useRoute()
 const router = useRouter()
-const routes = useInventoryRoutes()
-const cart = useLendingCart()
+const source = useCatalogSource(() => props.source)
+const cart = useCatalogCart(source)
 
 const STALE_AFTER_MS = 60_000
 const RECHECK_DELAY_MS = 400
@@ -42,7 +49,7 @@ const checkedAt = ref(0)
 const daysPending = ref(false)
 const left = ref(false)
 onBeforeUnmount(() => { left.value = true })
-const outcome = ref<CheckoutView | null>(null)
+const sent = ref<CatalogCheckout | null>(null)
 
 const {loading, failure} = useAsyncLoader(async (isCurrent) => {
   const loaded = await cart.load()
@@ -67,7 +74,7 @@ const {run: recheck, running: checking, failure: checkFailure} = useAsyncAction(
   daysPending.value = false
   checks.value = null
   if (cart.lines.value.length === 0) return
-  const answer = await carts.checkCart()
+  const answer = await source.value.cart.check()
   checks.value = new Map(answer.map(check => [check.lineId, check]))
   checkedAt.value = Date.now()
 }, {coalesce: true})
@@ -95,7 +102,7 @@ useEventListener(document, 'visibilitychange', recheckWhenStale)
 useEventListener(window, 'focus', recheckWhenStale)
 
 const {run: change, running: changing, failure: changeFailure} = useAsyncAction(async (step: () => Promise<unknown>) => {
-  outcome.value = null
+  sent.value = null
   await step()
 })
 
@@ -109,7 +116,7 @@ function remove(lineId: number) {
 
 const {run: checkout, running: sending, failure: sendFailure} = useAsyncAction(async () => {
   try {
-    outcome.value = await carts.checkoutCart()
+    sent.value = await source.value.cart.checkout()
     await cart.reload()
   } finally {
     void recheck()
@@ -117,6 +124,18 @@ const {run: checkout, running: sending, failure: sendFailure} = useAsyncAction(a
 })
 
 const groups = computed(() => groupByStation(cart.lines.value))
+
+/** The source a station's lines belong to, which names their group: a partner station, or the own one. */
+function servingOf(stationId: string): CatalogSource {
+  return servingSource(source.value.parts ?? [source.value], stationId)
+}
+
+/** The non-binding price of the list over its days, where the catalog carries prices and the list has one. */
+const estimate = computed(() => {
+  const cents = cart.cart.value?.estimateCents
+  if (!source.value.showsPrices || cents == null) return ''
+  return t('lendingOwn.listEstimate', {price: formatCents(cents)})
+})
 const details = computed(() => ({
   dateFrom: cart.cart.value?.dateFrom ?? '',
   dateTo: cart.cart.value?.dateTo ?? '',
@@ -147,22 +166,22 @@ function saveDetails(next: CartDetails) {
 }
 
 function backToCatalog() {
-  void router.push({name: routes.lendingCatalog, query: route.query})
+  void router.push(source.value.routes.catalog(route.query))
 }
 
 </script>
 
 <template>
-  <ViewContent :title="t('pages.inventory-lending-cart.title')" :subtitle="t('pages.inventory-lending-cart.subtitle')">
+  <ViewContent :title="t(source.labels.cartTitle)" :subtitle="t(source.labels.cartSubtitle)">
     <SecondaryButton :icon="['fas', 'chevron-left']" class="mb-4" @click="backToCatalog">{{ t('lendingProduct.back') }}</SecondaryButton>
-    <CheckoutOutcome v-if="outcome" :outcome="outcome" class="mb-4"/>
+    <CheckoutOutcome v-if="sent" :outcome="sent.outcome" :loans="sent.loans" class="mb-4"/>
     <AsyncSection :failure="failure" :loading="loading" :empty="cart.lines.value.length === 0"
-                  :empty-message="t('lendingCartPage.empty')">
+                  :empty-message="t(source.labels.list.empty)">
       <div class="space-y-6">
         <section v-for="group in groups" :key="group.stationId" class="space-y-2" data-testid="lending-cart-station">
           <div class="flex flex-wrap items-center gap-2">
-            <SubHeader>{{ t('lendingCartPage.requestTo') }}</SubHeader>
-            <StationBadge :station-name="group.stationName"/>
+            <SubHeader>{{ t(servingOf(group.stationId).labels.list.groupTitle) }}</SubHeader>
+            <StationBadge v-if="servingOf(group.stationId).showsStations" :station-name="group.stationName"/>
           </div>
           <ul class="divide-y divide-(--border) rounded-theme border border-(--border)">
             <CartLineRow v-for="line in group.lines" :key="line.id" :line="line" :check="lineChecks?.get(line.id)" :busy="busy"
@@ -172,9 +191,10 @@ function backToCatalog() {
         </section>
         <section class="space-y-2">
           <SubHeader>{{ t('lendingCartPage.forAll') }}</SubHeader>
-          <CartDetailsForm :details="details" :disabled="busy" @change="saveDetails"/>
+          <CartDetailsForm :details="details" :longest-days="cart.cart.value?.longestDays" :disabled="busy" @change="saveDetails"/>
         </section>
         <FailureAlert :failure="changeFailure ?? checkFailure ?? sendFailure"/>
+        <p v-if="estimate" class="font-medium" data-testid="lending-cart-estimate">{{ estimate }}</p>
         <MutedText v-if="blockHint" tag="p" data-testid="lending-cart-block">{{ blockHint }}</MutedText>
         <ButtonRow align="end">
           <SecondaryButton :icon="['fas', 'rotate']" :disabled="checking || busy" @click="recheck()">

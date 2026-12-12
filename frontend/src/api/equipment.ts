@@ -9,10 +9,13 @@ import type {
     EquipmentChoices,
     EquipmentHandover,
     EquipmentNeed,
+    KindOffers,
     NeedCoverage,
     NeedRequest,
     NeedUpdate,
     Recommendation,
+    Reservation,
+    ReservationAsk,
     RecheckResponse,
 } from './generated/schema'
 
@@ -27,6 +30,32 @@ export async function list(eventId: number): Promise<EquipmentNeed[]> {
 export async function coverage(eventId: number, date: string): Promise<NeedCoverage[]> {
     const res = await client.get<NeedCoverage[]>(`/events/${eventId}/equipment/coverage`, {params: {date}})
     return res.data
+}
+
+/** What the station has free of its own gear per kind and as whole sets on one date of an appointment. */
+export async function ownOffers(eventId: number, date: string): Promise<KindOffers> {
+    const res = await client.get<KindOffers>(`/events/${eventId}/equipment/own-offers`, {params: {date}})
+    return res.data
+}
+
+/** The own gear set aside for one date of an appointment. */
+export async function reservations(eventId: number, date: string): Promise<Reservation[]> {
+    const res = await client.get<Reservation[]>(`/events/${eventId}/equipment/reservations`, {params: {date}})
+    return res.data
+}
+
+/**
+ * Sets own gear aside for one date of an appointment, all parts or none: one offer, or every part of a set. Each part
+ * is a number of a kind or inventory, or chosen pieces, and may name the line it answers.
+ */
+export async function reserve(eventId: number, date: string, parts: ReservationAsk[]): Promise<Reservation[]> {
+    const res = await client.post<Reservation[]>(`/events/${eventId}/equipment/reservations`, {parts}, {params: {date}})
+    return res.data
+}
+
+/** Gives back own gear set aside for an appointment. */
+export async function releaseReservation(eventId: number, reservationId: number): Promise<void> {
+    await client.delete(`/events/${eventId}/equipment/reservations/${reservationId}`)
 }
 
 /** What a line of the appointment can ask for, readable by whoever may edit the appointment. */

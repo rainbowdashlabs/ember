@@ -114,9 +114,15 @@ public enum StationPermission implements RouteRole {
     INVENTORY_LENDING_REQUEST(StationModule.INVENTORY_LENDING),
 
     /**
+     * Allows borrowing gear from the own station: its catalog at the members' level, an own list of what to borrow,
+     * and the own loans.
+     */
+    INVENTORY_LENDING_MEMBER(StationModule.INVENTORY_LENDING),
+
+    /**
      * Allows managing inventory lending requests
      */
-    INVENTORY_LENDING_MANAGER(StationModule.INVENTORY_LENDING, INVENTORY_LENDING_REQUEST),
+    INVENTORY_LENDING_MANAGER(StationModule.INVENTORY_LENDING, INVENTORY_LENDING_REQUEST, INVENTORY_LENDING_MEMBER),
 
     /**
      * Allows editing all inventory data of users

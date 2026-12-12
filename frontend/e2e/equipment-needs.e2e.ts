@@ -189,6 +189,54 @@ test.describe('Appointment equipment', () => {
     })
 
     /**
+     * The station's own gear comes first on the collecting screen and is reserved at once for the line that
+     * asks for it: the blue radios free on that day, which the line counts, are set aside for it, the line
+     * reads them as reserved, and giving them back frees them again.
+     */
+    test('own gear is reserved for the line on the collecting screen and given back from the list',
+        async ({managerPage: page}) => {
+            const headers = await apiHeaders(page)
+            const start = inDays(56)
+            const artId = await blueRadios(page.request, headers)
+            const eventId = await appointment(page.request, headers, `Eigenes ${Date.now()}`, start)
+            await page.request.post(`/api/v1/events/${eventId}/equipment`, {
+                headers,
+                data: {artId, quantity: 8, leadMinutes: 0, trailMinutes: 0},
+            })
+
+            await page.goto(`/org/events/${eventId}/${dayOf(start)}`)
+            await expect(page.getByTestId('app-shell')).toBeVisible()
+            await page.getByRole('tab', {name: 'Ausrüstung'}).click()
+            await page.getByTestId('equipment-borrow').click()
+
+            const own = page.getByTestId('own-stock-offers')
+            await expect(own, 'the own gear comes before the partners').toBeVisible()
+            const blue = own.getByTestId('partner-offer').filter({hasText: 'Funkgerät blau'})
+            await expect(blue, 'what the line counts is offered to it').toContainText(' frei')
+            const free = Number((await blue.textContent())?.match(/(\d+) frei/)?.[1])
+            expect(free, 'some blue radios are free on that day').toBeGreaterThan(0)
+            const reserved = Math.min(free, 8)
+            await blue.getByTestId('offer-add').click()
+
+            const reservation = page.getByTestId('collected-reservation')
+            await expect(reservation, 'as many as the line takes are set aside at once, without a request')
+                .toContainText(`${reserved}x Funkgerät blau`)
+            await expect(page.getByTestId('collected-send'), 'nothing is asked of a partner').toHaveCount(0)
+
+            await page.goto(`/org/events/${eventId}/${dayOf(start)}`)
+            await page.getByRole('tab', {name: 'Ausrüstung'}).click()
+            await expect(page.getByText(`reserviert: ${reserved}`), 'the line counts what is reserved for it').toBeVisible()
+
+            await page.getByTestId('equipment-borrow').click()
+            await page.getByTestId('collected-release').click()
+            await expect(page.getByTestId('collected-reservation'), 'the reservation is given back').toHaveCount(0)
+            await expect(page.getByTestId('own-stock-offers').getByTestId('partner-offer').filter({hasText: 'Funkgerät blau'}))
+                .toContainText(`${free} frei`)
+
+            await page.request.delete(`/api/v1/events/${eventId}`, {headers})
+        })
+
+    /**
      * The collecting screen is reached from an appointment, and that is what fixes the occurrence the
      * request is for. Opened without one it used to offer a button that could never do anything and
      * showed nothing about why.

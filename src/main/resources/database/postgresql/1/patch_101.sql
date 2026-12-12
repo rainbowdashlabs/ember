@@ -2318,3 +2318,825 @@ ALTER TABLE ember_schema.waiting_list
     ADD COLUMN join_tag_id INT REFERENCES ember_schema.user_tag (id) ON DELETE SET NULL;
 
 COMMENT ON COLUMN ember_schema.waiting_list.join_tag_id IS 'Tag given to members when they join the station from this list.';
+
+-- Lending: the loans, their messages, the share rules and the blocks belong to lending itself, whoever borrows,
+-- and lose the federation prefix. Indexes, sequences and constraints follow the names of their tables.
+
+ALTER TABLE ember_schema.federation_lending_request RENAME TO lending_request;
+ALTER TABLE ember_schema.federation_lending_request_item RENAME TO lending_request_item;
+ALTER TABLE ember_schema.federation_lending_request_item_assignment RENAME TO lending_request_item_assignment;
+ALTER TABLE ember_schema.federation_lending_message RENAME TO lending_message;
+ALTER TABLE ember_schema.federation_inventory_share RENAME TO inventory_share;
+ALTER TABLE ember_schema.federation_inventory_share_target RENAME TO inventory_share_target;
+ALTER TABLE ember_schema.federation_inventory_share_target_group RENAME TO inventory_share_target_group;
+ALTER TABLE ember_schema.federation_inventory_block RENAME TO inventory_block;
+ALTER TABLE ember_schema.federation_inventory_block_item RENAME TO inventory_block_item;
+
+DO
+$$
+    DECLARE
+        object RECORD;
+    BEGIN
+        FOR object IN
+            SELECT c.relname, c.relkind
+            FROM pg_class c
+                     JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = 'ember_schema'
+              AND c.relkind IN ('i', 'S')
+              AND c.relname ~ '^(idx_|uq_)?federation_(lending_|inventory_share|inventory_block)'
+            LOOP
+                EXECUTE format('ALTER %s ember_schema.%I RENAME TO %I',
+                               CASE object.relkind WHEN 'i' THEN 'INDEX' ELSE 'SEQUENCE' END,
+                               object.relname,
+                               regexp_replace(object.relname, '^(idx_|uq_)?federation_', '\1'));
+            END LOOP;
+        FOR object IN
+            SELECT con.conname, con.conrelid::REGCLASS AS owner
+            FROM pg_constraint con
+                     JOIN pg_namespace n ON n.oid = con.connamespace
+            WHERE n.nspname = 'ember_schema'
+              AND con.conname ~ '^(idx_|uq_)?federation_(lending_|inventory_share|inventory_block)'
+            LOOP
+                EXECUTE format('ALTER TABLE %s RENAME CONSTRAINT %I TO %I',
+                               object.owner,
+                               object.conname,
+                               regexp_replace(object.conname, '^(idx_|uq_)?federation_', '\1'));
+            END LOOP;
+    END
+$$;
+
+CREATE OR REPLACE FUNCTION ember_schema.inventory_block_drop_emptied() RETURNS TRIGGER AS
+$$
+BEGIN
+    DELETE
+    FROM ember_schema.inventory_block b
+    WHERE b.id = OLD.block_id
+      AND NOT EXISTS (SELECT 1 FROM ember_schema.inventory_block_item bi WHERE bi.block_id = OLD.block_id);
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER federation_inventory_block_drop_emptied ON ember_schema.inventory_block_item;
+DROP FUNCTION ember_schema.federation_inventory_block_drop_emptied();
+
+CREATE TRIGGER inventory_block_drop_emptied
+    AFTER DELETE
+    ON ember_schema.inventory_block_item
+    FOR EACH ROW
+EXECUTE FUNCTION ember_schema.inventory_block_drop_emptied();
+
+COMMENT ON TABLE ember_schema.lending_request IS
+    'A loan of the station that lends, from the request through handing over to the return.';
+COMMENT ON COLUMN ember_schema.lending_request.status IS
+    'Where the loan stands: REQUESTED, APPROVED, DECLINED, LENT, RETURNED or CLOSED.';
+COMMENT ON TABLE ember_schema.lending_request_item IS 'One line of a loan: a piece, a number of a kind or a number out of an inventory.';
+COMMENT ON TABLE ember_schema.lending_message IS 'A message written on a loan.';
+COMMENT ON TABLE ember_schema.inventory_share IS 'A rule of what a station lends: an inventory, a kind or a piece, granted or withheld.';
+COMMENT ON COLUMN ember_schema.inventory_share.inventory_id IS
+    'The inventory the rule covers. Exactly one of inventory_id, art_id and item_id is set.';
+COMMENT ON TABLE ember_schema.inventory_share_target IS 'A partner station a share rule names.';
+COMMENT ON TABLE ember_schema.inventory_block IS 'Days on which gear is held back from lending.';
+
+-- Lending: sharing levels and terms per level. Every rule so far was one for partner stations.
+
+ALTER TABLE ember_schema.inventory_share
+    ADD COLUMN audience TEXT NOT NULL DEFAULT 'PARTNERS',
+    ADD CONSTRAINT inventory_share_audience CHECK (audience IN ('PARTNERS', 'MEMBERS', 'PUBLIC')),
+    ADD CONSTRAINT inventory_share_names_partners_only CHECK (audience = 'PARTNERS' OR share_scope = 'ALL_PARTNERS');
+
+DROP INDEX ember_schema.uq_inventory_share_inventory;
+DROP INDEX ember_schema.uq_inventory_share_art;
+DROP INDEX ember_schema.uq_inventory_share_item;
+
+CREATE UNIQUE INDEX uq_inventory_share_inventory
+    ON ember_schema.inventory_share (station_id, audience, inventory_id)
+    WHERE inventory_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_inventory_share_art
+    ON ember_schema.inventory_share (station_id, audience, art_id)
+    WHERE art_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_inventory_share_item
+    ON ember_schema.inventory_share (station_id, audience, item_id)
+    WHERE item_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.inventory_share.audience IS
+    'Who the rule is for: PARTNERS (partner stations), MEMBERS (the station''s members) or PUBLIC (guests). The levels are independent. Only PARTNERS rules name single partners or groups.';
+
+CREATE TABLE ember_schema.lending_terms
+(
+    id              SERIAL PRIMARY KEY,
+    station_id      INTEGER NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    audience        TEXT    NOT NULL,
+    inventory_id    INTEGER NULL REFERENCES ember_schema.inventory (id) ON DELETE CASCADE,
+    art_id          INTEGER NULL REFERENCES ember_schema.inventory_art (id) ON DELETE CASCADE,
+    item_id         INTEGER NULL REFERENCES ember_schema.inventory_item (id) ON DELETE CASCADE,
+    price_cents     INTEGER NULL,
+    price_unit      TEXT    NULL,
+    price_note      TEXT    NULL,
+    max_per_request INTEGER NULL,
+    position        INTEGER NOT NULL DEFAULT 0,
+    CONSTRAINT lending_terms_audience CHECK (audience IN ('MEMBERS', 'PUBLIC')),
+    CONSTRAINT lending_terms_one_level CHECK (num_nonnulls(inventory_id, art_id, item_id) = 1),
+    CONSTRAINT lending_terms_price CHECK (price_cents IS NULL OR price_cents >= 0),
+    CONSTRAINT lending_terms_unit CHECK (price_unit IN ('PER_RENTAL', 'PER_DAY', 'PER_WEEKEND')),
+    CONSTRAINT lending_terms_priced CHECK ((price_cents IS NULL) = (price_unit IS NULL)),
+    CONSTRAINT lending_terms_max CHECK (max_per_request IS NULL OR max_per_request > 0)
+);
+
+CREATE UNIQUE INDEX uq_lending_terms_inventory
+    ON ember_schema.lending_terms (station_id, audience, inventory_id)
+    WHERE inventory_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_lending_terms_art
+    ON ember_schema.lending_terms (station_id, audience, art_id)
+    WHERE art_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_lending_terms_item
+    ON ember_schema.lending_terms (station_id, audience, item_id)
+    WHERE item_id IS NOT NULL;
+CREATE INDEX idx_lending_terms_art ON ember_schema.lending_terms (art_id) WHERE art_id IS NOT NULL;
+CREATE INDEX idx_lending_terms_item ON ember_schema.lending_terms (item_id) WHERE item_id IS NOT NULL;
+CREATE INDEX idx_lending_terms_inventory ON ember_schema.lending_terms (inventory_id) WHERE inventory_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.lending_terms IS
+    'What members or guests pay and may ask for at most, for an inventory, a kind or a piece. The most specific row of a level wins. No row means no price is shown. Partner stations get no terms.';
+COMMENT ON COLUMN ember_schema.lending_terms.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.lending_terms.station_id IS 'References the station that lends.';
+COMMENT ON COLUMN ember_schema.lending_terms.audience IS 'Whose terms these are: MEMBERS or PUBLIC.';
+COMMENT ON COLUMN ember_schema.lending_terms.inventory_id IS 'References the inventory the terms cover, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_terms.art_id IS 'References the kind the terms cover, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_terms.item_id IS 'References the single piece the terms cover, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_terms.price_cents IS 'The price in cents, informational only. NULL for no price.';
+COMMENT ON COLUMN ember_schema.lending_terms.price_unit IS 'What the price is for: PER_RENTAL, PER_DAY or PER_WEEKEND. NULL exactly when there is no price.';
+COMMENT ON COLUMN ember_schema.lending_terms.price_note IS 'A note shown with the price, such as a deposit to bring in cash, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_terms.max_per_request IS 'How many may be asked for in one request at most, or NULL for no limit.';
+COMMENT ON COLUMN ember_schema.lending_terms.position IS 'Where the gear stands in the list shown to this level, lowest first.';
+
+-- Lending: one loan model for stations, members and guests
+
+ALTER TABLE ember_schema.lending_request
+    ALTER COLUMN requesting_station_uid DROP NOT NULL,
+    ADD COLUMN borrower_kind      TEXT    NOT NULL DEFAULT 'STATION',
+    ADD COLUMN borrower_member_id INTEGER NULL REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    ADD COLUMN borrower_guest_id  INTEGER NULL,
+    ADD COLUMN borrower_name      TEXT    NULL,
+    ADD COLUMN estimate_cents     INTEGER NULL,
+    ADD CONSTRAINT lending_request_borrower_kind CHECK (borrower_kind IN ('STATION', 'MEMBER', 'GUEST')),
+    ADD CONSTRAINT lending_request_borrower CHECK (
+        CASE borrower_kind
+            WHEN 'STATION' THEN requesting_station_uid IS NOT NULL
+                AND borrower_member_id IS NULL
+                AND borrower_guest_id IS NULL
+            WHEN 'MEMBER' THEN requesting_station_uid IS NULL
+                AND borrower_guest_id IS NULL
+                AND borrower_name IS NOT NULL
+            WHEN 'GUEST' THEN requesting_station_uid IS NULL
+                AND borrower_member_id IS NULL
+                AND borrower_name IS NOT NULL
+            END),
+    ADD CONSTRAINT lending_request_estimate CHECK (estimate_cents IS NULL OR estimate_cents >= 0);
+
+CREATE INDEX idx_lending_request_borrower_member
+    ON ember_schema.lending_request (borrower_member_id)
+    WHERE borrower_member_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.lending_request.requesting_station_uid IS
+    'The station that borrows, by its uid, for a loan to a station. NULL for a loan to a member or a guest.';
+COMMENT ON COLUMN ember_schema.lending_request.borrower_kind IS
+    'Who borrows: STATION (a station, named by requesting_station_uid), MEMBER (a member of the lending station) or GUEST (somebody from outside).';
+COMMENT ON COLUMN ember_schema.lending_request.borrower_member_id IS
+    'References the member who borrows, for a loan to a member. NULL for other loans and once the member is deleted.';
+COMMENT ON COLUMN ember_schema.lending_request.borrower_guest_id IS
+    'The guest who borrows, for a loan to a guest. NULL for other loans and once the guest is deleted.';
+COMMENT ON COLUMN ember_schema.lending_request.borrower_name IS
+    'The name of the member or guest who borrows, copied when the loan was made and kept for its history. Replaced by a placeholder when the member is deleted. NULL for a loan to a station.';
+COMMENT ON COLUMN ember_schema.lending_request.estimate_cents IS
+    'The non-binding price of the whole loan in cents, worked out from the prices of its lines when it was made. NULL where no price applies.';
+
+ALTER TABLE ember_schema.lending_request_item
+    ADD COLUMN price_cents INTEGER NULL,
+    ADD COLUMN price_unit  TEXT    NULL,
+    ADD COLUMN price_note  TEXT    NULL,
+    ADD CONSTRAINT lending_request_item_price CHECK (price_cents IS NULL OR price_cents >= 0),
+    ADD CONSTRAINT lending_request_item_unit CHECK (price_unit IN ('PER_RENTAL', 'PER_DAY', 'PER_WEEKEND')),
+    ADD CONSTRAINT lending_request_item_priced CHECK ((price_cents IS NULL) = (price_unit IS NULL));
+
+COMMENT ON COLUMN ember_schema.lending_request_item.price_cents IS
+    'The price of the line in cents, copied from the terms when the loan was made, so a later change of the terms leaves it alone. NULL for no price.';
+COMMENT ON COLUMN ember_schema.lending_request_item.price_unit IS
+    'What the price is for: PER_RENTAL, PER_DAY or PER_WEEKEND. NULL exactly when there is no price.';
+COMMENT ON COLUMN ember_schema.lending_request_item.price_note IS
+    'The note shown with the price, copied with it, or NULL.';
+
+ALTER TABLE ember_schema.lending_message
+    ALTER COLUMN sender_station_uid DROP NOT NULL,
+    ADD COLUMN sender_kind TEXT NOT NULL DEFAULT 'STATION',
+    ADD CONSTRAINT lending_message_sender_kind CHECK (sender_kind IN ('STATION', 'MEMBER', 'GUEST')),
+    ADD CONSTRAINT lending_message_sender CHECK ((sender_kind = 'STATION') = (sender_station_uid IS NOT NULL));
+
+COMMENT ON COLUMN ember_schema.lending_message.sender_station_uid IS
+    'The station that wrote the message, by its uid, for a message of a station. NULL for a message of a borrowing member or guest.';
+COMMENT ON COLUMN ember_schema.lending_message.sender_kind IS
+    'Who wrote the message: STATION (one of the stations of the loan), MEMBER (the borrowing member) or GUEST (the borrowing guest).';
+
+-- Lending: pieces on loan to a member or a guest
+
+ALTER TABLE ember_schema.inventory_item
+    ADD COLUMN custody_loan_id INTEGER NULL REFERENCES ember_schema.lending_request (id) ON DELETE SET NULL,
+    DROP CONSTRAINT chk_inventory_item_custody;
+
+ALTER TABLE ember_schema.inventory_item
+    ADD CONSTRAINT chk_inventory_item_custody CHECK (
+        CASE custody
+            WHEN 'WITH_OWNER' THEN custody_station_id IS NULL AND custody_movement_id IS NULL
+                AND assigned_to IS NULL AND lost_at IS NULL
+            WHEN 'AT_STATION' THEN custody_movement_id IS NULL
+                AND assigned_to IS NULL AND lost_at IS NULL
+            WHEN 'WITH_MEMBER' THEN custody_movement_id IS NULL
+                AND lost_at IS NULL
+            WHEN 'WITH_PARTNER' THEN custody_movement_id IS NULL
+                AND assigned_to IS NULL AND lost_at IS NULL
+            WHEN 'ON_LOAN' THEN assigned_to IS NULL AND custody_movement_id IS NULL AND lost_at IS NULL
+            WHEN 'IN_TRANSIT' THEN assigned_to IS NULL AND lost_at IS NULL
+            WHEN 'LOST' THEN custody_movement_id IS NULL AND lost_at IS NOT NULL
+            ELSE FALSE
+            END
+        ),
+    ADD CONSTRAINT chk_inventory_item_custody_loan
+        CHECK (custody = 'ON_LOAN' OR custody_loan_id IS NULL);
+
+CREATE INDEX idx_inventory_item_custody_loan
+    ON ember_schema.inventory_item (custody_loan_id)
+    WHERE custody_loan_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.inventory_item.custody
+    IS 'Who has the item right now: WITH_OWNER in the owner''s own store, AT_STATION held by a station that does not own it, WITH_MEMBER held by a member, WITH_PARTNER lent to a federation partner, ON_LOAN lent to a member or a guest of the station, IN_TRANSIT between two parties, LOST missing and still on the record of whoever had it.';
+COMMENT ON COLUMN ember_schema.inventory_item.custody_loan_id
+    IS 'The loan to a member or a guest holding the item while it is ON_LOAN, null for every other custody. Null while it stands only when that loan has since been removed.';
+
+-- Lending: documents shown publicly. A document of a kind or a piece may be shown to members and the public in the
+-- catalog; borrowers read the open documents of their loan while it runs, without this flag.
+
+ALTER TABLE ember_schema.inventory_attachment
+    ADD COLUMN shared_publicly BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD CONSTRAINT inventory_attachment_internal_stays_private CHECK (NOT (internal AND shared_publicly));
+
+COMMENT ON COLUMN ember_schema.inventory_attachment.shared_publicly IS
+    'Whether members and the public see the document in the lending catalog, on a kind or piece offered to them. Never on an internal document.';
+
+-- Lending: blocks of an appointment
+
+ALTER TABLE ember_schema.inventory_block
+    ADD COLUMN event_id   INTEGER NULL REFERENCES ember_schema.station_event (id) ON DELETE CASCADE,
+    ADD COLUMN event_date DATE    NULL,
+    ADD COLUMN need_id    INTEGER NULL REFERENCES ember_schema.event_equipment_need (id) ON DELETE SET NULL,
+    ADD CONSTRAINT inventory_block_event_date CHECK (event_date IS NULL OR event_id IS NOT NULL),
+    ADD CONSTRAINT inventory_block_need CHECK (need_id IS NULL OR event_id IS NOT NULL);
+
+CREATE INDEX idx_inventory_block_event
+    ON ember_schema.inventory_block (event_id, event_date)
+    WHERE event_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.inventory_block.event_id IS
+    'References the appointment of the station the gear is reserved for, or NULL for a block set by hand. The block goes when the appointment is cancelled or deleted.';
+
+CREATE INDEX idx_inventory_block_need
+    ON ember_schema.inventory_block (need_id)
+    WHERE need_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.inventory_block.need_id IS
+    'References the line of the appointment''s equipment the reservation answers, which counts it as covering that line even where it sets aside a substitute. NULL for a block set by hand, a reservation picked without a line, or once the line is deleted; the reservation then stays for the appointment.';
+COMMENT ON COLUMN ember_schema.inventory_block.event_date IS
+    'The date of the appointment the gear is reserved for, for one date of a series, or NULL for the appointment as a whole.';
+
+-- Lending: members
+-- A member collects what they want to borrow from their own station in a list of their own, beside the one list
+-- the station keeps for its partners. Every list gets an id of its own, and its lines name the list rather than the
+-- station.
+
+ALTER TABLE ember_schema.lending_cart
+    ADD COLUMN id        SERIAL,
+    ADD COLUMN member_id INTEGER NULL REFERENCES ember_schema.station_member (id) ON DELETE CASCADE;
+
+ALTER TABLE ember_schema.lending_cart_line
+    ADD COLUMN cart_id INTEGER NULL;
+
+UPDATE ember_schema.lending_cart_line line
+SET cart_id = cart.id
+FROM ember_schema.lending_cart cart
+WHERE cart.station_id = line.station_id
+  AND cart.member_id IS NULL;
+
+ALTER TABLE ember_schema.lending_cart_line
+    DROP COLUMN station_id;
+
+ALTER TABLE ember_schema.lending_cart
+    DROP CONSTRAINT lending_cart_pkey,
+    ADD PRIMARY KEY (id);
+
+CREATE UNIQUE INDEX uq_lending_cart_station
+    ON ember_schema.lending_cart (station_id)
+    WHERE member_id IS NULL;
+
+CREATE UNIQUE INDEX uq_lending_cart_member
+    ON ember_schema.lending_cart (station_id, member_id)
+    WHERE member_id IS NOT NULL;
+
+ALTER TABLE ember_schema.lending_cart_line
+    ALTER COLUMN cart_id SET NOT NULL,
+    ADD CONSTRAINT lending_cart_line_cart_id_fkey FOREIGN KEY (cart_id)
+        REFERENCES ember_schema.lending_cart (id) ON DELETE CASCADE,
+    ADD CONSTRAINT lending_cart_line_unique
+        UNIQUE NULLS NOT DISTINCT (cart_id, lending_station_uid, inventory_id, art_id, item_id, set_id);
+
+COMMENT ON TABLE ember_schema.lending_cart IS
+    'A list of gear somebody wants to borrow. A station keeps one for what it asks of its partner stations, which every member who may ask for gear works on; each member keeps one of their own for what they borrow from their station. Sending a list opens the requests and empties it.';
+COMMENT ON COLUMN ember_schema.lending_cart.id IS 'Identifies the list.';
+COMMENT ON COLUMN ember_schema.lending_cart.station_id IS
+    'References the station the list belongs to: the borrowing station for its list of partner gear, the member''s own station for a member''s list.';
+COMMENT ON COLUMN ember_schema.lending_cart.member_id IS
+    'References the member whose own list it is, NULL for the station''s list of partner gear. The list goes with the member.';
+COMMENT ON TABLE ember_schema.lending_cart_line IS
+    'One thing in a list: a count of an inventory or of one of its kinds, a whole set, or one single piece. The ids are the lending station''s own and are not references here, since that station may run on another instance; on a member''s list it is the member''s own station.';
+COMMENT ON COLUMN ember_schema.lending_cart_line.cart_id IS 'References the list the line belongs to.';
+COMMENT ON COLUMN ember_schema.lending_cart_line.lending_station_uid IS
+    'The identity of the station the gear is borrowed from: a partner station, or on a member''s list the member''s own station.';
+
+INSERT INTO ember_schema.station_permission (name)
+VALUES ('INVENTORY_LENDING_MEMBER')
+ON CONFLICT (name) DO NOTHING;
+
+-- Lending: members, overdue
+-- A member's loan past its last day is announced once, to the member and to the station's lending managers. The
+-- return reminders a station sends its partners keep their own mark.
+
+ALTER TABLE ember_schema.lending_request
+    ADD COLUMN overdue_notified_at TIMESTAMPTZ NULL;
+
+COMMENT ON COLUMN ember_schema.lending_request.overdue_notified_at IS
+    'When the member borrowing the gear and the station''s lending managers were notified that it is out past its last day, NULL while they were not. Only loans to members are notified, once, the day after the last day.';
+
+-- Lending: guests. Somebody outside the station borrows as a guest: a name and a mail address, never a member. A
+-- request a guest sends waits as a pending row until the guest confirms it; only then is it a loan.
+
+CREATE TABLE ember_schema.lending_guest
+(
+    id                SERIAL PRIMARY KEY,
+    station_id        INTEGER   NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    name              TEXT      NOT NULL,
+    mail              TEXT      NOT NULL,
+    phone             TEXT      NULL,
+    mail_confirmed_at TIMESTAMP NULL,
+    answers           JSONB     NOT NULL DEFAULT '[]'::JSONB,
+    created_at        TIMESTAMP NOT NULL DEFAULT now(),
+    last_used_at      TIMESTAMP NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX uq_lending_guest_mail ON ember_schema.lending_guest (station_id, lower(mail));
+
+COMMENT ON TABLE ember_schema.lending_guest IS
+    'Somebody outside the station who borrows from it: one row per station and mail address. Never a member. Deleted with their answers a while after their last loan ended.';
+COMMENT ON COLUMN ember_schema.lending_guest.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.lending_guest.station_id IS 'References the station the guest borrows from.';
+COMMENT ON COLUMN ember_schema.lending_guest.name IS 'The name the guest gave, updated when they ask again.';
+COMMENT ON COLUMN ember_schema.lending_guest.mail IS 'The mail address the guest is written to, unique per station regardless of case.';
+COMMENT ON COLUMN ember_schema.lending_guest.phone IS 'A phone number the guest gave, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_guest.mail_confirmed_at IS 'When the guest confirmed the mail address, or when the management entered them; NULL before.';
+COMMENT ON COLUMN ember_schema.lending_guest.answers IS 'The answers to the station''s extra questions for guests, by question, as JSON.';
+COMMENT ON COLUMN ember_schema.lending_guest.created_at IS 'When the guest first borrowed or asked.';
+COMMENT ON COLUMN ember_schema.lending_guest.last_used_at IS 'When the guest last borrowed or asked.';
+
+ALTER TABLE ember_schema.lending_request
+    ADD CONSTRAINT lending_request_borrower_guest_id_fkey
+        FOREIGN KEY (borrower_guest_id) REFERENCES ember_schema.lending_guest (id) ON DELETE SET NULL,
+    ADD COLUMN guest_token_hash     TEXT      NULL,
+    ADD COLUMN submitter_hash       TEXT      NULL,
+    ADD COLUMN consent_at           TIMESTAMP NULL,
+    ADD COLUMN consent_terms_hash   TEXT      NULL,
+    ADD COLUMN consent_privacy_link TEXT      NULL;
+
+CREATE UNIQUE INDEX uq_lending_request_guest_token ON ember_schema.lending_request (guest_token_hash)
+    WHERE guest_token_hash IS NOT NULL;
+CREATE INDEX idx_lending_request_borrower_guest ON ember_schema.lending_request (borrower_guest_id)
+    WHERE borrower_guest_id IS NOT NULL;
+
+COMMENT ON COLUMN ember_schema.lending_request.guest_token_hash IS
+    'The SHA-256 of the link a guest manages the loan with, or NULL. Emptied when the guest is deleted.';
+COMMENT ON COLUMN ember_schema.lending_request.submitter_hash IS
+    'The hashed network address a guest sent the request from, never the address itself; NULL otherwise.';
+COMMENT ON COLUMN ember_schema.lending_request.consent_at IS 'When the guest agreed to the rental terms and the privacy notice, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_request.consent_terms_hash IS 'The SHA-256 of the rental terms the guest agreed to, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_request.consent_privacy_link IS 'The privacy notice the guest was shown, or NULL.';
+
+CREATE TABLE ember_schema.lending_guest_pending
+(
+    id                   SERIAL PRIMARY KEY,
+    station_id           INTEGER   NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    name                 TEXT      NOT NULL,
+    mail                 TEXT      NOT NULL,
+    phone                TEXT      NULL,
+    answers              JSONB     NOT NULL DEFAULT '[]'::JSONB,
+    lines                JSONB     NOT NULL,
+    date_from            DATE      NOT NULL,
+    date_to              DATE      NOT NULL,
+    occasion             TEXT      NOT NULL DEFAULT '',
+    estimate_cents       INTEGER   NULL,
+    consent_at           TIMESTAMP NOT NULL,
+    consent_terms_hash   TEXT      NULL,
+    consent_privacy_link TEXT      NULL,
+    submitter_hash       TEXT      NULL,
+    token_hash           TEXT      NOT NULL UNIQUE,
+    created_at           TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT lending_guest_pending_days CHECK (date_to >= date_from)
+);
+
+CREATE INDEX idx_lending_guest_pending_station ON ember_schema.lending_guest_pending (station_id, lower(mail));
+
+COMMENT ON TABLE ember_schema.lending_guest_pending IS
+    'A guest''s request waiting for the guest to confirm the mail address. It becomes the guest and a requested loan when confirmed, and is deleted after 48 hours otherwise.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.station_id IS 'References the station asked.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.name IS 'The name the guest gave.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.mail IS 'The mail address the confirmation link went to.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.phone IS 'A phone number the guest gave, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.answers IS 'The answers to the station''s extra questions, as JSON.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.lines IS 'What is asked for, with the public prices copied when the request was sent, as JSON.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.date_from IS 'The first day asked for.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.date_to IS 'The last day asked for.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.occasion IS 'What the guest wants the gear for.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.estimate_cents IS 'The non-binding price shown to the guest, or NULL without prices.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.consent_at IS 'When the guest agreed to the rental terms and the privacy notice.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.consent_terms_hash IS 'The SHA-256 of the rental terms shown, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.consent_privacy_link IS 'The privacy notice shown, or NULL.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.submitter_hash IS 'The hashed network address the request came from, never the address itself.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.token_hash IS 'The SHA-256 of the link mailed to the guest.';
+COMMENT ON COLUMN ember_schema.lending_guest_pending.created_at IS 'When the request was sent.';
+
+-- Lending: public rental settings and the questions guests answer. One row of settings per station.
+
+CREATE TABLE ember_schema.lending_rental_settings
+(
+    station_id              INTEGER   NOT NULL PRIMARY KEY REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    enabled                 BOOLEAN   NOT NULL DEFAULT FALSE,
+    terms_text              TEXT      NOT NULL DEFAULT '',
+    privacy_link            TEXT      NULL,
+    notice_days             INTEGER   NOT NULL DEFAULT 2,
+    longest_days            INTEGER   NOT NULL DEFAULT 14,
+    horizon_months          INTEGER   NOT NULL DEFAULT 12,
+    default_max_per_request INTEGER   NOT NULL DEFAULT 10,
+    notify_member_ids       INTEGER[] NOT NULL DEFAULT '{}',
+    embed_origins           TEXT[]    NOT NULL DEFAULT '{}',
+    guest_retention_days    INTEGER   NULL,
+    updated_at              TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT lending_rental_settings_notice CHECK (notice_days BETWEEN 0 AND 365),
+    CONSTRAINT lending_rental_settings_longest CHECK (longest_days BETWEEN 1 AND 365),
+    CONSTRAINT lending_rental_settings_horizon CHECK (horizon_months BETWEEN 1 AND 36),
+    CONSTRAINT lending_rental_settings_max CHECK (default_max_per_request >= 1),
+    CONSTRAINT lending_rental_settings_retention CHECK (guest_retention_days IS NULL OR guest_retention_days >= 1)
+);
+
+COMMENT ON TABLE ember_schema.lending_rental_settings IS
+    'How a station rents gear out to the public on its public pages. A station without a row rents nothing out.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.station_id IS 'References the station.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.enabled IS 'Whether the public rental is open; only a station that can send mail may open it.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.terms_text IS 'The rental terms a guest agrees to when asking.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.privacy_link IS 'The privacy notice shown to guests, or NULL for the instance''s.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.notice_days IS 'How many days before the first day a guest has to ask at least.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.longest_days IS 'How many days one rental may last at most.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.horizon_months IS 'How many months ahead guests may ask.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.default_max_per_request IS 'How many of one thing a request may ask for where the public terms set no maximum; also the highest count the public is ever shown.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.notify_member_ids IS 'The members told of new guest requests; empty for the lending managers.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.embed_origins IS 'The sites allowed to show the rental in a frame, as https origins.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.guest_retention_days IS 'How many days a guest is kept after their last loan ended, fewer than the instance keeps; NULL for the instance''s.';
+COMMENT ON COLUMN ember_schema.lending_rental_settings.updated_at IS 'When the settings last changed.';
+
+CREATE TABLE ember_schema.lending_rental_field
+(
+    id         SERIAL PRIMARY KEY,
+    station_id INTEGER NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    name       TEXT    NOT NULL,
+    field_type TEXT    NOT NULL,
+    config     JSONB   NOT NULL DEFAULT '{}'::JSONB,
+    position   INTEGER NOT NULL DEFAULT 0,
+    required   BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE INDEX idx_lending_rental_field_station ON ember_schema.lending_rental_field (station_id, position);
+
+COMMENT ON TABLE ember_schema.lending_rental_field IS 'A question the station asks every guest who requests gear.';
+COMMENT ON COLUMN ember_schema.lending_rental_field.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.lending_rental_field.station_id IS 'References the station asking.';
+COMMENT ON COLUMN ember_schema.lending_rental_field.name IS 'The question as the guest reads it.';
+COMMENT ON COLUMN ember_schema.lending_rental_field.field_type IS 'What kind of answer the question takes.';
+COMMENT ON COLUMN ember_schema.lending_rental_field.config IS 'The options and the placeholder of the question, as JSON.';
+COMMENT ON COLUMN ember_schema.lending_rental_field.position IS 'Where the question stands, lowest first.';
+COMMENT ON COLUMN ember_schema.lending_rental_field.required IS 'Whether a guest has to answer the question.';
+
+-- Lending: where the invoices of loans are booked
+
+CREATE TABLE ember_schema.lending_invoicing
+(
+    station_id  INTEGER     NOT NULL PRIMARY KEY REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    account_id  INTEGER     NOT NULL REFERENCES ember_schema.finance_account (id) ON DELETE CASCADE,
+    fund_id     INTEGER     NOT NULL REFERENCES ember_schema.finance_fund (id) ON DELETE CASCADE,
+    category_id INTEGER     NOT NULL REFERENCES ember_schema.finance_category (id) ON DELETE CASCADE,
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_lending_invoicing_account ON ember_schema.lending_invoicing (account_id);
+CREATE INDEX idx_lending_invoicing_fund ON ember_schema.lending_invoicing (fund_id);
+CREATE INDEX idx_lending_invoicing_category ON ember_schema.lending_invoicing (category_id);
+
+COMMENT ON TABLE ember_schema.lending_invoicing IS
+    'Where a station books the invoices of its loans to guests and members. No row means loans are not invoiced; removing the account, fund or category removes the row.';
+COMMENT ON COLUMN ember_schema.lending_invoicing.station_id IS 'The station whose loans are invoiced.';
+COMMENT ON COLUMN ember_schema.lending_invoicing.account_id IS 'The finance account the invoices are booked on.';
+COMMENT ON COLUMN ember_schema.lending_invoicing.fund_id IS 'The fund of that account the invoices belong to; its holder issues them and decides whether VAT applies.';
+COMMENT ON COLUMN ember_schema.lending_invoicing.category_id IS 'The income category the invoices are booked under.';
+COMMENT ON COLUMN ember_schema.lending_invoicing.updated_at IS 'When the setting was last written.';
+
+-- An outgoing invoice another feature issued through finance, such as the rental of gear, carries that feature's mark for the list of outgoing invoices.
+
+CREATE TABLE ember_schema.finance_invoice_feature_link
+(
+    invoice_id INTEGER PRIMARY KEY REFERENCES ember_schema.finance_invoice (id) ON DELETE CASCADE,
+    feature    TEXT NOT NULL,
+    label      TEXT NOT NULL
+);
+
+COMMENT ON TABLE ember_schema.finance_invoice_feature_link IS
+    'The feature an outgoing invoice was issued by, such as the rental of gear. The station''s own list of outgoing invoices shows the label with a link the feature provides; a partner station never sees it. Kept with its invoice.';
+COMMENT ON COLUMN ember_schema.finance_invoice_feature_link.invoice_id IS 'References the outgoing invoice; the row goes with the invoice.';
+COMMENT ON COLUMN ember_schema.finance_invoice_feature_link.feature IS 'The key of the feature that issued the invoice, which finds the page the invoice belongs to.';
+COMMENT ON COLUMN ember_schema.finance_invoice_feature_link.label IS 'What the list of outgoing invoices shows beside the invoice, in the station''s language.';
+
+-- Lending: rental agreements drawn from templates of their own kind and filed with the loan, bound to no member.
+
+ALTER TABLE ember_schema.member_document
+    DROP CONSTRAINT member_document_kind_check,
+    ADD CONSTRAINT member_document_kind_check CHECK (kind IN ('GENERAL', 'INVOICE', 'RENTAL_AGREEMENT'));
+
+COMMENT ON COLUMN ember_schema.member_document.kind IS
+    'What the document is: GENERAL for the station''s paperwork, INVOICE for an invoice kept with the finances, RENTAL_AGREEMENT for the rental agreement of a loan kept with the loan. Everything but GENERAL is bound to no member, left out of every document list and opened only through the feature that filed it.';
+
+ALTER TABLE ember_schema.document_template
+    DROP CONSTRAINT document_template_finance_kind_check,
+    ADD CONSTRAINT document_template_finance_kind_check
+        CHECK (finance_kind IN ('INVOICE', 'DONATION_RECEIPT', 'COLLECTIVE_RECEIPT', 'RENTAL_AGREEMENT'));
+
+DROP INDEX ember_schema.idx_document_template_finance_kind;
+
+CREATE UNIQUE INDEX idx_document_template_finance_kind
+    ON ember_schema.document_template (station_id, finance_kind)
+    WHERE finance_kind IN ('INVOICE', 'DONATION_RECEIPT', 'COLLECTIVE_RECEIPT') AND archived_at IS NULL;
+
+COMMENT ON COLUMN ember_schema.document_template.finance_kind IS
+    'What kind of document about no member the template draws: INVOICE, DONATION_RECEIPT or COLLECTIVE_RECEIPT for an outgoing finance document, RENTAL_AGREEMENT for the rental agreement of a loan; NULL for a template of member documents. Such a template is never offered for members, self service or appointments. A station has at most one template in use per finance kind, which every document of that kind is drawn from, and a finance template carries no signatures; a station may keep any number of rental agreement templates, which may ask for signatures.';
+
+ALTER TABLE ember_schema.document_generation
+    ADD COLUMN subject_name TEXT NULL;
+
+COMMENT ON COLUMN ember_schema.document_generation.subject_name IS
+    'The name of whom a document about no member was drawn for, such as the guest a rental agreement is drawn for, as it was then; such a document is left out of the station''s generation log. NULL for a document about a member.';
+
+CREATE TABLE ember_schema.lending_request_document
+(
+    id          SERIAL PRIMARY KEY,
+    request_id  INTEGER     NOT NULL REFERENCES ember_schema.lending_request (id) ON DELETE CASCADE,
+    document_id INTEGER     NOT NULL UNIQUE REFERENCES ember_schema.member_document (id) ON DELETE CASCADE,
+    kind        TEXT        NOT NULL CHECK (kind IN ('RENTAL_AGREEMENT')),
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_lending_request_document_request ON ember_schema.lending_request_document (request_id, created_at);
+
+COMMENT ON TABLE ember_schema.lending_request_document IS
+    'A document filed with a loan to a member or a guest, such as its rental agreement. The document is bound to no member and kept apart from every document list; the lending managers read it through the loan.';
+COMMENT ON COLUMN ember_schema.lending_request_document.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.lending_request_document.request_id IS 'References the loan the document is filed with.';
+COMMENT ON COLUMN ember_schema.lending_request_document.document_id IS 'References the document, of the kind the row holds.';
+COMMENT ON COLUMN ember_schema.lending_request_document.kind IS 'What the document is for the loan: RENTAL_AGREEMENT.';
+COMMENT ON COLUMN ember_schema.lending_request_document.created_at IS 'When the document was filed with the loan.';
+
+-- Lending: charges and the billing address of a loan
+
+CREATE TABLE ember_schema.lending_charge
+(
+    id               SERIAL PRIMARY KEY,
+    request_id       INTEGER        NOT NULL REFERENCES ember_schema.lending_request (id) ON DELETE CASCADE,
+    position         INTEGER        NOT NULL CHECK (position >= 1),
+    text             TEXT           NOT NULL CHECK (length(text) BETWEEN 1 AND 200),
+    quantity         NUMERIC(12, 3) NOT NULL CHECK (quantity > 0 AND quantity <= 1000000),
+    unit             TEXT CHECK (length(unit) BETWEEN 1 AND 30),
+    unit_price_cents BIGINT         NOT NULL CHECK (unit_price_cents BETWEEN 0 AND 99999999999),
+    vat_rate         SMALLINT       NOT NULL CHECK (vat_rate IN (0, 7, 19)),
+    UNIQUE (request_id, position)
+);
+
+COMMENT ON TABLE ember_schema.lending_charge IS
+    'What a loan to a guest or a member charges, in the shape of the positions of an invoice, so the loan shows what its invoice will state. Seeded from the prices copied onto the lines when the loan is approved, then edited by the lending managers until an invoice is issued.';
+COMMENT ON COLUMN ember_schema.lending_charge.request_id IS 'References the loan the charge belongs to.';
+COMMENT ON COLUMN ember_schema.lending_charge.position IS 'Its place in the list, counted from 1.';
+COMMENT ON COLUMN ember_schema.lending_charge.text IS 'What is charged, as the invoice prints it.';
+COMMENT ON COLUMN ember_schema.lending_charge.quantity IS 'How many units are charged, above zero and with at most three decimals.';
+COMMENT ON COLUMN ember_schema.lending_charge.unit IS 'What one unit is, such as Tag or Stück, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_charge.unit_price_cents IS 'The net price of one unit in euro cents.';
+COMMENT ON COLUMN ember_schema.lending_charge.vat_rate IS 'The VAT rate in percent: 0, 7 or 19. Above 0 only where the holder issuing the invoices charges VAT.';
+
+ALTER TABLE ember_schema.lending_request
+    ADD COLUMN billing_address TEXT CHECK (length(billing_address) <= 500);
+
+COMMENT ON COLUMN ember_schema.lending_request.billing_address IS
+    'The address an invoice for a loan to a guest goes to, as the guest gave it or a lending manager completed it; NULL until known. An invoice is issued only with one.';
+
+ALTER TABLE ember_schema.lending_guest_pending
+    ADD COLUMN billing_address TEXT CHECK (length(billing_address) <= 500);
+
+COMMENT ON COLUMN ember_schema.lending_guest_pending.billing_address IS
+    'The billing address the guest gave, asked while the station invoices its loans; copied onto the loan on confirmation.';
+
+-- Lending: the rental agreement a guest signs by link or in front of a witness, and the template the station draws it from.
+
+ALTER TABLE ember_schema.document_template_field
+    DROP CONSTRAINT document_template_field_role_check,
+    ADD CONSTRAINT document_template_field_role_check
+        CHECK (role IN ('PARTICIPANT', 'GUARDIAN_1', 'GUARDIAN_2', 'EACH_GUARDIAN', 'ANY_GUARDIAN', 'ISSUER', 'BORROWER'));
+
+CREATE TABLE ember_schema.lending_agreement_settings
+(
+    station_id            INTEGER     NOT NULL PRIMARY KEY REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    template_id           INTEGER     NULL REFERENCES ember_schema.document_template (id) ON DELETE SET NULL,
+    signed_before_handout BOOLEAN     NOT NULL DEFAULT TRUE,
+    updated_at            TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+COMMENT ON TABLE ember_schema.lending_agreement_settings IS
+    'Whether a station has its guests sign a rental agreement, one row per station that set it up.';
+COMMENT ON COLUMN ember_schema.lending_agreement_settings.station_id IS 'References the station that lends.';
+COMMENT ON COLUMN ember_schema.lending_agreement_settings.template_id IS
+    'References the station''s rental agreement template every guest loan''s agreement is drawn from when the loan is approved. NULL draws none.';
+COMMENT ON COLUMN ember_schema.lending_agreement_settings.signed_before_handout IS
+    'Whether a guest loan is only handed out once its rental agreement is signed. Has no effect without a template.';
+COMMENT ON COLUMN ember_schema.lending_agreement_settings.updated_at IS 'When the setting last changed.';
+
+CREATE TABLE ember_schema.lending_agreement_signature
+(
+    id                SERIAL PRIMARY KEY,
+    request_id        INTEGER     NOT NULL REFERENCES ember_schema.lending_request (id) ON DELETE CASCADE,
+    document_id       INTEGER     NOT NULL UNIQUE REFERENCES ember_schema.member_document (id) ON DELETE CASCADE,
+    way               TEXT        NOT NULL CHECK (way IN ('LINK', 'WITNESSED')),
+    signed_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    signer_name       TEXT        NOT NULL,
+    statement         TEXT        NOT NULL,
+    picture           BYTEA       NOT NULL,
+    mail              TEXT        NULL,
+    submitter_hash    TEXT        NULL,
+    witness_member_id INTEGER     NULL REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    sealed_sha256     TEXT        NOT NULL CHECK (sealed_sha256 ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT lending_agreement_signature_link CHECK (way <> 'LINK' OR mail IS NOT NULL)
+);
+
+CREATE INDEX idx_lending_agreement_signature_request ON ember_schema.lending_agreement_signature (request_id);
+CREATE INDEX idx_lending_agreement_signature_witness ON ember_schema.lending_agreement_signature (witness_member_id)
+    WHERE witness_member_id IS NOT NULL;
+
+COMMENT ON TABLE ember_schema.lending_agreement_signature IS
+    'The borrower''s signature on the rental agreement of a guest loan: how and when it was given, what the borrower confirmed and the picture drawn. The agreement is sealed with the station''s key once signed; this row is the evidence beside it.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.id IS 'Auto-generated primary key.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.request_id IS 'References the loan the agreement belongs to.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.document_id IS
+    'References the agreement that was signed, a document of kind RENTAL_AGREEMENT whose current version is the sealed, signed one.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.way IS
+    'How it was signed: LINK by the guest on the page the station mailed them, WITNESSED on site in front of a member.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.signed_at IS 'When the borrower signed.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.signer_name IS 'The name the borrower signed under, as they gave it.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.statement IS 'The statement the borrower confirmed with the signature.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.picture IS 'The signature as drawn, a cleaned PNG, which the sealed agreement shows in the borrower''s field.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.mail IS
+    'The confirmed mail address the link was sent to, for a signature by link; NULL otherwise.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.submitter_hash IS
+    'The hashed network address the signature came from, never the address itself: the guest''s for a signature by link, the witness''s device for a witnessed one; NULL where none could be read.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.witness_member_id IS
+    'References the member in front of whom the borrower signed, for a witnessed signature; NULL otherwise and once that member was deleted.';
+COMMENT ON COLUMN ember_schema.lending_agreement_signature.sealed_sha256 IS 'The SHA-256 of the sealed, signed agreement, lowercase hex.';
+
+-- Lending: the invoices issued for loans
+
+CREATE TABLE ember_schema.lending_invoice
+(
+    id                  SERIAL PRIMARY KEY,
+    request_id          INTEGER     NOT NULL REFERENCES ember_schema.lending_request (id) ON DELETE CASCADE,
+    finance_document_id INTEGER     NULL REFERENCES ember_schema.finance_document (id) ON DELETE SET NULL,
+    invoice_id          INTEGER     NULL REFERENCES ember_schema.finance_invoice (id) ON DELETE SET NULL,
+    reference           TEXT        NOT NULL,
+    issued_at           TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_lending_invoice_request ON ember_schema.lending_invoice (request_id, issued_at);
+CREATE INDEX idx_lending_invoice_invoice ON ember_schema.lending_invoice (invoice_id);
+CREATE INDEX idx_lending_invoice_document ON ember_schema.lending_invoice (finance_document_id);
+
+COMMENT ON TABLE ember_schema.lending_invoice IS
+    'The invoices issued through the finances for a loan to a guest or a member, one row per issued invoice. The current one is the last that is not cancelled; whether it is paid is read from the finances, never kept here.';
+COMMENT ON COLUMN ember_schema.lending_invoice.request_id IS 'References the loan the invoice was issued for.';
+COMMENT ON COLUMN ember_schema.lending_invoice.finance_document_id IS 'References the issued finance document, NULL once the finances deleted it after its retention.';
+COMMENT ON COLUMN ember_schema.lending_invoice.invoice_id IS 'References the outgoing invoice, NULL once the finances deleted it after its retention.';
+COMMENT ON COLUMN ember_schema.lending_invoice.reference IS 'The invoice number, copied so the loan names its invoice after the finances deleted it.';
+COMMENT ON COLUMN ember_schema.lending_invoice.issued_at IS 'When the invoice was issued.';
+
+-- Lending: an offer and a loan line carry a price per day, per weekend (Friday to Monday), per week and per rental, each optional. The single price of each row is carried over to the column of its unit.
+
+ALTER TABLE ember_schema.lending_terms
+    ADD COLUMN price_day_cents     INTEGER NULL CHECK (price_day_cents >= 0),
+    ADD COLUMN price_weekend_cents INTEGER NULL CHECK (price_weekend_cents >= 0),
+    ADD COLUMN price_week_cents    INTEGER NULL CHECK (price_week_cents >= 0),
+    ADD COLUMN price_rental_cents  INTEGER NULL CHECK (price_rental_cents >= 0);
+
+UPDATE ember_schema.lending_terms
+SET price_day_cents     = CASE WHEN price_unit = 'PER_DAY' THEN price_cents END,
+    price_weekend_cents = CASE WHEN price_unit = 'PER_WEEKEND' THEN price_cents END,
+    price_rental_cents  = CASE WHEN price_unit = 'PER_RENTAL' THEN price_cents END
+WHERE price_cents IS NOT NULL;
+
+ALTER TABLE ember_schema.lending_terms
+    DROP CONSTRAINT lending_terms_price,
+    DROP CONSTRAINT lending_terms_unit,
+    DROP CONSTRAINT lending_terms_priced,
+    DROP COLUMN price_cents,
+    DROP COLUMN price_unit;
+
+COMMENT ON COLUMN ember_schema.lending_terms.price_day_cents IS 'The price of one day in cents, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_terms.price_weekend_cents IS 'The price of one weekend, Friday to Monday, in cents, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_terms.price_week_cents IS 'The price of one week, any seven days in a row, a week begun counting in full, in cents, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_terms.price_rental_cents IS 'The flat price of a whole loan in cents, taken where it is cheaper than the days, weekends and weeks, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_terms.price_note IS 'A note shown with the prices, such as a deposit to bring, or NULL.';
+
+ALTER TABLE ember_schema.lending_request_item
+    ADD COLUMN price_day_cents     INTEGER NULL CHECK (price_day_cents >= 0),
+    ADD COLUMN price_weekend_cents INTEGER NULL CHECK (price_weekend_cents >= 0),
+    ADD COLUMN price_week_cents    INTEGER NULL CHECK (price_week_cents >= 0),
+    ADD COLUMN price_rental_cents  INTEGER NULL CHECK (price_rental_cents >= 0);
+
+UPDATE ember_schema.lending_request_item
+SET price_day_cents     = CASE WHEN price_unit = 'PER_DAY' THEN price_cents END,
+    price_weekend_cents = CASE WHEN price_unit = 'PER_WEEKEND' THEN price_cents END,
+    price_rental_cents  = CASE WHEN price_unit = 'PER_RENTAL' THEN price_cents END
+WHERE price_cents IS NOT NULL;
+
+ALTER TABLE ember_schema.lending_request_item
+    DROP CONSTRAINT lending_request_item_price,
+    DROP CONSTRAINT lending_request_item_unit,
+    DROP CONSTRAINT lending_request_item_priced,
+    DROP COLUMN price_cents,
+    DROP COLUMN price_unit;
+
+COMMENT ON COLUMN ember_schema.lending_request_item.price_day_cents IS 'The price of one day in cents, copied from the terms when the loan was made, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_request_item.price_weekend_cents IS 'The price of one weekend, Friday to Monday, in cents, copied from the terms when the loan was made, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_request_item.price_week_cents IS 'The price of one week in cents, copied from the terms when the loan was made, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_request_item.price_rental_cents IS 'The flat price of the whole loan in cents, copied from the terms when the loan was made, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_request_item.price_note IS 'The note shown with the prices, copied with them, or NULL.';
+
+UPDATE ember_schema.lending_guest_pending pending
+SET lines = (SELECT jsonb_agg(
+                        CASE
+                            WHEN jsonb_typeof(line -> 'price') = 'object' THEN jsonb_set(
+                                    line,
+                                    '{price}',
+                                    jsonb_strip_nulls(jsonb_build_object(
+                                            'dayCents', CASE WHEN line #>> '{price,unit}' = 'PER_DAY' THEN line #> '{price,cents}' END,
+                                            'weekendCents', CASE WHEN line #>> '{price,unit}' = 'PER_WEEKEND' THEN line #> '{price,cents}' END,
+                                            'rentalCents', CASE WHEN line #>> '{price,unit}' = 'PER_RENTAL' THEN line #> '{price,cents}' END,
+                                            'note', line #> '{price,note}')))
+                            ELSE line
+                            END ORDER BY position)
+             FROM jsonb_array_elements(pending.lines) WITH ORDINALITY AS each(line, position))
+WHERE jsonb_typeof(pending.lines) = 'array'
+  AND jsonb_array_length(pending.lines) > 0;
+
+-- Lending: the longest a loan of a station may last, for members, guests and partner organisations alike, with an optional shorter or longer bound per offer. The public rental's longest period becomes the station's.
+
+CREATE TABLE ember_schema.lending_settings
+(
+    station_id   INTEGER   NOT NULL PRIMARY KEY REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    longest_days INTEGER   NOT NULL DEFAULT 14,
+    updated_at   TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT lending_settings_longest CHECK (longest_days BETWEEN 1 AND 365)
+);
+
+COMMENT ON TABLE ember_schema.lending_settings IS
+    'How a station lends in general, whoever borrows. A station without a row lends by the defaults.';
+COMMENT ON COLUMN ember_schema.lending_settings.station_id IS 'References the station.';
+COMMENT ON COLUMN ember_schema.lending_settings.longest_days IS 'How many days one loan of the station may last at most, unless an offer sets its own bound.';
+COMMENT ON COLUMN ember_schema.lending_settings.updated_at IS 'When the settings last changed.';
+
+INSERT INTO ember_schema.lending_settings(station_id, longest_days)
+SELECT station_id, longest_days
+FROM ember_schema.lending_rental_settings;
+
+ALTER TABLE ember_schema.lending_rental_settings
+    DROP CONSTRAINT lending_rental_settings_longest,
+    DROP COLUMN longest_days;
+
+ALTER TABLE ember_schema.lending_terms
+    ADD COLUMN longest_days INTEGER NULL,
+    ADD CONSTRAINT lending_terms_longest CHECK (longest_days IS NULL OR longest_days BETWEEN 1 AND 365);
+
+COMMENT ON COLUMN ember_schema.lending_terms.longest_days IS
+    'How many days one loan of this gear may last at most for this audience, replacing the station''s bound, or NULL for the station''s.';

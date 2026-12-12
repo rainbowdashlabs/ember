@@ -9,7 +9,6 @@ import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.equipment.EquipmentTestSupport;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
-import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.inventory.entity.BorrowedPiece;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryArt;
@@ -17,6 +16,7 @@ import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventoryItemMetadata;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.LineTarget;
+import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -172,6 +172,134 @@ class EquipmentNeedServiceTest extends RepositoryTestBase {
         assertTrue(asked.covered());
 
         lendingRepo.updateRequestStatus(request.id(), LendingStatus.CLOSED);
+        equipmentNeedRepo.deleteByEvent(event.id());
+    }
+
+    /**
+     * Own gear reserved for the appointment counts towards the line beside what is free; gear reserved for
+     * another appointment, or for another date of this one, is only taken out of what is free.
+     */
+    @Test
+    void ownGearReservedForTheAppointmentCountsTowardsTheLine() {
+        LocalDate day = EquipmentTestSupport.SATURDAY.plusDays(330);
+        var event = EquipmentTestSupport.oneOff(eventRepo, station.id(), "NeedSvcReserviert", day);
+        var other = EquipmentTestSupport.oneOff(eventRepo, station.id(), "NeedSvcAndere", day);
+        needs.add(event.id(), station.id(), null, LineTarget.art(blue.id()), 6, 0, 0);
+        var mine = lendingRepo.createBlock(
+                station.id(), drawer.id(), blue.id(), List.of(), 2, day, day, "Reserviert", event.id(), day);
+        var forOther = lendingRepo.createBlock(
+                station.id(), drawer.id(), blue.id(), List.of(), 1, day, day, "Reserviert", other.id(), null);
+        var otherDate = lendingRepo.createBlock(
+                station.id(),
+                drawer.id(),
+                blue.id(),
+                List.of(),
+                1,
+                day,
+                day,
+                "Reserviert",
+                event.id(),
+                day.plusDays(7));
+
+        var coverage = needs.coverage(event.id(), day).getFirst();
+
+        assertEquals(2, coverage.reserved());
+        assertEquals(0, coverage.own(), "four pieces, all of them reserved somewhere");
+        assertEquals(4, coverage.missing());
+        assertFalse(coverage.covered());
+
+        for (var block : List.of(mine, forOther, otherDate)) lendingRepo.deleteBlock(block.id(), station.id());
+        equipmentNeedRepo.deleteByEvent(event.id());
+    }
+
+    @Test
+    void aLineFullyReservedIsCovered() {
+        LocalDate day = EquipmentTestSupport.SATURDAY.plusDays(340);
+        var event = EquipmentTestSupport.oneOff(eventRepo, station.id(), "NeedSvcGanz", day);
+        needs.add(event.id(), station.id(), null, LineTarget.art(blue.id()), 3, 0, 0);
+        var block = lendingRepo.createBlock(
+                station.id(), drawer.id(), blue.id(), List.of(), 3, day, day, "Reserviert", event.id(), null);
+
+        var coverage = needs.coverage(event.id(), day).getFirst();
+
+        assertEquals(3, coverage.reserved());
+        assertEquals(1, coverage.own(), "the free piece is still free");
+        assertTrue(coverage.covered());
+
+        lendingRepo.deleteBlock(block.id(), station.id());
+        equipmentNeedRepo.deleteByEvent(event.id());
+    }
+
+    /**
+     * A line fully answered by its own reservation is no competition for another appointment that fits in
+     * what is left, so neither reports an over-claim.
+     */
+    @Test
+    void aReservationOfTheLineIsNoOverClaimBesideAnotherThatFits() {
+        LocalDate day = EquipmentTestSupport.SATURDAY.plusDays(345);
+        var event = EquipmentTestSupport.oneOff(eventRepo, station.id(), "NeedSvcEigenReserviert", day);
+        var other = EquipmentTestSupport.oneOff(eventRepo, station.id(), "NeedSvcDaneben", day);
+        needs.add(event.id(), station.id(), null, LineTarget.art(blue.id()), 3, 0, 0);
+        needs.add(other.id(), station.id(), null, LineTarget.art(blue.id()), 1, 0, 0);
+        var block = lendingRepo.createBlock(
+                station.id(), drawer.id(), blue.id(), List.of(), 3, day, day, "Reserviert", event.id(), day);
+
+        var mine = needs.coverage(event.id(), day).getFirst();
+        var theirs = needs.coverage(other.id(), day).getFirst();
+
+        assertTrue(mine.covered());
+        assertEquals(List.of(), mine.overClaim());
+        assertEquals(1, mine.claimed(), "only the other appointment's line competes");
+        assertEquals(List.of(), theirs.overClaim());
+        assertTrue(theirs.covered());
+
+        lendingRepo.deleteBlock(block.id(), station.id());
+        equipmentNeedRepo.deleteByEvent(event.id());
+        equipmentNeedRepo.deleteByEvent(other.id());
+    }
+
+    /**
+     * Two lines of one appointment share its reservation: the line written first takes the pieces set
+     * aside, and a later line asking for one of those very pieces finds them used up.
+     */
+    @Test
+    void twoLinesOfOneAppointmentShareItsReservation() {
+        LocalDate day = EquipmentTestSupport.SATURDAY.plusDays(348);
+        var event = EquipmentTestSupport.oneOff(eventRepo, station.id(), "NeedSvcGeteilt", day);
+        var bluePieces = inventoryRepo.findItems(drawer.id()).stream()
+                .filter(item -> Integer.valueOf(blue.id()).equals(item.artId()))
+                .map(item -> item.id())
+                .sorted()
+                .toList();
+        var first = needs.add(event.id(), station.id(), null, LineTarget.art(blue.id()), 3, 0, 0);
+        var second = needs.add(event.id(), station.id(), null, LineTarget.item(bluePieces.getFirst()), 1, 0, 0);
+        var block = lendingRepo.createBlock(
+                station.id(),
+                drawer.id(),
+                null,
+                bluePieces.subList(0, 3),
+                null,
+                day,
+                day,
+                "Reserviert",
+                event.id(),
+                day);
+
+        var coverage = needs.coverage(event.id(), day);
+        var firstLine = coverage.stream()
+                .filter(line -> line.need().id() == first.id())
+                .findFirst()
+                .orElseThrow();
+        var secondLine = coverage.stream()
+                .filter(line -> line.need().id() == second.id())
+                .findFirst()
+                .orElseThrow();
+
+        assertEquals(3, firstLine.reserved());
+        assertTrue(firstLine.covered());
+        assertEquals(0, secondLine.reserved(), "the piece is used up by the line written first");
+
+        lendingRepo.deleteBlock(block.id(), station.id());
         equipmentNeedRepo.deleteByEvent(event.id());
     }
 

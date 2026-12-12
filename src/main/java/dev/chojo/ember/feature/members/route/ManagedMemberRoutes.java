@@ -10,6 +10,7 @@ import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StepUpCategory;
+import dev.chojo.ember.feature.inventory.entity.BorrowedGearItem;
 import dev.chojo.ember.feature.inventory.entity.MyInventoryItem;
 import dev.chojo.ember.feature.members.service.ManagedAccessService;
 import dev.chojo.ember.feature.members.service.ManagedAccessService.ManagedAccess;
@@ -81,6 +82,10 @@ public class ManagedMemberRoutes implements Routes {
         routes.get(
                 prefix + "/managed-members/{memberId}/inventory-items",
                 this::getMemberInventory,
+                StationPermission.MEMBER_GUARDIAN);
+        routes.get(
+                prefix + "/managed-members/{memberId}/borrowed-items",
+                this::getMemberBorrowed,
                 StationPermission.MEMBER_GUARDIAN);
         routes.get(
                 prefix + "/managed-members/{memberId}/inventory-requirements",
@@ -298,6 +303,17 @@ public class ManagedMemberRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = MyInventoryItem[].class)))
     private void getMemberInventory(Context ctx) {
         ctx.json(managedMembers.inventory(guardianId(ctx), pathInt(ctx, "memberId")));
+    }
+
+    @OpenApi(
+            path = "/api/v1/managed-members/{memberId}/borrowed-items",
+            methods = HttpMethod.GET,
+            summary = "Get what a managed member has borrowed from the station",
+            tags = {"Managed Members"},
+            pathParams = @OpenApiParam(name = "memberId", type = Integer.class, required = true),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = BorrowedGearItem[].class)))
+    private void getMemberBorrowed(Context ctx) {
+        ctx.json(managedMembers.borrowed(guardianId(ctx), pathInt(ctx, "memberId")));
     }
 
     @OpenApi(

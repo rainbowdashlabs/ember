@@ -19,6 +19,9 @@ const api = vi.hoisted(() => ({
     changeDuesAmount: vi.fn(),
     setOwnDuesAmount: vi.fn(),
     getOwnDonations: vi.fn(async () => ({years: [], addressFields: [], missingAddressFields: []})),
+    listOwnInvoices: vi.fn(async (): Promise<unknown[]> => []),
+    ownDocumentFilePath: (id: number) => `/finance/documents/mine/${id}/file`,
+    ownInvoicePaymentCodePath: (id: number) => `/finance/me/invoices/${id}/payment-code`,
 }))
 
 vi.mock('@/api/finance', () => api)
@@ -64,6 +67,17 @@ describe('OverviewView', () => {
         expect(card.text()).toContain('Jugendkasse')
         expect(card.text()).toContain('von Wache Nord')
         expect(card.get('a').attributes('href')).toBe('/org/finance/partners/st-2/accounts/acc-9')
+    })
+
+    it('shows the reader\'s own invoices among their part, and no card while there are none', async () => {
+        api.getFinanceOverview.mockResolvedValue(overview())
+        expect((await shown()).find('[data-testid="finance-own-invoices"]').exists()).toBe(false)
+
+        api.listOwnInvoices.mockResolvedValue([{documentId: 4, reference: 'RE-2026-0004', issuedOn: '2026-06-01', dueOn: '2026-06-15',
+            purpose: 'Ausleihe', recipient: 'Mia', ward: false, amountCents: 2500, openCents: 2500, state: 'OPEN', payable: true}])
+        const view = await shown()
+
+        expect(view.get('[data-testid="finance-overview-for-me"] [data-testid="finance-own-invoices"]').text()).toContain('RE-2026-0004')
     })
 
     it('shows only the part for the member to a member without a role', async () => {

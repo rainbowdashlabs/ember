@@ -23,6 +23,7 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param label           the name it is shown by, or null for the file name
  * @param internal        whether only those who edit the inventory see it
  * @param sharedInLending whether partner stations see it on a kind or piece they can borrow
+ * @param sharedPublicly  whether members and the public see it on a kind or piece offered to them
  * @param sortOrder       its place among its owner's documents
  * @param createdAt       when it was hung on its owner
  * @param fileName        the name of the file
@@ -38,6 +39,7 @@ public record InventoryAttachment(
         @Nullable String label,
         boolean internal,
         boolean sharedInLending,
+        boolean sharedPublicly,
         int sortOrder,
         Instant createdAt,
         String fileName,
@@ -48,7 +50,7 @@ public record InventoryAttachment(
     /** The columns {@link #map()} reads, for {@code inventory_attachment a} joined with {@code station_file f}. */
     public static final String COLUMNS = """
             a.id, a.inventory_id, a.art_id, a.item_id, a.file_id, a.label, a.internal, a.shared_in_lending,
-            a.sort_order, a.created_at, f.file_name, f.mime_type, f.file_size, f.content_hash""";
+            a.shared_publicly, a.sort_order, a.created_at, f.file_name, f.mime_type, f.file_size, f.content_hash""";
 
     /** @return the name it is shown by: its label, or the file name where it has none */
     public String displayName() {
@@ -84,6 +86,7 @@ public record InventoryAttachment(
                     row.getString("label"),
                     row.getBoolean("internal"),
                     row.getBoolean("shared_in_lending"),
+                    row.getBoolean("shared_publicly"),
                     row.getInt("sort_order"),
                     row.get("created_at", INSTANT_TIMESTAMP),
                     row.getString("file_name"),

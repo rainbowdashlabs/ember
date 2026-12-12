@@ -207,6 +207,14 @@ public sealed interface NotificationParams {
     record LendingNewRequest(String stationName, String itemSummary) implements NotificationParams {}
 
     /**
+     * A guest asked to rent gear through the public rental and confirmed their mail address.
+     *
+     * @param guestName   the guest's name
+     * @param itemSummary what they asked for
+     */
+    record LendingGuestRequest(String guestName, String itemSummary) implements NotificationParams {}
+
+    /**
      * A station asked this one to federate.
      *
      * @param stationName the asking station, as its instance names it
@@ -247,6 +255,14 @@ public sealed interface NotificationParams {
     record LendingStatusChange(String stationName, LendingStatus status) implements NotificationParams {}
 
     record LendingNewMessage(String stationName, String senderName) implements NotificationParams {}
+
+    /**
+     * Gear a member borrowed from their station is out past its last day.
+     *
+     * @param memberName the member who borrowed it
+     * @param until      the last day of the loan
+     */
+    record LendingMemberLoanOverdue(String memberName, LocalDate until) implements NotificationParams {}
 
     /**
      * The sign-up deadline of an appointment or event group passed with sign-ups still waiting for a

@@ -15,11 +15,13 @@ import MutedText from '@/components/typography/MutedText.vue'
 import AppLink from '@/components/navigation/AppLink.vue'
 import type {ProductDetail} from '@/api/generated/schema'
 import {offerLook} from '@/util/offerLook'
+import PriceTag from '@/components/lending/PriceTag.vue'
+import {useCatalogSource} from '@/composables/useCatalogSource'
 import ProductDescription from './ProductDescription.vue'
 
 /**
- * The top of a product page: photo, station, distance, where the gear is kept, description. The
- * name is the page title above it.
+ * The top of a product page: photo, station, distance, where the gear is kept, the longest a loan of the station
+ * lasts, description. The name is the page title above it.
  */
 const props = defineProps<{
   detail: ProductDetail
@@ -28,6 +30,7 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
+const source = useCatalogSource()
 
 const product = computed(() => props.detail.product)
 const look = computed(() => offerLook({
@@ -36,7 +39,10 @@ const look = computed(() => offerLook({
   icon: product.value.icon,
   color: product.value.color,
   homogeneous: product.value.pieces.length === 0,
-}, 512))
+}, source.value.pictureUrl, 512))
+
+/** The terms of the product as a whole, where it carries any. */
+const productTerms = computed(() => props.detail.terms.find(terms => terms.artId == null && terms.itemId == null))
 
 const address = computed(() => {
   const place = product.value.address
@@ -60,17 +66,21 @@ const distance = computed(() => props.detail.distanceKm == null
     </div>
     <div class="min-w-0 flex-1 space-y-2">
       <div class="flex flex-wrap items-center gap-2">
-        <StationBadge :station-name="detail.stationName"/>
+        <StationBadge v-if="source.showsStations" :station-name="detail.stationName"/>
         <ViaGroupBadges :via-groups="detail.product.viaGroups"/>
         <InfoBadge v-if="stationInCart" data-testid="lending-station-in-cart">
-          <AppIcon :icon="['fas', 'cart-shopping']" aria-hidden="true"/> {{ t('lendingCart.stationInCart') }}
+          <AppIcon :icon="['fas', 'cart-shopping']" aria-hidden="true"/> {{ t(source.labels.list.stationInCart) }}
         </InfoBadge>
-        <MutedText>{{ distance }}</MutedText>
+        <MutedText v-if="source.showsDistance">{{ distance }}</MutedText>
       </div>
       <MutedText v-if="address" tag="p" data-testid="lending-product-address">
         {{ address }} ·
         <AppLink v-if="mapHref" :href="mapHref" external :icon="['fas', 'map-location-dot']">{{ t('lendingProduct.openMap') }}</AppLink>
       </MutedText>
+      <MutedText v-if="detail.longestDays" tag="p" data-testid="lending-product-longest">
+        {{ t('lendingProduct.longest', {count: detail.longestDays}) }}
+      </MutedText>
+      <PriceTag v-if="source.showsPrices && productTerms" :terms="productTerms"/>
       <ProductDescription :text="product.description"/>
     </div>
   </header>

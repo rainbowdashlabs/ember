@@ -181,9 +181,12 @@ class NotificationDataTest {
                 NotificationType.LOST_AND_FOUND_NEW, new NotificationParams.LostAndFoundNew("d"),
                 NotificationType.LOST_AND_FOUND_CLAIMED, new NotificationParams.LostAndFoundClaimed("n", "d"),
                 NotificationType.LENDING_NEW_REQUEST, new NotificationParams.LendingNewRequest("s", "items"),
+                NotificationType.LENDING_GUEST_REQUEST, new NotificationParams.LendingGuestRequest("g", "items"),
                 NotificationType.LENDING_STATUS_CHANGE,
                         new NotificationParams.LendingStatusChange("s", LendingStatus.APPROVED),
-                NotificationType.LENDING_NEW_MESSAGE, new NotificationParams.LendingNewMessage("s", "sender"));
+                NotificationType.LENDING_NEW_MESSAGE, new NotificationParams.LendingNewMessage("s", "sender"),
+                NotificationType.LENDING_MEMBER_LOAN_OVERDUE,
+                        new NotificationParams.LendingMemberLoanOverdue("m", LocalDate.of(2030, 6, 12)));
 
         for (var entry : testParams.entrySet()) {
             var data = NotificationData.of(entry.getValue());

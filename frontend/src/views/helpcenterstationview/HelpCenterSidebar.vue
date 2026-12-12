@@ -30,6 +30,16 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
+
+/** The basics topics after hosting, each a page of its own under the basics. */
+const BASICS_TOPICS = [
+  {icon: 'arrow-right-arrow-left', name: 'help-basics-federation', path: 'federation', label: 'helpCenter.basics.sidebarFederation'},
+  {icon: 'file-signature', name: 'help-basics-seals', path: 'seals', label: 'helpCenter.basics.sidebarSeals'},
+  {icon: 'signature', name: 'help-basics-signature', path: 'signature', label: 'helpCenter.basics.sidebarSignature'},
+  {icon: 'link', name: 'help-basics-account-links', path: 'account-links', label: 'helpCenter.basics.sidebarAccountLinks'},
+  {icon: 'comments', name: 'help-basics-messages', path: 'messages', label: 'helpCenter.basics.sidebarMessages'},
+  {icon: 'store', name: 'help-basics-renting', path: 'renting', label: 'helpCenter.basics.sidebarRenting'},
+] as const
 const router = useRouter()
 const {query: searchQuery, results: searchResults, isSearching, clearSearch} = useHelpSearch()
 
@@ -103,25 +113,9 @@ function highlightSnippet(result: (typeof searchResults.value)[number]): string 
           {{ t('helpCenter.basics.sidebarHostingConfiguration') }}
         </SidebarLink>
       </SidebarExpandableLink>
-      <SidebarLink :icon="['fas', 'arrow-right-arrow-left']" name="help-basics-federation"
-                   to="/helpcenter/org/basics/federation" @navigate="close">
-        {{ t('helpCenter.basics.sidebarFederation') }}
-      </SidebarLink>
-      <SidebarLink :icon="['fas', 'file-signature']" name="help-basics-seals"
-                   to="/helpcenter/org/basics/seals" @navigate="close">
-        {{ t('helpCenter.basics.sidebarSeals') }}
-      </SidebarLink>
-      <SidebarLink :icon="['fas', 'signature']" name="help-basics-signature"
-                   to="/helpcenter/org/basics/signature" @navigate="close">
-        {{ t('helpCenter.basics.sidebarSignature') }}
-      </SidebarLink>
-      <SidebarLink :icon="['fas', 'link']" name="help-basics-account-links"
-                   to="/helpcenter/org/basics/account-links" @navigate="close">
-        {{ t('helpCenter.basics.sidebarAccountLinks') }}
-      </SidebarLink>
-      <SidebarLink :icon="['fas', 'comments']" name="help-basics-messages"
-                   to="/helpcenter/org/basics/messages" @navigate="close">
-        {{ t('helpCenter.basics.sidebarMessages') }}
+      <SidebarLink v-for="link in BASICS_TOPICS" :key="link.name" :icon="['fas', link.icon]" :name="link.name"
+                   :to="`/helpcenter/org/basics/${link.path}`" @navigate="close">
+        {{ t(link.label) }}
       </SidebarLink>
     </SidebarGroup>
 

@@ -156,6 +156,9 @@ useHead(computed(() => {
       <SidebarLink v-if="station.hasPublicKb" :icon="['fas', 'book-open']" name="public-kb" :to="basePath + '/knowledge'" @navigate="close">
         {{ t('publicStation.knowledgeBase') }}
       </SidebarLink>
+      <SidebarLink v-if="station.hasPublicRental" :icon="['fas', 'store']" name="public-station-rental" :to="basePath + '/rental'" @navigate="close">
+        {{ t('publicStation.rental') }}
+      </SidebarLink>
       <SidebarLink v-if="station.hasPublicWaitlist" :icon="['fas', 'clipboard-list']" name="public-waitlist" :to="basePath + '/waitlist'" @navigate="close">
         {{ t('publicStation.waitlist') }}
       </SidebarLink>

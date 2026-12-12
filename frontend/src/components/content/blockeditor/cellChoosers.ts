@@ -57,6 +57,7 @@ export const CHOOSER_CATEGORIES = [
         {type: 'POLL_EMBED', icon: 'square-poll-vertical', key: 'choosePoll'},
         {type: 'QUIZ_TEASER', icon: 'graduation-cap', key: 'chooseQuiz'},
         {type: 'FORMS_CTA', icon: 'clipboard-list', key: 'chooseFormsCta'},
+        {type: 'RENTAL_CATALOG', icon: 'store', key: 'chooseRental'},
     ]},
 ] as const
 

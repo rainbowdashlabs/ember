@@ -14,7 +14,8 @@ import {SignatureRole} from '@/api/generated/schema'
  * What the signer of a signature line or a PDF signature field confirms. The statement is shown on the
  * signing screen and bound into the signature, so it is the declaration the signer makes. Left empty,
  * the field asks for the default statement of its signer in the template's language, which the input
- * shows as its placeholder: a guardian's names the member and declares custody of them.
+ * shows as its placeholder: a guardian's names the member and declares custody of them, a borrower's agrees to
+ * the rental agreement.
  *
  * <p>Whether one guardian or each guardian signs is the signer picked beside it. What the statement does sits
  * behind a hint by the label, since the input stands in narrow editor panels; a statement that is too long is
@@ -46,6 +47,7 @@ const GUARDIANS: readonly SignatureRole[] = [
 
 const defaultStatement = computed(() => {
   if (props.role === SignatureRole.ISSUER) return t('documentTemplates.statement.default.issuer')
+  if (props.role === SignatureRole.BORROWER) return t('documentTemplates.statement.default.borrower')
   if (props.role && GUARDIANS.includes(props.role)) return t('documentTemplates.statement.default.guardian')
   return t('documentTemplates.statement.default.own')
 })

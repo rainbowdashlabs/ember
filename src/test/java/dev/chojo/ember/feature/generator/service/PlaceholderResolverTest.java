@@ -15,6 +15,8 @@ import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
 import dev.chojo.ember.feature.generator.entity.ExemptionStatement;
 import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
+import dev.chojo.ember.feature.generator.entity.LoanFacts;
+import dev.chojo.ember.feature.generator.entity.PlaceholderContributor;
 import dev.chojo.ember.feature.generator.entity.SubjectRole;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
 import dev.chojo.ember.feature.members.entity.PronounSet;
@@ -36,6 +38,7 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -300,6 +303,157 @@ class PlaceholderResolverTest extends RepositoryTestBase {
                 .get("finance.exemptionPeriod");
     }
 
+    /**
+     * A rental agreement prints the loan: the borrower, the days one by one and as a period in the template's
+     * language, the lines and the pieces one per line, and the lending organisation as a block of its name and address.
+     */
+    @Test
+    void aRentalAgreementPrintsTheLoan() {
+        var facts = new LoanFacts(
+                "Kegelclub Musterstadt",
+                "Hauptstr. 1, 12345 Musterstadt",
+                "0171 1234",
+                LocalDate.of(2026, 10, 3),
+                LocalDate.of(2026, 10, 5),
+                "Sommerfest",
+                List.of(new LoanFacts.Line("Bierbank", 4), new LoanFacts.Line("Zelt", 1)),
+                List.of(new LoanFacts.Piece("Zelt groß", "Z-01"), new LoanFacts.Piece("Bierbank", null)));
+        var keys = new LinkedHashSet<>(List.of(
+                "loan.borrowerName",
+                "loan.billingAddress",
+                "loan.phone",
+                "loan.dateFrom",
+                "loan.dateTo|long",
+                "loan.period",
+                "loan.occasion",
+                "loan.lines",
+                "loan.pieces",
+                "loan.lender",
+                "station.name",
+                "issuer.fullName"));
+
+        var resolved = resolver.forLoan(
+                station.id(),
+                keys,
+                DocumentLanguage.DE,
+                GenerationContext.forLoan(manager.id(), DocumentIssuer.ofTemplate(manager.id(), "Gerätewart"), facts));
+
+        var values = resolved.values();
+        assertEquals("Kegelclub Musterstadt", values.get("loan.borrowerName"));
+        assertEquals("Hauptstr. 1, 12345 Musterstadt", values.get("loan.billingAddress"));
+        assertEquals("0171 1234", values.get("loan.phone"));
+        assertEquals("03.10.2026", values.get("loan.dateFrom"));
+        assertEquals("5. Oktober 2026", values.get("loan.dateTo|long"));
+        assertEquals("03.10.2026 bis 05.10.2026", values.get("loan.period"));
+        assertEquals("Sommerfest", values.get("loan.occasion"));
+        assertEquals("4 × Bierbank\n1 × Zelt", values.get("loan.lines"));
+        assertEquals("Zelt groß (Z-01)\nBierbank", values.get("loan.pieces"));
+        assertEquals("Resolver Wache\nDönhoffstr. 31\n10318 Berlin", values.get("loan.lender"));
+        assertEquals("Resolver Wache", values.get("station.name"));
+        assertEquals("Nora Fülling", values.get("issuer.fullName"));
+        assertTrue(resolved.missing().isEmpty());
+        assertTrue(resolved.subjects().isEmpty());
+    }
+
+    /**
+     * What a borrower left out prints empty where it may: no phone number, no occasion, no piece set aside yet. A
+     * billing address the loan does not have is missing, and so is any value of a member.
+     */
+    @Test
+    void aLoanPrintsWhatItLeftOutEmptyButMissesTheBillingAddressAndTheMember() {
+        var facts = new LoanFacts(
+                "Erika Gast",
+                null,
+                null,
+                LocalDate.of(2026, 10, 3),
+                LocalDate.of(2026, 10, 3),
+                "",
+                List.of(new LoanFacts.Line("Bierbank", 2)),
+                List.of());
+        var resolved = resolver.forLoan(
+                station.id(),
+                Set.of(
+                        "loan.phone",
+                        "loan.occasion",
+                        "loan.pieces",
+                        "loan.period",
+                        "loan.billingAddress",
+                        "member.fullName",
+                        "finance.number"),
+                DocumentLanguage.EN,
+                GenerationContext.forLoan(null, DocumentIssuer.NONE, facts));
+
+        assertEquals("", resolved.values().get("loan.phone"));
+        assertEquals("", resolved.values().get("loan.occasion"));
+        assertEquals("", resolved.values().get("loan.pieces"));
+        assertEquals("03.10.2026", resolved.values().get("loan.period"));
+        assertEquals(
+                Set.of("loan.billingAddress", "member.fullName", "finance.number"), Set.copyOf(resolved.missing()));
+    }
+
+    /**
+     * An invoice issued for a loan prints the loan's values beside its own, from its context or from the feature that
+     * issues it; any other invoice, drawn from the same template, prints them empty rather than missing them.
+     */
+    @Test
+    void anInvoicePrintsTheLoanOnlyWhereItIsIssuedForOne() {
+        var facts = new FinanceFacts(
+                "RE-2026-0002",
+                LocalDate.of(2026, 10, 2),
+                LocalDate.of(2026, 10, 16),
+                1000,
+                "Miete",
+                "Kegelclub",
+                "",
+                null,
+                List.of(),
+                new FinanceFacts.Issuer("Verein", "Musterstadt", null, null, null, null, null, null, null, null, null),
+                null,
+                null,
+                null);
+        var loan = new LoanFacts(
+                "Kegelclub",
+                null,
+                null,
+                LocalDate.of(2026, 10, 3),
+                LocalDate.of(2026, 10, 4),
+                "",
+                List.of(new LoanFacts.Line("Zelt", 1)),
+                List.of());
+        var keys = Set.of("finance.number", "loan.period", "loan.lines");
+        var context = GenerationContext.forFinance(manager.id(), DocumentIssuer.NONE, facts);
+
+        var plain = resolver.forFinance(station.id(), keys, DocumentLanguage.DE, context);
+        var forLoan = resolver.forFinance(station.id(), keys, DocumentLanguage.DE, context.withLoan(loan));
+
+        assertEquals("", plain.values().get("loan.period"));
+        assertEquals("", plain.values().get("loan.lines"));
+        assertTrue(plain.missing().isEmpty());
+        PlaceholderContributor contributed =
+                (key, language) -> key.equals("loan.lines") ? Optional.of("3 × Bierbank") : Optional.empty();
+        var added = resolver.forFinance(station.id(), keys, DocumentLanguage.DE, context, contributed);
+        assertEquals("3 × Bierbank", added.values().get("loan.lines"));
+        assertEquals("", added.values().get("loan.period"));
+        assertTrue(added.missing().isEmpty());
+        assertEquals("RE-2026-0002", forLoan.values().get("finance.number"));
+        assertEquals("03.10.2026 bis 04.10.2026", forLoan.values().get("loan.period"));
+        assertEquals("1 × Zelt", forLoan.values().get("loan.lines"));
+    }
+
+    /** A member's document has no loan, so the values of one are missing there. */
+    @Test
+    void aMemberDocumentMissesTheLoan() {
+        var resolved = resolver.resolve(
+                station.id(),
+                max.id(),
+                Set.of("loan.borrowerName", "member.fullName"),
+                DocumentLanguage.DE,
+                GenerationContext.by(manager.id(), DocumentIssuer.NONE));
+
+        assertEquals("Max Weiß", resolved.values().get("member.fullName"));
+        assertEquals(List.of("loan.borrowerName"), resolved.missing());
+    }
+
     private static Map<String, String> invoice(DocumentLanguage language, FinanceFacts.Invoice invoice) {
         var facts = new FinanceFacts(
                 "RE-2026-0001",
@@ -326,6 +480,43 @@ class PlaceholderResolverTest extends RepositoryTestBase {
                         language,
                         GenerationContext.forFinance(manager.id(), DocumentIssuer.NONE, facts))
                 .values();
+    }
+
+    /**
+     * A feature issuing a finance document adds values for the keys the document leaves without one; a key the
+     * document fills keeps its own value, and a key nobody knows stays missing.
+     */
+    @Test
+    void aFinanceDocumentTakesTheValuesItsIssuingFeatureAdds() {
+        var facts = new FinanceFacts(
+                "RE-2026-0002",
+                LocalDate.of(2026, 10, 2),
+                null,
+                100,
+                "Saalmiete",
+                "Kegelclub",
+                "",
+                null,
+                List.of(),
+                new FinanceFacts.Issuer("Verein", "Musterstadt", null, null, null, null, null, null, null, null, null),
+                null,
+                null,
+                null);
+        PlaceholderContributor added = (key, language) -> switch (key) {
+            case "member.fullName" -> Optional.of(" Gustav Gast ");
+            case "finance.number" -> Optional.of("überschrieben");
+            default -> Optional.empty();
+        };
+        var resolved = resolver.forFinance(
+                station.id(),
+                Set.of("member.fullName", "finance.number", "member.birthDate"),
+                DocumentLanguage.DE,
+                GenerationContext.forFinance(manager.id(), DocumentIssuer.NONE, facts),
+                added);
+
+        assertEquals("Gustav Gast", resolved.values().get("member.fullName"));
+        assertEquals("RE-2026-0002", resolved.values().get("finance.number"));
+        assertEquals(List.of("member.birthDate"), resolved.missing());
     }
 
     private static Map<String, String> receipt(DocumentLanguage language, List<FinanceFacts.Donation> donations) {

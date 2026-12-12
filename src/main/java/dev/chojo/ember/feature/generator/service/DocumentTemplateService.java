@@ -481,6 +481,19 @@ public class DocumentTemplateService {
     }
 
     /**
+     * The station's own templates in use that draw rental agreements, by name.
+     *
+     * @param station the station
+     * @return the templates
+     */
+    public List<DocumentTemplate> rentalAgreementTemplates(Owner.Station station) {
+        return templates.findByOwner(station, false).stream()
+                .filter(template -> template.financeKind() == TemplateFinanceKind.RENTAL_AGREEMENT)
+                .sorted(Comparator.comparing(DocumentTemplate::name, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    /**
      * The station's templates in use that draw finance documents, one per kind at most, for the editor to show
      * which kinds are taken.
      *
@@ -521,15 +534,18 @@ public class DocumentTemplateService {
     public record FinanceTemplateInUse(TemplateFinanceKind kind, int templateId, String name) {}
 
     /**
-     * Refuses a request that sets or changes the finance kind of a template, unless its author sets up the
-     * station's finances. A request that leaves the kind out keeps it.
+     * Refuses a request that makes a template draw a finance document or makes it stop drawing one, unless its
+     * author sets up the station's finances. A request that leaves the kind out keeps it. Making a template draw
+     * rental agreements, or a member's document again, is left to whoever edits templates.
      */
     private static void requireFinanceKindAllowed(
             DocumentTemplateRequest request, @Nullable DocumentTemplate existing, boolean managesFinances) {
         var asked = request.financeKind();
         if (asked == null || managesFinances) return;
         var current = existing == null ? TemplateFinanceKind.NONE : existing.financeKind();
-        if (asked != current) throw FinanceRefusal.FINANCE_TEMPLATE_KIND_NOT_YOURS.raise();
+        if (asked != current && (asked.drawsFinance() || current.drawsFinance())) {
+            throw FinanceRefusal.FINANCE_TEMPLATE_KIND_NOT_YOURS.raise();
+        }
     }
 
     /**

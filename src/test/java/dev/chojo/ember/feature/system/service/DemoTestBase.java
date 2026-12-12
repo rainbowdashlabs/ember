@@ -25,6 +25,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceDuesFeeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceFeatureLinkRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceOnboardingRepository;
 import dev.chojo.ember.feature.finance.repository.FinancePartnerRepository;
@@ -37,6 +38,7 @@ import dev.chojo.ember.feature.finance.service.FinanceAddressBookService;
 import dev.chojo.ember.feature.finance.service.FinanceBookingService;
 import dev.chojo.ember.feature.finance.service.FinanceBudgetService;
 import dev.chojo.ember.feature.finance.service.FinanceCategoryService;
+import dev.chojo.ember.feature.finance.service.FinanceClaimService;
 import dev.chojo.ember.feature.finance.service.FinanceCollectedService;
 import dev.chojo.ember.feature.finance.service.FinanceDocumentService;
 import dev.chojo.ember.feature.finance.service.FinanceDuesFeeService;
@@ -123,6 +125,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
      * @param invoices      the invoices
      * @param dues          the dues plans and their entries
      * @param documents     the documents a holder issues
+     * @param payments      the payments on invoices
+     * @param claims        what is owed on invoices and dues
      */
     protected record FinanceDemo(
             DemoFinanceSeeder seeder,
@@ -134,7 +138,9 @@ abstract class DemoTestBase extends RepositoryTestBase {
             GeneratorTestBase.Wiring wiring,
             FinanceInvoiceService invoices,
             FinanceDuesService dues,
-            FinanceDocumentService documents) {}
+            FinanceDocumentService documents,
+            FinanceInvoicePaymentService payments,
+            FinanceClaimService claims) {}
 
     /**
      * The finance demo on a federation of its own, for a test that seeds no partner.
@@ -273,7 +279,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 mock(MailTemplateRenderer.class),
                 stationRepo,
                 claimService(bookingService),
-                new GuardianPolicy(stationMemberRepo));
+                new GuardianPolicy(stationMemberRepo),
+                new FinanceInvoiceFeatureLinkRepository());
         var setup = new FinanceSetupService(
                 holders,
                 accounts,
@@ -469,6 +476,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                 wiring,
                 invoices,
                 duesService,
-                documents);
+                documents,
+                payments,
+                claimService(bookingService));
     }
 }

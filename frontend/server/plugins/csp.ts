@@ -5,6 +5,8 @@
  */
 import {randomBytes} from 'node:crypto'
 import {defineNitroPlugin, useRuntimeConfig} from '#imports'
+import {backendEmbedOriginFetcher, createEmbedOriginLookup, frameAncestorsFor, type EmbedOriginLookup} from '../../src/util/embedOrigins'
+import {pageFraming} from '../../src/util/pageFraming'
 
 /**
  * The content security policy for the pages this server renders.
@@ -26,6 +28,16 @@ import {defineNitroPlugin, useRuntimeConfig} from '#imports'
  * holiday service the calendar imports from; everything else, the AI providers included, goes
  * through the backend.
  *
+ * Framing follows the address (`pageFraming`): a page may be framed by this site only, except the
+ * embedded pages under `/embed/`, which the sites on their station's allowlist may frame as well and
+ * which therefore send no `X-Frame-Options`. The guest's manage page and the embedded pages leave no
+ * referrer, because the manage page carries its token in the address. A manage page opened inside
+ * the frame lives under the embed address as well.
+ *
+ * In report mode the embedded pages have no enforced framing protection at all: they send no
+ * `X-Frame-Options`, and their `frame-ancestors` only reports. That is accepted as part of the
+ * operator's way back; every other page keeps `X-Frame-Options` in report mode.
+ *
  * The policy is enforced unless the operator sets `NUXT_CSP_MODE=report`, which is the way back for
  * an installation whose embedded content it turns out to refuse.
  */
@@ -34,7 +46,7 @@ import {defineNitroPlugin, useRuntimeConfig} from '#imports'
 const MODES = ['enforce', 'report', 'off'] as const
 type CspMode = (typeof MODES)[number]
 
-const DIRECTIVES = (nonce: string): string[] => [
+const DIRECTIVES = (nonce: string, frameAncestors: string): string[] => [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}'`,
     "style-src 'self' 'unsafe-inline'",
@@ -47,7 +59,7 @@ const DIRECTIVES = (nonce: string): string[] => [
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    "frame-ancestors 'self'",
+    frameAncestors,
 ]
 
 function resolveMode(configured: unknown): CspMode {
@@ -64,9 +76,15 @@ function withNonce(fragment: string, nonce: string): string {
 }
 
 export default defineNitroPlugin((nitroApp) => {
-    nitroApp.hooks.hook('render:html', (html, {event}) => {
-        const mode = resolveMode(useRuntimeConfig(event).cspMode)
+    let lookup: EmbedOriginLookup | null = null
+
+    nitroApp.hooks.hook('render:html', async (html, {event}) => {
+        const config = useRuntimeConfig(event)
+        const mode = resolveMode(config.cspMode)
         if (mode === 'off') return
+
+        lookup ??= createEmbedOriginLookup(backendEmbedOriginFetcher(String(config.backendUrl)))
+        const framing = pageFraming(event.path ?? '')
 
         const nonce = randomBytes(16).toString('base64')
         for (const part of [html.head, html.bodyPrepend, html.bodyAppend] as string[][]) {
@@ -74,9 +92,10 @@ export default defineNitroPlugin((nitroApp) => {
         }
 
         const header = mode === 'enforce' ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only'
-        event.node.res.setHeader(header, DIRECTIVES(nonce).join('; '))
-        event.node.res.setHeader('X-Frame-Options', 'SAMEORIGIN')
+        const frameAncestors = await frameAncestorsFor(event.path ?? '', lookup)
+        event.node.res.setHeader(header, DIRECTIVES(nonce, frameAncestors).join('; '))
+        if (framing.sendsFrameOptions) event.node.res.setHeader('X-Frame-Options', 'SAMEORIGIN')
         event.node.res.setHeader('X-Content-Type-Options', 'nosniff')
-        event.node.res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+        event.node.res.setHeader('Referrer-Policy', framing.referrerPolicy)
     })
 })

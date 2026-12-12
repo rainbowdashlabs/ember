@@ -12,6 +12,7 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.DocumentRefusal;
 import dev.chojo.ember.api.refusal.EventRefusal;
 import dev.chojo.ember.feature.documents.entity.Document;
+import dev.chojo.ember.feature.documents.entity.DocumentKind;
 import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.events.route.EventAuthorityStub;
 import dev.chojo.ember.feature.events.route.EventVisibility;
@@ -93,7 +94,7 @@ class PaperSubmissionRoutesTest {
                 null,
                 Instant.EPOCH,
                 false,
-                false);
+                DocumentKind.GENERAL);
     }
 
     private static StationEvent event() {

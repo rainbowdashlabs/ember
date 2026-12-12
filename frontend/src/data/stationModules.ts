@@ -30,6 +30,7 @@ const DETAILS: Record<StationModule, ModuleDetails> = {
     [StationModule.INVENTORY]: {labelKey: 'stationManage.moduleInventory', icon: ['fas', 'boxes-stacked'], descriptionKey: 'stationManage.moduleInventoryText'},
     [StationModule.INVENTORY_MOVEMENTS]: {labelKey: 'stationManage.moduleInventoryMovements', icon: ['fas', 'rotate'], descriptionKey: 'stationManage.moduleInventoryMovementsText', parent: StationModule.INVENTORY},
     [StationModule.INVENTORY_LENDING]: {labelKey: 'stationManage.moduleInventoryLending', icon: ['fas', 'handshake'], descriptionKey: 'stationManage.moduleInventoryLendingText', parent: StationModule.INVENTORY},
+    [StationModule.INVENTORY_RENTAL]: {labelKey: 'stationManage.moduleInventoryRental', icon: ['fas', 'store'], descriptionKey: 'stationManage.moduleInventoryRentalText', parent: StationModule.INVENTORY_LENDING},
     [StationModule.INVENTORY_PROCUREMENT]: {labelKey: 'stationManage.moduleInventoryProcurement', icon: ['fas', 'folder-plus'], descriptionKey: 'stationManage.moduleInventoryProcurementText', parent: StationModule.INVENTORY},
     [StationModule.INVENTORY_CHECKS]: {labelKey: 'stationManage.moduleInventoryChecks', icon: ['fas', 'clipboard-check'], descriptionKey: 'stationManage.moduleInventoryChecksText', parent: StationModule.INVENTORY},
     [StationModule.INVENTORY_MEMBER_CHECKS]: {labelKey: 'stationManage.moduleInventoryMemberChecks', icon: ['fas', 'user-check'], descriptionKey: 'stationManage.moduleInventoryMemberChecksText', parent: StationModule.INVENTORY_CHECKS},

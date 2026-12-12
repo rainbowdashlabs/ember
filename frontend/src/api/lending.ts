@@ -5,6 +5,8 @@
  */
 import client from './client'
 import {createCrudResource} from './crud'
+import {catalogParams, type CatalogWindow} from './lendingCatalogEndpoints'
+import {LendingAudience} from './generated/schema'
 import type {
     KindOffers,
     AvailableItemDetail,
@@ -24,12 +26,11 @@ import type {
     LendingRequestDetail,
     LendingRequestResponse,
     LentOutItem,
+    LoanAgreementResponse,
+    LoanAgreementView,
+    LoanDocument,
     LoanPiece,
     PieceCheck,
-    ProductDetail,
-    RemoteLendingDocument,
-    ProductList,
-    RemoteProductDays,
     SetShareRequest,
     ShareDetail,
     ShareSetting,
@@ -56,52 +57,20 @@ export async function getLentOutByInventory(inventoryId: number): Promise<LentOu
     return res.data
 }
 
-/** What every lending partner offers, one product per inventory; best match first where something was searched. */
-export async function listProducts(options?: { q?: string; from?: string; to?: string }): Promise<ProductList> {
-    const params: Record<string, string> = {}
-    if (options?.q) params.q = options.q
-    if (options?.from) params.from = options.from
-    if (options?.to) params.to = options.to
-    const res = await client.get<ProductList>('/federated/lending/products', {params})
-    return res.data
+/** How the offer is read: at which level, and as whom. */
+export interface OfferReading {
+    audience?: LendingAudience
+    /** The partnership to read the partner offer through. */
+    partnerId?: number
+    /** Whether the offer of the members or the public is read as they see it. */
+    viewAs?: boolean
 }
 
-/** One product of a lending partner with its kinds, single pieces and where the gear is kept. */
-export async function getProduct(
-    stationUid: string, inventoryId: number, options?: { from?: string; to?: string },
-): Promise<ProductDetail> {
-    const params: Record<string, string> = {}
-    if (options?.from) params.from = options.from
-    if (options?.to) params.to = options.to
-    const res = await client.get<ProductDetail>(`/federated/lending/products/${stationUid}/${inventoryId}`, {params})
-    return res.data
-}
-
-/** The documents a lending partner shows with the kinds and single pieces of a product. */
-export async function listProductDocuments(stationUid: string, inventoryId: number): Promise<RemoteLendingDocument[]> {
-    const res = await client.get<RemoteLendingDocument[]>(`/federated/lending/products/${stationUid}/${inventoryId}/documents`)
-    return res.data
-}
-
-/** Where one of those documents is downloaded from, fetched through this station from the partner. */
-export function productDocumentFileUrl(stationUid: string, inventoryId: number, documentId: number): string {
-    return `/federated/lending/products/${stationUid}/${inventoryId}/documents/${documentId}/file`
-}
-
-/** What is free of a partner's product on each day of a month, as `yyyy-MM`; of one piece where given. */
-export async function getProductDays(
-    stationUid: string, inventoryId: number, month: string, itemId?: number,
-): Promise<RemoteProductDays> {
-    const params: Record<string, string> = {month}
-    if (itemId != null) params.itemId = String(itemId)
-    const res = await client.get<RemoteProductDays>(`/federated/lending/products/${stationUid}/${inventoryId}/days`, {params})
-    return res.data
-}
-
-/** The station's own offer, product by product; read through one partnership where one is given. */
-export async function getOffer(partnerId?: number): Promise<OfferProduct[]> {
-    const params: Record<string, string> = {}
-    if (partnerId != null) params.partnerId = String(partnerId)
+/** The station's own offer at one level, product by product; read as its borrowers see it where asked. */
+export async function getOffer(reading: OfferReading = {}): Promise<OfferProduct[]> {
+    const params: Record<string, string> = {audience: reading.audience ?? LendingAudience.PARTNERS}
+    if (reading.partnerId != null) params.partnerId = String(reading.partnerId)
+    if (reading.viewAs) params.viewAs = 'true'
     const res = await client.get<OfferProduct[]>('/lending/offer', {params})
     return res.data
 }
@@ -119,11 +88,8 @@ export async function getCalendar(from: string, to: string): Promise<LendingCale
 }
 
 /** What lending partners have free per kind over some days, today's when none are given. */
-export async function listKindOffers(options?: { from?: string; to?: string }): Promise<KindOffers> {
-    const params: Record<string, string> = {}
-    if (options?.from) params.from = options.from
-    if (options?.to) params.to = options.to
-    const res = await client.get<KindOffers>('/federated/lending/kinds', {params})
+export async function listKindOffers(window?: CatalogWindow): Promise<KindOffers> {
+    const res = await client.get<KindOffers>('/federated/lending/kinds', {params: catalogParams(window)})
     return res.data
 }
 
@@ -144,8 +110,9 @@ export function settingOf(detail: ShareDetail): ShareSetting {
     }
 }
 
-export async function listShares(): Promise<ShareDetail[]> {
-    const res = await client.get<ShareDetail[]>('/lending/shares')
+/** Every rule of the station's offer at one level. */
+export async function listShares(audience: LendingAudience = LendingAudience.PARTNERS): Promise<ShareDetail[]> {
+    const res = await client.get<ShareDetail[]>('/lending/shares', {params: {audience}})
     return res.data
 }
 
@@ -154,26 +121,28 @@ export async function listShares(): Promise<ShareDetail[]> {
  * same shape, so the level travels as an argument rather than splitting into three near-identical
  * calls that every caller would then have to choose between.
  */
-export async function getShare(target: ShareTarget, id: number): Promise<ShareSetting> {
-    const res = await client.get<ShareSetting>(`/lending/shares/${target}/${id}`)
+export async function getShare(target: ShareTarget, id: number, audience: LendingAudience = LendingAudience.PARTNERS): Promise<ShareSetting> {
+    const res = await client.get<ShareSetting>(`/lending/shares/${target}/${id}`, {params: {audience}})
     return res.data
 }
 
-export async function setShare(target: ShareTarget, id: number, payload: SetShareRequest): Promise<ShareSetting> {
-    const res = await client.put<ShareSetting>(`/lending/shares/${target}/${id}`, payload)
+export async function setShare(
+    target: ShareTarget, id: number, payload: SetShareRequest, audience: LendingAudience = LendingAudience.PARTNERS,
+): Promise<ShareSetting> {
+    const res = await client.put<ShareSetting>(`/lending/shares/${target}/${id}`, payload, {params: {audience}})
     return res.data
 }
 
-export async function removeShare(target: ShareTarget, id: number): Promise<void> {
-    await client.delete(`/lending/shares/${target}/${id}`)
+export async function removeShare(target: ShareTarget, id: number, audience: LendingAudience = LendingAudience.PARTNERS): Promise<void> {
+    await client.delete(`/lending/shares/${target}/${id}`, {params: {audience}})
 }
 
 /** The level a share target is written at in a bulk change. */
 export const SHARE_LEVEL_OF: Readonly<Record<ShareTarget, ShareLevel>> = {inventory: 'INVENTORY', art: 'ART', item: 'ITEM'}
 
 /** Several offer changes in one call: all are saved, or none where one is refused. A change without a grant removes the setting. */
-export async function setSharesInBulk(changes: ShareChange[]): Promise<void> {
-    await client.put('/lending/shares/bulk', {changes})
+export async function setSharesInBulk(changes: ShareChange[], audience: LendingAudience = LendingAudience.PARTNERS): Promise<void> {
+    await client.put('/lending/shares/bulk', {changes}, {params: {audience}})
 }
 
 const requests = createCrudResource<
@@ -202,6 +171,21 @@ export async function declineRequest(id: number, reason?: string): Promise<Lendi
 export async function markLent(id: number): Promise<LendingRequestResponse> {
     const res = await client.post<LendingRequestResponse>(`/lending/requests/${id}/lent`)
     return res.data
+}
+
+/** The rental agreement of a guest loan with the borrower's signature once given, or null where it has none. */
+export async function getLoanAgreement(id: number): Promise<LoanAgreementView | null> {
+    return (await client.get<LoanAgreementResponse>(`/lending/requests/${id}/agreement`)).data.agreement
+}
+
+/** Draws the rental agreement of a guest loan again from the station's template, while it is unsigned. */
+export async function redrawLoanAgreement(id: number): Promise<LoanDocument> {
+    return (await client.post<LoanDocument>(`/lending/requests/${id}/agreement`)).data
+}
+
+/** A document of a loan as a file, sealed with its signatures once signed. */
+export function loanPaperworkFileUrl(id: number, documentId: number): string {
+    return `/lending/requests/${id}/paperwork/${documentId}/file`
 }
 
 export async function closeRequest(id: number): Promise<LendingRequestResponse> {

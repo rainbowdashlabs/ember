@@ -6,6 +6,7 @@
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
 import type {BorrowedItemResponse, LendingRequestResponse, LendingStatus} from '@/api/generated/schema'
+import {BorrowerKind} from '@/api/generated/schema'
 import {borrowBlocks, borrowedGroups, lendBlocks} from './overviewBlocks'
 
 const TODAY = '2030-06-10'
@@ -16,6 +17,8 @@ function entry(id: number, isOwner: boolean, status: LendingStatus, from: string
         request: {
             id, status, requestedDateFrom: from, requestedDateTo: to ?? from, createdAt: created, createdBy: null,
             eventDate: null, eventId: null, occasion: '', owningStationUid: 'a', requestingStationUid: 'b', uid: String(id),
+            borrowerKind: BorrowerKind.STATION, borrowerMemberId: null, borrowerGuestId: null, borrowerName: null,
+            estimateCents: null,
         },
     } as LendingRequestResponse
 }

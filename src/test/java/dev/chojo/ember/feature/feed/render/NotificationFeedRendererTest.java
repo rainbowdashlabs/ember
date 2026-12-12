@@ -21,11 +21,11 @@ import dev.chojo.ember.feature.events.service.EventFieldService;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
-import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
 import dev.chojo.ember.feature.knowledgebase.entity.PublicKbMode;
+import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.lostandfound.entity.LostAndFoundItem;
 import dev.chojo.ember.feature.lostandfound.service.LostAndFoundService;
 import dev.chojo.ember.feature.notifications.entity.Notification;
@@ -69,7 +69,7 @@ class NotificationFeedRendererTest {
     private EventCrudService crudService;
     private EventFieldService eventFieldService;
     private LostAndFoundService lostAndFoundService;
-    private LendingService lendingService;
+    private LoanService loans;
     private StorageQuotaService storageQuotaService;
     private InventoryService inventoryService;
     private BoardTicketService boardTicketService;
@@ -88,7 +88,7 @@ class NotificationFeedRendererTest {
         crudService = mock(EventCrudService.class);
         eventFieldService = mock(EventFieldService.class);
         lostAndFoundService = mock(LostAndFoundService.class);
-        lendingService = mock(LendingService.class);
+        loans = mock(LoanService.class);
         storageQuotaService = mock(StorageQuotaService.class);
         inventoryService = mock(InventoryService.class);
         boardTicketService = mock(BoardTicketService.class);
@@ -101,7 +101,7 @@ class NotificationFeedRendererTest {
             return field == null || field.value() == null ? "" : field.value().trim();
         });
         when(lostAndFoundService.findById(ArgumentMatchers.anyInt())).thenReturn(Optional.empty());
-        when(lendingService.findRequest(ArgumentMatchers.anyInt())).thenReturn(Optional.empty());
+        when(loans.findRequest(ArgumentMatchers.anyInt())).thenReturn(Optional.empty());
         when(storageQuotaService.getUsage(ArgumentMatchers.anyInt())).thenReturn(List.of());
         when(inventoryService.findById(ArgumentMatchers.anyInt())).thenReturn(Optional.empty());
         when(boardTicketService.findById(ArgumentMatchers.anyInt())).thenReturn(Optional.empty());
@@ -132,7 +132,7 @@ class NotificationFeedRendererTest {
                         eventFieldService,
                         mock(OccurrenceCalendar.class),
                         lostAndFoundService,
-                        lendingService,
+                        loans,
                         storageQuotaService,
                         inventoryService,
                         boardTicketService,
@@ -355,7 +355,7 @@ class NotificationFeedRendererTest {
 
     @Test
     void lendingEnrichmentMergesRequestedDateRange() {
-        when(lendingService.findRequest(42))
+        when(loans.findRequest(42))
                 .thenReturn(Optional.of(new LendingRequest(
                         42,
                         UUID.fromString("00000000-0000-0000-0000-000000000001"),

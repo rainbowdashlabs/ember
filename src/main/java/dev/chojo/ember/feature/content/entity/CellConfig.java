@@ -162,6 +162,20 @@ public sealed interface CellConfig {
     }
 
     /**
+     * How a rental catalog block shows the station's rental.
+     */
+    enum RentalCatalogDisplay {
+        /**
+         * One tile per product, each leading to the product in the public rental catalog (default).
+         */
+        TILES,
+        /**
+         * The public rental catalog itself, searchable, inside the page.
+         */
+        CATALOG
+    }
+
+    /**
      * Sort order applied to the resolved member list of an {@code MEMBER_LIST_SPOTLIGHT}.
      */
     enum MemberListSortBy {
@@ -623,6 +637,21 @@ public sealed interface CellConfig {
             @Nullable String formPublicUid,
             @Nullable String headlineOverride,
             @Nullable String bodyOverride) implements CellConfig {}
+
+    /**
+     * What the station rents out to the public, on one of its pages. The products are the inventories its public
+     * rental offers; the block shows all of them or the ones chosen, as tiles or as the catalog itself. A chosen
+     * inventory the rental no longer offers is left out when the page is read, since the public catalog decides.
+     *
+     * @param title        a heading above the block, or {@code null} for none
+     * @param inventoryIds the products to show, {@code null} or empty for all the rental offers
+     * @param display      tiles or the catalog, {@code null} for tiles
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record RentalCatalogConfig(
+            @Nullable String title,
+            @Nullable List<Integer> inventoryIds,
+            @Nullable RentalCatalogDisplay display) implements CellConfig {}
 
     /**
      * Syntax-highlighted code block. Code lives in cell.content.

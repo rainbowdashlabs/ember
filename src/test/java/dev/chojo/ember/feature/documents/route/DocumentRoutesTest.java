@@ -12,6 +12,7 @@ import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.DocumentRefusal;
 import dev.chojo.ember.feature.documents.entity.Document;
 import dev.chojo.ember.feature.documents.entity.DocumentFilter;
+import dev.chojo.ember.feature.documents.entity.DocumentKind;
 import dev.chojo.ember.feature.documents.service.DocumentAccessService;
 import dev.chojo.ember.feature.documents.service.DocumentCatalogService;
 import dev.chojo.ember.feature.documents.service.DocumentCatalogService.DocumentPage;
@@ -99,7 +100,7 @@ class DocumentRoutesTest {
                         null,
                         Instant.EPOCH,
                         false,
-                        false)));
+                        DocumentKind.GENERAL)));
         when(catalog.view(any())).thenReturn(VIEW);
         when(catalog.setTags(any(), any())).thenReturn(VIEW);
         when(catalog.setMembers(any(), anyList())).thenReturn(VIEW);
@@ -128,7 +129,7 @@ class DocumentRoutesTest {
                 null,
                 Instant.EPOCH,
                 false,
-                false);
+                DocumentKind.GENERAL);
     }
 
     @Test

@@ -219,7 +219,7 @@ public class WitnessReach {
                         Integer member = field.memberId();
                         yield member == null ? List.of() : members.findManagers(member);
                     }
-                    case ISSUER -> List.of();
+                    case ISSUER, BORROWER -> List.of();
                 };
         return named.stream()
                 .filter(person -> !person.former() && person.id() != me)

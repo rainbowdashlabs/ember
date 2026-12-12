@@ -1,0 +1,33 @@
+{% extends '_layout.html' %}
+{% block body %}
+      <h2>Hello {{ name }},</h2>
+{% if kind == 'confirm' %}
+      <p>you asked <strong>{{ stationName }}</strong> for gear for {{ window }}.</p>
+      <p>Please confirm the request with the link below. Only then does it reach the organisation.</p>
+      <div class="btn-wrap"><a class="btn" href="{{ url }}">Confirm the request</a></div>
+      <p class="hint">The link is valid for 48 hours. After that the request is dropped. Please keep it: the same link lets you follow your request later.</p>
+      <p class="hint">If you did not ask for anything, ignore this mail.</p>
+{% elseif kind == 'created' %}
+      <p><strong>{{ stationName }}</strong> has entered a loan for you for {{ window }}.</p>
+      <p>The link below shows what you borrow and lets you write to the organisation:</p>
+      <div class="btn-wrap"><a class="btn" href="{{ url }}">View the loan</a></div>
+      <p class="hint">Please keep this link. It is your way into this loan.</p>
+{% elseif kind == 'approved' %}
+      <p><strong>{{ stationName }}</strong> has agreed to your request for {{ window }}.</p>
+      <p>The link in the first mail about this loan shows where it stands and its messages.</p>
+{% elseif kind == 'declined' %}
+      <p><strong>{{ stationName }}</strong> has declined the request for {{ window }}.</p>
+{% if reason is not empty %}      <p>Reason: {{ reason }}</p>
+{% endif %}      <p>The link in the first mail about this loan shows where it stands.</p>
+{% elseif kind == 'withdrawn' %}
+      <p>You have withdrawn your request for {{ window }} at <strong>{{ stationName }}</strong>.</p>
+{% elseif kind == 'lent' %}
+      <p>The gear of <strong>{{ stationName }}</strong> for {{ window }} has been handed over to you.</p>
+      <p>While the loan runs, the link in the first mail about it also shows the documents of the gear.</p>
+{% elseif kind == 'returned' %}
+      <p><strong>{{ stationName }}</strong> has taken the gear for {{ window }} back. Thank you!</p>
+{% elseif kind == 'message' %}
+      <p><strong>{{ stationName }}</strong> has written to you about your loan for {{ window }}.</p>
+      <p>Read the message through the link in the first mail about this loan.</p>
+{% endif %}
+{% endblock %}

@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {PlaceholderCategory, TemplateFinanceKind, type Placeholder} from '@/api/generated/schema'
+import {drawsFinance} from '../templateDraft'
 
 /** A step of the picker that leads further: a category, the profile, a heading of the form, a pronoun role. */
 export interface PlaceholderBranch {
@@ -51,27 +52,33 @@ const PERSON_CATEGORIES: readonly PlaceholderCategory[] = [
     PlaceholderCategory.MEMBER, PlaceholderCategory.GUARDIAN1, PlaceholderCategory.GUARDIAN2,
 ]
 
+/** The kinds of template that may print the values of a loan: an invoice issued for one, and a rental agreement. */
+const LOAN_KINDS: readonly TemplateFinanceKind[] = [TemplateFinanceKind.INVOICE, TemplateFinanceKind.RENTAL_AGREEMENT]
+
 /**
  * The placeholders a template can name: the values of an appointment only where the template is for
  * appointments, since only then a document is generated for one and they are filled. A template that
- * draws invoices or donation receipts offers the finance values and none of a member, since its documents
- * are about no member; any other template offers no finance value.
+ * draws invoices, donation receipts or rental agreements offers none of a member, since its documents
+ * are about no member. Only a finance template offers the finance values, and only an invoice or a rental
+ * agreement offers the values of a loan.
  *
  * @param placeholders    every placeholder of the station
  * @param forAppointments whether appointments may ask for the template
- * @param financeKind     which finance document the template draws, none where left out
+ * @param financeKind     which kind of document about no member the template draws, none where left out
  */
 export function placeholdersOfTemplate(
     placeholders: readonly Placeholder[],
     forAppointments: boolean,
     financeKind: TemplateFinanceKind = TemplateFinanceKind.NONE,
 ): Placeholder[] {
-    const finance = financeKind !== TemplateFinanceKind.NONE
+    const aboutNoMember = financeKind !== TemplateFinanceKind.NONE
+    const finance = drawsFinance(financeKind)
+    const loan = LOAN_KINDS.includes(financeKind)
     return placeholders
         .filter(placeholder => forAppointments || !placeholder.eventOnly)
-        .filter(placeholder => finance
-            ? !PERSON_CATEGORIES.includes(placeholder.category)
-            : placeholder.category !== PlaceholderCategory.FINANCE)
+        .filter(placeholder => !aboutNoMember || !PERSON_CATEGORIES.includes(placeholder.category))
+        .filter(placeholder => finance || placeholder.category !== PlaceholderCategory.FINANCE)
+        .filter(placeholder => loan || placeholder.category !== PlaceholderCategory.LOAN)
 }
 
 /**

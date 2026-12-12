@@ -18,19 +18,25 @@ import MutedText from '@/components/typography/MutedText.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
 import * as lending from '@/api/lending'
 import {useAsyncAction} from '@/composables/useAsyncAction'
-import type {ShareChange} from '@/api/generated/schema'
-import type {OfferRow} from './offerRows'
+import * as termsApi from '@/api/lendingTerms'
+import {LendingAudience, type ShareChange} from '@/api/generated/schema'
+import TermsFields from './TermsFields.vue'
+import {hasTerms, type OfferRow} from './offerRows'
+import {anyPrice, draftOf, pricesOf} from './termsDraft'
 
 /**
- * What can be done with every selected row at once, sent as one call: offer to all partners, offer to
- * chosen partners, or withdraw. Withdrawing a product removes its rule, and the server takes back what
- * its kinds and pieces grant with it; single pieces of an inventory of copies keep their rules, which
- * live on the inventory's page. Withdrawing a kind or a piece holds it back.
+ * What can be done with every selected row at once at one level, sent as one call: offer to everybody at the
+ * level, offer to chosen partners, withdraw, or for the members and the public give them one price. Withdrawing a
+ * product removes its rule, and the server takes back what its kinds and pieces grant with it; single pieces of an
+ * inventory of copies keep their rules, which live on the inventory's page. Withdrawing a kind or a piece holds it
+ * back. A price set this way leaves each row's note and maximum as they are.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   rows: OfferRow[]
   partners: {value: string; label: string}[]
-}>()
+  /** The level the rules and prices are set at. */
+  audience?: LendingAudience
+}>(), {audience: LendingAudience.PARTNERS})
 
 const emit = defineEmits<{
   done: []
@@ -40,9 +46,11 @@ const {t} = useI18n()
 const pickerOpen = ref(false)
 const chosen = ref<string[]>([])
 const pickerId = useId()
+const priceOpen = ref(false)
+const priceDraft = ref(draftOf(undefined))
 
 const {run, running, failure} = useAsyncAction(async (change: (row: OfferRow) => ShareChange) => {
-  await lending.setSharesInBulk(props.rows.map(change))
+  await lending.setSharesInBulk(props.rows.map(change), props.audience)
   pickerOpen.value = false
   emit('done')
 })
@@ -60,6 +68,18 @@ function offerToChosen() {
   void run(row => ({level: levelOf(row), id: row.id, grant: 'GRANT', scope: 'SPECIFIC', partnerIds}))
 }
 
+const {run: setPrice, running: pricing, failure: priceFailure} = useAsyncAction(async () => {
+  const prices = pricesOf(priceDraft.value)
+  await termsApi.setTermsInBulk(props.audience, props.rows.map(row => ({level: levelOf(row), id: row.id, ...prices, remove: false})))
+  priceOpen.value = false
+  emit('done')
+})
+
+function openPrice() {
+  priceDraft.value = draftOf(undefined)
+  priceOpen.value = true
+}
+
 function withdraw() {
   void run(row => row.target === 'inventory'
     ? {level: levelOf(row), id: row.id, grant: null}
@@ -71,11 +91,32 @@ function withdraw() {
   <div class="space-y-2 rounded-theme border border-(--border) p-3" data-testid="lending-offer-bulk">
     <MutedText tag="p">{{ rows.length === 1 ? t('lendingOffer.selectedOne') : t('lendingOffer.selected', {count: rows.length}) }}</MutedText>
     <ButtonRow>
-      <PrimaryButton :icon="['fas', 'share-nodes']" :disabled="running" @click="offerToAll">{{ t('lendingOffer.bulkAll') }}</PrimaryButton>
-      <SecondaryButton :icon="['fas', 'users']" :disabled="running" @click="chosen = []; pickerOpen = true">{{ t('lendingOffer.bulkSome') }}</SecondaryButton>
+      <PrimaryButton :icon="['fas', 'share-nodes']" :disabled="running" @click="offerToAll">{{ t(`lendingOffer.bulkAll.${audience}`) }}</PrimaryButton>
+      <SecondaryButton v-if="audience === LendingAudience.PARTNERS" :icon="['fas', 'users']" :disabled="running"
+                       @click="chosen = []; pickerOpen = true">
+        {{ t('lendingOffer.bulkSome') }}
+      </SecondaryButton>
+      <SecondaryButton v-if="hasTerms(audience)" :icon="['fas', 'tag']" :disabled="pricing" data-testid="lending-offer-bulk-price"
+                       @click="openPrice">
+        {{ t('lendingOffer.bulkPrice') }}
+      </SecondaryButton>
       <ErrorButton :icon="['fas', 'ban']" :disabled="running" data-confirm-always @click="withdraw">{{ t('lendingOffer.bulkWithdraw') }}</ErrorButton>
     </ButtonRow>
-    <FailureAlert :failure="failure"/>
+    <FailureAlert :failure="failure ?? priceFailure"/>
+    <Modal v-model="priceOpen" data-confirm-always>
+      <div class="space-y-3">
+        <SectionHeader>{{ t('lendingOffer.bulkPrice') }}</SectionHeader>
+        <TermsFields v-model="priceDraft" only-price :disabled="pricing"/>
+        <MutedText tag="p">{{ t('lendingOffer.bulkPriceHint') }}</MutedText>
+        <ButtonRow pair align="end">
+          <SecondaryButton @click="priceOpen = false">{{ t('common.cancel') }}</SecondaryButton>
+          <PrimaryButton :disabled="pricing || !anyPrice(priceDraft)" data-testid="lending-offer-bulk-price-apply"
+                         @click="setPrice()">
+            {{ t('lendingOffer.bulkApply') }}
+          </PrimaryButton>
+        </ButtonRow>
+      </div>
+    </Modal>
     <Modal v-model="pickerOpen" data-confirm-always>
       <div class="space-y-3">
         <SectionHeader>{{ t('lendingOffer.bulkSome') }}</SectionHeader>

@@ -18,5 +18,7 @@ public enum GenerationWay {
     /** A witness, for the person in front of them, who signs it on the spot. */
     WITNESS,
     /** A procedure, for the member it is about, as one of its steps asks it to be signed. */
-    PROCEDURE
+    PROCEDURE,
+    /** A lending manager or the lending itself, for a loan of the station, as its rental agreement. */
+    LOAN
 }

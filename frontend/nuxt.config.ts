@@ -47,6 +47,8 @@ export default defineNuxtConfig({
     '/discovery/**': {ssr: true},
     '/verify': {ssr: true},
     '/public/**': {ssr: true},
+    '/public/rental/**': {ssr: true, headers: {'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer'}},
+    '/embed/**': {ssr: true, headers: {'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer'}},
     '/f/**': {ssr: true, headers: {'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer'}},
     '/s/**': {ssr: true, headers: {'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer'}},
     '/helpcenter/**': {isr: 3600},

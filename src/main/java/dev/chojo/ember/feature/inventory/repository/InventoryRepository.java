@@ -23,6 +23,7 @@ import dev.chojo.ember.feature.inventory.entity.ItemCustody;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
 import dev.chojo.ember.feature.inventory.entity.ItemPresentation;
 import dev.chojo.ember.feature.inventory.entity.MemberInventoryEntry;
+import dev.chojo.ember.feature.inventory.entity.MemberLoanEntry;
 import dev.chojo.ember.feature.inventory.entity.SwitchBlocker;
 import dev.chojo.ember.feature.inventory.entity.SwitchBlockerKind;
 import dev.chojo.ember.feature.inventory.entity.VisibleRequirement;
@@ -87,6 +88,22 @@ public class InventoryRepository {
     }
 
     /**
+     * The names of several pieces at once.
+     *
+     * @param ids the pieces
+     * @return each name found, by the piece's id
+     */
+    public Map<Integer, String> findItemNamesByIds(Collection<Integer> ids) {
+        if (ids.isEmpty()) return Map.of();
+        return query("SELECT id, name FROM inventory_item WHERE id = ANY(:ids::INT[]);")
+                .single(call().bind("ids", List.copyOf(ids), PostgreSqlTypes.INTEGER))
+                .map(row -> Map.entry(row.getInt("id"), row.getString("name")))
+                .all()
+                .stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+    }
+
+    /**
      * Finds all inventories belonging to a station.
      *
      * @param stationId the station ID
@@ -135,9 +152,9 @@ public class InventoryRepository {
                 LEFT JOIN (
                     SELECT li.inventory_id,
                            count(la.item_id) AS lent_out_count
-                    FROM federation_lending_request_item li
-                    JOIN federation_lending_request lr ON lr.id = li.request_id
-                    JOIN federation_lending_request_item_assignment la ON la.request_item_id = li.id
+                    FROM lending_request_item li
+                    JOIN lending_request lr ON lr.id = li.request_id
+                    JOIN lending_request_item_assignment la ON la.request_item_id = li.id
                     WHERE %s
                     GROUP BY li.inventory_id
                 ) lent ON lent.inventory_id = i.id
@@ -1059,7 +1076,7 @@ public class InventoryRepository {
                     count(*)                                                      AS total,
                     count(*) FILTER (WHERE it.custody = 'WITH_OWNER')             AS in_store,
                     count(*) FILTER (WHERE it.custody = 'WITH_MEMBER')            AS with_member,
-                    count(*) FILTER (WHERE it.custody = 'WITH_PARTNER')           AS lent,
+                    count(*) FILTER (WHERE it.custody IN ('WITH_PARTNER', 'ON_LOAN')) AS lent,
                     count(*) FILTER (WHERE it.custody = 'LOST')                   AS lost,
                     count(*) FILTER (WHERE it.custody IN ('AT_STATION', 'IN_TRANSIT')) AS at_station
                 FROM inventory_item it
@@ -1242,6 +1259,31 @@ public class InventoryRepository {
                 ORDER BY ii.id, m.id;""", SqlSupport.alias("ii", INVENTORY_ITEM_COLUMNS))
                 .single(call().bind("member_id", memberId))
                 .map(MemberInventoryEntry.map())
+                .all();
+    }
+
+    /**
+     * The pieces out on a running loan to a member, each with its loan, its last day and whether that day
+     * has passed at the lending station.
+     *
+     * @param memberId the member
+     * @return the pieces, soonest due first
+     */
+    public List<MemberLoanEntry> findOnLoanToMember(int memberId) {
+        return query("""
+                SELECT %s,
+                       lr.id                                            AS loan_id,
+                       lr.requested_date_to                             AS loan_until,
+                       lr.requested_date_to < station_day(s.timezone)   AS loan_overdue
+                FROM inventory_item ii
+                JOIN lending_request lr ON lr.id = ii.custody_loan_id
+                JOIN station s ON s.uid = lr.owning_station_uid
+                WHERE ii.custody = 'ON_LOAN'
+                  AND lr.status = 'LENT'
+                  AND lr.borrower_member_id = :member_id
+                ORDER BY lr.requested_date_to, ii.name, ii.id;""", SqlSupport.alias("ii", INVENTORY_ITEM_COLUMNS))
+                .single(call().bind("member_id", memberId))
+                .map(MemberLoanEntry.map())
                 .all();
     }
 
@@ -1597,8 +1639,8 @@ public class InventoryRepository {
                 FROM inventory_item ii
                 JOIN inventory inv ON inv.id = ii.inventory_id
                 LEFT JOIN station os ON os.id = ii.owner_station_id
-                JOIN federation_lending_request_item lri ON lri.id = ii.loan_request_item_id
-                JOIN federation_lending_request lr ON lr.id = lri.request_id
+                JOIN lending_request_item lri ON lri.id = ii.loan_request_item_id
+                JOIN lending_request lr ON lr.id = lri.request_id
                 WHERE inv.station_id = :station_id
                   AND ii.owner_kind = 'PARTNER_STATION'
                 ORDER BY owner_station_name, ii.name;""", SqlSupport.alias("ii", INVENTORY_ITEM_COLUMNS))
@@ -1765,7 +1807,19 @@ public class InventoryRepository {
             @Nullable Integer custodyMovementId,
             @Nullable Integer custodyPartnerStationId) {
         return writeCustody(
-                itemId, custody, custodyStationId, assignedTo, custodyMovementId, custodyPartnerStationId, false);
+                itemId, custody, custodyStationId, assignedTo, custodyMovementId, custodyPartnerStationId, null, false);
+    }
+
+    /**
+     * Writes that an item is on loan to a member or a guest of the station that lends it.
+     *
+     * @param itemId           the item ID
+     * @param custodyStationId the station that lends it
+     * @param loanId           the loan holding it
+     * @return {@code true} if the item row was updated
+     */
+    public boolean updateCustodyOnLoan(int itemId, int custodyStationId, int loanId) {
+        return writeCustody(itemId, ItemCustody.ON_LOAN, custodyStationId, null, null, null, loanId, false);
     }
 
     /**
@@ -1784,7 +1838,7 @@ public class InventoryRepository {
      */
     public boolean updateCustodyFoundAgain(
             int itemId, ItemCustody custody, @Nullable Integer custodyStationId, @Nullable Integer assignedTo) {
-        return writeCustody(itemId, custody, custodyStationId, assignedTo, null, null, true);
+        return writeCustody(itemId, custody, custodyStationId, assignedTo, null, null, null, true);
     }
 
     /**
@@ -1806,6 +1860,7 @@ public class InventoryRepository {
             @Nullable Integer assignedTo,
             @Nullable Integer custodyMovementId,
             @Nullable Integer custodyPartnerStationId,
+            @Nullable Integer custodyLoanId,
             boolean foundAgain) {
         boolean markLost = custody == ItemCustody.LOST;
         return query("""
@@ -1813,6 +1868,7 @@ public class InventoryRepository {
                 SET custody                    = :custody,
                     custody_station_id         = :custody_station_id,
                     custody_partner_station_id = :custody_partner_station_id,
+                    custody_loan_id            = :custody_loan_id,
                     custody_movement_id        = :custody_movement_id,
                     assigned_to                = :assigned_to,
                     lost_at                    = CASE
@@ -1833,6 +1889,7 @@ public class InventoryRepository {
                         .bind(
                                 "custody_partner_station_id",
                                 custody == ItemCustody.WITH_PARTNER ? custodyPartnerStationId : null)
+                        .bind("custody_loan_id", custody == ItemCustody.ON_LOAN ? custodyLoanId : null)
                         .bind("custody_movement_id", custodyMovementId)
                         .bind("assigned_to", assignedTo)
                         .bind("mark_lost", markLost)

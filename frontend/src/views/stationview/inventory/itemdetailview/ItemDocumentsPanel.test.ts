@@ -19,7 +19,7 @@ vi.mock('@/api/inventoryDocuments', async original => ({
 
 function document(id: number, level: InventoryAttachmentLevel): InventoryAttachment {
     return {
-        id, level, ownerId: 1, fileId: 40, label: null, internal: false, sharedInLending: false, sortOrder: 0,
+        id, level, ownerId: 1, fileId: 40, label: null, internal: false, sharedInLending: false, sharedPublicly: false, sortOrder: 0,
         createdAt: '2026-12-07T10:00:00Z', fileName: `doc-${id}.pdf`, mimeType: 'application/pdf', fileSize: 8, contentHash: 'h',
     }
 }

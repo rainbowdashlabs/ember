@@ -5,6 +5,7 @@
  */
 /** @vitest-environment happy-dom */
 import {mount, shallowMount} from '@vue/test-utils'
+import {computed} from 'vue'
 import {createI18n} from 'vue-i18n'
 import {describe, expect, it} from 'vitest'
 import type {ProductDetail, RemoteKind} from '@/api/generated/schema'
@@ -16,6 +17,9 @@ import KindRows from './KindRows.vue'
 import PiecePanel from './PiecePanel.vue'
 import ProductDescription from './ProductDescription.vue'
 import ProductHeader from './ProductHeader.vue'
+import StationBadge from '@/components/badge/StationBadge.vue'
+import {CATALOG_SOURCE} from '@/composables/useCatalogSource'
+import {stubCatalogSource} from '@/test/catalogSource'
 
 const i18n = createI18n({
     legacy: false,
@@ -33,10 +37,11 @@ const i18n = createI18n({
 })
 const global = {plugins: [i18n], renderStubDefaultSlot: true}
 
-function detail(address: ProductDetail['product']['address'], distanceKm: number | null): ProductDetail {
+function detail(address: ProductDetail['product']['address'], distanceKm: number | null, longestDays: number | null = null): ProductDetail {
     return {
-        stationId: 'b1', stationName: 'FF Nord', distanceKm,
-        product: {inventoryId: 7, name: 'Zelte', description: '', pictureKey: null, icon: null, color: null, address, kinds: [], pieces: [], sets: [], viaGroups: []},
+        stationId: 'b1', stationName: 'FF Nord', distanceKm, terms: [], longestDays,
+        product: {inventoryId: 7, name: 'Zelte', description: '', pictureKey: null, icon: null, color: null, address, kinds: [], pieces: [], sets: [],
+            viaGroups: [], longestDays},
     }
 }
 
@@ -44,7 +49,7 @@ function detail(address: ProductDetail['product']['address'], distanceKm: number
 describe('product page parts', () => {
     it('shows where the gear is kept with a map search, or no line without an address', () => {
         const header = shallowMount(ProductHeader, {
-            props: {detail: detail({addressLine: 'Wachweg 1', postalCode: '12345', city: 'Nord', country: 'DE'}, 2.25)},
+            props: {detail: detail({addressLine: 'Wachweg 1', postalCode: '12345', city: 'Nord', country: 'DE'}, 2.25, 14)},
             global,
         })
         expect(header.get('[data-testid="lending-product-address"]').text()).toContain('Wachweg 1, 12345 Nord')
@@ -54,7 +59,18 @@ describe('product page parts', () => {
 
         const bare = shallowMount(ProductHeader, {props: {detail: detail(null, null)}, global})
         expect(bare.find('[data-testid="lending-product-address"]').exists()).toBe(false)
+        expect(header.find('[data-testid="lending-product-longest"]').exists()).toBe(true)
+        expect(bare.find('[data-testid="lending-product-longest"]').exists()).toBe(false)
         expect(bare.text()).toContain('Entfernung unbekannt')
+    })
+
+    it('names the station and its distance only where the catalog holds several stations\' gear', () => {
+        expect(shallowMount(ProductHeader, {props: {detail: detail(null, 2)}, global}).findComponent(StationBadge).exists()).toBe(true)
+
+        const own = stubCatalogSource({showsStations: false, showsDistance: false})
+        const alone = shallowMount(ProductHeader, {props: {detail: detail(null, 2)}, global: {...global, provide: {[CATALOG_SOURCE]: computed(() => own)}}})
+        expect(alone.findComponent(StationBadge).exists()).toBe(false)
+        expect(alone.text()).not.toContain('2.0 km')
     })
 
     it('folds a description only where it is cut, opens it on request, and shows nothing for none', async () => {

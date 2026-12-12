@@ -76,6 +76,14 @@ public class PdfSealer {
     private static final Logger log = LoggerFactory.getLogger(PdfSealer.class);
     private static final DigestAlgorithm DIGEST = DigestAlgorithm.SHA256;
 
+    /**
+     * The bytes reserved in the PDF for a seal's CMS signature and for a document timestamp, each in its own slot. DSS
+     * reserves 9472 by default, which a seal holding the station's chain and its embedded timestamp, or a timestamp
+     * token with a long chain of its service, can outgrow, and an outgrown slot cannot be written at all. The reserve
+     * is filled with zeros written as hex, so each seal or timestamp adds about 64 KiB to the file.
+     */
+    private static final int SIGNATURE_SPACE = 32_768;
+
     private final TimestampServices timestamps;
     private final StationKeyRevocations revocations;
 
@@ -236,6 +244,7 @@ public class PdfSealer {
     private byte[] documentTimestamped(byte[] sealed, TimestampServices.Round round) {
         var parameters = new PAdESTimestampParameters();
         parameters.setDigestAlgorithm(DIGEST);
+        parameters.setContentSize(SIGNATURE_SPACE);
         return DSSUtils.toByteArray(service(round, false).timestamp(new InMemoryDocument(sealed), parameters));
     }
 
@@ -280,6 +289,7 @@ public class PdfSealer {
         parameters.setSigningCertificate(new CertificateToken(chain.getFirst()));
         parameters.setCertificateChain(chain.stream().map(CertificateToken::new).toList());
         parameters.setCheckCertificateRevocation(true);
+        parameters.setContentSize(SIGNATURE_SPACE);
         return parameters;
     }
 

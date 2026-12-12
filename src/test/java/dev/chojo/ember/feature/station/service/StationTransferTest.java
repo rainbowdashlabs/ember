@@ -20,13 +20,13 @@ import dev.chojo.ember.feature.events.entity.StationEvent;
 import dev.chojo.ember.feature.federation.entity.LendingMessage;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
-import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.federation.service.LendingUidClashes;
 import dev.chojo.ember.feature.federationgroup.transport.GroupsOnTheMove;
 import dev.chojo.ember.feature.form.entity.FormPurpose;
 import dev.chojo.ember.feature.form.entity.FormQuestionConfig;
 import dev.chojo.ember.feature.form.entity.FormQuestionType;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
+import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
 import dev.chojo.ember.feature.members.entity.MemberGroupSet;
 import dev.chojo.ember.feature.members.entity.Permission;
@@ -716,14 +716,14 @@ class StationTransferTest extends RepositoryTestBase {
         Map<String, Object> bundle = new LinkedHashMap<>();
         bundle.put("station", Map.of("name", "Lending Import", "uid", sourceUid.toString()));
         bundle.put(
-                "federation_lending_request",
+                "lending_request",
                 List.of(
                         lendingRequest(1, sourceUid, partner.uid(), "mit Partner"),
                         lendingRequest(2, elsewhere, sourceUid, "von anderswo"),
                         lendingRequest(3, sourceUid, stranger.uid(), "mit Fremden"),
                         lendingRequest(4, other.uid(), stranger.uid(), "zwischen Fremden")));
         bundle.put(
-                "federation_lending_message",
+                "lending_message",
                 List.of(
                         lendingMessage(10, 1, sourceUid, "von uns"),
                         lendingMessage(11, 1, partner.uid(), "vom Partner"),

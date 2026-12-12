@@ -134,6 +134,7 @@ const tabs = [
 
     <HelpSection :title="t('helpCenter.membersDetail.inventoryTitle')">
       <p>{{ t('helpCenter.membersDetail.inventoryText') }}</p>
+      <p>{{ t('helpCenter.membersDetail.inventoryLendText') }}</p>
       <p>{{ t('helpCenter.membersDetail.lossesText') }}</p>
     </HelpSection>
 

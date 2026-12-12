@@ -12,12 +12,12 @@ import {CellContentType, TemplateFinanceKind, type FinanceTemplateInUse} from '@
 import GeneralPanel from './GeneralPanel.vue'
 import {emptyDraft, type TemplateDraft} from './templateDraft'
 
-const permissions = vi.hoisted(() => ({manages: true}))
+const permissions = vi.hoisted(() => ({manages: true, lending: true}))
 
 vi.mock('@/composables/usePermissions', () => ({
     usePermissions: () => ({
         hasPermission: () => permissions.manages,
-        isModuleEnabled: () => true,
+        isModuleEnabled: (module: string) => module !== 'INVENTORY_LENDING' || permissions.lending,
     }),
 }))
 
@@ -50,6 +50,7 @@ function signatureRow() {
 
 beforeEach(() => {
     permissions.manages = true
+    permissions.lending = true
 })
 
 /** The general settings of a template, with what it is for as the first choice. */
@@ -65,6 +66,19 @@ describe('GeneralPanel', () => {
         expect(draft.selfService).toBe(false)
         expect(draft.forAppointments).toBe(false)
         expect(draft.signing).toBeNull()
+    })
+
+    it('offers rental agreements beside the finance kinds, and choosing one switches off self service and appointments but keeps signing', async () => {
+        const signing = {retentionMonths: 48, copyAttached: true}
+        const draft = {...emptyDraft(), selfService: true, forAppointments: true, signing}
+        const wrapper = panel(draft)
+
+        await wrapper.get('[data-testid="template-finance-kind-input-RENTAL_AGREEMENT"]').setValue()
+
+        expect(draft.financeKind).toBe(TemplateFinanceKind.RENTAL_AGREEMENT)
+        expect(draft.selfService).toBe(false)
+        expect(draft.forAppointments).toBe(false)
+        expect(draft.signing).toEqual(signing)
     })
 
     it('shows a kind another template holds as taken, with its name and a link to it', () => {
@@ -96,8 +110,18 @@ describe('GeneralPanel', () => {
         expect(wrapper.find('[data-testid="template-finance-signs"]').exists()).toBe(true)
     })
 
+    it('offers others only the rental agreement beside documents for members, where the station lends gear', () => {
+        permissions.manages = false
+        const wrapper = panel(emptyDraft())
+
+        expect(wrapper.get('[data-testid="template-finance-kind-input-RENTAL_AGREEMENT"]').attributes('disabled')).toBeUndefined()
+        expect(wrapper.get('[data-testid="template-finance-kind-input-NONE"]').attributes('disabled')).toBeUndefined()
+        expect(wrapper.get('[data-testid="template-finance-kind-input-INVOICE"]').attributes('disabled')).toBeDefined()
+    })
+
     it('hides the choice from others unless the template already draws a finance document, which they see as it is', () => {
         permissions.manages = false
+        permissions.lending = false
         const plain = panel(emptyDraft())
         const finance = panel({...emptyDraft(), financeKind: TemplateFinanceKind.DONATION_RECEIPT})
 

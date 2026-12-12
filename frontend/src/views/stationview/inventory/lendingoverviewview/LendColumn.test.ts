@@ -8,6 +8,7 @@ import {mount} from '@vue/test-utils'
 import {createI18n} from 'vue-i18n'
 import {describe, expect, it} from 'vitest'
 import type {LendingRequestResponse, LendingStatus} from '@/api/generated/schema'
+import {BorrowerKind} from '@/api/generated/schema'
 import LendColumn from './LendColumn.vue'
 
 const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {}, en: {}}, missingWarn: false, fallbackWarn: false})
@@ -16,7 +17,9 @@ function asked(id: number, allowedSteps: LendingStatus[]): LendingRequestRespons
     return {
         allowedSteps, isOwner: true, overdue: false, itemSummary: '', owningStationName: 'Hier', requestingStationName: 'Süd',
         request: {id, status: 'REQUESTED', requestedDateFrom: '2030-05-01', requestedDateTo: '2030-05-03', createdAt: '2030-04-01T00:00:00Z',
-            createdBy: null, eventDate: null, eventId: null, occasion: '', owningStationUid: 'a', requestingStationUid: 'b', uid: String(id)},
+            createdBy: null, eventDate: null, eventId: null, occasion: '', owningStationUid: 'a', requestingStationUid: 'b', uid: String(id),
+            borrowerKind: BorrowerKind.STATION, borrowerMemberId: null, borrowerGuestId: null, borrowerName: null,
+            estimateCents: null},
     } as LendingRequestResponse
 }
 
@@ -25,7 +28,9 @@ function overdue(id: number): LendingRequestResponse {
         allowedSteps: ['RETURNED'],
         isOwner: true, overdue: true, itemSummary: '', owningStationName: 'Hier', requestingStationName: 'Süd',
         request: {id, status: 'LENT', requestedDateFrom: '2030-05-01', requestedDateTo: '2030-05-03', createdAt: '2030-04-01T00:00:00Z',
-            createdBy: null, eventDate: null, eventId: null, occasion: '', owningStationUid: 'a', requestingStationUid: 'b', uid: String(id)},
+            createdBy: null, eventDate: null, eventId: null, occasion: '', owningStationUid: 'a', requestingStationUid: 'b', uid: String(id),
+            borrowerKind: BorrowerKind.STATION, borrowerMemberId: null, borrowerGuestId: null, borrowerName: null,
+            estimateCents: null},
     } as LendingRequestResponse
 }
 

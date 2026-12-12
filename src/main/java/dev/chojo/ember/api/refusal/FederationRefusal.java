@@ -604,7 +604,253 @@ public enum FederationRefusal implements Refusal {
     SHARE_GROUP_NOT_JOINED(
             150,
             HttpStatus.BAD_REQUEST,
-            "Only federation groups the station is a member of can be shared with, so nothing was saved");
+            "Only federation groups the station is a member of can be shared with, so nothing was saved"),
+
+    /** A lending rule for members or the public that names single partners or groups. */
+    SHARE_NAMES_PARTNERS_ONLY(
+            151,
+            HttpStatus.BAD_REQUEST,
+            "Only an offer to partner stations can name single partners or groups, so nothing was saved"),
+
+    /** Lending terms written for partner stations, which lend without prices. */
+    LENDING_TERMS_NOT_FOR_PARTNERS(
+            152, HttpStatus.BAD_REQUEST, "Partner stations borrow without prices, so nothing was saved"),
+
+    /** A price below zero or a maximum per request below one. */
+    LENDING_TERMS_OUT_OF_RANGE(
+            154,
+            HttpStatus.BAD_REQUEST,
+            "A price cannot be below zero and a maximum per request has to be at least one, so nothing was saved"),
+
+    /** A lending level that is not partners, members or the public. */
+    LENDING_AUDIENCE_UNKNOWN(
+            155, HttpStatus.BAD_REQUEST, "Choose partner stations, members or the public as the level"),
+
+    /** A loan to a member or a guest opened without anything to lend. */
+    LENDING_LOAN_WITHOUT_LINES(160, HttpStatus.BAD_REQUEST, "A loan needs at least one line, so nothing was saved"),
+    /** A line of a loan asking for no piece or fewer. */
+    LENDING_LINE_QUANTITY_TOO_SMALL(
+            161, HttpStatus.BAD_REQUEST, "Every line asks for at least one piece, so nothing was saved"),
+    /** A loan opened for somebody who is no member of the lending station. */
+    LENDING_BORROWER_NOT_A_MEMBER_HERE(
+            162, HttpStatus.BAD_REQUEST, "The borrower is no member of this station, so nothing was saved"),
+
+    /** A member's own list naming gear of another station than their own. */
+    LENDING_OWN_STATION_ONLY(
+            170, HttpStatus.BAD_REQUEST, "A member borrows only from their own station, so nothing was saved"),
+    /** A member's own list asking for more of something than one request may, the detail holding the most. */
+    LENDING_OVER_MAXIMUM_PER_REQUEST(
+            171,
+            HttpStatus.BAD_REQUEST,
+            "One request asks for no more of this than the station allows, so nothing was saved"),
+    /** A loan to a member naming gear that is not offered at the members' level. */
+    LENDING_NOT_OFFERED_TO_MEMBERS(
+            172, HttpStatus.BAD_REQUEST, "Members are not offered this gear, so nothing was saved"),
+    /** A loan to a member made by the station asking for more than is free on its days. */
+    LENDING_LOAN_NOT_FREE(
+            173, HttpStatus.CONFLICT, "Not everything of the loan is free on those days, so nothing was saved"),
+
+    /** A loan to a guest without a name or a usable mail address. */
+    LENDING_GUEST_INCOMPLETE(
+            180, HttpStatus.BAD_REQUEST, "Give the guest's name and mail address, so nothing was saved"),
+
+    /** A name, address, phone number or occasion of a guest longer than is kept. */
+    LENDING_GUEST_TOO_LONG(
+            181,
+            HttpStatus.BAD_REQUEST,
+            "A name has at most 200 characters, an address 320, a phone number 50 and an occasion 500, so nothing was saved"),
+
+    /** A loan to a guest at a station that cannot send mail, so the guest would never get the link to it. */
+    LENDING_GUEST_CANNOT_BE_WRITTEN(
+            182,
+            HttpStatus.CONFLICT,
+            "This station cannot send mail, so the guest would never get the link to the loan; set up outgoing mail first"),
+
+    /** Opening the public rental at a station that cannot send mail. */
+    LENDING_RENTAL_CANNOT_SEND(
+            183,
+            HttpStatus.CONFLICT,
+            "Guests confirm and follow their requests by mail, so set up outgoing mail before opening the rental"),
+
+    /** A rental setting or question out of range or of the wrong shape. */
+    LENDING_RENTAL_SETTING_INVALID(
+            184,
+            HttpStatus.BAD_REQUEST,
+            "A rental setting is out of range or not of the right shape, so nothing was saved"),
+
+    /** A question for guests that is not one of the station's. */
+    LENDING_RENTAL_FIELD_NOT_HERE(185, HttpStatus.NOT_FOUND, "This question for guests does not exist here"),
+
+    /** A question for guests of a kind the rental does not ask. */
+    LENDING_RENTAL_FIELD_TYPE_NOT_OFFERED(
+            186,
+            HttpStatus.BAD_REQUEST,
+            "Guests can be asked for a text, a number, a yes or no, or a choice, so nothing was saved"),
+
+    /** A guest's answer that is missing or does not fit its question. */
+    LENDING_RENTAL_ANSWER_INVALID(
+            187, HttpStatus.BAD_REQUEST, "An answer is missing or does not fit its question, so nothing was sent"),
+
+    /** A public rental address that leads to no station renting out right now. */
+    LENDING_RENTAL_NOT_OPEN(188, HttpStatus.NOT_FOUND, "No organisation rents out gear at this address"),
+
+    /** Days of a rental question that are missing, the wrong way round or too many at once. */
+    LENDING_RENTAL_WINDOW_INVALID(
+            189, HttpStatus.BAD_REQUEST, "Give a first and a last day, at most 62 days apart, the first one first"),
+
+    /** Rows of a rental question that cannot be read, or too many of them. */
+    LENDING_RENTAL_LINES_INVALID(
+            190, HttpStatus.BAD_REQUEST, "Name between one and 50 rows, each with how many of it are wanted"),
+
+    /** A guest's request without agreeing to the rental terms and the privacy notice. */
+    LENDING_RENTAL_CONSENT_MISSING(
+            191,
+            HttpStatus.BAD_REQUEST,
+            "Agree to the rental terms and the privacy notice, so the request can be sent"),
+
+    /** A guest's request for days the station does not take requests for. */
+    LENDING_RENTAL_WINDOW_OUTSIDE(
+            192,
+            HttpStatus.BAD_REQUEST,
+            "The days lie before the shortest notice or beyond how far ahead the organisation takes requests"),
+
+    /** A link of the public rental that belongs to no request or loan, or one that waited too long. */
+    LENDING_RENTAL_LINK_UNKNOWN(
+            193,
+            HttpStatus.NOT_FOUND,
+            "This link leads to no request; a request not confirmed within 48 hours is dropped"),
+
+    /** Deleting a guest's data while a loan of theirs still runs. */
+    LENDING_GUEST_DATA_IN_USE(
+            194,
+            HttpStatus.CONFLICT,
+            "A loan of this guest still runs, so the data stays until it is back or withdrawn"),
+
+    /** Acting on a request that still waits for the guest's confirmation, where only a loan can take it. */
+    LENDING_RENTAL_NOT_CONFIRMED(
+            195, HttpStatus.CONFLICT, "Confirm the request first; only then can it be changed or written about"),
+
+    /** Booking the invoices of loans under a category that is no income category of the station. */
+    LENDING_INVOICING_CATEGORY_NOT_INCOME(
+            196, HttpStatus.BAD_REQUEST, "Choose an income category of this station that is still in use"),
+
+    /** Charges or a billing address asked of a loan between stations, which is never invoiced. */
+    LENDING_CHARGES_ONLY_FOR_BORROWERS(
+            197,
+            HttpStatus.CONFLICT,
+            "Only loans to members and guests carry charges, a billing address and an invoice"),
+
+    /** A charge with VAT where the holder issuing the station's loan invoices charges none. */
+    LENDING_CHARGE_VAT_NOT_CHARGED(
+            198,
+            HttpStatus.BAD_REQUEST,
+            "The holder issuing the invoices of loans charges no VAT, so every charge goes at 0 %"),
+
+    /** A guest's request without a billing address while the station invoices its loans. */
+    LENDING_RENTAL_BILLING_ADDRESS_MISSING(
+            199, HttpStatus.BAD_REQUEST, "Give the address the invoice goes to; this station invoices its rentals"),
+
+    /** A billing address longer than an invoice can print. */
+    LENDING_BILLING_ADDRESS_TOO_LONG(220, HttpStatus.BAD_REQUEST, "The billing address is at most 500 characters"),
+
+    /** A billing address kept on a member's loan, whose invoice goes to the address on the member's record. */
+    LENDING_BILLING_ADDRESS_GUESTS_ONLY(
+            230,
+            HttpStatus.CONFLICT,
+            "Only a guest's loan keeps a billing address; a member's invoice goes to the address on their record"),
+
+    /** An invoice asked of a loan that is not approved yet. */
+    LENDING_INVOICE_NOT_YET(231, HttpStatus.CONFLICT, "A loan is invoiced once it is approved"),
+
+    /** A second invoice asked of a loan whose invoice is issued and not cancelled. */
+    LENDING_INVOICE_ISSUED(
+            232, HttpStatus.CONFLICT, "This loan is invoiced already; cancel the invoice in the finances first"),
+
+    /** An invoice asked of a loan while the station does not invoice its loans. */
+    LENDING_INVOICING_NOT_SET_UP(
+            233, HttpStatus.CONFLICT, "Choose where the invoices of loans are booked before invoicing one"),
+
+    /** An invoice asked of a loan that charges nothing. */
+    LENDING_INVOICE_WITHOUT_CHARGES(234, HttpStatus.CONFLICT, "Add the charges of the loan before invoicing it"),
+
+    /** An invoice asked of a guest's loan without a billing address. */
+    LENDING_INVOICE_WITHOUT_ADDRESS(235, HttpStatus.CONFLICT, "Add the billing address before invoicing the loan"),
+
+    /** The invoice of a loan read or sent while none is issued. */
+    LENDING_INVOICE_NONE(236, HttpStatus.NOT_FOUND, "This loan has no invoice"),
+
+    /** Charges changed after the loan's invoice was issued. */
+    LENDING_CHARGES_INVOICED(
+            237,
+            HttpStatus.CONFLICT,
+            "The loan is invoiced, so its charges and billing address stay as the invoice states them"),
+
+    /** A template of an association made to draw rental agreements. */
+    LENDING_AGREEMENT_TEMPLATE_OF_ASSOCIATION(
+            200, HttpStatus.BAD_REQUEST, "Only an organisation's own template draws rental agreements"),
+
+    /** A template drawing rental agreements offered for self service or appointments. */
+    LENDING_AGREEMENT_TEMPLATE_FOR_MEMBERS(
+            201,
+            HttpStatus.BAD_REQUEST,
+            "A template for rental agreements is not offered for self service or appointments"),
+
+    /** A template using the values of a loan without drawing a rental agreement or an invoice. */
+    LENDING_LOAN_VALUES_OUTSIDE(
+            202,
+            HttpStatus.BAD_REQUEST,
+            "Only a template for rental agreements or invoices can use the values of a loan"),
+
+    /** A rental agreement drawn from a template that is no rental agreement template in use here. */
+    LENDING_AGREEMENT_TEMPLATE_UNFIT(203, HttpStatus.BAD_REQUEST, "That template does not draw rental agreements here"),
+
+    /** A rental agreement whose template uses values the loan does not have. */
+    LENDING_AGREEMENT_INCOMPLETE(204, HttpStatus.BAD_REQUEST, "Values the rental agreement uses are missing"),
+
+    /** A rental agreement drawn for a loan that is no loan to a guest. */
+    LENDING_AGREEMENT_GUESTS_ONLY(205, HttpStatus.CONFLICT, "Only a loan to a guest has a rental agreement"),
+
+    /** A document read through a loan it is not filed with. */
+    LENDING_LOAN_DOCUMENT_UNKNOWN(206, HttpStatus.NOT_FOUND, "That document is not filed with this loan"),
+
+    /** A borrower's signature outside a rental agreement, or a member's or a guardian's in one. */
+    LENDING_AGREEMENT_SIGNERS(
+            207,
+            HttpStatus.BAD_REQUEST,
+            "Only a rental agreement asks the borrower to sign, beside the issuer; it asks no member or guardian"),
+
+    /** A rental agreement template chosen for the rental that asks the borrower for no signature. */
+    LENDING_AGREEMENT_TEMPLATE_UNSIGNED(
+            208, HttpStatus.BAD_REQUEST, "The rental agreement template needs a signature line for the borrower"),
+
+    /** Handing out a guest loan whose rental agreement is not signed yet, where the station asks for it. */
+    LENDING_AGREEMENT_UNSIGNED(
+            209, HttpStatus.CONFLICT, "The rental agreement has to be signed before the gear is handed out"),
+
+    /** Signing a rental agreement that is signed already. */
+    LENDING_AGREEMENT_SIGNED_ALREADY(221, HttpStatus.CONFLICT, "The rental agreement is signed already"),
+
+    /** Signing or reading the rental agreement of a loan that has none. */
+    LENDING_AGREEMENT_MISSING(222, HttpStatus.NOT_FOUND, "This loan has no rental agreement"),
+
+    /** A signature without the confirmed statement or without the name it is given under. */
+    LENDING_AGREEMENT_NOT_CONFIRMED(
+            223, HttpStatus.BAD_REQUEST, "Confirm the statement and give the name to sign under"),
+
+    /** Signing the rental agreement of a loan that is no longer agreed or out. */
+    LENDING_AGREEMENT_CLOSED(
+            224, HttpStatus.CONFLICT, "The loan is no longer agreed or handed out, so its agreement is not signed"),
+
+    /** Signing a rental agreement that was drawn again since it was read. */
+    LENDING_AGREEMENT_REPLACED(
+            225, HttpStatus.CONFLICT, "The rental agreement was drawn again; read the new one and sign that"),
+
+    /** A loan longer than the station or its offer lets one last, the detail holding the most days. */
+    LENDING_PERIOD_TOO_LONG(238, HttpStatus.BAD_REQUEST, "A loan here lasts this long at most"),
+
+    /** A longest period below one day or above a year. */
+    LENDING_LONGEST_PERIOD_INVALID(
+            239, HttpStatus.BAD_REQUEST, "The longest period is one day at least and a year at most");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

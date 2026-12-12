@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.finance.repository;
 
 import de.chojo.sadu.mapper.wrapper.Row;
+import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import dev.chojo.ember.feature.finance.entity.ClaimPaymentLine;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
@@ -25,6 +26,7 @@ import tools.jackson.core.JacksonException;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -304,6 +306,21 @@ public class FinanceInvoiceRepository {
                 .single(call().bind("id", id))
                 .map(FinanceInvoice.map())
                 .first();
+    }
+
+    /**
+     * Some invoices of a station, read at once.
+     *
+     * @param stationId the station
+     * @param ids       the invoices
+     * @return those of them at that station
+     */
+    public List<FinanceInvoice> findByIds(int stationId, Collection<Integer> ids) {
+        if (ids.isEmpty()) return List.of();
+        return query("SELECT %s FROM %s i WHERE station_id = :station_id AND id = ANY(:ids::INT[]);", COLUMNS, INVOICES)
+                .single(call().bind("station_id", stationId).bind("ids", List.copyOf(ids), PostgreSqlTypes.INTEGER))
+                .map(FinanceInvoice.map())
+                .all();
     }
 
     /**

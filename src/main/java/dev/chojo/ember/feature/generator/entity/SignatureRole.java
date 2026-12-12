@@ -37,7 +37,12 @@ public enum SignatureRole {
     /** Any one guardian of that member, in a single field. */
     ANY_GUARDIAN,
     /** Whoever issues the document for the station. */
-    ISSUER;
+    ISSUER,
+    /**
+     * The guest a rental agreement is drawn for, who signs it by the link the station mailed them or in front of a
+     * witness. Not member-based: only a rental agreement asks for it, and its field is the same in every document.
+     */
+    BORROWER;
 
     /**
      * The most guardians a check of a template's signers looks at, which is enough for every signer to
@@ -64,6 +69,7 @@ public enum SignatureRole {
                         .toList();
             case ANY_GUARDIAN -> List.of("anyGuardian");
             case ISSUER -> List.of("issuer");
+            case BORROWER -> List.of("borrower");
         };
     }
 

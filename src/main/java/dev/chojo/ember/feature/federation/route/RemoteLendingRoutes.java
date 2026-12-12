@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.transport.FederationEndpoints;
 import dev.chojo.ember.feature.inventory.entity.InventoryAttachment;
 import dev.chojo.ember.feature.inventory.entity.InventoryAttachmentLevel;
+import dev.chojo.ember.feature.lending.route.LendingRoutes;
 import io.javalin.router.JavalinDefaultRoutingApi;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -28,7 +29,7 @@ import java.util.stream.Stream;
 
 /**
  * Server-to-server lending endpoints served to federation partners, through the serving functions
- * of {@code LendingService}. Requests carry an RSA-signed envelope instead of a user session; the
+ * of {@code FederatedLendingService}. Requests carry an RSA-signed envelope instead of a user session; the
  * consumer side lives in {@link FederatedLendingRoutes} and {@link LendingRoutes}.
  *
  * <p>A request between two instances is written down on both of them and addressed by the identity
@@ -146,6 +147,8 @@ public class RemoteLendingRoutes implements Routes {
      * @param viaGroups    the uids of the federation groups the rules offering its pieces are aimed at that hold
      *                     the pair with the partner, also where a rule targets the partner directly; null from a
      *                     partner that does not send it yet
+     * @param matchedKinds the kinds on offer with something free that a search reached the product through, a tile
+     *                     each, at most {@link #MAX_KIND_TILES}; null from a partner that does not send them yet
      */
     public record RemoteProductSummary(
             int inventoryId,
@@ -160,10 +163,12 @@ public class RemoteLendingRoutes implements Routes {
             List<String> matched,
             double rank,
             List<RemoteSetTile> sets,
-            @Nullable List<UUID> viaGroups) {
+            @Nullable List<UUID> viaGroups,
+            @Nullable List<RemoteKindTile> matchedKinds) {
 
         /**
-         * This tile as it reached the reader through the given federation groups.
+         * This tile as it reached the reader through the given federation groups, with no more kind tiles than a
+         * catalog shows of one product.
          *
          * @param groups the uids of the groups
          * @return the tile carrying them
@@ -182,9 +187,35 @@ public class RemoteLendingRoutes implements Routes {
                     matched,
                     rank,
                     sets,
-                    groups);
+                    groups,
+                    matchedKinds == null
+                            ? null
+                            : matchedKinds.stream().limit(MAX_KIND_TILES).toList());
         }
     }
+
+    /** The most kinds of one product a search shows as tiles of their own. */
+    public static final int MAX_KIND_TILES = 3;
+
+    /**
+     * A kind of a product that a search reached, as a tile of its own beside the product.
+     *
+     * @param artId      the kind
+     * @param name       what the station calls it
+     * @param teaser     the start of its description without Markdown, empty where there is none
+     * @param pictureKey the key of its photo, the product's where it has none, or {@code null}
+     * @param icon       the icon it is drawn with, the product's where it has none, or {@code null}
+     * @param color      the colour of that icon, or {@code null}
+     * @param free       how many of it are free in the days asked for, today's where none were
+     */
+    public record RemoteKindTile(
+            int artId,
+            String name,
+            String teaser,
+            @Nullable String pictureKey,
+            @Nullable String icon,
+            @Nullable String color,
+            int free) {}
 
     /**
      * A set of a product as the catalog lists it, a tile of its own.
@@ -244,6 +275,8 @@ public class RemoteLendingRoutes implements Routes {
      * @param sets        the sets on offer, each with how many whole sets are free
      * @param viaGroups   the uids of the federation groups some piece of it is offered through, as for
      *                    {@link RemoteProductSummary#viaGroups()}; null from a partner that does not send it yet
+     * @param longestDays how many days one loan of the lending station may last at most; null from a partner that
+     *                    does not send it yet
      */
     public record RemoteProduct(
             int inventoryId,
@@ -256,7 +289,36 @@ public class RemoteLendingRoutes implements Routes {
             List<RemoteKind> kinds,
             List<RemotePiece> pieces,
             List<RemoteSet> sets,
-            @Nullable List<UUID> viaGroups) {
+            @Nullable List<UUID> viaGroups,
+            @Nullable Integer longestDays) {
+
+        /** A product without the lending station's longest period, as a partner that does not send it yet. */
+        public RemoteProduct(
+                int inventoryId,
+                String name,
+                String description,
+                @Nullable String pictureKey,
+                @Nullable String icon,
+                @Nullable String color,
+                @Nullable RemoteAddress address,
+                List<RemoteKind> kinds,
+                List<RemotePiece> pieces,
+                List<RemoteSet> sets,
+                @Nullable List<UUID> viaGroups) {
+            this(
+                    inventoryId,
+                    name,
+                    description,
+                    pictureKey,
+                    icon,
+                    color,
+                    address,
+                    kinds,
+                    pieces,
+                    sets,
+                    viaGroups,
+                    null);
+        }
 
         /** A product whose rules are aimed at no federation group holding the pair. */
         public RemoteProduct(
@@ -281,7 +343,40 @@ public class RemoteLendingRoutes implements Routes {
          */
         public RemoteProduct withViaGroups(List<UUID> groups) {
             return new RemoteProduct(
-                    inventoryId, name, description, pictureKey, icon, color, address, kinds, pieces, sets, groups);
+                    inventoryId,
+                    name,
+                    description,
+                    pictureKey,
+                    icon,
+                    color,
+                    address,
+                    kinds,
+                    pieces,
+                    sets,
+                    groups,
+                    longestDays);
+        }
+
+        /**
+         * This product with the longest a loan of its lending station may last.
+         *
+         * @param days the days
+         * @return the product carrying them
+         */
+        public RemoteProduct withLongestDays(int days) {
+            return new RemoteProduct(
+                    inventoryId,
+                    name,
+                    description,
+                    pictureKey,
+                    icon,
+                    color,
+                    address,
+                    kinds,
+                    pieces,
+                    sets,
+                    viaGroups,
+                    days);
         }
 
         /** The piece of this product with that id, where it lists one: on its own or under its kind. */

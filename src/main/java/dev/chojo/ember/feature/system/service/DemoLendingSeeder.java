@@ -7,8 +7,7 @@ package dev.chojo.ember.feature.system.service;
 
 import dev.chojo.ember.feature.federation.entity.ShareGrant;
 import dev.chojo.ember.feature.federation.entity.ShareScope;
-import dev.chojo.ember.feature.federation.service.InventoryShareService;
-import dev.chojo.ember.feature.federation.service.LendingService;
+import dev.chojo.ember.feature.federation.service.FederatedLendingService;
 import dev.chojo.ember.feature.inventory.entity.Glyph;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventorySetPart;
@@ -17,15 +16,15 @@ import dev.chojo.ember.feature.inventory.repository.InventoryArtRepository;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
 import dev.chojo.ember.feature.inventory.service.InventorySetService;
+import dev.chojo.ember.feature.lending.service.InventoryShareService;
+import dev.chojo.ember.feature.lending.service.LoanService;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.stream.IntStream;
 
 /**
  * Seeds demo lending requests, chat messages, and inventory blocks between stations.
@@ -33,20 +32,20 @@ import java.util.stream.IntStream;
 @Singleton
 public class DemoLendingSeeder implements DemoPerStationSeeder {
     private static final Logger log = LoggerFactory.getLogger(DemoLendingSeeder.class);
-    private static final String BEER_TABLE = "Biertisch";
-    private static final String BEER_BENCH = "Bierbank";
 
-    private final LendingService lendingService;
+    private final LoanService loans;
+    private final FederatedLendingService federatedLending;
     private final InventoryShareService shareService;
     private final InventoryRepository inventoryRepository;
     private final InventoryArtRepository artRepository;
     private final InventorySetService setService;
-    private final InventoryPictureService pictureService;
     private final DemoClock clock;
+    private final DemoShelves shelves;
 
     @Inject
     public DemoLendingSeeder(
-            LendingService lendingService,
+            LoanService loans,
+            FederatedLendingService federatedLending,
             InventoryShareService shareService,
             InventoryRepository inventoryRepository,
             InventoryArtRepository artRepository,
@@ -54,9 +53,10 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
             InventoryPictureService pictureService,
             DemoClock clock) {
         this.clock = clock;
+        this.shelves = new DemoShelves(inventoryRepository, artRepository, pictureService);
         this.setService = setService;
-        this.pictureService = pictureService;
-        this.lendingService = lendingService;
+        this.loans = loans;
+        this.federatedLending = federatedLending;
         this.shareService = shareService;
         this.inventoryRepository = inventoryRepository;
         this.artRepository = artRepository;
@@ -94,151 +94,153 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
      * @param createdBy        the member ID who creates the requests
      */
     public void seed(LocalDate today, int stationId, int partnerStationId, int createdBy, int partnerMemberId) {
-        var partnerFeuerloescher = partnerStock(
+        var partnerFeuerloescher = shelves.shelf(
                 partnerStationId,
                 "Feuerlöscher",
                 "Geprüfte Feuerlöscher für Übungen und Veranstaltungen. Die **Prüfplakette** ist aktuell, "
                         + "benutzte Löscher bitte als benutzt melden.",
                 new Glyph("fire-extinguisher", "#dc2626"),
                 List.of(
-                        new Kind(
+                        new DemoShelves.Kind(
                                 "Feuerlöscher ABC 6 kg",
                                 "Pulverlöscher für fast alles",
                                 "Pulverlöscher der Brandklassen **A, B und C**. Für die Löschübung mit dem "
                                         + "Übungsfeuer geeignet.",
-                                ids("FL-%03d", 1, 4)),
-                        new Kind(
+                                DemoShelves.ids("FL-%03d", 1, 4)),
+                        new DemoShelves.Kind(
                                 "Feuerlöscher CO2 5 kg",
                                 "Für Elektrik und Küche",
                                 "Kohlendioxidlöscher für **elektrische Anlagen**. Hinterlässt keine Rückstände.",
-                                ids("FL-%03d", 5, 6))),
+                                DemoShelves.ids("FL-%03d", 5, 6))),
                 List.of());
 
-        var partnerSchlaeuche = partnerStock(
+        var partnerSchlaeuche = shelves.shelf(
                 partnerStationId,
                 "Schläuche",
                 "Gerollte Druckschläuche mit Storz-Kupplungen. Bitte **gereinigt und trocken** zurückgeben.",
                 Glyph.of("boxes-stacked", "#b91c1c"),
                 List.of(
-                        new Kind(
+                        new DemoShelves.Kind(
                                 "B-Schlauch 20 m",
                                 "Für die Versorgung",
                                 "Für die **Wasserversorgung** vom Hydranten oder von der Pumpe.",
-                                ids("S-%03d", 1, 6)),
-                        new Kind(
+                                DemoShelves.ids("S-%03d", 1, 6)),
+                        new DemoShelves.Kind(
                                 "C-Schlauch 15 m",
                                 "Für den Angriff",
                                 "Für den **Löschangriff**, leicht genug für die Jugend.",
-                                ids("S-%03d", 7, 12))),
+                                DemoShelves.ids("S-%03d", 7, 12))),
                 List.of());
 
-        var partnerZelte = partnerStock(
+        var partnerZelte = shelves.shelf(
                 partnerStationId,
                 "Zelte",
                 "Zelte für Zeltlager und Feste. Heringe und Abspannleinen liegen in der Tasche bei.",
                 new Glyph("tent", "#15803d"),
                 List.of(
-                        new Kind(
+                        new DemoShelves.Kind(
                                 "Mannschaftszelt 6x4 m",
                                 "Für acht Feldbetten",
                                 "Großes Schlafzelt für **acht Feldbetten**. Zum Aufbau braucht es vier Personen.",
-                                ids("Z-%03d", 1, 2)),
-                        new Kind(
+                                DemoShelves.ids("Z-%03d", 1, 2)),
+                        new DemoShelves.Kind(
                                 "Faltzelt 3x3 m",
                                 "In zwei Minuten aufgebaut",
                                 "Pavillon mit Scherengestell, in **zwei Minuten** aufgebaut. Seitenwände auf Anfrage.",
-                                ids("Z-%03d", 3, 5))),
+                                DemoShelves.ids("Z-%03d", 3, 5))),
                 List.of());
 
-        var partnerFunk = partnerStock(
+        var partnerFunk = shelves.shelf(
                 partnerStationId,
                 "Funkgeräte",
                 "Handfunkgeräte für Übungen und Veranstaltungen, **geladen** und mit Ladeschale.",
                 new Glyph("walkie-talkie", "#7c3aed"),
                 List.of(
-                        new Kind(
+                        new DemoShelves.Kind(
                                 "Motorola DP4401",
                                 "Mit Display und Notruftaste",
                                 "Digitales Handfunkgerät mit **Display** und **Notruftaste**.",
-                                ids("FU-%02d", 1, 6)),
-                        new Kind(
+                                DemoShelves.ids("FU-%02d", 1, 6)),
+                        new DemoShelves.Kind(
                                 "Hytera PD485",
                                 "Leicht und robust, für die Jugend",
                                 "Leichtes und robustes Gerät, gut für die **Jugendfeuerwehr**.",
-                                ids("FU-%02d", 7, 14)),
-                        new Kind(
+                                DemoShelves.ids("FU-%02d", 7, 14)),
+                        new DemoShelves.Kind(
                                 "Mehrfachladestation",
                                 "Lädt sechs Geräte zugleich",
                                 "Lädt **sechs Geräte** zugleich. Netzteil liegt bei.",
-                                ids("LS-%02d", 1, 3))),
-                List.of(new Stock(
+                                DemoShelves.ids("LS-%02d", 1, 3))),
+                List.of(new DemoShelves.Stock(
                         "FK-01",
                         "Funkkoffer mit Headsets",
                         "Koffer mit **sechs Headsets** und Sprechtasten, passend zu den Motorola-Geräten.")));
 
-        var partnerGarnituren = partnerStock(
+        var partnerGarnituren = shelves.shelf(
                 partnerStationId,
                 "Bierzeltgarnituren",
                 "Tische und Bänke für Feste. Am einfachsten als **Garnitur** ausleihen: ein Tisch und zwei Bänke.",
                 new Glyph("chair", "#a16207"),
                 List.of(
-                        new Kind(
-                                BEER_TABLE,
+                        new DemoShelves.Kind(
+                                DemoShelves.BEER_TABLE,
                                 "220 x 50 cm",
                                 "Klapptisch, **220 x 50 cm**, mit Holzplatte.",
-                                ids("BG-T%02d", 1, 6)),
-                        new Kind(
-                                BEER_BENCH,
+                                DemoShelves.ids("BG-T%02d", 1, 6)),
+                        new DemoShelves.Kind(
+                                DemoShelves.BEER_BENCH,
                                 "220 cm, für drei Personen",
                                 "Klappbank, **220 cm** lang, für drei Personen.",
-                                ids("BG-B%02d", 1, 12))),
+                                DemoShelves.ids("BG-B%02d", 1, 12))),
                 List.of());
         beerTentSets(partnerStationId, partnerGarnituren);
 
-        var partnerStrom = partnerStock(
+        var partnerStrom = shelves.shelf(
                 partnerStationId,
                 "Strom und Licht",
                 "Beleuchtung und Stromversorgung für Einsatzstellen und Feste.",
                 new Glyph("bolt", "#ca8a04"),
                 List.of(
-                        new Kind(
+                        new DemoShelves.Kind(
                                 "LED-Flutlicht",
                                 "Auf Stativ, 50 W",
                                 "LED-Strahler mit **50 W** auf ausziehbarem Stativ.",
-                                ids("L-%02d", 1, 4)),
-                        new Kind(
+                                DemoShelves.ids("L-%02d", 1, 4)),
+                        new DemoShelves.Kind(
                                 "Kabeltrommel 25 m",
                                 "Mit drei Steckdosen",
                                 "Kabeltrommel mit **25 m** Leitung und drei Schutzkontaktsteckdosen.",
-                                ids("KT-%02d", 1, 4))),
+                                DemoShelves.ids("KT-%02d", 1, 4))),
                 List.of(
-                        new Stock(
+                        new DemoShelves.Stock(
                                 "SE-01",
                                 "Stromerzeuger 2,8 kVA",
                                 "Tragbarer Stromerzeuger mit **2,8 kVA**. Wird **vollgetankt** übergeben und so zurückerwartet.")));
 
-        var partnerSpiele = partnerStock(
+        var partnerSpiele = shelves.shelf(
                 partnerStationId,
                 "Spiele",
                 "Spiele für Zeltlager, Sommerfest und Jugendabend.",
                 new Glyph("dice", "#db2777"),
                 List.of(),
                 List.of(
-                        new Stock(null, "Kubb", "Wurfspiel aus Holz für **zwei Mannschaften**, draußen auf Rasen."),
-                        new Stock(
+                        new DemoShelves.Stock(
+                                null, "Kubb", "Wurfspiel aus Holz für **zwei Mannschaften**, draußen auf Rasen."),
+                        new DemoShelves.Stock(
                                 null,
                                 "Riesen-Jenga",
                                 "Holzturm aus **54 großen Klötzen**, wächst auf über einen Meter."),
-                        new Stock(null, "Leitergolf", "Zwei Leitern und sechs Bolas, für draußen."),
-                        new Stock(
+                        new DemoShelves.Stock(null, "Leitergolf", "Zwei Leitern und sechs Bolas, für draußen."),
+                        new DemoShelves.Stock(
                                 null,
                                 "Activity",
                                 "Brettspiel zum Erklären, Zeichnen und Vormachen, ab **vier Personen**."),
-                        new Stock(
+                        new DemoShelves.Stock(
                                 null,
                                 "Tischkicker",
                                 "Standkicker in Turniergröße. Zum Transport braucht es **zwei Personen**."),
-                        new Stock(null, "Wikingerschach", "Wurfspiel mit König und zehn Kubbs, im Stoffbeutel.")));
+                        new DemoShelves.Stock(
+                                null, "Wikingerschach", "Wurfspiel mit König und zehn Kubbs, im Stoffbeutel.")));
 
         for (var shelf : List.of(
                 partnerFeuerloescher,
@@ -251,49 +253,49 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
             offerToPartners(partnerStationId, shelf.id());
         }
 
-        var approvedRequest = lendingService.createRequest(
+        var approvedRequest = federatedLending.createRequest(
                 stationId, partnerStationId, today.plusDays(7), today.plusDays(14), createdBy, null, null, "");
-        lendingService.addRequestItem(approvedRequest.id(), partnerFeuerloescher.id(), null, null, 2, null);
-        lendingService.approveRequest(approvedRequest.id(), partnerStationId);
+        loans.addRequestItem(approvedRequest.id(), partnerFeuerloescher.id(), null, null, 2, null);
+        loans.approveRequest(approvedRequest.id(), partnerStationId);
 
-        lendingService.sendMessage(
+        loans.sendMessage(
                 approvedRequest.id(),
                 stationId,
                 createdBy,
                 "Admin",
                 "Wir benötigen 2 Feuerlöscher für unsere Übung nächste Woche.");
-        lendingService.sendMessage(
+        loans.sendMessage(
                 approvedRequest.id(),
                 partnerStationId,
                 partnerMemberId,
                 "Partner Manager",
                 "Kein Problem, die stehen bereit. Können ab Montag abgeholt werden.");
 
-        var requestedRequest = lendingService.createRequest(
+        var requestedRequest = federatedLending.createRequest(
                 stationId, partnerStationId, today.plusDays(21), today.plusDays(28), createdBy, null, null, "");
-        lendingService.addRequestItem(requestedRequest.id(), partnerSchlaeuche.id(), null, null, 3, null);
+        loans.addRequestItem(requestedRequest.id(), partnerSchlaeuche.id(), null, null, 3, null);
 
-        lendingService.sendMessage(
+        loans.sendMessage(
                 requestedRequest.id(),
                 stationId,
                 createdBy,
                 "Admin",
                 "Für den Kreiswettbewerb bräuchten wir 3 zusätzliche Schläuche.");
 
-        var returnedRequest = lendingService.createRequest(
+        var returnedRequest = federatedLending.createRequest(
                 stationId, partnerStationId, today.minusDays(30), today.minusDays(23), createdBy, null, null, "");
-        lendingService.addRequestItem(returnedRequest.id(), partnerZelte.id(), null, null, 1, null);
-        lendingService.approveRequest(returnedRequest.id(), partnerStationId);
-        lendingService.markLent(returnedRequest.id(), partnerStationId);
-        lendingService.markReturned(returnedRequest.id(), partnerStationId);
+        loans.addRequestItem(returnedRequest.id(), partnerZelte.id(), null, null, 1, null);
+        loans.approveRequest(returnedRequest.id(), partnerStationId);
+        loans.markLent(returnedRequest.id(), partnerStationId);
+        loans.markReturned(returnedRequest.id(), partnerStationId);
 
-        lendingService.sendMessage(
+        loans.sendMessage(
                 returnedRequest.id(),
                 stationId,
                 createdBy,
                 "Admin",
                 "Danke für das Zelt! War super für unser Zeltlager.");
-        lendingService.sendMessage(
+        loans.sendMessage(
                 returnedRequest.id(), partnerStationId, partnerMemberId, "Partner Manager", "Gerne, jederzeit wieder!");
 
         var walkieTalkies = inventoryRepository.create(
@@ -332,63 +334,62 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
         shareService.setArtShare(stationId, goodRadios.id(), ShareScope.ALL_PARTNERS, ShareGrant.WITHHOLD, List.of());
         shareService.setItemShare(stationId, goodRadio.id(), ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of());
 
-        var lentRequest = lendingService.createRequest(
+        var lentRequest = federatedLending.createRequest(
                 partnerStationId, stationId, today.minusDays(3), today.plusDays(4), createdBy, null, null, "");
-        lendingService.addRequestItem(lentRequest.id(), walkieTalkies.id(), wt1.id(), null, 1, null);
-        lendingService.addRequestItem(lentRequest.id(), walkieTalkies.id(), wt2.id(), null, 1, null);
-        lendingService.approveRequest(lentRequest.id(), stationId);
-        lendingService.markLent(lentRequest.id(), stationId);
+        loans.addRequestItem(lentRequest.id(), walkieTalkies.id(), wt1.id(), null, 1, null);
+        loans.addRequestItem(lentRequest.id(), walkieTalkies.id(), wt2.id(), null, 1, null);
+        loans.approveRequest(lentRequest.id(), stationId);
+        loans.markLent(lentRequest.id(), stationId);
 
-        lendingService.sendMessage(
+        loans.sendMessage(
                 lentRequest.id(),
                 partnerStationId,
                 partnerMemberId,
                 "Partner Manager",
                 "Könnten wir uns 2 Funkgeräte für unser Wochenende ausleihen?");
-        lendingService.sendMessage(lentRequest.id(), stationId, createdBy, "Admin", "Klar, kommt sie einfach abholen.");
+        loans.sendMessage(lentRequest.id(), stationId, createdBy, "Admin", "Klar, kommt sie einfach abholen.");
 
-        var incomingPending = lendingService.createRequest(
+        var incomingPending = federatedLending.createRequest(
                 partnerStationId, stationId, today.plusDays(14), today.plusDays(16), createdBy, null, null, "");
-        lendingService.addRequestItem(incomingPending.id(), walkieTalkies.id(), null, null, 3, null);
+        loans.addRequestItem(incomingPending.id(), walkieTalkies.id(), null, null, 3, null);
 
-        lendingService.sendMessage(
+        loans.sendMessage(
                 incomingPending.id(),
                 partnerStationId,
                 partnerMemberId,
                 "Partner Manager",
                 "Für unsere Übung am übernächsten Wochenende bräuchten wir 3 Funkgeräte.");
 
-        var aboutToLend = lendingService.createRequest(
+        var aboutToLend = federatedLending.createRequest(
                 partnerStationId, stationId, today.plusDays(1), today.plusDays(5), createdBy, null, null, "");
-        lendingService.addRequestItem(aboutToLend.id(), walkieTalkies.id(), null, null, 2, null);
-        lendingService.approveRequest(aboutToLend.id(), stationId);
+        loans.addRequestItem(aboutToLend.id(), walkieTalkies.id(), null, null, 2, null);
+        loans.approveRequest(aboutToLend.id(), stationId);
 
-        lendingService.sendMessage(
+        loans.sendMessage(
                 aboutToLend.id(),
                 partnerStationId,
                 partnerMemberId,
                 "Partner Manager",
                 "Wir bräuchten 2 Funkgeräte für die Übung am Wochenende.");
-        lendingService.sendMessage(
-                aboutToLend.id(), stationId, createdBy, "Admin", "Geht klar, könnt ihr morgen abholen.");
+        loans.sendMessage(aboutToLend.id(), stationId, createdBy, "Admin", "Geht klar, könnt ihr morgen abholen.");
 
-        var overdueRequest = lendingService.createRequest(
+        var overdueRequest = federatedLending.createRequest(
                 partnerStationId, stationId, today.minusDays(14), today.minusDays(7), createdBy, null, null, "");
-        lendingService.addRequestItem(overdueRequest.id(), walkieTalkies.id(), null, null, 1, null);
-        lendingService.approveRequest(overdueRequest.id(), stationId);
-        lendingService.markLent(overdueRequest.id(), stationId);
+        loans.addRequestItem(overdueRequest.id(), walkieTalkies.id(), null, null, 1, null);
+        loans.approveRequest(overdueRequest.id(), stationId);
+        loans.markLent(overdueRequest.id(), stationId);
 
-        lendingService.sendMessage(
+        loans.sendMessage(
                 overdueRequest.id(),
                 partnerStationId,
                 partnerMemberId,
                 "Partner Manager",
                 "Können wir ein Funkgerät für die Übung letzte Woche ausleihen?");
-        lendingService.sendMessage(overdueRequest.id(), stationId, createdBy, "Admin", "Klar, nehmt eins mit.");
+        loans.sendMessage(overdueRequest.id(), stationId, createdBy, "Admin", "Klar, nehmt eins mit.");
 
-        lendingService.createBlock(
+        loans.createBlock(
                 partnerStationId,
-                new LendingService.BlockTarget(null, null, List.of(), null),
+                new LoanService.BlockTarget(null, null, List.of(), null),
                 today.plusMonths(1).withDayOfMonth(1),
                 today.plusMonths(1).withDayOfMonth(3),
                 "Kreisfeuerwehrtag");
@@ -414,8 +415,8 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
      */
     private void beerTentSets(int partnerStationId, Inventory shelf) {
         if (!setService.findByInventory(shelf.id()).isEmpty()) return;
-        var table = artRepository.findByName(shelf.id(), BEER_TABLE).orElseThrow();
-        var bench = artRepository.findByName(shelf.id(), BEER_BENCH).orElseThrow();
+        var table = shelves.tables(shelf);
+        var bench = shelves.benches(shelf);
         var set = setService.create(
                 shelf,
                 "Bierzeltgarnitur",
@@ -423,74 +424,6 @@ public class DemoLendingSeeder implements DemoPerStationSeeder {
                         + "wenigen Minuten.",
                 10,
                 List.of(InventorySetPart.kind(table.id(), 1), InventorySetPart.kind(bench.id(), 2)));
-        try {
-            pictureService.storeForInventory(partnerStationId, shelf.id(), DemoLendingPictures.set(), 0);
-            pictureService.storeForArt(partnerStationId, shelf.id(), table.id(), DemoLendingPictures.table(), 0);
-            pictureService.storeForArt(partnerStationId, shelf.id(), bench.id(), DemoLendingPictures.bench(), 0);
-            pictureService.storeForSet(partnerStationId, shelf.id(), set.id(), DemoLendingPictures.set(), 0);
-        } catch (Exception e) {
-            log.warn("Failed to store the pictures of the demo beer tent sets", e);
-        }
-    }
-
-    /**
-     * One piece on the partner's shelf without a kind.
-     *
-     * @param internalId  what it is called on the label, or {@code null}
-     * @param name        what it is
-     * @param description what partner stations read about it, in Markdown
-     */
-    private record Stock(@Nullable String internalId, String name, String description) {}
-
-    /**
-     * A kind on the partner's shelf, with the labels of its pieces, which are all called after it.
-     *
-     * @param name        what it is called
-     * @param note        the station's own short note
-     * @param description what partner stations read about it, in Markdown
-     * @param internalIds the labels of its pieces
-     */
-    private record Kind(String name, String note, String description, List<String> internalIds) {}
-
-    /** The labels {@code pattern} gives the numbers {@code from} to {@code to}. */
-    private static List<String> ids(String pattern, int from, int to) {
-        return IntStream.rangeClosed(from, to).mapToObj(pattern::formatted).toList();
-    }
-
-    /**
-     * An inventory at the partner station, made once, with its kinds and the pieces that have none.
-     *
-     * <p>Every full station borrows from the same partner, and what the partner keeps is the partner's: made
-     * again for the second station it would be a second shelf with the same name, which the database refuses
-     * and nobody meant. A shelf of several kinds or loose pieces is mixed, so its pieces are distinguished.
-     */
-    private Inventory partnerStock(
-            int partnerStationId, String name, String description, Glyph glyph, List<Kind> kinds, List<Stock> loose) {
-        var existing = inventoryRepository.findByStation(partnerStationId).stream()
-                .filter(inventory -> name.equals(inventory.name()))
-                .findFirst();
-        if (existing.isPresent()) return existing.get();
-
-        boolean homogeneous = kinds.size() <= 1 && loose.isEmpty();
-        var inventory =
-                inventoryRepository.create(partnerStationId, name, InventoryType.INTERNAL, false, homogeneous, glyph);
-        inventoryRepository.setDescription(inventory.id(), description);
-        int position = 10;
-        for (Kind kind : kinds) {
-            var art = artRepository.create(inventory.id(), kind.name(), kind.note(), position, Glyph.NONE);
-            artRepository.setDescription(art.id(), kind.description());
-            position += 10;
-            var pieces = kind.internalIds().stream()
-                    .map(label -> inventoryRepository
-                            .createItem(inventory.id(), label, kind.name(), null, null)
-                            .id())
-                    .toList();
-            artRepository.setArt(art.id(), pieces);
-        }
-        for (Stock item : loose) {
-            var piece = inventoryRepository.createItem(inventory.id(), item.internalId(), item.name(), null, null);
-            inventoryRepository.setItemDescription(piece.id(), item.description());
-        }
-        return inventory;
+        shelves.beerPictures(partnerStationId, shelf, set.id());
     }
 }

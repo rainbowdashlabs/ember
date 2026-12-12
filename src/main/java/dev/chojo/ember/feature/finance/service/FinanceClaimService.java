@@ -16,8 +16,13 @@ import dev.chojo.ember.feature.finance.entity.ClaimReleaseKind;
 import dev.chojo.ember.feature.finance.entity.ClaimState;
 import dev.chojo.ember.feature.finance.entity.FinanceBooking;
 import dev.chojo.ember.feature.finance.entity.FinanceClaim;
+import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
+import dev.chojo.ember.feature.finance.entity.InvoiceClaimState;
+import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.ReadableAccount;
 import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.util.sql.Transactions;
@@ -30,6 +35,7 @@ import org.slf4j.LoggerFactory;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Pays claims and takes their payments back: the one place that locks a claim, checks that it is open and that a
@@ -48,6 +54,7 @@ public class FinanceClaimService {
     private final FinanceBookingService bookings;
     private final FinanceChangeLog changes;
     private final StationRepository stations;
+    private final FinanceInvoiceRepository invoices;
 
     /**
      * Creates the service.
@@ -56,17 +63,40 @@ public class FinanceClaimService {
      * @param bookings the bookings, which payments are
      * @param changes  the change log
      * @param stations the stations, for the day it is there
+     * @param invoices the invoices, whose claims other features read
      */
     @Inject
     public FinanceClaimService(
             FinanceClaimRepository claims,
             FinanceBookingService bookings,
             FinanceChangeLog changes,
-            StationRepository stations) {
+            StationRepository stations,
+            FinanceInvoiceRepository invoices) {
         this.claims = claims;
         this.bookings = bookings;
         this.changes = changes;
         this.stations = stations;
+        this.invoices = invoices;
+    }
+
+    /**
+     * Where an outgoing invoice of a station stands, for the feature that issued it: what it bills, what was paid,
+     * the open rest, the state of its claim and whether it was cancelled. It checks no bookkeeping right; the
+     * calling feature decides by its own rights who sees it, and gets nothing about the recipient or the bookings.
+     *
+     * @param stationId the station the caller acts for
+     * @param invoiceId the invoice
+     * @return where it stands, empty where it is no outgoing invoice of that station
+     */
+    public Optional<InvoiceClaimState> stateOfInvoice(int stationId, int invoiceId) {
+        return outgoing(stationId, invoiceId).flatMap(invoice -> claims.findById(invoice.claimId())
+                .map(claim -> new InvoiceClaimState(
+                        invoice.id(),
+                        Objects.requireNonNullElse(claim.amountCents(), 0L),
+                        claim.paidCents(),
+                        claim.openCents(),
+                        claim.state(),
+                        invoice.status() == InvoiceStatus.CANCELLED)));
     }
 
     /**
@@ -87,6 +117,27 @@ public class FinanceClaimService {
      */
     public FinanceClaim ofDuesEntry(int entryId) {
         return claims.findByDuesEntry(entryId).orElseThrow(FinanceRefusal.DUES_ENTRY_NOT_HERE::raise);
+    }
+
+    /**
+     * The claim an outgoing invoice of a station bills while the invoice is not cancelled, which the feature that
+     * issued it draws a payment code for with {@link InvoicePaymentCodes#codeForReceivable(FinanceClaim)}. Like
+     * {@link #stateOfInvoice(int, int)} it checks no bookkeeping right.
+     *
+     * @param stationId the station the caller acts for
+     * @param invoiceId the invoice
+     * @return the claim, empty where it is no outgoing invoice of that station or it was cancelled
+     */
+    public Optional<FinanceClaim> ofOutgoingInvoice(int stationId, int invoiceId) {
+        return outgoing(stationId, invoiceId)
+                .filter(invoice -> invoice.status() != InvoiceStatus.CANCELLED)
+                .flatMap(invoice -> claims.findById(invoice.claimId()));
+    }
+
+    private Optional<FinanceInvoice> outgoing(int stationId, int invoiceId) {
+        return invoices.findById(invoiceId)
+                .filter(invoice -> invoice.stationId() == stationId)
+                .filter(invoice -> invoice.direction() == InvoiceDirection.OUTGOING);
     }
 
     /**

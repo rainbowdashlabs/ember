@@ -9,7 +9,7 @@ import LabelledField from '@/components/input/LabelledField.vue'
 import ToggleSetting from '@/components/input/toggle/ToggleSetting.vue'
 import SignerSelect from '@/components/documents/SignerSelect.vue'
 import SignatureStatementInput from '@/components/documents/SignatureStatementInput.vue'
-import type {PdfField, Placeholder} from '@/api/generated/schema'
+import type {PdfField, Placeholder, SignatureRole} from '@/api/generated/schema'
 import PlaceholderPopover from './placeholderpicker/PlaceholderPopover.vue'
 import PlaceholderTextInput from './placeholderpicker/PlaceholderTextInput.vue'
 import FieldTextLayout from './FieldTextLayout.vue'
@@ -27,6 +27,8 @@ const field = defineModel<PdfField>({required: true})
 defineProps<{
   placeholders: Placeholder[]
   legal: boolean
+  /** The signers on offer. */
+  signers: readonly SignatureRole[]
 }>()
 
 const {t} = useI18n()
@@ -38,7 +40,7 @@ function setText(text: string | undefined) {
 
 <template>
   <div class="space-y-3" data-testid="pdf-signature-settings">
-    <SignerSelect :model-value="field.role" @update:model-value="role => field = {...field, role: role ?? null}"/>
+    <SignerSelect :model-value="field.role" :signers="signers" @update:model-value="role => field = {...field, role: role ?? null}"/>
     <ToggleSetting :model-value="!field.withoutLine" :label="t('documentTemplates.signatureLine')"
                    :hint="t('documentTemplates.signatureLineHint')" data-testid="pdf-signature-line"
                    @update:model-value="drawn => field = {...field, withoutLine: !drawn}"/>

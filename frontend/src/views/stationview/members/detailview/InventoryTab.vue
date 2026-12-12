@@ -4,8 +4,11 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { computed, onMounted, ref, toRef } from 'vue'
+import { computed, onMounted, ref, toRef, watch } from 'vue'
 import InventorySection from './InventorySection.vue'
+import ButtonRow from '@/components/button/ButtonRow.vue'
+import LendToMemberButton from '@/views/stationview/inventory/lendtomember/LendToMemberButton.vue'
+import { useLendsDirectly } from '@/views/stationview/inventory/lendtomember/useLendsDirectly'
 import HandOutModal from './inventorytab/HandOutModal.vue'
 import ReturnEverythingBar from './inventorytab/ReturnEverythingBar.vue'
 import ScanHandOutPanel from './inventorytab/ScanHandOutPanel.vue'
@@ -13,9 +16,13 @@ import { useScanHandOut } from './inventorytab/useScanHandOut'
 import MovementsPanel from '@/components/inventory/MovementsPanel.vue'
 import UnknownScanModal from '@/views/stationview/inventory/UnknownScanModal.vue'
 import MemberLossesSection from './MemberLossesSection.vue'
+import BorrowedGearSection from '@/components/inventory/BorrowedGearSection.vue'
+import FailureAlert from '@/components/feedback/FailureAlert.vue'
+import { inventory } from '@/api'
+import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import ProcurementCreateModal from '@/views/stationview/inventory/procurementview/ProcurementCreateModal.vue'
 import { useReplacement } from '@/views/stationview/inventory/procurementview/useReplacement'
-import { StationModule, type MemberRequirements, type MovementResponse, type MyInventoryItem, type RequiredInventoryItem } from '@/api/generated/schema'
+import { StationModule, type BorrowedGearItem, type MemberRequirements, type MovementResponse, type MyInventoryItem, type RequiredInventoryItem } from '@/api/generated/schema'
 import { useSession } from '@/composables/useSession'
 import { arrivingForMember } from '@/util/movementPieces'
 
@@ -53,6 +60,7 @@ const emit = defineEmits<{
 const {isModuleEnabled} = useSession()
 /** Movements are a part of the inventory a station can switch off, which takes their controls along. */
 const runsMovements = computed(() => isModuleEnabled(StationModule.INVENTORY_MOVEMENTS))
+const lendsDirectly = useLendsDirectly()
 
 const openMovements = ref<MovementResponse[]>([])
 
@@ -82,6 +90,14 @@ const ordering = useReplacement()
 const gapOrders = computed(() => ordering.ordersFilling(props.memberId))
 onMounted(() => { void ordering.load().catch(() => undefined) })
 
+/** What the member has borrowed from the station, read again whenever their gear is read again. */
+const borrowed = ref<BorrowedGearItem[]>([])
+const borrowedLoad = useAsyncLoader(async (isCurrent) => {
+  const answer = await inventory.memberBorrowed(props.memberId)
+  if (isCurrent()) borrowed.value = answer
+})
+watch(() => [props.memberId, props.memberInventory], () => { void borrowedLoad.reload() })
+
 /** Opens the hand-out for one gap, or for any piece where no gap is named. */
 function openHandOut(requirement: RequiredInventoryItem | null) {
   handOutGap.value = requirement
@@ -108,6 +124,10 @@ function openHandOut(requirement: RequiredInventoryItem | null) {
         @done="emit('changed')"
     />
 
+    <ButtonRow v-if="lendsDirectly" align="end">
+      <LendToMemberButton :member-id="memberId" @lent="emit('changed')"/>
+    </ButtonRow>
+
     <InventorySection
         :member-inventory="memberInventory"
         :requirements="memberRequirements.required"
@@ -123,6 +143,9 @@ function openHandOut(requirement: RequiredInventoryItem | null) {
         @unassign="emit('unassign', $event)"
         @reassign="emit('reassign', $event)"
     />
+
+    <FailureAlert :failure="borrowedLoad.failure.value"/>
+    <BorrowedGearSection :items="borrowed"/>
 
     <MovementsPanel
         v-if="runsMovements"

@@ -149,6 +149,16 @@ describe('notificationMessage', () => {
         expect(paid).toContain('"kind":"Sammlung"')
     })
 
+    it('writes the last day of an overdue loan the way the product writes a day', () => {
+        const message = notificationMessage(t, {
+            type: NotificationType.LENDING_MEMBER_LOAN_OVERDUE,
+            localeKey: 'notification.lendingMemberLoanOverdue',
+            params: {memberName: 'Mia', until: '2030-06-12'},
+        })
+        expect(message).toContain('"until":"12.06.2030"')
+        expect(message).toContain('"memberName":"Mia"')
+    })
+
     it('leaves the parameters of other types as they arrived', () => {
         const message = notificationMessage(t, {
             type: NotificationType.WAITLIST_NEW_ENTRY,

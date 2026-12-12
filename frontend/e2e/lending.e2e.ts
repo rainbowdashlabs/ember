@@ -41,6 +41,11 @@ interface StationGroup {
  */
 test.describe('Lending offer', () => {
 
+    /** The partner stations' row of the lending box on an inventory or piece page. */
+    function partnerLevel(page: Page) {
+        return page.getByTestId('lending-share-level-PARTNERS')
+    }
+
     /** What the partners have free per kind today, as whoever holds these headers. */
     async function browse(
         request: APIRequestContext,
@@ -239,14 +244,14 @@ test.describe('Lending offer', () => {
 
         await managerPage.goto(`/org/inventory/detail/${inventoryId}`)
         await expect(managerPage.getByTestId('app-shell')).toBeVisible()
-        await expect(managerPage.getByTestId('lending-share-state')).toHaveText('Nicht angeboten')
+        await expect(partnerLevel(managerPage).getByTestId('lending-share-state')).toHaveText('Nicht angeboten')
 
-        await managerPage.getByTestId('lending-share-edit').click()
+        await partnerLevel(managerPage).getByTestId('lending-share-edit').click()
         await expect(managerPage.getByTestId('lending-share-modal')).toBeVisible()
         await managerPage.getByTestId('lending-share-grant').selectOption('GRANT')
         await managerPage.getByTestId('lending-share-scope').selectOption('ALL_PARTNERS')
         await managerPage.getByTestId('lending-share-save').click()
-        await expect(managerPage.getByTestId('lending-share-state')).toHaveText('Allen Partnerorganisationen angeboten')
+        await expect(partnerLevel(managerPage).getByTestId('lending-share-state')).toHaveText('Allen Partnerorganisationen angeboten')
 
         await expect(async () => {
             const offered = await browse(borrowerPage.request, borrowerHeaders)
@@ -270,15 +275,56 @@ test.describe('Lending offer', () => {
         }).toPass()
 
         await managerPage.goto(`/org/inventory/detail/${inventoryId}`)
-        await managerPage.getByTestId('lending-share-edit').click()
+        await partnerLevel(managerPage).getByTestId('lending-share-edit').click()
         await managerPage.getByTestId('lending-share-grant').selectOption('WITHHOLD')
         await managerPage.getByTestId('lending-share-save').click()
-        await expect(managerPage.getByTestId('lending-share-state')).toHaveText('Zurückgehalten')
+        await expect(partnerLevel(managerPage).getByTestId('lending-share-state')).toHaveText('Zurückgehalten')
 
         await expect(async () => {
             const offered = await browse(borrowerPage.request, borrowerHeaders)
             expect(offered?.some(entry => entry.inventoryName === name)).toBe(false)
         }).toPass()
+
+        await borrowerPage.context().close()
+    })
+
+    /**
+     * The three sharing levels are independent: what the station offers its members and the public reaches no
+     * partner station, and the inventory page shows each level's state on its own row.
+     */
+    test('a rule for members or the public leaves partner stations without an offer', async ({managerPage, browser, request}) => {
+        const ownerHeaders = await apiHeaders(managerPage)
+        const ownerStationId = must(ownerHeaders['X-Station-Id'], 'the station the owner is acting for')
+        const borrower = await partnerOf(request, ownerStationId)
+        const borrowerPage = await pageAsThrowaway(browser, request, [], borrower)
+        const borrowerHeaders = await apiHeaders(borrowerPage)
+
+        const name = unique('Mitgliederzelte')
+        const {inventoryId} = await stockedInventory(managerPage, name)
+        for (const audience of ['MEMBERS', 'PUBLIC']) {
+            const answer = await managerPage.request.put(
+                `/api/v1/lending/shares/inventory/${inventoryId}?audience=${audience}`,
+                {headers: ownerHeaders, data: {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: []}},
+            )
+            expect(answer.ok(), `the ${audience} rule is written`).toBe(true)
+        }
+
+        const offered = await browse(borrowerPage.request, borrowerHeaders)
+        expect(offered?.some(entry => entry.inventoryName === name), 'no partner sees it').toBe(false)
+
+        await managerPage.goto(`/org/inventory/detail/${inventoryId}`)
+        await expect(managerPage.getByTestId('app-shell')).toBeVisible()
+        await expect(partnerLevel(managerPage).getByTestId('lending-share-state')).toHaveText('Nicht angeboten')
+        await expect(managerPage.getByTestId('lending-share-level-MEMBERS').getByTestId('lending-share-state'))
+            .toHaveText('Den Mitgliedern angeboten')
+        await expect(managerPage.getByTestId('lending-share-level-PUBLIC').getByTestId('lending-share-state'))
+            .toHaveText('Öffentlich angeboten')
+
+        const named = await managerPage.request.put(
+            `/api/v1/lending/shares/inventory/${inventoryId}?audience=PUBLIC`,
+            {headers: ownerHeaders, data: {grant: 'GRANT', scope: 'SPECIFIC', partnerIds: [1]}},
+        )
+        expect(named.status(), 'only partner stations are named one by one').toBe(400)
 
         await borrowerPage.context().close()
     })

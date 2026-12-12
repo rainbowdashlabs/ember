@@ -49,6 +49,10 @@ public final class FieldTypes {
             FieldType.SECTION,
             FieldType.SPACER);
 
+    /** The questions a station asks every guest who requests gear for rent; an address is a long text. */
+    public static final Set<FieldType> RENTAL =
+            of(FieldType.TEXT, FieldType.LONG_TEXT, FieldType.NUMBER, FieldType.BOOLEAN, FieldType.CHOICE);
+
     /** The fields of an inventory, a kind of gear or a single piece. */
     public static final Set<FieldType> INVENTORY =
             of(FieldType.TEXT, FieldType.NUMBER, FieldType.DATE, FieldType.BOOLEAN, FieldType.CHOICE);

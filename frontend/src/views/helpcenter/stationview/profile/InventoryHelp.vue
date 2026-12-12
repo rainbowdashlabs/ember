@@ -6,6 +6,7 @@
 <script lang="ts" setup>
 import {computed, ref} from 'vue'
 import AttachmentsPanel from '@/components/attachments/AttachmentsPanel.vue'
+import BorrowedGearSection from '@/components/inventory/BorrowedGearSection.vue'
 import {sampleMemberDocuments, sampleReader} from '@/views/helpcenter/stationview/inventory/documentsSample'
 import {useI18n} from 'vue-i18n'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
@@ -28,12 +29,21 @@ import {
   MovementState,
   StationPermission,
   StepActor,
+  type BorrowedGearItem,
   type InventorySize,
   type MyInventoryItem,
 } from '@/api/generated/schema'
 
 const {t} = useI18n()
 const myDocuments = computed(() => sampleReader(sampleMemberDocuments(t), t))
+
+/** Two loans: one running, one past its last day. */
+const borrowedSample = computed<BorrowedGearItem[]>(() => [
+  {itemId: 1, inventoryId: 1, name: t('helpCenter.inventoryMy.borrowedSampleTent'), internalId: 'Z-3', inventoryName: t('helpCenter.inventoryMy.borrowedSampleTents'),
+    icon: 'tent', color: null, loanId: 1, until: '2026-12-20', overdue: false},
+  {itemId: 2, inventoryId: 2, name: t('helpCenter.inventoryMy.borrowedSampleLamp'), internalId: null, inventoryName: t('helpCenter.inventoryMy.borrowedSampleLamps'),
+    icon: 'lightbulb', color: null, loanId: 2, until: '2026-12-08', overdue: true},
+])
 
 const perspectives: HelpPerspective[] = [
   {key: 'member', label: t('helpCenter.roles.member'), permissions: [StationPermission.USER]},
@@ -147,6 +157,12 @@ const dummyStiefel = dummyPiece({
     <HelpSection :title="t('helpCenter.inventoryMy.documentsTitle')">
       <p>{{ t('helpCenter.inventoryMy.documentsText') }}</p>
       <AttachmentsPanel :reader="myDocuments" :title="t('inventory.documents.dialogTitle', {name: t('helpCenter.inventoryMy.documentsSampleName')})"/>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.inventoryMy.borrowedTitle')">
+      <p>{{ t('helpCenter.inventoryMy.borrowedText') }}</p>
+      <p>{{ t('helpCenter.inventoryMy.overdueText') }}</p>
+      <BorrowedGearSection :items="borrowedSample"/>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.inventoryMy.lostTitle')">

@@ -12,15 +12,15 @@ import GroupBadgeHelp from '@/views/helpcenter/stationview/federationgroupshelp/
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import type {ProductSummary} from '@/api/generated/schema'
-import ProductTile from '@/views/stationview/inventory/lendingcatalogview/ProductTile.vue'
+import ProductTile from '@/components/lending/ProductTile.vue'
 import CatalogFilters from '@/views/stationview/inventory/lendingcatalogview/CatalogFilters.vue'
 
 const {t} = useI18n()
 
 function sample(name: string, stationName: string, kinds: number, pieces: number, free: number, distanceKm: number): ProductSummary {
   return {
-    stationId: '00000000-0000-0000-0000-000000000001', stationName, distanceKm,
-    product: {inventoryId: kinds + pieces, name, teaser: '', pictureKey: null, icon: null, color: null, kinds, pieces, free, matched: [], rank: 0, sets: [], viaGroups: []},
+    stationId: '00000000-0000-0000-0000-000000000001', stationName, distanceKm, terms: [],
+    product: {inventoryId: kinds + pieces, name, teaser: '', pictureKey: null, icon: null, color: null, kinds, pieces, free, matched: [], rank: 0, sets: [], viaGroups: [], matchedKinds: []},
   }
 }
 
@@ -50,7 +50,7 @@ const tentSet = computed(() => ({setId: 1, name: t('helpCenter.inventoryLendingC
     <HelpSection :title="t('helpCenter.inventoryLendingCatalog.exampleTitle')">
       <NeutralContainer class="space-y-4">
         <CatalogFilters search="" date-from="" date-to="" station="" sort="best" :only-in-cart="false"
-                     :stations="[{id: 'a', name: 'DLRG Musterstadt'}, {id: 'b', name: 'DLRG Neustadt'}]"/>
+                     :stations="[{id: 'a', name: 'DLRG Musterstadt'}, {id: 'b', name: 'DLRG Neustadt'}]" shows-stations/>
         <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <li v-for="(tile, index) in tiles" :key="tile.product.name">
             <ProductTile :summary="tile" link="" :in-cart="index === 0 ? 2 : 0" :station-in-cart="index === 2"/>

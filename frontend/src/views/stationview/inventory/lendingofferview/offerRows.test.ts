@@ -6,7 +6,7 @@
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
 import type {OfferProduct} from '@/api/generated/schema'
-import {choiceOf, choicesFor, matchesFilter, rowsOf} from './offerRows'
+import {choiceOf, choicesByRow, choicesFor, inheritedTerms, matchesFilter, otherTermsAudience, rowsOf, termsByRow} from './offerRows'
 
 function product(overrides: Partial<OfferProduct> = {}): OfferProduct {
     return {
@@ -47,4 +47,31 @@ describe('offerRows', () => {
         expect(matchesFilter(hidden, 'notOffered')).toBe(true)
         expect(matchesFilter(described, 'noDescription')).toBe(false)
     })
+
+    it('offers chosen partners only at the partner level, and reads how another level offers each row', () => {
+        expect(choicesFor('art', 'MEMBERS')).toEqual(['inherit', 'all', 'withheld'])
+        expect(choicesFor('inventory', 'PUBLIC')).toEqual(['none', 'all'])
+        expect(choicesFor('inventory', 'PARTNERS')).toContain('some')
+
+        const marks = choicesByRow([product({share: {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: [], groups: []},
+            kinds: [{artId: 5, name: 'K', description: '', pictureKey: null, pieceCount: 1, share: null, visible: null}]})])
+        expect([...marks]).toEqual([['inventory:1', 'all'], ['art:5', 'inherit']])
+        expect(otherTermsAudience('MEMBERS')).toBe('PUBLIC')
+        expect(otherTermsAudience('PUBLIC')).toBe('MEMBERS')
+    })
+
+    it('files terms under the row they belong to, and lets a row without terms lend on those above it', () => {
+        const base = {id: 1, stationId: 's1', audience: 'MEMBERS' as const, inventoryId: null, artId: null, itemId: null,
+            price: {dayCents: 1000, weekendCents: null, weekCents: null, rentalCents: null, note: null}, maxPerRequest: null, longestDays: null, position: 0}
+        const byRow = termsByRow([{...base, inventoryId: 1}, {...base, id: 2, artId: 5}, {...base, id: 3, itemId: 9}])
+        expect([...byRow.keys()]).toEqual(['inventory:1', 'art:5', 'item:9'])
+
+        const piece = (artId: number | null) => ({key: 'item:8', target: 'item' as const, id: 8, inventoryId: 1, artId, name: 'P', detail: '',
+            description: '', pictureKey: null, share: null, visible: null, depth: 2})
+        expect(inheritedTerms(piece(5), byRow)?.id).toBe(2)
+        expect(inheritedTerms(piece(6), byRow)?.id).toBe(1)
+        expect(inheritedTerms(piece(null), byRow)?.id).toBe(1)
+        expect(inheritedTerms({...piece(null), key: 'inventory:1', target: 'inventory', depth: 0}, byRow)).toBeUndefined()
+    })
+
 })

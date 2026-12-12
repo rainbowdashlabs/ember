@@ -13,7 +13,7 @@ import type {ShareTarget} from '@/api/lending'
 
 /**
  * The sharing control where there is room for one button and no room for a card, which is a row in
- * a list rather than a panel of its own.
+ * a list rather than a panel of its own. Its dialog switches between the three levels.
  */
 const props = withDefaults(defineProps<{
   target: ShareTarget

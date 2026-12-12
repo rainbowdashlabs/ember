@@ -28,6 +28,7 @@ import dev.chojo.ember.feature.generator.service.pdf.PdfFiles;
 import dev.chojo.ember.feature.generator.service.pdf.SignatureFields;
 import dev.chojo.ember.feature.knowledgebase.service.KbFileStorageService;
 import dev.chojo.ember.feature.legal.service.GdprExportService;
+import dev.chojo.ember.feature.lending.repository.LendingCartRepository;
 import dev.chojo.ember.feature.mail.repository.EmailQueueRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
@@ -1150,7 +1151,8 @@ class SignatureRequestServiceTest extends RepositoryTestBase {
                 memberDocumentRepo,
                 documents,
                 mock(SignatureImageService.class),
-                mock(FinanceMemberFiles.class));
+                mock(FinanceMemberFiles.class),
+                new LendingCartRepository());
 
         var childTables = memberTables(export, child.id());
         var guardianTables = memberTables(export, guardian.id());
@@ -1185,7 +1187,8 @@ class SignatureRequestServiceTest extends RepositoryTestBase {
                 memberDocumentRepo,
                 documents,
                 mock(SignatureImageService.class),
-                mock(FinanceMemberFiles.class));
+                mock(FinanceMemberFiles.class),
+                new LendingCartRepository());
 
         var childsEvidence =
                 memberTables(export, child.id()).get("signing_evidence").getFirst();

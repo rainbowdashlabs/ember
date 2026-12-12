@@ -11,14 +11,16 @@ import InfoBadge from '@/components/badge/InfoBadge.vue'
 import StationBadge from '@/components/badge/StationBadge.vue'
 import EditButton from '@/components/button/EditButton.vue'
 import PieceThumb from '@/components/inventory/PieceThumb.vue'
-import type {ShareDetail} from '@/api/generated/schema'
+import {LendingAudience, type ShareDetail} from '@/api/generated/schema'
 import {pictureUrl} from '@/api/inventoryPictures'
 import {glyphFor} from '@/util/glyph'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   detail: ShareDetail
   label: string
-}>()
+  /** The level the rule belongs to, which decides how a rule for everybody reads. */
+  audience?: LendingAudience
+}>(), {audience: LendingAudience.PARTNERS})
 
 defineEmits<{ edit: [] }>()
 
@@ -31,6 +33,11 @@ const glyph = computed(() => glyphFor({
   color: props.detail.color,
   homogeneous: props.detail.homogeneous,
 }))
+
+/** How a rule for everybody at the level reads: every partner station, the members, or the public. */
+const everybody = computed(() => props.audience === LendingAudience.PARTNERS
+  ? t('lendingShare.scopeValues.ALL_PARTNERS')
+  : t(`lendingOffer.choiceAll.${props.audience}`))
 
 const levelLabel = computed(() => {
   if (props.detail.share.itemId != null) return t('lendingShare.levelItem')
@@ -50,7 +57,7 @@ const levelLabel = computed(() => {
         </div>
         <div class="flex items-center gap-1 flex-wrap text-xs text-[var(--text-muted)]">
           <template v-if="detail.share.shareScope === 'ALL_PARTNERS'">
-            {{ t('lendingShare.scopeValues.ALL_PARTNERS') }}
+            {{ everybody }}
           </template>
           <template v-else-if="detail.partners.length === 0">
             {{ t('lendingShare.noPartnersNamed') }}

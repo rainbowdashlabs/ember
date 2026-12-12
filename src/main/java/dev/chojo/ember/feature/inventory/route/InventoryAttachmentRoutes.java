@@ -237,7 +237,8 @@ public class InventoryAttachmentRoutes implements Routes {
                 pathInt(ctx, "attachmentId"),
                 request.label(),
                 request.internal(),
-                request.sharedInLending());
+                request.sharedInLending(),
+                request.sharedPublicly());
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
@@ -399,7 +400,8 @@ public class InventoryAttachmentRoutes implements Routes {
                 pathInt(ctx, "attachmentId"),
                 request.label(),
                 request.internal(),
-                request.sharedInLending());
+                request.sharedInLending(),
+                request.sharedPublicly());
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
@@ -551,7 +553,8 @@ public class InventoryAttachmentRoutes implements Routes {
                 pathInt(ctx, "attachmentId"),
                 request.label(),
                 request.internal(),
-                request.sharedInLending());
+                request.sharedInLending(),
+                request.sharedPublicly());
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
@@ -711,12 +714,14 @@ public class InventoryAttachmentRoutes implements Routes {
      * @param label           the name it is shown by, or null for the file name
      * @param internal        whether only those who edit the inventory see it, or null to keep it
      * @param sharedInLending whether lending partners see a kind's or a piece's document, or null to keep it
+     * @param sharedPublicly  whether members and the public see a kind's or a piece's document, or null to keep it
      */
     public record DocumentRequest(
             @Nullable Integer fileId,
             @Nullable String label,
             @Nullable Boolean internal,
-            @Nullable Boolean sharedInLending) {}
+            @Nullable Boolean sharedInLending,
+            @Nullable Boolean sharedPublicly) {}
 
     /**
      * The documents of an owner in their new order.

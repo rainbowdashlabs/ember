@@ -8,9 +8,10 @@ import {flushPromises, mount} from '@vue/test-utils'
 import {defineComponent} from 'vue'
 import {createMemoryHistory, createRouter} from 'vue-router'
 import {describe, expect, it} from 'vitest'
+import {partnerCatalogSource, type CatalogSource} from '@/components/lending/catalogSource'
 import {useCatalogQuery} from './useCatalogQuery'
 
-async function catalogAt(address: string) {
+async function catalogAt(address: string, source?: CatalogSource) {
     const router = createRouter({
         history: createMemoryHistory(),
         routes: [{path: '/org/inventory/lending', component: {template: '<div/>'}}],
@@ -18,7 +19,7 @@ async function catalogAt(address: string) {
     let state!: ReturnType<typeof useCatalogQuery>
     const Probe = defineComponent({
         setup() {
-            state = useCatalogQuery()
+            state = useCatalogQuery(source)
             return () => null
         },
     })
@@ -51,6 +52,18 @@ describe('useCatalogQuery', () => {
         state.station.value = ''
         await flushPromises()
         expect(router.currentRoute.value.query).toEqual({org: 'own'})
+    })
+
+    it('reads and writes no station filter where the catalog holds one station only', async () => {
+        const {router, state} = await catalogAt('/org/inventory/lending?org=own&partner=p1&incart=1',
+            {...partnerCatalogSource(), showsStations: false})
+
+        expect(state.station.value).toBe('')
+        expect(state.onlyInCart.value).toBe(false)
+        state.station.value = 'p2'
+        state.onlyInCart.value = false
+        await flushPromises()
+        expect(router.currentRoute.value.query).toEqual({org: 'own', partner: 'p1', incart: '1'})
     })
 
     it('sets both days in one step, a missing last day dropping the old one', async () => {

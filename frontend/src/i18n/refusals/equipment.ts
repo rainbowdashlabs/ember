@@ -26,4 +26,7 @@ export default {
     'EQ-011': EQUIPMENT_PIECE_MISSING,
     'EQ-012': EQUIPMENT_PIECE_MISSING,
     'EQ-013': 'Gib den ersten Tag an, für den die gesammelte Liste gelten soll',
+    'EQ-014': 'So viel eigenes Material ist an diesem Termin nicht frei, es wurde nichts reserviert',
+    'EQ-015': 'Diese Reservierung gehört nicht zu diesem Termin',
+    'EQ-016': 'Gib an, wie viele oder welche Stücke reserviert werden sollen, es wurde nichts reserviert',
 }

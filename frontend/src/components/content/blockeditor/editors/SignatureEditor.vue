@@ -17,8 +17,9 @@ import CellMarkdownInline from '../CellMarkdownInline.vue'
 import type {CellEditorContentEmits, CellEditorContentProps} from '../cellTypes'
 
 /**
- * Who signs on a signature line, the short text below it and what the signer confirms. A new line starts
- * with the person who issues the letter, which is the most common one. A statement left empty is not kept,
+ * Who signs on a signature line, the short text below it and what the signer confirms. The signers come from
+ * the editor's options, so a rental agreement offers only its own. A new line starts with the person who
+ * issues the letter, which is the most common one and on offer in every kind of template. A statement left empty is not kept,
  * so the line asks for the default statement of its signer.
  */
 const props = defineProps<CellEditorContentProps>()
@@ -36,7 +37,7 @@ onMounted(() => {
 
 <template>
     <div class="mt-3 min-w-0 space-y-3">
-        <SignerSelect :model-value="(config.signer as SignatureRole | undefined)" @update:model-value="patch({signer: $event})"/>
+        <SignerSelect :model-value="(config.signer as SignatureRole | undefined)" :signers="options.signers" @update:model-value="patch({signer: $event})"/>
         <div class="space-y-1">
             <div class="flex items-center gap-1">
                 <FieldLabel hint>{{ t('documentTemplates.signatureText') }}</FieldLabel>

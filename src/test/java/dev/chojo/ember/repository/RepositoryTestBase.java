@@ -128,13 +128,10 @@ import dev.chojo.ember.feature.events.service.PartnerPlacesService;
 import dev.chojo.ember.feature.events.service.QueuePlacement;
 import dev.chojo.ember.feature.federation.FederationTestTransport;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
-import dev.chojo.ember.feature.federation.repository.InventoryShareRepository;
-import dev.chojo.ember.feature.federation.repository.LendingRepository;
+import dev.chojo.ember.feature.federation.service.FederatedLendingService;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationHttpClient;
-import dev.chojo.ember.feature.federation.service.InventoryShareService;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService;
-import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
 import dev.chojo.ember.feature.feed.repository.FeedMetricsRepository;
@@ -150,6 +147,7 @@ import dev.chojo.ember.feature.finance.repository.FinanceChangeRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceClaimRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceFundRepository;
+import dev.chojo.ember.feature.finance.repository.FinanceHolderRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceInvoiceRepository;
 import dev.chojo.ember.feature.finance.repository.FinanceReimbursementRepository;
 import dev.chojo.ember.feature.finance.service.FinanceAccessService;
@@ -216,6 +214,15 @@ import dev.chojo.ember.feature.knowledgebase.repository.KnowledgeBaseRepository;
 import dev.chojo.ember.feature.knowledgebase.service.KbAccessService;
 import dev.chojo.ember.feature.knowledgebase.service.KbCommentTarget;
 import dev.chojo.ember.feature.legal.service.GdprDeletionService;
+import dev.chojo.ember.feature.lending.TestLending;
+import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
+import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LendingSettingsRepository;
+import dev.chojo.ember.feature.lending.service.InventoryShareService;
+import dev.chojo.ember.feature.lending.service.LendingCatalog;
+import dev.chojo.ember.feature.lending.service.LendingPeriods;
+import dev.chojo.ember.feature.lending.service.LoanBorrowers;
+import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.lostandfound.repository.LostAndFoundRepository;
 import dev.chojo.ember.feature.mail.repository.EmailQueueRepository;
 import dev.chojo.ember.feature.mail.repository.StationMailProviderRepository;
@@ -664,7 +671,8 @@ public abstract class RepositoryTestBase {
                         new FinanceInvoiceRepository(),
                         memberDocumentRepo,
                         documents),
-                financeChanges());
+                financeChanges(),
+                new LoanBorrowers(new LendingRepository()));
     }
 
     /**
@@ -1386,7 +1394,7 @@ public abstract class RepositoryTestBase {
             EventReminderService reminder,
             EquipmentNeedService equipmentNeeds,
             EquipmentAvailabilityService equipmentAvailability,
-            LendingService lending,
+            LoanService lending,
             EventCancellationService cancellation,
             OccurrenceCalendar calendar) {}
 
@@ -1402,7 +1410,7 @@ public abstract class RepositoryTestBase {
                 eventRepo, eventBreakRepo, eventDateCancellationRepo, eventDetachedDateRepo, stationRepo);
         var availability =
                 new EquipmentAvailabilityService(equipmentAvailabilityRepo, equipmentNeedRepo, eventRepo, calendar);
-        var lending = newLendingService(eventBus, availability);
+        var lending = newLoanService(eventBus, availability);
         var release = new EquipmentReleaseService(equipmentNeedRepo, lending);
         var crudService = new EventCrudService(
                 eventRepo,
@@ -1505,7 +1513,9 @@ public abstract class RepositoryTestBase {
                 new FinanceAddressBookRepository(),
                 new PaymentCodeService(),
                 financeBankReads(),
-                new FinanceReimbursementRepository());
+                new FinanceReimbursementRepository(),
+                new FinanceAccountRepository(),
+                new FinanceHolderRepository());
     }
 
     /**
@@ -1543,7 +1553,11 @@ public abstract class RepositoryTestBase {
      */
     protected static FinanceClaimService claimService(FinanceBookingService bookings) {
         return new FinanceClaimService(
-                new FinanceClaimRepository(), bookings, financeChanges(), new StationRepository());
+                new FinanceClaimRepository(),
+                bookings,
+                financeChanges(),
+                new StationRepository(),
+                new FinanceInvoiceRepository());
     }
 
     /** The system as the finance change log records it, for finance calls a test makes without a member. */
@@ -1608,9 +1622,8 @@ public abstract class RepositoryTestBase {
      * The lending service over this class's repositories. The remote half is a stub: nothing here
      * reaches another instance, and every path these tests walk is local.
      */
-    protected static LendingService newLendingService(
-            DomainEventBus eventBus, EquipmentAvailabilityService availability) {
-        return newLendingService(eventBus, availability, Mockito.mock(FederationHttpClient.class));
+    protected static LoanService newLoanService(DomainEventBus eventBus, EquipmentAvailabilityService availability) {
+        return newLoanService(eventBus, availability, Mockito.mock(FederationHttpClient.class));
     }
 
     /**
@@ -1618,7 +1631,7 @@ public abstract class RepositoryTestBase {
      * server-to-server path. Partners on this instance are answered by the service's own serving
      * functions, as in the application.
      */
-    protected static LendingService newLendingService(
+    protected static LoanService newLoanService(
             DomainEventBus eventBus, EquipmentAvailabilityService availability, FederationHttpClient httpClient) {
         return newLending(eventBus, availability, httpClient).lending();
     }
@@ -1638,10 +1651,18 @@ public abstract class RepositoryTestBase {
      * A lending service with its catalog over this class's repositories, both answering partners on this
      * instance as in the application.
      *
-     * @param lending the lending service
+     * @param lending   the loans of a station
+     * @param federated the lending between stations on top of them
      * @param catalog the catalog built on it
      */
-    protected record LendingWithCatalog(LendingService lending, LendingCatalogService catalog) {}
+    protected record LendingWithCatalog(
+            LoanService lending, FederatedLendingService federated, LendingCatalogService catalog) {}
+
+    /** Builds {@link LendingWithCatalog} with the given client to partners on other instances. */
+    protected static LendingWithCatalog newLendingWithCatalog(
+            DomainEventBus eventBus, EquipmentAvailabilityService availability, FederationHttpClient httpClient) {
+        return newLending(eventBus, availability, httpClient);
+    }
 
     /** Builds {@link LendingWithCatalog} with a stubbed remote half. */
     protected static LendingWithCatalog newLendingWithCatalog(
@@ -1654,7 +1675,7 @@ public abstract class RepositoryTestBase {
         var federationRepo = new FederationRepository();
         var federation = TestFederationServices.of(federationRepo, stationRepo);
         var transport = new FederationTestTransport(httpClient, federationRepo, stationRepo);
-        var lending = new LendingService(
+        var wiredLending = TestLending.of(
                 new LendingRepository(),
                 transport.transport(),
                 federation,
@@ -1669,20 +1690,26 @@ public abstract class RepositoryTestBase {
                 availability,
                 eventBus,
                 new InventorySearchService(new InventorySearchRepository(), stationRepo));
+        var lending = wiredLending.loans();
+        var lendingFederated = wiredLending.federated();
         var catalog = new LendingCatalogService(
-                lending,
+                new LendingCatalog(
+                        lending,
+                        inventoryRepo,
+                        artRepo,
+                        stationRepo,
+                        availability,
+                        new InventorySetRepository(),
+                        fieldDefinitionService),
+                lendingFederated,
                 inventoryShareService,
-                inventoryRepo,
-                artRepo,
                 stationRepo,
-                availability,
                 federation,
                 transport.transport(),
                 new FederationFanout(new TaskScheduler()),
-                new InventorySetRepository(),
-                fieldDefinitionService);
-        transport.serve(lending, catalog);
-        return new LendingWithCatalog(lending, catalog);
+                new LendingPeriods(new LendingSettingsRepository()));
+        transport.serve(lendingFederated, catalog);
+        return new LendingWithCatalog(lending, lendingFederated, catalog);
     }
 
     /**

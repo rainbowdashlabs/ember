@@ -59,6 +59,12 @@ const sampleSets = computed<SetOffer[]>(() => [{
       <p>{{ t('helpCenter.lendingCollect.overClaimText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.lendingCollect.ownTitle')">
+      <p>{{ t('helpCenter.lendingCollect.ownText') }}</p>
+      <p>{{ t('helpCenter.lendingCollect.ownCountText') }}</p>
+      <p>{{ t('helpCenter.lendingCollect.ownReleaseText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.lendingCollect.borrowTitle')">
       <p>{{ t('helpCenter.lendingCollect.borrowText') }}</p>
       <p>{{ t('helpCenter.lendingCollect.sendText') }}</p>

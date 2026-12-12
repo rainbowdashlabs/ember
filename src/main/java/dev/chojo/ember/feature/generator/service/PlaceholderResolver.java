@@ -18,8 +18,10 @@ import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
 import dev.chojo.ember.feature.generator.entity.ExemptionStatement;
 import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
+import dev.chojo.ember.feature.generator.entity.LoanFacts;
 import dev.chojo.ember.feature.generator.entity.PersonPlaceholder;
 import dev.chojo.ember.feature.generator.entity.PersonRole;
+import dev.chojo.ember.feature.generator.entity.PlaceholderContributor;
 import dev.chojo.ember.feature.generator.entity.PlaceholderKey;
 import dev.chojo.ember.feature.generator.entity.PronounKey;
 import dev.chojo.ember.feature.generator.entity.PronounRole;
@@ -263,7 +265,8 @@ public class PlaceholderResolver {
     /**
      * The values of an invoice or a donation receipt a finance template draws, about no member: what the
      * document states, today's date, the data of the station and its association, and the issuer and whoever
-     * draws it. A key that reads a member, a guardian or an answer stays without a value.
+     * draws it. An invoice issued for a loan prints the loan's values too ({@link GenerationContext#loan()}); any
+     * other invoice prints them empty. A key that reads a member, a guardian or an answer stays without a value.
      *
      * @param stationId the station the document is drawn at
      * @param keys      the keys the template uses, a date with the format written after it
@@ -273,6 +276,54 @@ public class PlaceholderResolver {
      */
     public ResolvedValues forFinance(
             int stationId, Set<String> keys, DocumentLanguage language, GenerationContext context) {
+        return forFinance(stationId, keys, language, context, PlaceholderContributor.NONE);
+    }
+
+    /**
+     * The values of an invoice or a donation receipt a finance template draws, as {@link #forFinance(int, Set,
+     * DocumentLanguage, GenerationContext)} reads them, with the keys left without a value then asked of the feature
+     * that issues the document. A value of a loan the context has no loan for is asked of that feature too, and
+     * prints empty where it adds none.
+     *
+     * @param stationId the station the document is drawn at
+     * @param keys      the keys the template uses, a date with the format written after it
+     * @param language  the language the template writes in
+     * @param context   who draws it, who issues it and what it states
+     * @param extra     the values the issuing feature adds
+     * @return the values by the keys that name them, and the keys without one
+     */
+    public ResolvedValues forFinance(
+            int stationId,
+            Set<String> keys,
+            DocumentLanguage language,
+            GenerationContext context,
+            PlaceholderContributor extra) {
+        return aboutNoMember(stationId, keys, language, context, extra);
+    }
+
+    /**
+     * The values of a rental agreement or another document drawn for a loan, about no member: what it states about
+     * the loan ({@link GenerationContext#loan()}), today's date, the data of the station and its association, and
+     * the issuer and whoever draws it. A key that reads a member, a guardian, an answer or a finance document stays
+     * without a value.
+     *
+     * @param stationId the station that lends
+     * @param keys      the keys the template uses, a date with the format written after it
+     * @param language  the language the template writes in
+     * @param context   who draws it, who issues it and the loan
+     * @return the values by the keys that name them, and the keys without one
+     */
+    public ResolvedValues forLoan(
+            int stationId, Set<String> keys, DocumentLanguage language, GenerationContext context) {
+        return aboutNoMember(stationId, keys, language, context, PlaceholderContributor.NONE);
+    }
+
+    private ResolvedValues aboutNoMember(
+            int stationId,
+            Set<String> keys,
+            DocumentLanguage language,
+            GenerationContext context,
+            PlaceholderContributor extra) {
         var place = new StationFacts(new Place(
                 stations.findById(stationId).orElse(null),
                 clusters.findByStation(stationId).orElse(null)));
@@ -280,9 +331,18 @@ public class PlaceholderResolver {
         var values = new LinkedHashMap<String, String>();
         var missing = new ArrayList<String>();
         for (String key : keys) {
+            if (BuiltInPlaceholder.of(key).filter(BuiltInPlaceholder::loanOnly).isPresent() && context.loan() == null) {
+                values.put(key, extra.value(key, language).map(String::strip).orElse(""));
+                continue;
+            }
             var read = aboutNoMember(key) ? reading.value(key).map(String::strip) : Optional.<String>empty();
             if (read.filter(value -> !value.isEmpty() || emptyIsAValue(key)).isPresent()) {
                 values.put(key, read.get());
+                continue;
+            }
+            var added = extra.value(key, language).map(String::strip).filter(value -> !value.isEmpty());
+            if (added.isPresent()) {
+                values.put(key, added.get());
             } else {
                 missing.add(key);
             }
@@ -605,6 +665,8 @@ public class PlaceholderResolver {
                                     facts.donations().stream().findFirst().map(FinanceFacts.Donation::day));
                 case FINANCE_EXEMPTION_DATE ->
                     finance().map(facts -> facts.holder().exemptionNoticeDate());
+                case LOAN_DATE_FROM -> loan().map(LoanFacts::dateFrom);
+                case LOAN_DATE_TO -> loan().map(LoanFacts::dateTo);
                 default -> Optional.empty();
             };
         }
@@ -650,7 +712,18 @@ public class PlaceholderResolver {
                         FINANCE_DATE,
                         FINANCE_DUE_DATE,
                         FINANCE_DONATION_DATE,
-                        FINANCE_EXEMPTION_DATE -> standard(placeholder);
+                        FINANCE_EXEMPTION_DATE,
+                        LOAN_DATE_FROM,
+                        LOAN_DATE_TO -> standard(placeholder);
+                case LOAN_BORROWER_NAME,
+                        LOAN_BILLING_ADDRESS,
+                        LOAN_PHONE,
+                        LOAN_PERIOD,
+                        LOAN_OCCASION,
+                        LOAN_LINES,
+                        LOAN_PIECES ->
+                    loan().map(facts -> loanText(placeholder, facts)).orElse(null);
+                case LOAN_LENDER -> loan().map(facts -> lender()).orElse(null);
                 case FINANCE_NUMBER,
                         FINANCE_AMOUNT,
                         FINANCE_AMOUNT_IN_WORDS,
@@ -691,6 +764,72 @@ public class PlaceholderResolver {
 
         private Optional<FinanceFacts> finance() {
             return Optional.ofNullable(context.finance());
+        }
+
+        private Optional<LoanFacts> loan() {
+            return Optional.ofNullable(context.loan());
+        }
+
+        /**
+         * A value of a loan that is no date: the period as its first and last day joined in the template's language,
+         * the lines as one line each with how many, such as {@code 2 × Bierbank}, and the pieces as one line each
+         * with their identifier where they have one.
+         */
+        private @Nullable String loanText(BuiltInPlaceholder placeholder, LoanFacts facts) {
+            return switch (placeholder) {
+                case LOAN_BORROWER_NAME -> facts.borrowerName();
+                case LOAN_BILLING_ADDRESS -> facts.billingAddress();
+                case LOAN_PHONE -> Objects.requireNonNullElse(facts.phone(), "");
+                case LOAN_PERIOD -> period(facts);
+                case LOAN_OCCASION -> facts.occasion();
+                case LOAN_LINES ->
+                    facts.lines().stream()
+                            .map(line -> line.quantity() + " × " + line.name())
+                            .collect(Collectors.joining("\n"));
+                case LOAN_PIECES ->
+                    facts.pieces().stream()
+                            .map(piece -> {
+                                String internalId = piece.internalId();
+                                return internalId == null || internalId.isBlank()
+                                        ? piece.name()
+                                        : piece.name() + " (" + internalId + ")";
+                            })
+                            .collect(Collectors.joining("\n"));
+                default -> null;
+            };
+        }
+
+        private @Nullable String period(LoanFacts facts) {
+            var format = DateFormat.of(DateKind.DATE.standard());
+            var from = format.format(facts.dateFrom(), documentLanguage);
+            var to = format.format(facts.dateTo(), documentLanguage);
+            if (from.isEmpty() || to.isEmpty()) return null;
+            return range(from.get(), to.get());
+        }
+
+        /**
+         * A first and a last value joined in the template's language, such as {@code 2022 bis 2024}; the one value
+         * alone where both are the same.
+         */
+        private String range(String from, String to) {
+            if (from.equals(to)) return from;
+            return from + (documentLanguage == DocumentLanguage.DE ? " bis " : " to ") + to;
+        }
+
+        /**
+         * The organisation that lends, as a block of lines for the head of a rental agreement: its name, its street,
+         * and its postal code with its town, each line left out where it is not set.
+         */
+        private @Nullable String lender() {
+            if (station == null) return null;
+            return Stream.of(
+                            station.name(),
+                            station.addressLine(),
+                            Stream.of(station.postalCode(), station.city())
+                                    .filter(part -> part != null && !part.isBlank())
+                                    .collect(Collectors.joining(" ")))
+                    .filter(part -> part != null && !part.isBlank())
+                    .collect(Collectors.joining("\n"));
         }
 
         /** A value of a finance document that is no date, empty text counting as none. */
@@ -781,8 +920,7 @@ public class PlaceholderResolver {
             Integer from = holder.exemptionPeriodFrom();
             Integer to = holder.exemptionPeriodTo();
             if (from == null || to == null) return null;
-            if (from.equals(to)) return String.valueOf(from);
-            return from + (documentLanguage == DocumentLanguage.DE ? " bis " : " to ") + to;
+            return range(String.valueOf(from), String.valueOf(to));
         }
 
         /**
@@ -1079,6 +1217,7 @@ public class PlaceholderResolver {
         boolean builtIn = BuiltInPlaceholder.of(key)
                 .filter(placeholder -> placeholder.needsNoMember()
                         || placeholder.financeOnly()
+                        || placeholder.loanOnly()
                         || placeholder == BuiltInPlaceholder.ISSUER_FUNCTION)
                 .isPresent();
         boolean person = PersonPlaceholder.of(key)

@@ -10,8 +10,10 @@ import IconButton from '@/components/button/IconButton.vue'
 import PieceThumb from '@/components/inventory/PieceThumb.vue'
 import QuantityStepper from '@/components/input/number/QuantityStepper.vue'
 import MutedText from '@/components/typography/MutedText.vue'
+import LinePriceTag from '@/components/lending/LinePriceTag.vue'
 import type {CartLineCheck, CartLineView} from '@/api/generated/schema'
 import {offerLook} from '@/util/offerLook'
+import {useCatalogSource} from '@/composables/useCatalogSource'
 
 /** One line of the cart: what it is, how many, whether the lending station still has it free. */
 const props = defineProps<{
@@ -26,6 +28,7 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
+const source = useCatalogSource()
 
 /** The most of one thing a cart line asks for, as the server keeps it. */
 const MAX_QUANTITY = 999
@@ -36,7 +39,7 @@ const look = computed(() => offerLook({
   icon: null,
   color: null,
   homogeneous: props.line.itemId == null,
-}, 128))
+}, source.value.pictureUrl, 128))
 const name = computed(() => props.line.lineName || props.line.inventoryName)
 
 const problem = computed(() => {
@@ -55,12 +58,13 @@ const problem = computed(() => {
       <p class="font-medium">{{ name }}</p>
       <MutedText v-if="line.lineName" tag="p">{{ line.inventoryName }}</MutedText>
       <MutedText v-if="line.setId != null" tag="p" data-testid="lending-cart-set-line">{{ t('lendingCartPage.setLine') }}</MutedText>
+      <LinePriceTag v-if="source.showsPrices" :price="line.price" :cover="line.cover"/>
       <p v-if="problem" class="text-sm text-error" data-testid="lending-cart-line-problem">{{ problem }}</p>
     </div>
     <QuantityStepper v-if="line.itemId == null" :model-value="line.quantity" :max="MAX_QUANTITY" :disabled="busy"
                      :label="t('lendingCart.quantityOf', {name})" @update:model-value="emit('quantity', $event)"/>
     <MutedText v-else>{{ t('lendingCartPage.singlePiece') }}</MutedText>
     <IconButton :icon="['fas', 'trash']" class="text-error hover:bg-error/15" :disabled="busy"
-                :label="t('lendingCartPage.remove', {name})" @click="emit('remove')"/>
+                :label="t(source.labels.list.remove, {name})" @click="emit('remove')"/>
   </li>
 </template>

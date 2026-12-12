@@ -18,7 +18,7 @@ import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductD
 import dev.chojo.ember.feature.federation.service.LendingCatalogService.ProductList;
 import dev.chojo.ember.feature.federation.service.LendingDocumentService;
 import dev.chojo.ember.feature.federation.service.LendingPictureService;
-import dev.chojo.ember.feature.federation.service.LendingService;
+import dev.chojo.ember.feature.lending.service.LoanService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -60,12 +60,14 @@ class FederatedLendingRoutesTest {
                         PARTNER,
                         "FF Nord",
                         null,
-                        new RemoteProduct(7, "Funk", "", null, null, null, null, List.of(), List.of(), List.of())));
+                        new RemoteProduct(7, "Funk", "", null, null, null, null, List.of(), List.of(), List.of()),
+                        List.of(),
+                        null));
         when(catalog.findProductDays(anyInt(), any(), anyInt(), any(), any()))
                 .thenReturn(new RemoteProductDays(List.of()));
         when(catalog.findKindOffers(anyInt(), any(), any())).thenReturn(new KindOffers(List.of(), List.of(), null));
         harness = RouteHarness.serving(new FederatedLendingRoutes(
-                mock(LendingService.class), mock(LendingPictureService.class), catalog, documents));
+                mock(LoanService.class), mock(LendingPictureService.class), catalog, documents));
     }
 
     private int get(String path, StationPermission... permissions) {

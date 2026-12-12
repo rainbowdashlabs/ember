@@ -45,10 +45,10 @@ public enum ShareTargetKind {
             "SELECT id FROM federation_kb_share WHERE station_id = :station_id"),
     /** A lending rule on an inventory, a kind or a piece. Its group targets carry a grant of their own. */
     INVENTORY(
-            "federation_inventory_share_target",
-            "federation_inventory_share_target_group",
+            "inventory_share_target",
+            "inventory_share_target_group",
             "share_id",
-            "SELECT id FROM federation_inventory_share WHERE station_id = :station_id"),
+            "SELECT id FROM inventory_share WHERE station_id = :station_id"),
     /** A quiz catalog. */
     QUIZ(
             "federation_quiz_share_target",

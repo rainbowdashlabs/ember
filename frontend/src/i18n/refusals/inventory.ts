@@ -350,7 +350,7 @@ export default {
     'I-282': 'Auf diesem Stück läuft noch ein Vorgang, sein Eigentümer bleibt, wie er ist',
     'I-283': 'Gib an, ob das Stück der Organisation oder dem Träger gehört',
     'I-284': 'Dieses Stück ist als verloren gemeldet. Melde es zuerst als gefunden',
-    'I-285': 'Dieses Stück ist für eine Ausleihe an eine Partnerorganisation vorgesehen. Nimm es zuerst aus der Ausleihe',
+    'I-285': 'Dieses Stück ist für eine Ausleihe vorgesehen. Nimm es zuerst aus der Ausleihe',
     'I-286': 'Dieses Stück ist gerade nicht bei der Organisation und kann deshalb nicht eingeräumt werden',
     'I-287': 'Dieser Vorgang ist schon über seinen ersten Schritt hinaus. Brich ihn ab, statt ihn zu löschen',
     'I-288': 'Nur ein Tausch eigener Ausrüstung kann auf eine Beschaffung warten',
@@ -406,4 +406,5 @@ export default {
     'I-367': 'Die Datei dieses Dokuments konnte nicht gelesen werden',
     'I-368': 'Zu diesem Dokument gibt es kein Vorschaubild',
     'I-369': 'Nur offene Dokumente einer Art oder eines Stücks lassen sich im Verleih zeigen, es wurde nichts gespeichert',
+    'I-370': 'Dieses Stück ist gerade verliehen. Halte den Schaden fest, wenn die Rückgabe der Ausleihe geprüft wird',
 }

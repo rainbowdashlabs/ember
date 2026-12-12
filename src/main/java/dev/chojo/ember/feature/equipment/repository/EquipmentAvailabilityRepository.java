@@ -32,6 +32,21 @@ import static de.chojo.sadu.queries.api.query.Query.query;
 public class EquipmentAvailabilityRepository {
 
     /**
+     * Holds the station's reservations of its own gear to one writer at a time, until the running transaction ends.
+     * Whoever comes second waits here and then reads what the first one wrote, so two reservations never count the
+     * same free pieces. Outside a transaction the lock would end with the statement, so call it inside one, before
+     * reading what is free.
+     *
+     * @param stationId the station whose own gear is set aside
+     */
+    public void lockReservations(int stationId) {
+        query("SELECT pg_advisory_xact_lock(hashtext(:key));")
+                .single(call().bind("key", "equipment_reservation:" + stationId))
+                .map(row -> Boolean.TRUE)
+                .first();
+    }
+
+    /**
      * How many pieces of one target a station could put its hands on.
      *
      * <p>The predicate is {@link ItemCustodySql#atHand(String, String)} rather than free stock: radios
@@ -183,11 +198,11 @@ public class EquipmentAvailabilityRepository {
                        ri.inventory_id,
                        held.date_from,
                        held.date_to,
-                       coalesce(s.name, '')     AS partner_name
-                FROM federation_lending_request_item ri
-                JOIN federation_lending_request r ON r.id = ri.request_id
+                       coalesce(s.name, r.borrower_name, '') AS partner_name
+                FROM lending_request_item ri
+                JOIN lending_request r ON r.id = ri.request_id
                 JOIN station owner ON owner.uid = r.owning_station_uid
-                LEFT JOIN federation_lending_request_item_assignment a ON a.request_item_id = ri.id
+                LEFT JOIN lending_request_item_assignment a ON a.request_item_id = ri.id
                 LEFT JOIN station s ON s.uid = r.requesting_station_uid
                 CROSS JOIN LATERAL (SELECT station_day(owner.timezone) AS day) owner_today
                 CROSS JOIN LATERAL (SELECT CASE WHEN r.status = 'LENT'
@@ -230,11 +245,11 @@ public class EquipmentAvailabilityRepository {
     public List<BlockClaim> blockClaims(int stationId, LocalDate from, LocalDate to) {
         return query("""
                 SELECT b.id, b.inventory_id, b.art_id, b.quantity, b.block_from, b.block_to,
-                       coalesce(b.reason, '') AS reason,
+                       coalesce(b.reason, '') AS reason, b.event_id, b.event_date, b.need_id,
                        coalesce((SELECT array_agg(bi.item_id ORDER BY bi.item_id)
-                                 FROM federation_inventory_block_item bi
+                                 FROM inventory_block_item bi
                                  WHERE bi.block_id = b.id), '{}') AS item_ids
-                FROM federation_inventory_block b
+                FROM inventory_block b
                 WHERE b.station_id = :station_id
                   AND (:date_to::DATE IS NULL OR b.block_from <= :date_to::DATE)
                   AND (:date_from::DATE IS NULL OR b.block_to >= :date_from::DATE)
@@ -250,7 +265,10 @@ public class EquipmentAvailabilityRepository {
                         row.getObject("quantity", Integer.class),
                         row.getObject("block_from", LocalDate.class),
                         row.getObject("block_to", LocalDate.class),
-                        row.getString("reason")))
+                        row.getString("reason"),
+                        row.getObject("event_id", Integer.class),
+                        row.getObject("event_date", LocalDate.class),
+                        row.getObject("need_id", Integer.class)))
                 .all();
     }
 
@@ -267,7 +285,7 @@ public class EquipmentAvailabilityRepository {
     public int borrowedAgainstNeed(int needId) {
         return SqlSupport.count("""
                 SELECT count(*) AS cnt FROM inventory_item ii
-                JOIN federation_lending_request_item ri ON ri.id = ii.loan_request_item_id
+                JOIN lending_request_item ri ON ri.id = ii.loan_request_item_id
                 WHERE ri.need_id = :need_id AND ii.owner_kind = 'PARTNER_STATION';""", call().bind("need_id", needId));
     }
 
@@ -280,8 +298,8 @@ public class EquipmentAvailabilityRepository {
     public int outstandingAgainstNeed(int needId) {
         return SqlSupport.count("""
                 SELECT coalesce(sum(ri.quantity), 0) AS cnt
-                FROM federation_lending_request_item ri
-                JOIN federation_lending_request r ON r.id = ri.request_id
+                FROM lending_request_item ri
+                JOIN lending_request r ON r.id = ri.request_id
                 WHERE ri.need_id = :need_id AND r.status IN ('REQUESTED', 'APPROVED');""", call().bind("need_id", needId));
     }
 
@@ -326,5 +344,8 @@ public class EquipmentAvailabilityRepository {
             @Nullable Integer quantity,
             LocalDate blockFrom,
             LocalDate blockTo,
-            String reason) {}
+            String reason,
+            @Nullable Integer eventId,
+            @Nullable LocalDate eventDate,
+            @Nullable Integer needId) {}
 }

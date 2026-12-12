@@ -12,21 +12,23 @@ import dev.chojo.ember.feature.federation.entity.CapabilityType;
 import dev.chojo.ember.feature.federation.entity.Direction;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
-import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventoryItemMetadata;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.LineTarget;
+import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import dev.chojo.ember.util.TestFederationServices;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -113,6 +115,81 @@ class EquipmentReleaseServiceTest extends RepositoryTestBase {
                 LendingStatus.DECLINED,
                 lendingRepo.findRequestById(request.id()).orElseThrow().status());
         equipmentNeedRepo.deleteByEvent(event.id());
+    }
+
+    private static int reserve(int eventId, LocalDate day, @Nullable LocalDate eventDate) {
+        return lendingRepo
+                .createBlock(
+                        station.id(),
+                        drawer.id(),
+                        null,
+                        List.of(trailer.id()),
+                        null,
+                        day,
+                        day,
+                        "Reserviert",
+                        eventId,
+                        eventDate)
+                .id();
+    }
+
+    @Test
+    void deletingAnAppointmentGivesBackTheOwnGearReservedForIt() {
+        LocalDate day = EquipmentTestSupport.SATURDAY.plusDays(430);
+        var event = EquipmentTestSupport.oneOff(eventRepo, station.id(), "ReleaseReserviert", day);
+        int block = reserve(event.id(), day, null);
+
+        release.release(event.id(), station.id());
+
+        assertTrue(lendingRepo.findBlock(block).isEmpty());
+    }
+
+    @Test
+    void cancellingGivesBackTheOwnGearReservedForIt() {
+        LocalDate day = EquipmentTestSupport.SATURDAY.plusDays(440);
+        var event = EquipmentTestSupport.oneOff(eventRepo, station.id(), "ReleaseReserviertAbgesagt", day);
+        int block = reserve(event.id(), day, day);
+        int handSet = lendingRepo
+                .createBlock(station.id(), drawer.id(), null, List.of(), null, day, day, "Wartung")
+                .id();
+
+        release.withdrawRequests(event.id(), station.id());
+
+        assertTrue(lendingRepo.findBlock(block).isEmpty());
+        assertTrue(lendingRepo.findBlock(handSet).isPresent(), "a block set by hand is nobody's appointment");
+        lendingRepo.deleteBlock(handSet, station.id());
+    }
+
+    /** Calling off one date gives back what was reserved for it, and nothing reserved for another. */
+    @Test
+    void callingOffADateGivesBackOnlyThatDatesReservations() {
+        LocalDate day = EquipmentTestSupport.SATURDAY.plusDays(450);
+        LocalDate next = day.plusDays(7);
+        var event = EquipmentTestSupport.oneOff(eventRepo, station.id(), "ReleaseReihe", day);
+        int thatDate = reserve(event.id(), day, day);
+        int otherDate = reserve(event.id(), next, next);
+        int whole = reserve(event.id(), day.plusDays(14), null);
+
+        release.withdrawRequestsOn(event.id(), station.id(), day);
+
+        assertTrue(lendingRepo.findBlock(thatDate).isEmpty());
+        assertTrue(lendingRepo.findBlock(otherDate).isPresent());
+        assertTrue(lendingRepo.findBlock(whole).isPresent(), "a reservation for the whole appointment stays");
+        release.release(event.id(), station.id());
+        assertTrue(lendingRepo.findBlock(otherDate).isEmpty());
+        assertTrue(lendingRepo.findBlock(whole).isEmpty());
+    }
+
+    /** An appointment that is gone takes its reservations with it, whatever path removed it. */
+    @Test
+    void aDeletedAppointmentTakesItsReservationsWithIt() {
+        LocalDate day = EquipmentTestSupport.SATURDAY.plusDays(460);
+        var event = EquipmentTestSupport.oneOff(eventRepo, station.id(), "ReleaseWeg", day);
+        int block = reserve(event.id(), day, null);
+
+        eventRepo.delete(event.id());
+
+        assertTrue(lendingRepo.findBlock(block).isEmpty());
     }
 
     @Test

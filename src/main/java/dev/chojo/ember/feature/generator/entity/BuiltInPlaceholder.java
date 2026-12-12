@@ -25,6 +25,10 @@ import java.util.Optional;
  * <p>The values of the {@link PlaceholderCategory#FINANCE finance} category are filled only in an invoice or a
  * donation receipt a finance template draws ({@link FinanceFacts}).
  *
+ * <p>The values of the {@link PlaceholderCategory#LOAN loan} category are filled only in a document drawn for a loan
+ * ({@link LoanFacts}): a rental agreement, or an invoice issued for the loan. An invoice drawn for anything else
+ * prints them empty, since the station draws every invoice from one template.
+ *
  * <p>A value that holds a date has one key, whatever it prints like: the format is written after a bar
  * ({@link PlaceholderKey}), so the start of an appointment as a long date is {@code event.start|long}.
  */
@@ -95,7 +99,17 @@ public enum BuiltInPlaceholder {
     FINANCE_SIGNATORY("finance.signatory", PlaceholderCategory.FINANCE, "Unterzeichnende Person", "Signatory"),
     FINANCE_VAT_NOTE("finance.vatNote", PlaceholderCategory.FINANCE, "Hinweis zur Umsatzsteuer", "VAT note"),
     FINANCE_IBAN("finance.iban", PlaceholderCategory.FINANCE, "IBAN des Kontos", "Account IBAN"),
-    FINANCE_BANK_NAME("finance.bankName", PlaceholderCategory.FINANCE, "Bank des Kontos", "Account bank");
+    FINANCE_BANK_NAME("finance.bankName", PlaceholderCategory.FINANCE, "Bank des Kontos", "Account bank"),
+    LOAN_BORROWER_NAME("loan.borrowerName", PlaceholderCategory.LOAN, "Name der ausleihenden Person", "Borrower"),
+    LOAN_BILLING_ADDRESS("loan.billingAddress", PlaceholderCategory.LOAN, "Rechnungsanschrift", "Billing address"),
+    LOAN_PHONE("loan.phone", PlaceholderCategory.LOAN, "Telefon", "Phone"),
+    LOAN_DATE_FROM("loan.dateFrom", PlaceholderCategory.LOAN, "Erster Tag", "First day"),
+    LOAN_DATE_TO("loan.dateTo", PlaceholderCategory.LOAN, "Letzter Tag", "Last day"),
+    LOAN_PERIOD("loan.period", PlaceholderCategory.LOAN, "Zeitraum", "Period"),
+    LOAN_OCCASION("loan.occasion", PlaceholderCategory.LOAN, "Anlass", "Occasion"),
+    LOAN_LINES("loan.lines", PlaceholderCategory.LOAN, "Ausgeliehene Ausrüstung", "Gear lent"),
+    LOAN_PIECES("loan.pieces", PlaceholderCategory.LOAN, "Ausgegebene Stücke", "Pieces handed out"),
+    LOAN_LENDER("loan.lender", PlaceholderCategory.LOAN, "Verleihende Organisation", "Lending organisation");
 
     private final String key;
     private final PlaceholderCategory category;
@@ -132,10 +146,11 @@ public enum BuiltInPlaceholder {
 
     /**
      * @return whether an empty value is a value of its own rather than a missing one: the VAT of an invoice that
-     *         charges none prints nothing
+     *         charges none prints nothing, and so do the phone and the occasion of a loan that gave none and the
+     *         pieces of a loan before any is set aside
      */
     public boolean mayBeEmpty() {
-        return this == FINANCE_VAT_AMOUNTS;
+        return this == FINANCE_VAT_AMOUNTS || this == LOAN_PHONE || this == LOAN_OCCASION || this == LOAN_PIECES;
     }
 
     /** @return whether only a finance template may use it, since only a finance document has its value */
@@ -143,10 +158,21 @@ public enum BuiltInPlaceholder {
         return category == PlaceholderCategory.FINANCE;
     }
 
+    /** @return whether only a rental agreement or an invoice may use it, since only a loan has its value */
+    public boolean loanOnly() {
+        return category == PlaceholderCategory.LOAN;
+    }
+
     /** @return what kind of date it holds, or null where it holds none */
     public @Nullable DateKind dateKind() {
         return switch (this) {
-            case TODAY, FINANCE_DATE, FINANCE_DUE_DATE, FINANCE_DONATION_DATE, FINANCE_EXEMPTION_DATE -> DateKind.DATE;
+            case TODAY,
+                    FINANCE_DATE,
+                    FINANCE_DUE_DATE,
+                    FINANCE_DONATION_DATE,
+                    FINANCE_EXEMPTION_DATE,
+                    LOAN_DATE_FROM,
+                    LOAN_DATE_TO -> DateKind.DATE;
             case EVENT_START, EVENT_END -> DateKind.DATE_TIME;
             default -> null;
         };

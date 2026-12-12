@@ -7,7 +7,9 @@
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {RemoteProduct, RemoteSet} from '@/api/generated/schema'
-import {useLendingCart} from '@/composables/useLendingCart'
+import {useCatalogCart} from '@/composables/useCatalogCart'
+import type {CatalogSource} from '@/components/lending/catalogSource'
+import {useCatalogSource} from '@/composables/useCatalogSource'
 import CartStepper from './CartStepper.vue'
 import {setsHeld, setsLeft} from './cartHolds'
 
@@ -20,10 +22,13 @@ const props = defineProps<{
   stationId: string
   product: RemoteProduct
   set: RemoteSet
+  /** The catalog the gear comes from, where it is not the one of the page. */
+  source?: CatalogSource
 }>()
 
 const {t} = useI18n()
-const cart = useLendingCart()
+const source = useCatalogSource(() => props.source)
+const cart = useCatalogCart(source)
 
 const lines = computed(() => cart.shareOf(props.stationId, props.product.inventoryId)?.lines ?? [])
 const held = computed(() => setsHeld(lines.value, props.set.setId))
@@ -42,5 +47,5 @@ const line = computed(() => ({
 
 <template>
   <CartStepper :line="line" :left="left" :name="set.name"
-               :held-text="held > 0 ? t(held === 1 ? 'lendingCart.setsInCartOne' : 'lendingCart.setsInCart', {count: held}) : null"/>
+               :held-text="held > 0 ? t(held === 1 ? source.labels.list.setsInCartOne : source.labels.list.setsInCart, {count: held}) : null"/>
 </template>

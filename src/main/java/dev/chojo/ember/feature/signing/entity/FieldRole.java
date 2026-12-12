@@ -21,5 +21,7 @@ public enum FieldRole {
     /** Any one guardian of the member, on behalf of the member. */
     ANY_GUARDIAN,
     /** Whoever issues the document for the station. */
-    ISSUER
+    ISSUER,
+    /** The guest a rental agreement is drawn for, who has no account and is no member. */
+    BORROWER
 }

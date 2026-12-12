@@ -35,6 +35,8 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param issuerFixed     whether the issuer is the one the template names, whose signature may be
  *                        applied without the issuer signing each document by hand
  * @param issuerSigns     whether the document carries the signature field of the issuer
+ * @param subjectName     the name of whom a document about no member is for, such as the borrower of a loan its
+ *                        rental agreement is drawn for; null for a member's document
  */
 public record DocumentGeneration(
         int id,
@@ -53,7 +55,48 @@ public record DocumentGeneration(
         @Nullable Integer issuerId,
         @Nullable String issuerFunction,
         boolean issuerFixed,
-        boolean issuerSigns) {
+        boolean issuerSigns,
+        @Nullable String subjectName) {
+
+    /** An entry of a document about a member, with no other subject recorded. */
+    public DocumentGeneration(
+            int id,
+            int stationId,
+            int templateId,
+            int templateVersion,
+            @Nullable Integer memberId,
+            @Nullable Integer generatedBy,
+            Instant generatedAt,
+            boolean selfService,
+            @Nullable Integer documentId,
+            String fileSha256,
+            @Nullable Integer pdfOriginalId,
+            @Nullable Integer eventId,
+            @Nullable LocalDate eventDate,
+            @Nullable Integer issuerId,
+            @Nullable String issuerFunction,
+            boolean issuerFixed,
+            boolean issuerSigns) {
+        this(
+                id,
+                stationId,
+                templateId,
+                templateVersion,
+                memberId,
+                generatedBy,
+                generatedAt,
+                selfService,
+                documentId,
+                fileSha256,
+                pdfOriginalId,
+                eventId,
+                eventDate,
+                issuerId,
+                issuerFunction,
+                issuerFixed,
+                issuerSigns,
+                null);
+    }
 
     public static RowMapping<DocumentGeneration> map() {
         return row -> new DocumentGeneration(
@@ -73,6 +116,7 @@ public record DocumentGeneration(
                 row.getObject("issuer_id", Integer.class),
                 row.getString("issuer_function"),
                 row.getBoolean("issuer_fixed"),
-                row.getBoolean("issuer_signs"));
+                row.getBoolean("issuer_signs"),
+                row.getString("subject_name"));
     }
 }

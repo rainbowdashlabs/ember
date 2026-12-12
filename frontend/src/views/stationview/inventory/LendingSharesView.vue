@@ -14,16 +14,25 @@ import LendingShareRow from '@/views/stationview/inventory/lendingsharesview/Len
 import LendingShareModal from '@/components/lending/LendingShareModal.vue'
 import * as lending from '@/api/lending'
 import type {ShareTarget} from '@/api/lending'
-import type {ShareDetail} from '@/api/generated/schema'
+import {LendingAudience, type ShareDetail} from '@/api/generated/schema'
+import SelectionToggleButton from '@/components/button/SelectionToggleButton.vue'
+import {useRouteQueryRef} from '@/composables/useRouteQueryRef'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 
 const {t} = useI18n()
 
+/** Every rule of the offer at one level, kept in the address: partner stations, the members or the public. */
+const LEVELS = [LendingAudience.PARTNERS, LendingAudience.MEMBERS, LendingAudience.PUBLIC] as const
+const audienceRaw = useRouteQueryRef('audience', LendingAudience.PARTNERS)
+const audience = computed<LendingAudience>(() => LEVELS.find(level => level === audienceRaw.value) ?? LendingAudience.PARTNERS)
+
 const shares = ref<ShareDetail[]>([])
 
-const {loading, failure, reload: load} = useAsyncLoader(async () => {
-  shares.value = await lending.listShares()
+const {loading, failure, reload: load} = useAsyncLoader(async (isCurrent) => {
+  const read = await lending.listShares(audience.value)
+  if (isCurrent()) shares.value = read
 })
+watch(audience, () => { void load() })
 
 const offered = computed(() => shares.value.filter(s => s.share.shareGrant === 'GRANT'))
 const withheld = computed(() => shares.value.filter(s => s.share.shareGrant === 'WITHHOLD'))
@@ -65,9 +74,15 @@ watch(editorOpen, (open) => {
       :title="t('pages.inventory-lending-shares.title')"
       :subtitle="t('pages.inventory-lending-shares.subtitle')"
   >
+    <div class="mb-4 flex flex-wrap gap-1" role="group" :aria-label="t('lendingOffer.audienceLabel')">
+      <SelectionToggleButton v-for="option in LEVELS" :key="option" :selected="audience === option"
+                             :data-testid="`lending-shares-audience-${option}`" @toggle="audienceRaw = option">
+        {{ t(`lendingOffer.audience.${option}`) }}
+      </SelectionToggleButton>
+    </div>
     <AsyncSection
         :empty="shares.length === 0"
-        :empty-message="t('lendingShare.nothingOffered')"
+        :empty-message="t(`lendingShare.nothingOfferedTo.${audience}`)"
         :failure="failure"
         :loading="loading"
     >
@@ -81,6 +96,7 @@ watch(editorOpen, (open) => {
               :key="detail.share.id"
               :detail="detail"
               :label="labelOf(detail)"
+              :audience="audience"
               @edit="edit(detail)"
           />
         </div>
@@ -94,6 +110,7 @@ watch(editorOpen, (open) => {
               :key="detail.share.id"
               :detail="detail"
               :label="labelOf(detail)"
+              :audience="audience"
               @edit="edit(detail)"
           />
         </div>
@@ -106,6 +123,7 @@ watch(editorOpen, (open) => {
         :target="targetOf(editing)"
         :target-id="targetIdOf(editing)"
         :target-name="labelOf(editing)"
+        :audience="audience"
         @saved="load"
     />
   </ViewContent>

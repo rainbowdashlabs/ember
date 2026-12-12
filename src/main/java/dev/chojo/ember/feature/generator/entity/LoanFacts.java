@@ -1,0 +1,56 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.generator.entity;
+
+import org.jspecify.annotations.Nullable;
+
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * What a document drawn for a loan of the station states about it: who borrows, for which days and what. A rental
+ * agreement draws it, and an invoice issued for a loan prints it too.
+ *
+ * @param borrowerName   the name of the guest or member who borrows
+ * @param billingAddress the postal address an invoice for the loan goes to, or null where none is known
+ * @param phone          a phone number of the borrower, or null where none was given
+ * @param dateFrom       the first day of the loan
+ * @param dateTo         the last day of the loan
+ * @param occasion       what the gear is for, empty where nothing was given
+ * @param lines          what is lent, in the order of the loan
+ * @param pieces         the pieces handed out for it, empty before any is set aside
+ */
+public record LoanFacts(
+        String borrowerName,
+        @Nullable String billingAddress,
+        @Nullable String phone,
+        LocalDate dateFrom,
+        LocalDate dateTo,
+        String occasion,
+        List<Line> lines,
+        List<Piece> pieces) {
+
+    public LoanFacts {
+        lines = List.copyOf(lines);
+        pieces = List.copyOf(pieces);
+    }
+
+    /**
+     * One line of the loan.
+     *
+     * @param name     what is lent, by the name of its inventory, kind or piece
+     * @param quantity how many
+     */
+    public record Line(String name, int quantity) {}
+
+    /**
+     * One piece set aside for the loan.
+     *
+     * @param name       its name
+     * @param internalId its identifier at the station, or null
+     */
+    public record Piece(String name, @Nullable String internalId) {}
+}

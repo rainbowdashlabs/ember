@@ -8,9 +8,9 @@ package dev.chojo.ember.feature.inventory.service;
 import dev.chojo.ember.api.refusal.InventoryRefusal;
 import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
-import dev.chojo.ember.feature.federation.repository.LendingRepository;
 import dev.chojo.ember.feature.inventory.entity.CheckItemRequest;
 import dev.chojo.ember.feature.inventory.entity.CheckResult;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
@@ -20,8 +20,11 @@ import dev.chojo.ember.feature.inventory.entity.ItemMovement;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
 import dev.chojo.ember.feature.inventory.entity.MovementPurpose;
 import dev.chojo.ember.feature.inventory.entity.MovementState;
+import dev.chojo.ember.feature.lending.entity.LoanBorrower;
+import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.feature.station.service.StationService;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -30,6 +33,7 @@ import org.junit.jupiter.api.function.Executable;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -38,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /**
  * Every direct write on a piece asks the custody guard first, each with what it may find on the piece.
@@ -225,6 +230,64 @@ class ItemCustodyWritersTest extends RepositoryTestBase {
         assertEquals(
                 containerId, inventoryRepo.findItemById(onLoan).orElseThrow().containerId());
         assertDoesNotThrow(() -> itemCustodyService.placeInContainer(missing, null), "clearing a place claims nothing");
+    }
+
+    /** A piece out on a running loan to a member of the station. */
+    private int onLoanToAMember() {
+        int itemId = piece();
+        var loan = LENDING.createBorrowerLoan(
+                station.uid(),
+                new LoanBorrower.Member(member.id(), "Wri Ter"),
+                LocalDate.now(),
+                LocalDate.now().plusDays(5),
+                member.id(),
+                "",
+                null);
+        var line = LENDING.addRequestItem(loan.id(), inventoryId, null, null, 1, null);
+        LENDING.assignItem(line.id(), itemId);
+        LENDING.updateRequestStatus(loan.id(), LendingStatus.LENT);
+        itemCustodyService.lendToBorrower(itemId, loan.id());
+        return itemId;
+    }
+
+    /**
+     * A piece on loan to a member or a guest is away from the shelf: nobody hands it out, puts it away,
+     * sends it on a movement or marks it damaged until it is back.
+     */
+    @Test
+    void aPieceOnLoanToAMemberIsNotHereToActOn() {
+        int onLoan = onLoanToAMember();
+        var item = inventoryRepo.findItemById(onLoan).orElseThrow();
+
+        assertEquals(ItemCustody.ON_LOAN, item.custody());
+        assertEquals(station.id(), item.custodyStationId());
+        assertFalse(ItemCustody.ON_LOAN.assignable());
+        refusedWith(
+                InventoryRefusal.CUSTODY_PIECE_NOT_HERE_TO_PUT_AWAY,
+                () -> itemCustodyService.placeInContainer(onLoan, containerId));
+        refusedWith(
+                InventoryRefusal.CUSTODY_NOT_HANDED_OUT_FROM_HERE,
+                () -> itemCustodyService.assignToMember(onLoan, member.id(), "Wri Ter"));
+        refusedWith(InventoryRefusal.CUSTODY_PIECE_SET_ASIDE_FOR_A_LOAN, () -> exchange(onLoan));
+        refusedWith(InventoryRefusal.DEFECT_ON_A_PIECE_ON_LOAN, () -> new ItemDefectService(
+                        inventoryRepo,
+                        itemMovementService,
+                        mock(StationService.class),
+                        stationMemberRepo,
+                        accountRepo,
+                        procurementRepo,
+                        new DomainEventBus(Set.of()))
+                .markDamaged(station.id(), member.id(), onLoan, "Riss"));
+    }
+
+    @Test
+    void aPieceBackFromALoanRestsOnTheShelf() {
+        int onLoan = onLoanToAMember();
+
+        assertTrue(itemCustodyService.returnFromBorrower(onLoan).isPresent());
+
+        assertEquals(ItemCustody.WITH_OWNER, custodyOf(onLoan));
+        assertTrue(itemCustodyService.returnFromBorrower(onLoan).isEmpty(), "a piece not on loan stays as it is");
     }
 
     /** A piece is refiled under another inventory only while nothing else names it where it is. */

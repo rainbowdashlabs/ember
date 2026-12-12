@@ -10,6 +10,7 @@ import dev.chojo.ember.api.refusal.StationRefusal;
 import dev.chojo.ember.feature.cluster.entity.StationKind;
 import dev.chojo.ember.feature.form.service.FormService;
 import dev.chojo.ember.feature.knowledgebase.entity.PublicKbMode;
+import dev.chojo.ember.feature.lending.service.RentalOpenness;
 import dev.chojo.ember.feature.news.service.NewsService;
 import dev.chojo.ember.feature.page.service.PageService;
 import dev.chojo.ember.feature.signing.service.PublishedCertificates;
@@ -97,7 +98,8 @@ class PublicStationReachTest {
                 mock(NewsService.class),
                 formService,
                 mock(PublishedCertificates.class),
-                mock(ModuleAvailability.class)));
+                mock(ModuleAvailability.class),
+                mock(RentalOpenness.class)));
     }
 
     private static Response askFor(PublicStationRoutes routes) {

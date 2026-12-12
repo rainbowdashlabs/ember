@@ -3,37 +3,38 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-/** @vitest-environment happy-dom */
-import {flushPromises, shallowMount} from '@vue/test-utils'
+import {enableAutoUnmount, flushPromises, shallowMount} from '@vue/test-utils'
 import {ref} from 'vue'
 import {createI18n} from 'vue-i18n'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import {clearNuxtState} from '#app'
 import type {CartLineView, ProductList, ProductSummary} from '@/api/generated/schema'
-import GroupFilterChips from '@/components/input/GroupFilterChips.vue'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
-import ProductTile from './ProductTile.vue'
+import GroupFilterChips from '@/components/input/GroupFilterChips.vue'
+import type {CatalogSource} from '@/components/lending/catalogSource'
+import {emptyCartView, stubCatalogSource} from '@/test/catalogSource'
+import ProductTile from '@/components/lending/ProductTile.vue'
 import CatalogFilters from './CatalogFilters.vue'
 import CatalogSection from './CatalogSection.vue'
 import type {CatalogSort} from './useCatalogQuery'
 
+enableAutoUnmount(afterEach)
+
 const listProducts = vi.fn()
-const cartStations = ref(new Set<string>())
-const heldLines = ref<Partial<CartLineView>[]>([])
-vi.mock('@/composables/useLendingCart', () => ({
-    useLendingCart: () => ({
-        lines: ref([]),
-        stations: cartStations,
-        shareOf: (stationId: string, inventoryId: number) => (stationId === 'b' && inventoryId === 4 ? {lines: heldLines.value, quantity: 0} : undefined),
-        load: () => Promise.resolve(),
-        ensureLoaded: () => {},
-    }),
-}))
-vi.mock('@/api/lending', () => ({listProducts: (options: unknown) => listProducts(options)}))
+let source: CatalogSource
 const stationGroups = [{uid: 'g-north', name: 'Kreis Nord'}, {uid: 'g-idle', name: 'Kreis Ruhig'}]
 vi.mock('@/api/federationGroups', () => ({
     overview: () => Promise.resolve({groups: stationGroups, waiting: []}),
     detail: () => Promise.resolve({members: []}),
 }))
+
+/** Puts lines of the partner `b`'s product 4 in the list the catalog reads when it opens. */
+function holding(lines: Partial<CartLineView>[]) {
+    vi.mocked(source.cart.read).mockResolvedValue({...emptyCartView(), lines: lines.map(line => ({
+        id: 1, stationId: 'b', stationName: 'FF Süd', inventoryId: 4, artId: null, itemId: null, quantity: 1,
+        inventoryName: 'Zelt', lineName: '', pictureKey: null, setId: null, price: null, cover: null, ...line,
+    }))})
+}
 
 function freshQuery() {
     return {dateFrom: ref(''), dateTo: ref(''), search: ref(''), station: ref(''), sort: ref<CatalogSort>('best'), onlyInCart: ref(false)}
@@ -42,7 +43,10 @@ function freshQuery() {
 let query = freshQuery()
 vi.mock('./useCatalogQuery', () => ({useCatalogQuery: () => query}))
 const routeQuery: Record<string, string> = {org: 'own'}
-vi.mock('vue-router', () => ({useRoute: () => ({query: routeQuery})}))
+vi.mock('vue-router', async original => ({
+    ...(await original<typeof import('vue-router')>()),
+    useRoute: () => ({query: routeQuery}),
+}))
 
 const i18n = createI18n({
     legacy: false,
@@ -60,8 +64,8 @@ const i18n = createI18n({
 
 function product(stationId: string, stationName: string, name: string): ProductSummary {
     return {
-        stationId, stationName, distanceKm: null,
-        product: {inventoryId: name.length, name, teaser: '', pictureKey: null, icon: null, color: null, kinds: 1, pieces: 0, free: 1, matched: [], rank: 0, sets: [], viaGroups: []},
+        stationId, stationName, distanceKm: null, terms: [],
+        product: {inventoryId: name.length, name, teaser: '', pictureKey: null, icon: null, color: null, kinds: 1, pieces: 0, free: 1, matched: [], rank: 0, sets: [], viaGroups: [], matchedKinds: []},
     }
 }
 
@@ -70,7 +74,7 @@ function answer(products: ProductSummary[], emptyReason: ProductList['emptyReaso
 }
 
 async function section() {
-    const wrapper = shallowMount(CatalogSection, {global: {plugins: [i18n], renderStubDefaultSlot: true}})
+    const wrapper = shallowMount(CatalogSection, {props: {source}, global: {plugins: [i18n], renderStubDefaultSlot: true}})
     await flushPromises()
     return wrapper
 }
@@ -83,11 +87,12 @@ function emptyMessage(wrapper: ReturnType<typeof shallowMount>) {
     return wrapper.findComponent(AsyncSection).props('emptyMessage')
 }
 
-/** The catalog asks the partners with the days and the search, and narrows by station and order itself. */
+/** The catalog asks its source with the days and the search, and narrows by station and order itself. */
 describe('CatalogSection', () => {
     beforeEach(() => {
-        cartStations.value = new Set()
-        heldLines.value = [{setId: null, quantity: 3}]
+        clearNuxtState('useCatalogCart')
+        source = stubCatalogSource({listProducts: options => listProducts(options)})
+        holding([])
         delete routeQuery.set
         query = freshQuery()
         query.dateFrom.value = '2030-06-12'
@@ -111,6 +116,20 @@ describe('CatalogSection', () => {
             name: 'inventory-lending-product', params: {stationId: 'b', inventoryId: 4}, query: {org: 'own'},
         })
         expect(wrapper.find('[data-testid="lending-catalog-today-hint"]').exists()).toBe(false)
+    })
+
+    /** A kind a search reached gets a tile beside its product, opening the product page at that kind. */
+    it('opens the product page at a kind a search reached', async () => {
+        const garniture = product('a', 'FF Nord', 'Bierzeltgarnitur')
+        garniture.product.matchedKinds = [{artId: 9, name: 'Bank', teaser: '', pictureKey: null, icon: null, color: null, free: 6}]
+        listProducts.mockResolvedValue(answer([garniture]))
+        const wrapper = await section()
+
+        const tiles = wrapper.findAllComponents(ProductTile)
+        expect(tiles.map(tile => tile.props('kind')?.name ?? null)).toEqual([null, 'Bank'])
+        expect(tiles[1]!.props('link')).toEqual({
+            name: 'inventory-lending-product', params: {stationId: 'a', inventoryId: 16}, query: {org: 'own', kind: '9'},
+        })
     })
 
     /** Gear a federation group brings is filtered by that group, and only groups some gear came through are offered. */
@@ -141,7 +160,7 @@ describe('CatalogSection', () => {
     })
 
     it('marks what the cart holds and narrows to the stations in it', async () => {
-        cartStations.value = new Set(['b'])
+        holding([{setId: null, quantity: 3}])
         const wrapper = await section()
 
         const zelt = wrapper.findAllComponents(ProductTile)[0]!
@@ -153,11 +172,22 @@ describe('CatalogSection', () => {
         expect(names(wrapper)).toEqual(['Zelt'])
     })
 
+    it('counts on a kind tile only the cart lines of its kind', async () => {
+        holding([{id: 1, artId: 9, quantity: 2}, {id: 2, artId: 3, quantity: 5}])
+        const zelt = product('b', 'FF Süd', 'Zelt')
+        zelt.product.matchedKinds = [{artId: 9, name: 'Bank', teaser: '', pictureKey: null, icon: null, color: null, free: 6}]
+        listProducts.mockResolvedValue(answer([zelt]))
+        const wrapper = await section()
+
+        const tiles = wrapper.findAllComponents(ProductTile)
+        expect(tiles.map(tile => tile.props('inCart'))).toEqual([7, 2])
+    })
+
     it('puts a tile per set after its product, linked to the set and sorted by its own name', async () => {
         const zelt = product('b', 'FF Süd', 'Zelt')
         zelt.product.sets = [{setId: 9, name: 'Aufbaupaket', teaser: '', pictureKey: null, free: 1}]
         listProducts.mockResolvedValue(answer([zelt, product('a', 'FF Nord', 'Bänke')]))
-        heldLines.value = [{setId: 9, quantity: 2}, {setId: null, quantity: 1}]
+        holding([{id: 1, setId: 9, quantity: 2}, {id: 2, setId: null, quantity: 1}])
         routeQuery.set = '3'
         const wrapper = await section()
 
@@ -180,6 +210,13 @@ describe('CatalogSection', () => {
         const stations = wrapper.findComponent(CatalogFilters).props('stations') as {id: string; name: string}[]
         expect(stations).toContainEqual({id: 'gone', name: 'Ausgewählte Wache'})
         expect(emptyMessage(wrapper)).toBe('stationempty')
+    })
+
+    it('offers the station filters only where the source holds several stations', async () => {
+        expect((await section()).findComponent(CatalogFilters).props('showsStations')).toBe(true)
+
+        source = {...source, showsStations: false}
+        expect((await section()).findComponent(CatalogFilters).props('showsStations')).toBe(false)
     })
 
     it('shows that nothing is shared before blaming the search', async () => {
@@ -236,7 +273,7 @@ describe('CatalogSection', () => {
             .mockReset()
             .mockImplementationOnce(() => new Promise<ProductList>(resolve => { resolveFirst = resolve }))
             .mockResolvedValueOnce(answer([product('a', 'FF Nord', 'Neu')]))
-        const wrapper = shallowMount(CatalogSection, {global: {plugins: [i18n], renderStubDefaultSlot: true}})
+        const wrapper = shallowMount(CatalogSection, {props: {source}, global: {plugins: [i18n], renderStubDefaultSlot: true}})
         await wrapper.vm.$nextTick()
 
         query.dateTo.value = '2030-06-13'

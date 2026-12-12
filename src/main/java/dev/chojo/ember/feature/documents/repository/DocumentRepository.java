@@ -9,6 +9,7 @@ import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import de.chojo.sadu.queries.api.call.Call;
 import dev.chojo.ember.feature.documents.entity.Document;
 import dev.chojo.ember.feature.documents.entity.DocumentFilter;
+import dev.chojo.ember.feature.documents.entity.DocumentKind;
 import dev.chojo.ember.feature.documents.entity.DocumentTag;
 import dev.chojo.ember.feature.documents.entity.Uploader;
 import dev.chojo.ember.util.sql.FullTextSearch;
@@ -56,14 +57,23 @@ public class DocumentRepository {
             Uploader uploader,
             List<Integer> memberIds) {
         return create(
-                stationId, title, fileName, mimeType, sizeBytes, hidden, keepOnArchive, uploader, memberIds, false);
+                stationId,
+                title,
+                fileName,
+                mimeType,
+                sizeBytes,
+                hidden,
+                keepOnArchive,
+                uploader,
+                memberIds,
+                DocumentKind.GENERAL);
     }
 
     /**
-     * Writes a new document, of the station's paperwork or as an invoice kept with the finances. An invoice is an
-     * invoice from its first moment, so no document list ever shows it.
+     * Writes a new document, of the station's paperwork or of a kind kept apart, such as an invoice kept with the
+     * finances. A document kept apart is of its kind from its first moment, so no document list ever shows it.
      *
-     * @param invoice whether it is an invoice
+     * @param kind what the document is
      * @return the document as it was written
      */
     public Document create(
@@ -76,14 +86,14 @@ public class DocumentRepository {
             boolean keepOnArchive,
             Uploader uploader,
             List<Integer> memberIds,
-            boolean invoice) {
+            DocumentKind kind) {
         var document = query("""
                         INSERT INTO member_document(station_id, title, file_name, mime_type, size_bytes, hidden,
                                                     keep_on_archive, uploaded_by, uploader_account_id, kind)
                         VALUES (:station_id, :title, :file_name, :mime_type, :size_bytes, :hidden,
                                 :keep_on_archive, :uploaded_by, :uploader_account_id, :kind)
                         RETURNING %s;""", COLUMNS)
-                .single(call().bind("kind", invoice ? "INVOICE" : "GENERAL")
+                .single(call().bind("kind", kind.name())
                         .bind("station_id", stationId)
                         .bind("title", title)
                         .bind("file_name", fileName)

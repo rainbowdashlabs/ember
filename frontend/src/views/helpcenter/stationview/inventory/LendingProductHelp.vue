@@ -31,6 +31,7 @@ const sample = computed<ProductDetail>(() => ({
   stationId: '00000000-0000-0000-0000-000000000001',
   stationName: t('helpCenter.inventoryLendingProduct.sampleStation'),
   distanceKm: 4.2,
+  terms: [],
   product: {
     inventoryId: 1,
     name: t('helpCenter.inventoryLendingProduct.sampleProduct'),
@@ -56,7 +57,9 @@ const sample = computed<ProductDetail>(() => ({
       ],
     }],
     viaGroups: [SAMPLE_GROUP_UID],
+    longestDays: 14,
   },
+  longestDays: 14,
 }))
 
 const lendingDocuments = computed(() => sampleLendingReader(t, sample.value.product.kinds[0]?.name ?? ''))

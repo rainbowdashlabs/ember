@@ -16,6 +16,9 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -25,6 +28,7 @@ class FeedTokenServiceTest extends RepositoryTestBase {
     private static Account account;
     private static StationMember member;
     private static String token;
+    private static final List<Account> accounts = new ArrayList<>();
 
     @BeforeAll
     static void setup() {
@@ -38,6 +42,7 @@ class FeedTokenServiceTest extends RepositoryTestBase {
     static void cleanup() {
         stationRepo.delete(station.id());
         accountRepo.delete(account.id());
+        accounts.forEach(own -> accountRepo.delete(own.id()));
     }
 
     @Test
@@ -101,27 +106,42 @@ class FeedTokenServiceTest extends RepositoryTestBase {
         assertTrue(result.isEmpty());
     }
 
+    /** A calendar poll stamps only the calendar side of a member's token. */
     @Test
-    @Order(8)
     void recordIcalPollUpdatesTimestamp() {
-        var feedToken = service.getOrCreate(member.id());
+        var polling = pollingMember("feed-ical@test.com");
+        var feedToken = service.getOrCreate(polling.id());
         assertNull(feedToken.icalPolledAt());
 
-        service.recordIcalPoll(member.id());
+        service.recordIcalPoll(polling.id());
 
-        var updated = service.findByMember(member.id()).orElseThrow();
+        var updated = service.findByMember(polling.id()).orElseThrow();
         assertNotNull(updated.icalPolledAt());
         assertNull(updated.notificationPolledAt());
     }
 
+    /** A notification feed poll stamps only the notification side of a member's token. */
     @Test
-    @Order(8)
     void recordNotificationPollUpdatesTimestamp() {
-        service.recordNotificationPoll(member.id());
+        var polling = pollingMember("feed-notification@test.com");
+        var feedToken = service.getOrCreate(polling.id());
+        assertNull(feedToken.notificationPolledAt());
 
-        var updated = service.findByMember(member.id()).orElseThrow();
+        service.recordNotificationPoll(polling.id());
+
+        var updated = service.findByMember(polling.id()).orElseThrow();
         assertNotNull(updated.notificationPolledAt());
-        assertNotNull(updated.icalPolledAt());
+        assertNull(updated.icalPolledAt());
+    }
+
+    /**
+     * A member of the test station with an account of their own, so a test of the poll stamps needs no token an
+     * earlier test made and also passes when a filter selects it on its own.
+     */
+    private static StationMember pollingMember(String mail) {
+        var own = accountRepo.create(mail, "Feed", "Poller");
+        accounts.add(own);
+        return stationMemberRepo.create(station.id(), own.id());
     }
 
     @Test

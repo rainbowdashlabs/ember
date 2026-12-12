@@ -30,6 +30,8 @@ public enum PlaceholderCategory {
     DOCUMENT("Dokument", "Document"),
     /** The invoice or donation receipt a finance template draws, and the holder that issues it. */
     FINANCE("Finanzen", "Finance"),
+    /** The loan a rental agreement or an invoice is drawn for, and the organisation that lends. */
+    LOAN("Ausleihe", "Loan"),
     /** What the template asks the person generating the document. */
     QUESTION("Abfragen", "Questions");
 

@@ -29,6 +29,7 @@ import dev.chojo.ember.conf.file.elements.Database;
 import dev.chojo.ember.conf.file.elements.Demo;
 import dev.chojo.ember.conf.file.elements.Federation;
 import dev.chojo.ember.conf.file.elements.KnowledgeBase;
+import dev.chojo.ember.conf.file.elements.Lending;
 import dev.chojo.ember.conf.file.elements.Logging;
 import dev.chojo.ember.conf.file.elements.MailImport;
 import dev.chojo.ember.conf.file.elements.Mailing;
@@ -118,6 +119,7 @@ import dev.chojo.ember.feature.discovery.service.FederationPartnerSeeder;
 import dev.chojo.ember.feature.documents.route.DocumentRoutes;
 import dev.chojo.ember.feature.equipment.route.EquipmentBrowseRoutes;
 import dev.chojo.ember.feature.equipment.route.EquipmentNeedRoutes;
+import dev.chojo.ember.feature.equipment.route.EquipmentReservationRoutes;
 import dev.chojo.ember.feature.events.handler.EventCancelledHandler;
 import dev.chojo.ember.feature.events.handler.EventChangedHandler;
 import dev.chojo.ember.feature.events.handler.EventCreatedHandler;
@@ -187,21 +189,15 @@ import dev.chojo.ember.feature.federation.handler.LendingRequestedHandler;
 import dev.chojo.ember.feature.federation.handler.LendingStatusChangedHandler;
 import dev.chojo.ember.feature.federation.route.FederatedLendingRoutes;
 import dev.chojo.ember.feature.federation.route.FederationRoutes;
-import dev.chojo.ember.feature.federation.route.InventoryShareRoutes;
-import dev.chojo.ember.feature.federation.route.LendingCalendarRoutes;
-import dev.chojo.ember.feature.federation.route.LendingCartRoutes;
-import dev.chojo.ember.feature.federation.route.LendingReturnRoutes;
-import dev.chojo.ember.feature.federation.route.LendingRoutes;
 import dev.chojo.ember.feature.federation.route.PairRequestRoutes;
 import dev.chojo.ember.feature.federation.route.RemoteFederationRoutes;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes;
+import dev.chojo.ember.feature.federation.service.FederatedLendingService;
 import dev.chojo.ember.feature.federation.service.FederationVersionBroadcaster;
 import dev.chojo.ember.feature.federation.service.LendingCatalogService;
 import dev.chojo.ember.feature.federation.service.LendingDocumentService;
 import dev.chojo.ember.feature.federation.service.LendingFeedDetails;
 import dev.chojo.ember.feature.federation.service.LendingPictureService;
-import dev.chojo.ember.feature.federation.service.LendingReturnService;
-import dev.chojo.ember.feature.federation.service.LendingService;
 import dev.chojo.ember.feature.federation.service.OutgoingPairRequestService;
 import dev.chojo.ember.feature.federation.transport.FederationServer;
 import dev.chojo.ember.feature.federation.transport.FederationTransport;
@@ -257,8 +253,10 @@ import dev.chojo.ember.feature.finance.route.FinanceDuesFeeRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceDuesRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceEventBudgetRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceFundRoutes;
+import dev.chojo.ember.feature.finance.route.FinanceInvoiceFeatureRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceInvoiceRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceOverviewRoutes;
+import dev.chojo.ember.feature.finance.route.FinanceOwnInvoiceRoutes;
 import dev.chojo.ember.feature.finance.route.FinancePartyRoutes;
 import dev.chojo.ember.feature.finance.route.FinancePlanningRoutes;
 import dev.chojo.ember.feature.finance.route.FinanceReimbursementRoutes;
@@ -278,6 +276,7 @@ import dev.chojo.ember.feature.finance.service.FinanceLeavers;
 import dev.chojo.ember.feature.finance.service.FinanceLeavingCheck;
 import dev.chojo.ember.feature.finance.service.FinancePartnerClaimService;
 import dev.chojo.ember.feature.finance.service.ForwardedReimbursements;
+import dev.chojo.ember.feature.finance.service.InvoiceFeatureLinks;
 import dev.chojo.ember.feature.form.handler.FormDeletedHandler;
 import dev.chojo.ember.feature.form.handler.FormPublishedHandler;
 import dev.chojo.ember.feature.form.route.FormRoutes;
@@ -349,6 +348,37 @@ import dev.chojo.ember.feature.knowledgebase.service.KbCommentTarget;
 import dev.chojo.ember.feature.knowledgebase.service.KbTrashPurger;
 import dev.chojo.ember.feature.knowledgebase.service.KnowledgeBaseFederationService;
 import dev.chojo.ember.feature.legal.route.ConsentRoutes;
+import dev.chojo.ember.feature.lending.handler.GuestLoanMessageMailHandler;
+import dev.chojo.ember.feature.lending.handler.GuestLoanStatusMailHandler;
+import dev.chojo.ember.feature.lending.handler.LoanChargeSeedHandler;
+import dev.chojo.ember.feature.lending.handler.RentalAgreementApprovalHandler;
+import dev.chojo.ember.feature.lending.route.InventoryShareRoutes;
+import dev.chojo.ember.feature.lending.route.LendingAgreementRoutes;
+import dev.chojo.ember.feature.lending.route.LendingCalendarRoutes;
+import dev.chojo.ember.feature.lending.route.LendingCartRoutes;
+import dev.chojo.ember.feature.lending.route.LendingGuestRoutes;
+import dev.chojo.ember.feature.lending.route.LendingInvoicingRoutes;
+import dev.chojo.ember.feature.lending.route.LendingRentalRoutes;
+import dev.chojo.ember.feature.lending.route.LendingReturnRoutes;
+import dev.chojo.ember.feature.lending.route.LendingRoutes;
+import dev.chojo.ember.feature.lending.route.LendingSettingsRoutes;
+import dev.chojo.ember.feature.lending.route.LendingTermsRoutes;
+import dev.chojo.ember.feature.lending.route.LoanChargeRoutes;
+import dev.chojo.ember.feature.lending.route.LoanInvoiceRoutes;
+import dev.chojo.ember.feature.lending.route.LoanPaperworkRoutes;
+import dev.chojo.ember.feature.lending.route.MemberLoanRoutes;
+import dev.chojo.ember.feature.lending.route.OwnLendingCartRoutes;
+import dev.chojo.ember.feature.lending.route.OwnLendingRoutes;
+import dev.chojo.ember.feature.lending.route.OwnLoanInvoiceRoutes;
+import dev.chojo.ember.feature.lending.route.OwnLoanRoutes;
+import dev.chojo.ember.feature.lending.route.PublicRentalInvoiceRoutes;
+import dev.chojo.ember.feature.lending.route.PublicRentalRoutes;
+import dev.chojo.ember.feature.lending.route.WitnessedLoanSigningRoutes;
+import dev.chojo.ember.feature.lending.service.LendingGuestSweeper;
+import dev.chojo.ember.feature.lending.service.LendingInvoiceLinks;
+import dev.chojo.ember.feature.lending.service.LendingReturnService;
+import dev.chojo.ember.feature.lending.service.LoanRelay;
+import dev.chojo.ember.feature.lending.service.MemberLoanOverdueService;
 import dev.chojo.ember.feature.lostandfound.route.LostAndFoundRoutes;
 import dev.chojo.ember.feature.lostandfound.service.LostAndFoundFeedDetails;
 import dev.chojo.ember.feature.mail.route.FailedMailRoutes;
@@ -583,6 +613,7 @@ import dev.chojo.ember.feature.system.service.DemoPhotoConsentSeeder;
 import dev.chojo.ember.feature.system.service.DemoProcedureSeeder;
 import dev.chojo.ember.feature.system.service.DemoProtocolSeeder;
 import dev.chojo.ember.feature.system.service.DemoQuizSeeder;
+import dev.chojo.ember.feature.system.service.DemoRentalSeeder;
 import dev.chojo.ember.feature.system.service.DemoSeeder;
 import dev.chojo.ember.feature.system.service.DemoSelfCheckSeeder;
 import dev.chojo.ember.feature.system.service.DemoService;
@@ -709,6 +740,7 @@ public class EmberModule extends AbstractModule {
         bind(CellDescriptions.PageAddressing.class).to(StationPageAddressing.class);
         bind(SignatureProvider.class).to(InEmberSignatureProvider.class);
         bind(PushTransport.class).to(OutboundPushTransport.class);
+        bind(LoanRelay.class).to(FederatedLendingService.class);
         bind(IssuerSigning.class).to(IssuedLetterSigner.class);
         bind(DocumentStatements.class).to(TemplateDocumentStatements.class);
         bind(RequirementSignatures.class).to(RequirementSignatureStates.class);
@@ -729,6 +761,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(StationLocationLookupRoutes.class);
         routesBinder.addBinding().to(SetupRoutes.class);
         routesBinder.addBinding().to(EquipmentNeedRoutes.class);
+        routesBinder.addBinding().to(EquipmentReservationRoutes.class);
         routesBinder.addBinding().to(EquipmentBrowseRoutes.class);
         routesBinder.addBinding().to(EventStructureRoutes.class);
         routesBinder.addBinding().to(EventPlaceRoutes.class);
@@ -816,12 +849,14 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(FinanceClaimRoutes.class);
         routesBinder.addBinding().to(FinanceYearRoutes.class);
         routesBinder.addBinding().to(FinanceInvoiceRoutes.class);
+        routesBinder.addBinding().to(FinanceInvoiceFeatureRoutes.class);
         routesBinder.addBinding().to(FinanceReimbursementRoutes.class);
         routesBinder.addBinding().to(FinanceDuesRoutes.class);
         routesBinder.addBinding().to(EventFeeSignOffRoutes.class);
         routesBinder.addBinding().to(FinanceDuesFeeRoutes.class);
         routesBinder.addBinding().to(FinanceDocumentRoutes.class);
         routesBinder.addBinding().to(FinanceDonationRoutes.class);
+        routesBinder.addBinding().to(FinanceOwnInvoiceRoutes.class);
         routesBinder.addBinding().to(FinancePartyRoutes.class);
         routesBinder.addBinding().to(StationTransferAssetRoutes.class);
         routesBinder.addBinding().to(TransferRoutes.class);
@@ -892,6 +927,23 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(FederationGroupRoutes.class);
         routesBinder.addBinding().to(LendingRoutes.class);
         routesBinder.addBinding().to(InventoryShareRoutes.class);
+        routesBinder.addBinding().to(LendingTermsRoutes.class);
+        routesBinder.addBinding().to(LendingGuestRoutes.class);
+        routesBinder.addBinding().to(LoanPaperworkRoutes.class);
+        routesBinder.addBinding().to(LendingAgreementRoutes.class);
+        routesBinder.addBinding().to(WitnessedLoanSigningRoutes.class);
+        routesBinder.addBinding().to(OwnLoanInvoiceRoutes.class);
+        routesBinder.addBinding().to(LendingRentalRoutes.class);
+        routesBinder.addBinding().to(LendingInvoicingRoutes.class);
+        routesBinder.addBinding().to(LendingSettingsRoutes.class);
+        routesBinder.addBinding().to(LoanChargeRoutes.class);
+        routesBinder.addBinding().to(LoanInvoiceRoutes.class);
+        routesBinder.addBinding().to(PublicRentalInvoiceRoutes.class);
+        routesBinder.addBinding().to(PublicRentalRoutes.class);
+        routesBinder.addBinding().to(OwnLendingRoutes.class);
+        routesBinder.addBinding().to(OwnLendingCartRoutes.class);
+        routesBinder.addBinding().to(OwnLoanRoutes.class);
+        routesBinder.addBinding().to(MemberLoanRoutes.class);
         routesBinder.addBinding().to(FederatedLendingRoutes.class);
         routesBinder.addBinding().to(LendingCartRoutes.class);
         routesBinder.addBinding().to(LendingCalendarRoutes.class);
@@ -990,6 +1042,7 @@ public class EmberModule extends AbstractModule {
         demoSeederBinder.addBinding().to(DemoFinanceSeeder.class);
         demoSeederBinder.addBinding().to(DemoFinancePartnerSeeder.class);
         demoSeederBinder.addBinding().to(DemoFinanceLinksSeeder.class);
+        demoSeederBinder.addBinding().to(DemoRentalSeeder.class);
         demoSeederBinder.addBinding().to(DemoNotificationSeeder.class);
         demoSeederBinder.addBinding().to(DemoSetupSeeder.class);
         demoSeederBinder.addBinding().to(DemoFreshStationSeeder.class);
@@ -1086,6 +1139,10 @@ public class EmberModule extends AbstractModule {
         eventBinder.addBinding().to(FederationGroupDissolvedHandler.class);
         eventBinder.addBinding().to(FederationGroupHostChangedHandler.class);
         eventBinder.addBinding().to(LendingStatusChangedHandler.class);
+        eventBinder.addBinding().to(GuestLoanStatusMailHandler.class);
+        eventBinder.addBinding().to(LoanChargeSeedHandler.class);
+        eventBinder.addBinding().to(RentalAgreementApprovalHandler.class);
+        eventBinder.addBinding().to(GuestLoanMessageMailHandler.class);
         eventBinder.addBinding().to(LendingMessageSentHandler.class);
         eventBinder.addBinding().to(MentionedInCommentHandler.class);
         eventBinder.addBinding().to(BulkMentionedInCommentHandler.class);
@@ -1119,7 +1176,7 @@ public class EmberModule extends AbstractModule {
         federationServers.addBinding().to(TestProtocolService.class);
         federationServers.addBinding().to(NewsFederationService.class);
         federationServers.addBinding().to(FinanceFederationServer.class);
-        federationServers.addBinding().to(LendingService.class);
+        federationServers.addBinding().to(FederatedLendingService.class);
         federationServers.addBinding().to(LendingPictureService.class);
         federationServers.addBinding().to(LendingDocumentService.class);
         federationServers.addBinding().to(LendingCatalogService.class);
@@ -1154,12 +1211,17 @@ public class EmberModule extends AbstractModule {
         feedDetailsBinder.addBinding().to(FormFeedDetails.class);
         feedDetailsBinder.addBinding().to(ProcedureFeedDetails.class);
 
+        Multibinder.newSetBinder(binder(), InvoiceFeatureLinks.class)
+                .addBinding()
+                .to(LendingInvoiceLinks.class);
+
         Multibinder<FormerMemberCheck> formerMemberChecks = Multibinder.newSetBinder(binder(), FormerMemberCheck.class);
         formerMemberChecks.addBinding().to(FinanceLeavingCheck.class);
 
         Multibinder<TaskSource> taskSources = Multibinder.newSetBinder(binder(), TaskSource.class);
         taskSources.addBinding().to(PageHitRecorder.class);
         taskSources.addBinding().to(LendingPictureService.class);
+        taskSources.addBinding().to(LendingGuestSweeper.class);
         taskSources.addBinding().to(QuizImportStaging.class);
         taskSources.addBinding().to(OutgoingPairRequestService.class);
         taskSources.addBinding().to(GroupHousekeeping.class);
@@ -1195,6 +1257,7 @@ public class EmberModule extends AbstractModule {
         taskSources.addBinding().to(FinanceFeeRequests.class);
         taskSources.addBinding().to(FinanceLeavers.class);
         taskSources.addBinding().to(LendingReturnService.class);
+        taskSources.addBinding().to(MemberLoanOverdueService.class);
         taskSources.addBinding().to(MailImportPoller.class);
         taskSources.addBinding().to(AuthCleanupSweeper.class);
         taskSources.addBinding().to(ProblemReportSweeper.class);
@@ -1334,6 +1397,12 @@ public class EmberModule extends AbstractModule {
     @Singleton
     KnowledgeBase knowledgeBase(File config) {
         return config.knowledgeBase();
+    }
+
+    @Provides
+    @Singleton
+    Lending lending(File config) {
+        return config.lending();
     }
 
     @Provides

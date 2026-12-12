@@ -23,7 +23,7 @@ function fieldOf(kind: PdfFieldKind, text: string): PdfField {
 
 async function mountSettings(field: PdfField) {
     return mountSuspended(PdfFieldSettings, {
-        props: {modelValue: field, placeholders: [GENDER], legal: false, fonts: [], defaultFamily: 'Berlin Type'},
+        props: {modelValue: field, placeholders: [GENDER], legal: false, signers: [], fonts: [], defaultFamily: 'Berlin Type'},
     })
 }
 

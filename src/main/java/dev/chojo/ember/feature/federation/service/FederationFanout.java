@@ -53,7 +53,7 @@ public class FederationFanout {
      * Builds the fan-out with its own limit on how long one partner may take, so a test can stand in
      * a stalled partner without waiting out the production limit.
      */
-    FederationFanout(Executor executor, Duration partnerTimeout) {
+    public FederationFanout(Executor executor, Duration partnerTimeout) {
         this.executor = executor;
         this.partnerTimeout = partnerTimeout;
     }
