@@ -6,7 +6,6 @@
 package dev.chojo.ember.feature.system.service;
 
 import dev.chojo.ember.api.StationSession;
-import dev.chojo.ember.feature.content.route.BlockRowRequest;
 import dev.chojo.ember.feature.finance.entity.AccountDraft;
 import dev.chojo.ember.feature.finance.entity.AccountKind;
 import dev.chojo.ember.feature.finance.entity.BookingDraft;
@@ -59,11 +58,8 @@ import dev.chojo.ember.feature.finance.service.FinanceReimbursementService;
 import dev.chojo.ember.feature.finance.service.FinanceSetupService;
 import dev.chojo.ember.feature.finance.service.FinanceStatementService;
 import dev.chojo.ember.feature.finance.service.FinanceYearService;
-import dev.chojo.ember.feature.generator.entity.DocumentLanguage;
-import dev.chojo.ember.feature.generator.entity.DocumentTemplateKind;
-import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
-import dev.chojo.ember.feature.generator.service.DocumentTemplateRequest;
 import dev.chojo.ember.feature.generator.service.DocumentTemplateService;
+import dev.chojo.ember.feature.generator.service.TemplateLibrary;
 import dev.chojo.ember.feature.members.entity.ProfileField;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
@@ -87,13 +83,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-
-import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.PAGE;
-import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.cell;
-import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.letterhead;
-import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.positions;
-import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.rows;
-import static dev.chojo.ember.feature.system.service.DemoLetterBlocks.text;
 
 /**
  * The treasury of the youth fire brigade's support association at each demo station, kept for a year and a
@@ -182,39 +171,6 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
 
     private static final String BERGER_ADDRESS = "Lindenweg 4\n12345 Musterstadt";
     private static final String PARENT_ADDRESS = "Gartenstraße 9\n12345 Musterstadt";
-
-    private static final String INVOICE_TEXT = """
-            {{finance.recipientName}}\\
-            {{finance.recipientAddress}}
-
-            **Rechnung {{finance.number}}** vom {{finance.date}}
-
-            {{finance.purpose}}""";
-
-    private static final String INVOICE_CLOSING = """
-            Zahlbar bis zum {{finance.dueDate}} auf das Konto {{finance.iban}} bei der {{finance.bankName}}.
-
-            {{finance.vatNote}}
-
-            {{finance.holderName}}""";
-
-    private static final String RECEIPT_TEXT = """
-            **Bestätigung über Zuwendungen {{finance.number}}**
-
-            im Sinne des § 10b des Einkommensteuergesetzes an eine der in § 5 Abs. 1 Nr. 9 des \
-            Körperschaftsteuergesetzes bezeichneten Körperschaften
-
-            Name und Anschrift des Zuwendenden: {{finance.recipientName}}, {{finance.recipientAddress}}
-
-            Art der Zuwendung: {{finance.receiptKind}}
-
-            Betrag der Zuwendung: {{finance.amount}} ({{finance.amountInWords}}), Tag der Zuwendung: \
-            {{finance.donationDate}}
-
-            {{finance.exemptionStatement}}
-
-            Musterstadt, {{finance.date}}\\
-            {{finance.signatory}}""";
 
     private final FinanceSetupService setup;
     private final FinanceCategoryService categories;
@@ -659,10 +615,11 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
             var owner = new Owner.Station(station.stationId());
             int author =
                     Objects.requireNonNull(admin.accountId(), "the station administrator is seeded with an account");
-            templates.create(owner, invoiceTemplate(), author, true);
+            templates.create(
+                    owner, TemplateLibrary.require(TemplateLibrary.INVOICE).template(), author, true);
             templates.create(
                     owner,
-                    template("Zuwendungsbestätigung", TemplateFinanceKind.DONATION_RECEIPT, RECEIPT_TEXT),
+                    TemplateLibrary.require(TemplateLibrary.DONATION_RECEIPT).template(),
                     author,
                     true);
             var gift = bookings.bookings(keeper, readable(giro), year).stream()
@@ -904,50 +861,6 @@ public class DemoFinanceSeeder implements DemoPerStationSeeder {
                 throw new IllegalStateException("The demo was stopped while drawing " + fileName, e);
             }
         }
-    }
-
-    /** A letter template drawing a kind of finance document, as the editor of the finance manager sends it. */
-    /** The demo's invoice: the recipient and the number, the table of positions, and where to pay. */
-    private static DocumentTemplateRequest invoiceTemplate() {
-        return template(
-                "Rechnung",
-                TemplateFinanceKind.INVOICE,
-                rows(List.of(
-                        List.of(cell(100, text(INVOICE_TEXT))),
-                        List.of(cell(100, positions())),
-                        List.of(cell(100, text(INVOICE_CLOSING))))));
-    }
-
-    private static DocumentTemplateRequest template(String name, TemplateFinanceKind kind, String body) {
-        return template(name, kind, rows(List.of(List.of(cell(100, text(body))))));
-    }
-
-    static DocumentTemplateRequest template(String name, TemplateFinanceKind kind, List<BlockRowRequest> body) {
-        return new DocumentTemplateRequest(
-                DocumentTemplateKind.LETTER,
-                name,
-                null,
-                null,
-                null,
-                false,
-                null,
-                false,
-                false,
-                false,
-                null,
-                null,
-                DocumentLanguage.DE,
-                null,
-                null,
-                letterhead(),
-                List.of(),
-                body,
-                PAGE,
-                null,
-                null,
-                null,
-                null,
-                kind);
     }
 
     /**

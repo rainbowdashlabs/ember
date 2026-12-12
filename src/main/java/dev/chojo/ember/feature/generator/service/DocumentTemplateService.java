@@ -373,6 +373,29 @@ public class DocumentTemplateService {
     }
 
     /**
+     * Creates a station's copy of a template of the library, under its name or, where a template in use carries it,
+     * that name counted on. A copy whose finance kind a template in use already draws is written archived, so it never
+     * takes the place of the template in use on its own.
+     *
+     * @param station         the station that keeps it
+     * @param request         the library's template
+     * @param authorId        the account that loads it
+     * @param managesFinances whether the author sets up the station's finances, which alone loads a finance kind
+     * @return the template as written
+     */
+    public DocumentTemplateResponse createFromLibrary(
+            Owner.Station station, DocumentTemplateRequest request, int authorId, boolean managesFinances) {
+        requireFinanceKindAllowed(request, null, managesFinances);
+        var named = request.named(checks.freeCopyName(station, request.name()));
+        var draft = checks.draft(station, named, null, List.of());
+        boolean archived = draft.financeKind().drawsFinance()
+                && financeTemplate(station, draft.financeKind()).isPresent();
+        var template = Transactions.call(() -> write(station, draft, named.audience(), authorId, archived));
+        log.info("Library template {} created for {}{}", template.id(), station, archived ? ", archived" : "");
+        return detail(station, template.id());
+    }
+
+    /**
      * Creates a template a station is given from the start, such as its starter template for donation receipts.
      * Nobody is recorded as its author, and it may carry a finance kind.
      *
@@ -404,7 +427,16 @@ public class DocumentTemplateService {
             DocumentTemplateDraft draft,
             @Nullable RestrictionAudience audience,
             @Nullable Integer authorId) {
-        var written = templates.create(owner, draft, authorId);
+        return write(owner, draft, audience, authorId, false);
+    }
+
+    private DocumentTemplate write(
+            Owner owner,
+            DocumentTemplateDraft draft,
+            @Nullable RestrictionAudience audience,
+            @Nullable Integer authorId,
+            boolean archived) {
+        var written = templates.create(owner, draft, authorId, archived);
         writeContent(written.id(), draft.content());
         questions.write(written.id(), draft.questions());
         writeAudience(written.id(), audience);
