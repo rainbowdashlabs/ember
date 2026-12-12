@@ -87,7 +87,7 @@ jobs:
     # Only to catch a job that has genuinely wedged, which would otherwise sit for six hours. It is
     # far above anything a slow run has taken, on purpose: a run that is merely slow should finish
     # and go green rather than turn red and need starting again by hand.
-    timeout-minutes: 30
+    timeout-minutes: 45
     needs: prepare-images
     env:
       # Ryuk only removes the test containers of a run that died, and the runner is thrown away with
@@ -217,7 +217,7 @@ jobs:
         with:
           key: ${{ needs.prepare-images.outputs.key }}
       - name: Run the tests
-        timeout-minutes: 25
+        timeout-minutes: 40
         run: ./toolchain.sh be-suite ${{ matrix.suite }} --build-cache
       - name: Upload coverage data
         if: always()
