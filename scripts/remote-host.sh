@@ -229,13 +229,16 @@ action_set_slots() {
 }
 
 # Records that the checkout uses the image with the given tag, then builds it from the context the
-# local side uploaded unless it exists. Recording comes first, so prune-images keeps an image (and
-# its context) from the moment a checkout asks for it, not only after its first run. One build at a
-# time on the host, so two runs that need the same new image build it once. The build runs in the
-# slice like every run, because realising the nix shell can compile large packages from source on
-# every core the host has.
+# local side uploaded unless it exists, with every further KEY=value argument as a build argument.
+# Recording comes first, so prune-images keeps an image (and its context) from the moment a checkout
+# asks for it, not only after its first run. One build at a time on the host, so two runs that need
+# the same new image build it once. The build runs in the slice like every run, because installing
+# and unpacking packages takes every core it is given like any other work.
 action_ensure_image() {
-    local dir="$1" id="$2" tag="$3" context="$4" image="$IMAGE_REPO:$3" lock
+    local dir="$1" id="$2" tag="$3" context="$4" image="$IMAGE_REPO:$3" lock argument
+    shift 4
+    local -a build_args=()
+    for argument in "$@"; do build_args+=(--build-arg "$argument"); done
     printf '%s\n' "$tag" >"$dir/state/$id/image"
     docker image inspect "$image" >/dev/null 2>&1 && return 0
     [ -f "$context/docker/remote.Dockerfile" ] || die "the build context of $image is missing; run the command again"
@@ -245,7 +248,8 @@ action_ensure_image() {
     flock "$lock"
     if ! docker image inspect "$image" >/dev/null 2>&1; then
         echo "remote: building the build image $image once; this takes a while" >&2
-        docker build --cgroup-parent "$SLICE" -f "$context/docker/remote.Dockerfile" -t "$image" "$context" >&2
+        docker build --cgroup-parent "$SLICE" "${build_args[@]}" -f "$context/docker/remote.Dockerfile" \
+            -t "$image" "$context" >&2
     fi
     exec {lock}<&-
 }
@@ -444,17 +448,20 @@ action_run() {
 
     remove_run "$name"
     local status=0 inner='
-        lock_stamp="$1"; shift
-        if [ ! -d frontend/node_modules ] || [ "$(cat "$lock_stamp" 2>/dev/null)" != "$(sha1sum frontend/package-lock.json)" ]; then
+        stamp="$1" image="$2"; shift 2
+        installed="$(sha1sum frontend/package-lock.json) $image"
+        if [ ! -d frontend/node_modules ] || [ "$(cat "$stamp" 2>/dev/null)" != "$installed" ]; then
             ./toolchain.sh fe-install-clean || exit $?
-            sha1sum frontend/package-lock.json >"$lock_stamp"
+            ./toolchain.sh fe-e2e-install || exit $?
+            printf "%s\n" "$installed" >"$stamp"
         fi
         exec "$@"
     '
+    local -a stamp=("$dir/state/$id/frontend-install" "$tag")
     if [ "$tty" = 1 ]; then
-        docker run "${options[@]}" "$IMAGE_REPO:$tag" bash -c "$inner" remote-run "$dir/state/$id/package-lock.sha" "$@" || status=$?
+        docker run "${options[@]}" "$IMAGE_REPO:$tag" bash -c "$inner" remote-run "${stamp[@]}" "$@" || status=$?
     else
-        docker run "${options[@]}" "$IMAGE_REPO:$tag" bash -c "$inner" remote-run "$dir/state/$id/package-lock.sha" "$@" </dev/null || status=$?
+        docker run "${options[@]}" "$IMAGE_REPO:$tag" bash -c "$inner" remote-run "${stamp[@]}" "$@" </dev/null || status=$?
     fi
 
     : >"$finished"

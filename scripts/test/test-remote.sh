@@ -91,6 +91,28 @@ host_answer=fail
 expect_equal "a host manifest that did not arrive fails the sync back" "1" \
     "$(sync_back id "$uploaded" >/dev/null 2>&1; echo $?)"
 
+versions="$scratch/versions"
+mkdir -p "$versions/.github/workflows" "$versions/frontend" "$versions/docker"
+printf 'name: Verify\n\nenv:\n  JAVA_VERSION: 25\n  NODE_VERSION: "24"\n  TYPST_VERSION: 0.15.1\n' \
+    >"$versions/.github/workflows/verify.yml"
+printf '{\n  "packages": {\n    "node_modules/@playwright/test": {\n      "version": "1.64.1"\n    },\n    "node_modules/playwright": {\n      "version": "1.64.1",\n      "dev": true\n    }\n  }\n}\n' \
+    >"$versions/frontend/package-lock.json"
+printf 'FROM scratch\n' >"$versions/docker/remote.Dockerfile"
+printf '#!/bin/sh\n' >"$versions/docker/remote-entry.sh"
+ROOT="$versions"
+expect_equal "the image versions come from the workflow and the lock file, quotes stripped" \
+    "$(printf 'NODE_VERSION=24\nTYPST_VERSION=0.15.1\nPLAYWRIGHT_VERSION=1.64.1')" "$(image_versions)"
+tag_before="$(image_tag)"
+sed -i 's/0.15.1/0.16.0/' "$versions/.github/workflows/verify.yml"
+expect_equal "a new Typst version gives a new image tag" "different" \
+    "$([ "$(image_tag)" != "$tag_before" ] && echo different || echo same)"
+sed -i '/TYPST_VERSION/d' "$versions/.github/workflows/verify.yml"
+expect_fail "a version missing from the workflow is refused" "TYPST_VERSION is missing" image_versions
+printf '{\n  "packages": {}\n}\n' >"$versions/frontend/package-lock.json"
+printf '  TYPST_VERSION: 0.15.1\n' >>"$versions/.github/workflows/verify.yml"
+expect_fail "a lock file without Playwright is refused" "Playwright version is missing" image_versions
+ROOT="$repo"
+
 expect_equal "the checkout id is stable" "$(checkout_id)" "$(checkout_id)"
 expect_equal "the checkout id starts with the directory name" "repo-" "$(checkout_id | cut -c1-5)"
 

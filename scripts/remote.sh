@@ -140,12 +140,30 @@ checkout_id() {
 }
 
 image_files() {
-    printf '%s\n' docker/remote.Dockerfile docker/remote-entry.sh nix/nixpkgs.nix shell.nix
+    printf '%s\n' docker/remote.Dockerfile docker/remote-entry.sh
+}
+
+# The versions the build image installs, as KEY=value build arguments, from where CI and the frontend
+# already define them: Node and Typst from the Verify workflow, Playwright from the lock file.
+image_versions() {
+    local workflow="$ROOT/.github/workflows/verify.yml" key value
+    for key in NODE_VERSION TYPST_VERSION; do
+        value="$(sed -n "s/^  $key: *//p" "$workflow" | head -1 | tr -d "\"' ")"
+        [ -n "$value" ] || die "$key is missing from the env of .github/workflows/verify.yml"
+        printf '%s=%s\n' "$key" "$value"
+    done
+    value="$(awk '/^    "node_modules\/playwright": \{/ { found = 1; next }
+        found && /"version":/ { gsub(/[",]/, "", $2); print $2; exit }' "$ROOT/frontend/package-lock.json")"
+    [ -n "$value" ] || die "the Playwright version is missing from frontend/package-lock.json"
+    printf 'PLAYWRIGHT_VERSION=%s\n' "$value"
 }
 
 # The tag of the build image this checkout needs: a checksum of everything the image is built from.
 image_tag() {
-    image_files | while read -r file; do cat "$ROOT/$file"; done | sha256sum | cut -c1-16
+    {
+        image_files | while read -r file; do cat "$ROOT/$file"; done
+        image_versions
+    } | sha256sum | cut -c1-16
 }
 
 ensure_image() {
@@ -156,7 +174,9 @@ ensure_image() {
         ssh_host "mkdir -p $(quote "$context")"
         (cd "$ROOT" && image_files | rsync_host -q --files-from=- ./ "$EMBER_REMOTE_HOST:$context/")
     fi
-    host_action ensure-image "$EMBER_REMOTE_DIR" "$(checkout_id)" "$tag" "$context"
+    local -a versions
+    mapfile -t versions < <(image_versions)
+    host_action ensure-image "$EMBER_REMOTE_DIR" "$(checkout_id)" "$tag" "$context" "${versions[@]}"
     IMAGE_TAG="$tag"
 }
 

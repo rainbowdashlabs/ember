@@ -1,38 +1,60 @@
-# The build container of `./toolchain.sh remote`: the project's own nix shell, realised once at
-# image build time, plus the tools the toolchain needs around it (docker CLI with compose, rsync,
-# flock, git, jq for the script tests, veraPDF for the signing samples).
+# The build container of `./toolchain.sh remote`, built to match the environment CI verifies in, so
+# that green on the build host means what green in CI means.
 #
-# Every package comes from the nixpkgs pinned in nix/nixpkgs.nix, the same one the development shell
-# uses on every machine. The layers are ordered by cost: LibreOffice, which nixpkgs ships no binary
-# of and which compiles from source for about an hour, is realised first from the pin alone, so only
-# moving the pin rebuilds it; editing shell.nix or the tool list costs minutes.
+# Like the CI runners it is Ubuntu with Temurin 25, the same apt packages for the external tools the
+# backend shells out to (LibreOffice, pandoc, webp, qpdf), Typst from its own release and Node from its
+# own distribution in the versions the Verify workflow names, and the system libraries of Playwright's
+# Chromium for the Playwright version the frontend's lock file holds. The remote script reads those
+# three versions and passes them in, so they are never written down twice. The browser itself is
+# downloaded by `fe-e2e-install` into the caller's persistent home, as CI downloads it per run.
 #
-# The shell's environment is captured into /opt/ember/shell.env and sourced by the entry script, so
-# nothing evaluates nix at run time and the store can stay read-only for any user the container runs
-# as.
-FROM docker.io/nixos/nix:2.35.6
+# Around that come the tools the toolchain needs on a build host: the Docker CLI with compose and
+# buildx, git, rsync, flock, jq and the fonts documents fall back to. Everything is a prebuilt package,
+# so the image builds in minutes.
+FROM mirror.gcr.io/library/eclipse-temurin:25-jdk-noble
 
-ENV PATH=/opt/ember/tools/bin:${PATH}
+ARG NODE_VERSION
+ARG TYPST_VERSION
+ARG PLAYWRIGHT_VERSION
 
-COPY nix/nixpkgs.nix /opt/ember/nix/nixpkgs.nix
+ENV DEBIAN_FRONTEND=noninteractive
 
-RUN mkdir -p /opt/ember/roots \
-    && nix-build /opt/ember/nix/nixpkgs.nix -A libreoffice-still -o /opt/ember/roots/libreoffice
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libreoffice-core libreoffice-impress libreoffice-writer pandoc webp qpdf \
+        fonts-liberation fonts-dejavu-core \
+        ca-certificates curl gnupg git rsync util-linux jq unzip zip xz-utils procps python3 \
+    && install -m 0755 -d /etc/apt/keyrings \
+    && curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc \
+    && echo "deb [signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu noble stable" \
+        > /etc/apt/sources.list.d/docker.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends docker-ce-cli docker-compose-plugin docker-buildx-plugin \
+    && rm -rf /var/lib/apt/lists/*
 
-RUN nix-env -p /opt/ember/tools -f /opt/ember/nix/nixpkgs.nix -iA \
-        bashInteractive coreutils findutils gnugrep gnused gawk gnutar gzip xz which procps \
-        util-linux iproute2 cacert git rsync curl jq verapdf docker-client docker-compose \
-    && mkdir -p /usr/local/lib/docker/cli-plugins \
-    && ln -s "$(readlink -f /opt/ember/tools/bin/docker-compose)" /usr/local/lib/docker/cli-plugins/docker-compose
+RUN : "${TYPST_VERSION:?}" \
+    && case "$(uname -m)" in x86_64) arch=x86_64 ;; aarch64) arch=aarch64 ;; \
+        *) echo "remote build image: no Typst release for $(uname -m)" >&2; exit 1 ;; esac \
+    && curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-${arch}-unknown-linux-musl.tar.xz" \
+        | tar -xJ -C /usr/local/bin --strip-components=1 "typst-${arch}-unknown-linux-musl/typst" \
+    && typst --version
 
-COPY shell.nix /opt/ember/shell.nix
+RUN : "${NODE_VERSION:?}" \
+    && case "$(uname -m)" in x86_64) arch=x64 ;; aarch64) arch=arm64 ;; \
+        *) echo "remote build image: no Node release for $(uname -m)" >&2; exit 1 ;; esac \
+    && archive="$(curl -fsSL "https://nodejs.org/dist/latest-v${NODE_VERSION}.x/SHASUMS256.txt" \
+        | awk -v arch="$arch" '$2 ~ ("linux-" arch "\\.tar\\.xz$") { print $2 }')" \
+    && curl -fsSL "https://nodejs.org/dist/latest-v${NODE_VERSION}.x/${archive}" \
+        | tar -xJ -C /usr/local --strip-components=1 --exclude='*.md' --exclude=LICENSE \
+    && node --version
 
-RUN nix-shell /opt/ember/shell.nix --run 'export -p' \
-        | grep -vE '^declare -x (HOME|PWD|OLDPWD|SHLVL|TMPDIR|TMP|TEMP|TEMPDIR|NIX_BUILD_TOP|NIX_BUILD_CORES|TERM|HOSTNAME|_)=' \
-        > /opt/ember/shell.env \
-    && chmod -R a+rX /opt/ember
+RUN : "${PLAYWRIGHT_VERSION:?}" \
+    && apt-get update \
+    && npx --yes "playwright@${PLAYWRIGHT_VERSION}" install-deps chromium \
+    && rm -rf /var/lib/apt/lists/* /root/.npm
 
-COPY --chmod=755 docker/remote-entry.sh /usr/local/bin/ember-remote-entry
+COPY docker/remote-entry.sh /usr/local/bin/ember-remote-entry
+RUN chmod 755 /usr/local/bin/ember-remote-entry
 
 ENTRYPOINT ["/usr/local/bin/ember-remote-entry"]
 CMD ["bash"]
