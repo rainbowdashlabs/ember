@@ -649,7 +649,9 @@ class StationServiceTest extends RepositoryTestBase {
         assertFalse(service.isModuleEnabled(member.id(), StationModule.INVENTORY_SELF_CHECKS));
 
         stationRepo.setDisabledModules(home.id(), Set.of(StationModule.INVENTORY_LENDING));
-        assertEquals(Set.of(StationModule.INVENTORY_LENDING), service.findClusterStationDisabledModules(cluster.id()));
+        assertEquals(
+                Set.of(StationModule.INVENTORY_LENDING, StationModule.INVENTORY_RENTAL),
+                service.findClusterStationDisabledModules(cluster.id()));
         assertTrue(service.findClusterStationDisabledModules(-1).isEmpty());
 
         clusterRepo.setDeniedModules(cluster.id(), null, Set.of(StationModule.INVENTORY));
