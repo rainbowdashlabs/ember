@@ -269,7 +269,7 @@ public class LendingCatalog {
     }
 
     /**
-     * Several products at once over the same days, each as {@link #serveProduct} shows it, with the
+     * Several products at once over the same days, each as {@link #product} shows it, with the
      * claims and the address read once. An inventory not on offer is left out rather than refused.
      *
      * @param stationId the lending station
