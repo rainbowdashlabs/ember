@@ -104,6 +104,8 @@ jobs:
             tools: true
           - suite: testFinanceServices
             tools: true
+          - suite: testLendingServices
+            tools: true
           - suite: testPeopleRoutes
             tools: true
           - suite: testOther
