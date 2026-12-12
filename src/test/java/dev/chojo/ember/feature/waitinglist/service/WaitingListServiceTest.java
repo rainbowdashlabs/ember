@@ -31,6 +31,7 @@ import dev.chojo.ember.feature.members.service.UserTypeChangeService;
 import dev.chojo.ember.feature.notifications.service.Notifier;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.feature.waitinglist.entity.GuardianInput;
@@ -2663,5 +2664,26 @@ class WaitingListServiceTest extends RepositoryTestBase {
         var actual = service.findById(list).orElseThrow();
 
         assertFalse(service.belowJoinAge(actual, java.util.Optional.of(3)));
+    }
+
+    /**
+     * The membership is created when the trial begins and dated that day. Joining dates it anew to the day of
+     * joining, so the trial does not count as time in the station.
+     */
+    @Test
+    void joiningDatesTheMembershipToThatDay() {
+        var list = service.create(station.id(), "Join Date", "", null, 180, null, null, 5, false, true, null, null);
+        var entry =
+                service.createEntry(list.id(), "Dated", "Trial", guardians("Parent", "dated@test.com"), Map.of(), "");
+        var testing = service.moveToTesting(invite(entry.id()).id(), "");
+        stationMemberRepo.setJoinDate(testing.memberId(), LocalDate.of(2020, 1, 1));
+
+        var joined = service.moveToJoined(testing.id());
+
+        var today = LocalDate.now(
+                StationFormat.timezoneOf(stationRepo.findById(station.id()).orElseThrow()));
+        assertEquals(
+                today,
+                stationMemberRepo.findById(joined.memberId()).orElseThrow().joinDate());
     }
 }

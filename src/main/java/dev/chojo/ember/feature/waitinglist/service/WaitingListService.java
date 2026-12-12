@@ -919,6 +919,7 @@ public class WaitingListService implements TaskSource {
 
     /**
      * Move a TESTING entry to JOINED: remove testing group, set MEMBER type, assign join group,
+     * date the membership to the day of joining, so the trial does not count as membership,
      * and create guardian accounts for any guardian the trial did not already take on, which is the
      * case for an entry that went into testing before guardians arrived with the trial.
      *
@@ -947,6 +948,7 @@ public class WaitingListService implements TaskSource {
             if (joinGroupId != null) {
                 groupMemberships.joinAutomatically(joinGroupId, memberId);
             }
+            markJoinedToday(list.stationId(), memberId);
 
             createGuardianAccounts(entry, memberId, list);
         }
@@ -954,6 +956,12 @@ public class WaitingListService implements TaskSource {
         repository.updateEntryStatusWithTimestamp(entryId, WaitingListEntryStatus.JOINED, "joined_at");
         log.info("Moved waiting-list entry {} to joined on station {}", entryId, list.stationId());
         return repository.findEntryById(entryId).orElseThrow();
+    }
+
+    private void markJoinedToday(int stationId, int memberId) {
+        var today = LocalDate.now(
+                StationFormat.timezoneOf(stationRepository.findById(stationId).orElse(null)));
+        stationMemberRepository.setJoinDate(memberId, today);
     }
 
     /**
