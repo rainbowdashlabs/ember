@@ -5,6 +5,8 @@
  */
 package dev.chojo.ember;
 
+import com.github.dockerjava.api.model.ExposedPort;
+import com.github.dockerjava.api.model.Ports;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.utility.DockerImageName;
 
@@ -13,6 +15,9 @@ import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
 
 /**
  * Starts test containers one at a time across every Gradle test fork.
@@ -47,6 +52,9 @@ public final class TestContainers {
     private static final Path LOCK_FILE =
             Path.of(System.getProperty("java.io.tmpdir"), "ember-testcontainer-start.lock");
     private static final Object JVM_LOCK = new Object();
+    private static final String REMOTE_RUN_LABEL = "ember.remote.run";
+    private static final Set<GenericContainer<?>> JOINED =
+            Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
 
     private TestContainers() {}
 
@@ -59,6 +67,7 @@ public final class TestContainers {
         if (container.isRunning()) return;
         synchronized (JVM_LOCK) {
             if (container.isRunning()) return;
+            joinRemoteRun(container);
             try (FileChannel channel =
                             FileChannel.open(LOCK_FILE, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
                     FileLock ignored = channel.lock()) {
@@ -68,5 +77,37 @@ public final class TestContainers {
             }
             Runtime.getRuntime().addShutdownHook(new Thread(container::stop));
         }
+    }
+
+    /**
+     * Ties the container to the remote build it runs in, when it runs in one; a second call for the
+     * same container does nothing.
+     *
+     * <p>A remote build runs in a resource slice that keeps part of the build host free. The containers
+     * a test starts are created by the host's Docker daemon, not by the build container, so they are
+     * placed under the cgroup parent named by {@code EMBER_CGROUP_PARENT}, or they would escape the
+     * slice's limits. They carry the run's name from {@code EMBER_REMOTE_RUN} as a label, so the host
+     * can remove them when the run is killed and the shutdown hook that stops them never runs. Their
+     * ports are published on the host's loopback only, because a port Docker publishes on every
+     * interface passes the host's firewall, and the build host is a server. Unset, as locally and in
+     * CI, the container is left as it is.
+     *
+     * @param container the container to tie, before it is started
+     */
+    public static void joinRemoteRun(GenericContainer<?> container) {
+        var run = System.getenv("EMBER_REMOTE_RUN");
+        if (run == null || run.isBlank() || !JOINED.add(container)) return;
+        var parent = System.getenv("EMBER_CGROUP_PARENT");
+        container.withLabel(REMOTE_RUN_LABEL, run);
+        container.withCreateContainerCmdModifier(cmd -> {
+            var hostConfig = cmd.getHostConfig();
+            if (hostConfig == null) return;
+            if (parent != null && !parent.isBlank()) hostConfig.withCgroupParent(parent);
+            var exposed = cmd.getExposedPorts();
+            if (exposed == null || exposed.length == 0) return;
+            var bindings = new Ports();
+            for (ExposedPort port : exposed) bindings.bind(port, Ports.Binding.bindIp("127.0.0.1"));
+            hostConfig.withPortBindings(bindings);
+        });
     }
 }

@@ -112,7 +112,8 @@ services:
       POSTGRES_USER: ember
       POSTGRES_PASSWORD: ember
     ports:
-      - "${EMBER_E2E_DB_PORT:-5434}:5432"
+      - "${EMBER_E2E_BIND:-}${EMBER_E2E_DB_PORT:-5434}:5432"
+    cgroup_parent: ${EMBER_CGROUP_PARENT:-}
     volumes:
       - ember-e2e-data:/var/lib/postgresql
     profiles:
@@ -132,7 +133,8 @@ services:
       context: ..
       dockerfile: docker/backend.dev.Dockerfile
     ports:
-      - "${EMBER_E2E_API_PORT:-8899}:8080"
+      - "${EMBER_E2E_BIND:-}${EMBER_E2E_API_PORT:-8899}:8080"
+    cgroup_parent: ${EMBER_CGROUP_PARENT:-}
     environment:
       DB_HOST: postgres-e2e
       DB_PORT: "5432"
@@ -216,7 +218,8 @@ services:
       context: ..
       dockerfile: docker/backend.dev.Dockerfile
     ports:
-      - "${EMBER_E2E_PEER_PORT:-8898}:8080"
+      - "${EMBER_E2E_BIND:-}${EMBER_E2E_PEER_PORT:-8898}:8080"
+    cgroup_parent: ${EMBER_CGROUP_PARENT:-}
     environment:
       DB_HOST: postgres-e2e
       DB_PORT: "5432"
@@ -266,6 +269,7 @@ services:
   # write into the same bucket and the same share.
   rustfs-e2e:
     <<: *rustfs
+    cgroup_parent: ${EMBER_CGROUP_PARENT:-}
     networks:
       - e2e
     volumes:
@@ -275,6 +279,7 @@ services:
 
   rustfs-e2e-init:
     <<: *rustfs-init
+    cgroup_parent: ${EMBER_CGROUP_PARENT:-}
     networks:
       - e2e
     environment:
@@ -286,6 +291,7 @@ services:
 
   sftp-e2e:
     <<: *sftp
+    cgroup_parent: ${EMBER_CGROUP_PARENT:-}
     networks:
       - e2e
     volumes:
@@ -297,6 +303,7 @@ services:
 
   smb-e2e:
     <<: *smb
+    cgroup_parent: ${EMBER_CGROUP_PARENT:-}
     networks:
       - e2e
     volumes:

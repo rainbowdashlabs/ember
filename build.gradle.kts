@@ -393,6 +393,7 @@ tasks {
         dependsOn("compileTestJava")
         mainClass = "dev.chojo.ember.tracking.DataTrackingRefreshCli"
         classpath = sourceSets.test.get().runtimeClasspath
+        environment("TESTCONTAINERS_RYUK_DISABLED", "true")
     }
 
     register<JavaExec>("generateApiSpec") {

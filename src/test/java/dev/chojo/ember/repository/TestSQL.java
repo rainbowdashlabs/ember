@@ -51,6 +51,7 @@ public class TestSQL {
                 .withEnv("POSTGRES_PASSWORD", pw)
                 .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*", 2))
                 .withStartupAttempts(4);
+        TestContainers.joinRemoteRun(self);
         self.start();
         return self;
     }

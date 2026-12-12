@@ -72,6 +72,26 @@ e2e_environment() {
     export E2E_PEER_URL="http://localhost:$EMBER_E2E_PEER_PORT"
 }
 
+# Stops before anything starts when a container of another compose project publishes a port of this
+# checkout's block. The block comes from a checksum of the path, so two checkouts can land on the
+# same one; without this the second stack fails half way up, or the stories talk to the other
+# checkout's backend. The web port is not checked: the frontend under test is a process of the
+# checkout, not a container, and Playwright refuses a taken port on its own. A Docker that cannot be
+# asked is no reason to refuse.
+e2e_ports_free() {
+    command -v docker >/dev/null 2>&1 || return 0
+    local port project name
+    for port in "$EMBER_E2E_API_PORT" "$EMBER_E2E_PEER_PORT" "$EMBER_E2E_DB_PORT"; do
+        IFS='|' read -r project name < <(docker ps --filter "publish=$port" \
+            --format '{{.Label "com.docker.compose.project"}}|{{.Names}}' 2>/dev/null | head -1) || true
+        if [ -n "${name:-}" ] && [ "$project" != "$COMPOSE_PROJECT_NAME" ]; then
+            echo "toolchain: port $port of this checkout's end-to-end block is taken by '$name'." >&2
+            echo "           Stop that stack, or run from a checkout at another path." >&2
+            exit 1
+        fi
+    done
+}
+
 # The compose files the e2e profile is brought up from. With E2E_PREBUILT set, the backend comes from
 # a distribution `./gradlew installDist` has already built rather than being compiled again inside
 # its container, which is what a runner wants and a developer with warm caches does not.
@@ -405,6 +425,10 @@ fi
 # it inherits this.
 case "$cmd" in
     fe-e2e* | docker-e2e*) e2e_environment ;;
+esac
+case "$cmd" in
+    fe-e2e | fe-e2e-group | fe-e2e1 | fe-e2e-ssr | fe-e2e-built | fe-e2e-fresh | docker-e2e | docker-e2e-restart)
+        e2e_ports_free ;;
 esac
 
 case "$cmd" in

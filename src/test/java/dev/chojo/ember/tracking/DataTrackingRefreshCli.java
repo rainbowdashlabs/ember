@@ -39,6 +39,7 @@ public final class DataTrackingRefreshCli {
                 .withUsername("test")
                 .withPassword("test")
                 .withStartupAttempts(4)) {
+            TestContainers.joinRemoteRun(container);
             container.start();
             log.info("Container running at {}:{}", container.getHost(), container.getFirstMappedPort());
 
