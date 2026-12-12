@@ -64,10 +64,10 @@ function onQuestionCountChange(value: number | undefined) {
 </script>
 
 <template>
-  <div class="flex flex-col sm:flex-row gap-2 items-start sm:items-center p-3 rounded border border-bg-light-accent dark:border-bg-dark-accent">
+  <div class="flex flex-col sm:flex-row sm:flex-wrap gap-2 items-start sm:items-center p-3 rounded border border-bg-light-accent dark:border-bg-dark-accent">
     <SelectInput
         :model-value="String(catalogId ?? '')"
-        class="flex-1"
+        class="w-full sm:w-auto sm:flex-[1_0_12rem]"
         @update:model-value="onCatalogChange"
     >
       <option value="">{{ t('quiz.sections.selectCatalog') }}</option>
