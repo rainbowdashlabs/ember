@@ -2,10 +2,11 @@
 
 ## v26.28.3
 
-Test runs choose their examinees by role, group and tag with an And/Or switch, and an open run takes in further members or lets go of some.
+Test runs choose their examinees by role, group and tag with an And/Or switch, and an open run takes in further members or lets go of some. The caregiver key of the attendance billing bills a set number of caregivers for the first group of children.
 
 ### Improvements
 
+- **Caregiver key with a first group.** The billed attendance report sets how many caregivers the first group of children bills, and every further started group bills one more. The defaults are ten children per caregiver and two caregivers for the first group: two up to ten children, three from eleven and four from twenty-one. Saved filters keep billing as before. An attendance sheet can bill every caregiver present with all their hours, whatever the number of children, for example at a training for caregivers only.
 - **Examinees of a test run.** Role, group and tag choices for a test run combine with an And/Or switch, as in other audience pickers. Before, they always combined with Or, without any indication. Members picked one by one are always included. While a run is open, further members are added the same way, and a member is removed from it. Removing a member deletes the results recorded for them, and the confirmation points this out.
 
 ### Fixes
@@ -14,11 +15,7 @@ Test runs choose their examinees by role, group and tag with an And/Or switch, a
 
 ## v26.28.2
 
-Quiz catalogs can be opened to the quiz block of the public website. The caregiver key of the attendance billing bills a set number of caregivers for the first group of children.
-
-### Improvements
-
-- **Caregiver key with a first group.** The billed attendance report sets how many caregivers the first group of children bills, and every further started group bills one more. The defaults are ten children per caregiver and two caregivers for the first group: two up to ten children, three from eleven and four from twenty-one. Saved filters keep billing as before. An attendance sheet can bill every caregiver present with all their hours, whatever the number of children, for example at a training for caregivers only.
+Quiz catalogs can be opened to the quiz block of the public website. Monitoring pages show correct API response times and name every kind of stored file.
 
 ### Fixes
 
