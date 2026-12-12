@@ -19,13 +19,14 @@ import TransitionConfirmModal from './detailview/TransitionConfirmModal.vue'
 import InviteEntryModal from './detailview/InviteEntryModal.vue'
 import type {
   MemberGroup,
+  UserTag,
   WaitingList,
   WaitingListEntryWithScore,
   WaitingListField,
   WaitingListInvite,
 } from '@/api/generated/schema'
 import {StationPermission} from '@/api/generated/schema'
-import { waitingList, memberGroups } from '@/api'
+import { waitingList, memberGroups, userTags } from '@/api'
 import { useSession } from '@/composables/useSession'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import { markShownAsSeen } from './detailview/markShownAsSeen'
@@ -55,6 +56,7 @@ const entries = ref<WaitingListEntryWithScore[]>([])
 const invites = ref<WaitingListInvite[]>([])
 const fields = ref<WaitingListField[]>([])
 const groups = ref<MemberGroup[]>([])
+const tags = ref<UserTag[]>([])
 const { message: success, flash } = useFlashMessage(3000)
 
 const sortedEntries = computed(() =>
@@ -118,18 +120,20 @@ const sectionActions = computed(() => ({
 }))
 
 const {loading, failure} = useAsyncLoader(async () => {
-  const [listData, entryData, inviteData, fieldData, groupData] = await Promise.all([
+  const [listData, entryData, inviteData, fieldData, groupData, tagData] = await Promise.all([
     waitingList.getById(listId.value),
     waitingList.listEntries(listId.value),
     waitingList.listInvites(listId.value),
     waitingList.listFields(listId.value),
     memberGroups.listGroups(),
+    userTags.listTags(),
   ])
   list.value = listData
   entries.value = entryData
   invites.value = inviteData
   fields.value = fieldData
   groups.value = groupData
+  tags.value = tagData
   markShownAsSeen(listId.value, entryData)
 })
 
@@ -228,6 +232,7 @@ function showFailure(reported: Failure) {
         :list-id="listId"
         :fields="fields"
         :groups="groups"
+        :tags="tags"
         :invites="invites"
         :entry-groups="entryGroups"
         :visible-field-ids="visibleFieldIds"

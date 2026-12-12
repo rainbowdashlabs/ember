@@ -22,7 +22,7 @@ defineProps<{
   <WaitingListsGrid v-if="section === 'lists'" :lists="waitlist.lists ?? []" :linked="false"/>
 
   <OverviewSection v-else-if="section === 'settings'" :list="waitlist.list" :list-id="waitlist.list.id"
-                   :fields="waitlist.fields" :groups="waitlist.groups" readonly/>
+                   :fields="waitlist.fields" :groups="waitlist.groups" :tags="[]" readonly/>
 
   <PendingSection v-else-if="section === 'pending'" :entries="waitlist.pending" :fields="waitlist.fields"/>
 
