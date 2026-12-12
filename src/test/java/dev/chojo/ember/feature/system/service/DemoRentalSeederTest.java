@@ -500,11 +500,17 @@ class DemoRentalSeederTest extends DemoTestBase {
             assertEquals(2, reissued.size());
             assertFalse(claimOf(station, reissued.getFirst()).cancelled());
             assertTrue(claimOf(station, reissued.getLast()).cancelled());
+            var reissuedIds = reissued.stream().map(LoanInvoice::invoiceId).toList();
+            assertEquals(
+                    reissuedIds.stream().collect(Collectors.toMap(id -> id, id -> byGuest.get("Musikverein Harmonie"))),
+                    invoiceRecords.requestsOf(reissuedIds),
+                    "both invoices lead back to their loan");
             var issued = invoiceRecords
                     .findByRequest(byGuest.get("Sportverein Musterstadt"))
                     .getFirst();
             assertEquals(ClaimState.OPEN, claimOf(station, issued).state());
         }
+        assertTrue(invoiceRecords.requestsOf(List.of()).isEmpty());
         verify(mail, never())
                 .sendLendingGuestEmail(
                         anyInt(), anyString(), anyString(), anyString(), anyString(), anyString(), any(), any(), any());
