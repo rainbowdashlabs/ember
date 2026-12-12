@@ -5,7 +5,7 @@
  */
 import {describe, expect, it} from 'vitest'
 import type {ProfileField} from '@/api/generated/schema'
-import {memberColumns} from './memberColumns'
+import {cellFields, memberColumns} from './memberColumns'
 
 function field(id: number, fieldType: string): ProfileField {
     return {id, name: `Frage ${id}`, fieldType, config: {}} as unknown as ProfileField
@@ -17,6 +17,7 @@ const sources = {
     tagsOf: () => [],
     answerOf: () => null,
     stationLocalColumns: false,
+    registerColumns: true,
 }
 
 describe('memberColumns', () => {
@@ -32,5 +33,20 @@ describe('memberColumns', () => {
 
         expect(joined?.type).toBe('date')
         expect(joined?.defaultVisible).toBe(false)
+    })
+
+    it('leaves the address and the day of joining to readers of the register', () => {
+        const keys = memberColumns([field(1, 'TEXT')], {...sources, registerColumns: false}).map(column => column.key)
+
+        expect(keys).toEqual(['name', 'userType', '1'])
+    })
+
+    it('gives a lister a cell wherever an answer was sent, and a register reader wherever the question is asked', () => {
+        const questions = [{id: 1}, {id: 2}, {id: 3}]
+        const asked = (id: number) => id !== 3
+        const answered = (id: number) => id === 3
+
+        expect(cellFields(questions, false, asked, answered).map(q => q.id)).toEqual([1, 2])
+        expect(cellFields(questions, true, asked, answered).map(q => q.id)).toEqual([3])
     })
 })

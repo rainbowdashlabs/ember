@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:f29a448463e9c74c04d45191dde80eca76b0019b36861bef9a7f393116363b19",
-  "generatedAt": "2026-12-11T01:46:41Z",
+  "schemaHash": "sha256:301c4532cf1eece3bec5f3ae0420d497ee5c97570bbec2e0d666d93b57f2ed59",
+  "generatedAt": "2026-12-12T01:31:09Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -8391,7 +8391,7 @@
           "type": "text",
           "nullable": false,
           "verified": true,
-          "description": "MEMBER for the member the document is about, GUARDIAN for a guardian whose data it holds."
+          "description": "MEMBER for the member the document is about, GUARDIAN for a guardian, ISSUER for the issuer and CREATOR for whoever created it, where the document holds their data."
         }
       ],
       "foreignKeys": [
@@ -8705,7 +8705,7 @@
       "description": "A template turned into a PDF for one member at a time, kept by a station (station_id) or by an association for all its stations (cluster_id). Never deleted, only archived, so every generated document keeps pointing at the template it came from."
     },
     "document_template_field": {
-      "tableHash": "sha256:bfd1f9c944426d5f119c9170b8a2bd199088cf5cec53f1af7f7fc39b134e7fda",
+      "tableHash": "sha256:99cf1f9b249036c5b57cfa80c946915196efecc0b5985bf5087e225372f265b0",
       "columns": [
         {
           "name": "id",
@@ -8860,6 +8860,13 @@
           "nullable": false,
           "verified": true,
           "description": "Whether a text field prints at its size however long the value is, running past its box, instead of shrinking the value to fit. Set on the fields of a template made from a Word form, whose gaps are only as wide as their blank."
+        },
+        {
+          "name": "check_condition",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "For a check field: the formula over the template's placeholders that prints the cross where it holds, such as member.gender == \"divers\". NULL prints the cross where the filled text means yes."
         }
       ],
       "foreignKeys": [
@@ -8884,7 +8891,7 @@
       "description": "The fields drawn on the pages of a PDF template. They are kept across new uploads of the PDF, so a new version can be checked against them."
     },
     "document_template_form_binding": {
-      "tableHash": "sha256:9c411435c72b32997a5aa59ff7bc5fa2be8e987bbd691f91f488d679b3ee7aab",
+      "tableHash": "sha256:52874613ef29db4f4b43614e92fa3e8e7667cef09c82b999446c0befe5c051fa",
       "columns": [
         {
           "name": "template_id",
@@ -8906,6 +8913,13 @@
           "nullable": false,
           "verified": true,
           "description": "The text with placeholders written as {{key}}. A check box is ticked where the filled text says yes."
+        },
+        {
+          "name": "check_condition",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "For a check box: the formula over the template's placeholders that ticks the box where it holds. NULL ticks it where the filled text means yes."
         }
       ],
       "foreignKeys": [
@@ -36906,6 +36920,60 @@
       },
       "description": "Manager acknowledgements of profile field changes."
     },
+    "profile_field_group_access": {
+      "feature": "members",
+      "scope": "STATION",
+      "tableHash": "sha256:38231af03138113300a0e653c95ef8c26e57bc13654924e3cf4c9fa23a5770f2",
+      "columns": [
+        {
+          "name": "field_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The station profile field the group looks after."
+        },
+        {
+          "name": "group_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The member group looking after it, of the same station as the field."
+        },
+        {
+          "name": "access",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "READ to read the answers, EDIT to read and write them."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "field_id",
+          "refTable": "profile_field",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "group_id",
+          "refTable": "member_group",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Names no person: which group looks after a question, not anybody's answer to it"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no person, so an account leaving has nothing to remove here"
+      },
+      "description": "Member groups that look after a profile field: they read its answers of every member it is asked of, and with EDIT write them, without reading the rest of the profile."
+    },
     "profile_field_set": {
       "feature": "members",
       "scope": "STATION",
@@ -44730,7 +44798,7 @@
     "waiting_list": {
       "feature": "waitinglist",
       "scope": "STATION",
-      "tableHash": "sha256:1d9cb56a8644e17dae71c1d7d3ca9fc54b238727856d70b496c60e018ee3fb73",
+      "tableHash": "sha256:083eab600b7e68a9e95e65e5a9745ddd687a1a140e03179fdf9886514692496d",
       "columns": [
         {
           "name": "id",
@@ -44841,12 +44909,25 @@
           "nullable": false,
           "verified": true,
           "description": "True where the list writes to the people on it, which is the state of every list existing before this column. False where it sends nothing at all: a public registration lands without a confirmation link, an invitation is passed on by hand, and the confirmation cycle with its reminders, its warning and its removal does not run."
+        },
+        {
+          "name": "join_tag_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "Tag given to members when they join the station from this list."
         }
       ],
       "foreignKeys": [
         {
           "column": "join_group_id",
           "refTable": "member_group",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "join_tag_id",
+          "refTable": "user_tag",
           "refColumn": "id",
           "onDelete": "SET NULL"
         },

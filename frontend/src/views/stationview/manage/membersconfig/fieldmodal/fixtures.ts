@@ -11,15 +11,15 @@ export const PRONOUN_OFFER = pronounOffer([
     {
         language: DocumentLanguage.DE,
         code: 'de',
-        roles: [PronounRole.SUBJECT, PronounRole.OBJECT, PronounRole.DATIVE, PronounRole.POSSESSIVE],
-        male: {subject: 'er', object: 'ihn', dative: 'ihm', possessive: 'sein'},
-        female: {subject: 'sie', object: 'sie', dative: 'ihr', possessive: 'ihr'},
+        roles: [PronounRole.SUBJECT, PronounRole.OBJECT, PronounRole.DATIVE, PronounRole.POSSESSIVE, PronounRole.SALUTATION],
+        male: {subject: 'er', object: 'ihn', dative: 'ihm', possessive: 'sein', salutation: 'Herr'},
+        female: {subject: 'sie', object: 'sie', dative: 'ihr', possessive: 'ihr', salutation: 'Frau'},
     },
     {
         language: DocumentLanguage.EN,
         code: 'en',
-        roles: [PronounRole.SUBJECT, PronounRole.OBJECT, PronounRole.POSSESSIVE],
-        male: {subject: 'he', object: 'him', dative: null, possessive: 'his'},
-        female: {subject: 'she', object: 'her', dative: null, possessive: 'her'},
+        roles: [PronounRole.SUBJECT, PronounRole.OBJECT, PronounRole.POSSESSIVE, PronounRole.SALUTATION],
+        male: {subject: 'he', object: 'him', dative: null, possessive: 'his', salutation: 'Mr'},
+        female: {subject: 'she', object: 'her', dative: null, possessive: 'her', salutation: 'Ms'},
     },
 ])

@@ -34,18 +34,22 @@ export interface PlaceholderOffer {
 }
 
 /**
- * The placeholders a place in the editor offers.
+ * The placeholders a place in the editor offers. A key templates wrote before, which still prints but has
+ * given way to another, is known for its label and not offered.
  *
  * @param placeholders the placeholders the template can name
  * @param offer        what may stand there
  */
 export function offeredPlaceholders(placeholders: readonly Placeholder[], offer: PlaceholderOffer): Placeholder[] {
-    return placeholders.filter(placeholder => !(offer.legal && placeholder.informal))
+    return placeholders.filter(placeholder => placeholder.offered && !(offer.legal && placeholder.informal))
 }
 
-/** The categories that read the member a document is about, which a finance document has none of. */
+/**
+ * The categories that read the member a document is about or their guardians, which a finance document has
+ * none of. The issuer and whoever creates the document are known without a member.
+ */
 const PERSON_CATEGORIES: readonly PlaceholderCategory[] = [
-    PlaceholderCategory.MEMBER, PlaceholderCategory.PRONOUNS, PlaceholderCategory.GUARDIAN1, PlaceholderCategory.GUARDIAN2,
+    PlaceholderCategory.MEMBER, PlaceholderCategory.GUARDIAN1, PlaceholderCategory.GUARDIAN2,
 ]
 
 /** The kinds of template that may print the values of a loan: an invoice issued for one, and a rental agreement. */

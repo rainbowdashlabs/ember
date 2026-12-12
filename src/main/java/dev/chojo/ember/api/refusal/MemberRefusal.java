@@ -998,7 +998,25 @@ public enum MemberRefusal implements Refusal {
             271, HttpStatus.CONFLICT, "That person declined lately, so they are not asked again yet"),
 
     /** A second invitation by name of the same account into the station within a day. */
-    INVITE_ACCOUNT_INVITED_LATELY(272, HttpStatus.TOO_MANY_REQUESTS, "That person was invited from here today already");
+    INVITE_ACCOUNT_INVITED_LATELY(272, HttpStatus.TOO_MANY_REQUESTS, "That person was invited from here today already"),
+
+    /** An answer written by somebody who reaches the member only through the fields their groups look after. */
+    PROFILE_FIELD_NOT_LOOKED_AFTER(
+            273,
+            HttpStatus.FORBIDDEN,
+            "You may only change the answers to the fields your groups look after, so nothing was saved"),
+
+    /** A group given more of a field's answers than the one configuring it may reach themselves. */
+    FIELD_CARE_GRANTS_MORE_THAN_YOURS(
+            274,
+            HttpStatus.FORBIDDEN,
+            "You may only let a group read answers you may read and change answers you may change, so nothing was saved"),
+
+    /** A rule for a tag that a waiting list gives to the people it takes in. */
+    RULE_TAG_HANDED_OUT(
+            275,
+            HttpStatus.CONFLICT,
+            "This tag is given to people on joining, so it cannot take its members from a rule");
 
     private final Definition definition;
 

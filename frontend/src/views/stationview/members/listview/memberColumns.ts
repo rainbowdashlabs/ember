@@ -22,6 +22,8 @@ export interface MemberColumnSources {
     answerOf: (memberId: number, fieldId: number) => CellValue
     /** Whether groups and tags are columns, which they are only on one station's own list. */
     stationLocalColumns: boolean
+    /** Whether the address and the day of joining are columns, which they are for readers of the register. */
+    registerColumns: boolean
 }
 
 /** The kind a member counts as when one question is put to several of them. */
@@ -66,6 +68,20 @@ function fieldColumn(field: ProfileField, sources: MemberColumnSources): TableCo
     }
 }
 
+/**
+ * The questions a member has a cell for. A reader of the register has one for every question the member's kind
+ * is asked; a reader who may only list members is sent no kinds, but the server sends an answer only where a
+ * question is asked of the member, so a sent answer marks the question as theirs.
+ */
+export function cellFields<F extends {id: number}>(
+    fields: readonly F[],
+    listsOnly: boolean,
+    isAsked: (fieldId: number) => boolean,
+    isAnswered: (fieldId: number) => boolean,
+): F[] {
+    return fields.filter(field => listsOnly ? isAnswered(field.id) : isAsked(field.id))
+}
+
 /** Whether a question is answered at all, which a heading or a spacer in the form never is. */
 export function holdsAnswer(field: Pick<ProfileField, 'fieldType'>): boolean {
     return field.fieldType !== FieldType.SECTION && field.fieldType !== FieldType.SPACER
@@ -80,8 +96,10 @@ export function memberColumns(fields: readonly ProfileField[], sources: MemberCo
     return [
         memberNameColumn(t),
         {key: 'userType', label: t('membersList.colRole'), type: ColumnTypes.ENUM, value: member => member.userType, options: userTypeOptions()},
-        {key: 'email', label: t('membersList.colEmail'), type: ColumnTypes.TEXT, value: member => member.email},
-        {key: 'joinDate', label: t('membersList.colJoinDate'), type: ColumnTypes.DATE, value: member => member.joinDate, defaultVisible: false},
+        ...(sources.registerColumns ? [
+            {key: 'email', label: t('membersList.colEmail'), type: ColumnTypes.TEXT, value: (member: RosterMember) => member.email},
+            {key: 'joinDate', label: t('membersList.colJoinDate'), type: ColumnTypes.DATE, value: (member: RosterMember) => member.joinDate, defaultVisible: false},
+        ] : []),
         ...(sources.stationLocalColumns ? [
             {key: 'groups', label: t('membersList.colGroups'), type: ColumnTypes.TEXT, value: (member: RosterMember) => sources.groupsOf(member.id)},
             {key: 'tags', label: t('membersList.colTags'), type: ColumnTypes.TEXT, value: (member: RosterMember) => sources.tagsOf(member.id)},

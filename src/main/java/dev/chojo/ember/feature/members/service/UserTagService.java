@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.members.service;
 
 import dev.chojo.ember.api.UserSession;
 import dev.chojo.ember.api.refusal.MemberRefusal;
+import dev.chojo.ember.api.refusal.Refusal;
 import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.event.events.MemberDisplayChanged;
@@ -151,6 +152,48 @@ public class UserTagService {
         Transactions.run(() -> tagRepository.setMembers(tagId, memberIds));
         log.info("User tag members set: tag={}, count={}", tagId, memberIds.size());
         tag.ifPresent(found -> eventBus.publish(StationAudienceChanged.at(found.stationId())));
+    }
+
+    /**
+     * Gives a member a tag on their own, as joining from a waiting list does. A tag that takes its members from a
+     * rule is left alone, since the rule decides who carries it, and so is a tag of another station.
+     *
+     * @param tagId    the tag
+     * @param memberId the member
+     */
+    public void tagAutomatically(int tagId, int memberId) {
+        var tag = tagRepository.findById(tagId).orElse(null);
+        if (tag == null) return;
+        if (ruleRepository.hasRule(RuleOwner.tag(tagId))) {
+            log.info("Member {} was not given tag {}: a rule decides who carries it", memberId, tagId);
+            return;
+        }
+        tagRepository.addMember(tagId, memberId);
+        log.info("Member {} was given tag {} on joining", memberId, tagId);
+        eventBus.publish(StationAudienceChanged.at(tag.stationId()));
+    }
+
+    /**
+     * Refuses a tag that people would be given on joining where it is not the station's or takes its members
+     * from a rule, and a caller who would thereby move people through the rules asking about it into a group
+     * granting more than they hold. Checked where the setting is saved, so the manager learns of it rather
+     * than somebody joining later.
+     *
+     * @param stationId  the station of the setting
+     * @param tagId      the tag, or null where none is given
+     * @param notHere    the refusal for a tag of another station, or one that is gone
+     * @param keptByRule the refusal for a tag that takes its members from a rule
+     * @param by         who is asking
+     */
+    public void requireHandOut(
+            int stationId, @Nullable Integer tagId, Refusal notHere, Refusal keptByRule, UserSession by) {
+        if (tagId == null) return;
+        tagRepository
+                .findById(tagId)
+                .filter(tag -> tag.stationId() == stationId)
+                .orElseThrow(notHere::raise);
+        if (ruleRepository.hasRule(RuleOwner.tag(tagId))) throw keptByRule.raise();
+        memberships.requireMayChangeThroughRules(stationId, RuleOwner.tag(tagId), by);
     }
 
     /**

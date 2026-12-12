@@ -9,7 +9,7 @@ import {defineComponent} from 'vue'
 import {describe, expect, it, vi} from 'vitest'
 import type {EditableField, EditableFieldRequest} from '@/api/profileFields'
 import {OfferedFieldTypes} from '@/api/fieldTypes'
-import {FieldType, type ProfileFieldAssignment, type ProfileFieldScope} from '@/api/generated/schema'
+import {FieldCareAccess, FieldType, type ProfileFieldAssignment, type ProfileFieldScope} from '@/api/generated/schema'
 import {STATION_ROLES, useFieldsConfig, type FieldsPort} from './useFieldsConfig'
 
 function field(id: number, name: string, fieldType: FieldType = FieldType.BIRTH_DATE): EditableField {
@@ -372,5 +372,54 @@ describe('useFieldsConfig', () => {
 
     expect(update).toHaveBeenNthCalledWith(1, 1, expect.anything(), false)
     expect(update).toHaveBeenNthCalledWith(2, 1, expect.anything(), true)
+  })
+
+  /** The groups looking after a question are written once the question is, the new one's under its new id. */
+  it('writes the caretakers after the question', async () => {
+    const setCaretakers = vi.fn(async () => undefined)
+    const create = vi.fn(async () => field(42, 'Juleica'))
+    const config = configOver({...portOf(licenceQuestions(), []), create, setCaretakers})
+    await config.reload()
+
+    config.openAddField()
+    await config.saveField({name: 'Juleica', fieldType: FieldType.DATE}, [{groupId: 4, access: FieldCareAccess.EDIT}])
+
+    expect(setCaretakers).toHaveBeenCalledWith(42, [{groupId: 4, access: FieldCareAccess.EDIT}])
+  })
+
+  /** Saving again after the groups could not be written changes the new question rather than creating it twice. */
+  it('edits a new question from the moment it exists', async () => {
+    const setCaretakers = vi.fn()
+      .mockRejectedValueOnce(new Error('group gone'))
+      .mockResolvedValueOnce(undefined)
+    const create = vi.fn(async () => field(42, 'Juleica'))
+    const update = vi.fn(async () => undefined)
+    const config = configOver({...portOf(licenceQuestions(), []), create, update, setCaretakers})
+    await config.reload()
+    const caretakers = [{groupId: 4, access: FieldCareAccess.READ}]
+
+    config.openAddField()
+    await config.saveField({name: 'Juleica', fieldType: FieldType.DATE}, caretakers)
+    await config.saveField({name: 'Juleica', fieldType: FieldType.DATE}, caretakers)
+
+    expect(create).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(42, expect.anything(), false)
+    expect(setCaretakers).toHaveBeenLastCalledWith(42, caretakers)
+  })
+
+  /** An edited question keeps its id, and the groups are written under it; untouched groups are not written. */
+  it('writes the caretakers of an edited question under its id, and only where they changed', async () => {
+    const setCaretakers = vi.fn(async () => undefined)
+    const config = configOver({...portOf(licenceQuestions(), []), setCaretakers})
+    await config.reload()
+    const flag = config.allFields.value[0]!
+
+    config.openEditField(flag)
+    await config.saveField({name: flag.name, fieldType: flag.fieldType}, [{groupId: 4, access: FieldCareAccess.EDIT}])
+    config.openEditField(flag)
+    await config.saveField({name: flag.name, fieldType: flag.fieldType})
+
+    expect(setCaretakers).toHaveBeenCalledTimes(1)
+    expect(setCaretakers).toHaveBeenCalledWith(flag.id, [{groupId: 4, access: FieldCareAccess.EDIT}])
   })
 })

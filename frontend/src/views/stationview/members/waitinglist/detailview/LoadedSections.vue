@@ -12,6 +12,7 @@ import FinishedSection from './FinishedSection.vue'
 import InvitesSection from './InvitesSection.vue'
 import type {
   MemberGroup,
+  UserTag,
   WaitingList,
   WaitingListEntryWithScore,
   WaitingListField,
@@ -59,6 +60,7 @@ defineProps<{
   listId: number
   fields: WaitingListField[]
   groups: MemberGroup[]
+  tags: UserTag[]
   invites: WaitingListInvite[]
   entryGroups: EntryGroups
   visibleFieldIds: Set<number>
@@ -73,6 +75,7 @@ defineProps<{
     :list-id="listId"
     :fields="fields"
     :groups="groups"
+    :tags="tags"
     :readonly="!permissions.canManage"
     @updated="actions.onListUpdated"
     @error="actions.onError"

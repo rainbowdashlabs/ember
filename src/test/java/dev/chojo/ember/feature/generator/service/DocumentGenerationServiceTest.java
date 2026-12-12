@@ -174,7 +174,8 @@ class DocumentGenerationServiceTest extends RepositoryTestBase {
                 null,
                 null,
                 null,
-                Map.of("weiblich", Map.of("de", new PronounSet("sie", "sie", "ihr", "ihr"))));
+                null,
+                Map.of("weiblich", Map.of("de", new PronounSet("sie", "sie", "ihr", "ihr", "Frau"))));
         int genderField = profileFieldRepo
                 .create(station.id(), "Geschlecht", FieldType.GENDER, genders, false, false, null)
                 .id();
@@ -681,7 +682,7 @@ class DocumentGenerationServiceTest extends RepositoryTestBase {
                         List.of(row(signature(SignatureRole.ISSUER, "Unterschrift"))))
                 .build();
         int onlySigned = templates.create(owner, signedOnly, author).id();
-        var issuerMissing = new MissingValue("issuer.fullName", "Ausstellende Person: Name");
+        var issuerMissing = new MissingValue("issuer.fullName", "Ausstellende Person: Vor- und Nachname");
 
         var preview = generation.preview(as(manager), named, lena.id(), null);
         var signedPreview = generation.preview(as(manager), onlySigned, lena.id(), null);
@@ -708,7 +709,7 @@ class DocumentGenerationServiceTest extends RepositoryTestBase {
         int deletedTemplate = issued("Gelöscht", deleted);
         stationMemberRepo.setFormer(leaving.id(), true);
         stationMemberRepo.delete(deleted.id());
-        var issuerMissing = new MissingValue("issuer.fullName", "Ausstellende Person: Name");
+        var issuerMissing = new MissingValue("issuer.fullName", "Ausstellende Person: Vor- und Nachname");
 
         assertTrue(generation
                 .preview(as(manager), templateId, lena.id(), null)
@@ -1316,6 +1317,49 @@ class DocumentGenerationServiceTest extends RepositoryTestBase {
 
         assertTrue(preview.pdfBase64().startsWith("JVBER"), "a PDF");
         assertEquals(List.of(new MissingValue("profile." + schoolField, "Schule")), preview.missing());
+    }
+
+    /**
+     * A function of placeholders prints the first value there is, or those there are joined without a separator
+     * left over; it is missing only where none of its values is there, by the labels of all of them, and a value
+     * read only within a function is not missing on its own.
+     */
+    @Test
+    void functionsOfPlaceholdersPrintWhatIsThereAndAreMissingOnlyWithoutAny() throws IOException {
+        String school = "profile." + schoolField;
+        int templateId = template(
+                "Funktionen",
+                true,
+                true,
+                30,
+                "Erst {{coalesce(%s, member.firstName)}}. Mit {{join(\" + \", %s, member.lastName)}}. Ohne {{coalesce(%s, member.birthDate|long)}}."
+                        .formatted(school, school, school));
+
+        String forLena = PdfText.extract(fileOf(
+                generation.generate(as(manager), templateId, lena.id(), null).documentId()));
+        var forMax = generation.generate(as(manager), templateId, max.id(), null);
+        String maxText = PdfText.extract(fileOf(forMax.documentId()));
+
+        assertTrue(forLena.contains("Erst Schule *am* See."), forLena);
+        assertTrue(forLena.contains("Mit Schule *am* See + Sch*midt_#1."), forLena);
+        assertTrue(maxText.contains("Erst Max."), maxText);
+        assertTrue(maxText.contains("Mit Weiß."), maxText);
+        assertEquals(
+                List.of(new MissingValue(
+                        "coalesce(" + school + ", member.birthDate|long)", "Formel mit: Schule, Geburtsdatum")),
+                forMax.missing());
+    }
+
+    /** A separator holding a quote and a backslash prints as written, however the letter carries it along. */
+    @Test
+    void aSeparatorWithAQuoteAndABackslashPrintsAsWritten() throws IOException {
+        int templateId = template(
+                "Trenner", true, true, 30, "Name {{join(\" \\\"\\\\ \", member.firstName, member.lastName)}}.");
+
+        var generated = generation.generate(as(manager), templateId, max.id(), null);
+
+        String text = PdfText.extract(fileOf(generated.documentId()));
+        assertTrue(text.contains("Name Max \"\\ Weiß."), text);
     }
 
     /** The editor draws an unsaved template with its placeholders shown by their labels. */

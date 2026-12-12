@@ -46651,6 +46651,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/groups/{id}/cared-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The profile fields a member group looks after */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FieldCare"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/groups/{id}/convert-to-tag": {
         parameters: {
             query?: never;
@@ -69220,6 +69267,88 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profile-fields/{id}/caretakers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The member groups looking after a profile field */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FieldCare"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        /** Set the member groups looking after a profile field */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CaretakersRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FieldCare"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -93015,6 +93144,14 @@ export interface components {
             firstGroupCaregivers: number;
             listParticipants: boolean;
         };
+        Caretaker: {
+            access?: components["schemas"]["FieldCareAccess"] | null;
+            /** Format: int32 */
+            groupId?: number;
+        };
+        CaretakersRequest: {
+            caretakers?: components["schemas"]["Caretaker"][] | null;
+        };
         CartDetails: {
             dateFrom?: components["schemas"]["LocalDate"] | null;
             dateTo?: components["schemas"]["LocalDate"] | null;
@@ -96515,6 +96652,15 @@ export interface components {
             together: boolean;
             witnessName: string | null;
         };
+        FieldCare: {
+            access: components["schemas"]["FieldCareAccess"];
+            /** Format: int32 */
+            fieldId: number;
+            /** Format: int32 */
+            groupId: number;
+        };
+        /** @enum {string} */
+        FieldCareAccess: "READ" | "EDIT";
         FieldChange: {
             fieldType?: components["schemas"]["FieldType"] | null;
             name?: string | null;
@@ -98000,6 +98146,7 @@ export interface components {
             TEXT: components["schemas"]["TextAnswer"];
         };
         FormBinding: {
+            checkCondition: string | null;
             fieldName: string;
             text: string;
         };
@@ -102854,6 +103001,7 @@ export interface components {
         };
         PdfField: {
             align: components["schemas"]["TextAlign"];
+            checkCondition: string | null;
             fontFamily: string | null;
             fontSize: number;
             fontStyle: components["schemas"]["FontStyle"] | null;
@@ -103001,7 +103149,9 @@ export interface components {
             informal: boolean;
             key: string;
             label: string;
+            offered: boolean;
             path: string[];
+            values: string[];
         };
         PlaceholderCatalogueResponse: {
             dateFormats: components["schemas"]["DateFormatOption"][];
@@ -103011,7 +103161,7 @@ export interface components {
             placeholders: components["schemas"]["Placeholder"][];
         };
         /** @enum {string} */
-        PlaceholderCategory: "MEMBER" | "PRONOUNS" | "GUARDIAN1" | "GUARDIAN2" | "STATION" | "ASSOCIATION" | "APPOINTMENT" | "ISSUER" | "DOCUMENT" | "FINANCE" | "LOAN" | "QUESTION";
+        PlaceholderCategory: "MEMBER" | "GUARDIAN1" | "GUARDIAN2" | "STATION" | "ASSOCIATION" | "APPOINTMENT" | "ISSUER" | "CREATOR" | "DOCUMENT" | "FINANCE" | "LOAN" | "QUESTION";
         PlaceholderValues: {
             values?: {
                 [key: string]: string;
@@ -103533,6 +103683,7 @@ export interface components {
                     [key: string]: components["schemas"]["PronounSet"];
                 };
             } | null;
+            remindCaretakers: boolean | null;
             reminderDays: number[] | null;
             remindManagement: boolean | null;
             remindMember: boolean | null;
@@ -103579,11 +103730,12 @@ export interface components {
             roles: components["schemas"]["PronounRole"][];
         };
         /** @enum {string} */
-        PronounRole: "SUBJECT" | "OBJECT" | "DATIVE" | "POSSESSIVE";
+        PronounRole: "SUBJECT" | "OBJECT" | "DATIVE" | "POSSESSIVE" | "SALUTATION";
         PronounSet: {
             dative: string | null;
             object: string | null;
             possessive: string | null;
+            salutation: string | null;
             subject: string | null;
         };
         ProtocolChecksRequest: {
@@ -105593,16 +105745,16 @@ export interface components {
             /** Format: int32 */
             accountId: number | null;
             accountSetupPending: boolean;
-            email: string;
+            email: string | null;
             firstName: string;
             former: boolean;
             groups: components["schemas"]["GroupEntry"][];
             /** Format: int32 */
             id: number;
             identity: components["schemas"]["MemberIdentity"];
-            joinDate: components["schemas"]["LocalDate"];
+            joinDate: components["schemas"]["LocalDate"] | null;
             lastName: string;
-            mailReaches: components["schemas"]["MailReaches"];
+            mailReaches: components["schemas"]["MailReaches"] | null;
             name: string;
             nickname: string | null;
             profileComplete: boolean;
@@ -107380,7 +107532,7 @@ export interface components {
             visibility: components["schemas"]["PageVisibility"];
         };
         /** @enum {string} */
-        StationPermission: "USER" | "LOGIN" | "ATTENDANCE_READ" | "ATTENDANCE_EDIT" | "ATTENDANCE_CONFIGURE" | "ATTENDANCE_EXPORT" | "ATTENDANCE_MANAGER" | "INVENTORY_CREATE_EXTERNAL" | "INVENTORY_CREATE_INTERNAL" | "INVENTORY_READ" | "INVENTORY_CREATE" | "INVENTORY_MOVEMENTS" | "INVENTORY_PROCUREMENT" | "INVENTORY_CHECK" | "INVENTORY_LENDING_REQUEST" | "INVENTORY_LENDING_MEMBER" | "INVENTORY_LENDING_MANAGER" | "INVENTORY_EDIT" | "INVENTORY_ASSIGN" | "INVENTORY_STORAGE" | "INVENTORY_MANAGER" | "EVENT_MANAGE_TEMPLATE" | "EVENT_MANAGE_CATEGORY" | "EVENT_INTERNAL" | "EVENT_REGISTRATION" | "EVENT_EDIT" | "EVENTS_FEDERATE" | "EVENT_CALENDAR_FEEDS" | "EVENT_MANAGER" | "DOCUMENT_READ" | "DOCUMENT_READ_MEMBER" | "DOCUMENT_EDIT" | "DOCUMENT_EDIT_MEMBER" | "DOCUMENT_TEMPLATE_EDIT" | "DOCUMENT_SIGN_OTHERS" | "DOCUMENT_MANAGER" | "MEMBER_READ" | "MEMBER_NOTES" | "MEMBER_GUARDIAN" | "MEMBER_CHANGES" | "MEMBER_MANAGE_GROUP" | "MEMBER_MANAGE_TAGS" | "MEMBER_SELF_UPLOAD" | "MEMBER_EDIT" | "MEMBER_FIELDS" | "MEMBER_EXPORT" | "MEMBER_MANAGER" | "WAITLIST_READ" | "WAITLIST_ADD" | "WAITLIST_EDIT" | "WAITLIST_MANAGER" | "NEWS_EDIT" | "NEWS_FEDERATE" | "NEWS_MANAGER" | "POLL_VIEW_RESULTS" | "POLL_CREATE" | "POLL_MANAGER" | "LOST_AND_FOUND_CREATE" | "LOST_AND_FOUND_MANAGE" | "LOST_AND_FOUND_MANAGER" | "CHECKLIST_READ" | "CHECKLIST_MANAGE" | "CHECKLIST_MANAGER" | "TEST_CATALOG_VIEW" | "TEST_CATALOG_EDIT" | "QUIZ_LIVE_HOST" | "TEST_CONFIGURE" | "TEST_RESULT_READ" | "TEST_REVIEW" | "TEST_CATALOG_SHARE" | "TEST_MANAGER" | "PROTOCOL_TESTER" | "PROTOCOL_CREATE" | "PROTOCOL_CONFIGURE" | "PROTOCOL_SHARE" | "PROTOCOL_MANAGER" | "BOARD_USE" | "BOARD_EDIT" | "BOARD_FEDERATE" | "BOARD_MANAGER" | "PAGE_EDIT" | "PAGE_FORMS_VIEW" | "PAGE_POLLS_VIEW" | "PAGE_MANAGER" | "FINANCE_REIMBURSE" | "FINANCE_BUDGET_READ" | "FINANCE_MANAGER" | "PROCEDURE_READ" | "PROCEDURE_EDIT" | "PROCEDURE_MANAGER" | "KNOWLEDGE_EDIT" | "KNOWLEDGE_FEDERATE" | "KNOWLEDGE_MANAGER" | "MESSAGE_CHAT_EDIT" | "MESSAGE_CHAT_MODERATE" | "MESSAGE_CHAT_MANAGE" | "STATION_LOOK_AND_FEEL" | "STATION_GENERAL" | "STATION_MAIL" | "STATION_FEDERATION" | "STATION_MODULES" | "STATION_IMPORT_EXPORT" | "STATION_STATISTICS" | "STATION_MANAGER" | "STATION_ADMINISTRATOR";
+        StationPermission: "USER" | "LOGIN" | "ATTENDANCE_READ" | "ATTENDANCE_EDIT" | "ATTENDANCE_CONFIGURE" | "ATTENDANCE_EXPORT" | "ATTENDANCE_MANAGER" | "INVENTORY_CREATE_EXTERNAL" | "INVENTORY_CREATE_INTERNAL" | "INVENTORY_READ" | "INVENTORY_CREATE" | "INVENTORY_MOVEMENTS" | "INVENTORY_PROCUREMENT" | "INVENTORY_CHECK" | "INVENTORY_LENDING_REQUEST" | "INVENTORY_LENDING_MEMBER" | "INVENTORY_LENDING_MANAGER" | "INVENTORY_EDIT" | "INVENTORY_ASSIGN" | "INVENTORY_STORAGE" | "INVENTORY_MANAGER" | "EVENT_MANAGE_TEMPLATE" | "EVENT_MANAGE_CATEGORY" | "EVENT_INTERNAL" | "EVENT_REGISTRATION" | "EVENT_EDIT" | "EVENTS_FEDERATE" | "EVENT_CALENDAR_FEEDS" | "EVENT_MANAGER" | "DOCUMENT_READ" | "DOCUMENT_READ_MEMBER" | "DOCUMENT_EDIT" | "DOCUMENT_EDIT_MEMBER" | "DOCUMENT_TEMPLATE_EDIT" | "DOCUMENT_SIGN_OTHERS" | "DOCUMENT_MANAGER" | "MEMBER_LIST" | "MEMBER_READ" | "MEMBER_NOTES" | "MEMBER_GUARDIAN" | "MEMBER_CHANGES" | "MEMBER_MANAGE_GROUP" | "MEMBER_MANAGE_TAGS" | "MEMBER_SELF_UPLOAD" | "MEMBER_EDIT" | "MEMBER_FIELDS" | "MEMBER_EXPORT" | "MEMBER_MANAGER" | "WAITLIST_READ" | "WAITLIST_ADD" | "WAITLIST_EDIT" | "WAITLIST_MANAGER" | "NEWS_EDIT" | "NEWS_FEDERATE" | "NEWS_MANAGER" | "POLL_VIEW_RESULTS" | "POLL_CREATE" | "POLL_MANAGER" | "LOST_AND_FOUND_CREATE" | "LOST_AND_FOUND_MANAGE" | "LOST_AND_FOUND_MANAGER" | "CHECKLIST_READ" | "CHECKLIST_MANAGE" | "CHECKLIST_MANAGER" | "TEST_CATALOG_VIEW" | "TEST_CATALOG_EDIT" | "QUIZ_LIVE_HOST" | "TEST_CONFIGURE" | "TEST_RESULT_READ" | "TEST_REVIEW" | "TEST_CATALOG_SHARE" | "TEST_MANAGER" | "PROTOCOL_TESTER" | "PROTOCOL_CREATE" | "PROTOCOL_CONFIGURE" | "PROTOCOL_SHARE" | "PROTOCOL_MANAGER" | "BOARD_USE" | "BOARD_EDIT" | "BOARD_FEDERATE" | "BOARD_MANAGER" | "PAGE_EDIT" | "PAGE_FORMS_VIEW" | "PAGE_POLLS_VIEW" | "PAGE_MANAGER" | "FINANCE_REIMBURSE" | "FINANCE_BUDGET_READ" | "FINANCE_MANAGER" | "PROCEDURE_READ" | "PROCEDURE_EDIT" | "PROCEDURE_MANAGER" | "KNOWLEDGE_EDIT" | "KNOWLEDGE_FEDERATE" | "KNOWLEDGE_MANAGER" | "MESSAGE_CHAT_EDIT" | "MESSAGE_CHAT_MODERATE" | "MESSAGE_CHAT_MANAGE" | "STATION_LOOK_AND_FEEL" | "STATION_GENERAL" | "STATION_MAIL" | "STATION_FEDERATION" | "STATION_MODULES" | "STATION_IMPORT_EXPORT" | "STATION_STATISTICS" | "STATION_MANAGER" | "STATION_ADMINISTRATOR";
         StationPermissionsRequest: {
             permissions?: string[];
         };
@@ -108702,6 +108854,8 @@ export interface components {
             isPublic: boolean;
             /** Format: int32 */
             joinGroupId: number | null;
+            /** Format: int32 */
+            joinTagId: number | null;
             joinUserType: components["schemas"]["StationUserType"];
             /** Format: int32 */
             minAgeJoin: number | null;
@@ -108956,6 +109110,8 @@ export interface components {
             isPublic?: boolean | null;
             /** Format: int32 */
             joinGroupId?: number | null;
+            /** Format: int32 */
+            joinTagId?: number | null;
             /** Format: int32 */
             minAgeJoin?: number | null;
             /** Format: int32 */
@@ -109425,6 +109581,8 @@ export type CanEditResponse = components['schemas']['CanEditResponse'];
 export type CapabilityRequest = components['schemas']['CapabilityRequest'];
 export type CapabilityType = components['schemas']['CapabilityType'];
 export type CaregiverKey = components['schemas']['CaregiverKey'];
+export type Caretaker = components['schemas']['Caretaker'];
+export type CaretakersRequest = components['schemas']['CaretakersRequest'];
 export type CartDetails = components['schemas']['CartDetails'];
 export type CartLineCheck = components['schemas']['CartLineCheck'];
 export type CartLineState = components['schemas']['CartLineState'];
@@ -109899,6 +110057,8 @@ export type FeedTokenResponse = components['schemas']['FeedTokenResponse'];
 export type FeedUserAgentStat = components['schemas']['FeedUserAgentStat'];
 export type FeedUseResponse = components['schemas']['FeedUseResponse'];
 export type Field = components['schemas']['Field'];
+export type FieldCare = components['schemas']['FieldCare'];
+export type FieldCareAccess = components['schemas']['FieldCareAccess'];
 export type FieldChange = components['schemas']['FieldChange'];
 export type FieldConfig = components['schemas']['FieldConfig'];
 export type FieldDateValueRequest = components['schemas']['FieldDateValueRequest'];
@@ -112158,6 +112318,11 @@ export const FederationStatus = {
     SUSPENDED: "SUSPENDED",
 } as const;
 
+export const FieldCareAccess = {
+    EDIT: "EDIT",
+    READ: "READ",
+} as const;
+
 export const FieldOrigin = {
     CLUSTER: "CLUSTER",
     STATION: "STATION",
@@ -112991,6 +113156,7 @@ export const PeerSource = {
 export const PlaceholderCategory = {
     APPOINTMENT: "APPOINTMENT",
     ASSOCIATION: "ASSOCIATION",
+    CREATOR: "CREATOR",
     DOCUMENT: "DOCUMENT",
     FINANCE: "FINANCE",
     GUARDIAN1: "GUARDIAN1",
@@ -112998,7 +113164,6 @@ export const PlaceholderCategory = {
     ISSUER: "ISSUER",
     LOAN: "LOAN",
     MEMBER: "MEMBER",
-    PRONOUNS: "PRONOUNS",
     QUESTION: "QUESTION",
     STATION: "STATION",
 } as const;
@@ -113082,6 +113247,7 @@ export const PronounRole = {
     DATIVE: "DATIVE",
     OBJECT: "OBJECT",
     POSSESSIVE: "POSSESSIVE",
+    SALUTATION: "SALUTATION",
     SUBJECT: "SUBJECT",
 } as const;
 
@@ -113632,6 +113798,7 @@ export const StationPermission = {
     MEMBER_EXPORT: "MEMBER_EXPORT",
     MEMBER_FIELDS: "MEMBER_FIELDS",
     MEMBER_GUARDIAN: "MEMBER_GUARDIAN",
+    MEMBER_LIST: "MEMBER_LIST",
     MEMBER_MANAGER: "MEMBER_MANAGER",
     MEMBER_MANAGE_GROUP: "MEMBER_MANAGE_GROUP",
     MEMBER_MANAGE_TAGS: "MEMBER_MANAGE_TAGS",

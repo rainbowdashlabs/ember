@@ -38751,6 +38751,46 @@
         } ]
       }
     },
+    "/api/v1/groups/{id}/cared-fields" : {
+      "get" : {
+        "summary" : "The profile fields a member group looks after",
+        "tags" : [ "Member Groups" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FieldCare"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/groups/{id}/convert-to-tag" : {
       "post" : {
         "summary" : "Convert a group to a tag (keeps members, deletes the group)",
@@ -56455,6 +56495,93 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/AssignmentRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/profile-fields/{id}/caretakers" : {
+      "get" : {
+        "summary" : "The member groups looking after a profile field",
+        "tags" : [ "Profile Fields" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FieldCare"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "put" : {
+        "summary" : "Set the member groups looking after a profile field",
+        "tags" : [ "Profile Fields" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FieldCare"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CaretakersRequest"
               }
             }
           }
@@ -77579,6 +77706,33 @@
         },
         "required" : [ "childTypes", "childGroupIds", "childrenPerCaregiver", "firstGroupCaregivers", "listParticipants" ]
       },
+      "Caretaker" : {
+        "type" : "object",
+        "properties" : {
+          "groupId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "access" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FieldCareAccess"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
+      },
+      "CaretakersRequest" : {
+        "type" : "object",
+        "properties" : {
+          "caretakers" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/Caretaker"
+            }
+          }
+        }
+      },
       "CartDetails" : {
         "type" : "object",
         "properties" : {
@@ -87996,6 +88150,27 @@
         },
         "required" : [ "fieldName", "role", "state", "signerName", "signedAt", "proof", "bound", "together", "witnessName" ]
       },
+      "FieldCare" : {
+        "type" : "object",
+        "properties" : {
+          "fieldId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "groupId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "access" : {
+            "$ref" : "#/components/schemas/FieldCareAccess"
+          }
+        },
+        "required" : [ "fieldId", "groupId", "access" ]
+      },
+      "FieldCareAccess" : {
+        "type" : "string",
+        "enum" : [ "READ", "EDIT" ]
+      },
       "FieldChange" : {
         "type" : "object",
         "properties" : {
@@ -92122,9 +92297,12 @@
           },
           "text" : {
             "type" : "string"
+          },
+          "checkCondition" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "fieldName", "text" ]
+        "required" : [ "fieldName", "text", "checkCondition" ]
       },
       "FormDraft" : {
         "type" : "object",
@@ -106190,9 +106368,12 @@
           },
           "keepSize" : {
             "type" : "boolean"
+          },
+          "checkCondition" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "kind", "rect", "text", "fontSize", "align", "wrap", "role", "fontFamily", "fontStyle", "withoutLine", "printText", "statement", "required", "maxLength", "keepSize" ]
+        "required" : [ "kind", "rect", "text", "fontSize", "align", "wrap", "role", "fontFamily", "fontStyle", "withoutLine", "printText", "statement", "required", "maxLength", "keepSize", "checkCondition" ]
       },
       "PdfFieldKind" : {
         "type" : "string",
@@ -106593,9 +106774,18 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "values" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "offered" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "key", "label", "category", "path", "informal", "eventOnly", "dateKind" ]
+        "required" : [ "key", "label", "category", "path", "informal", "eventOnly", "dateKind", "values", "offered" ]
       },
       "PlaceholderCatalogueResponse" : {
         "type" : "object",
@@ -106632,7 +106822,7 @@
       },
       "PlaceholderCategory" : {
         "type" : "string",
-        "enum" : [ "MEMBER", "PRONOUNS", "GUARDIAN1", "GUARDIAN2", "STATION", "ASSOCIATION", "APPOINTMENT", "ISSUER", "DOCUMENT", "FINANCE", "LOAN", "QUESTION" ]
+        "enum" : [ "MEMBER", "GUARDIAN1", "GUARDIAN2", "STATION", "ASSOCIATION", "APPOINTMENT", "ISSUER", "CREATOR", "DOCUMENT", "FINANCE", "LOAN", "QUESTION" ]
       },
       "PlaceholderValues" : {
         "type" : "object",
@@ -108161,6 +108351,9 @@
           "remindManagement" : {
             "type" : [ "boolean", "null" ]
           },
+          "remindCaretakers" : {
+            "type" : [ "boolean", "null" ]
+          },
           "pronouns" : {
             "type" : [ "object", "null" ],
             "additionalProperties" : {
@@ -108171,7 +108364,7 @@
             }
           }
         },
-        "required" : [ "description", "notifyOnChange", "overview", "options", "defaultValue", "computed", "sourceField", "sourceFieldId", "ageMode", "showAge", "warnFromDays", "reminderDays", "repeatEveryDays", "remindMember", "remindManagement", "pronouns" ]
+        "required" : [ "description", "notifyOnChange", "overview", "options", "defaultValue", "computed", "sourceField", "sourceFieldId", "ageMode", "showAge", "warnFromDays", "reminderDays", "repeatEveryDays", "remindMember", "remindManagement", "remindCaretakers", "pronouns" ]
       },
       "ProfileFieldRequest" : {
         "type" : "object",
@@ -108262,7 +108455,7 @@
       },
       "PronounRole" : {
         "type" : "string",
-        "enum" : [ "SUBJECT", "OBJECT", "DATIVE", "POSSESSIVE" ]
+        "enum" : [ "SUBJECT", "OBJECT", "DATIVE", "POSSESSIVE", "SALUTATION" ]
       },
       "PronounSet" : {
         "type" : "object",
@@ -108278,9 +108471,12 @@
           },
           "possessive" : {
             "type" : [ "string", "null" ]
+          },
+          "salutation" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "subject", "object", "dative", "possessive" ]
+        "required" : [ "subject", "object", "dative", "possessive", "salutation" ]
       },
       "ProtocolChecksRequest" : {
         "type" : "object",
@@ -114387,7 +114583,7 @@
             "type" : [ "string", "null" ]
           },
           "email" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "accountSetupPending" : {
             "type" : "boolean"
@@ -114400,7 +114596,11 @@
             } ]
           },
           "mailReaches" : {
-            "$ref" : "#/components/schemas/MailReaches"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MailReaches"
+            }, {
+              "type" : "null"
+            } ]
           },
           "former" : {
             "type" : "boolean"
@@ -114409,7 +114609,11 @@
             "$ref" : "#/components/schemas/StationUserType"
           },
           "joinDate" : {
-            "$ref" : "#/components/schemas/LocalDate"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
           },
           "roles" : {
             "type" : "array",
@@ -119628,7 +119832,7 @@
       },
       "StationPermission" : {
         "type" : "string",
-        "enum" : [ "USER", "LOGIN", "ATTENDANCE_READ", "ATTENDANCE_EDIT", "ATTENDANCE_CONFIGURE", "ATTENDANCE_EXPORT", "ATTENDANCE_MANAGER", "INVENTORY_CREATE_EXTERNAL", "INVENTORY_CREATE_INTERNAL", "INVENTORY_READ", "INVENTORY_CREATE", "INVENTORY_MOVEMENTS", "INVENTORY_PROCUREMENT", "INVENTORY_CHECK", "INVENTORY_LENDING_REQUEST", "INVENTORY_LENDING_MEMBER", "INVENTORY_LENDING_MANAGER", "INVENTORY_EDIT", "INVENTORY_ASSIGN", "INVENTORY_STORAGE", "INVENTORY_MANAGER", "EVENT_MANAGE_TEMPLATE", "EVENT_MANAGE_CATEGORY", "EVENT_INTERNAL", "EVENT_REGISTRATION", "EVENT_EDIT", "EVENTS_FEDERATE", "EVENT_CALENDAR_FEEDS", "EVENT_MANAGER", "DOCUMENT_READ", "DOCUMENT_READ_MEMBER", "DOCUMENT_EDIT", "DOCUMENT_EDIT_MEMBER", "DOCUMENT_TEMPLATE_EDIT", "DOCUMENT_SIGN_OTHERS", "DOCUMENT_MANAGER", "MEMBER_READ", "MEMBER_NOTES", "MEMBER_GUARDIAN", "MEMBER_CHANGES", "MEMBER_MANAGE_GROUP", "MEMBER_MANAGE_TAGS", "MEMBER_SELF_UPLOAD", "MEMBER_EDIT", "MEMBER_FIELDS", "MEMBER_EXPORT", "MEMBER_MANAGER", "WAITLIST_READ", "WAITLIST_ADD", "WAITLIST_EDIT", "WAITLIST_MANAGER", "NEWS_EDIT", "NEWS_FEDERATE", "NEWS_MANAGER", "POLL_VIEW_RESULTS", "POLL_CREATE", "POLL_MANAGER", "LOST_AND_FOUND_CREATE", "LOST_AND_FOUND_MANAGE", "LOST_AND_FOUND_MANAGER", "CHECKLIST_READ", "CHECKLIST_MANAGE", "CHECKLIST_MANAGER", "TEST_CATALOG_VIEW", "TEST_CATALOG_EDIT", "QUIZ_LIVE_HOST", "TEST_CONFIGURE", "TEST_RESULT_READ", "TEST_REVIEW", "TEST_CATALOG_SHARE", "TEST_MANAGER", "PROTOCOL_TESTER", "PROTOCOL_CREATE", "PROTOCOL_CONFIGURE", "PROTOCOL_SHARE", "PROTOCOL_MANAGER", "BOARD_USE", "BOARD_EDIT", "BOARD_FEDERATE", "BOARD_MANAGER", "PAGE_EDIT", "PAGE_FORMS_VIEW", "PAGE_POLLS_VIEW", "PAGE_MANAGER", "FINANCE_REIMBURSE", "FINANCE_BUDGET_READ", "FINANCE_MANAGER", "PROCEDURE_READ", "PROCEDURE_EDIT", "PROCEDURE_MANAGER", "KNOWLEDGE_EDIT", "KNOWLEDGE_FEDERATE", "KNOWLEDGE_MANAGER", "MESSAGE_CHAT_EDIT", "MESSAGE_CHAT_MODERATE", "MESSAGE_CHAT_MANAGE", "STATION_LOOK_AND_FEEL", "STATION_GENERAL", "STATION_MAIL", "STATION_FEDERATION", "STATION_MODULES", "STATION_IMPORT_EXPORT", "STATION_STATISTICS", "STATION_MANAGER", "STATION_ADMINISTRATOR" ]
+        "enum" : [ "USER", "LOGIN", "ATTENDANCE_READ", "ATTENDANCE_EDIT", "ATTENDANCE_CONFIGURE", "ATTENDANCE_EXPORT", "ATTENDANCE_MANAGER", "INVENTORY_CREATE_EXTERNAL", "INVENTORY_CREATE_INTERNAL", "INVENTORY_READ", "INVENTORY_CREATE", "INVENTORY_MOVEMENTS", "INVENTORY_PROCUREMENT", "INVENTORY_CHECK", "INVENTORY_LENDING_REQUEST", "INVENTORY_LENDING_MEMBER", "INVENTORY_LENDING_MANAGER", "INVENTORY_EDIT", "INVENTORY_ASSIGN", "INVENTORY_STORAGE", "INVENTORY_MANAGER", "EVENT_MANAGE_TEMPLATE", "EVENT_MANAGE_CATEGORY", "EVENT_INTERNAL", "EVENT_REGISTRATION", "EVENT_EDIT", "EVENTS_FEDERATE", "EVENT_CALENDAR_FEEDS", "EVENT_MANAGER", "DOCUMENT_READ", "DOCUMENT_READ_MEMBER", "DOCUMENT_EDIT", "DOCUMENT_EDIT_MEMBER", "DOCUMENT_TEMPLATE_EDIT", "DOCUMENT_SIGN_OTHERS", "DOCUMENT_MANAGER", "MEMBER_LIST", "MEMBER_READ", "MEMBER_NOTES", "MEMBER_GUARDIAN", "MEMBER_CHANGES", "MEMBER_MANAGE_GROUP", "MEMBER_MANAGE_TAGS", "MEMBER_SELF_UPLOAD", "MEMBER_EDIT", "MEMBER_FIELDS", "MEMBER_EXPORT", "MEMBER_MANAGER", "WAITLIST_READ", "WAITLIST_ADD", "WAITLIST_EDIT", "WAITLIST_MANAGER", "NEWS_EDIT", "NEWS_FEDERATE", "NEWS_MANAGER", "POLL_VIEW_RESULTS", "POLL_CREATE", "POLL_MANAGER", "LOST_AND_FOUND_CREATE", "LOST_AND_FOUND_MANAGE", "LOST_AND_FOUND_MANAGER", "CHECKLIST_READ", "CHECKLIST_MANAGE", "CHECKLIST_MANAGER", "TEST_CATALOG_VIEW", "TEST_CATALOG_EDIT", "QUIZ_LIVE_HOST", "TEST_CONFIGURE", "TEST_RESULT_READ", "TEST_REVIEW", "TEST_CATALOG_SHARE", "TEST_MANAGER", "PROTOCOL_TESTER", "PROTOCOL_CREATE", "PROTOCOL_CONFIGURE", "PROTOCOL_SHARE", "PROTOCOL_MANAGER", "BOARD_USE", "BOARD_EDIT", "BOARD_FEDERATE", "BOARD_MANAGER", "PAGE_EDIT", "PAGE_FORMS_VIEW", "PAGE_POLLS_VIEW", "PAGE_MANAGER", "FINANCE_REIMBURSE", "FINANCE_BUDGET_READ", "FINANCE_MANAGER", "PROCEDURE_READ", "PROCEDURE_EDIT", "PROCEDURE_MANAGER", "KNOWLEDGE_EDIT", "KNOWLEDGE_FEDERATE", "KNOWLEDGE_MANAGER", "MESSAGE_CHAT_EDIT", "MESSAGE_CHAT_MODERATE", "MESSAGE_CHAT_MANAGE", "STATION_LOOK_AND_FEEL", "STATION_GENERAL", "STATION_MAIL", "STATION_FEDERATION", "STATION_MODULES", "STATION_IMPORT_EXPORT", "STATION_STATISTICS", "STATION_MANAGER", "STATION_ADMINISTRATOR" ]
       },
       "StationPermissionsRequest" : {
         "type" : "object",
@@ -123264,6 +123468,10 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
+          "joinTagId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "joinUserType" : {
             "$ref" : "#/components/schemas/StationUserType"
           },
@@ -123286,7 +123494,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "id", "stationId", "name", "description", "scoringFormula", "confirmIntervalDays", "createdAt", "visibleFields", "testingGroupId", "joinGroupId", "joinUserType", "attendanceThreshold", "isPublic", "sendsMail", "minAgeRegister", "minAgeJoin" ]
+        "required" : [ "id", "stationId", "name", "description", "scoringFormula", "confirmIntervalDays", "createdAt", "visibleFields", "testingGroupId", "joinGroupId", "joinTagId", "joinUserType", "attendanceThreshold", "isPublic", "sendsMail", "minAgeRegister", "minAgeJoin" ]
       },
       "WaitingListAccessResponse" : {
         "type" : "object",
@@ -124003,6 +124211,10 @@
             "format" : "int32"
           },
           "joinGroupId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "joinTagId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },

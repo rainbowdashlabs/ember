@@ -28,12 +28,14 @@ class PronounLanguageTest {
                 languages.stream().map(PronounLanguage::code).toList());
         assertEquals(List.of(PronounRole.values()), languages.getFirst().roles());
         assertEquals(
-                List.of(PronounRole.SUBJECT, PronounRole.OBJECT, PronounRole.POSSESSIVE),
+                List.of(PronounRole.SUBJECT, PronounRole.OBJECT, PronounRole.POSSESSIVE, PronounRole.SALUTATION),
                 languages.getLast().roles());
         assertEquals(
-                new PronounSet("er", "ihn", "ihm", "sein"), languages.getFirst().male());
+                new PronounSet("er", "ihn", "ihm", "sein", "Herr"),
+                languages.getFirst().male());
         assertEquals(
-                new PronounSet("she", "her", null, "her"), languages.getLast().female());
+                new PronounSet("she", "her", null, "her", "Ms"),
+                languages.getLast().female());
     }
 
     @Test

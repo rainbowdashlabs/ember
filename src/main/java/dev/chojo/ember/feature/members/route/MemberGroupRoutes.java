@@ -22,6 +22,7 @@ import dev.chojo.ember.feature.members.service.GroupRuleRefused;
 import dev.chojo.ember.feature.members.service.GroupRulesService;
 import dev.chojo.ember.feature.members.service.GroupRulesService.GroupRules;
 import dev.chojo.ember.feature.members.service.MemberGroupService;
+import dev.chojo.ember.feature.members.service.MemberListGuards;
 import dev.chojo.ember.feature.members.service.MemberViewService;
 import dev.chojo.ember.feature.members.service.StationMemberService;
 import dev.chojo.ember.feature.members.service.UserTypeChangeService;
@@ -108,7 +109,7 @@ public class MemberGroupRoutes implements Routes {
 
         routes.post(prefix + "/groups/{id}/convert-to-tag", this::convertToTag, StationPermission.MEMBER_MANAGE_GROUP);
 
-        routes.get(prefix + "/station-members/{memberId}/groups", this::getMemberGroups, StationPermission.MEMBER_READ);
+        routes.get(prefix + "/station-members/{memberId}/groups", this::getMemberGroups, StationPermission.MEMBER_LIST);
         routes.put(
                 prefix + "/station-members/{memberId}/groups",
                 this::setMemberGroups,
@@ -280,7 +281,7 @@ public class MemberGroupRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = MemberGroup[].class)))
     private void getMemberGroups(Context ctx) {
         int memberId = pathInt(ctx, "memberId");
-        requireOwnedMember(ctx, memberId);
+        MemberListGuards.requireListed(StationSession.from(ctx), requireOwnedMember(ctx, memberId));
         ctx.json(groupService.findGroupsForMember(memberId));
     }
 

@@ -43,6 +43,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -91,11 +92,11 @@ class PlaceholderResolverTest extends RepositoryTestBase {
                         "männlich",
                         Map.of(
                                 "de",
-                                new PronounSet("er", "ihn", "ihm", "sein"),
+                                new PronounSet("er", "ihn", "ihm", "sein", "Herr"),
                                 "en",
-                                new PronounSet("he", "him", null, "his")),
+                                new PronounSet("he", "him", null, "his", "Mr")),
                         "weiblich",
-                        Map.of("de", new PronounSet("sie", "sie", "ihr", "ihr"))));
+                        Map.of("de", new PronounSet("sie", "sie", "ihr", "ihr", "Frau"))));
         phoneField = field("Telefon", FieldType.TEXT, null, null);
         consentField = field("Fotos erlaubt", FieldType.BOOLEAN, null, null);
         profileFieldRepo.setValue(lena.id(), birthField, StringNode.valueOf("2012-05-17"));
@@ -552,7 +553,7 @@ class PlaceholderResolverTest extends RepositoryTestBase {
             @Nullable List<String> options,
             @Nullable Map<String, Map<String, PronounSet>> pronouns) {
         var config = new ProfileFieldConfig(
-                null, false, false, options, null, false, null, null, null, null, null, null, null, null, null,
+                null, false, false, options, null, false, null, null, null, null, null, null, null, null, null, null,
                 pronouns);
         return profileFieldRepo
                 .create(station.id(), name, type, config, false, false, null)
@@ -600,6 +601,38 @@ class PlaceholderResolverTest extends RepositoryTestBase {
         assertEquals("Mitglied", values.get("member.userType"));
         assertEquals("02.10.2026", values.get("today"));
         assertEquals("Nora Fülling", values.get("generatedBy.fullName"));
+    }
+
+    /**
+     * The mail address is the one of the member's account; a member without an account, or whose account
+     * only stands in for an address, has none and the value is missing.
+     */
+    @Test
+    void theMailAddressIsTheAccountsWhereMailReachesIt() {
+        var withoutAccount = stationMemberRepo.createWithoutAccount(station.id(), "Ohne Konto");
+        var standIn = member("kind.resolver@schmidt.local", "Kind", "Schmidt");
+
+        assertEquals("lena.resolver@test.com", values(lena, "member.email").get("member.email"));
+        for (var member : List.of(withoutAccount, standIn)) {
+            var resolved = resolver.resolve(
+                    station.id(),
+                    member.id(),
+                    Set.of("member.email"),
+                    DocumentLanguage.DE,
+                    GenerationContext.by(manager.id(), DocumentIssuer.NONE));
+            assertEquals(List.of("member.email"), resolved.missing(), member.displayName());
+        }
+        var batch = resolver.batch(List.of(lena.id(), max.id()));
+        assertEquals(
+                "max.resolver@test.com",
+                batch.resolve(
+                                station.id(),
+                                max.id(),
+                                Set.of("member.email"),
+                                DocumentLanguage.DE,
+                                GenerationContext.by(manager.id(), DocumentIssuer.NONE))
+                        .values()
+                        .get("member.email"));
     }
 
     /** A ready-made format prints the date in the template's language. */
@@ -844,6 +877,113 @@ class PlaceholderResolverTest extends RepositoryTestBase {
             assertTrue(resolved.missing().contains("issuer.fullName"), issuer.toString());
             assertTrue(resolved.missing().contains("issuer.function"), issuer.toString());
         }
+    }
+
+    /**
+     * Every person a document names has the same values: the member, both guardians, the issuer and whoever creates
+     * the document, each from their own data.
+     */
+    @Test
+    void everyPersonHasTheSameValues() {
+        var resolved = resolver.resolve(
+                station.id(),
+                lena.id(),
+                Set.of(
+                        "member.gender",
+                        "member.birthDate",
+                        "guardian1.fullName",
+                        "guardian2.gender",
+                        "guardian2.userType",
+                        "issuer.firstName",
+                        "issuer.gender",
+                        "issuer.email",
+                        "generatedBy.fullName",
+                        "generatedBy.email"),
+                DocumentLanguage.DE,
+                GenerationContext.by(manager.id(), DocumentIssuer.ofTemplate(max.id(), "Kassenwart")));
+
+        var values = resolved.values();
+        assertEquals("weiblich", values.get("member.gender"));
+        assertEquals("17.05.2012", values.get("member.birthDate"));
+        assertEquals("Bernd Schmidt", values.get("guardian1.fullName"));
+        assertEquals("divers", values.get("guardian2.gender"));
+        assertNotNull(values.get("guardian2.userType"));
+        assertEquals("Max", values.get("issuer.firstName"));
+        assertEquals("männlich", values.get("issuer.gender"));
+        assertEquals("max.resolver@test.com", values.get("issuer.email"));
+        assertEquals("Nora Fülling", values.get("generatedBy.fullName"));
+        assertEquals("nora.resolver@test.com", values.get("generatedBy.email"));
+        assertTrue(resolved.complete(), resolved.missing().toString());
+    }
+
+    /**
+     * Every person has pronouns and a salutation from their own gender answer; an answer without a salutation, or
+     * no answer, leaves it empty without counting as missing, while the other pronouns fall back to the first
+     * name. A key without a person is the member's.
+     */
+    @Test
+    void everyPersonHasPronounsAndASalutation() {
+        var resolved = resolver.resolve(
+                station.id(),
+                lena.id(),
+                Set.of(
+                        "member.pronoun.salutation",
+                        "pronoun.subject",
+                        "issuer.pronoun.subject.start",
+                        "issuer.pronoun.salutation",
+                        "guardian2.pronoun.subject",
+                        "guardian2.pronoun.salutation",
+                        "guardian1.pronoun.salutation"),
+                DocumentLanguage.DE,
+                GenerationContext.by(manager.id(), DocumentIssuer.ofTemplate(max.id(), null)));
+
+        var values = resolved.values();
+        assertEquals("Frau", values.get("member.pronoun.salutation"));
+        assertEquals("sie", values.get("pronoun.subject"));
+        assertEquals("Er", values.get("issuer.pronoun.subject.start"));
+        assertEquals("Herr", values.get("issuer.pronoun.salutation"));
+        assertEquals("Anna", values.get("guardian2.pronoun.subject"));
+        assertEquals("", values.get("guardian2.pronoun.salutation"));
+        assertEquals("", values.get("guardian1.pronoun.salutation"));
+        assertTrue(resolved.complete(), resolved.missing().toString());
+    }
+
+    /** The issuer and whoever creates a document are among the people it is about where it reads their values, once. */
+    @Test
+    void theIssuerAndTheCreatorAreDataSubjectsWhereTheirValuesAreRead() {
+        var resolved = resolver.resolve(
+                station.id(),
+                lena.id(),
+                Set.of("member.fullName", "issuer.email", "generatedBy.fullName"),
+                DocumentLanguage.DE,
+                GenerationContext.by(manager.id(), DocumentIssuer.ofTemplate(max.id(), null)));
+        var self = resolver.resolve(
+                station.id(),
+                lena.id(),
+                Set.of("member.fullName", "generatedBy.fullName"),
+                DocumentLanguage.DE,
+                GenerationContext.by(lena.id(), DocumentIssuer.NONE));
+
+        assertEquals(
+                List.of(
+                        new DataSubject(lena.id(), SubjectRole.MEMBER),
+                        new DataSubject(max.id(), SubjectRole.ISSUER),
+                        new DataSubject(manager.id(), SubjectRole.CREATOR)),
+                resolved.subjects());
+        assertEquals(List.of(new DataSubject(lena.id(), SubjectRole.MEMBER)), self.subjects());
+    }
+
+    /** The issuer's function is stated by the template and reads nobody's data. */
+    @Test
+    void theIssuersFunctionAloneReadsNobodysData() {
+        var resolved = resolver.resolve(
+                station.id(),
+                lena.id(),
+                Set.of("member.fullName", "issuer.function"),
+                DocumentLanguage.DE,
+                GenerationContext.by(manager.id(), DocumentIssuer.ofTemplate(max.id(), "Kassenwart")));
+
+        assertEquals(List.of(new DataSubject(lena.id(), SubjectRole.MEMBER)), resolved.subjects());
     }
 
     /** A guardian is among the people a document is about only where the template reads their data. */

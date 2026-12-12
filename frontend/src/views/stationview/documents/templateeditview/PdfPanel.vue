@@ -130,14 +130,14 @@ function removeChosen() {
     <template v-if="source">
       <PdfFieldToolbar :page="page" :page-count="pageCount" :can-add="!!geometry" :zoom="zoom" @page="turnTo" @add="add"
                        @zoom="value => zoom = value"/>
-      <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,56rem)_minmax(24rem,32rem)]">
         <PdfFieldCanvas ref="fieldCanvas" :source="source" :page="page" :zoom="zoom" :fields="draft.fields" :selected="selected" :labels="labels"
                         :form-fields="pdf?.inspection.formFields ?? []" :form-bindings="draft.formBindings"
                         :chosen-form-field="chosenFormField"
                         @loaded="count => pageCount = count" @drawn="drawn => geometry = drawn"
                         @select="index => selected = index" @change="change"
                         @choose-form-field="name => chosenFormField = name"/>
-        <PdfFieldSettings v-if="chosen" :model-value="chosen" :placeholders="placeholders" :legal="draft.legal"
+        <PdfFieldSettings v-if="chosen" :key="selected ?? -1" :model-value="chosen" :placeholders="placeholders" :legal="draft.legal"
                           :signers="signers" :fonts="fonts" :default-family="defaultFamily" @update:model-value="changeChosen"
                           @remove="removeChosen"/>
         <MutedText v-else size="sm" tag="p">{{ t('documentTemplates.chooseField') }}</MutedText>

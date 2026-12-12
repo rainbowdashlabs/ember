@@ -280,6 +280,69 @@ class PdfStamperTest {
         assertFalse(TestPdfs.darkAt(picture, 310, 710));
     }
 
+    /** Three check fields with a condition on the same answer cross exactly one; "neither" crosses the third. */
+    @Test
+    void checkFieldsWithAConditionCrossOnlyWhereItHolds() throws IOException {
+        var female = new FieldRect(1, 100, 700, 20, 20);
+        var male = new FieldRect(1, 200, 700, 20, 20);
+        var diverse = new FieldRect(1, 300, 700, 20, 20);
+        var layout = new PdfLayout(
+                List.of(
+                        conditioned(female, "profile.16 == \"weiblich\""),
+                        conditioned(male, "profile.16 == \"männlich\""),
+                        conditioned(diverse, "profile.16 != \"weiblich\" && profile.16 != \"männlich\"")),
+                List.of());
+
+        var answered = TestPdfs.picture(stamper.stamp(TestPdfs.plain(1), layout, 2, valuesOf(" Divers "), SIGNERS)
+                .pdf());
+        assertFalse(TestPdfs.darkAt(answered, 110, 710));
+        assertFalse(TestPdfs.darkAt(answered, 210, 710));
+        assertTrue(TestPdfs.darkAt(answered, 310, 710));
+
+        var female1 = TestPdfs.picture(stamper.stamp(TestPdfs.plain(1), layout, 2, valuesOf("Weiblich"), SIGNERS)
+                .pdf());
+        assertTrue(TestPdfs.darkAt(female1, 110, 710));
+        assertFalse(TestPdfs.darkAt(female1, 310, 710));
+    }
+
+    /** Without an answer no box with a condition on it is crossed, "neither of these" included. */
+    @Test
+    void aMissingAnswerCrossesNoBox() throws IOException {
+        var diverse = new FieldRect(1, 300, 700, 20, 20);
+        var layout = new PdfLayout(
+                List.of(conditioned(diverse, "profile.16 != \"weiblich\" && profile.16 != \"männlich\"")), List.of());
+        UnaryOperator<String> fill = text -> PlaceholderTokens.fill(text, Map.of());
+
+        var picture = TestPdfs.picture(
+                stamper.stamp(TestPdfs.plain(1), layout, 2, fill, SIGNERS).pdf());
+
+        assertFalse(TestPdfs.darkAt(picture, 310, 710));
+    }
+
+    private static UnaryOperator<String> valuesOf(String gender) {
+        return text -> PlaceholderTokens.fill(text, Map.of("profile.16", gender));
+    }
+
+    private static PdfField conditioned(FieldRect rect, String condition) {
+        return new PdfField(
+                PdfFieldKind.CHECK,
+                rect,
+                "",
+                10,
+                TextAlign.LEFT,
+                false,
+                null,
+                null,
+                FontStyle.REGULAR,
+                false,
+                false,
+                null,
+                false,
+                null,
+                false,
+                condition);
+    }
+
     /** Signature fields are real, empty and named after their signer, and print as a line. */
     @Test
     void signatureFieldsAreEmptyFieldsNamedByRole() throws IOException {
@@ -526,6 +589,24 @@ class PdfStamperTest {
         var box = TestPdfs.AGREE_BOX;
         assertFalse(
                 TestPdfs.darkAt(TestPdfs.picture(stamped.pdf()), box.getLowerLeftX() + 10, box.getLowerLeftY() + 10));
+    }
+
+    /** A check box with a condition is ticked where it holds, whatever the case, and not by any yes. */
+    @Test
+    void aCheckBoxWithAConditionIsTickedOnlyWhereItHolds() throws IOException {
+        UnaryOperator<String> fill =
+                text -> PlaceholderTokens.fill(text, Map.of("profile.16", "Weiblich", "yes", "Ja"));
+        var box = TestPdfs.AGREE_BOX;
+
+        assertTrue(ticked(new FormBinding("agree", "", "profile.16 == \"weiblich\""), fill, box));
+        assertFalse(ticked(new FormBinding("agree", "", "profile.16 == \"männlich\""), fill, box));
+        assertFalse(ticked(new FormBinding("agree", "{{yes}}", "yes == \"divers\""), fill, box));
+        assertTrue(ticked(new FormBinding("agree", "{{yes}}", null), fill, box));
+    }
+
+    private boolean ticked(FormBinding binding, UnaryOperator<String> fill, PDRectangle box) throws IOException {
+        var stamped = stamper.stamp(TestPdfs.withForm(), new PdfLayout(List.of(), List.of(binding)), 0, fill, SIGNERS);
+        return TestPdfs.darkAt(TestPdfs.picture(stamped.pdf()), box.getLowerLeftX() + 10, box.getLowerLeftY() + 10);
     }
 
     /** A field kept from an earlier version of the PDF on a page the new one lacks is left out. */

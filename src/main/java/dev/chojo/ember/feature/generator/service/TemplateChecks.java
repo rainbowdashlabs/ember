@@ -22,6 +22,7 @@ import dev.chojo.ember.feature.generator.entity.PdfFieldKind;
 import dev.chojo.ember.feature.generator.entity.SignatureRole;
 import dev.chojo.ember.feature.generator.entity.TemplateContent;
 import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
+import dev.chojo.ember.feature.generator.entity.TemplateQuestion;
 import dev.chojo.ember.feature.generator.entity.TemplateSigning;
 import dev.chojo.ember.feature.generator.repository.DocumentTemplateRepository;
 import dev.chojo.ember.feature.generator.repository.PdfTemplateRepository;
@@ -121,17 +122,24 @@ public class TemplateChecks {
      * @param request  what the editor sent
      * @param existing the template being changed, whose own name is not taken by itself and whose kind
      *                 stays, or null for a new one
+     * @param stored   the questions the template asked so far, none for a new one; a question's label is held
+     *                 to being free only where it is new or renamed
      * @return the template as it is to be written
      */
     public DocumentTemplateDraft draft(
-            Owner owner, DocumentTemplateRequest request, @Nullable DocumentTemplate existing) {
+            Owner owner,
+            DocumentTemplateRequest request,
+            @Nullable DocumentTemplate existing,
+            List<TemplateQuestion> stored) {
         Integer exceptId = existing == null ? null : existing.id();
         if (existing != null && !request.forAppointments() && templates.requiredByAppointments(existing.id())) {
             throw DocumentRefusal.DOCUMENT_TEMPLATE_REQUIRED_BY_APPOINTMENTS.raise();
         }
         var issuer = issuers.checked(
                 owner, request.issuerId(), request.issuerFunction(), existing == null ? null : existing.issuerId());
-        return build(owner, request, requireName(owner, request.name(), exceptId), existing, issuer);
+        var draft = build(owner, request, requireName(owner, request.name(), exceptId), existing, issuer);
+        catalogue.requireQuestionLabelsFree(owner, draft.questions(), stored);
+        return draft;
     }
 
     /**

@@ -8,6 +8,8 @@ package dev.chojo.ember.feature.generator.entity;
 import de.chojo.sadu.mapper.rowmapper.RowMapping;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Objects;
+
 /**
  * A field drawn on a page of a PDF template.
  *
@@ -41,6 +43,8 @@ import org.jspecify.annotations.Nullable;
  *                    {@value FillInField#LONGEST_VALUE}
  * @param keepSize    for a text field that does not wrap: whether it prints at its size however long the value
  *                    is, running past its box, rather than shrinking the value to fit
+ * @param checkCondition for a check field: the formula that prints the cross where it holds
+ *                       ({@link TemplateFormula}), or null where any text meaning yes prints it
  */
 public record PdfField(
         PdfFieldKind kind,
@@ -57,12 +61,49 @@ public record PdfField(
         @Nullable String statement,
         boolean required,
         @Nullable Integer maxLength,
-        boolean keepSize) {
+        boolean keepSize,
+        @Nullable String checkCondition) {
 
     /** The columns {@link #map()} reads, in a form a query can splice in. */
     public static final String COLUMNS = """
             kind, page, x, y, width, height, text, font_size, align, wrap, role, font_family, font_style, \
-            without_line, print_text, statement, required, max_length, keep_size""";
+            without_line, print_text, statement, required, max_length, keep_size, check_condition""";
+
+    /** A field as it was before a check field could have a condition. */
+    public PdfField(
+            PdfFieldKind kind,
+            FieldRect rect,
+            @Nullable String text,
+            double fontSize,
+            TextAlign align,
+            boolean wrap,
+            @Nullable SignatureRole role,
+            @Nullable String fontFamily,
+            @Nullable FontStyle fontStyle,
+            boolean withoutLine,
+            boolean printText,
+            @Nullable String statement,
+            boolean required,
+            @Nullable Integer maxLength,
+            boolean keepSize) {
+        this(
+                kind,
+                rect,
+                text,
+                fontSize,
+                align,
+                wrap,
+                role,
+                fontFamily,
+                fontStyle,
+                withoutLine,
+                printText,
+                statement,
+                required,
+                maxLength,
+                keepSize,
+                null);
+    }
 
     /** A field as it was before a text field could keep its size. */
     public PdfField(
@@ -99,6 +140,16 @@ public record PdfField(
     }
 
     /**
+     * @return the text whose filled value decides whether a check field prints its cross: the condition as
+     *     its placeholder where there is one, the text otherwise
+     */
+    public String checkText() {
+        return checkCondition == null
+                ? Objects.requireNonNullElse(text, "")
+                : PlaceholderExpression.Check.placeholder(checkCondition);
+    }
+
+    /**
      * @param moved where the field sits from now on
      * @return the same field in another box
      */
@@ -118,7 +169,8 @@ public record PdfField(
                 statement,
                 required,
                 maxLength,
-                keepSize);
+                keepSize,
+                checkCondition);
     }
 
     /** A field as it was before a field could be filled in by its signer. */
@@ -215,6 +267,7 @@ public record PdfField(
                 row.getString("statement"),
                 row.getBoolean("required"),
                 row.getObject("max_length", Integer.class),
-                row.getBoolean("keep_size"));
+                row.getBoolean("keep_size"),
+                row.getString("check_condition"));
     }
 }

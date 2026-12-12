@@ -50,7 +50,7 @@ public class WaitingListRepository {
 
     private static final String WAITING_LIST_COLUMNS = """
             id, station_id, name, description, scoring_formula, confirm_interval_days, created_at, \
-            visible_fields, testing_group_id, join_group_id, join_user_type, attendance_threshold, public, \
+            visible_fields, testing_group_id, join_group_id, join_tag_id, join_user_type, attendance_threshold, public, \
             sends_mail, min_age_register, min_age_join""";
     private static final String WAITING_LIST_FIELD_COLUMNS =
             "id, list_id, name, field_type, config, position, required, public";
@@ -261,6 +261,22 @@ public class WaitingListRepository {
                 UPDATE waiting_list SET visible_fields = :visible_fields::JSONB
                 WHERE id = :id RETURNING %s;""", WAITING_LIST_COLUMNS)
                 .single(call().bind("id", id).bind("visible_fields", visibleFieldsJson))
+                .map(WaitingList.map())
+                .first();
+    }
+
+    /**
+     * Sets the tag the list gives everybody it takes in, or clears it with null.
+     *
+     * @param id    the list
+     * @param tagId the tag, already checked to belong to the list's station
+     * @return the list as saved, empty where it is gone
+     */
+    public Optional<WaitingList> setJoinTag(int id, @Nullable Integer tagId) {
+        return query("""
+                UPDATE waiting_list SET join_tag_id = :join_tag_id
+                WHERE id = :id RETURNING %s;""", WAITING_LIST_COLUMNS)
+                .single(call().bind("id", id).bind("join_tag_id", tagId))
                 .map(WaitingList.map())
                 .first();
     }

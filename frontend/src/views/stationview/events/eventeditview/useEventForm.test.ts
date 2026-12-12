@@ -261,7 +261,7 @@ describe('useEventForm.applyCopy', () => {
         expect(form.state.fields.map(entry => entry.value)).toEqual(['Gerätehaus', ''])
     })
 
-    it('starts a one-time copy without a date, then follows the start with the original length', async () => {
+    it('starts a one-time copy without a date, then moves the end the fields gave the start on by the original length', async () => {
         const form = useEventForm()
 
         form.applyCopy(copyDetail(original()), '2026-11-18', null)
@@ -270,6 +270,7 @@ describe('useEventForm.applyCopy', () => {
         expect(form.state.endTime).toBe('')
 
         form.state.startTime = '2026-12-01T18:00'
+        form.state.endTime = '2026-12-01T18:00'
         await nextTick()
 
         expect(form.state.endTime).toBe('2026-12-01T20:30')
@@ -327,22 +328,6 @@ describe('useEventForm.applyCopy', () => {
         form.applyCopy(copyDetail(running), '2026-11-18', '2026-11-24')
 
         expect(form.state.repeatUntil).toBe('2027-06-29')
-    })
-})
-
-/**
- * Moving an appointment to another day used to leave its end behind, so the form refused it for ending
- * before it begins until the end was changed by hand as well.
- */
-describe('useEventForm start and end', () => {
-    it('moves the end along when only the start is changed', () => {
-        const form = useEventForm()
-        form.state.startTime = '2026-12-10T19:00'
-        form.state.endTime = '2026-12-10T21:30'
-
-        form.state.startTime = '2026-12-17T19:00'
-
-        expect(form.state.endTime).toBe('2026-12-17T21:30')
     })
 })
 

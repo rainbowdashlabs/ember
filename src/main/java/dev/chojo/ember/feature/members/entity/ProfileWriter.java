@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.members.entity;
 
 import dev.chojo.ember.api.auth.StationPermission;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Set;
 
@@ -23,8 +24,15 @@ import java.util.Set;
  * @param management        whether they write as the member management, which passes a question's own lock
  * @param owningAssociation whether they are the association, which passes the lock it keeps against the station
  * @param held              the station permissions of the writer, expanded, empty for the association
+ * @param editableFields    the station fields the writer writes only because a group of theirs looks after
+ *                          them, passing each one's own lock; null where they write as the member, a guardian,
+ *                          the management or the association. Any other answer from them is refused
  */
-public record ProfileWriter(boolean management, boolean owningAssociation, Set<StationPermission> held) {
+public record ProfileWriter(
+        boolean management,
+        boolean owningAssociation,
+        Set<StationPermission> held,
+        @Nullable Set<Integer> editableFields) {
 
     /**
      * Somebody at the member's station.
@@ -33,7 +41,7 @@ public record ProfileWriter(boolean management, boolean owningAssociation, Set<S
      * @return the writer
      */
     public static ProfileWriter station(boolean management) {
-        return new ProfileWriter(management, false, Set.of());
+        return new ProfileWriter(management, false, Set.of(), null);
     }
 
     /**
@@ -44,7 +52,7 @@ public record ProfileWriter(boolean management, boolean owningAssociation, Set<S
      * @return the writer
      */
     public static ProfileWriter station(boolean management, Set<StationPermission> held) {
-        return new ProfileWriter(management, false, Set.copyOf(held));
+        return new ProfileWriter(management, false, Set.copyOf(held), null);
     }
 
     /**
@@ -53,6 +61,26 @@ public record ProfileWriter(boolean management, boolean owningAssociation, Set<S
      * @return the writer
      */
     public static ProfileWriter association() {
-        return new ProfileWriter(true, true, Set.of());
+        return new ProfileWriter(true, true, Set.of(), null);
+    }
+
+    /**
+     * Somebody at the member's station who writes only the fields their groups look after.
+     *
+     * @param editableFields the station fields they write, each past its own lock
+     * @param held           their station permissions, expanded
+     * @return the writer
+     */
+    public static ProfileWriter caretaker(Set<Integer> editableFields, Set<StationPermission> held) {
+        return new ProfileWriter(false, false, Set.copyOf(held), Set.copyOf(editableFields));
+    }
+
+    /**
+     * Whether the writer writes only the fields their groups look after.
+     *
+     * @return {@code true} for a caretaker
+     */
+    public boolean looksAfterFieldsOnly() {
+        return editableFields != null;
     }
 }

@@ -4,12 +4,11 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
-import {computed} from 'vue'
+import {computed, useTemplateRef} from 'vue'
 import {useI18n} from 'vue-i18n'
 import LabelledField from '@/components/input/LabelledField.vue'
-import TextAreaInput from '@/components/input/text/TextAreaInput.vue'
+import PlaceholderChipInput from '@/components/input/placeholdertext/PlaceholderChipInput.vue'
 import {SignatureRole} from '@/api/generated/schema'
-import {withPlaceholder} from '@/util/placeholderText'
 
 /**
  * What the signer of a signature line or a PDF signature field confirms. The statement is shown on the
@@ -22,9 +21,10 @@ import {withPlaceholder} from '@/util/placeholderText'
  * behind a hint by the label, since the input stands in narrow editor panels; a statement that is too long is
  * shown under it.
  *
- * <p>A statement takes placeholders, which are filled in from the member's values when the document is generated.
- * The surface puts its placeholder picker in the {@code tools} slot under the statement, so the text keeps the full
- * width of a narrow block. The slot is handed {@code append}, which puts a placeholder at the end of the statement.
+ * <p>A statement takes placeholders, shown as chips ({@link PlaceholderChipInput}) and filled in from the member's
+ * values when the document is generated. The surface puts its placeholder picker in the {@code tools} slot under the
+ * statement, so the text keeps the full width of a narrow block. The slot is handed {@code append}, which puts a
+ * placeholder where the cursor was in the statement, or at its end where nobody has clicked into it yet.
  */
 const statement = defineModel<string | null | undefined>({required: true})
 
@@ -52,8 +52,10 @@ const defaultStatement = computed(() => {
   return t('documentTemplates.statement.default.own')
 })
 
+const input = useTemplateRef<InstanceType<typeof PlaceholderChipInput>>('input')
+
 function append(key: string) {
-  statement.value = withPlaceholder(statement.value ?? '', key)
+  input.value?.insert(key)
 }
 
 const tooLong = computed(() => (statement.value ?? '').length > MAX_STATEMENT)
@@ -64,8 +66,9 @@ const tooLong = computed(() => (statement.value ?? '').length > MAX_STATEMENT)
                  :help="t('documentTemplates.statement.help')"
                  :error="tooLong ? t('documentTemplates.statement.tooLong', {max: MAX_STATEMENT}) : undefined">
     <div class="space-y-2">
-      <TextAreaInput :model-value="statement ?? ''" :rows="3" :placeholder="defaultStatement" class="w-full"
-                     data-testid="signature-statement" @update:model-value="value => statement = value"/>
+      <PlaceholderChipInput ref="input" :model-value="statement ?? ''" multiline :prompt="defaultStatement" class="w-full min-h-20"
+                            :aria-label="t('documentTemplates.statement.label')"
+                            test-id="signature-statement" @update:model-value="value => statement = value"/>
       <slot name="tools" :append="append"/>
     </div>
   </LabelledField>

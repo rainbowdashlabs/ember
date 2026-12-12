@@ -7,18 +7,22 @@
 import {computed, nextTick, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import LabelledField from '@/components/input/LabelledField.vue'
+import FieldLabel from '@/components/typography/FieldLabel.vue'
 import {FormFieldKind, type FormField, type Placeholder} from '@/api/generated/schema'
 import PlaceholderTextInput from './placeholderpicker/PlaceholderTextInput.vue'
+import CheckRuleInput from './CheckRuleInput.vue'
 
 /**
  * What one form field of the PDF is filled with: a text with placeholders, or for a check box the
- * value whose yes ticks it. Left empty, the field keeps what the PDF shows.
+ * value whose yes ticks it, or the condition that ticks it where it holds ({@link CheckRuleInput}).
+ * Left empty, the field keeps what the PDF shows.
  *
  * <p>A PDF often names its fields {@code Text1} and so on, so the entry also shows what the PDF's
  * author called the field, which page it is on and what it holds as uploaded. Chosen on the page, the
  * entry is marked and scrolled into view; working in it chooses its field on the page.
  */
 const text = defineModel<string>({required: true})
+const checkCondition = defineModel<string | null>('checkCondition', {default: null})
 
 const props = defineProps<{
   field: FormField
@@ -51,9 +55,14 @@ watch(() => props.chosen, async chosen => {
 <template>
   <div ref="root" :class="chosen ? 'ring-2 ring-primary' : ''" class="rounded-theme p-1" data-testid="form-binding"
        @focusin="emit('choose')">
-    <LabelledField :label="label"
-                   :help="t(field.kind === FormFieldKind.CHECK ? 'documentTemplates.checkWhenHelp' : 'documentTemplates.formFieldHelp')">
-      <PlaceholderTextInput v-model="text" :placeholders="placeholders" :legal="legal" :prompt="t('documentTemplates.formFieldKeeps')"/>
+    <div v-if="field.kind === FormFieldKind.CHECK" class="space-y-1">
+      <FieldLabel>{{ label }}</FieldLabel>
+      <CheckRuleInput v-model:text="text" v-model:condition="checkCondition" :placeholders="placeholders" :legal="legal"
+                      :prompt="t('documentTemplates.formFieldKeeps')"/>
+    </div>
+    <LabelledField v-else :label="label" :help="t('documentTemplates.formFieldHelp')">
+      <PlaceholderTextInput v-model="text" :placeholders="placeholders" :legal="legal" :prompt="t('documentTemplates.formFieldKeeps')"
+                            :aria-label="label"/>
     </LabelledField>
     <p v-if="whereAndWhat" class="px-1 text-xs text-(--text-muted)" data-testid="form-binding-where">{{ whereAndWhat }}</p>
   </div>

@@ -18,6 +18,11 @@ import SettingToggle from './SettingToggle.vue'
  */
 const settings = defineModel<ExpirySettings>({required: true})
 
+defineProps<{
+  /** Whether member groups can look after this owner's questions, and so be reminded with the management. */
+  caretakers?: boolean
+}>()
+
 const {t} = useI18n()
 
 /** The default gap a repeat starts from when it is switched on. */
@@ -55,6 +60,10 @@ const remindManagement = computed({
   get: () => settings.value.remindManagement,
   set: value => patch({remindManagement: value}),
 })
+const remindCaretakers = computed({
+  get: () => settings.value.remindCaretakers,
+  set: value => patch({remindCaretakers: value}),
+})
 </script>
 
 <template>
@@ -78,5 +87,7 @@ const remindManagement = computed({
                    :hint="t('membersConfig.expiry.remindMemberHint')"/>
     <SettingToggle v-model="remindManagement" :label="t('membersConfig.expiry.remindManagement')"
                    :hint="t('membersConfig.expiry.remindManagementHint')"/>
+    <SettingToggle v-if="caretakers" v-model="remindCaretakers" :label="t('membersConfig.expiry.remindCaretakers')"
+                   :hint="t('membersConfig.expiry.remindCaretakersHint')"/>
   </div>
 </template>

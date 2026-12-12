@@ -73,6 +73,10 @@ const tabs = [
       <p>{{ t('helpCenter.membersDetail.fieldsText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.membersDetail.caredTitle')">
+      <p>{{ t('helpCenter.membersDetail.caredText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.membersDetail.profileExampleTitle')">
       <NeutralContainer class="space-y-3">
         <SubHeader class="text-sm">{{ t('memberDetail.fields') }}</SubHeader>

@@ -27,7 +27,8 @@ export const FILTERABLE_EXPIRY_STATES: readonly ExpiryStateName[] = [
  * What an expiry date field does, every setting it leaves out filled in.
  *
  * <p>The twin of the server's settings record, with the same defaults: a month's warning, reminders a
- * month and a week ahead, to the member and not to the member management, and no repeats.
+ * month and a week ahead, to the member and neither to the member management nor to the groups looking after
+ * the field, and no repeats.
  */
 export interface ExpirySettings {
     warnFromDays: number
@@ -36,6 +37,8 @@ export interface ExpirySettings {
     repeatEveryDays: number | null
     remindMember: boolean
     remindManagement: boolean
+    /** Whether the members of the groups writing the field are reminded, as the member management is. */
+    remindCaretakers: boolean
 }
 
 export const DEFAULT_WARN_FROM_DAYS = 30
@@ -57,6 +60,7 @@ export function expirySettingsOf(config: FieldSettings | null | undefined): Expi
         repeatEveryDays: wholeDays(cfg.repeatEveryDays),
         remindMember: cfg.remindMember !== false,
         remindManagement: cfg.remindManagement === true,
+        remindCaretakers: cfg.remindCaretakers === true,
     }
 }
 
@@ -67,6 +71,7 @@ export function expiryConfigOf(settings: ExpirySettings): FieldSettings {
         reminderDays: [...settings.reminderDays],
         remindMember: settings.remindMember,
         remindManagement: settings.remindManagement,
+        remindCaretakers: settings.remindCaretakers,
     }
     if (settings.repeatEveryDays !== null) config.repeatEveryDays = settings.repeatEveryDays
     return config
