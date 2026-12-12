@@ -3,7 +3,6 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-
 /**
  * The steps of a guest signing a rental agreement in front of a witness, in their order: the witness looks at the
  * loan, hands the device over, the guest reads and agrees, draws, and hands it back, and the witness confirms.
