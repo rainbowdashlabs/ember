@@ -262,7 +262,9 @@ public class EventOccurrenceService {
             if (!withinWindow(on, filter)) continue;
             placed.add(new PlacedEvent(event, on, next.orElse(null), previous.orElse(null)));
         }
-        placed.sort(byDate(past).thenComparing(entry -> entry.event().id()));
+        placed.sort(
+                byDate(past).thenComparing(byTimeOfDay(past, calendar.zone())).thenComparing(entry -> entry.event()
+                        .id()));
 
         var parts = eventGroupRepository.findPartSummaries(stationId);
         return placed.stream()
@@ -288,6 +290,23 @@ public class EventOccurrenceService {
                 ? Comparator.nullsLast(Comparator.<LocalDate>reverseOrder())
                 : Comparator.nullsLast(Comparator.<LocalDate>naturalOrder());
         return Comparator.comparing(PlacedEvent::on, order);
+    }
+
+    /**
+     * Within one day, the order of the times the appointments begin at in the station's time zone, the same way round
+     * as the days: the earliest first while there is still something to come, the latest first once there is not. An
+     * appointment without a start comes last.
+     */
+    private static Comparator<PlacedEvent> byTimeOfDay(boolean past, ZoneId zone) {
+        Comparator<LocalTime> order = past
+                ? Comparator.nullsLast(Comparator.<LocalTime>reverseOrder())
+                : Comparator.nullsLast(Comparator.<LocalTime>naturalOrder());
+        return Comparator.comparing(entry -> timeOfDay(entry.event(), zone), order);
+    }
+
+    private static @Nullable LocalTime timeOfDay(StationEvent event, ZoneId zone) {
+        Instant start = event.startTime();
+        return start == null ? null : start.atZone(zone).toLocalTime();
     }
 
     /** Whether a date falls inside the window the query asked for, where it asked for one at all. */

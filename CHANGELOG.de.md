@@ -60,6 +60,7 @@ Organisationen führen ihre Finanzen in Ember: Konten, Buchungen, Rechnungen und
 
 ### Fehlerbehebungen
 
+- **Termine eines Tages nach Uhrzeit sortiert.** In der Terminübersicht konnten Termine desselben Tages in der Reihenfolge ihrer Anlage stehen, etwa ein Abendtermin über einem am Nachmittag. Sie folgen jetzt ihrer Anfangszeit.
 - **Hinweise in Dialogen.** Die Erklärung hinter einem Info-Symbol war in Dialogen abgeschnitten und erschien im Browser am Desktop doppelt. Sie öffnet sich jetzt vollständig über dem Symbol, und nur einmal.
 - **Große Zahlen beim Umzug einer Organisation.** In manchen Fällen gingen beim Umzug einer Organisation auf einen anderen Server große Zahlen verloren, etwa Dateigrößen über 2 GB. Sie kommen jetzt unverändert an.
 - **Neue Termine galten als eingeschränkt.** In manchen Fällen galt ein neu angelegter Termin als nur für einen Teil der Organisation bestimmt und ließ sich deshalb nicht sofort mit Partnern teilen. Ein neuer Termin gilt jetzt für alle, solange keine Zielgruppe festgelegt ist.

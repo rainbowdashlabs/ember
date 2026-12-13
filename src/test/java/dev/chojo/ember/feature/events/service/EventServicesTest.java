@@ -2095,6 +2095,40 @@ class EventServicesTest extends RepositoryTestBase {
         }
     }
 
+    /**
+     * Appointments on the same day of the paged list read by the time they begin, the earliest first, however they were
+     * written; the past list reads the latest first, as it reads its days.
+     */
+    @Test
+    @Order(1299)
+    void appointmentsOnOneDayReadByTheTimeTheyBegin() {
+        var dayStation = stationRepo.create("SameDayOrderStation");
+        try {
+            var day = todayAt(dayStation.id()).plusDays(8);
+            var evening = oneTimeAt(dayStation.id(), "Jahresabschluss", day.atTime(17, 30));
+            var afternoon = oneTimeAt(dayStation.id(), "Weihnachtsbasar", day.atTime(14, 30));
+
+            var current = occurrenceService.findEventsPage(
+                    dayStation.id(), null, eventPage(EventState.CURRENT, EventKind.ONE_TIME));
+            assertEquals(
+                    List.of(afternoon.id(), evening.id()),
+                    current.stream().map(d -> d.event().id()).toList(),
+                    "the afternoon comes before the evening");
+
+            var pastDay = todayAt(dayStation.id()).minusDays(8);
+            var pastEvening = oneTimeAt(dayStation.id(), "Alter Abend", pastDay.atTime(17, 30));
+            var pastAfternoon = oneTimeAt(dayStation.id(), "Alter Nachmittag", pastDay.atTime(14, 30));
+            var past = occurrenceService.findEventsPage(
+                    dayStation.id(), null, eventPage(EventState.PAST, EventKind.ONE_TIME));
+            assertEquals(
+                    List.of(pastEvening.id(), pastAfternoon.id()),
+                    past.stream().map(d -> d.event().id()).toList(),
+                    "the past reads the latest first");
+        } finally {
+            stationRepo.delete(dayStation.id());
+        }
+    }
+
     /** A search on the past searches the past, and not everything the station has ever written. */
     @Test
     @Order(1300)
