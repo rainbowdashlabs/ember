@@ -526,10 +526,25 @@ class LendingRequestViewServiceTest {
 
     @Test
     void whatIsLentOutIsAskedForTheStationsOwnGear() {
-        var out = new LentOutItem(1, 5, 9, 1, 9, "LENT", null, null, "Wache Süd");
+        var out = new LentOutItem(1, 5, 9, 1, 9, "LENT", null, null, "Wache Süd", null);
         when(lendingRepository.findLentOutByInventory(2, HERE)).thenReturn(List.of(out));
 
         assertEquals(List.of(out), service.lentOut(2, STATION));
+    }
+
+    /** A loan to a member is listed under what the member is called now, not under the name stored with it. */
+    @Test
+    void whatIsLentToAMemberNamesTheMemberAsTheyAreCalledNow() {
+        var stored = new LentOutItem(1, 5, 9, 1, 9, "LENT", null, null, "", 12);
+        var gone = new LentOutItem(2, 6, 9, 1, 8, "LENT", null, null, "Alter Name", 13);
+        when(lendingRepository.findLentOutByInventory(2, HERE)).thenReturn(List.of(stored, gone));
+        when(lending.memberName(12)).thenReturn("Mia Muster");
+
+        assertEquals(
+                List.of("Mia Muster", "Alter Name"),
+                service.lentOut(2, STATION).stream()
+                        .map(LentOutItem::requestingStationName)
+                        .toList());
     }
 
     private static LendingMessage message(Integer memberId, UUID station, boolean system) {

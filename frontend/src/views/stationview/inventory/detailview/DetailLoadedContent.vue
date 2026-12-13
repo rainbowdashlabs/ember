@@ -126,7 +126,7 @@ provideKindDocumentCounts(() => props.detail.id)
 
   <AttachmentsPanel :reader="inventoryDocuments" :title="t('inventory.documents.title')"/>
 
-  <LentOutTable :lent-out-items="lentOutItems" :lent-out-count="counts.lentOut" />
+  <LentOutTable :lent-out-items="lentOutItems"/>
 
   <InventoryItemList
     v-if="items.length > 0 || permissions.canCreateItem"

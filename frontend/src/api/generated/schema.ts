@@ -100573,6 +100573,8 @@ export interface components {
         LentOutItem: {
             /** Format: int32 */
             assignedItemId: number | null;
+            /** Format: int32 */
+            borrowerMemberId: number | null;
             dateFrom: components["schemas"]["LocalDate"];
             dateTo: components["schemas"]["LocalDate"];
             /** Format: int32 */

@@ -864,7 +864,8 @@ public class LendingRepository {
                     r.status,
                     r.requested_date_from AS date_from,
                     r.requested_date_to   AS date_to,
-                    coalesce(s.name, r.borrower_name, '') AS requesting_station_name
+                    coalesce(s.name, r.borrower_name, '') AS requesting_station_name,
+                    r.borrower_member_id
                 FROM
                     lending_request_item ri
                         JOIN lending_request r
