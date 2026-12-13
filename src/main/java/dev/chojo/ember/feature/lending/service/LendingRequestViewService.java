@@ -18,7 +18,9 @@ import dev.chojo.ember.feature.federation.entity.LentOutItem;
 import dev.chojo.ember.feature.inventory.entity.InventorySize;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
+import dev.chojo.ember.feature.lending.entity.LoanDeposit;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LoanDepositRepository;
 import dev.chojo.ember.feature.lending.repository.LoanDocumentRepository;
 import dev.chojo.ember.feature.lending.repository.LoanDocumentRepository.AgreementMark;
 import dev.chojo.ember.feature.members.entity.NameParts;
@@ -55,6 +57,7 @@ public class LendingRequestViewService {
     private final AccountRepository accountRepository;
     private final EventCrudService eventService;
     private final LoanDocumentRepository papers;
+    private final LoanDepositRepository deposits;
 
     @Inject
     public LendingRequestViewService(
@@ -65,7 +68,8 @@ public class LendingRequestViewService {
             StationMemberRepository stationMemberRepository,
             AccountRepository accountRepository,
             EventCrudService eventService,
-            LoanDocumentRepository papers) {
+            LoanDocumentRepository papers,
+            LoanDepositRepository deposits) {
         this.loans = loans;
         this.lendingRepository = lendingRepository;
         this.stationRepository = stationRepository;
@@ -74,6 +78,7 @@ public class LendingRequestViewService {
         this.accountRepository = accountRepository;
         this.eventService = eventService;
         this.papers = papers;
+        this.deposits = deposits;
     }
 
     /**
@@ -114,7 +119,8 @@ public class LendingRequestViewService {
                 todayAt(stationId),
                 loans.buildItemSummaries(requests),
                 new HashMap<>(),
-                agreementsOf(requests, stationUid));
+                agreementsOf(requests, stationUid),
+                depositsOf(requests, stationUid));
         return requests.stream().map(r -> describe(r, viewer)).toList();
     }
 
@@ -128,6 +134,7 @@ public class LendingRequestViewService {
      * @param summaries  the line summaries by request id
      * @param names      the station names read so far, by uid
      * @param agreements the current rental agreements of the viewing station's guest loans, by loan id
+     * @param deposits   the deposits of the viewing station's loans to members and guests, by loan id
      */
     private record Viewer(
             int stationId,
@@ -136,7 +143,19 @@ public class LendingRequestViewService {
             LocalDate today,
             Map<Integer, String> summaries,
             Map<UUID, String> names,
-            Map<Integer, AgreementMark> agreements) {}
+            Map<Integer, AgreementMark> agreements,
+            Map<Integer, LoanDeposit> deposits) {}
+
+    /** The deposits of the loans to members and guests the station lends among some loans, read in one go. */
+    private Map<Integer, LoanDeposit> depositsOf(List<LendingRequest> requests, @Nullable UUID stationUid) {
+        if (stationUid == null) return Map.of();
+        var borrowerLoans = requests.stream()
+                .filter(request -> request.borrowerKind() != BorrowerKind.STATION)
+                .filter(request -> stationUid.equals(request.owningStationUid()))
+                .map(LendingRequest::id)
+                .toList();
+        return deposits.findAll(borrowerLoans);
+    }
 
     /** The current rental agreements of the guest loans the station lends among some loans, read in one go. */
     private Map<Integer, AgreementMark> agreementsOf(List<LendingRequest> requests, @Nullable UUID stationUid) {
@@ -276,7 +295,8 @@ public class LendingRequestViewService {
                         todayAt(currentStationId),
                         loans.buildItemSummaries(List.of(request)),
                         new HashMap<>(),
-                        agreementsOf(List.of(request), stationRepository.resolveUid(currentStationId))));
+                        agreementsOf(List.of(request), stationRepository.resolveUid(currentStationId)),
+                        depositsOf(List.of(request), stationRepository.resolveUid(currentStationId))));
     }
 
     private LendingRequestResponse describe(LendingRequest request, Viewer viewer) {
@@ -291,6 +311,7 @@ public class LendingRequestViewService {
         boolean overdue = LendingReturnService.isOverdue(request, viewer.today());
 
         var agreement = isOwner && manager ? viewer.agreements().get(request.id()) : null;
+        var deposit = isOwner && manager ? viewer.deposits().get(request.id()) : null;
         return new LendingRequestResponse(
                 request,
                 requestingName,
@@ -299,7 +320,8 @@ public class LendingRequestViewService {
                 itemSummary,
                 overdue,
                 currentStationUid == null ? List.of() : LoanService.allowedSteps(request, currentStationUid, manager),
-                agreement == null ? null : new AgreementMarkView(agreement.documentId(), agreement.signed()));
+                agreement == null ? null : new AgreementMarkView(agreement.documentId(), agreement.signed()),
+                deposit);
     }
 
     /**
@@ -416,6 +438,8 @@ public class LendingRequestViewService {
      *                              {@code request.borrowerMemberId()} for a link to them
      * @param agreement             the current rental agreement of a guest loan the viewing station lends, or null
      *                              where it has none or another station reads the loan
+     * @param deposit               the deposit of a loan to a member or a guest the viewing station lends and what
+     *                              became of it, for its lending managers, or null where it asks none
      */
     public record LendingRequestResponse(
             LendingRequest request,
@@ -425,7 +449,8 @@ public class LendingRequestViewService {
             String itemSummary,
             boolean overdue,
             List<LendingStatus> allowedSteps,
-            @Nullable AgreementMarkView agreement) {}
+            @Nullable AgreementMarkView agreement,
+            @Nullable LoanDeposit deposit) {}
 
     /**
      * The current rental agreement of a loan as a list of loans marks it.

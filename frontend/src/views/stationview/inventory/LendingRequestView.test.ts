@@ -45,6 +45,7 @@ function loan(status: LendingStatus): LendingRequestDetail {
         request: {
             allowedSteps: status === 'REQUESTED' ? ['APPROVED', 'DECLINED'] : [],
             agreement: null,
+            deposit: null,
             isOwner: true, overdue: false, itemSummary: '', owningStationName: 'Nord', requestingStationName: 'Mia',
             request: {
                 id: 7, status, requestedDateFrom: '2030-06-12', requestedDateTo: '2030-06-13', createdAt: '2030-06-01T00:00:00Z',

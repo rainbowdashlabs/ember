@@ -30,6 +30,7 @@ import dev.chojo.ember.feature.lending.repository.LendingAgreementRepository;
 import dev.chojo.ember.feature.lending.repository.LendingGuestRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.repository.LoanChargeRepository;
+import dev.chojo.ember.feature.lending.repository.LoanDepositRepository;
 import dev.chojo.ember.feature.lending.repository.LoanDocumentRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -86,7 +87,8 @@ class LoanPaperworkTest extends GeneratorTestBase {
                 stationMemberRepo,
                 accountRepo,
                 mock(EventCrudService.class),
-                new LoanDocumentRepository());
+                new LoanDocumentRepository(),
+                new LoanDepositRepository());
         paperwork = new LoanPaperwork(
                 loanRepository,
                 guests,

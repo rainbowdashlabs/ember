@@ -4,7 +4,8 @@
     "PER_DAY": "days",
     "PER_WEEKEND": "weekends",
     "PER_WEEK": "weeks",
-    "times": "{quantity} × {name}"
+    "times": "{quantity} × {name}",
+    "keptDeposit": "Deposit kept: {reason}"
   },
   "invoice": {
     "purposeGuest": "Rental {period}",

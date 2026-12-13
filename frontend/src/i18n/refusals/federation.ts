@@ -222,4 +222,9 @@ export default {
     'X-240': 'Nur der Text eines Mietvertrags kann die Gegenstände einer Ausleihe auflisten',
     'X-241': 'Ein Preis gilt entweder pauschal für die ganze Ausleihe oder nach Dauer, nicht beides; es wurde nichts gespeichert',
     'X-242': 'Die höchste Kaution je Ausleihe kann nicht unter null liegen; es wurde nichts gespeichert',
+    'X-243': 'Diese Ausleihe verlangt keine Kaution',
+    'X-244': 'Die Kaution dieser Ausleihe liegt nicht vor, also geht nichts zurück',
+    'X-245': 'Die Kaution dieser Ausleihe ist schon abgerechnet',
+    'X-246': 'Einbehalten werden kann zwischen nichts und der ganzen Kaution, und nur mit einem Grund',
+    'X-247': 'Die Ausleihe ist nicht genehmigt, also wird keine Kaution angenommen',
 }

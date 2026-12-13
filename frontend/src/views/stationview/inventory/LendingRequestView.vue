@@ -40,6 +40,7 @@ import LendingChat from './lendingrequestview/LendingChat.vue'
 import DeclineRequestModal from './lendingrequestview/DeclineRequestModal.vue'
 import BorrowAgainPanel from './lendingrequestview/BorrowAgainPanel.vue'
 import ReturnCheckPanel from './lendingrequestview/ReturnCheckPanel.vue'
+import LoanDepositCard from './lendingrequestview/LoanDepositCard.vue'
 
 const routes = useInventoryRoutes()
 
@@ -230,6 +231,9 @@ function handleClose() {
       <LendingAgreementCard v-if="detail.guest && hasPermission(StationPermission.INVENTORY_LENDING_MANAGER)"
                             :key="detail.request.request.status" :request-id="detail.request.request.id"
                             :status="detail.request.request.status"/>
+      <LoanDepositCard v-if="detail.request.deposit" :key="`deposit-${detail.request.request.status}`"
+                       :request-id="detail.request.request.id" :status="detail.request.request.status"
+                       :deposit="detail.request.deposit" @changed="chargesKey++; invoiceKey++"/>
       <LoanInvoiceCard v-if="showsCharges && isModuleEnabled(StationModule.FINANCE)" :key="`invoice-${invoiceKey}-${detail.request.request.status}`"
                        :request-id="detail.request.request.id" @issued="chargesKey++"/>
       <LendingItemsTable :detail="detail"/>

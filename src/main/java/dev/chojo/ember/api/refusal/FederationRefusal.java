@@ -864,7 +864,25 @@ public enum FederationRefusal implements Refusal {
 
     /** A maximum deposit per loan below zero. */
     LENDING_DEPOSIT_CAP_INVALID(
-            242, HttpStatus.BAD_REQUEST, "The most deposit a loan asks cannot be below zero, so nothing was saved");
+            242, HttpStatus.BAD_REQUEST, "The most deposit a loan asks cannot be below zero, so nothing was saved"),
+
+    /** A deposit recorded on a loan that asks none. */
+    LENDING_DEPOSIT_NONE(243, HttpStatus.CONFLICT, "This loan asks no deposit"),
+
+    /** A deposit settled at the return that was never taken in, or taken in before the loan was agreed. */
+    LENDING_DEPOSIT_NOT_HELD(244, HttpStatus.CONFLICT, "The deposit of this loan is not held, so nothing goes back"),
+
+    /** A deposit changed after it was settled at the return. */
+    LENDING_DEPOSIT_SETTLED(245, HttpStatus.CONFLICT, "The deposit of this loan is settled already"),
+
+    /** A kept part of a deposit below zero, above the deposit, or kept without a reason. */
+    LENDING_DEPOSIT_KEPT_INVALID(
+            246,
+            HttpStatus.BAD_REQUEST,
+            "What is kept of a deposit lies between nothing and the whole deposit, and needs a reason"),
+
+    /** A deposit taken in on a loan that is not agreed: still asked for, or declined before it was taken in. */
+    LENDING_DEPOSIT_NOT_AGREED(247, HttpStatus.CONFLICT, "The loan is not agreed, so no deposit is taken in");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

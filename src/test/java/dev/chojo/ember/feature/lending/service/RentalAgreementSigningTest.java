@@ -36,6 +36,7 @@ import dev.chojo.ember.feature.lending.repository.LendingAgreementRepository;
 import dev.chojo.ember.feature.lending.repository.LendingGuestRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.repository.LoanChargeRepository;
+import dev.chojo.ember.feature.lending.repository.LoanDepositRepository;
 import dev.chojo.ember.feature.lending.repository.LoanDocumentRepository;
 import dev.chojo.ember.feature.lending.service.RentalAgreements.AgreementSettingsChange;
 import dev.chojo.ember.feature.lending.service.RentalAgreements.GuestSigning;
@@ -121,7 +122,8 @@ class RentalAgreementSigningTest extends GeneratorTestBase {
                 stationMemberRepo,
                 accountRepo,
                 mock(EventCrudService.class),
-                new LoanDocumentRepository());
+                new LoanDocumentRepository(),
+                new LoanDepositRepository());
         var papers = new LoanDocumentRepository();
         paperwork = new LoanPaperwork(
                 loanRepository,

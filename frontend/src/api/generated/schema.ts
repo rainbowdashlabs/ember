@@ -57806,6 +57806,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lending/requests/{id}/deposit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The deposit of a loan of this station to a member or a guest and what became of it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoanDeposit"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/requests/{id}/deposit/received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Records that the deposit of an agreed or handed out loan was taken in, or that it was not */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ReceivedBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoanDeposit"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lending/requests/{id}/deposit/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Settles a deposit held at the return: all of it back, or a part kept with a reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SettleBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Settlement"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lending/requests/{id}/invoice": {
         parameters: {
             query?: never;
@@ -100539,6 +100661,7 @@ export interface components {
         LendingRequestResponse: {
             agreement: components["schemas"]["AgreementMarkView"] | null;
             allowedSteps: components["schemas"]["LendingStatus"][];
+            deposit: components["schemas"]["LoanDeposit"] | null;
             isOwner: boolean;
             itemSummary: string;
             overdue: boolean;
@@ -100921,6 +101044,18 @@ export interface components {
             unitPriceCents: number;
             /** Format: int32 */
             vatRate: number;
+        };
+        LoanDeposit: {
+            /** Format: int32 */
+            cents: number;
+            /** Format: int32 */
+            keptCents: number | null;
+            note: string | null;
+            receivedAt: components["schemas"]["Instant"] | null;
+            /** Format: int32 */
+            requestId: number;
+            /** Format: int32 */
+            returnedCents: number | null;
         };
         LoanDocument: {
             /** Format: int32 */
@@ -104971,6 +105106,9 @@ export interface components {
         ReadingSource: "E_INVOICE" | "PAYMENT_CODE";
         /** @enum {string} */
         ReceiptKind: "DONATION" | "MEMBERSHIP_FEE";
+        ReceivedBody: {
+            received?: boolean;
+        };
         RecentApplication: {
             created_at: components["schemas"]["Instant"];
             /** Format: int32 */
@@ -106794,6 +106932,15 @@ export interface components {
             /** Format: int32 */
             longestRetentionDays: number;
             settings: components["schemas"]["RentalSettings"];
+        };
+        SettleBody: {
+            /** Format: int32 */
+            keptCents?: number | null;
+            reason?: string | null;
+        };
+        Settlement: {
+            deposit: components["schemas"]["LoanDeposit"];
+            keptNotCharged: boolean;
         };
         /** @enum {string} */
         SetupMailKind: "INVITATION" | "CONFIRMATION";
@@ -110774,6 +110921,7 @@ export type LiveQuizStartRequest = components['schemas']['LiveQuizStartRequest']
 export type LoanAgreementResponse = components['schemas']['LoanAgreementResponse'];
 export type LoanAgreementView = components['schemas']['LoanAgreementView'];
 export type LoanCharge = components['schemas']['LoanCharge'];
+export type LoanDeposit = components['schemas']['LoanDeposit'];
 export type LoanDocument = components['schemas']['LoanDocument'];
 export type LoanDocumentKind = components['schemas']['LoanDocumentKind'];
 export type LoanInvoiceView = components['schemas']['LoanInvoiceView'];
@@ -111339,6 +111487,7 @@ export type ReadableAccount = components['schemas']['ReadableAccount'];
 export type ReadableFund = components['schemas']['ReadableFund'];
 export type ReadingSource = components['schemas']['ReadingSource'];
 export type ReceiptKind = components['schemas']['ReceiptKind'];
+export type ReceivedBody = components['schemas']['ReceivedBody'];
 export type RecentApplication = components['schemas']['RecentApplication'];
 export type RecentProblemReport = components['schemas']['RecentProblemReport'];
 export type RechainPlan = components['schemas']['RechainPlan'];
@@ -111587,6 +111736,8 @@ export type SettingsChange = components['schemas']['SettingsChange'];
 export type SettingsRequest = components['schemas']['SettingsRequest'];
 export type SettingsResponse = components['schemas']['SettingsResponse'];
 export type SettingsView = components['schemas']['SettingsView'];
+export type SettleBody = components['schemas']['SettleBody'];
+export type Settlement = components['schemas']['Settlement'];
 export type SetupMailKind = components['schemas']['SetupMailKind'];
 export type SetupStatus = components['schemas']['SetupStatus'];
 export type SetUsernameRequest = components['schemas']['SetUsernameRequest'];

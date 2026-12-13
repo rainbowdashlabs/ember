@@ -25,7 +25,9 @@ import dev.chojo.ember.feature.inventory.entity.InventorySize;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
+import dev.chojo.ember.feature.lending.entity.LoanDeposit;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LoanDepositRepository;
 import dev.chojo.ember.feature.lending.repository.LoanDocumentRepository;
 import dev.chojo.ember.feature.members.entity.NameParts;
 import dev.chojo.ember.feature.members.entity.StationMember;
@@ -97,6 +99,8 @@ class LendingRequestViewServiceTest {
                 "");
     }
 
+    private LoanDepositRepository deposits;
+
     @BeforeEach
     void setup() {
         lending = mock(LoanService.class);
@@ -106,6 +110,7 @@ class LendingRequestViewServiceTest {
         members = mock(StationMemberRepository.class);
         accounts = mock(AccountRepository.class);
         events = mock(EventCrudService.class);
+        deposits = mock(LoanDepositRepository.class);
         service = new LendingRequestViewService(
                 lending,
                 lendingRepository,
@@ -114,7 +119,8 @@ class LendingRequestViewServiceTest {
                 members,
                 accounts,
                 events,
-                new LoanDocumentRepository());
+                new LoanDocumentRepository(),
+                deposits);
         when(stations.resolveUid(STATION)).thenReturn(HERE);
         when(stations.requireUid(STATION)).thenReturn(HERE);
         when(lending.stationName(any(), anyInt())).thenAnswer(call -> "Station " + call.getArgument(0));
@@ -369,6 +375,39 @@ class LendingRequestViewServiceTest {
 
         assertTrue(described.overdue());
         assertEquals("Mia", described.requestingStationName());
+    }
+
+    /**
+     * The deposit of a loan to a member, with why part of it was kept, is for the lending station's lending managers
+     * only: a member of the station who does not manage lending reads the loan without it.
+     */
+    @Test
+    void theDepositOfALoanIsForTheLendingManagersOnly() {
+        var memberLoan = new LendingRequest(
+                8,
+                null,
+                HERE,
+                LendingStatus.RETURNED,
+                LocalDate.of(2020, 1, 1),
+                LocalDate.of(2020, 1, 2),
+                11,
+                Instant.EPOCH,
+                Instant.EPOCH,
+                null,
+                null,
+                "",
+                UUID.randomUUID(),
+                BorrowerKind.MEMBER,
+                12,
+                null,
+                "Mia",
+                null);
+        var deposit = new LoanDeposit(8, 5000, Instant.EPOCH, 3500, 1500, "Riss");
+        when(deposits.findAll(List.of(8))).thenReturn(Map.of(8, deposit));
+        when(lending.borrowerName(memberLoan, STATION)).thenReturn("Mia");
+
+        assertEquals(deposit, service.describe(memberLoan, STATION, true).deposit());
+        assertNull(service.describe(memberLoan, STATION, false).deposit());
     }
 
     /** A list of requests reads the line summaries once and each station's name once, however many requests. */

@@ -86,7 +86,8 @@ class OwnLoanRoutesTest {
                 .thenReturn(new LoanMessage(1, 7, SenderKind.MEMBER, null, MEMBER, "Hallo", false, Instant.EPOCH));
         when(loans.lendToMember(anyInt(), anyInt(), any())).thenReturn(LOAN);
         when(views.describe(any(LendingRequest.class), anyInt(), anyBoolean()))
-                .thenReturn(new LendingRequestResponse(LOAN, "", "Wache Nord", true, "1 Bank", false, List.of(), null));
+                .thenReturn(new LendingRequestResponse(
+                        LOAN, "", "Wache Nord", true, "1 Bank", false, List.of(), null, null));
         harness = RouteHarness.serving(new OwnLoanRoutes(loans), new MemberLoanRoutes(loans, views));
     }
 

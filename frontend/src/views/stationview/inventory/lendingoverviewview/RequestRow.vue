@@ -12,6 +12,7 @@ import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
 import {formatDate} from '@/util/format'
 import LendingStatusBadge from '../lendingrequestview/LendingStatusBadge.vue'
 import AgreementMark from './AgreementMark.vue'
+import DepositMark from './DepositMark.vue'
 import OverviewCard from './OverviewCard.vue'
 
 /**
@@ -46,6 +47,7 @@ const link = computed(() => routes.lendingRequest ? {name: routes.lendingRequest
       </component>
       <div class="flex shrink-0 items-center gap-1">
         <AgreementMark v-if="entry.agreement" :request-id="entry.request.id" :agreement="entry.agreement"/>
+        <DepositMark v-if="entry.deposit" :deposit="entry.deposit"/>
         <LendingStatusBadge :status="entry.request.status" :overdue="entry.overdue"/>
       </div>
     </div>
