@@ -27,8 +27,14 @@ export const QUESTION_KINDS: readonly TemplateQuestionKind[] = [
 /** What a template writes before the key of a question to name its answer. */
 export const ANSWER_PREFIX = 'ask.'
 
-/** Every text a value holds, however deep: the strings of a draft's fields, rows, cells and their settings. */
-function textsIn(value: unknown): string[] {
+/**
+ * Every text a value holds that names a value, however deep: the strings of a draft's fields, rows, cells and their
+ * settings.
+ *
+ * @param value a part of a draft, or the whole of it
+ * @returns the texts with a placeholder in them
+ */
+export function textsIn(value: unknown): string[] {
     if (typeof value === 'string') return value.includes('{{') ? [value] : []
     if (Array.isArray(value)) return value.flatMap(textsIn)
     if (value !== null && typeof value === 'object') return Object.values(value).flatMap(textsIn)
@@ -43,8 +49,11 @@ function conditionsIn(value: unknown): string[] {
         name === 'checkCondition' && typeof inner === 'string' ? [inner] : conditionsIn(inner))
 }
 
-/** The keys of the values a text names, without their formats, the keys within functions among them. */
-function baseKeysIn(text: string): string[] {
+/**
+ * @param text a text of a template
+ * @returns the keys of the values it names, without their formats, the keys within functions among them
+ */
+export function baseKeysIn(text: string): string[] {
     return templateKeys(text).map(key => parsePlaceholderKey(key).base)
 }
 

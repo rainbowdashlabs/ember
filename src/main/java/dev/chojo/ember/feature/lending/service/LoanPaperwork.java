@@ -162,6 +162,7 @@ public class LoanPaperwork {
                 || !template.owner().equals(new Owner.Station(stationId))) {
             throw FederationRefusal.LENDING_AGREEMENT_TEMPLATE_UNFIT.raise();
         }
+        templates.requireFitForPurpose(template);
         var facts = factsOf(loan);
         var context = GenerationContext.forLoan(generatedBy, template.issuer(), facts);
         var prepared = generator.prepareLoan(template, stationId, context);

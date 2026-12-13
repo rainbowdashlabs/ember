@@ -842,7 +842,14 @@ public enum DocumentRefusal implements Refusal {
      * condition.
      */
     DOCUMENT_TEMPLATE_CONDITION_NOT_READ(
-            341, HttpStatus.BAD_REQUEST, "The condition of a check cannot be read as a formula");
+            341, HttpStatus.BAD_REQUEST, "The condition of a check cannot be read as a formula"),
+
+    /**
+     * A template of an invoice, a donation receipt or a rental agreement that does not print everything its purpose
+     * asks for, used to issue a document or taken back into use; the detail lists what is missing.
+     */
+    DOCUMENT_TEMPLATE_PURPOSE_INCOMPLETE(
+            342, HttpStatus.CONFLICT, "The template does not print everything its purpose asks for yet");
 
     private final Definition definition;
 

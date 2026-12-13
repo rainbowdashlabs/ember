@@ -107004,9 +107004,15 @@
           },
           "language" : {
             "$ref" : "#/components/schemas/DocumentLanguage"
+          },
+          "purposes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PurposeRule"
+            }
           }
         },
-        "required" : [ "placeholders", "dateFormats", "dateTokens", "letterParts", "language" ]
+        "required" : [ "placeholders", "dateFormats", "dateTokens", "letterParts", "language", "purposes" ]
       },
       "PlaceholderCategory" : {
         "type" : "string",
@@ -109769,6 +109775,46 @@
           }
         },
         "required" : [ "id", "name", "description" ]
+      },
+      "PurposePiece" : {
+        "type" : "string",
+        "enum" : [ "INVOICE_POSITIONS", "DOCUMENT_NUMBER", "DOCUMENT_DATE", "RECIPIENT_NAME", "RECIPIENT_ADDRESS", "AMOUNT", "AMOUNT_IN_WORDS", "DONATION_DATE", "DONATIONS", "DONATION_YEAR", "EXEMPTION_STATEMENT", "BORROWER", "LOAN_ITEMS", "LOAN_PERIOD" ]
+      },
+      "PurposePieceRule" : {
+        "type" : "object",
+        "properties" : {
+          "piece" : {
+            "$ref" : "#/components/schemas/PurposePiece"
+          },
+          "blocks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CellContentType"
+            }
+          },
+          "placeholders" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "piece", "blocks", "placeholders" ]
+      },
+      "PurposeRule" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "$ref" : "#/components/schemas/TemplateFinanceKind"
+          },
+          "pieces" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PurposePieceRule"
+            }
+          }
+        },
+        "required" : [ "kind", "pieces" ]
       },
       "PushDevice" : {
         "type" : "object",

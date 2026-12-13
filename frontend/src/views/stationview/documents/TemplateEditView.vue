@@ -17,6 +17,7 @@ import {financeTemplatesInUse} from '@/api/documentTemplates'
 import {usePermissions} from '@/composables/usePermissions'
 import {showToast} from '@/util/toast'
 import {useTemplateEditor} from './templateeditview/useTemplateEditor'
+import PurposeChecklist from './templateeditview/PurposeChecklist.vue'
 import {drawsFinance} from './templateeditview/templateDraft'
 import GeneralPanel from './templateeditview/GeneralPanel.vue'
 import IssuerPanel from './templateeditview/IssuerPanel.vue'
@@ -142,6 +143,7 @@ async function upload(file: File) {
           @archive="setArchived"
       />
       <Alert v-if="locked" variant="info" data-testid="template-finance-locked">{{ t('documentTemplates.financeLocked') }}</Alert>
+      <PurposeChecklist :draft="draft" :rules="editor.purposes.value"/>
       <TabBar v-model="tab" :tabs="tabs" linked/>
       <fieldset :disabled="locked" class="min-w-0 space-y-6">
         <template v-if="tab === 'general'">

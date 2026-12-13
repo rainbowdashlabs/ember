@@ -234,4 +234,5 @@ export default {
     'D-339': 'Der Abstand zum Papierrand liegt zwischen 5 und 80 Millimetern, der Abstand zum Text zwischen 0 und 40 Millimetern',
     'D-340': 'Eine andere Abfrage oder ein Platzhalter der Vorlage hat schon diese Beschriftung',
     'D-341': 'Die Bedingung eines Ankreuzfelds lässt sich nicht als Formel lesen',
+    'D-342': 'Der Vorlage fehlt noch, was ihr Zweck verlangt; ergänze die genannten Angaben im Editor',
 }

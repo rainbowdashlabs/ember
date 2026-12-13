@@ -253,7 +253,11 @@ class DocumentTemplateCopyServiceTest extends RepositoryTestBase {
     void aStationUsesOneTemplatePerFinanceKind() {
         var receipt = templates.create(
                 south,
-                letter("Quittung Süd", "{{finance.number}}")
+                letter(
+                                "Quittung Süd",
+                                "{{finance.number}} {{finance.recipientName}} {{finance.recipientAddress}} "
+                                        + "{{finance.amount}} {{finance.amountInWords}} {{finance.donationDate}} "
+                                        + "{{finance.exemptionStatement}}")
                         .financeKind(TemplateFinanceKind.DONATION_RECEIPT)
                         .build(),
                 author,

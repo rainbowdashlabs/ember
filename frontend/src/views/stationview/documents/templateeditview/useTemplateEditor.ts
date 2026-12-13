@@ -182,6 +182,7 @@ export function useTemplateEditor(
         placeholders: offer.placeholders,
         dataPlaceholders: offer.dataPlaceholders,
         labels: offer.labels,
+        purposes: offer.purposes,
         letterCatalogue,
         groups: computed(() => choices.value.groups),
         tags: computed(() => choices.value.tags),

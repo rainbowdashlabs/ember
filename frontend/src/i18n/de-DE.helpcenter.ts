@@ -2443,6 +2443,13 @@ volumes:
             financeOneText: 'Je Finanzart ist in der Organisation genau eine Vorlage in Gebrauch, und aus ihr entstehen alle '
                 + 'Dokumente dieser Art. Eine Art, die schon eine andere Vorlage hat, ist ausgegraut. Darunter steht, '
                 + 'welche Vorlage sie hat, mit einem Link dorthin. Willst du sie ersetzen, archiviere die alte Vorlage zuerst.',
+            purposeText: 'Eine Vorlage mit Zweck muss bestimmte Angaben drucken, bevor sie Dokumente erstellt. Eine Rechnung '
+                + 'braucht Positionen, Nummer, Datum und Empfänger. Eine Zuwendungsbestätigung braucht, was das amtliche '
+                + 'Muster verlangt: Name und Anschrift, Betrag in Ziffern und Worten, den Tag der Zuwendung und den '
+                + 'Freistellungsvermerk; eine Sammelbestätigung statt des Tags die Aufstellung und das Jahr. Ein Mietvertrag '
+                + 'braucht Mieter, Gegenstände und Mietzeit. Oben im Editor zeigt eine Liste, was schon drin ist. Speichern '
+                + 'geht jederzeit, aber erst mit allen Angaben erstellt die Vorlage Dokumente und lässt sich aus dem Archiv '
+                + 'zurückholen.',
             loanLinesText: 'In einer Vorlage für Mietverträge gibt es im Hauptteil den Baustein „Gegenstände“. Er druckt die Gegenstände der Ausleihe als Tabelle: mit Menge, Einzelpreis, Betrag und Gesamtbetrag, sobald die Ausleihe Gebühren hat, vorher nur mit der Menge. In Kopf- und Fußzeile und in anderen Vorlagen steht er nicht zur Wahl.',
             financePositionsText: 'In einer Vorlage für Rechnungen gibt es im Hauptteil den Baustein „Positionen“. Er '
                 + 'druckt die Positionen der Rechnung als Tabelle mit Menge, Einheit, Einzelpreis, Steuersatz und Betrag, '

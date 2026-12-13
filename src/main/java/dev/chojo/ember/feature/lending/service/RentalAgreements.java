@@ -205,6 +205,7 @@ public class RentalAgreements {
             throw FederationRefusal.LENDING_AGREEMENT_TEMPLATE_UNFIT.raise();
         }
         if (!asksBorrower(template)) throw FederationRefusal.LENDING_AGREEMENT_TEMPLATE_UNSIGNED.raise();
+        templates.requireFitForPurpose(template);
         return template;
     }
 

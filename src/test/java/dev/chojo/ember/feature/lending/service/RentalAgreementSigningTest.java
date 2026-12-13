@@ -424,7 +424,11 @@ class RentalAgreementSigningTest extends GeneratorTestBase {
                             wiring.owner(),
                             edited,
                             TemplateRequestBuilder.letter("Mietvertrag bearbeitet")
-                                    .body(List.of(row(text("Vertrag mit {{loan.borrowerName}}"))))
+                                    .body(
+                                            List.of(
+                                                    row(
+                                                            text(
+                                                                    "Vertrag mit {{loan.borrowerName}} über {{loan.lines}} für {{loan.period}}"))))
                                     .financeKind(TemplateFinanceKind.RENTAL_AGREEMENT)
                                     .build(),
                             manager.id());
@@ -573,9 +577,9 @@ class RentalAgreementSigningTest extends GeneratorTestBase {
     private static int template(String name, boolean borrowerLine) {
         var body = borrowerLine
                 ? List.of(
-                        row(text("Vertrag mit {{loan.borrowerName}}")),
+                        row(text("Vertrag mit {{loan.borrowerName}} über {{loan.lines}} für {{loan.period}}")),
                         row(signature(SignatureRole.BORROWER, "Mieter")))
-                : List.of(row(text("Vertrag mit {{loan.borrowerName}}")));
+                : List.of(row(text("Vertrag mit {{loan.borrowerName}} über {{loan.lines}} für {{loan.period}}")));
         return wiring.templates()
                 .create(
                         wiring.owner(),

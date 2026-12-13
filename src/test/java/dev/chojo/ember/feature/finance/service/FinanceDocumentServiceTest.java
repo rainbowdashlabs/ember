@@ -13,6 +13,7 @@ import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.feature.content.route.BlockRowRequest;
 import dev.chojo.ember.feature.events.entity.RegistrationDeadline;
 import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.events.entity.StationEvent;
@@ -96,6 +97,7 @@ import dev.chojo.ember.feature.finance.service.FinanceDocumentService.FinanceRec
 import dev.chojo.ember.feature.generator.entity.PlaceholderContributor;
 import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.service.GeneratorTestBase;
+import dev.chojo.ember.feature.generator.service.TemplatePurpose;
 import dev.chojo.ember.feature.generator.service.TemplateRequestBuilder;
 import dev.chojo.ember.feature.mail.service.EmailService;
 import dev.chojo.ember.feature.mail.service.MailTemplateRenderer;
@@ -124,6 +126,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
@@ -166,6 +169,7 @@ import static org.mockito.Mockito.when;
  * kept away from members.
  */
 class FinanceDocumentServiceTest extends GeneratorTestBase {
+    private static final String DONOR_ADDRESS = "Musterweg 2\n12345 Musterstadt";
     private static final String YOUTH_VAT_NOTE = "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.";
     private static final LocalDate ISSUED = LocalDate.of(2026, 10, 1);
     private static final LocalDate TODAY = LocalDate.now(ZoneId.of("Europe/Berlin"));
@@ -358,8 +362,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         "Finanzamt Musterstadt",
                         ExemptionKind.EXEMPTION_NOTICE,
                         TODAY.minusYears(1),
-                        null,
-                        null,
+                        2018,
+                        2020,
                         "Förderung des Feuerschutzes",
                         "Karla Keeper",
                         null,
@@ -656,7 +660,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                     () -> documents.issueCollectiveReceipt(
                             session(keeper),
                             new FinanceCollectiveReceiptIssue(
-                                    giro.holderId(), donor.id(), null, DONATED.getYear(), null, null)));
+                                    giro.holderId(), donor.id(), null, DONATED.getYear(), DONOR_ADDRESS, null)));
 
             int replacement = template("Rechnung neu", TemplateFinanceKind.INVOICE, "Neue Rechnung {{finance.number}}");
             var issued = documents.issueInvoice(session(keeper), invoice(300));
@@ -987,7 +991,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         book(giro, 2500, donations);
         var collective = documents.issueCollectiveReceipt(
                 session(keeper),
-                new FinanceCollectiveReceiptIssue(giro.holderId(), donor.id(), null, DONATED.getYear(), null, null));
+                new FinanceCollectiveReceiptIssue(
+                        giro.holderId(), donor.id(), null, DONATED.getYear(), DONOR_ADDRESS, null));
 
         assertEquals(FinanceDocumentKind.COLLECTIVE_RECEIPT, collective.kind());
         assertEquals(3500L, collective.amountCents());
@@ -997,7 +1002,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 () -> documents.issueCollectiveReceipt(
                         session(keeper),
                         new FinanceCollectiveReceiptIssue(
-                                giro.holderId(), donor.id(), null, DONATED.getYear(), null, null)));
+                                giro.holderId(), donor.id(), null, DONATED.getYear(), DONOR_ADDRESS, null)));
     }
 
     /**
@@ -1016,8 +1021,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         "Finanzamt Musterstadt",
                         ExemptionKind.EXEMPTION_NOTICE,
                         TODAY.minusYears(1),
-                        null,
-                        null,
+                        2018,
+                        2020,
                         "Förderung des Feuerschutzes",
                         "Karla Keeper",
                         YOUTH_VAT_NOTE),
@@ -1144,8 +1149,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                         "Finanzamt Musterstadt",
                         ExemptionKind.EXEMPTION_NOTICE,
                         TODAY.minusYears(1),
-                        null,
-                        null,
+                        2018,
+                        2020,
                         "Förderung des Feuerschutzes",
                         "Karla Keeper",
                         YOUTH_VAT_NOTE),
@@ -1167,7 +1172,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 .account();
         book(first, 1000, donations);
         var onSecond = book(second, 2000, donations);
-        var request = new FinanceCollectiveReceiptIssue(holder.id(), donor.id(), null, DONATED.getYear(), null, null);
+        var request = new FinanceCollectiveReceiptIssue(
+                holder.id(), donor.id(), null, DONATED.getYear(), DONOR_ADDRESS, null);
 
         assertRefused(
                 FinanceRefusal.NO_DONATIONS_TO_CONFIRM, () -> documents.issueCollectiveReceipt(session(half), request));
@@ -1444,7 +1450,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
                 TemplateFinanceKind.DONATION_RECEIPT,
                 "Art",
                 "Art: {{finance.receiptKind}}",
-                () -> documents.issueDonationReceipt(session(keeper), gift, new FinanceReceiptIssue(null, null)));
+                () -> documents.issueDonationReceipt(
+                        session(keeper), gift, new FinanceReceiptIssue(DONOR_ADDRESS, null)));
 
         assertEquals(ReceiptKind.MEMBERSHIP_FEE, dues.receiptKind());
         assertTrue(wiring.textOf(issued.documentId()).contains("Art: Mitgliedsbeitrag"));
@@ -1472,9 +1479,9 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
             assertRefused(
                     FinanceRefusal.RECEIPT_DONOR_NOT_GUARDIAN,
                     () -> documents.issueDonationReceipt(
-                            session(keeper), gift, new FinanceReceiptIssue(null, null, other.id())));
+                            session(keeper), gift, new FinanceReceiptIssue(DONOR_ADDRESS, null, other.id())));
             var issued = documents.issueDonationReceipt(
-                    session(keeper), gift, new FinanceReceiptIssue(null, null, guardian.id()));
+                    session(keeper), gift, new FinanceReceiptIssue(DONOR_ADDRESS, null, guardian.id()));
 
             assertTrue(issued.recipientName().contains("Guardian"), issued.recipientName());
         } finally {
@@ -1510,7 +1517,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
 
         var collective = documents.issueCollectiveReceipt(
                 session(keeper),
-                new FinanceCollectiveReceiptIssue(giro.holderId(), child.id(), null, year, null, null, parent.id()));
+                new FinanceCollectiveReceiptIssue(
+                        giro.holderId(), child.id(), null, year, DONOR_ADDRESS, null, parent.id()));
 
         assertEquals(3000L, collective.amountCents());
         assertTrue(collective.recipientName().contains("Parent"), collective.recipientName());
@@ -1960,11 +1968,25 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         });
     }
 
+    /**
+     * A finance template printing the body given and, below it, whatever else its purpose asks for that the body
+     * leaves out, so it issues documents.
+     */
     private static int template(String name, TemplateFinanceKind kind, String body) {
-        var request = TemplateRequestBuilder.letter(name)
-                .body(List.of(row(text(body))))
-                .financeKind(kind)
-                .build();
+        var rows = new ArrayList<BlockRowRequest>();
+        rows.add(row(text(body)));
+        var rest = new StringBuilder();
+        for (var piece : TemplatePurpose.required(kind)) {
+            if (piece.placeholders().stream().anyMatch(key -> body.contains("{{" + key + "}}"))) continue;
+            if (!piece.blocks().isEmpty()) {
+                rows.add(row(TemplateRequestBuilder.positions()));
+            } else {
+                rest.append(" {{").append(piece.placeholders().getFirst()).append("}}");
+            }
+        }
+        if (!rest.isEmpty()) rows.add(row(text(rest.toString().strip())));
+        var request =
+                TemplateRequestBuilder.letter(name).body(rows).financeKind(kind).build();
         return wiring.templates().create(wiring.owner(), request, 1, true).id();
     }
 
@@ -2107,7 +2129,9 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         try {
             wiring.templates().setArchived(owner, invoiceTemplate, true, 1, true);
             var request = TemplateRequestBuilder.letter("Rechnung mit Positionen")
-                    .body(List.of(row(text("Rechnung {{finance.number}}")), row(positions())))
+                    .body(List.of(
+                            row(text("Rechnung {{finance.number}} vom {{finance.date}} an {{finance.recipientName}}")),
+                            row(positions())))
                     .financeKind(TemplateFinanceKind.INVOICE)
                     .build();
             table = wiring.templates().create(owner, request, 1, true).id();
@@ -2171,7 +2195,7 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
     }
 
     private static FinanceReceiptIssue receipt() {
-        return new FinanceReceiptIssue(null, null);
+        return new FinanceReceiptIssue(DONOR_ADDRESS, null);
     }
 
     /**
@@ -2202,7 +2226,8 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         var later = bookOnFund(shared, associationFund.id());
         var collective = documents.issueCollectiveReceipt(
                 session(keeper),
-                new FinanceCollectiveReceiptIssue(giro.holderId(), donor.id(), null, DONATED.getYear(), null, null));
+                new FinanceCollectiveReceiptIssue(
+                        giro.holderId(), donor.id(), null, DONATED.getYear(), DONOR_ADDRESS, null));
 
         assertEquals(giro.holderId(), issued.holderId());
         assertEquals(giro.holderId(), invoice.holderId());
@@ -2419,13 +2444,14 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
 
         assertRefused(
                 FinanceRefusal.DONATION_AFTER_TODAY,
-                () -> documents.issueDonationReceipt(session(keeper), future, new FinanceReceiptIssue(null, null)));
+                () -> documents.issueDonationReceipt(
+                        session(keeper), future, new FinanceReceiptIssue(DONOR_ADDRESS, null)));
         assertRefused(
                 FinanceRefusal.DONATION_AFTER_TODAY,
                 () -> documents.issueCollectiveReceipt(
                         session(keeper),
                         new FinanceCollectiveReceiptIssue(
-                                holder.id(), donor.id(), null, tomorrow.getYear(), null, null)));
+                                holder.id(), donor.id(), null, tomorrow.getYear(), DONOR_ADDRESS, null)));
     }
 
     /**
@@ -2516,18 +2542,20 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         assertRefused(
                 FinanceRefusal.EXEMPTION_NOTICE_EXPIRED,
                 () -> documents.issueDonationReceipt(
-                        session(keeper), tooOldDonation, new FinanceReceiptIssue(null, null)));
+                        session(keeper), tooOldDonation, new FinanceReceiptIssue(DONOR_ADDRESS, null)));
         assertRefused(
                 FinanceRefusal.EXEMPTION_NOTICE_EXPIRED,
                 () -> documents.issueCollectiveReceipt(
                         session(keeper),
                         new FinanceCollectiveReceiptIssue(
-                                tooOld.id(), donor.id(), null, DONATED.getYear(), null, null)));
+                                tooOld.id(), donor.id(), null, DONATED.getYear(), DONOR_ADDRESS, null)));
         var first = donationsOf(atLimit).getFirst();
-        var single = documents.issueDonationReceipt(session(keeper), first, new FinanceReceiptIssue(null, null));
+        var single =
+                documents.issueDonationReceipt(session(keeper), first, new FinanceReceiptIssue(DONOR_ADDRESS, null));
         var collective = documents.issueCollectiveReceipt(
                 session(keeper),
-                new FinanceCollectiveReceiptIssue(atLimit.id(), donor.id(), null, DONATED.getYear(), null, null));
+                new FinanceCollectiveReceiptIssue(
+                        atLimit.id(), donor.id(), null, DONATED.getYear(), DONOR_ADDRESS, null));
 
         assertEquals(TODAY, single.issuedOn());
         assertEquals(first.amountCents(), single.amountCents());

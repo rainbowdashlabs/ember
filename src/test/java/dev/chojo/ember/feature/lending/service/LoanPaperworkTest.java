@@ -198,7 +198,8 @@ class LoanPaperworkTest extends GeneratorTestBase {
                         TemplateRequestBuilder.letter("Kein Vertrag", "x").build(),
                         manager.id())
                 .id();
-        int withoutAddress = agreement("Vertrag mit Anschrift", "{{loan.billingAddress}}");
+        int withoutAddress =
+                agreement("Vertrag mit Anschrift", "{{loan.billingAddress}}: {{loan.lines}} für {{loan.period}}");
 
         refused(
                 FederationRefusal.LENDING_AGREEMENT_TEMPLATE_UNFIT,
@@ -234,7 +235,7 @@ class LoanPaperworkTest extends GeneratorTestBase {
         assertEquals(List.of(), paperwork.documentsOf(lender.id(), memberLoan.id()));
 
         var loan = guestLoan();
-        int archived = agreement("Alter Mietvertrag", "{{loan.borrowerName}}");
+        int archived = agreement("Alter Mietvertrag", "{{loan.borrowerName}}: {{loan.lines}} für {{loan.period}}");
         wiring.templates().setArchived(wiring.owner(), archived, true, manager.id(), false);
         refused(
                 DocumentRefusal.DOCUMENT_TEMPLATE_ARCHIVED,
@@ -290,7 +291,10 @@ class LoanPaperworkTest extends GeneratorTestBase {
                 .create(
                         wiring.owner(),
                         TemplateRequestBuilder.letter("Mietvertrag Gegenstände")
-                                .body(List.of(TemplateRequestBuilder.row(TemplateRequestBuilder.loanLines())))
+                                .body(List.of(
+                                        TemplateRequestBuilder.row(
+                                                TemplateRequestBuilder.text("{{loan.borrowerName}}, {{loan.period}}")),
+                                        TemplateRequestBuilder.row(TemplateRequestBuilder.loanLines())))
                                 .financeKind(TemplateFinanceKind.RENTAL_AGREEMENT)
                                 .build(),
                         manager.id())

@@ -70,7 +70,7 @@ class AssociationDocumentTemplateRoutesTest {
         when(templates.setArchived(any(), anyInt(), anyBoolean(), anyInt())).thenReturn(template);
         when(templates.catalogue(any()))
                 .thenReturn(new PlaceholderCatalogueResponse(
-                        List.of(), List.of(), List.of(), List.of(), DocumentLanguage.DE));
+                        List.of(), List.of(), List.of(), List.of(), DocumentLanguage.DE, List.of()));
         when(generation.previewAssociationDraft(any(), any(), any(), any()))
                 .thenReturn(new PreviewResponse("JVBER", List.of(), List.of(), null));
         when(imports.read(any(LetterImportService.Importer.class), any()))

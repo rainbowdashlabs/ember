@@ -113,7 +113,7 @@ class DocumentTemplateRoutesTest {
                 .thenReturn(TEMPLATE);
         when(service.catalogue(any()))
                 .thenReturn(new PlaceholderCatalogueResponse(
-                        List.of(), List.of(), List.of(), List.of(), DocumentLanguage.DE));
+                        List.of(), List.of(), List.of(), List.of(), DocumentLanguage.DE, List.of()));
         pdfs = mock(PdfTemplateService.class);
         uses = mock(TemplateStationUseService.class);
         copies = mock(DocumentTemplateCopyService.class);
