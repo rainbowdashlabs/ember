@@ -31,6 +31,7 @@ import io.javalin.router.JavalinDefaultRoutingApi;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
+import java.util.List;
 import java.util.Objects;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
@@ -179,7 +180,11 @@ public class OwnLendingCartRoutes implements Routes {
     private void checkout(Context ctx) {
         var session = StationSession.from(ctx);
         var loan = loans.checkout(owner(session));
-        ctx.status(HttpStatus.CREATED).json(OwnLoanView.of(loan, loans.today(session.stationId())));
+        ctx.status(HttpStatus.CREATED)
+                .json(OwnLoanView.of(
+                        loan,
+                        loans.today(session.stationId()),
+                        loans.depositsOf(List.of(loan)).get(loan.id())));
     }
 
     private CartView view(StationSession session) {

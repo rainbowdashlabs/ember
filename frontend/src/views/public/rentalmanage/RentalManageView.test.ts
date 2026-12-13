@@ -42,7 +42,7 @@ function view(overrides: Partial<GuestRentalView> = {}): GuestRentalView {
         state: 'REQUESTED', stationUid: 'uid-1', stationSlug: 'ff-nord', stationName: 'FF Nord', guestName: 'Mia',
         dateFrom: '2030-06-12', dateTo: '2030-06-14', occasion: 'Fest', billingAddress: null, estimateCents: 15000,
         lines: [{target: 'art-4', name: 'Bänke', quantity: 20, price: {dayCents: 250, weekendCents: null, weekCents: null, rentalCents: null, note: null}, cover: null}],
-        canConfirm: false, canChange: true, canWithdraw: true, hasDocuments: false, canDeleteData: false, ...overrides,
+        canConfirm: false, canChange: true, canWithdraw: true, hasDocuments: false, canDeleteData: false, deposit: null, ...overrides,
     }
 }
 
@@ -126,7 +126,7 @@ describe('RentalManageView', () => {
     })
 
     it('deletes the guest\'s data after asking and ends in a final state without reading the link again', async () => {
-        manage.getGuestRental.mockResolvedValue(view({state: 'CLOSED', canChange: false, canWithdraw: false, canDeleteData: true}))
+        manage.getGuestRental.mockResolvedValue(view({state: 'CLOSED', canChange: false, canWithdraw: false, canDeleteData: true, deposit: null}))
         manage.deleteGuestData.mockResolvedValue(undefined)
         const wrapper = await page()
 

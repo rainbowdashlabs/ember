@@ -20,6 +20,7 @@ const longest = ref(14)
 const horizon = ref(12)
 const defaultMax = ref(10)
 const retention = ref<number | null>(null)
+const depositCap = ref<number | undefined>(150)
 </script>
 
 <template>
@@ -39,6 +40,7 @@ const retention = ref<number | null>(null)
       <p>{{ t('helpCenter.inventoryLendingRental.limitsText') }}</p>
       <RentalLimitsSection v-model:notice-days="notice" v-model:longest-days="longest" v-model:horizon-months="horizon"
                            v-model:default-max-per-request="defaultMax" v-model:guest-retention-days="retention"
+                           v-model:deposit-cap="depositCap"
                            :longest-retention-days="180"/>
     </HelpSection>
 

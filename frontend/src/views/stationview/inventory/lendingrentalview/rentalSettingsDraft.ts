@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import type {RentalSettings, SettingsChange} from '@/api/generated/schema'
+import {centsOf} from '@/util/price'
 
 /** Who hears of a new guest request: the station's lending managers, or members chosen by name. */
 export type RentalNotify = 'managers' | 'members'
@@ -19,6 +20,8 @@ export interface RentalSettingsDraft {
     defaultMaxPerRequest: number
     /** Empty for the instance's period. */
     guestRetentionDays: number | null
+    /** The most deposit one request asks, in euros; empty for no cap. */
+    depositCap: number | undefined
     notify: RentalNotify
     notifyMemberIds: string[]
     embedOrigins: string[]
@@ -34,6 +37,7 @@ export function rentalSettingsDraftOf(settings: RentalSettings): RentalSettingsD
         horizonMonths: settings.horizonMonths,
         defaultMaxPerRequest: settings.defaultMaxPerRequest,
         guestRetentionDays: settings.guestRetentionDays,
+        depositCap: settings.depositCapCents == null ? undefined : settings.depositCapCents / 100,
         notify: settings.notifyMemberIds.length > 0 ? 'members' : 'managers',
         notifyMemberIds: settings.notifyMemberIds.map(String),
         embedOrigins: [...settings.embedOrigins],
@@ -54,6 +58,7 @@ export function rentalSettingsChangeOf(draft: RentalSettingsDraft): SettingsChan
         horizonMonths: draft.horizonMonths,
         defaultMaxPerRequest: draft.defaultMaxPerRequest,
         guestRetentionDays: draft.guestRetentionDays,
+        depositCapCents: centsOf(draft.depositCap),
         notifyMemberIds: draft.notify === 'members' ? draft.notifyMemberIds.map(Number) : [],
         embedOrigins: draft.embedOrigins.map(origin => origin.trim().replace(/\/+$/, '')).filter(Boolean),
     }

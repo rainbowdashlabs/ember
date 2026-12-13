@@ -75,6 +75,7 @@ const listReady = computed(() => cart.lines.value.length > 0 && !!details.value?
 const {estimate, failure: estimateFailure, priced} = useRentalEstimate(stationUid, details, listReady, t)
 const pricedLines = computed(() => priced(cart.lines.value))
 const total = computed(() => estimate.value?.estimateCents == null ? '' : t('publicRental.estimate', {price: formatCents(estimate.value.estimateCents)}))
+const deposit = computed(() => estimate.value?.depositCents == null ? '' : t('publicRental.deposit', {amount: formatCents(estimate.value.depositCents)}))
 
 const {run: send, running: sending, failure: sendFailure} = useAsyncAction(async (guest: GuestDetails) => {
   const list = cart.cart.value
@@ -124,6 +125,7 @@ function backToCatalog() {
                                     :date-from="details?.dateFrom ?? ''" :date-to="details?.dateTo ?? ''" @pick="pick"/>
         </section>
         <p v-if="total" class="font-medium" data-testid="public-rental-estimate">{{ total }}</p>
+        <p v-if="deposit" class="font-medium" data-testid="public-rental-deposit">{{ deposit }}</p>
         <FailureAlert :failure="changeFailure ?? estimateFailure"/>
         <AsyncSection :loading="termsLoading && !terms" :failure="termsFailure">
           <RentalRequestForm v-if="terms" :terms="terms" :list-ready="listReady" :sending="sending" @send="send"/>

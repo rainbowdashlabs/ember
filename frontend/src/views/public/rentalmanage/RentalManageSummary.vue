@@ -5,6 +5,7 @@
  */
 <script lang="ts" setup>
 import {computed} from 'vue'
+import BorrowerDepositLine from '@/components/lending/BorrowerDepositLine.vue'
 import {useI18n} from 'vue-i18n'
 import MutedText from '@/components/typography/MutedText.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
@@ -38,5 +39,6 @@ const days = computed(() => props.rental.dateFrom === props.rental.dateTo
     <p v-if="rental.estimateCents != null" class="text-sm" data-testid="rental-manage-estimate">
       {{ t('publicRental.estimate', {price: formatCents(rental.estimateCents)}) }}
     </p>
+    <BorrowerDepositLine v-if="rental.deposit" :deposit="rental.deposit"/>
   </div>
 </template>

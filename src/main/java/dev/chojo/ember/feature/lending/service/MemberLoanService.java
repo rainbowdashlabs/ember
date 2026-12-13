@@ -22,6 +22,7 @@ import dev.chojo.ember.feature.lending.entity.LendingTerms;
 import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.ListPrices;
 import dev.chojo.ember.feature.lending.entity.LoanBorrower;
+import dev.chojo.ember.feature.lending.entity.LoanDeposit;
 import dev.chojo.ember.feature.lending.entity.LoanLine;
 import dev.chojo.ember.feature.lending.entity.LoanMessage;
 import dev.chojo.ember.feature.lending.entity.PriceCover;
@@ -435,6 +436,16 @@ public class MemberLoanService {
         return (int) ownLoans(stationId, memberId).stream()
                 .filter(loan -> OPEN.contains(loan.status()))
                 .count();
+    }
+
+    /**
+     * The deposits of loans a member reads, by loan id; loans that ask none are left out.
+     *
+     * @param loans the member's loans, already checked to be theirs
+     * @return the deposits by loan id
+     */
+    public Map<Integer, LoanDeposit> depositsOf(List<LendingRequest> loans) {
+        return deposits.of(loans.stream().map(LendingRequest::id).toList());
     }
 
     /**

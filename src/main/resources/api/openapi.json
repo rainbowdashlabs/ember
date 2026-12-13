@@ -77125,6 +77125,30 @@
         },
         "required" : [ "item", "ownerStationName", "loanRequestId", "dueOn" ]
       },
+      "BorrowerDeposit" : {
+        "type" : "object",
+        "properties" : {
+          "cents" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "received" : {
+            "type" : "boolean"
+          },
+          "returnedCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "keptCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "cents", "received", "returnedCents", "keptCents", "note" ]
+      },
       "BorrowerInvoice" : {
         "type" : "object",
         "properties" : {
@@ -94848,9 +94872,16 @@
           },
           "canDeleteData" : {
             "type" : "boolean"
+          },
+          "deposit" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/BorrowerDeposit"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "state", "stationUid", "stationSlug", "stationName", "guestName", "dateFrom", "dateTo", "occasion", "billingAddress", "lines", "estimateCents", "canConfirm", "canChange", "canWithdraw", "hasDocuments", "canDeleteData" ]
+        "required" : [ "state", "stationUid", "stationSlug", "stationName", "guestName", "dateFrom", "dateTo", "occasion", "billingAddress", "lines", "estimateCents", "canConfirm", "canChange", "canWithdraw", "hasDocuments", "canDeleteData", "deposit" ]
       },
       "GuestSigning" : {
         "type" : "object",
@@ -105481,9 +105512,16 @@
           },
           "overdue" : {
             "type" : "boolean"
+          },
+          "deposit" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/BorrowerDeposit"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "id", "status", "dateFrom", "dateTo", "occasion", "borrowerMemberId", "borrowerName", "estimateCents", "createdAt", "canWithdraw", "overdue" ]
+        "required" : [ "id", "status", "dateFrom", "dateTo", "occasion", "borrowerMemberId", "borrowerName", "estimateCents", "createdAt", "canWithdraw", "overdue", "deposit" ]
       },
       "OwnNameChange" : {
         "type" : "object",

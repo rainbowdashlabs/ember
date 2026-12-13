@@ -22,19 +22,20 @@ describe('termsDraft', () => {
         expect(draftOf(TERMS)).toEqual({
             pricing: 'LENGTH',
             euros: {PER_DAY: 50, PER_WEEKEND: undefined, PER_WEEK: 200, PER_RENTAL: undefined},
-            note: 'Kaution 50 €', maxPerRequest: 4, longestDays: 21,
+            note: 'Kaution 50 €', maxPerRequest: 4, longestDays: 21, deposit: undefined,
         })
-        expect(draftOf(undefined)).toEqual({pricing: 'LENGTH', euros: NO_EUROS, note: '', maxPerRequest: undefined, longestDays: undefined})
+        expect(draftOf(undefined)).toEqual({pricing: 'LENGTH', euros: NO_EUROS, note: '', maxPerRequest: undefined, longestDays: undefined, deposit: undefined})
     })
 
     it('writes each typed price of its pricing in cents and every empty field or price of the other pricing as nothing', () => {
-        const typed = {euros: {...NO_EUROS, PER_DAY: '2.345', PER_RENTAL: 10}, note: '  bar  ', maxPerRequest: '3', longestDays: '7'}
+        const typed = {euros: {...NO_EUROS, PER_DAY: '2.345', PER_RENTAL: 10}, note: '  bar  ', maxPerRequest: '3', longestDays: '7', deposit: '25'}
         expect(changeOf({...typed, pricing: 'LENGTH'}))
-            .toEqual({dayCents: 235, weekendCents: null, weekCents: null, rentalCents: null, priceNote: 'bar', maxPerRequest: 3, longestDays: 7})
+            .toEqual({dayCents: 235, weekendCents: null, weekCents: null, rentalCents: null, priceNote: 'bar', maxPerRequest: 3, longestDays: 7, depositCents: 2500})
         expect(changeOf({...typed, pricing: 'FLAT'}))
-            .toEqual({dayCents: null, weekendCents: null, weekCents: null, rentalCents: 1000, priceNote: 'bar', maxPerRequest: 3, longestDays: 7})
+            .toEqual({dayCents: null, weekendCents: null, weekCents: null, rentalCents: 1000, priceNote: 'bar', maxPerRequest: 3, longestDays: 7, depositCents: 2500})
         expect(changeOf(draftOf(undefined))).toEqual({
             dayCents: null, weekendCents: null, weekCents: null, rentalCents: null, priceNote: null, maxPerRequest: null, longestDays: null,
+            depositCents: null,
         })
     })
 

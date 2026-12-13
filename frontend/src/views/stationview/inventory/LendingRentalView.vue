@@ -134,7 +134,8 @@ function removeField(index: number) {
         <RentalTermsSection v-model:terms-text="draft.termsText" v-model:privacy-link="draft.privacyLink"/>
         <RentalLimitsSection v-model:notice-days="draft.noticeDays" v-model:longest-days="draft.longestDays"
                              v-model:horizon-months="draft.horizonMonths" v-model:default-max-per-request="draft.defaultMaxPerRequest"
-                             v-model:guest-retention-days="draft.guestRetentionDays" :longest-retention-days="longestRetentionDays"/>
+                             v-model:guest-retention-days="draft.guestRetentionDays" v-model:deposit-cap="draft.depositCap"
+                             :longest-retention-days="longestRetentionDays"/>
         <RentalNotifySection v-model:notify="draft.notify" v-model:member-ids="draft.notifyMemberIds" :members="members"/>
         <RentalEmbedSection v-model="draft.embedOrigins" :station-uid="stationUid"/>
         <FailureAlert :failure="saveFailure"/>

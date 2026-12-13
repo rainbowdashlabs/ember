@@ -8,18 +8,22 @@ import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import LabelledField from '@/components/input/LabelledField.vue'
+import DecimalInput from '@/components/input/number/DecimalInput.vue'
 import NumberInput from '@/components/input/number/NumberInput.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 
 /**
  * How far ahead and for how long guests may rent, how many of a thing one request may ask for where the offer
- * sets no maximum, and how long the station keeps a guest's data after their last rental.
+ * sets no maximum, the most deposit one request asks, and how long the station keeps a guest's data after their last
+ * rental.
  */
 const noticeDays = defineModel<number>('noticeDays', {required: true})
 const longestDays = defineModel<number>('longestDays', {required: true})
 const horizonMonths = defineModel<number>('horizonMonths', {required: true})
 const defaultMaxPerRequest = defineModel<number>('defaultMaxPerRequest', {required: true})
 const guestRetentionDays = defineModel<number | null>('guestRetentionDays', {required: true})
+/** The most deposit one request asks, in euros; empty for no cap. */
+const depositCap = defineModel<number | undefined>('depositCap', {required: true})
 
 const props = defineProps<{
   /** The most days the instance keeps a guest, which the station may only shorten. */
@@ -55,6 +59,9 @@ const retention = computed({
       </LabelledField>
       <LabelledField :label="t('lendingRental.defaultMax')" :help="t('lendingRental.defaultMaxHelp')">
         <NumberInput v-model="defaultMaxPerRequest" data-testid="rental-default-max"/>
+      </LabelledField>
+      <LabelledField :label="t('lendingRental.depositCap')" :help="t('lendingRental.depositCapHelp')">
+        <DecimalInput v-model="depositCap" :placeholder="t('lendingRental.depositCapPlaceholder')" data-testid="rental-deposit-cap"/>
       </LabelledField>
       <LabelledField :label="t('lendingRental.retentionDays')" :help="t('lendingRental.retentionDaysHelp', {max: longestRetentionDays})"
                      :error="retentionError" hint>

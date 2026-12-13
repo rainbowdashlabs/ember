@@ -12,6 +12,7 @@ import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
+import dev.chojo.ember.feature.lending.entity.LoanDeposit;
 import dev.chojo.ember.feature.lending.entity.LoanMessage;
 import dev.chojo.ember.feature.lending.entity.SenderKind;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService;
@@ -25,11 +26,13 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.json;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -114,6 +117,23 @@ class OwnLoanRoutesTest {
         assertEquals(
                 200, call("POST", "/lending/own/loans/7/withdraw", "{}", StationPermission.INVENTORY_LENDING_MEMBER));
         verify(loans).withdraw(STATION, MEMBER, 7);
+    }
+
+    /** A loan that asks a deposit carries it for its borrower, in the list and in the detail, with what came of it. */
+    @Test
+    void aLoanCarriesItsDepositForItsBorrower() {
+        var deposit = new LoanDeposit(7, 5000, Instant.EPOCH, 3500, 1500, "Riss");
+        when(loans.depositsOf(any())).thenReturn(Map.of(7, deposit));
+        var reader = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_LENDING_MEMBER));
+
+        var listed = json(harness.request(client -> client.get(PREFIX + "/lending/own/loans", reader)));
+        assertEquals(5000, listed.get(0).path("deposit").path("cents").asInt());
+        assertEquals(1500, listed.get(0).path("deposit").path("keptCents").asInt());
+        assertEquals("Riss", listed.get(0).path("deposit").path("note").asText());
+        assertTrue(listed.get(0).path("deposit").path("received").asBoolean());
+
+        var detail = json(harness.request(client -> client.get(PREFIX + "/lending/own/loans/7", reader)));
+        assertEquals(5000, detail.path("loan").path("deposit").path("cents").asInt());
     }
 
     /** Gear out past its last day reads as overdue on the station's day; a loan not out yet never does. */

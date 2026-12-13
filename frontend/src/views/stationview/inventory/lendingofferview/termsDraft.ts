@@ -20,7 +20,7 @@ export function unitsOf(pricing: Pricing): readonly PriceUnit[] {
 
 /**
  * The terms of a row as they are typed: how the row is priced, a price in euros per unit, a note, the maximum per
- * request and the longest a loan of the row may last.
+ * request, the longest a loan of the row may last and the deposit one piece asks.
  */
 export interface TermsDraft {
     pricing: Pricing
@@ -28,6 +28,8 @@ export interface TermsDraft {
     note: string
     maxPerRequest: TypedNumber
     longestDays: TypedNumber
+    /** The deposit one piece asks, in euros. */
+    deposit: TypedNumber
 }
 
 function eurosOf(cents: number | null): TypedNumber {
@@ -44,6 +46,7 @@ export function draftOf(terms: LendingTerms | undefined): TermsDraft {
         note: terms?.price.note ?? '',
         maxPerRequest: terms?.maxPerRequest ?? undefined,
         longestDays: terms?.longestDays ?? undefined,
+        deposit: eurosOf(terms?.depositCents ?? null),
     }
 }
 
@@ -67,6 +70,12 @@ export function anyPrice(draft: TermsDraft): boolean {
     return unitsOf(draft.pricing).some(unit => centsOf(draft.euros[unit]) !== null)
 }
 
+/** A deposit as the station takes it: nothing typed or nothing at all is no deposit. */
+function positiveCentsOf(value: TypedNumber): number | null {
+    const cents = centsOf(value)
+    return cents != null && cents > 0 ? cents : null
+}
+
 /** What a draft writes: empty fields as nothing, so a draft with nothing at all removes the row. */
 export function changeOf(draft: TermsDraft): TermsChange {
     return {
@@ -74,5 +83,6 @@ export function changeOf(draft: TermsDraft): TermsChange {
         priceNote: draft.note.trim() || null,
         maxPerRequest: wholeNumberOf(draft.maxPerRequest),
         longestDays: wholeNumberOf(draft.longestDays),
+        depositCents: positiveCentsOf(draft.deposit),
     }
 }

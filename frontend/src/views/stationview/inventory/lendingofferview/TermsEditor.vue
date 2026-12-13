@@ -19,11 +19,13 @@ import * as termsApi from '@/api/lendingTerms'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import TermsFields from './TermsFields.vue'
 import {priceText} from '@/components/lending/linePrice'
+import {formatCents} from '@/util/price'
 import {changeOf, draftOf, type TermsDraft} from './termsDraft'
 
 /**
  * The terms a product, a kind or a piece is lent on at the level of the members or the public: its prices per day,
- * weekend, week and loan, a note such as a deposit, the most one request may ask for and the longest a loan may last.
+ * weekend, week and loan, a note, the most one request may ask for, the longest a loan may last and the deposit one
+ * piece asks.
  * Shown as one line, edited in place.
  */
 const props = defineProps<{
@@ -52,6 +54,7 @@ function describe(terms: LendingTerms | undefined): string {
   const parts = [priceText(terms?.price, unit => t(`lendingOffer.unit.${unit}`))]
   if (terms?.maxPerRequest != null) parts.push(t('lendingOffer.terms.maxShort', {count: terms.maxPerRequest}))
   if (terms?.longestDays != null) parts.push(t('lendingOffer.terms.longestShort', {count: terms.longestDays}))
+  if (terms?.depositCents != null) parts.push(t('lendingOffer.terms.depositShort', {amount: formatCents(terms.depositCents)}))
   if (terms?.price.note) parts.push(terms.price.note)
   return parts.filter(Boolean).join(' · ')
 }

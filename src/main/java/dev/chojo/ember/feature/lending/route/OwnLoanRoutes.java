@@ -12,6 +12,8 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteLendingDocument;
+import dev.chojo.ember.feature.lending.entity.BorrowerDeposit;
+import dev.chojo.ember.feature.lending.entity.LoanDeposit;
 import dev.chojo.ember.feature.lending.entity.LoanMessage;
 import dev.chojo.ember.feature.lending.entity.SenderKind;
 import dev.chojo.ember.feature.lending.service.LendingReturnService;
@@ -100,8 +102,10 @@ public class OwnLoanRoutes implements Routes {
     private void list(Context ctx) {
         var session = StationSession.from(ctx);
         LocalDate today = loans.today(session.stationId());
-        ctx.json(loans.ownLoans(session.stationId(), session.member().id()).stream()
-                .map(loan -> OwnLoanView.of(loan, today))
+        var own = loans.ownLoans(session.stationId(), session.member().id());
+        var deposits = loans.depositsOf(own);
+        ctx.json(own.stream()
+                .map(loan -> OwnLoanView.of(loan, today, deposits.get(loan.id())))
                 .toList());
     }
 
@@ -119,7 +123,10 @@ public class OwnLoanRoutes implements Routes {
         int loanId = pathInt(ctx, "id");
         var loan = loans.ownLoan(session.stationId(), session.member().id(), loanId);
         ctx.json(new OwnLoanDetail(
-                OwnLoanView.of(loan, loans.today(session.stationId())),
+                OwnLoanView.of(
+                        loan,
+                        loans.today(session.stationId()),
+                        loans.depositsOf(List.of(loan)).get(loan.id())),
                 loans.lines(session.stationId(), session.member().id(), loanId)));
     }
 
@@ -134,9 +141,11 @@ public class OwnLoanRoutes implements Routes {
             })
     private void withdraw(Context ctx) {
         var session = StationSession.from(ctx);
+        var withdrawn = loans.withdraw(session.stationId(), session.member().id(), pathInt(ctx, "id"));
         ctx.json(OwnLoanView.of(
-                loans.withdraw(session.stationId(), session.member().id(), pathInt(ctx, "id")),
-                loans.today(session.stationId())));
+                withdrawn,
+                loans.today(session.stationId()),
+                loans.depositsOf(List.of(withdrawn)).get(withdrawn.id())));
     }
 
     @OpenApi(
@@ -215,6 +224,7 @@ public class OwnLoanRoutes implements Routes {
      * @param estimateCents    the non-binding price of the whole loan, or {@code null} where none applies
      * @param canWithdraw      whether the member may still withdraw it, while the station has not answered
      * @param overdue          whether the gear is out past its last day, on the station's day
+     * @param deposit          the deposit the loan asks and what became of it, or {@code null} where it asks none
      */
     public record OwnLoanView(
             int id,
@@ -227,9 +237,10 @@ public class OwnLoanRoutes implements Routes {
             @Nullable Integer estimateCents,
             Instant createdAt,
             boolean canWithdraw,
-            boolean overdue) {
+            boolean overdue,
+            @Nullable BorrowerDeposit deposit) {
 
-        static OwnLoanView of(LendingRequest loan, LocalDate today) {
+        static OwnLoanView of(LendingRequest loan, LocalDate today, @Nullable LoanDeposit deposit) {
             String name = loan.borrowerName();
             return new OwnLoanView(
                     loan.id(),
@@ -242,7 +253,8 @@ public class OwnLoanRoutes implements Routes {
                     loan.estimateCents(),
                     loan.createdAt(),
                     loan.status() == LendingStatus.REQUESTED,
-                    LendingReturnService.isOverdue(loan, today));
+                    LendingReturnService.isOverdue(loan, today),
+                    BorrowerDeposit.of(deposit));
         }
     }
 

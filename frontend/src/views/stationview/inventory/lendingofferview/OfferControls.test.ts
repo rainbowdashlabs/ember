@@ -157,10 +157,11 @@ describe('offer page controls', () => {
         await editor.get('[data-testid="lending-terms-price-PER_WEEK"]').setValue('12.5')
         await editor.get('[data-testid="lending-terms-price-PER_DAY"]').setValue('')
         await editor.get('[data-testid="lending-terms-longest"]').setValue('21')
+        await editor.get('[data-testid="lending-terms-deposit"]').setValue('20')
         await editor.get('[data-testid="lending-terms-save"]').trigger('click')
         await flushPromises()
         expect(setTerms).toHaveBeenCalledWith('inventory', 1, 'PUBLIC', {dayCents: null, weekendCents: null, weekCents: 1250,
-            rentalCents: null, priceNote: 'Kaution 50 €', maxPerRequest: 4, longestDays: 21})
+            rentalCents: null, priceNote: 'Kaution 50 €', maxPerRequest: 4, longestDays: 21, depositCents: 2000})
         expect(editor.emitted('changed')).toHaveLength(1)
 
         await editor.get('[data-testid="lending-terms-edit"]').trigger('click')
@@ -204,17 +205,18 @@ describe('offer page controls', () => {
     })
 
     it('reads the station\'s longest period and saves a changed one', async () => {
-        getLendingSettings.mockReset().mockResolvedValue({longestDays: 14})
-        saveLendingSettings.mockReset().mockResolvedValue({longestDays: 21})
+        getLendingSettings.mockReset().mockResolvedValue({longestDays: 14, memberDepositCapCents: null})
+        saveLendingSettings.mockReset().mockResolvedValue({longestDays: 21, memberDepositCapCents: 8000})
         const card = mount(LendingPeriodCard, {global})
         await flushPromises()
 
         const save = card.get('[data-testid="lending-period-save"]')
         expect(save.attributes('disabled')).toBeDefined()
         await card.get('[data-testid="lending-period-days"]').setValue('21')
+        await card.get('[data-testid="lending-member-deposit-cap"]').setValue('80')
         await card.get('[data-testid="lending-period-save"]').trigger('click')
         await flushPromises()
-        expect(saveLendingSettings).toHaveBeenCalledWith({longestDays: 21})
+        expect(saveLendingSettings).toHaveBeenCalledWith({longestDays: 21, memberDepositCapCents: 8000})
         expect(card.get('[data-testid="lending-period-save"]').attributes('disabled')).toBeDefined()
     })
 })

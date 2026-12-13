@@ -9,6 +9,7 @@ import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.inventory.entity.InventoryAttachment;
+import dev.chojo.ember.feature.lending.entity.BorrowerDeposit;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.DocumentFile;
 import dev.chojo.ember.feature.lending.entity.LinePrice;
@@ -136,7 +137,12 @@ public class GuestRentalService {
                     false,
                     true,
                     false,
-                    true);
+                    true,
+                    BorrowerDeposit.asked(deposits.depositOf(
+                            pending.stationId(),
+                            BorrowerKind.GUEST,
+                            Objects.requireNonNullElse(
+                                    Json.MAPPER.readValue(pending.lines(), LINES), List.<LoanLine>of()))));
         }
         LendingRequest loan = ((Held.Loan) held).loan();
         Station station = stations.findByUid(loan.owningStationUid()).orElse(null);
@@ -170,7 +176,8 @@ public class GuestRentalService {
                 status == LendingStatus.REQUESTED || status == LendingStatus.APPROVED,
                 status == LendingStatus.LENT,
                 loan.borrowerGuestId() != null
-                        && !guests.hasRunningLoan(Objects.requireNonNull(loan.borrowerGuestId())));
+                        && !guests.hasRunningLoan(Objects.requireNonNull(loan.borrowerGuestId())),
+                BorrowerDeposit.of(deposits.of(loan.id()).orElse(null)));
     }
 
     /**
@@ -398,6 +405,7 @@ public class GuestRentalService {
      * @param canWithdraw    whether the guest may still withdraw it
      * @param hasDocuments   whether the gear is with the guest, so its documents can be read
      * @param canDeleteData  whether nothing of the guest runs any more, so their data can be deleted
+     * @param deposit        the deposit it asks and what became of it, or {@code null} where it asks none
      */
     public record GuestRentalView(
             GuestRentalState state,
@@ -415,7 +423,8 @@ public class GuestRentalService {
             boolean canChange,
             boolean canWithdraw,
             boolean hasDocuments,
-            boolean canDeleteData) {}
+            boolean canDeleteData,
+            @Nullable BorrowerDeposit deposit) {}
 
     /**
      * One line of a guest's request or loan.

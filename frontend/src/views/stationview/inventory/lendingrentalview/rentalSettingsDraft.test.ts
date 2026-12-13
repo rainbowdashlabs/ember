@@ -30,6 +30,14 @@ describe('rental settings draft', () => {
         expect(rentalSettingsChangeOf({...draft, notify: 'members'}).notifyMemberIds).toEqual([4])
     })
 
+    it('reads the deposit cap in euros and sends it back in cents, so saving keeps it', () => {
+        const draft = rentalSettingsDraftOf({...SETTINGS, depositCapCents: 15000})
+
+        expect(draft.depositCap).toBe(150)
+        expect(rentalSettingsChangeOf(draft).depositCapCents).toBe(15000)
+        expect(rentalSettingsChangeOf({...draft, depositCap: undefined}).depositCapCents).toBeNull()
+    })
+
     it('reads chosen members as the members choice', () => {
         expect(rentalSettingsDraftOf({...SETTINGS, notifyMemberIds: [3, 5]})).toEqual(expect.objectContaining({notify: 'members', notifyMemberIds: ['3', '5']}))
     })
