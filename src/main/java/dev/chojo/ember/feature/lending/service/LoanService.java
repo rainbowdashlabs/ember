@@ -574,7 +574,7 @@ public class LoanService {
      */
     public boolean markLent(int requestId, int stationId) {
         requireReadyToHandOver(requestId);
-        return moveOn(requestId, stationId, LendingStatus.LENT, "Ausrüstung ausgeliehen", null);
+        return moveOn(requestId, stationId, LendingStatus.LENT, "Gegenstände ausgeliehen", null);
     }
 
     /**
@@ -616,7 +616,7 @@ public class LoanService {
      * @return {@code true} when the request moved to returned
      */
     public boolean markReturned(int requestId, int stationId) {
-        return moveOn(requestId, stationId, LendingStatus.RETURNED, "Ausrüstung zurückgegeben", null);
+        return moveOn(requestId, stationId, LendingStatus.RETURNED, "Gegenstände zurückgegeben", null);
     }
 
     public boolean closeRequest(int requestId, int stationId) {

@@ -107,7 +107,7 @@ public enum BuiltInPlaceholder {
     LOAN_DATE_TO("loan.dateTo", PlaceholderCategory.LOAN, "Letzter Tag", "Last day"),
     LOAN_PERIOD("loan.period", PlaceholderCategory.LOAN, "Zeitraum", "Period"),
     LOAN_OCCASION("loan.occasion", PlaceholderCategory.LOAN, "Anlass", "Occasion"),
-    LOAN_LINES("loan.lines", PlaceholderCategory.LOAN, "Ausgeliehene Ausrüstung", "Gear lent"),
+    LOAN_LINES("loan.lines", PlaceholderCategory.LOAN, "Ausgeliehene Gegenstände", "Items lent"),
     LOAN_PIECES("loan.pieces", PlaceholderCategory.LOAN, "Ausgegebene Stücke", "Pieces handed out"),
     LOAN_LENDER("loan.lender", PlaceholderCategory.LOAN, "Verleihende Organisation", "Lending organisation");
 
