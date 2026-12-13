@@ -53,12 +53,12 @@ import java.util.Set;
 
 /**
  * The invoice of a loan to a guest or a member, issued through the finances from the loan's charges. The fund and the
- * income category come from where the station books its loan invoices; whoever issues it keeps the books of that
- * fund. A guest's invoice goes to the billing address the loan keeps, a member's to the member's record. A loan has one
- * current invoice, the last one issued that is not cancelled; a cancelled one is replaced by issuing again. Whether it
- * is paid is read from the finances: a lending manager who keeps no books sees that state and nothing more. A guest
- * keeps reading their invoice by their link after the station switched its finances off, since the invoice stays
- * valid.
+ * income category come from where the station books its loan invoices, which a bookkeeper of that fund set, so
+ * every lending manager issues, reads and mails the invoices of the station's loans without keeping its books.
+ * Payments, cancelling and the rest of the finances stay with the bookkeepers. A guest's invoice goes to the billing
+ * address the loan keeps, a member's to the member's record. A loan has one current invoice, the last one issued that
+ * is not cancelled; a cancelled one is replaced by issuing again. A guest keeps reading their invoice by their link
+ * after the station switched its finances off, since the invoice stays valid.
  */
 @Singleton
 public class LoanInvoiceService {
@@ -130,7 +130,6 @@ public class LoanInvoiceService {
         var setting = invoicing.view(session).setting();
         var missing = new ArrayList<Missing>();
         if (setting == null) missing.add(Missing.INVOICING);
-        else if (!setting.keptByYou()) missing.add(Missing.BOOKKEEPING);
         if (!INVOICEABLE.contains(loan.status())) missing.add(Missing.APPROVAL);
         if (charges.find(loan.id()).isEmpty()) missing.add(Missing.CHARGES);
         if (loan.borrowerKind() == BorrowerKind.GUEST
@@ -142,9 +141,7 @@ public class LoanInvoiceService {
                 .filter(found -> !found.current())
                 .map(found -> new EarlierInvoice(found.invoice().reference(), found.state() == null))
                 .toList();
-        boolean canSend = current.map(Issued::document)
-                .map(document -> documents.keepsBooksOf(session, document))
-                .orElse(false);
+        boolean canSend = current.map(Issued::document).isPresent();
         return new LoanInvoiceView(
                 shown.orElse(null), earlier, missing, current.isEmpty() && missing.isEmpty(), canSend);
     }
@@ -152,13 +149,12 @@ public class LoanInvoiceService {
     /**
      * Issues the invoice of a loan of the station from its charges.
      *
-     * @param session the caller, who manages lending and keeps the books of the fund the loan invoices go to
+     * @param session the caller, who manages lending
      * @param loan    the loan, of the caller's station
      * @return the invoice view after issuing
      * @throws dev.chojo.ember.api.refusal.RefusalResponse when the loan is not yet approved, already
      *                                                     invoiced, has no charges or, for a guest, no billing
-     *                                                     address, when the station does not invoice its loans, or
-     *                                                     when the caller does not keep the books of the fund
+     *                                                     address, or when the station does not invoice its loans
      */
     public LoanInvoiceView issue(StationSession session, LendingRequest loan) {
         int stationId = session.stationId();
@@ -179,7 +175,7 @@ public class LoanInvoiceService {
         boolean guest = loan.borrowerKind() == BorrowerKind.GUEST;
         var facts = paperwork.factsOf(loan);
         LocalDate issuedOn = StationFormat.today(station);
-        var issued = documents.issueInvoice(
+        var issued = documents.issueVouchedInvoice(
                 session,
                 new FinanceInvoiceIssue(
                         setting.accountId(),
@@ -201,14 +197,14 @@ public class LoanInvoiceService {
     /**
      * Mails the current invoice of a loan of the station to the borrower through the finances.
      *
-     * @param session the caller, who keeps the books of the invoice
+     * @param session the caller, who manages lending
      * @param loan    the loan, of the caller's station
      * @return the invoice view after sending
      */
     public LoanInvoiceView send(StationSession session, LendingRequest loan) {
         var current =
                 current(session.stationId(), loan.id()).orElseThrow(FederationRefusal.LENDING_INVOICE_NONE::raise);
-        documents.send(session, current.document(), null);
+        documents.sendVouched(session, current.document(), null);
         return view(session, loan);
     }
 
@@ -240,6 +236,36 @@ public class LoanInvoiceService {
                 .orElseThrow(FederationRefusal.LENDING_INVOICE_NONE::raise);
         return documents.file(found.document());
     }
+
+    /**
+     * The PDF of one of a loan's invoices, the current or an earlier one, for the lending managers of its station.
+     *
+     * @param stationId the station lending the items
+     * @param loan      the loan, of the station
+     * @param reference the invoice number, or null for the current invoice
+     * @return the file with its name
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the loan has no such invoice, or its file was deleted
+     *                                                     after its retention
+     */
+    public InvoiceFile fileForLender(int stationId, LendingRequest loan, @Nullable String reference) {
+        var document = history(stationId, loan.id()).stream()
+                .filter(found -> reference == null
+                        ? found.current()
+                        : reference.equals(found.invoice().reference()))
+                .map(Issued::document)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElseThrow(FederationRefusal.LENDING_INVOICE_NONE::raise);
+        return new InvoiceFile(document.fileName(), documents.file(document));
+    }
+
+    /**
+     * The PDF of an invoice with the name it is saved under.
+     *
+     * @param fileName the file name
+     * @param content  the PDF
+     */
+    public record InvoiceFile(String fileName, byte[] content) {}
 
     /**
      * The file name of a loan's current invoice, for its borrower.
@@ -380,8 +406,6 @@ public class LoanInvoiceService {
     public enum Missing {
         /** The station does not invoice its loans. */
         INVOICING,
-        /** The caller does not keep the books of the fund the invoices go to. */
-        BOOKKEEPING,
         /** The loan is not approved yet. */
         APPROVAL,
         /** The loan charges nothing. */
@@ -414,7 +438,7 @@ public class LoanInvoiceService {
      * @param earlier  the invoices issued before it, cancelled or deleted, the latest first
      * @param missing  what keeps it from being issued
      * @param canIssue whether the caller can issue it now
-     * @param canSend  whether the caller can mail the current one, which takes keeping the books of its fund
+     * @param canSend  whether the current one can be mailed, which every lending manager may do
      */
     public record LoanInvoiceView(
             @Nullable IssuedInvoice invoice,

@@ -428,7 +428,29 @@ public class FinanceDocumentService {
     public FinanceDocument issueInvoice(
             StationSession session, FinanceInvoiceIssue request, InvoiceIssueExtras extras) {
         var readable = access.requireBookkeeperOfFund(session, request.accountId(), request.fundId());
-        var account = readable.account();
+        return issueOn(session, readable.account(), request, extras);
+    }
+
+    /**
+     * Issues an invoice for another feature on an account and fund the feature vouches for, such as the rental's
+     * invoicing setting a bookkeeper of that fund chose, so the caller need not keep its books. Everything else is
+     * checked as {@link #issueInvoice(StationSession, FinanceInvoiceIssue, InvoiceIssueExtras)} checks it, and the
+     * caller is recorded as the one who issued it.
+     *
+     * @param session the caller, whom the feature lets issue its invoices
+     * @param request what the invoice states, on the account and fund the feature vouches for
+     * @param extras  what the issuing feature adds
+     * @return the document; its {@link FinanceDocument#invoiceId()} is the invoice
+     */
+    public FinanceDocument issueVouchedInvoice(
+            StationSession session, FinanceInvoiceIssue request, InvoiceIssueExtras extras) {
+        var account = access.requireAccountHere(session, request.accountId());
+        if (request.fundId() != null) access.requireFundOf(account.id(), request.fundId());
+        return issueOn(session, account, request, extras);
+    }
+
+    private FinanceDocument issueOn(
+            StationSession session, FinanceAccount account, FinanceInvoiceIssue request, InvoiceIssueExtras extras) {
         if (account.archived()) throw FinanceRefusal.ACCOUNT_ARCHIVED.raise();
         int categoryId = incomeCategory(session.stationId(), request.categoryId());
         var positions = FinanceInvoicePositions.checked(request.positions());
@@ -740,6 +762,25 @@ public class FinanceDocumentService {
      */
     public FinanceDocument send(StationSession session, FinanceDocument document, @Nullable String to) {
         if (!keepsBooksOf(session, document)) throw FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE.raise();
+        return sendOut(session, document, to);
+    }
+
+    /**
+     * Mails a document of another feature that the feature vouches for, such as the invoice of a loan its lending
+     * managers send, so the caller need not keep the books of its account. Everything else is checked as {@link
+     * #send(StationSession, FinanceDocument, String)} checks it.
+     *
+     * @param session  the caller, whom the feature lets send its documents
+     * @param document the document, of the caller's station
+     * @param to       where it goes, or null for the recipient's address
+     * @return the document after sending
+     */
+    public FinanceDocument sendVouched(StationSession session, FinanceDocument document, @Nullable String to) {
+        if (document.stationId() != session.stationId()) throw FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE.raise();
+        return sendOut(session, document, to);
+    }
+
+    private FinanceDocument sendOut(StationSession session, FinanceDocument document, @Nullable String to) {
         if (document.invoiceStatus() == InvoiceStatus.CANCELLED)
             throw FinanceRefusal.INVOICE_CANCELLED_NOT_SENT.raise();
         String address = to == null || to.isBlank() ? document.recipientEmail() : to.strip();

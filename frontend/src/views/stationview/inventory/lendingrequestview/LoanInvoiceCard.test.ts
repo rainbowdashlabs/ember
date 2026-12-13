@@ -11,8 +11,15 @@ import LoanInvoiceCard from './LoanInvoiceCard.vue'
 
 enableAutoUnmount(afterEach)
 
-const api = vi.hoisted(() => ({getLoanInvoice: vi.fn(), issueLoanInvoice: vi.fn(), sendLoanInvoice: vi.fn()}))
+const api = vi.hoisted(() => ({
+    getLoanInvoice: vi.fn(),
+    issueLoanInvoice: vi.fn(),
+    sendLoanInvoice: vi.fn(),
+    loanInvoiceFileUrl: (id: number, reference?: string) => reference ? `file/${id}/${reference}` : `file/${id}`,
+}))
 vi.mock('@/api/loanCharges', () => api)
+const downloadAuthed = vi.hoisted(() => vi.fn())
+vi.mock('@/util/downloadAuthed', () => ({downloadAuthed}))
 
 const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {}, en: {}}, missingWarn: false, fallbackWarn: false})
 
@@ -65,5 +72,22 @@ describe('LoanInvoiceCard', () => {
 
         expect(wrapper.get('[data-testid="loan-invoice-standing"]').text()).toBe('loanInvoice.deleted')
         expect(wrapper.find('[data-testid="loan-invoice-issue"]').exists()).toBe(false)
+    })
+
+    it('opens the current invoice and an earlier one that was not deleted', async () => {
+        api.getLoanInvoice.mockResolvedValue({
+            ...issued,
+            earlier: [{reference: 'RE-2030-0000', deleted: false}, {reference: 'RE-2029-0009', deleted: true}],
+        })
+        const wrapper = await card()
+
+        await wrapper.get('[data-testid="loan-invoice-open"]').trigger('click')
+        const earlier = wrapper.findAll('[data-testid="loan-invoice-earlier-files"] button')
+        expect(earlier).toHaveLength(1)
+        await earlier[0]!.trigger('click')
+        await flushPromises()
+
+        expect(downloadAuthed).toHaveBeenNthCalledWith(1, 'file/9')
+        expect(downloadAuthed).toHaveBeenNthCalledWith(2, 'file/9/RE-2030-0000')
     })
 })

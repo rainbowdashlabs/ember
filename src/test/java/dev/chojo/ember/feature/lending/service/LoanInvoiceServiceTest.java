@@ -35,7 +35,6 @@ import dev.chojo.ember.feature.lending.repository.LoanInvoiceRepository;
 import dev.chojo.ember.feature.lending.service.LendingInvoicingService.InvoicingSetting;
 import dev.chojo.ember.feature.lending.service.LendingInvoicingService.InvoicingView;
 import dev.chojo.ember.feature.lending.service.LoanInvoiceService.EarlierInvoice;
-import dev.chojo.ember.feature.lending.service.LoanInvoiceService.Missing;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -55,6 +54,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -161,7 +161,7 @@ class LoanInvoiceServiceTest extends RepositoryTestBase {
         when(document.id()).thenReturn(70);
         when(document.invoiceId()).thenReturn(80);
         when(document.reference()).thenReturn("RE-2030-0001");
-        when(documents.issueInvoice(eq(keeper), any(FinanceInvoiceIssue.class), any(InvoiceIssueExtras.class)))
+        when(documents.issueVouchedInvoice(eq(keeper), any(FinanceInvoiceIssue.class), any(InvoiceIssueExtras.class)))
                 .thenReturn(document);
         when(resolver.forLoan(eq(STATION), anySet(), any(), any()))
                 .thenReturn(new ResolvedValues(Map.of("loan.borrowerName", "Erika Gast"), List.of(), List.of()));
@@ -170,7 +170,7 @@ class LoanInvoiceServiceTest extends RepositoryTestBase {
 
         var issue = ArgumentCaptor.forClass(FinanceInvoiceIssue.class);
         var extras = ArgumentCaptor.forClass(InvoiceIssueExtras.class);
-        verify(documents).issueInvoice(eq(keeper), issue.capture(), extras.capture());
+        verify(documents).issueVouchedInvoice(eq(keeper), issue.capture(), extras.capture());
         assertEquals(4, issue.getValue().accountId());
         assertEquals(6, issue.getValue().fundId());
         assertEquals(9, issue.getValue().categoryId());
@@ -201,13 +201,13 @@ class LoanInvoiceServiceTest extends RepositoryTestBase {
         var document = mock(FinanceDocument.class);
         when(document.invoiceId()).thenReturn(80);
         when(document.reference()).thenReturn("RE-2030-0002");
-        when(documents.issueInvoice(any(), any(FinanceInvoiceIssue.class), any(InvoiceIssueExtras.class)))
+        when(documents.issueVouchedInvoice(any(), any(FinanceInvoiceIssue.class), any(InvoiceIssueExtras.class)))
                 .thenReturn(document);
 
         service.issue(keeper, service.requireOwnedLoan(STATION, 9));
 
         var issue = ArgumentCaptor.forClass(FinanceInvoiceIssue.class);
-        verify(documents).issueInvoice(any(), issue.capture(), any(InvoiceIssueExtras.class));
+        verify(documents).issueVouchedInvoice(any(), issue.capture(), any(InvoiceIssueExtras.class));
         assertEquals(11, issue.getValue().recipient().memberId());
         assertNull(issue.getValue().recipient().address());
         assertEquals("Ausleihe 12.06.2030 bis 14.06.2030", issue.getValue().purpose());
@@ -244,7 +244,8 @@ class LoanInvoiceServiceTest extends RepositoryTestBase {
         refused(
                 FederationRefusal.LENDING_INVOICE_ISSUED,
                 () -> service.issue(keeper, service.requireOwnedLoan(STATION, 9)));
-        verify(documents, never()).issueInvoice(any(), any(FinanceInvoiceIssue.class), any(InvoiceIssueExtras.class));
+        verify(documents, never())
+                .issueVouchedInvoice(any(), any(FinanceInvoiceIssue.class), any(InvoiceIssueExtras.class));
     }
 
     /** A cancelled invoice is no current one, so the loan can be invoiced again and its charges change again. */
@@ -261,14 +262,12 @@ class LoanInvoiceServiceTest extends RepositoryTestBase {
         assertFalse(service.invoiced(STATION, 9));
     }
 
-    /** The current invoice shows its state from the finances; a lending manager without the books sees it unsendable. */
+    /** The current invoice shows its state from the finances, and every lending manager may mail it. */
     @Test
     void theViewReadsThePaidStateFromTheFinances() {
         when(lendingLoans.findRequestById(9)).thenReturn(Optional.of(loan(BorrowerKind.GUEST, LendingStatus.LENT)));
         issued(false);
 
-        when(documents.keepsBooksOf(any(StationSession.class), any(FinanceDocument.class)))
-                .thenReturn(true);
         var view = service.view(keeper, service.requireOwnedLoan(STATION, 9));
         assertEquals("RE-2030-0001", view.invoice().reference());
         assertEquals(2000, view.invoice().state().openCents());
@@ -280,15 +279,33 @@ class LoanInvoiceServiceTest extends RepositoryTestBase {
                         new InvoicingSetting(4, null, 6, null, 9, null, "Förderverein", false, false),
                         List.of(),
                         List.of()));
-        when(documents.keepsBooksOf(any(StationSession.class), any(FinanceDocument.class)))
-                .thenReturn(false);
-        var foreign = service.view(keeper, service.requireOwnedLoan(STATION, 9));
-        assertFalse(foreign.canSend());
-        assertEquals(List.of(Missing.BOOKKEEPING), foreign.missing());
+        var withoutBooks = service.view(keeper, service.requireOwnedLoan(STATION, 9));
+        assertTrue(withoutBooks.canSend(), "every lending manager mails the invoice, whether they keep books or not");
+        assertEquals(List.of(), withoutBooks.missing());
         var borrower = service.forBorrower(loan(BorrowerKind.GUEST, LendingStatus.LENT))
                 .orElseThrow();
         assertEquals(2000, borrower.openCents());
         assertTrue(borrower.payable());
+    }
+
+    /** A lending manager mails the current invoice and opens its PDF, whether they keep the books or not. */
+    @Test
+    void aLendingManagerSendsAndOpensTheCurrentInvoice() {
+        var loan = loan(BorrowerKind.GUEST, LendingStatus.LENT);
+        when(lendingLoans.findRequestById(9)).thenReturn(Optional.of(loan));
+        issued(false);
+        var document = documentRecords.findById(STATION, 70).orElseThrow();
+        when(document.fileName()).thenReturn("Rechnung RE-2030-0001.pdf");
+        when(documents.file(document)).thenReturn(new byte[] {1, 2});
+
+        service.send(keeper, service.requireOwnedLoan(STATION, 9));
+        var current = service.fileForLender(STATION, loan, null);
+        var byNumber = service.fileForLender(STATION, loan, "RE-2030-0001");
+
+        verify(documents).sendVouched(keeper, document, null);
+        assertEquals("Rechnung RE-2030-0001.pdf", current.fileName());
+        assertArrayEquals(new byte[] {1, 2}, byNumber.content());
+        refused(FederationRefusal.LENDING_INVOICE_NONE, () -> service.fileForLender(STATION, loan, "RE-1999-0001"));
     }
 
     /** An invoice the finances deleted after its retention keeps the loan invoiced and is shown without a state. */

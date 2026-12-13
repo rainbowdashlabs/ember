@@ -228,7 +228,7 @@ public class LendingInvoicingService {
      * @param categoryName its name, or {@code null} for a caller who does not read the fund
      * @param holderName   the holder the invoices are issued by
      * @param vatLiable    whether that holder charges VAT
-     * @param keptByYou    whether the caller keeps the books of the fund, and so may issue its invoices
+     * @param keptByYou    whether the caller keeps the books of the fund, and so may change the setting
      */
     public record InvoicingSetting(
             int accountId,

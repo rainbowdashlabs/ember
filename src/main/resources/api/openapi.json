@@ -47742,6 +47742,48 @@
         } ]
       }
     },
+    "/api/v1/lending/requests/{id}/invoice/file" : {
+      "get" : {
+        "summary" : "Downloads the current invoice of a loan, or an earlier one by its number",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "reference",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
     "/api/v1/lending/requests/{id}/invoice/sent" : {
       "post" : {
         "summary" : "Mails the current invoice of a loan to the borrower through the finances",
@@ -102975,7 +103017,7 @@
       },
       "Missing" : {
         "type" : "string",
-        "enum" : [ "INVOICING", "BOOKKEEPING", "APPROVAL", "CHARGES", "BILLING_ADDRESS" ]
+        "enum" : [ "INVOICING", "APPROVAL", "CHARGES", "BILLING_ADDRESS" ]
       },
       "MissingFonts" : {
         "type" : "object",

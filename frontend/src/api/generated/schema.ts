@@ -57866,6 +57866,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lending/requests/{id}/invoice/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Downloads the current invoice of a loan, or an earlier one by its number */
+        get: {
+            parameters: {
+                query?: {
+                    reference?: string;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lending/requests/{id}/invoice/sent": {
         parameters: {
             query?: never;
@@ -101959,7 +102008,7 @@ export interface components {
             totalKeys: number;
         };
         /** @enum {string} */
-        Missing: "INVOICING" | "BOOKKEEPING" | "APPROVAL" | "CHARGES" | "BILLING_ADDRESS";
+        Missing: "INVOICING" | "APPROVAL" | "CHARGES" | "BILLING_ADDRESS";
         MissingFonts: {
             defaultFamily: string;
             embedded: string[];
@@ -113030,7 +113079,6 @@ export const MessageEventKind = {
 export const Missing = {
     APPROVAL: "APPROVAL",
     BILLING_ADDRESS: "BILLING_ADDRESS",
-    BOOKKEEPING: "BOOKKEEPING",
     CHARGES: "CHARGES",
     INVOICING: "INVOICING",
 } as const;
