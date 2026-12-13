@@ -18,7 +18,7 @@ function counts(notifications: number): SidebarCounts {
         pendingChanges: 0,
         pendingRegistrations: 0,
         lendingRequests: 0,
-        lendingCart: 0,
+        lendingCart: 0, ownLoans: 0,
         federationRequests: 0,
         openEvents: 0,
         waitingListEntries: 0,

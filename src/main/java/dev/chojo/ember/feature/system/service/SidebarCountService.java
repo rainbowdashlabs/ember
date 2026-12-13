@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.inventory.service.ItemMovementService;
 import dev.chojo.ember.feature.lending.entity.CartOwner;
 import dev.chojo.ember.feature.lending.repository.LendingCartRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.service.MemberLoanService;
 import dev.chojo.ember.feature.lostandfound.repository.LostAndFoundRepository;
 import dev.chojo.ember.feature.members.repository.ProfileFieldChangeRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
@@ -51,6 +52,7 @@ public class SidebarCountService {
     private final EventCategoryService eventCategories;
     private final SelfServiceDocumentService selfServiceDocuments;
     private final FinanceTodos financeTodos;
+    private final MemberLoanService memberLoans;
 
     @Inject
     public SidebarCountService(
@@ -71,7 +73,8 @@ public class SidebarCountService {
             GuardianPolicy guardians,
             EventCategoryService eventCategories,
             SelfServiceDocumentService selfServiceDocuments,
-            FinanceTodos financeTodos) {
+            FinanceTodos financeTodos,
+            MemberLoanService memberLoans) {
         this.eventCategories = eventCategories;
         this.notificationInbox = notificationInbox;
         this.requirementsService = requirementsService;
@@ -90,6 +93,7 @@ public class SidebarCountService {
         this.guardians = guardians;
         this.selfServiceDocuments = selfServiceDocuments;
         this.financeTodos = financeTodos;
+        this.memberLoans = memberLoans;
     }
 
     public SidebarCounts getCounts(StationSession session) {
@@ -118,6 +122,11 @@ public class SidebarCountService {
         int lendingCart = 0;
         if (roles.contains(StationPermission.INVENTORY_LENDING_REQUEST)) {
             lendingCart = lendingCartRepository.countLines(CartOwner.station(stationId));
+        }
+
+        int ownLoans = 0;
+        if (roles.contains(StationPermission.INVENTORY_LENDING_MEMBER)) {
+            ownLoans = memberLoans.countOpenOwnLoans(stationId, memberId);
         }
 
         int federationRequests = 0;
@@ -163,6 +172,7 @@ public class SidebarCountService {
                 pendingRegistrations,
                 lendingRequests,
                 lendingCart,
+                ownLoans,
                 federationRequests,
                 openEvents,
                 waitingListEntries,
@@ -197,6 +207,8 @@ public class SidebarCountService {
             int lendingRequests,
             /** The lines in the station's cart of gear to borrow from partners. */
             int lendingCart,
+            /** The open loans the reader and the members in their care borrow from the station. */
+            int ownLoans,
             int federationRequests,
             int openEvents,
             int waitingListEntries,

@@ -107153,6 +107153,8 @@ export interface components {
             /** Format: int32 */
             openMovements: number;
             /** Format: int32 */
+            ownLoans: number;
+            /** Format: int32 */
             pendingChanges: number;
             /** Format: int32 */
             pendingRegistrations: number;

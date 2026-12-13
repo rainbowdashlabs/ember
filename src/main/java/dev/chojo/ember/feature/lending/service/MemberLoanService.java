@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.federation.entity.LendingCart;
 import dev.chojo.ember.feature.federation.entity.LendingCartLine;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.federation.entity.LendingRequestItem;
+import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.route.RemoteLendingRoutes.RemoteProduct;
 import dev.chojo.ember.feature.inventory.entity.InventoryAttachment;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
@@ -67,6 +68,9 @@ import java.util.UUID;
  */
 @Singleton
 public class MemberLoanService {
+    private static final Set<LendingStatus> OPEN =
+            Set.of(LendingStatus.REQUESTED, LendingStatus.APPROVED, LendingStatus.LENT);
+
     private static final Logger log = LoggerFactory.getLogger(MemberLoanService.class);
 
     private final LendingCartRepository lists;
@@ -384,6 +388,20 @@ public class MemberLoanService {
         return requests.findRequestsOfBorrowingMembers(reachable(memberId)).stream()
                 .filter(loan -> own.equals(loan.owningStationUid()))
                 .toList();
+    }
+
+    /**
+     * How many loans a member or somebody in their care has open: asked for, agreed or handed out, not yet back or
+     * declined.
+     *
+     * @param stationId the station
+     * @param memberId  the member reading
+     * @return the number of open loans
+     */
+    public int countOpenOwnLoans(int stationId, int memberId) {
+        return (int) ownLoans(stationId, memberId).stream()
+                .filter(loan -> OPEN.contains(loan.status()))
+                .count();
     }
 
     /**
