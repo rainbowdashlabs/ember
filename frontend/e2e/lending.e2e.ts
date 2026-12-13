@@ -402,12 +402,17 @@ test.describe('Lending offer', () => {
         await expect(page.getByTestId('lending-shares-withheld')).toBeVisible()
     })
 
-    /** The way into the offer screen, which the sidebar shows only somebody who may manage lending. */
+    /**
+     * The way into the offer screen, which the sidebar shows only somebody who may manage lending, among the setup
+     * pages of lending.
+     */
     test('the lending screen leads to what the station offers', async ({managerPage: page}) => {
         await page.goto('/org/inventory/lending')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
-        await page.getByRole('navigation').getByRole('link', {name: 'Angebot', exact: true}).click()
+        const navigation = page.getByRole('navigation')
+        await navigation.getByText('Einrichtung', {exact: true}).click()
+        await navigation.getByRole('link', {name: 'Angebot', exact: true}).click()
         await page.waitForURL(/\/org\/inventory\/lending\/offer/)
         await expect(page.getByTestId('lending-offer-card').first()).toBeVisible()
         await expect(page.getByTestId('app-shell')).toBeVisible()
