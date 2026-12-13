@@ -20,6 +20,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 class PlaceholderServiceTest {
 
@@ -164,6 +165,10 @@ class PlaceholderServiceTest {
         assertTrue(blockedService.values().isEmpty());
     }
 
+    /**
+     * A directory without permissions is reported, not thrown. Skipped where permissions do not bind,
+     * as for root in a remote build container, because the directory cannot be made unreadable there.
+     */
     @Test
     void anUnreadableDocumentDirectoryIsReportedRatherThanThrown() throws IOException {
         Path docs = tempDir.resolve("unreadable");
@@ -172,6 +177,7 @@ class PlaceholderServiceTest {
         Files.setPosixFilePermissions(docs.resolve("de"), Set.of());
 
         try {
+            assumeFalse(Files.isReadable(docs.resolve("de")), "file permissions do not bind this user, as for root");
             assertTrue(service.scan(docs, "tos").isEmpty());
         } finally {
             Files.setPosixFilePermissions(

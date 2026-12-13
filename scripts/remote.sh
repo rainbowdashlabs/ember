@@ -103,6 +103,19 @@ sha_of() {
     sha1sum "$1" | cut -d' ' -f1
 }
 
+# Copies the host and budget scripts aside once, at the start, and uses those copies for the rest of
+# the process. Their names on the host follow their content, so after a script was edited, or
+# switched with a branch, while a run is going, the run would otherwise look for a copy that was
+# never uploaded.
+snapshot_scripts() {
+    SNAPSHOT_DIR="$(mktemp -d)"
+    trap 'rm -rf "$SNAPSHOT_DIR"' EXIT
+    cp "$HOST_SCRIPT" "$SNAPSHOT_DIR/remote-host.sh"
+    cp "$BUDGET_SCRIPT" "$SNAPSHOT_DIR/remote-budget.sh"
+    HOST_SCRIPT="$SNAPSHOT_DIR/remote-host.sh"
+    BUDGET_SCRIPT="$SNAPSHOT_DIR/remote-budget.sh"
+}
+
 # Where a script of this checkout lives on the host: named after its content, so worktrees with
 # different versions of it never overwrite each other's copy.
 host_copy() {
@@ -539,6 +552,7 @@ cmd_setup() {
 }
 
 main() {
+    snapshot_scripts
     case "${1:-}" in
         run) shift; cmd_run "$@" ;;
         setup) shift; cmd_setup "$@" ;;
@@ -553,4 +567,5 @@ main() {
 
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     main "$@"
+    exit $?
 fi

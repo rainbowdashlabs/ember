@@ -113,6 +113,21 @@ printf '  TYPST_VERSION: 0.15.1\n' >>"$versions/.github/workflows/verify.yml"
 expect_fail "a lock file without Playwright is refused" "Playwright version is missing" image_versions
 ROOT="$repo"
 
+scripts_copy="$scratch/scripts"
+mkdir -p "$scripts_copy"
+printf 'host one\n' >"$scripts_copy/remote-host.sh"
+printf 'budget one\n' >"$scripts_copy/remote-budget.sh"
+named_copies="$(
+    HOST_SCRIPT="$scripts_copy/remote-host.sh" BUDGET_SCRIPT="$scripts_copy/remote-budget.sh"
+    EMBER_REMOTE_DIR=/remote
+    snapshot_scripts
+    before="$(host_copy "$HOST_SCRIPT") $(host_copy "$BUDGET_SCRIPT")"
+    printf 'host two\n' >"$scripts_copy/remote-host.sh"
+    printf 'budget two\n' >"$scripts_copy/remote-budget.sh"
+    [ "$(host_copy "$HOST_SCRIPT") $(host_copy "$BUDGET_SCRIPT")" = "$before" ] && echo stable || echo moved
+)"
+expect_equal "scripts edited during a run keep the names their upload had" "stable" "$named_copies"
+
 expect_equal "the checkout id is stable" "$(checkout_id)" "$(checkout_id)"
 expect_equal "the checkout id starts with the directory name" "repo-" "$(checkout_id | cut -c1-5)"
 
