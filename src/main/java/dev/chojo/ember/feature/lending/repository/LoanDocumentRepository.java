@@ -5,12 +5,16 @@
  */
 package dev.chojo.ember.feature.lending.repository;
 
+import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import dev.chojo.ember.feature.lending.entity.LoanDocument;
 import dev.chojo.ember.feature.lending.entity.LoanDocumentKind;
 import jakarta.inject.Singleton;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
@@ -86,6 +90,38 @@ public class LoanDocumentRepository {
                 .map(LoanDocument.map())
                 .first();
     }
+
+    /**
+     * The current rental agreement of each of several loans, the latest filed, with whether the borrower signed it.
+     *
+     * @param loanIds the loans
+     * @return the agreements by loan; a loan without one is left out
+     */
+    public Map<Integer, AgreementMark> findAgreementMarks(Collection<Integer> loanIds) {
+        if (loanIds.isEmpty()) return Map.of();
+        return query("""
+                        SELECT DISTINCT ON (l.request_id) l.request_id, l.document_id, s.id IS NOT NULL AS signed
+                        FROM lending_request_document l
+                        LEFT JOIN lending_agreement_signature s ON s.document_id = l.document_id
+                        WHERE l.request_id = ANY(:ids::INT[]) AND l.kind = :kind
+                        ORDER BY l.request_id, l.created_at DESC, l.id DESC;""")
+                .single(call().bind("ids", List.copyOf(loanIds), PostgreSqlTypes.INTEGER)
+                        .bind("kind", LoanDocumentKind.RENTAL_AGREEMENT))
+                .map(row -> new AgreementMark(
+                        row.getInt("request_id"), row.getInt("document_id"), row.getBoolean("signed")))
+                .all()
+                .stream()
+                .collect(Collectors.toUnmodifiableMap(AgreementMark::loanId, mark -> mark));
+    }
+
+    /**
+     * The current rental agreement of a loan as a list of loans marks it.
+     *
+     * @param loanId     the loan
+     * @param documentId the agreement
+     * @param signed     whether the borrower signed it
+     */
+    public record AgreementMark(int loanId, int documentId, boolean signed) {}
 
     /**
      * Holds a loan until the running transaction ends, so the documents filed with it and their signatures are read

@@ -11,11 +11,13 @@ import MutedText from '@/components/typography/MutedText.vue'
 import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
 import {formatDate} from '@/util/format'
 import LendingStatusBadge from '../lendingrequestview/LendingStatusBadge.vue'
+import AgreementMark from './AgreementMark.vue'
 import OverviewCard from './OverviewCard.vue'
 
 /**
  * One request in a block of the overview: the other station, the days and what it asks for, opening
- * the request. The slot after it takes what can be done right there.
+ * the request, and for a guest loan the sign of its rental agreement. The slot after it takes what can be done right
+ * there.
  */
 const props = defineProps<{
   entry: LendingRequestResponse
@@ -42,7 +44,10 @@ const link = computed(() => routes.lendingRequest ? {name: routes.lendingRequest
         <MutedText tag="p">{{ days }}</MutedText>
         <MutedText v-if="entry.itemSummary" tag="p" class="truncate">{{ entry.itemSummary }}</MutedText>
       </component>
-      <LendingStatusBadge class="shrink-0" :status="entry.request.status" :overdue="entry.overdue"/>
+      <div class="flex shrink-0 items-center gap-1">
+        <AgreementMark v-if="entry.agreement" :request-id="entry.request.id" :agreement="entry.agreement"/>
+        <LendingStatusBadge :status="entry.request.status" :overdue="entry.overdue"/>
+      </div>
     </div>
     <slot name="actions"/>
   </OverviewCard>

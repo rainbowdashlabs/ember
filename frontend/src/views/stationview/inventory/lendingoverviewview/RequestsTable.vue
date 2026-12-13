@@ -10,8 +10,9 @@ import type {LendingRequestResponse} from '@/api/generated/schema'
 import type {DataTableApi} from '@/composables/useDataTable'
 import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
 import LendingStatusBadge from '../lendingrequestview/LendingStatusBadge.vue'
+import AgreementMark from './AgreementMark.vue'
 
-/** Every lending request in both directions; the station opens the request. */
+/** Every lending request in both directions; the station opens the request, a guest loan's agreement opens from its sign. */
 defineProps<{
   table: DataTableApi<LendingRequestResponse>
 }>()
@@ -29,7 +30,10 @@ function link(row: LendingRequestResponse) {
       <component :is="routes.lendingRequest ? RouterLink : 'span'" :to="link(row)" class="font-medium hover:underline">{{ text }}</component>
     </template>
     <template #cell-status="{row}">
-      <LendingStatusBadge :status="row.request.status" :overdue="row.overdue"/>
+      <span class="inline-flex items-center gap-1">
+        <AgreementMark v-if="row.agreement" :request-id="row.request.id" :agreement="row.agreement"/>
+        <LendingStatusBadge :status="row.request.status" :overdue="row.overdue"/>
+      </span>
     </template>
   </RecordTable>
 </template>

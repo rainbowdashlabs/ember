@@ -21,6 +21,7 @@ interface RequestFixture {
 function request(fixture: RequestFixture, isOwner: boolean): LendingRequestResponse {
   return {
     allowedSteps: [],
+    agreement: null,
     isOwner,
     itemSummary: fixture.items,
     overdue: fixture.overdue ?? false,

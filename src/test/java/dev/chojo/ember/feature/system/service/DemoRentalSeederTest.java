@@ -182,7 +182,8 @@ class DemoRentalSeederTest extends DemoTestBase {
                 inventoryRepo,
                 stationMemberRepo,
                 accountRepo,
-                mock(EventCrudService.class));
+                mock(EventCrudService.class),
+                new LoanDocumentRepository());
         var papers = new LoanDocumentRepository();
         var agreementRecords = new LendingAgreementRepository();
         var paperwork = new LoanPaperwork(

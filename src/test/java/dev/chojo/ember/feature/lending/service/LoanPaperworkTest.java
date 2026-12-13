@@ -85,7 +85,8 @@ class LoanPaperworkTest extends GeneratorTestBase {
                 inventoryRepo,
                 stationMemberRepo,
                 accountRepo,
-                mock(EventCrudService.class));
+                mock(EventCrudService.class),
+                new LoanDocumentRepository());
         paperwork = new LoanPaperwork(
                 loanRepository,
                 guests,

@@ -89,6 +89,7 @@ class RentalAgreementSigningTest extends GeneratorTestBase {
 
     private static Wiring wiring;
     private static LoanPaperwork paperwork;
+    private static LendingRequestViewService views;
     private static LoanService loans;
     private static RentalAgreements agreements;
     private static AgreementSignatures signatures;
@@ -112,14 +113,15 @@ class RentalAgreementSigningTest extends GeneratorTestBase {
         loans = newLoanService(new DomainEventBus(Set.of()), availability);
         var loanRepository = new LendingRepository();
         guests = new LendingGuestRepository();
-        var views = new LendingRequestViewService(
+        views = new LendingRequestViewService(
                 loans,
                 loanRepository,
                 stationRepo,
                 inventoryRepo,
                 stationMemberRepo,
                 accountRepo,
-                mock(EventCrudService.class));
+                mock(EventCrudService.class),
+                new LoanDocumentRepository());
         var papers = new LoanDocumentRepository();
         paperwork = new LoanPaperwork(
                 loanRepository,
@@ -259,6 +261,28 @@ class RentalAgreementSigningTest extends GeneratorTestBase {
         var ofLoan = agreements.ofLoan(lender.id(), loan.id());
         assertNotNull(ofLoan);
         assertNotNull(ofLoan.signature());
+    }
+
+    /**
+     * A row of the lending station's list marks the guest loan's current agreement, unsigned and then signed, in one
+     * read for the whole list; the borrowing side and a loan without an agreement carry none.
+     */
+    @Test
+    void theListMarksTheAgreementOfAGuestLoan() {
+        var loan = approvedGuestLoan();
+        var bare = approvedGuestLoan();
+        agreements.draftOnApproval(loan.id());
+
+        var drawn = views.describeAll(List.of(loan, bare), lender.id(), true);
+        var agreement = drawn.getFirst().agreement();
+        assertNotNull(agreement);
+        assertFalse(agreement.signed());
+        assertEquals(signatures.stateOf(loan.id()).orElseThrow().agreement().documentId(), agreement.documentId());
+        assertNull(drawn.get(1).agreement());
+
+        agreements.signAsGuest(loan, guestSigning(loan, "Erika Gast", true), "203.0.113.7");
+        assertTrue(views.describe(loan, lender.id(), true).agreement().signed());
+        assertTrue(new LoanDocumentRepository().findAgreementMarks(List.of()).isEmpty());
     }
 
     /** A witness records the borrower's signature the same way, recording the member in front of whom it was given. */

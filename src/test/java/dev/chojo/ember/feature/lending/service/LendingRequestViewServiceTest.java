@@ -26,6 +26,7 @@ import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LoanDocumentRepository;
 import dev.chojo.ember.feature.members.entity.NameParts;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
@@ -106,7 +107,14 @@ class LendingRequestViewServiceTest {
         accounts = mock(AccountRepository.class);
         events = mock(EventCrudService.class);
         service = new LendingRequestViewService(
-                lending, lendingRepository, stations, inventories, members, accounts, events);
+                lending,
+                lendingRepository,
+                stations,
+                inventories,
+                members,
+                accounts,
+                events,
+                new LoanDocumentRepository());
         when(stations.resolveUid(STATION)).thenReturn(HERE);
         when(stations.requireUid(STATION)).thenReturn(HERE);
         when(lending.stationName(any(), anyInt())).thenAnswer(call -> "Station " + call.getArgument(0));

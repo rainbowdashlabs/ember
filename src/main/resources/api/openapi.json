@@ -73818,6 +73818,19 @@
         },
         "required" : [ "emailPending", "emailSending", "emailSentToday", "emailFailed", "emailSent", "mailProviderBlocks", "totalAccounts", "totalStations", "totalClusters", "totalMembers", "activeSessions", "pendingApplications", "sessionsThisMonth", "totalInventoryItems", "totalEvents", "totalAttendanceSessions", "totalAttendanceEntries", "totalProfileFields", "totalGroups", "accountsVerified", "accountsUnverified", "stationsSetupComplete", "stationsSetupPending", "accountsWith2fa", "eventsUpcoming", "totalEventRegistrations", "window", "emailByDay", "emailByStatus", "signUpsByDay", "topStationsByMembers", "activeByDay", "growth", "attendanceByMonth", "federation", "peopleByType" ]
       },
+      "AgreementMarkView" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "signed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "documentId", "signed" ]
+      },
       "AgreementSettingsChange" : {
         "type" : "object",
         "properties" : {
@@ -98802,9 +98815,16 @@
             "items" : {
               "$ref" : "#/components/schemas/LendingStatus"
             }
+          },
+          "agreement" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AgreementMarkView"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "request", "requestingStationName", "owningStationName", "isOwner", "itemSummary", "overdue", "allowedSteps" ]
+        "required" : [ "request", "requestingStationName", "owningStationName", "isOwner", "itemSummary", "overdue", "allowedSteps", "agreement" ]
       },
       "LendingSettingsChange" : {
         "type" : "object",
