@@ -201,7 +201,7 @@ public class LendingReturnService implements TaskSource {
     }
 
     private static String reminder(LendingRequest request) {
-        return "Erinnerung: Die Ausrüstung dieser Ausleihe war bis zum %s vereinbart. Bitte gebt sie zurück oder schreibt, wann sie kommt."
+        return "Erinnerung: Die Gegenstände dieser Ausleihe waren bis zum %s vereinbart. Bitte gebt sie zurück oder schreibt, wann sie kommen."
                 .formatted(DAY.format(request.requestedDateTo()));
     }
 

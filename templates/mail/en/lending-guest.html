@@ -2,7 +2,7 @@
 {% block body %}
       <h2>Hello {{ name }},</h2>
 {% if kind == 'confirm' %}
-      <p>you asked <strong>{{ stationName }}</strong> for gear for {{ window }}.</p>
+      <p>you asked <strong>{{ stationName }}</strong> for items for {{ window }}.</p>
       <p>Please confirm the request with the link below. Only then does it reach the organisation.</p>
       <div class="btn-wrap"><a class="btn" href="{{ url }}">Confirm the request</a></div>
       <p class="hint">The link is valid for 48 hours. After that the request is dropped. Please keep it: the same link lets you follow your request later.</p>
@@ -22,10 +22,10 @@
 {% elseif kind == 'withdrawn' %}
       <p>You have withdrawn your request for {{ window }} at <strong>{{ stationName }}</strong>.</p>
 {% elseif kind == 'lent' %}
-      <p>The gear of <strong>{{ stationName }}</strong> for {{ window }} has been handed over to you.</p>
-      <p>While the loan runs, the link in the first mail about it also shows the documents of the gear.</p>
+      <p>The items of <strong>{{ stationName }}</strong> for {{ window }} have been handed over to you.</p>
+      <p>While the loan runs, the link in the first mail about it also shows the documents of the items.</p>
 {% elseif kind == 'returned' %}
-      <p><strong>{{ stationName }}</strong> has taken the gear for {{ window }} back. Thank you!</p>
+      <p><strong>{{ stationName }}</strong> has taken the items for {{ window }} back. Thank you!</p>
 {% elseif kind == 'message' %}
       <p><strong>{{ stationName }}</strong> has written to you about your loan for {{ window }}.</p>
       <p>Read the message through the link in the first mail about this loan.</p>

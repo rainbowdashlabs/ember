@@ -609,7 +609,7 @@ test.describe('Lending between instances', () => {
             expect(thread.ok(), await thread.text()).toBe(true)
             const said = ((await thread.json()) as {message: {message: string}}[]).map(entry => entry.message.message)
             expect(said).toContain('Anfrage genehmigt')
-            expect(said).toContain('Ausrüstung ausgeliehen')
+            expect(said).toContain('Gegenstände ausgeliehen')
 
             const pieces = await lender.get(`/api/v1/lending/requests/${copy.request.id}/return-check`)
             expect(pieces.ok(), await pieces.text()).toBe(true)
