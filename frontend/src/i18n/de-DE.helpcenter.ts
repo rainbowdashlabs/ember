@@ -8121,6 +8121,7 @@ volumes:
             procurementText: 'Beschaffungsanfragen für dieses Inventar. Du kannst hier auch neue Beschaffungen erstellen.',
             dummyCreateProcurement: 'Beschaffung erstellen',
             lentOut: 'Verliehen',
+            lentText: 'Ist etwas aus dem Inventar verliehen oder für eine Ausleihe genehmigt, steht darunter „Verliehen“ mit einer Zeile je Ausleihe: an wen, wie viele Gegenstände, bis wann und der Stand. Die Zahl in der Überschrift zählt die Ausleihen, „Anfrage anzeigen“ öffnet eine davon.',
             itemsTitle: 'Alle Gegenstände',
             itemsText: 'Hier siehst du alle Gegenstände in einer Tabelle mit Aktionen zum Bearbeiten, Zuweisen und Löschen.',
             movementText: 'Gehört ein Gegenstand gerade zu einem laufenden Vorgang, steht neben seinem Namen „Im Vorgang“ '

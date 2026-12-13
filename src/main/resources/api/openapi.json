@@ -98930,9 +98930,13 @@
           },
           "requestingStationName" : {
             "type" : "string"
+          },
+          "borrowerMemberId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "requestItemId", "requestId", "itemId", "quantity", "assignedItemId", "status", "dateFrom", "dateTo", "requestingStationName" ]
+        "required" : [ "requestItemId", "requestId", "itemId", "quantity", "assignedItemId", "status", "dateFrom", "dateTo", "requestingStationName", "borrowerMemberId" ]
       },
       "LetterEdgePart" : {
         "type" : "string",

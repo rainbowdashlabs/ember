@@ -394,11 +394,18 @@ public class LendingRequestViewService {
      *
      * @param inventoryId the inventory
      * @param stationId   the owning station
-     * @return the lines lent out from it
+     * @return the lines lent out from it, a loan to a member under what the member is called now
      */
     public List<LentOutItem> lentOut(int inventoryId, int stationId) {
         UUID stationUid = stationRepository.requireUid(stationId);
-        return lendingRepository.findLentOutByInventory(inventoryId, stationUid);
+        return lendingRepository.findLentOutByInventory(inventoryId, stationUid).stream()
+                .map(line -> {
+                    Integer memberId = line.borrowerMemberId();
+                    if (memberId == null) return line;
+                    String name = loans.memberName(memberId);
+                    return line.named(name == null || name.isBlank() ? line.requestingStationName() : name);
+                })
+                .toList();
     }
 
     /**

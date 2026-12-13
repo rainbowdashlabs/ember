@@ -12,7 +12,11 @@ import java.time.LocalDate;
 
 /**
  * A line of a lending request that is currently lent out (APPROVED or LENT status) from one
- * inventory of the owning station.
+ * inventory of the owning station, once per piece set aside for it.
+ *
+ * @param requestingStationName who borrows: the borrowing station's name, or for a loan to a member or a guest the
+ *                              name on the loan, which the service replaces by the member's current name
+ * @param borrowerMemberId      the member a loan to a member is for, null for any other loan
  */
 public record LentOutItem(
         int requestItemId,
@@ -23,7 +27,8 @@ public record LentOutItem(
         String status,
         LocalDate dateFrom,
         LocalDate dateTo,
-        String requestingStationName) {
+        String requestingStationName,
+        @Nullable Integer borrowerMemberId) {
     public static RowMapping<LentOutItem> map() {
         return row -> new LentOutItem(
                 row.getInt("request_item_id"),
@@ -34,6 +39,27 @@ public record LentOutItem(
                 row.getString("status"),
                 row.getObject("date_from", LocalDate.class),
                 row.getObject("date_to", LocalDate.class),
-                row.getString("requesting_station_name"));
+                row.getString("requesting_station_name"),
+                row.getObject("borrower_member_id", Integer.class));
+    }
+
+    /**
+     * The same line under another borrower's name.
+     *
+     * @param name the name
+     * @return the line
+     */
+    public LentOutItem named(String name) {
+        return new LentOutItem(
+                requestItemId,
+                requestId,
+                itemId,
+                quantity,
+                assignedItemId,
+                status,
+                dateFrom,
+                dateTo,
+                name,
+                borrowerMemberId);
     }
 }

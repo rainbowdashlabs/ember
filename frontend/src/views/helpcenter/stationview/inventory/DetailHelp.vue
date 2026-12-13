@@ -61,6 +61,7 @@ const inventoryDocuments = computed(() => sampleReader(sampleInventoryDocuments(
 
     <HelpSection :title="t('helpCenter.inventoryDetail.procurementTitle')">
       <p>{{ t('helpCenter.inventoryDetail.procurementText') }}</p>
+      <p>{{ t('helpCenter.inventoryDetail.lentText') }}</p>
       <PrimaryButton :icon="['fas', 'folder-plus']">
         {{ t('helpCenter.inventoryDetail.dummyCreateProcurement') }}
       </PrimaryButton>

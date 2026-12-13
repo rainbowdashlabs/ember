@@ -341,7 +341,7 @@ class LendingRoutesTest {
     @Test
     void whatIsLentOutOfAnInventoryIsTheStationsOwn() {
         when(views.lentOut(2, STATION))
-                .thenReturn(List.of(new LentOutItem(1, 5, 9, 1, 9, "LENT", null, null, "Wache Süd")));
+                .thenReturn(List.of(new LentOutItem(1, 5, 9, 1, 9, "LENT", null, null, "Wache Süd", null)));
 
         var answer = harness.request(client -> client.get(PREFIX + "/lending/inventory/2/lent-out", manager()));
 
