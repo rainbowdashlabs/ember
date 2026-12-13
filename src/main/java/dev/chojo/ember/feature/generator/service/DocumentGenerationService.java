@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.documents.service.DocumentDoor;
 import dev.chojo.ember.feature.documents.service.DocumentIntake;
 import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.generator.entity.DocumentGeneration;
+import dev.chojo.ember.feature.generator.entity.DocumentIssuer;
 import dev.chojo.ember.feature.generator.entity.DocumentTemplate;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
 import dev.chojo.ember.feature.generator.entity.GenerationOrigin;
@@ -35,6 +36,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -281,6 +283,32 @@ public class DocumentGenerationService {
                 GenerationContext.by(
                         session.member().id(),
                         DocumentIssuerService.drafted(request.issuerId(), request.issuerFunction())));
+    }
+
+    /**
+     * Draws a template of the library before the station loads it, with made-up values for a loan and a finance
+     * document, so its placeholders print as a real document would.
+     *
+     * @param session the editor of templates asking
+     * @param key     the entry's key
+     * @return the document
+     */
+    public PreviewResponse previewLibrary(StationSession session, String key) {
+        var entry = TemplateLibrary.find(key).orElseThrow(DocumentRefusal.DOCUMENT_TEMPLATE_NOT_HERE::raise);
+        var today = LocalDate.now(clock);
+        var context = new GenerationContext(
+                session.member().id(),
+                null,
+                DocumentIssuer.NONE,
+                Map.of(),
+                LibrarySamples.finance(today),
+                LibrarySamples.loan(today));
+        var draft = checks.preview(session.owner(), entry.template(), null);
+        return generator.previewAboutNoMember(
+                DocumentGeneratorService.sourceOf(session.owner(), draft),
+                entry.financeKind(),
+                session.stationId(),
+                context);
     }
 
     /**

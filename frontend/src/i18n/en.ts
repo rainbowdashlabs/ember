@@ -446,6 +446,37 @@ export default {
             },
         },
     },
+    templateLibrary: {
+        open: 'Load from library',
+        title: 'Template library',
+        hint: 'Ready-made templates to take over. Loading one makes a copy of its own, edited like any other template. The library itself stays as it is, so every template can be loaded again at any time.',
+        choose: 'Choose a template to see it with sample data.',
+        previewTitle: 'Preview with sample data',
+        load: 'Load',
+        loadKind: 'Load template from the library',
+        loaded: 'The template “{name}” has been created.',
+        loadedArchived: 'The template “{name}” has been created archived, since a template of this kind is already in use.',
+        financeOnly: 'Only whoever sets up the finances can load this template.',
+        kindInUse: 'A template of this kind is already in use. The copy is created archived and can be taken into use once the current one is archived.',
+        entry: {
+            'rental-agreement': {
+                title: 'Rental agreement',
+                description: 'Agreement on a loan to guests, with period, occasion, the items lent and the signature of the borrower.',
+            },
+            invoice: {
+                title: 'Invoice',
+                description: 'Invoice with recipient, positions, VAT and bank details.',
+            },
+            'donation-receipt': {
+                title: 'Donation receipt',
+                description: 'Receipt for a single donation after the official form.',
+            },
+            'collective-receipt': {
+                title: 'Collective receipt',
+                description: 'Receipt for all money donations and membership fees of a year after the official form.',
+            },
+        },
+    },
     documentTemplates: {
         signing: {
             title: 'Signatures',

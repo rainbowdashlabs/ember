@@ -37,6 +37,8 @@ export interface TemplateScreens {
      * a template for. An association only offers a template; its stations choose the audience.
      */
     hasMembers: boolean
+    /** Whether the owner takes over templates from the template library, which only a station does. */
+    library: boolean
 }
 
 /** The templates of the station, and those of its association it uses. */
@@ -51,6 +53,7 @@ export const STATION_TEMPLATE_SCREENS: TemplateScreens = {
     edgesRoute: 'documents-letter-edges',
     pageDefaultsRoute: 'documents-page-defaults',
     hasMembers: true,
+    library: true,
 }
 
 /** The templates the association keeps for all its stations. */
@@ -65,4 +68,5 @@ export const ASSOCIATION_TEMPLATE_SCREENS: TemplateScreens = {
     edgesRoute: 'cluster-document-letter-edges',
     pageDefaultsRoute: 'cluster-document-page-defaults',
     hasMembers: false,
+    library: false,
 }
