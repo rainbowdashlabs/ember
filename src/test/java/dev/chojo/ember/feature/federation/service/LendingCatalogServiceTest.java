@@ -144,7 +144,8 @@ class LendingCatalogServiceTest extends RepositoryTestBase {
                 lineTargetService,
                 availability,
                 new DomainEventBus(Set.of()),
-                new InventorySearchService(new InventorySearchRepository(), stationRepo));
+                new InventorySearchService(new InventorySearchRepository(), stationRepo),
+                memberNameResolver);
         lending = wiredLending.loans();
         lendingFederated = wiredLending.federated();
         var lendingCatalog = new LendingCatalog(

@@ -107,14 +107,13 @@ public class MemberLoanService {
      * the first message. Every line is asked again whether the members are offered it, whether it is free and
      * whether it stays within the most one request may ask for. Once sent, the list is empty.
      *
-     * @param owner      the member's list
-     * @param memberName what the member is called, copied onto the loan
+     * @param owner the member's list, whose member's name, as the station calls them now, is copied onto the loan
      * @return the loan, waiting for the station's answer
      * @throws RefusalResponse when the list is empty or being sent, has no first day, names gear of another station
      *                         or gear the members are not offered, is not free in full, or asks for more of something
      *                         than one request may
      */
-    public LendingRequest checkout(CartOwner owner, String memberName) {
+    public LendingRequest checkout(CartOwner owner) {
         Integer memberId = owner.memberId();
         if (memberId == null) throw new IllegalArgumentException("Only a member's own list becomes a member loan");
         if (!lists.claimSending(owner)) {
@@ -141,7 +140,7 @@ public class MemberLoanService {
             }
             var loan = open(
                     owner.stationId(),
-                    new LoanBorrower.Member(memberId, memberName),
+                    new LoanBorrower.Member(memberId, Objects.requireNonNullElse(loans.memberName(memberId), "")),
                     dateFrom,
                     dateTo,
                     list.occasion(),
@@ -214,7 +213,7 @@ public class MemberLoanService {
         }
         return open(
                 stationId,
-                new LoanBorrower.Member(borrower.id(), borrower.displayName()),
+                new LoanBorrower.Member(borrower.id(), Objects.requireNonNullElse(loans.memberName(borrower.id()), "")),
                 dateFrom,
                 dateTo,
                 Objects.requireNonNullElse(draft.occasion(), "").strip(),

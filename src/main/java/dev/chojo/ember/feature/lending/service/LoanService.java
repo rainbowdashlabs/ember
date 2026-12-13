@@ -46,6 +46,7 @@ import dev.chojo.ember.feature.lending.entity.SenderKind;
 import dev.chojo.ember.feature.lending.entity.SharePolicy;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
+import dev.chojo.ember.feature.members.service.MemberNameResolver;
 import dev.chojo.ember.feature.notifications.entity.NotificationType;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -102,6 +103,7 @@ public class LoanService {
     private final DomainEventBus eventBus;
     private final InventorySearchService searchService;
     private final StationMemberRepository memberRepository;
+    private final MemberNameResolver names;
     private final Provider<LoanRelay> relay;
 
     @Inject
@@ -119,6 +121,7 @@ public class LoanService {
             DomainEventBus eventBus,
             InventorySearchService searchService,
             StationMemberRepository memberRepository,
+            MemberNameResolver names,
             Provider<LoanRelay> relay) {
         this.repository = repository;
         this.stationRepository = stationRepository;
@@ -133,6 +136,7 @@ public class LoanService {
         this.eventBus = eventBus;
         this.searchService = searchService;
         this.memberRepository = memberRepository;
+        this.names = names;
         this.relay = relay;
     }
 
@@ -1464,7 +1468,7 @@ public class LoanService {
 
     /**
      * Who borrows on a loan, as the viewing station shows it: the borrowing station by its name, a
-     * member or a guest by the name copied onto the loan.
+     * member by what they are called now and a guest by the name copied onto the loan.
      *
      * @param request          the loan
      * @param viewingStationId the station asking
@@ -1473,8 +1477,19 @@ public class LoanService {
     public String borrowerName(LendingRequest request, int viewingStationId) {
         UUID station = request.requestingStationUid();
         if (station != null) return stationName(station, viewingStationId);
-        String name = request.borrowerName();
+        Integer memberId = request.borrowerMemberId();
+        String name = memberId == null ? request.borrowerName() : memberName(memberId);
         return name == null || name.isBlank() ? "?" : name;
+    }
+
+    /**
+     * What a member is called at their station, read now, as a loan to them is named.
+     *
+     * @param memberId the member
+     * @return the name, or null where the member is not known
+     */
+    public @Nullable String memberName(int memberId) {
+        return names.called(memberId);
     }
 
     /**

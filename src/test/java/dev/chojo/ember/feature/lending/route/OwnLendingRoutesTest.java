@@ -215,7 +215,7 @@ class OwnLendingRoutesTest {
                 200, call("DELETE", "/lending/own/cart/lines/5", null, StationPermission.INVENTORY_LENDING_MEMBER));
         verify(carts).remove(mine, 5);
 
-        when(loans.checkout(any(), any()))
+        when(loans.checkout(any()))
                 .thenReturn(new LendingRequest(
                         9,
                         null,
@@ -236,7 +236,7 @@ class OwnLendingRoutesTest {
                         "Mara Nager",
                         null));
         assertEquals(201, call("POST", "/lending/own/cart/checkout", "{}", StationPermission.INVENTORY_LENDING_MEMBER));
-        verify(loans).checkout(mine, "Mara Nager");
+        verify(loans).checkout(mine);
 
         String details = """
                 {"dateFrom":"2030-06-12","dateTo":null,"occasion":"Zeltlager","note":""}""";

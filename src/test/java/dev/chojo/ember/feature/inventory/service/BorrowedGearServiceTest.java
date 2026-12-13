@@ -95,7 +95,8 @@ class BorrowedGearServiceTest extends RepositoryTestBase {
                         eventRepo,
                         occurrenceCalendar),
                 new DomainEventBus(Set.of()),
-                new InventorySearchService(new InventorySearchRepository(), stationRepo));
+                new InventorySearchService(new InventorySearchRepository(), stationRepo),
+                memberNameResolver);
         lending = wiredLending.loans();
         lendingFederated = wiredLending.federated();
         transport.serve(lendingFederated);

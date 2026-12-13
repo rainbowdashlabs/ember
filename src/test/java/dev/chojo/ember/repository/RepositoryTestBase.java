@@ -1689,7 +1689,8 @@ public abstract class RepositoryTestBase {
                 lineTargetService,
                 availability,
                 eventBus,
-                new InventorySearchService(new InventorySearchRepository(), stationRepo));
+                new InventorySearchService(new InventorySearchRepository(), stationRepo),
+                memberNameResolver);
         var lending = wiredLending.loans();
         var lendingFederated = wiredLending.federated();
         var catalog = new LendingCatalogService(

@@ -461,7 +461,8 @@ class DemoServiceTest extends DemoTestBase {
                         eventRepo,
                         occurrenceCalendar),
                 noOpBus,
-                new InventorySearchService(new InventorySearchRepository(), stationRepo));
+                new InventorySearchService(new InventorySearchRepository(), stationRepo),
+                memberNameResolver);
         var lendingService = wiredLending.loans();
         var lendingServiceFederated = wiredLending.federated();
         var federatedBoardService = new FederatedBoardService(federatedBoardRepo, privateTags, new ShareGroupTargets());

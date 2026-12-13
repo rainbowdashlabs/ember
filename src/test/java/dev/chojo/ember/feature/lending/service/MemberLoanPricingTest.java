@@ -82,6 +82,7 @@ class MemberLoanPricingTest {
     void setUp() {
         lists = mock(LendingCartRepository.class);
         loans = mock(LoanService.class);
+        when(loans.memberName(anyInt())).thenReturn("Mia");
         catalog = mock(OwnCatalogService.class);
         members = mock(StationMemberRepository.class);
         var stations = mock(StationRepository.class);
@@ -179,7 +180,7 @@ class MemberLoanPricingTest {
     void aPieceSentFromTheListTakesItsKindsPrice() {
         when(lists.lines(MINE)).thenReturn(List.of(line(1, null, TENT, 1)));
 
-        service.checkout(MINE, "Mia");
+        service.checkout(MINE);
 
         verify(loans)
                 .openBorrowerLoan(
@@ -220,7 +221,7 @@ class MemberLoanPricingTest {
         when(lists.lines(MINE)).thenReturn(List.of(line(1, TENT_KIND, null, 3)));
         assertEquals(
                 FederationRefusal.LENDING_OVER_MAXIMUM_PER_REQUEST,
-                assertThrows(RefusalResponse.class, () -> service.checkout(MINE, "Mia"))
+                assertThrows(RefusalResponse.class, () -> service.checkout(MINE))
                         .refusal());
         verify(lists, never()).clear(MINE);
         verify(lists).releaseSending(MINE);
@@ -256,7 +257,7 @@ class MemberLoanPricingTest {
         when(lists.find(MINE)).thenReturn(Optional.of(new LendingCart(STATION, DAY, null, "", "Bitte früh")));
         when(loans.sendBorrowerMessage(anyInt(), any(), any())).thenThrow(new IllegalStateException("message lost"));
 
-        assertEquals(9, service.checkout(MINE, "Mia").id());
+        assertEquals(9, service.checkout(MINE).id());
         verify(lists).clear(MINE);
         verify(lists).releaseSending(MINE);
     }
