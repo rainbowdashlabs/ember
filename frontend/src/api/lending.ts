@@ -8,6 +8,8 @@ import {createCrudResource} from './crud'
 import {catalogParams, type CatalogWindow} from './lendingCatalogEndpoints'
 import {LendingAudience} from './generated/schema'
 import type {
+    LoanDeposit,
+    Settlement,
     KindOffers,
     AvailableItemDetail,
     OfferProduct,
@@ -236,3 +238,28 @@ export async function listBlocks(): Promise<BlockListing[]> {
 
 export const createBlock = blocks.create
 export const deleteBlock = blocks.remove
+
+/**
+ * Records that the deposit of an agreed or handed out loan was taken in, or that it was not.
+ *
+ * @param requestId the loan
+ * @param received  whether it was taken in
+ * @returns the deposit as it stands now
+ */
+export async function setDepositReceived(requestId: number, received: boolean): Promise<LoanDeposit> {
+    const res = await client.post<LoanDeposit>(`/lending/requests/${requestId}/deposit/received`, {received})
+    return res.data
+}
+
+/**
+ * Settles a deposit held at the return: all of it back, or a part kept with a reason.
+ *
+ * @param requestId the loan
+ * @param keptCents what is kept, nothing to give all of it back
+ * @param reason    why a part is kept
+ * @returns the settlement
+ */
+export async function settleDeposit(requestId: number, keptCents: number, reason: string): Promise<Settlement> {
+    const res = await client.post<Settlement>(`/lending/requests/${requestId}/deposit/settle`, {keptCents, reason})
+    return res.data
+}

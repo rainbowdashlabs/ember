@@ -47692,6 +47692,102 @@
         }
       }
     },
+    "/api/v1/lending/requests/{id}/deposit" : {
+      "get" : {
+        "summary" : "The deposit of a loan of this station to a member or a guest and what became of it",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoanDeposit"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/lending/requests/{id}/deposit/received" : {
+      "post" : {
+        "summary" : "Records that the deposit of an agreed or handed out loan was taken in, or that it was not",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoanDeposit"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReceivedBody"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lending/requests/{id}/deposit/settle" : {
+      "post" : {
+        "summary" : "Settles a deposit held at the return: all of it back, or a part kept with a reason",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Settlement"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SettleBody"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lending/requests/{id}/invoice" : {
       "post" : {
         "summary" : "Issues the invoice of a loan from its charges through the finances",
@@ -98837,9 +98933,16 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "deposit" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LoanDeposit"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "request", "requestingStationName", "owningStationName", "isOwner", "itemSummary", "overdue", "allowedSteps", "agreement" ]
+        "required" : [ "request", "requestingStationName", "owningStationName", "isOwner", "itemSummary", "overdue", "allowedSteps", "agreement", "deposit" ]
       },
       "LendingSettingsChange" : {
         "type" : "object",
@@ -99874,6 +99977,38 @@
           }
         },
         "required" : [ "text", "quantity", "unit", "unitPriceCents", "vatRate" ]
+      },
+      "LoanDeposit" : {
+        "type" : "object",
+        "properties" : {
+          "requestId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cents" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "receivedAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "returnedCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "keptCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "requestId", "cents", "receivedAt", "returnedCents", "keptCents", "note" ]
       },
       "LoanDocument" : {
         "type" : "object",
@@ -111828,6 +111963,14 @@
         "type" : "string",
         "enum" : [ "DONATION", "MEMBERSHIP_FEE" ]
       },
+      "ReceivedBody" : {
+        "type" : "object",
+        "properties" : {
+          "received" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "RecentApplication" : {
         "type" : "object",
         "properties" : {
@@ -117455,6 +117598,30 @@
           }
         },
         "required" : [ "settings", "canOpen", "longestRetentionDays" ]
+      },
+      "SettleBody" : {
+        "type" : "object",
+        "properties" : {
+          "keptCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "Settlement" : {
+        "type" : "object",
+        "properties" : {
+          "deposit" : {
+            "$ref" : "#/components/schemas/LoanDeposit"
+          },
+          "keptNotCharged" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "deposit", "keptNotCharged" ]
       },
       "SetupMailKind" : {
         "type" : "string",

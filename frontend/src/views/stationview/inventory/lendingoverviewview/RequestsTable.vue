@@ -11,6 +11,7 @@ import type {DataTableApi} from '@/composables/useDataTable'
 import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
 import LendingStatusBadge from '../lendingrequestview/LendingStatusBadge.vue'
 import AgreementMark from './AgreementMark.vue'
+import DepositMark from './DepositMark.vue'
 
 /** Every lending request in both directions; the station opens the request, a guest loan's agreement opens from its sign. */
 defineProps<{
@@ -32,6 +33,7 @@ function link(row: LendingRequestResponse) {
     <template #cell-status="{row}">
       <span class="inline-flex items-center gap-1">
         <AgreementMark v-if="row.agreement" :request-id="row.request.id" :agreement="row.agreement"/>
+        <DepositMark v-if="row.deposit" :deposit="row.deposit"/>
         <LendingStatusBadge :status="row.request.status" :overdue="row.overdue"/>
       </span>
     </template>

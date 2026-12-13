@@ -54,6 +54,7 @@ import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.repository.LendingSettingsRepository;
 import dev.chojo.ember.feature.lending.repository.LendingTermsRepository;
 import dev.chojo.ember.feature.lending.repository.LoanChargeRepository;
+import dev.chojo.ember.feature.lending.repository.LoanDepositRepository;
 import dev.chojo.ember.feature.lending.repository.LoanDocumentRepository;
 import dev.chojo.ember.feature.lending.repository.LoanInvoiceRepository;
 import dev.chojo.ember.feature.lending.repository.RentalSettingsRepository;
@@ -184,7 +185,8 @@ class DemoRentalSeederTest extends DemoTestBase {
                 stationMemberRepo,
                 accountRepo,
                 mock(EventCrudService.class),
-                new LoanDocumentRepository());
+                new LoanDocumentRepository(),
+                new LoanDepositRepository());
         var papers = new LoanDocumentRepository();
         var agreementRecords = new LendingAgreementRepository();
         var paperwork = new LoanPaperwork(

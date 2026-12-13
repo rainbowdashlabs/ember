@@ -117,6 +117,34 @@ public class LoanChargeService {
     }
 
     /**
+     * Adds the part of a loan's deposit the station kept at the return as a charge, so the loan's invoice states it,
+     * while the loan is not invoiced yet; on a loan invoiced already the charges stay as the invoice states them.
+     *
+     * @param stationId the station lending the gear
+     * @param loan      the loan, one of the station's to a member or a guest
+     * @param cents     what was kept, above nothing
+     * @param reason    why it was kept
+     * @return whether the charge was added, which it is not on a loan invoiced already
+     */
+    public boolean addKeptDeposit(int stationId, LendingRequest loan, int cents, String reason) {
+        var station = stations.findById(stationId).orElse(null);
+        String text = LOCALIZER
+                .get("lending", StationFormat.languageOf(station), "charge")
+                .getOrDefault("keptDeposit", "{reason}")
+                .replace("{reason}", Texts.strip(reason));
+        var kept = fitted(new LoanCharge(text, BigDecimal.ONE, null, cents, 0));
+        return Transactions.call(() -> {
+            loans.lockRequest(loan.id());
+            if (invoices.get().invoiced(stationId, loan.id())) return false;
+            var current = new ArrayList<>(charges.find(loan.id()));
+            if (current.size() >= FinanceInvoicePositions.POSITION_LIMIT) return false;
+            current.add(kept);
+            charges.replace(loan.id(), current);
+            return true;
+        });
+    }
+
+    /**
      * Writes the address the invoice of a loan of the station to a guest goes to; a member's invoice goes to the
      * address on their record.
      *

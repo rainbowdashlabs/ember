@@ -4,7 +4,8 @@
     "PER_DAY": "Tage",
     "PER_WEEKEND": "Wochenenden",
     "PER_WEEK": "Wochen",
-    "times": "{quantity} × {name}"
+    "times": "{quantity} × {name}",
+    "keptDeposit": "Einbehaltene Kaution: {reason}"
   },
   "invoice": {
     "purposeGuest": "Miete {period}",

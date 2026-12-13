@@ -22,6 +22,7 @@ function request(fixture: RequestFixture, isOwner: boolean): LendingRequestRespo
   return {
     allowedSteps: [],
     agreement: null,
+    deposit: null,
     isOwner,
     itemSummary: fixture.items,
     overdue: fixture.overdue ?? false,
