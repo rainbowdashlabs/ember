@@ -289,6 +289,20 @@ public class FinanceAccessService {
     }
 
     /**
+     * An account of the caller's station, whatever the caller may do on it, for a feature that vouches for the account
+     * itself, such as a setting a bookkeeper of the account chose.
+     *
+     * @param session   the caller
+     * @param accountId the account
+     * @return the account
+     */
+    public FinanceAccount requireAccountHere(StationSession session, int accountId) {
+        return accounts.findById(accountId)
+                .filter(found -> found.stationId() == session.stationId())
+                .orElseThrow(FinanceRefusal.ACCOUNT_NOT_HERE::raise);
+    }
+
+    /**
      * The account a caller books on, for a booking on one fund of it: whoever keeps the books of the whole account
      * books on every fund, the people of a fund on that fund only. A fund left out means the account's first fund.
      *

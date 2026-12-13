@@ -8,6 +8,8 @@ import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import SaveButton from '@/components/button/SaveButton.vue'
+import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import BareButton from '@/components/button/BareButton.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
@@ -16,14 +18,16 @@ import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import * as loanApi from '@/api/loanCharges'
 import type {LoanInvoiceView} from '@/api/generated/schema'
+import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
+import {downloadAuthed} from '@/util/downloadAuthed'
 import {describeFailure, type Failure} from '@/util/failure'
 import {formatCents} from '@/util/price'
 
 /**
- * The invoice of a loan to a guest or a member: issuing it from the charges through the finances, mailing it, and
- * whether it is paid, as the finances keep it. Whoever keeps no books of the fund sees where it stands and nothing
- * more; what still keeps it from being issued is listed.
+ * The invoice of a loan to a guest or a member: issuing it from the charges through the finances, mailing it,
+ * opening it and the earlier ones, and whether it is paid, as the finances keep it. Every lending manager does all
+ * of that, whether they keep the books of the fund or not; what still keeps it from being issued is listed.
  */
 const props = defineProps<{
   requestId: number
@@ -77,6 +81,10 @@ function issue() {
 function send() {
   return act(() => loanApi.sendLoanInvoice(props.requestId), false)
 }
+
+const {run: open, failure: openFailure} = useAsyncAction(async (reference?: string) => {
+  await downloadAuthed(loanApi.loanInvoiceFileUrl(props.requestId, reference))
+})
 </script>
 
 <template>
@@ -100,8 +108,19 @@ function send() {
         <MutedText v-if="view.earlier.length > 0" tag="p" data-testid="loan-invoice-earlier">
           {{ t('loanInvoice.earlier', {references: earlierText}) }}
         </MutedText>
-        <FailureAlert :failure="actionFailure"/>
+        <ul v-if="view.earlier.some(earlier => !earlier.deleted)" class="flex flex-wrap gap-2" data-testid="loan-invoice-earlier-files">
+          <li v-for="earlier in view.earlier.filter(candidate => !candidate.deleted)" :key="earlier.reference">
+            <BareButton class="text-sm text-primary underline" @click="open(earlier.reference)">
+              {{ t('loanInvoice.openEarlier', {reference: earlier.reference}) }}
+            </BareButton>
+          </li>
+        </ul>
+        <FailureAlert :failure="actionFailure ?? openFailure"/>
         <ButtonRow align="end">
+          <SecondaryButton v-if="view.invoice?.state" :icon="['fas', 'download']" data-testid="loan-invoice-open"
+                           @click="open()">
+            {{ t('loanInvoice.openFile') }}
+          </SecondaryButton>
           <SaveButton v-if="view.canSend" key="send" :action="send" data-testid="loan-invoice-send">
             {{ t('loanInvoice.send') }}
           </SaveButton>

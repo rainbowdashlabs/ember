@@ -18,6 +18,7 @@ import java.util.List;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -45,6 +46,10 @@ class LoanInvoiceRoutesTest {
                 null,
                 harness.as(TestSessions.member(3, StationPermission.INVENTORY_LENDING_REQUEST))));
         assertEquals(403, forbidden.code());
+        var forbiddenFile = harness.request(client -> client.get(
+                PREFIX + "/lending/requests/9/invoice/file",
+                harness.as(TestSessions.member(3, StationPermission.INVENTORY_LENDING_REQUEST))));
+        assertEquals(403, forbiddenFile.code());
         verifyNoInteractions(service);
 
         harness.request(client -> client.get(PREFIX + "/lending/requests/9/invoice", harness.as(manager)));
@@ -53,6 +58,12 @@ class LoanInvoiceRoutesTest {
         verify(service).issue(any(), eq(loan));
         harness.request(client -> client.post(PREFIX + "/lending/requests/9/invoice/sent", null, harness.as(manager)));
         verify(service).send(any(), eq(loan));
+        when(service.fileForLender(3, loan, "RE-2030-0001"))
+                .thenReturn(new LoanInvoiceService.InvoiceFile("Rechnung.pdf", new byte[] {37, 80}));
+        var file = harness.request(client ->
+                client.get(PREFIX + "/lending/requests/9/invoice/file?reference=RE-2030-0001", harness.as(manager)));
+        assertEquals(200, file.code());
+        assertTrue(String.valueOf(file.headers().get("Content-Type")).contains("application/pdf"));
 
         var withoutFinances = RouteHarness.serving(new LoanInvoiceRoutes(mock(LoanInvoiceService.class)))
                 .withModulesOff(StationModule.FINANCE);

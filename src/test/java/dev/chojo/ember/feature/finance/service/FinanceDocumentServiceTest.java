@@ -10,6 +10,7 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.TestUploads;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.events.entity.RegistrationDeadline;
@@ -144,7 +145,9 @@ import static dev.chojo.ember.feature.generator.service.TemplateRequestBuilder.t
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -1561,6 +1564,30 @@ class FinanceDocumentServiceTest extends GeneratorTestBase {
         String text = wiring.textOf(issued.documentId());
         assertFalse(text.contains("\r"), text);
         assertTrue(text.contains("Musterweg 2\n12345 Musterstadt"), text);
+    }
+
+    /**
+     * A feature that vouches for the account lets somebody who keeps none of its books issue and mail its invoices,
+     * recorded as theirs; issuing on their own they are refused, and a document of another station is not theirs to
+     * mail.
+     */
+    @Test
+    void aVouchingFeatureIssuesAndMailsWithoutTheBooks() {
+        assertThrows(RefusalResponse.class, () -> documents.issueInvoice(session(other), invoice(700)));
+
+        var issued = documents.issueVouchedInvoice(session(other), invoice(700), InvoiceIssueExtras.NONE);
+        var sent = documents.sendVouched(session(other), issued, null);
+
+        assertNotNull(issued.invoiceId());
+        assertEquals(issued.id(), sent.id());
+        var elsewhere = stationRepo.create("Fremdwache Rechnungsversand");
+        var stranger = stationMemberRepo.create(
+                elsewhere.id(),
+                accountRepo
+                        .create("vouched-stranger@test.com", "Fremd", "Wache")
+                        .id());
+        assertRefused(
+                FinanceRefusal.FINANCE_DOCUMENT_NOT_HERE, () -> documents.sendVouched(session(stranger), issued, null));
     }
 
     /** Mailing takes the recipient's address, goes through the station's mail and is logged. */

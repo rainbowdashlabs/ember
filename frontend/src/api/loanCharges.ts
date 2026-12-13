@@ -31,6 +31,12 @@ export async function issueLoanInvoice(requestId: number): Promise<LoanInvoiceVi
     return (await client.post<LoanInvoiceView>(`/lending/requests/${requestId}/invoice`)).data
 }
 
+/** The address of a loan's current invoice as a PDF, or of an earlier one by its number. */
+export function loanInvoiceFileUrl(requestId: number, reference?: string): string {
+    const base = `/lending/requests/${requestId}/invoice/file`
+    return reference ? `${base}?reference=${encodeURIComponent(reference)}` : base
+}
+
 /** Mails the current invoice of a loan to the borrower through the finances. */
 export async function sendLoanInvoice(requestId: number): Promise<LoanInvoiceView> {
     return (await client.post<LoanInvoiceView>(`/lending/requests/${requestId}/invoice/sent`)).data
