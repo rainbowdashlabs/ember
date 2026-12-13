@@ -11961,10 +11961,9 @@ export default {
         sections: {
             title: 'Abschnitte',
             add: 'Abschnitt hinzufügen',
-            titlePlaceholder: 'Titel des Abschnitts',
+            titlePlaceholder: 'Titel des Abschnitts (optional)',
             descriptionPlaceholder: 'Kurze Beschreibung',
             noSections: 'Noch keine Abschnitte vorhanden.',
-            untitled: 'Unbenannter Abschnitt',
             sectionNumber: 'Abschnitt {n}',
             sources: 'Fragen-Quellen',
             addSource: 'Quelle hinzufügen',

@@ -7,6 +7,7 @@ Der praktische Teil eines Tests wird als Prüfungsprotokoll gewählt, und der Te
 ### Verbesserungen
 
 - **Praktischer Teil aus einem Prüfungsprotokoll.** Ein Test mit praktischem Teil wählt jetzt ein Prüfungsprotokoll statt eines vorhandenen Durchlaufs und legt damit einen eigenen Durchlauf an, benannt nach dem Test und datiert auf seinen Beginn. Solange der Durchlauf offen ist, zieht er mit, wenn sich Name oder Beginn des Tests ändern.
+- **Testabschnitte ohne Überschrift.** Ein Abschnitt eines Tests kommt ohne Überschrift aus. Er zeigt dann nur seine Nummer statt „Unbenannter Abschnitt“.
 
 ### Fehlerbehebungen
 

@@ -10,6 +10,10 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import type { QuizTestDetail } from '@/api/generated/schema'
 
+/**
+ * The sections of a test in order, each with its number, its title where it has one, its description and the sources
+ * its questions come from. A section without a title shows its number alone.
+ */
 defineProps<{
   sections: QuizTestDetail['sections']
   catalogName: (catalogId: number) => string
@@ -25,7 +29,7 @@ const { t } = useI18n()
       <div class="space-y-2">
         <div class="flex items-center gap-2">
           <span class="text-xs font-semibold text-(--text-muted)">{{ idx + 1 }}.</span>
-          <span class="font-medium">{{ section.title || t('quiz.sections.untitled') }}</span>
+          <span v-if="section.title" class="font-medium" data-testid="test-section-title">{{ section.title }}</span>
         </div>
         <p v-if="section.description" class="text-xs text-(--text-muted)">{{ section.description }}</p>
         <div class="flex flex-wrap gap-2">
