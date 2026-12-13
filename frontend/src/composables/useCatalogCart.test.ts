@@ -14,7 +14,7 @@ function line(id: number, stationId: string, inventoryId: number, quantity: numb
 }
 
 function view(lines: CartLineView[]): CartView {
-    return {dateFrom: null, dateTo: null, occasion: '', note: '', estimateCents: null, longestDays: null, lines}
+    return {dateFrom: null, dateTo: null, occasion: '', note: '', estimateCents: null, longestDays: null, depositCents: null, lines}
 }
 
 /** The list the catalog, the product pages and the list page of one source share. */

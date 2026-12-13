@@ -24,6 +24,7 @@ import dev.chojo.ember.feature.federation.service.FederationService;
 import dev.chojo.ember.feature.federation.transport.ServingPartner;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemCustody;
+import dev.chojo.ember.feature.lending.TestLending;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.LinePrice;
 import dev.chojo.ember.feature.lending.entity.LoanBorrower;
@@ -142,7 +143,7 @@ class LoanServiceBorrowerTest extends RepositoryTestBase {
     }
 
     private static LoanLine tent(LinePrice price) {
-        return new LoanLine(inventoryId, pieceId, null, 1, price);
+        return new LoanLine(inventoryId, pieceId, null, 1, price, null);
     }
 
     private static LendingRequest openForMember(boolean approved) {
@@ -179,6 +180,30 @@ class LoanServiceBorrowerTest extends RepositoryTestBase {
 
     private static void refusedWith(FederationRefusal refusal, Executable call) {
         assertEquals(refusal, assertThrows(RefusalResponse.class, call).refusal());
+    }
+
+    /**
+     * A loan to a member fixes its deposit when it is opened, from what one piece asks; a loan whose lines ask none has
+     * no deposit.
+     */
+    @Test
+    void aMemberLoanFixesItsDepositWhenOpened() {
+        var deposits = TestLending.deposits();
+        var asking = loans.openBorrowerLoan(
+                lender.id(),
+                new LoanBorrower.Member(borrower.id(), "Mia Muster"),
+                FIRST.plusDays(40),
+                FIRST.plusDays(41),
+                "Kaution",
+                manager.id(),
+                List.of(new LoanLine(inventoryId, pieceId, null, 1, null, 5000)),
+                null,
+                false);
+        var deposit = deposits.of(asking.id()).orElseThrow();
+        assertEquals(5000, deposit.cents());
+        assertNull(deposit.receivedAt());
+
+        assertTrue(deposits.of(openForMember(false, FIRST.plusDays(50)).id()).isEmpty());
     }
 
     /**
@@ -266,7 +291,7 @@ class LoanServiceBorrowerTest extends RepositoryTestBase {
                 LAST,
                 "",
                 null,
-                List.of(new LoanLine(inventoryId, null, null, 1, null)),
+                List.of(new LoanLine(inventoryId, null, null, 1, null, null)),
                 null,
                 false);
 
@@ -288,7 +313,7 @@ class LoanServiceBorrowerTest extends RepositoryTestBase {
                         LAST,
                         "",
                         null,
-                        List.of(new LoanLine(foreignInventoryId, null, null, 1, null)),
+                        List.of(new LoanLine(foreignInventoryId, null, null, 1, null, null)),
                         null,
                         false));
     }
@@ -336,7 +361,7 @@ class LoanServiceBorrowerTest extends RepositoryTestBase {
                         LAST,
                         "",
                         null,
-                        List.of(new LoanLine(inventoryId, null, null, 0, null)),
+                        List.of(new LoanLine(inventoryId, null, null, 0, null, null)),
                         null,
                         false));
     }

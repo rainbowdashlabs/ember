@@ -157,7 +157,12 @@ class OwnCatalogServiceTest extends RepositoryTestBase {
         assertNull(summary.distanceKm());
         assertEquals(
                 List.of(new CatalogTerms(
-                        null, null, LinePrice.of(PriceUnit.PER_RENTAL, 500, "Abholung am Gerätehaus"), null, null)),
+                        null,
+                        null,
+                        LinePrice.of(PriceUnit.PER_RENTAL, 500, "Abholung am Gerätehaus"),
+                        null,
+                        null,
+                        null)),
                 summary.terms());
     }
 
@@ -206,8 +211,10 @@ class OwnCatalogServiceTest extends RepositoryTestBase {
                     .orElseThrow();
             assertEquals(
                     List.of(
-                            new CatalogTerms(null, null, LinePrice.of(PriceUnit.PER_RENTAL, 800, null), null, null),
-                            new CatalogTerms(seat, null, LinePrice.of(PriceUnit.PER_RENTAL, 800, null), null, null)),
+                            new CatalogTerms(
+                                    null, null, LinePrice.of(PriceUnit.PER_RENTAL, 800, null), null, null, null),
+                            new CatalogTerms(
+                                    seat, null, LinePrice.of(PriceUnit.PER_RENTAL, 800, null), null, null, null)),
                     inherited.terms(),
                     "a kind without terms of its own shows the product's");
 
@@ -223,8 +230,10 @@ class OwnCatalogServiceTest extends RepositoryTestBase {
                             .toList());
             assertEquals(
                     List.of(
-                            new CatalogTerms(null, null, LinePrice.of(PriceUnit.PER_RENTAL, 800, null), null, null),
-                            new CatalogTerms(table, null, LinePrice.of(PriceUnit.PER_DAY, 300, null), null, null)),
+                            new CatalogTerms(
+                                    null, null, LinePrice.of(PriceUnit.PER_RENTAL, 800, null), null, null, null),
+                            new CatalogTerms(
+                                    table, null, LinePrice.of(PriceUnit.PER_DAY, 300, null), null, null, null)),
                     summary.terms());
         } finally {
             inventoryRepo.delete(garnitures);
@@ -262,7 +271,12 @@ class OwnCatalogServiceTest extends RepositoryTestBase {
 
         assertEquals(
                 List.of(new CatalogTerms(
-                        null, null, LinePrice.of(PriceUnit.PER_RENTAL, 500, "Abholung am Gerätehaus"), null, null)),
+                        null,
+                        null,
+                        LinePrice.of(PriceUnit.PER_RENTAL, 500, "Abholung am Gerätehaus"),
+                        null,
+                        null,
+                        null)),
                 detail.terms());
         assertEquals(LendingPeriods.DEFAULT_DAYS, detail.longestDays());
         assertEquals(1, own.maxPerRequest(lender.id(), benches, bench, null));

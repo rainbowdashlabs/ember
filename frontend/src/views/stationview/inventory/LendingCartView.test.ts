@@ -90,7 +90,7 @@ function sendable(wrapper: Awaited<ReturnType<typeof page>>): boolean {
 describe('LendingCartView', () => {
     beforeEach(() => {
         clearNuxtState('useCatalogCart')
-        stored = {dateFrom: '2030-06-12', dateTo: null, occasion: '', note: '', estimateCents: null, longestDays: null, lines: [line(1, 'a'), line(2, 'b')]}
+        stored = {dateFrom: '2030-06-12', dateTo: null, occasion: '', note: '', estimateCents: null, longestDays: null, depositCents: null, lines: [line(1, 'a'), line(2, 'b')]}
         source = keptCart()
         checkCart.mockReset().mockResolvedValue([
             {lineId: 1, free: 1, state: 'FREE'},

@@ -226,7 +226,7 @@ class LoanPaperworkTest extends GeneratorTestBase {
                 first.plusDays(1),
                 "",
                 manager.id(),
-                List.of(new LoanLine(tents, null, tentKind, 1, null)),
+                List.of(new LoanLine(tents, null, tentKind, 1, null, null)),
                 null,
                 true);
         refused(
@@ -374,7 +374,7 @@ class LoanPaperworkTest extends GeneratorTestBase {
                 first.plusDays(1),
                 "",
                 manager.id(),
-                List.of(new LoanLine(tents, null, tentKind, 1, null)),
+                List.of(new LoanLine(tents, null, tentKind, 1, null, null)),
                 null,
                 true);
 
@@ -397,7 +397,7 @@ class LoanPaperworkTest extends GeneratorTestBase {
                 first.plusDays(2),
                 "Sommerfest",
                 manager.id(),
-                List.of(new LoanLine(tents, null, tentKind, 2, null)),
+                List.of(new LoanLine(tents, null, tentKind, 2, null, null)),
                 null,
                 true);
     }

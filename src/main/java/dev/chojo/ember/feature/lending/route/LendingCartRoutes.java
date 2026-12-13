@@ -235,6 +235,8 @@ public class LendingCartRoutes implements Routes {
      *                      for a station's cart and for a list without days or prices
      * @param longestDays   the days a member's own list may last at most, the same bound sending it holds it to, or
      *                      {@code null} for a station's cart and an empty list
+     * @param depositCents  the deposit a member's own list asks, capped by the station, or {@code null} for a
+     *                      station's cart and a list that asks none
      */
     public record CartView(
             @Nullable LocalDate dateFrom,
@@ -243,7 +245,8 @@ public class LendingCartRoutes implements Routes {
             String note,
             List<CartLineView> lines,
             @Nullable Integer estimateCents,
-            @Nullable Integer longestDays) {
+            @Nullable Integer longestDays,
+            @Nullable Integer depositCents) {
 
         /**
          * A list as its page shows it, each lending station asked for its name once.
@@ -283,7 +286,8 @@ public class LendingCartRoutes implements Routes {
                     cart.note(),
                     views,
                     prices.estimateCents(),
-                    prices.longestDays());
+                    prices.longestDays(),
+                    prices.depositCents());
         }
     }
 

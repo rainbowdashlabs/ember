@@ -37,6 +37,7 @@ import dev.chojo.ember.feature.generator.repository.DocumentGenerationRepository
 import dev.chojo.ember.feature.generator.repository.DocumentTemplateRepository;
 import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
+import dev.chojo.ember.feature.lending.TestLending;
 import dev.chojo.ember.feature.lending.entity.AgreementSignature;
 import dev.chojo.ember.feature.lending.entity.AgreementSigningWay;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
@@ -286,7 +287,17 @@ class DemoRentalSeederTest extends DemoTestBase {
         var rentalSettings = new RentalSettingsRepository();
         var rental = new RentalSettingsService(rentalSettings, stationMemberRepo, mail, new Lending(), periods);
         var guestLoans = new GuestLoanService(
-                loans, loanRepository, guests, shares, terms, inventoryRepo, stationRepo, mail, new Api(), periods);
+                loans,
+                loanRepository,
+                guests,
+                shares,
+                terms,
+                inventoryRepo,
+                stationRepo,
+                mail,
+                new Api(),
+                periods,
+                TestLending.deposits());
         var openness = new RentalOpenness(rentalSettings, modules);
         var publicCatalog = new PublicCatalogService(
                 new LendingCatalog(
@@ -350,7 +361,8 @@ class DemoRentalSeederTest extends DemoTestBase {
                         stationMemberRepo,
                         mock(LoanDocuments.class),
                         media,
-                        periods),
+                        periods,
+                        TestLending.deposits()),
                 loans,
                 loanRepository,
                 guests,

@@ -10,6 +10,7 @@ import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.lending.entity.LendingGuest;
 import dev.chojo.ember.feature.lending.entity.LendingTerms;
@@ -63,6 +64,7 @@ public class GuestLoanService {
     private final EmailService mail;
     private final Api api;
     private final LendingPeriods periods;
+    private final LendingDeposits deposits;
 
     @Inject
     public GuestLoanService(
@@ -75,7 +77,8 @@ public class GuestLoanService {
             StationRepository stations,
             EmailService mail,
             Api api,
-            LendingPeriods periods) {
+            LendingPeriods periods,
+            LendingDeposits deposits) {
         this.loans = loans;
         this.periods = periods;
         this.loanRepository = loanRepository;
@@ -86,6 +89,7 @@ public class GuestLoanService {
         this.stations = stations;
         this.mail = mail;
         this.api = api;
+        this.deposits = deposits;
     }
 
     /**
@@ -184,12 +188,21 @@ public class GuestLoanService {
             var found = resolved.of(line.inventoryId(), artId, line.itemId());
             lineTerms.add(found);
             var price = found.map(LendingTerms::price).map(LinePrice::orNull).orElse(null);
-            loanLines.add(new LoanLine(line.inventoryId(), line.itemId(), line.artId(), line.quantity(), price));
+            loanLines.add(new LoanLine(
+                    line.inventoryId(),
+                    line.itemId(),
+                    line.artId(),
+                    line.quantity(),
+                    price,
+                    found.map(LendingTerms::depositCents).orElse(null)));
             estimate.add(new EstimateLine(line.inventoryId(), artId, line.itemId(), line.quantity()));
         }
         LendingPeriods.require(periods.daysFor(stationId, lineTerms), from, to);
         long cents = LendingTermsService.estimate(resolved, estimate, from, to);
-        return new Priced(List.copyOf(loanLines), cents > 0 ? (int) Math.min(cents, Integer.MAX_VALUE) : null);
+        return new Priced(
+                List.copyOf(loanLines),
+                cents > 0 ? (int) Math.min(cents, Integer.MAX_VALUE) : null,
+                deposits.depositOf(stationId, BorrowerKind.GUEST, loanLines));
     }
 
     /**
@@ -274,12 +287,16 @@ public class GuestLoanService {
             String name, String mail, @Nullable String phone, String occasion) {}
 
     /**
-     * The lines of a loan with their prices, and the price expected.
+     * The lines of a loan with their prices, the price expected and the deposit it asks.
      *
      * @param lines         the lines
      * @param estimateCents the price expected for the days, or {@code null} where nothing has a price
+     * @param depositCents  the deposit the lines ask, capped, or {@code null} where nothing asks one
      */
-    public record Priced(List<LoanLine> lines, @Nullable Integer estimateCents) {}
+    public record Priced(
+            List<LoanLine> lines,
+            @Nullable Integer estimateCents,
+            @Nullable Integer depositCents) {}
 
     /**
      * A loan to a guest as the management enters it.

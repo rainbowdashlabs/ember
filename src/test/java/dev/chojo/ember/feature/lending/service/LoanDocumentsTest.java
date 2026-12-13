@@ -120,7 +120,7 @@ class LoanDocumentsTest extends RepositoryTestBase {
                 first.plusDays(1),
                 "Zeltlager",
                 null,
-                List.of(new LoanLine(inventoryId, tentId, null, 1, null)),
+                List.of(new LoanLine(inventoryId, tentId, null, 1, null, null)),
                 null,
                 true);
         assertEquals(List.of(), ids(documents.forLoan(loan.id())), "nothing before the handover");

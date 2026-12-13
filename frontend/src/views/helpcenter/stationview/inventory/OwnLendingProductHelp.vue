@@ -21,6 +21,7 @@ const sample = computed<CatalogTerms>(() => ({
   price: {dayCents: 1500, weekendCents: 2500, weekCents: 6000, rentalCents: null, note: t('helpCenter.inventoryLendingOwnProduct.sampleNote')},
   maxPerRequest: 2,
   longestDays: 14,
+  depositCents: null,
 }))
 </script>
 

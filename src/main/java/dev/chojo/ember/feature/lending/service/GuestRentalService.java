@@ -25,6 +25,7 @@ import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.util.Json;
 import dev.chojo.ember.util.Sha256;
+import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -73,6 +74,7 @@ public class GuestRentalService {
     private final StationRepository stations;
     private final RentalSettingsService rental;
     private final MediaLibraryService media;
+    private final LendingDeposits deposits;
 
     @Inject
     public GuestRentalService(
@@ -85,7 +87,8 @@ public class GuestRentalService {
             LendingRepository loanRepository,
             StationRepository stations,
             RentalSettingsService rental,
-            MediaLibraryService media) {
+            MediaLibraryService media,
+            LendingDeposits deposits) {
         this.requests = requests;
         this.catalog = catalog;
         this.guestLoans = guestLoans;
@@ -96,6 +99,7 @@ public class GuestRentalService {
         this.stations = stations;
         this.rental = rental;
         this.media = media;
+        this.deposits = deposits;
     }
 
     /**
@@ -190,10 +194,13 @@ public class GuestRentalService {
         asked.forEach((target, quantity) ->
                 lines.add(PublicRentalService.lineOf(target, quantity, Objects.requireNonNull(rows.get(target)))));
         var priced = guestLoans.priced(stationId, lines, window.first(), window.last());
-        if (!loanRepository.replaceRequestedLines(
-                loan.id(), window.first(), window.last(), priced.estimateCents(), priced.lines())) {
-            throw FederationRefusal.LENDING_STEP_NOT_ALLOWED.raise();
-        }
+        Transactions.run(() -> {
+            if (!loanRepository.replaceRequestedLines(
+                    loan.id(), window.first(), window.last(), priced.estimateCents(), priced.lines())) {
+                throw FederationRefusal.LENDING_STEP_NOT_ALLOWED.raise();
+            }
+            deposits.fix(loan.id(), stationId, BorrowerKind.GUEST, priced.lines());
+        });
         loans.sendBorrowerMessage(loan.id(), null, "Anfrage geändert");
         log.info("A guest changed rental request {}", loan.id());
     }

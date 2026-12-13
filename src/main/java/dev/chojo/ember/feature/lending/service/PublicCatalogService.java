@@ -440,10 +440,11 @@ public class PublicCatalogService extends LevelCatalog {
                         row.itemId(),
                         row.price(),
                         Objects.requireNonNullElse(row.maxPerRequest(), defaultCap),
-                        row.longestDays()));
+                        row.longestDays(),
+                        row.depositCents()));
             }
             if (!productRow) {
-                shown.addFirst(new CatalogTerms(null, null, LinePrice.NONE, cap(inventoryId, null, null), null));
+                shown.addFirst(new CatalogTerms(null, null, LinePrice.NONE, cap(inventoryId, null, null), null, null));
             }
             return List.copyOf(shown);
         }
