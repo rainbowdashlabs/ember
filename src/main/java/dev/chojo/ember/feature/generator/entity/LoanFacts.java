@@ -36,9 +36,26 @@ public record LoanFacts(
         List<Piece> pieces,
         FinanceFacts.@Nullable Invoice priced) {
 
-    public LoanFacts {
-        lines = List.copyOf(lines);
-        pieces = List.copyOf(pieces);
+    /** Keeps copies of the lines and the pieces, and a loan that charges nothing as one without a price. */
+    public LoanFacts(
+            String borrowerName,
+            @Nullable String billingAddress,
+            @Nullable String phone,
+            LocalDate dateFrom,
+            LocalDate dateTo,
+            String occasion,
+            List<Line> lines,
+            List<Piece> pieces,
+            FinanceFacts.@Nullable Invoice priced) {
+        this.borrowerName = borrowerName;
+        this.billingAddress = billingAddress;
+        this.phone = phone;
+        this.dateFrom = dateFrom;
+        this.dateTo = dateTo;
+        this.occasion = occasion;
+        this.lines = List.copyOf(lines);
+        this.pieces = List.copyOf(pieces);
+        this.priced = priced;
     }
 
     /** A loan that charges nothing. */
