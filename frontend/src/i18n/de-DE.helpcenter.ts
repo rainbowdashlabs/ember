@@ -2242,6 +2242,9 @@ volumes:
                 + 'und Seiten. Die Lupe auf einer Kachel zeigt die erste Seite groß. Bei einem Termin markierst du '
                 + 'mehrere Vorlagen und übernimmst sie zusammen. Unter Selbst erstellen stehen die Vorlagen oben, die '
                 + 'zuletzt für dieses Mitglied selbst erstellt wurden.',
+            libraryTitle: 'Vorlagenbibliothek',
+            libraryText: '„Aus Bibliothek laden“ öffnet fertige Vorlagen für Mietvertrag, Rechnung, Zuwendungsbestätigung und Sammelbestätigung. Ein Klick auf einen Eintrag zeigt ihn mit Beispieldaten, etwa einem Mietvertrag über zehn Bierbänke. „Laden“ legt eine eigene Kopie an und öffnet sie im Editor.',
+            libraryRulesText: 'Die Bibliothek selbst ändert sich nicht, jeder Eintrag lässt sich also jederzeit noch einmal laden, um neu anzufangen. Rechnungen und Zuwendungsbestätigungen lädt nur, wer die Finanzen einrichtet. Ist für eine solche Art schon eine Vorlage in Gebrauch, wird die Kopie archiviert angelegt und lässt sich in Gebrauch nehmen, sobald die bisherige archiviert ist. Fehlt eine Vorlage, bieten auch die Einstellungen der Vermietung und die Dialoge der Finanzen an, sie aus der Bibliothek zu laden.',
             duplicateTitle: 'Vorlage duplizieren',
             duplicateText: '„Duplizieren" auf der Kachel einer Vorlage oder im Editor legt eine Kopie mit dem Namen '
                 + '„Kopie von …" an und öffnet sie im Editor. Die Kopie übernimmt alles, was gespeichert ist: Brief '
@@ -2440,6 +2443,7 @@ volumes:
             financeOneText: 'Je Finanzart ist in der Organisation genau eine Vorlage in Gebrauch, und aus ihr entstehen alle '
                 + 'Dokumente dieser Art. Eine Art, die schon eine andere Vorlage hat, ist ausgegraut. Darunter steht, '
                 + 'welche Vorlage sie hat, mit einem Link dorthin. Willst du sie ersetzen, archiviere die alte Vorlage zuerst.',
+            loanLinesText: 'In einer Vorlage für Mietverträge gibt es im Hauptteil den Baustein „Gegenstände“. Er druckt die Gegenstände der Ausleihe als Tabelle: mit Menge, Einzelpreis, Betrag und Gesamtbetrag, sobald die Ausleihe Gebühren hat, vorher nur mit der Menge. In Kopf- und Fußzeile und in anderen Vorlagen steht er nicht zur Wahl.',
             financePositionsText: 'In einer Vorlage für Rechnungen gibt es im Hauptteil den Baustein „Positionen“. Er '
                 + 'druckt die Positionen der Rechnung als Tabelle mit Menge, Einheit, Einzelpreis, Steuersatz und Betrag, '
                 + 'darunter Nettobetrag, Umsatzsteuer je Steuersatz und Gesamtbetrag. Berechnet die Rechnung keine '
@@ -4317,7 +4321,7 @@ volumes:
             whatIsText2: 'Darunter stehen alle Anfragen in beide Richtungen in einer Tabelle. Mit den Filtern grenzt du sie nach Richtung, Status, Organisation oder Tagen ein.',
             borrowTitle: 'Ausleihen',
             lend: 'Verleihen',
-            lendText: 'Unter „Wir verleihen“ sagst du bei neuen Anfragen gleich zu oder ab. Darunter steht, was diese Woche herausgegeben wird, was gerade unterwegs ist und was überfällig ist. Bei Überfälligem erinnert „Erinnern“ die andere Organisation.',
+            lendText: 'Unter „Wir verleihen“ sagst du bei neuen Anfragen gleich zu oder ab. Darunter steht, was diese Woche herausgegeben wird, was gerade unterwegs ist und was überfällig ist. Bei Überfälligem erinnert „Erinnern“ die andere Organisation. Hat die Ausleihe eines Gastes einen Mietvertrag, steht neben dem Stand ein Vertragszeichen: grün, wenn er unterschrieben ist, gelb, solange er offen ist. Ein Klick darauf öffnet den Vertrag.',
             borrowText: '„Wir leihen aus“ zeigt eure Anfragen, die noch auf Antwort warten, was ihr diese Woche abholt, welche Gegenstände von Partnerorganisationen gerade bei euch sind und was ihr bald zurückgebt. Wer nur das Inventar lesen darf, sieht hier nur die Gegenstände, die gerade bei euch sind.',
             blocksText: 'Jeder Block zeigt bis zu fünf Einträge. Hat er mehr, öffnet „Alle anzeigen“ ihn ganz.',
             lendToMemberTitle: 'An ein Mitglied verleihen',
@@ -4464,7 +4468,7 @@ volumes:
             invoicingText: 'Unter „Rechnungen für Ausleihen“ wird festgelegt, wo die Rechnungen von Ausleihen an Gäste und Mitglieder gebucht werden: ein Topf eines Kontos und eine Einnahmen-Kategorie. Zur Wahl stehen nur die Töpfe, deren Bücher du führst. Der Träger des Topfs stellt die Rechnungen aus, mit oder ohne Umsatzsteuer.',
             invoicingStopText: '„Nicht mehr abrechnen“ beendet das. Bisherige Rechnungen bleiben in den Finanzen. Die Rechnung selbst wird in der einzelnen Ausleihe erstellt und gesendet, von jedem, der Ausleihen verwaltet, auch ohne die Bücher des Topfs zu führen. Der Gast sieht sie mit einem Zahlcode für die Banking-App auf der Seite seines Links.',
             agreementTitle: 'Mietvertrag',
-            agreementText: 'Unter Mietvertrag wird die Vorlage gewählt, aus der zu jeder Ausleihe an einen Gast ein Mietvertrag entsteht. Zur Wahl stehen Vorlagen der Art „Mietvertrag“ mit einer Unterschriftszeile für die ausleihende Person. Eine solche Vorlage wird unter Dokumente → Vorlagen angelegt.',
+            agreementText: 'Unter Mietvertrag wird die Vorlage gewählt, aus der zu jeder Ausleihe an einen Gast ein Mietvertrag entsteht. Zur Wahl stehen Vorlagen der Art „Mietvertrag“ mit einer Unterschriftszeile für die ausleihende Person. Eine solche Vorlage wird unter Dokumente → Vorlagen angelegt oder hier mit „Vorlage aus der Bibliothek laden“ fertig übernommen. Ihr Baustein „Gegenstände“ listet die Gegenstände der Ausleihe als Tabelle, mit Preisen und Gesamtbetrag, sobald die Ausleihe Gebühren hat.',
             agreementSignText: 'Der Gast unterschreibt den Vertrag über den Link in seiner Mail. Ist „Vor der Ausgabe unterschreiben lassen“ an, werden die Gegenstände erst ausgegeben, wenn der Vertrag unterschrieben ist. In der Ausleihe zeigt die Karte des Mietvertrags, ob und wie unterschrieben wurde. Solange er offen ist, lässt er sich dort neu erstellen.',
             agreementOnSiteText: 'Unterschreibt ein Gast nicht über den Link, kann er es bei der Abholung vor Ort tun: In der Ausleihe führt „Vor Ort unterschreiben lassen“ auf der Karte des Mietvertrags dorthin. Der Gast unterschreibt auf deinem Gerät, und du bestätigst es mit deinem eigenen Konto.',
             tip: 'Die Einstellungen werden mit „Einstellungen speichern“ alle zusammen gespeichert. Die Fragen an Gäste und der Mietvertrag haben ihren eigenen Knopf.',

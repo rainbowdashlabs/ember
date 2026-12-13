@@ -46,6 +46,11 @@ const {t} = useI18n()
       <p>{{ t('helpCenter.documentTemplates.listPickerText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.documentTemplates.libraryTitle')">
+      <p>{{ t('helpCenter.documentTemplates.libraryText') }}</p>
+      <p>{{ t('helpCenter.documentTemplates.libraryRulesText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.documentTemplates.duplicateTitle')">
       <p>{{ t('helpCenter.documentTemplates.duplicateText') }}</p>
       <p>{{ t('helpCenter.documentTemplates.duplicateAssociationText') }}</p>

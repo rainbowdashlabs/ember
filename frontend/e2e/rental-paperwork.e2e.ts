@@ -9,6 +9,7 @@ import type {DemoAccount} from './fixtures/auth'
 import {cast} from './fixtures/cast'
 import {demoSignIn, sessionHeaders} from './fixtures/session'
 import {drawSignature} from './fixtures/signing'
+import {stationDayAhead} from './fixtures/stationDay'
 import {unique} from './fixtures/unique'
 
 /** How many tables the station rents out. */
@@ -321,6 +322,8 @@ async function requestTables(guest: Page, paperwork: Paperwork, name: string, ma
 }
 
 test.describe('Rental paperwork', () => {
+    test.describe.configure({mode: 'serial'})
+
     /**
      * A guest rents tables and the station handles the paperwork: the guest confirms by mail, the manager approves
      * and adjusts the charges taken over from the price, handing out waits for the rental agreement, which the guest
@@ -416,4 +419,89 @@ test.describe('Rental paperwork', () => {
                 await manager.context().close()
             }
         })
+
+    test('a manager loads the rental agreement from the library and a guest loan draws it with a mark on the overview',
+        async ({browser, request}) => {
+            test.setTimeout(180_000)
+            const manager = await pageAsThrowaway(browser, request, [], await quietStationManager(request))
+            const paperwork = await openPaperwork(manager)
+            const headers = await apiHeaders(manager)
+            let templateId: number | null = null
+            try {
+                await manager.goto('/org/documents/templates')
+                await manager.getByTestId('template-library-open').click()
+                await manager.getByTestId('template-library-entry').filter({hasText: 'Mietvertrag'}).click()
+                await expect(manager.getByTestId('generated-preview'), 'the entry is drawn with sample data').toBeVisible()
+                await manager.getByTestId('template-library-load').click()
+                await manager.waitForURL(/\/org\/documents\/templates\/\d+/)
+                templateId = Number(manager.url().match(/templates\/(\d+)/)?.[1])
+                await manager.getByRole('tab', {name: 'Brief'}).click()
+                await expect(manager.getByTestId('loan-lines-cell'), 'the copy lists the items of a loan as a table').toBeVisible()
+
+                const chosen = await manager.request.put('/api/v1/lending/rental/agreement', {
+                    headers, data: {templateId, signedBeforeHandout: true},
+                })
+                expect(chosen.ok(), `the library's agreement is chosen (${await chosen.text()})`).toBeTruthy()
+
+                const name = unique('Bibliotheksgast')
+                const made = await manager.request.post('/api/v1/lending/guest-loans', {headers, data: {
+                    name,
+                    mail: `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}@example.org`,
+                    phone: '0171 1234',
+                    dateFrom: stationDayAhead(30),
+                    dateTo: stationDayAhead(32),
+                    occasion: 'Sommerfest',
+                    lines: [{inventoryId: paperwork.inventoryId, artId: null, itemId: null, quantity: 2}],
+                }})
+                expect(made.ok(), `the guest loan is made (${await made.text()})`).toBeTruthy()
+                const loanId: number = (await made.json()).id
+                paperwork.endLoan(loanId)
+
+                await expect.poll(async () => {
+                    const papers = await manager.request.get(`/api/v1/lending/requests/${loanId}/paperwork`, {headers})
+                    return papers.ok() ? ((await papers.json()) as unknown[]).length : 0
+                }, {message: 'the agreement is drawn from the library\'s template'}).toBeGreaterThan(0)
+
+                await manager.goto('/org/inventory/lending')
+                const row = manager.getByTestId('lending-request-row').filter({hasText: name}).first()
+                await expect(row.getByTestId('agreement-mark-unsigned'), 'the overview marks the agreement as open').toBeVisible()
+            } finally {
+                if (templateId != null) {
+                    await manager.request.post(`/api/v1/document-templates/${templateId}/archive`, {headers})
+                }
+                await paperwork.close()
+            }
+        })
+
+    test('a level is set from its chip on the offer page and the filter of that level finds the product', async ({browser, request}) => {
+        test.setTimeout(120_000)
+        const manager = await pageAsThrowaway(browser, request, [], await quietStationManager(request))
+        const paperwork = await openPaperwork(manager)
+        try {
+            await manager.goto('/org/inventory/lending/offer?filter=MEMBERS')
+            await expect(manager.getByTestId('lending-offer-card').filter({hasText: paperwork.tables}),
+                'the tables are not offered to members yet').toHaveCount(0)
+
+            await manager.goto('/org/inventory/lending/offer?filter=PUBLIC')
+            const card = manager.getByTestId('lending-offer-card').filter({hasText: paperwork.tables})
+            const product = card.getByTestId('lending-offer-row').first()
+            await expect(product.getByTestId('lending-offer-level-PUBLIC-trigger')).toHaveAttribute('data-choice', 'all')
+            await expect(product.getByTestId('lending-offer-price-PUBLIC'), 'the public price stands under its chip').toBeVisible()
+            const members = product.getByTestId('lending-offer-level-MEMBERS-trigger')
+            await expect(members).toHaveAttribute('data-choice', 'none')
+
+            await members.click()
+            const saved = manager.waitForResponse(response =>
+                response.url().includes(`/api/v1/lending/shares/inventory/${paperwork.inventoryId}`) && response.request().method() === 'PUT')
+            await manager.getByTestId('lending-offer-share-all').click()
+            expect((await saved).ok(), 'the members\' rule is kept').toBeTruthy()
+            await expect(members, 'the chip turns to offered').toHaveAttribute('data-choice', 'all')
+
+            await manager.goto('/org/inventory/lending/offer?filter=MEMBERS')
+            await expect(manager.getByTestId('lending-offer-card').filter({hasText: paperwork.tables}),
+                'the members\' filter finds the tables').toHaveCount(1)
+        } finally {
+            await paperwork.close()
+        }
+    })
 })

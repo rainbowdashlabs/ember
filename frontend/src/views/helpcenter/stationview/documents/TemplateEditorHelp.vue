@@ -25,6 +25,7 @@ const {t} = useI18n()
       <p>{{ t('helpCenter.documentTemplateEditor.financeOneText') }}</p>
       <p>{{ t('helpCenter.documentTemplateEditor.financeHiddenText') }}</p>
       <p>{{ t('helpCenter.documentTemplateEditor.financePositionsText') }}</p>
+      <p>{{ t('helpCenter.documentTemplateEditor.loanLinesText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.documentTemplateEditor.issuerTitle')">
