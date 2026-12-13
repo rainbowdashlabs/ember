@@ -10,13 +10,14 @@ import DecimalInput from '@/components/input/number/DecimalInput.vue'
 import NumberInput from '@/components/input/number/NumberInput.vue'
 import TextInput from '@/components/input/text/TextInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
+import ChoiceCards from '@/components/input/ChoiceCards.vue'
 import type {PriceUnit} from '@/api/generated/schema'
-import {PRICE_UNITS} from '@/components/lending/linePrice'
-import type {TermsDraft} from './termsDraft'
+import {unitsOf, type Pricing, type TermsDraft} from './termsDraft'
 
 /**
- * The fields of a row's terms: a price per day, weekend, week and loan, any of them empty, and unless only the prices
- * are asked for, a note, the maximum per request and the longest a loan may last.
+ * The fields of a row's terms: how the row is priced, by its length or flat, with a price per day, weekend and week
+ * for the first and one price for the whole loan for the second, any of them empty, and unless only the prices are
+ * asked for, a note, the maximum per request and the longest a loan may last.
  */
 const draft = defineModel<TermsDraft>({required: true})
 defineProps<{
@@ -30,6 +31,18 @@ const fieldId = useId()
 const noteId = useId()
 const maxId = useId()
 const longestId = useId()
+
+const units = computed(() => unitsOf(draft.value.pricing))
+const pricings = computed(() => (['LENGTH', 'FLAT'] as const).map(value => ({
+  value, label: t(`lendingOffer.terms.pricing.${value}`), hint: t(`lendingOffer.terms.pricing.${value}Hint`), testId: `lending-terms-pricing-${value}`,
+})))
+
+const pricing = computed({
+  get: (): Pricing | null => draft.value.pricing,
+  set: (value: Pricing | null) => {
+    if (value) draft.value = {...draft.value, pricing: value}
+  },
+})
 
 const maxPerRequest = computed(() => draft.value.maxPerRequest as number | undefined)
 const longestDays = computed(() => draft.value.longestDays as number | undefined)
@@ -49,8 +62,9 @@ function set<K extends keyof TermsDraft>(key: K, value: TermsDraft[K]) {
 
 <template>
   <div class="space-y-3" data-testid="lending-terms-fields">
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <div v-for="unit in PRICE_UNITS" :key="unit" class="space-y-1">
+    <ChoiceCards v-model="pricing" :options="pricings" :label="t('lendingOffer.terms.pricing.label')"/>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div v-for="unit in units" :key="unit" class="space-y-1">
         <FieldLabel :for="`${fieldId}-${unit}`">{{ t(`lendingOffer.terms.priceIn.${unit}`) }}</FieldLabel>
         <DecimalInput :id="`${fieldId}-${unit}`" :model-value="eurosIn(unit)" :disabled="disabled"
                       :data-testid="`lending-terms-price-${unit}`" @update:model-value="value => setPrice(unit, value)"/>

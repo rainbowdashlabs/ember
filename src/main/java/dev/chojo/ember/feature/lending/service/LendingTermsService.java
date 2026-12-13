@@ -127,6 +127,7 @@ public class LendingTermsService {
                 change.longestDays(),
                 change.position(),
                 keepMissing);
+        if (keepMissing && mixed(written.price())) throw FederationRefusal.LENDING_TERMS_PRICE_MIXED.raise();
         log.info("Station {} set {} lending terms on {} {}", stationId, audience, level, targetId);
         return written;
     }
@@ -144,7 +145,8 @@ public class LendingTermsService {
     /**
      * Applies several changes at once, all or none. A change keeps every field it leaves out, so setting a price
      * for several rows leaves their notes and maximums alone, and a change marked {@code remove} removes the row
-     * it names.
+     * it names. A row is priced either flat or by length, so a flat price replaces the prices by length a row had,
+     * and a price by length replaces its flat price.
      *
      * @param stationId the station
      * @param audience  members or the public
@@ -330,6 +332,17 @@ public class LendingTermsService {
         if (audience == LendingAudience.PARTNERS) throw FederationRefusal.LENDING_TERMS_NOT_FOR_PARTNERS.raise();
     }
 
+    /**
+     * Whether a price is both flat and by length. A loan is priced one way or the other, so terms carry either the
+     * flat price of a whole loan or prices per day, weekend and week; a change of several rows is checked once it is
+     * merged with what a row kept, inside its transaction, so a refused one leaves nothing behind.
+     */
+    private static boolean mixed(LinePrice price) {
+        boolean byLength = Stream.of(price.dayCents(), price.weekendCents(), price.weekCents())
+                .anyMatch(Objects::nonNull);
+        return byLength && price.rentalCents() != null;
+    }
+
     private static void requireValid(TermsChange change) {
         boolean negative = Stream.of(change.dayCents(), change.weekendCents(), change.weekCents(), change.rentalCents())
                 .anyMatch(cents -> cents != null && cents < 0);
@@ -338,6 +351,10 @@ public class LendingTermsService {
         boolean outOfRange =
                 (max != null && max < 1) || (longest != null && (longest < 1 || longest > LendingPeriods.MAX_DAYS));
         if (negative || outOfRange) throw FederationRefusal.LENDING_TERMS_OUT_OF_RANGE.raise();
+        if (mixed(new LinePrice(
+                change.dayCents(), change.weekendCents(), change.weekCents(), change.rentalCents(), null))) {
+            throw FederationRefusal.LENDING_TERMS_PRICE_MIXED.raise();
+        }
     }
 
     private void requireOwnGear(int stationId, ShareLevel level, int targetId) {

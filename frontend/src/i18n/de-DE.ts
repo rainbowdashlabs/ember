@@ -8589,6 +8589,8 @@ export default {
         },
         levelMark: '{level}: {state}',
         levelEditFor: '{level}: Angebot von {name} festlegen',
+        levelTitle: '{level}: {name}',
+        addPrice: '+ Preis',
         bulkLevel: 'Für wen die Auswahl gilt',
         markState: {
             none: 'nicht angeboten',
@@ -8626,6 +8628,13 @@ export default {
                 PER_DAY: 'Pro Tag in Euro',
                 PER_WEEKEND: 'Pro Wochenende in Euro',
                 PER_WEEK: 'Pro Woche in Euro',
+            },
+            pricing: {
+                label: 'Preis nach',
+                LENGTH: 'Nach Dauer',
+                LENGTHHint: 'Pro Tag, Wochenende oder Woche; berechnet wird die günstigste Kombination.',
+                FLAT: 'Pauschal',
+                FLATHint: 'Ein Preis für die ganze Ausleihe, egal wie lang.',
             },
             note: 'Hinweis zum Preis',
             notePlaceholder: 'etwa 50 € Kaution in bar',

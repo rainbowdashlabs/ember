@@ -15,7 +15,7 @@ vi.mock('@/api/lending', () => ({removeShare: vi.fn(), setShare}))
 vi.mock('@/api/lendingTerms', () => ({setTerms: vi.fn(), removeTerms: vi.fn()}))
 
 const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {}, en: {}}, missingWarn: false, fallbackWarn: false})
-const global = {plugins: [i18n], stubs: {AppIcon: true, 'font-awesome-icon': true, Popover: {template: '<div><slot name="trigger" :toggle="() => {}" :trigger-attrs="{}"/><slot/></div>'}}}
+const global = {plugins: [i18n], stubs: {AppIcon: true, 'font-awesome-icon': true, Modal: {template: '<div><slot/></div>'}}}
 
 function terms(dayCents: number): LendingTerms {
     return {id: 1, stationId: 's1', audience: 'MEMBERS', inventoryId: 1, artId: null, itemId: null,
@@ -44,6 +44,16 @@ describe('LevelChip', () => {
         const above = mount(LevelChip, {global, props: {audience: 'PUBLIC', target: 'art', targetId: 5, targetName: 'Bank',
             share: null, inherited: terms(800)}})
         expect(above.get('[data-testid="lending-offer-price-PUBLIC"]').classes()).toContain('italic')
+    })
+
+    it('offers to add a price where the members or the public have none, and opens the price fields right away', async () => {
+        const bare = mount(LevelChip, {global, props: {audience: 'MEMBERS', target: 'inventory', targetId: 1, targetName: 'Bänke', share: null}})
+        await bare.get('[data-testid="lending-offer-add-price-MEMBERS"]').trigger('click')
+        await flushPromises()
+        expect(bare.find('[data-testid="lending-terms-fields"]').exists()).toBe(true)
+
+        const partners = mount(LevelChip, {global, props: {audience: 'PARTNERS', target: 'inventory', targetId: 1, targetName: 'Bänke', share: null}})
+        expect(partners.find('[data-testid="lending-offer-add-price-PARTNERS"]').exists()).toBe(false)
     })
 
     it('opens nothing where the row is only shown', () => {

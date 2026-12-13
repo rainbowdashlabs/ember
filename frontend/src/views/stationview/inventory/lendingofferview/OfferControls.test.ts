@@ -180,6 +180,8 @@ describe('offer page controls', () => {
 
         await bulk.get('[data-testid="lending-offer-bulk-price"]').trigger('click')
         expect(bulk.get('[data-testid="lending-offer-bulk-price-apply"]').attributes('disabled')).toBeDefined()
+        expect(bulk.find('[data-testid="lending-terms-price-PER_RENTAL"]').exists()).toBe(false)
+        await bulk.get('[data-testid="lending-terms-pricing-FLAT"]').trigger('click')
         await bulk.get('[data-testid="lending-terms-price-PER_RENTAL"]').setValue('10')
         await bulk.get('[data-testid="lending-offer-bulk-price-apply"]').trigger('click')
         await flushPromises()
