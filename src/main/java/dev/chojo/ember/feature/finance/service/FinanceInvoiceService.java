@@ -29,6 +29,7 @@ import dev.chojo.ember.feature.finance.entity.InvoiceAction;
 import dev.chojo.ember.feature.finance.entity.InvoiceArrival;
 import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
 import dev.chojo.ember.feature.finance.entity.InvoiceDraft;
+import dev.chojo.ember.feature.finance.entity.InvoiceOrigin;
 import dev.chojo.ember.feature.finance.entity.InvoiceStatus;
 import dev.chojo.ember.feature.finance.entity.InvoiceView;
 import dev.chojo.ember.feature.finance.entity.ReimbursementReceipt;
@@ -144,6 +145,27 @@ public class FinanceInvoiceService {
                 .filter(view -> !reader.unapprovedReceipt(view.invoice()))
                 .filter(view -> reader.reads(view.invoice()))
                 .map(reader::marked)
+                .collect(Collectors.collectingAndThen(Collectors.toList(), this::withUploaders));
+    }
+
+    /**
+     * The invoices with the name of the member who uploaded each uploaded one, for readers of the station itself; a
+     * partner station reading a shared account learns no names of the station's members this way.
+     */
+    private List<InvoiceView> withUploaders(List<InvoiceView> views) {
+        var uploaders = views.stream()
+                .filter(view -> view.origin() == InvoiceOrigin.UPLOADED)
+                .map(view -> view.invoice().createdBy())
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (uploaders.isEmpty()) return views;
+        var names = payees.calledNames(uploaders);
+        return views.stream()
+                .map(view -> {
+                    Integer createdBy = view.invoice().createdBy();
+                    if (view.origin() != InvoiceOrigin.UPLOADED || createdBy == null) return view;
+                    return view.withUploader(names.get(createdBy));
+                })
                 .toList();
     }
 
@@ -238,6 +260,7 @@ public class FinanceInvoiceService {
         return invoices.findView(actor.stationId(), invoiceId)
                 .filter(view -> reader.reads(view.invoice()))
                 .map(reader::marked)
+                .map(view -> withUploaders(List.of(view)).getFirst())
                 .map(view -> acted(reader, view));
     }
 

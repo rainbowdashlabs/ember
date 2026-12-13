@@ -3384,8 +3384,9 @@ volumes:
                 + 'offene Rechnung überfällig, steht ihr Fälligkeitstag rot da. Klicke auf den Namen, um sie zu öffnen.',
             originText: 'Die Spalte Herkunft markiert, was nicht einfach hochgeladen wurde: eine hier ausgestellte '
                 + 'Rechnung, eine Rechnung für einen Beitrag, eine Sammelrechnung an eine Partnerorganisation und den '
-                + 'Beleg einer Erstattung. Daneben stehen Konto, '
-                + 'Kategorie und der Stand: im Eingang, offen, teilweise bezahlt, bezahlt oder storniert.',
+                + 'Beleg einer Erstattung. Bei einer hochgeladenen Rechnung steht dort, wer sie hochgeladen hat. Daneben '
+                + 'stehen Konto und der Stand: im Eingang, offen, teilweise bezahlt, bezahlt oder storniert. Bezahlt am, '
+                + 'Rechnungsnummer und Kategorie sind zunächst ausgeblendet und lassen sich unter „Spalten“ einblenden.',
             newTitle: 'Eine Ausgangsrechnung anlegen',
             newText: 'Im Reiter Ausgehend legt „Neue Ausgangsrechnung“ eine Rechnung an. Wer die Bücher eines Kontos oder '
                 + 'Topfs führt, stellt sie hier aus. Wer den Eingang sortiert, lädt stattdessen eine fertige Rechnung als '

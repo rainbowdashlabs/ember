@@ -44,7 +44,7 @@ vi.mock('@/composables/useSession', () => ({
     useSession: () => ({sessionInfo: computed(() => ({finance: {...roles}})), stationTimezone: ref(null)}),
 }))
 
-const INBOX = createInvoiceView({id: 1, status: InvoiceStatus.INBOX}, {title: 'Scan Juni'})
+const INBOX = createInvoiceView({id: 1, status: InvoiceStatus.INBOX, createdBy: 7}, {title: 'Scan Juni', uploadedBy: 'Karla Kasse'})
 const OVERDUE = createInvoiceView({id: 2, status: InvoiceStatus.OPEN, counterpartyName: 'Müller GmbH', dueDate: '2020-01-31', accountId: 5, amountCents: 5000, paidCents: 2000})
 const PAID = createInvoiceView({id: 3, status: InvoiceStatus.PAID, counterpartyName: 'Gemeinde', dueDate: '2020-01-31'})
 const ISSUED = createInvoiceView({id: 4, status: InvoiceStatus.OPEN, direction: InvoiceDirection.OUTGOING, counterpartyName: 'Schützenverein'},
@@ -110,6 +110,7 @@ describe('InvoicesView', () => {
         expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['Eingang', 'Eingehend', 'Ausgehend'])
         expect(rows(wrapper)).toHaveLength(1)
         expect(rows(wrapper).join()).toContain('Scan Juni')
+        expect(wrapper.get('[data-testid="finance-invoice-uploader-1"]').text()).toBe('Hochgeladen von Karla Kasse')
         expect(wrapper.find('[data-testid="finance-invoice-upload"]').exists()).toBe(true)
 
         await openTab(wrapper, 'Eingehend')

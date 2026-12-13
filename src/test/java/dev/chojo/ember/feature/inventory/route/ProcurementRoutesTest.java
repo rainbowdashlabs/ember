@@ -505,7 +505,8 @@ class ProcurementRoutesTest {
                         InvoiceOrigin.UPLOADED,
                         null,
                         List.of(),
-                        List.of()));
+                        List.of(),
+                        null));
         when(invoiceGuards.requireInvoice(nullable(FinanceActor.class), eq(21)))
                 .thenReturn(new InvoiceView(
                         invoiceOf(21, 10_000L),
@@ -522,7 +523,8 @@ class ProcurementRoutesTest {
                         InvoiceOrigin.UPLOADED,
                         null,
                         List.of(),
-                        List.of()));
+                        List.of(),
+                        null));
         var inventories = mock(InventoryService.class);
         when(inventories.findById(INVENTORY))
                 .thenReturn(Optional.of(new Inventory(

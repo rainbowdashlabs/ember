@@ -31,6 +31,8 @@ import java.util.List;
  *                      or fund; null for any other invoice and reader, and always for the people of a partner station
  * @param payments      the bookings that paid on it, the earliest first; empty in lists
  * @param actions       what the reader may do with it; empty in lists, which offer nothing to do
+ * @param uploadedBy    the name of the member who uploaded it, for an uploaded invoice; null for one that arrived by
+ *                      mail, came about otherwise or whose member is gone
  */
 public record InvoiceView(
         FinanceInvoice invoice,
@@ -47,7 +49,8 @@ public record InvoiceView(
         InvoiceOrigin origin,
         @Nullable IssuedDocument issued,
         List<ClaimPaymentLine> payments,
-        List<InvoiceAction> actions) {
+        List<InvoiceAction> actions,
+        @Nullable String uploadedBy) {
 
     /**
      * The same invoice, marked as the reader's own receipt or not.
@@ -71,7 +74,8 @@ public record InvoiceView(
                 origin,
                 issued,
                 payments,
-                actions);
+                actions,
+                uploadedBy);
     }
 
     /**
@@ -95,7 +99,8 @@ public record InvoiceView(
                 origin,
                 null,
                 payments,
-                actions);
+                actions,
+                uploadedBy);
     }
 
     /**
@@ -119,7 +124,8 @@ public record InvoiceView(
                 origin,
                 null,
                 payments,
-                actions);
+                actions,
+                uploadedBy);
     }
 
     /**
@@ -144,7 +150,8 @@ public record InvoiceView(
                 origin,
                 issued,
                 List.copyOf(paid),
-                actions);
+                actions,
+                uploadedBy);
     }
 
     /**
@@ -169,6 +176,33 @@ public record InvoiceView(
                 origin,
                 issued,
                 payments,
-                List.copyOf(allowed));
+                List.copyOf(allowed),
+                uploadedBy);
+    }
+
+    /**
+     * The same invoice with the name of the member who uploaded it.
+     *
+     * @param name the member's name, or null where nobody is known
+     * @return the invoice with its uploader
+     */
+    public InvoiceView withUploader(@Nullable String name) {
+        return new InvoiceView(
+                invoice,
+                title,
+                fileName,
+                mimeType,
+                sizeBytes,
+                bookingYear,
+                bookingNumber,
+                bookingReference,
+                reading,
+                ownReceipt,
+                fileWithheld,
+                origin,
+                issued,
+                payments,
+                actions,
+                name);
     }
 }

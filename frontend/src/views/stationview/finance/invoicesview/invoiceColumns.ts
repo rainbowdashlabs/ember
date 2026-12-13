@@ -15,7 +15,8 @@ const ORIGIN_ORDER: readonly InvoiceOrigin[] = [InvoiceOrigin.UPLOADED, InvoiceO
 /**
  * The columns of the invoice list: whether it was received or sent, the due date, the day it was paid, who it is from or
  * to, how it came to the station, its number, the gross amount, the account, the category, and where it stands, so
- * as to distinguish an open invoice paid in part. An invoice not yet read in shows its file's title in place of a payee.
+ * as to distinguish an open invoice paid in part. The day it was paid, its number and the category start hidden, so the
+ * table fits a common screen without scrolling; the column choice shows them. An invoice not yet read in shows its file's title in place of a payee.
  *
  * @param t            translates the labels
  * @param accountName  the name of an account by its id
@@ -31,7 +32,7 @@ export function invoiceColumns(t: Translate, accountName: (id: number) => string
             options: enumOptions(['INCOMING', 'OUTGOING'], direction => t(`finance.invoices.directionName.${direction}`)),
         },
         {key: 'dueDate', label: t('finance.invoices.dueDate'), type: ColumnTypes.DATE, value: view => view.invoice.dueDate},
-        {key: 'paidOn', label: t('finance.invoices.paidOn'), type: ColumnTypes.DATE, value: view => view.invoice.paidOn},
+        {key: 'paidOn', label: t('finance.invoices.paidOn'), type: ColumnTypes.DATE, value: view => view.invoice.paidOn, defaultVisible: false},
         {key: 'payee', label: t('finance.invoices.payee'), type: ColumnTypes.TEXT, value: view => view.invoice.counterpartyName || view.title, pinned: true},
         {
             key: 'origin',
@@ -40,7 +41,7 @@ export function invoiceColumns(t: Translate, accountName: (id: number) => string
             value: view => view.origin,
             options: enumOptions(ORIGIN_ORDER, origin => t(`finance.invoices.origin.${origin}`)),
         },
-        {key: 'number', label: t('finance.invoices.number'), type: ColumnTypes.TEXT, value: view => view.invoice.invoiceNumber},
+        {key: 'number', label: t('finance.invoices.number'), type: ColumnTypes.TEXT, value: view => view.invoice.invoiceNumber, defaultVisible: false},
         {
             key: 'amount',
             label: t('finance.invoices.amount'),
@@ -49,7 +50,7 @@ export function invoiceColumns(t: Translate, accountName: (id: number) => string
             display: view => view.invoice.amountCents === null ? '' : amountWithOpenRest(t, view.invoice.amountCents, view.invoice.status === InvoiceStatus.OPEN ? view.invoice.paidCents : 0),
         },
         {key: 'account', label: t('finance.invoices.account'), type: ColumnTypes.TEXT, value: view => view.invoice.accountId === null ? '' : accountName(view.invoice.accountId)},
-        {key: 'category', label: t('finance.invoices.category'), type: ColumnTypes.TEXT, value: view => view.invoice.categoryId === null ? '' : categoryName(view.invoice.categoryId)},
+        {key: 'category', label: t('finance.invoices.category'), type: ColumnTypes.TEXT, value: view => view.invoice.categoryId === null ? '' : categoryName(view.invoice.categoryId), defaultVisible: false},
         {
             key: 'status',
             label: t('finance.invoices.statusLabel'),

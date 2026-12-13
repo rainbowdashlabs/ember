@@ -52,6 +52,23 @@ public class PayeeNames {
     }
 
     /**
+     * The names members of a station go by on its own screens, read at once, as a list of invoices names who uploaded
+     * them.
+     *
+     * @param memberIds the members, already known to belong to the station
+     * @return each member's name, by member, without the members no longer known
+     */
+    public Map<Integer, String> calledNames(Collection<Integer> memberIds) {
+        names.identified(memberIds);
+        var called = new HashMap<Integer, String>();
+        memberIds.forEach(id -> {
+            String name = names.called(id);
+            if (name != null) called.put(id, name);
+        });
+        return called;
+    }
+
+    /**
      * The name to keep, after checking that the entry or member belongs to the station.
      *
      * @param stationId      the station

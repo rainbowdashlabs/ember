@@ -11,7 +11,8 @@ import AppLink from '@/components/navigation/AppLink.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import InvoiceStatusBadge from '@/components/finance/InvoiceStatusBadge.vue'
 import InvoiceOriginBadge from '@/components/finance/InvoiceOriginBadge.vue'
-import {InvoiceDirection, type InvoiceFeatureMark, type InvoiceView} from '@/api/generated/schema'
+import MutedText from '@/components/typography/MutedText.vue'
+import {InvoiceDirection, InvoiceOrigin, type InvoiceFeatureMark, type InvoiceView} from '@/api/generated/schema'
 import {invoiceState, isOverdue} from '@/components/finance/invoices'
 import type {DataTableApi} from '@/composables/useDataTable'
 import {formatDate} from '@/util/format'
@@ -19,7 +20,7 @@ import {formatDate} from '@/util/format'
 /**
  * The invoices of one tab as a table, each payee a link to the invoice. A received invoice shows an
  * arrow coming in, a sent one an arrow going out, an invoice issued here, for dues or as a receipt is
- * marked so, and an open invoice past its due date shows that date in red. An invoice another feature
+ * marked so, an uploaded one names who uploaded it where that member is known, and an open invoice past its due date shows that date in red. An invoice another feature
  * issued, such as a rental, carries that feature's label beside its origin, a link to its page where
  * the reader may open it.
  */
@@ -60,6 +61,10 @@ function marksOf(invoiceId: number): InvoiceFeatureMark[] {
     <template #cell-origin="{row}">
       <span class="inline-flex flex-wrap items-center gap-1" :data-testid="`finance-invoice-origin-${row.invoice.id}`">
         <InvoiceOriginBadge :origin="row.origin"/>
+        <MutedText v-if="row.origin === InvoiceOrigin.UPLOADED && row.uploadedBy" size="sm"
+                   :data-testid="`finance-invoice-uploader-${row.invoice.id}`">
+          {{ t('finance.invoices.uploadedBy', {name: row.uploadedBy}) }}
+        </MutedText>
         <template v-for="mark in marksOf(row.invoice.id)" :key="mark.invoiceId">
           <AppLink v-if="mark.link" :href="mark.link" :icon="['fas', 'link']" class="text-sm"
                    :title="t('finance.invoices.featureMark', {label: mark.label})" :data-testid="`finance-invoice-feature-${row.invoice.id}`">
