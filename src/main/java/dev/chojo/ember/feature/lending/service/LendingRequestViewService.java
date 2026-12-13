@@ -17,7 +17,10 @@ import dev.chojo.ember.feature.federation.entity.LendingStatus;
 import dev.chojo.ember.feature.federation.entity.LentOutItem;
 import dev.chojo.ember.feature.inventory.entity.InventorySize;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
+import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LoanDocumentRepository;
+import dev.chojo.ember.feature.lending.repository.LoanDocumentRepository.AgreementMark;
 import dev.chojo.ember.feature.members.entity.NameParts;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.station.entity.StationFormat;
@@ -51,6 +54,7 @@ public class LendingRequestViewService {
     private final StationMemberRepository stationMemberRepository;
     private final AccountRepository accountRepository;
     private final EventCrudService eventService;
+    private final LoanDocumentRepository papers;
 
     @Inject
     public LendingRequestViewService(
@@ -60,7 +64,8 @@ public class LendingRequestViewService {
             InventoryRepository inventoryRepository,
             StationMemberRepository stationMemberRepository,
             AccountRepository accountRepository,
-            EventCrudService eventService) {
+            EventCrudService eventService,
+            LoanDocumentRepository papers) {
         this.loans = loans;
         this.lendingRepository = lendingRepository;
         this.stationRepository = stationRepository;
@@ -68,6 +73,7 @@ public class LendingRequestViewService {
         this.stationMemberRepository = stationMemberRepository;
         this.accountRepository = accountRepository;
         this.eventService = eventService;
+        this.papers = papers;
     }
 
     /**
@@ -107,7 +113,8 @@ public class LendingRequestViewService {
                 manager,
                 todayAt(stationId),
                 loans.buildItemSummaries(requests),
-                new HashMap<>());
+                new HashMap<>(),
+                agreementsOf(requests, stationUid));
         return requests.stream().map(r -> describe(r, viewer)).toList();
     }
 
@@ -120,6 +127,7 @@ public class LendingRequestViewService {
      * @param today      the viewing station's day
      * @param summaries  the line summaries by request id
      * @param names      the station names read so far, by uid
+     * @param agreements the current rental agreements of the viewing station's guest loans, by loan id
      */
     private record Viewer(
             int stationId,
@@ -127,7 +135,19 @@ public class LendingRequestViewService {
             boolean manager,
             LocalDate today,
             Map<Integer, String> summaries,
-            Map<UUID, String> names) {}
+            Map<UUID, String> names,
+            Map<Integer, AgreementMark> agreements) {}
+
+    /** The current rental agreements of the guest loans the station lends among some loans, read in one go. */
+    private Map<Integer, AgreementMark> agreementsOf(List<LendingRequest> requests, @Nullable UUID stationUid) {
+        if (stationUid == null) return Map.of();
+        var guestLoans = requests.stream()
+                .filter(request -> request.borrowerKind() == BorrowerKind.GUEST)
+                .filter(request -> stationUid.equals(request.owningStationUid()))
+                .map(LendingRequest::id)
+                .toList();
+        return papers.findAgreementMarks(guestLoans);
+    }
 
     private String nameOf(UUID station, Viewer viewer) {
         return viewer.names().computeIfAbsent(station, uid -> loans.stationName(uid, viewer.stationId()));
@@ -255,7 +275,8 @@ public class LendingRequestViewService {
                         manager,
                         todayAt(currentStationId),
                         loans.buildItemSummaries(List.of(request)),
-                        new HashMap<>()));
+                        new HashMap<>(),
+                        agreementsOf(List.of(request), stationRepository.resolveUid(currentStationId))));
     }
 
     private LendingRequestResponse describe(LendingRequest request, Viewer viewer) {
@@ -269,6 +290,7 @@ public class LendingRequestViewService {
 
         boolean overdue = LendingReturnService.isOverdue(request, viewer.today());
 
+        var agreement = isOwner && manager ? viewer.agreements().get(request.id()) : null;
         return new LendingRequestResponse(
                 request,
                 requestingName,
@@ -276,7 +298,8 @@ public class LendingRequestViewService {
                 isOwner,
                 itemSummary,
                 overdue,
-                currentStationUid == null ? List.of() : LoanService.allowedSteps(request, currentStationUid, manager));
+                currentStationUid == null ? List.of() : LoanService.allowedSteps(request, currentStationUid, manager),
+                agreement == null ? null : new AgreementMarkView(agreement.documentId(), agreement.signed()));
     }
 
     /**
@@ -384,6 +407,8 @@ public class LendingRequestViewService {
      * @param requestingStationName who borrows: the borrowing station's name, or for a loan to a member
      *                              or a guest the name on the loan; the member is named by
      *                              {@code request.borrowerMemberId()} for a link to them
+     * @param agreement             the current rental agreement of a guest loan the viewing station lends, or null
+     *                              where it has none or another station reads the loan
      */
     public record LendingRequestResponse(
             LendingRequest request,
@@ -392,7 +417,16 @@ public class LendingRequestViewService {
             boolean isOwner,
             String itemSummary,
             boolean overdue,
-            List<LendingStatus> allowedSteps) {}
+            List<LendingStatus> allowedSteps,
+            @Nullable AgreementMarkView agreement) {}
+
+    /**
+     * The current rental agreement of a loan as a list of loans marks it.
+     *
+     * @param documentId the agreement, which the loan's paperwork route opens
+     * @param signed     whether the borrower signed it
+     */
+    public record AgreementMarkView(int documentId, boolean signed) {}
 
     public record EnrichedMessage(
             LendingMessage message, @Nullable String senderName, String senderStationName) {}

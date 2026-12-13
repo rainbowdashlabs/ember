@@ -8620,6 +8620,8 @@ export default {
         lend: 'Wir verleihen',
         borrow: 'Wir leihen aus',
         toAnswer: 'Zu beantworten',
+        agreementSigned: 'Mietvertrag unterschrieben, öffnen',
+        agreementUnsigned: 'Mietvertrag noch nicht unterschrieben, öffnen',
         toAnswerEmpty: 'Keine offene Anfrage.',
         handOutSoon: 'Bald herausgeben',
         handOutSoonEmpty: 'Diese Woche geht nichts raus.',

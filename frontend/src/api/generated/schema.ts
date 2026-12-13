@@ -91947,6 +91947,11 @@ export interface components {
             totalStations: number;
             window: components["schemas"]["StatisticsWindow"];
         };
+        AgreementMarkView: {
+            /** Format: int32 */
+            documentId: number;
+            signed: boolean;
+        };
         AgreementSettingsChange: {
             signedBeforeHandout?: boolean;
             /** Format: int32 */
@@ -100525,6 +100530,7 @@ export interface components {
             requestId: number;
         };
         LendingRequestResponse: {
+            agreement: components["schemas"]["AgreementMarkView"] | null;
             allowedSteps: components["schemas"]["LendingStatus"][];
             isOwner: boolean;
             itemSummary: string;
@@ -109581,6 +109587,7 @@ export type AdminOverview = components['schemas']['AdminOverview'];
 export type AdminStationSummary = components['schemas']['AdminStationSummary'];
 export type AdminStationUsage = components['schemas']['AdminStationUsage'];
 export type AdminStatistics = components['schemas']['AdminStatistics'];
+export type AgreementMarkView = components['schemas']['AgreementMarkView'];
 export type AgreementSettingsChange = components['schemas']['AgreementSettingsChange'];
 export type AgreementSettingsView = components['schemas']['AgreementSettingsView'];
 export type AgreementSignature = components['schemas']['AgreementSignature'];

@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.federation.service.FederatedLendingService;
 import dev.chojo.ember.feature.inventory.repository.InventoryRepository;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LoanDocumentRepository;
 import dev.chojo.ember.feature.lending.service.GuestDetails;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService;
 import dev.chojo.ember.feature.lending.service.LendingRequestViewService.AvailableItemDetail;
@@ -65,7 +66,7 @@ class LendingRoutesTest {
     private static final UUID OWNER = UUID.fromString("00000000-0000-0000-0000-000000000099");
     private static final LendingRequest REQUEST = request(LendingStatus.APPROVED);
     private static final LendingRequestResponse VIEW =
-            new LendingRequestResponse(REQUEST, "Wache Süd", "Wache Nord", true, "2 Zelte", false, List.of());
+            new LendingRequestResponse(REQUEST, "Wache Süd", "Wache Nord", true, "2 Zelte", false, List.of(), null);
 
     private LoanService lending;
     private FederatedLendingService federated;
@@ -280,7 +281,8 @@ class LendingRoutesTest {
                 mock(InventoryRepository.class),
                 mock(StationMemberRepository.class),
                 mock(AccountRepository.class),
-                mock(EventCrudService.class));
+                mock(EventCrudService.class),
+                new LoanDocumentRepository());
         var memberLoan = new LendingRequest(
                 7,
                 null,
