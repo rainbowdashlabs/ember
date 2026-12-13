@@ -72,6 +72,26 @@ e2e_environment() {
     export E2E_PEER_URL="http://localhost:$EMBER_E2E_PEER_PORT"
 }
 
+# Stops before anything starts when a container of another compose project publishes a port of this
+# checkout's block. The block comes from a checksum of the path, so two checkouts can land on the
+# same one; without this the second stack fails half way up, or the stories talk to the other
+# checkout's backend. The web port is not checked: the frontend under test is a process of the
+# checkout, not a container, and Playwright refuses a taken port on its own. A Docker that cannot be
+# asked is no reason to refuse.
+e2e_ports_free() {
+    command -v docker >/dev/null 2>&1 || return 0
+    local port project name
+    for port in "$EMBER_E2E_API_PORT" "$EMBER_E2E_PEER_PORT" "$EMBER_E2E_DB_PORT"; do
+        IFS='|' read -r project name < <(docker ps --filter "publish=$port" \
+            --format '{{.Label "com.docker.compose.project"}}|{{.Names}}' 2>/dev/null | head -1) || true
+        if [ -n "${name:-}" ] && [ "$project" != "$COMPOSE_PROJECT_NAME" ]; then
+            echo "toolchain: port $port of this checkout's end-to-end block is taken by '$name'." >&2
+            echo "           Stop that stack, or run from a checkout at another path." >&2
+            exit 1
+        fi
+    done
+}
+
 # The compose files the e2e profile is brought up from. With E2E_PREBUILT set, the backend comes from
 # a distribution `./gradlew installDist` has already built rather than being compiled again inside
 # its container, which is what a runner wants and a developer with warm caches does not.
@@ -297,6 +317,22 @@ Combined
   format-check          Every Spotless format checked, nothing changed: Java, the frontend sources,
                         the locales and the data tracking file
 
+Remote builds
+  remote <cmd> [args]   Run any build, test or verification command on the build host instead of
+                        here, e.g. `remote be-verify` or `remote be-test1 '*PageServiceTest*'`. The
+                        working tree is synced there, the output streams here, the exit code is the
+                        host's, and the reports and every source file the command changed (formatting,
+                        generators) come back. Several worktrees and agents run at once; the host
+                        always keeps at least 10 % of its CPU and memory free
+  remote-setup <host> [--slots N]
+                        Check and prepare an ssh host once (asks for sudo only on rootful Docker) and
+                        record it in ~/.config/ember/remote.env; N runs at once, default 3
+  remote-status         Slots, the remote runs holding them and the resource budget on the host
+  remote-shell          A shell in this checkout's build container on the host
+  remote-sync           Only sync this checkout to the host
+  remote-image          Build the build image on the host now
+  remote-prune          Remove the host's copies of checkouts that no longer exist here, and old images
+
 Parallel checkouts
   docker-app* and docker-storage* drive the one development stack with its fixed names and ports,
   so they take a machine-wide lock and wait for each other. Everything else, the end-to-end stacks
@@ -319,7 +355,7 @@ e2e_distribution() {
 # The command names are hyphenated, and the first hyphen also reads as a group: `docker app` is
 # accepted for `docker-app`, and both reach the same arm below. Naming the group alone lists what
 # is in it.
-COMMAND_GROUPS=(fe be docker ci release db)
+COMMAND_GROUPS=(fe be docker ci release db remote)
 
 is_group() {
     local candidate
@@ -389,6 +425,10 @@ fi
 # it inherits this.
 case "$cmd" in
     fe-e2e* | docker-e2e*) e2e_environment ;;
+esac
+case "$cmd" in
+    fe-e2e | fe-e2e-group | fe-e2e1 | fe-e2e-ssr | fe-e2e-built | fe-e2e-fresh | docker-e2e | docker-e2e-restart)
+        e2e_ports_free ;;
 esac
 
 case "$cmd" in
@@ -555,10 +595,13 @@ case "$cmd" in
         EMBER_SIGNING_SAMPLES="$samples" run ./gradlew testPeopleServices --rerun \
             --tests '*SignedDocumentMatrixTest' --tests '*IssuerSignedLettersTest' \
             --tests '*SigningStateAssemblerTest' "$@"
-        if command -v nix-shell >/dev/null 2>&1; then
-            nix-shell -p verapdf --run "verapdf --flavour 3b --format text $samples/*.pdf"
+        if command -v verapdf >/dev/null 2>&1; then
+            verapdf --flavour 3b --format text "$samples"/*.pdf
+        elif command -v nix-shell >/dev/null 2>&1; then
+            nix-shell -E 'with import ./nix/nixpkgs.nix; mkShell { packages = [ verapdf ]; }' \
+                --run "verapdf --flavour 3b --format text $samples/*.pdf"
         else
-            echo "be-signing-samples: nix-shell is missing, so veraPDF did not check the samples" >&2
+            echo "be-signing-samples: neither veraPDF nor nix-shell is there, so veraPDF did not check the samples" >&2
         fi
         echo "Samples in $samples"
         ;;
@@ -680,6 +723,14 @@ case "$cmd" in
         "$ROOT/toolchain.sh" fe-api-types
         ;;
     format-check)  cd "$ROOT"; run ./gradlew spotlessCheck "$@" ;;
+
+    remote-setup)  exec bash "$ROOT/scripts/remote.sh" setup "$@" ;;
+    remote-status) exec bash "$ROOT/scripts/remote.sh" status "$@" ;;
+    remote-shell)  exec bash "$ROOT/scripts/remote.sh" shell "$@" ;;
+    remote-sync)   exec bash "$ROOT/scripts/remote.sh" sync "$@" ;;
+    remote-image)  exec bash "$ROOT/scripts/remote.sh" image "$@" ;;
+    remote-prune)  exec bash "$ROOT/scripts/remote.sh" prune "$@" ;;
+    remote-*)      exec bash "$ROOT/scripts/remote.sh" run "${cmd#remote-}" "$@" ;;
 
     help|-h|--help) usage ;;
     *) echo "Unknown command: $cmd" >&2; echo >&2; usage >&2; exit 2 ;;

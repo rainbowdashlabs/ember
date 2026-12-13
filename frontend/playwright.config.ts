@@ -61,9 +61,10 @@ export default defineConfig({
     retries: 0,
     /**
      * Four against the built server it normally uses, two against a dev server, which compiles
-     * each route on demand from a single process and falls behind under more.
+     * each route on demand from a single process and falls behind under more. E2E_WORKERS overrides
+     * both; a remote build sets it from the share of the build host its slot is given.
      */
-    workers: process.env.E2E_DEV_SERVER ? 2 : 4,
+    workers: Number(process.env.E2E_WORKERS) || (process.env.E2E_DEV_SERVER ? 2 : 4),
     fullyParallel: true,
     reporter: process.env.CI ? [['html', {outputFolder: 'e2e/report'}], ['list'], ['github']] : 'list',
 
