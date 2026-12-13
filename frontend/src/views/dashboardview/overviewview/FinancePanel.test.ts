@@ -15,13 +15,24 @@ const counted = vi.hoisted(() => ({value: {financeInvoices: 0, financeReimbursem
 vi.mock('@/composables/useSidebarCounts', () => ({useSidebarCounts: () => ({counts: ref(counted.value)})}))
 vi.mock('@/composables/useSession', () => ({useSession: () => ({stationTimezone: ref('Europe/Berlin')})}))
 
-function panel() {
+/** A card that reports at once whether it shows anything, as the real ones do once they have loaded. */
+function card(testId: string, shown: boolean) {
+    return {emits: ['shown'], template: `<div data-testid="${testId}"/>`, mounted(this: {$emit: (event: string, value: boolean) => void}) {
+        this.$emit('shown', shown)
+    }}
+}
+
+function hidden(wrapper: ReturnType<typeof panel>): boolean {
+    return (wrapper.get('[data-testid="dashboard-finance"]').attributes('style') ?? '').includes('display: none')
+}
+
+function panel(dues = true, reimbursements = true) {
     return mount(FinancePanel, {
         global: {
             plugins: [createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': deDE, en: {}}})],
             stubs: {
-                OwnDuesCard: {template: '<div data-testid="own-dues"/>'},
-                OwnReimbursementsCard: {template: '<div data-testid="own-reimbursements"/>'},
+                OwnDuesCard: card('own-dues', dues),
+                OwnReimbursementsCard: card('own-reimbursements', reimbursements),
                 RowLink: {template: '<a><slot/></a>'},
             },
         },
@@ -47,5 +58,21 @@ describe('the finance panel of the dashboard', () => {
         expect(wrapper.find('[data-testid="dashboard-finance-invoices"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="dashboard-finance-reimbursements"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="own-dues"]').exists()).toBe(true)
+    })
+
+    it('leaves itself out while it holds nothing, and shows as soon as one card has something', async () => {
+        counted.value = {financeInvoices: 0, financeReimbursements: 0, financeOwn: 0}
+        const empty = panel(false, false)
+        await empty.vm.$nextTick()
+        expect(hidden(empty)).toBe(true)
+
+        const withDues = panel(true, false)
+        await withDues.vm.$nextTick()
+        expect(hidden(withDues)).toBe(false)
+
+        counted.value = {financeInvoices: 1, financeReimbursements: 0, financeOwn: 0}
+        const withTask = panel(false, false)
+        await withTask.vm.$nextTick()
+        expect(hidden(withTask)).toBe(false)
     })
 })

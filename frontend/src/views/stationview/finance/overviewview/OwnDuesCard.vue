@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
@@ -29,13 +29,20 @@ import HintIcon from '@/components/typography/HintIcon.vue'
  * them, with a payment code their banking app scans, filled with what is left. Where a plan lets members choose,
  * the member sets what they pay, at least what the plan asks of them. Dues with an invoice offer it to download. On an
  * appointment's page, only the fees asked for that date are shown, on an event group's page only the group's own,
- * and nothing when there are none.
+ * and nothing when there are none; with `onlyWithDues`, as on the dashboard, the card is left out without dues as
+ * well. Whether it shows is reported, so a panel around it can leave itself out.
  */
 const props = defineProps<{
   /** The appointment date whose fees alone are shown. */
   forEvent?: {eventId: number; date: string}
   /** The event group whose own fees alone are shown. */
   forGroup?: number
+  /** Whether the card is left out while the reader has no dues. */
+  onlyWithDues?: boolean
+}>()
+
+const emit = defineEmits<{
+  shown: [shown: boolean]
 }>()
 
 const {t} = useI18n()
@@ -56,6 +63,10 @@ const {loading, failure, reload} = useAsyncLoader(async () => {
   else if (group !== undefined) dues.value = own.filter(item => item.entry.sourceGroupId === group)
   else dues.value = own
 })
+
+const shown = computed(() => (!props.forEvent && props.forGroup === undefined && !props.onlyWithDues)
+  || dues.value.length > 0 || (props.onlyWithDues && !!failure.value))
+watch(shown, value => emit('shown', value), {immediate: true})
 
 function setAmount(own: FinanceOwnDues) {
   setting.value = own
@@ -79,7 +90,7 @@ function pay(own: FinanceOwnDues) {
 </script>
 
 <template>
-  <NeutralContainer v-if="(!forEvent && forGroup === undefined) || dues.length > 0" class="space-y-3" data-testid="finance-own-dues">
+  <NeutralContainer v-if="shown" class="space-y-3" data-testid="finance-own-dues">
     <div class="flex items-center gap-1">
       <SubHeader>{{ forEvent || forGroup !== undefined ? t('finance.dues.event.ownTitle') : t('finance.dues.ownTitle') }}</SubHeader>
       <HintIcon :text="t('finance.dues.ownHint')"/>

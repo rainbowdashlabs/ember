@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
@@ -27,11 +27,16 @@ import HintIcon from '@/components/typography/HintIcon.vue'
  * The reader's reimbursements: what they asked back, where each stands and, for a rejected one, why. A new
  * one is filed here with its receipt, by whoever may file reimbursements; one still submitted can be changed or
  * withdrawn. Without the permission the card stays for the reimbursements the reader filed before, and is left
- * out once loading shows there are none.
+ * out once loading shows there are none. Whether it has anything to show once loaded is reported, so a panel around
+ * it can leave itself out.
  */
 defineProps<{
   /** The station's time zone, which the days of filing are shown in; the reader's own where left out. */
   timezone?: string | null
+}>()
+
+const emit = defineEmits<{
+  shown: [shown: boolean]
 }>()
 
 const {t} = useI18n()
@@ -44,6 +49,9 @@ const editing = ref<FinanceReimbursement | null>(null)
 const {loading, failure, reload} = useAsyncLoader(async () => {
   reimbursements.value = await listOwnReimbursements()
 })
+
+const hasContent = computed(() => mayFile.value || !!failure.value || reimbursements.value.length > 0)
+watch(hasContent, value => emit('shown', value), {immediate: true})
 
 function openDialog(reimbursement: FinanceReimbursement | null) {
   editing.value = reimbursement

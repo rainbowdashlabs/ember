@@ -1176,7 +1176,8 @@ volumes:
             exchanges: 'Tausch-Anfragen - Wenn du einen Tausch von Ausrüstung angefragt hast, siehst du hier den aktuellen Status.',
             registrations: 'Meine Anmeldungen - Termine, zu denen du dich angemeldet hast, mit ihrem Status (bestätigt, offen, abgelehnt).',
             finance: 'Finanzen: Ist das Finanz-Modul an, stehen hier deine Beiträge und deine Erstattungen wie unter „Für mich“. Führst du Bücher oder sortierst, '
-                + 'steht darüber, wie viele Rechnungen und Erstattungen auf dich warten, mit einem Link zu ihrer Seite.',
+                + 'steht darüber, wie viele Rechnungen und Erstattungen auf dich warten, mit einem Link zu ihrer Seite. '
+                + 'Hast du weder Beiträge noch Erstattungen und wartet nichts auf dich, fehlt der Bereich ganz.',
             profileIncomplete: 'Profil unvollständig - Wenn Pflichtfelder in deinem Profil fehlen, wirst du hier daran erinnert.',
             onboardingTitle: 'Deine ersten Schritte',
             onboardingText: 'Auf der Startseite steht eine Liste mit Dingen, die du einmal erledigen solltest: '

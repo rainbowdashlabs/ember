@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
@@ -18,7 +18,8 @@ import {useSession} from '@/composables/useSession'
 /**
  * The finances on the dashboard: the reader's own dues and reimbursements from "Für mich", the same cards the
  * finance overview opens with, and above them what waits for them in the bookkeeping, the invoices to sort or pay soon and the reimbursements
- * to sort, approve or pay, each with its count and a link to its page. A count of nothing is left out.
+ * to sort, approve or pay, each with its count and a link to its page. A count of nothing is left out, and so is
+ * the whole panel while it holds nothing: no task, no dues and no reimbursement the reader filed or may file.
  */
 const {t} = useI18n()
 const {counts} = useSidebarCounts()
@@ -28,10 +29,14 @@ const todos = computed(() => [
   {key: 'invoices', count: counts.value.financeInvoices, to: '/org/finance/invoices', label: t('dashboard.finance.invoices')},
   {key: 'reimbursements', count: counts.value.financeReimbursements, to: '/org/finance/reimbursements', label: t('dashboard.finance.reimbursements')},
 ].filter(todo => todo.count > 0))
+
+const duesShown = ref(false)
+const reimbursementsShown = ref(false)
+const anything = computed(() => todos.value.length > 0 || duesShown.value || reimbursementsShown.value)
 </script>
 
 <template>
-  <NeutralContainer class="space-y-3" data-testid="dashboard-finance">
+  <NeutralContainer v-show="anything" class="space-y-3" data-testid="dashboard-finance">
     <SectionHeader>
       <font-awesome-icon :icon="['fas', 'coins']" class="mr-2"/>
       {{ t('dashboard.finance.title') }}
@@ -44,7 +49,7 @@ const todos = computed(() => [
         </RowLink>
       </li>
     </ul>
-    <OwnDuesCard/>
-    <OwnReimbursementsCard :timezone="stationTimezone"/>
+    <OwnDuesCard only-with-dues @shown="value => duesShown = value"/>
+    <OwnReimbursementsCard :timezone="stationTimezone" @shown="value => reimbursementsShown = value"/>
   </NeutralContainer>
 </template>
