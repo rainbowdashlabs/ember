@@ -181,6 +181,10 @@ class LoanServiceBorrowerTest extends RepositoryTestBase {
         assertEquals(refusal, assertThrows(RefusalResponse.class, call).refusal());
     }
 
+    /**
+     * The loan keeps the name it was opened with, while the borrower's name shown to the lender is the member's
+     * current one.
+     */
     @Test
     void aMemberLoanNamesTheMemberAndNoStation() {
         var loan = openForMember(false);
@@ -196,7 +200,7 @@ class LoanServiceBorrowerTest extends RepositoryTestBase {
         assertFalse(loan.isStationLoan());
         assertTrue(loan.isParty(lender.uid()));
         assertNull(loan.otherParty(lender.uid()));
-        assertEquals("Mia Muster", loans.borrowerName(loan, lender.id()));
+        assertEquals("Borrow Er", loans.borrowerName(loan, lender.id()));
         verifyNoInteractions(httpClient);
     }
 

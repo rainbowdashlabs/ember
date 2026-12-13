@@ -445,7 +445,8 @@ public class FinanceDocumentService {
     public FinanceDocument issueVouchedInvoice(
             StationSession session, FinanceInvoiceIssue request, InvoiceIssueExtras extras) {
         var account = access.requireAccountHere(session, request.accountId());
-        if (request.fundId() != null) access.requireFundOf(account.id(), request.fundId());
+        Integer fundId = request.fundId();
+        if (fundId != null) access.requireFundOf(account.id(), fundId);
         return issueOn(session, account, request, extras);
     }
 
