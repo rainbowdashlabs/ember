@@ -7,6 +7,7 @@ A test's practical part is chosen as a protocol, and the test starts its own run
 ### Improvements
 
 - **Practical part from a protocol.** A test with a practical part now picks a protocol instead of an existing run, and the test starts a run of its own, named after the test and dated on the day it starts. While the run is open, it follows a new title or start of the test.
+- **Test sections without a title.** A section of a quiz test can do without a title. It then shows only its number instead of "Untitled section".
 
 ### Fixes
 
