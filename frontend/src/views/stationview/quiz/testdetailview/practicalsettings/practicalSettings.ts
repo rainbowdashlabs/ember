@@ -3,7 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import type {PracticalRun, PracticalSettings} from '@/api/generated/schema'
+import type {PracticalSettings} from '@/api/generated/schema'
 
 /** A pass threshold as typed: empty for none, or a whole percent from 0 to 100. */
 export type ThresholdInput = {value: number | null; valid: boolean}
@@ -18,18 +18,9 @@ export function parseThreshold(raw: string | number | null | undefined): Thresho
 }
 
 /**
- * Whether saving lets attempts go of the run entries they count: only when the run changes and some
- * attempts count one.
+ * Whether saving lets attempts go of the run entries they count: only when the protocol changes, which starts another
+ * run, and some attempts count an entry of the current one.
  */
-export function releasesAttempts(settings: PracticalSettings, runId: number | null): boolean {
-    return settings.linkedAttempts > 0 && runId !== settings.runId
-}
-
-/**
- * The runs to choose from: the station's open runs, and the one the test names when it was closed
- * since, so the choice still shows what is set.
- */
-export function runChoices(open: PracticalRun[], current: PracticalRun | null): PracticalRun[] {
-    if (!current || open.some(run => run.id === current.id)) return open
-    return [current, ...open]
+export function releasesAttempts(settings: PracticalSettings, protocolId: number | null): boolean {
+    return settings.linkedAttempts > 0 && protocolId !== (settings.run?.protocolId ?? null)
 }

@@ -58,6 +58,11 @@ public class QuizPracticalRoutes implements Routes {
         routes.get(
                 prefix + "/quiz/practical/runs", this::listRuns, StationPermission.TEST_CONFIGURE, StationModule.QUIZ);
         routes.get(
+                prefix + "/quiz/practical/templates",
+                this::listTemplates,
+                StationPermission.TEST_CONFIGURE,
+                StationModule.QUIZ);
+        routes.get(
                 prefix + "/quiz/tests/{id}/practical-note", this::getNote, StationPermission.USER, StationModule.QUIZ);
         routes.get(
                 prefix + "/quiz/attempts/{id}/practical",
@@ -81,6 +86,18 @@ public class QuizPracticalRoutes implements Routes {
                 StationModule.QUIZ);
     }
 
+    /** The protocols a test can take its practical part from, by name. */
+    @OpenApi(
+            path = "/api/v1/quiz/practical/templates",
+            methods = HttpMethod.GET,
+            responses =
+                    @OpenApiResponse(
+                            status = "200",
+                            content = @OpenApiContent(from = QuizPracticalService.PracticalTemplate[].class)))
+    private void listTemplates(Context ctx) {
+        ctx.json(practicalService.templates(StationSession.from(ctx).stationId()));
+    }
+
     /** The run a test names as its practical part, its threshold, and how many attempts count an entry of it. */
     @OpenApi(
             path = "/api/v1/quiz/tests/{id}/practical",
@@ -96,7 +113,10 @@ public class QuizPracticalRoutes implements Routes {
                 practicalService.linkedAttempts(test.id())));
     }
 
-    /** Names the run that is the test's practical part, or none, and answers how many attempts let go of theirs. */
+    /**
+     * Sets the protocol the test's practical part follows, starting the test's own run for a new one, or none, and
+     * answers how many attempts let go of their run entry.
+     */
     @OpenApi(
             path = "/api/v1/quiz/tests/{id}/practical",
             methods = HttpMethod.PUT,
@@ -105,7 +125,11 @@ public class QuizPracticalRoutes implements Routes {
     private void setPractical(Context ctx) {
         var test = guards.requireOwnedTest(ctx, pathInt(ctx, "id"));
         var request = ctx.bodyAsClass(PracticalRequest.class);
-        int released = practicalService.setPractical(test, request.runId(), request.passThreshold());
+        int released = practicalService.setPractical(
+                test,
+                request.protocolId(),
+                request.passThreshold(),
+                StationSession.from(ctx).member().id());
         var practical = practicalService.practicalOf(test.id());
         ctx.json(new PracticalSettings(
                 practical.runId(),
@@ -201,9 +225,14 @@ public class QuizPracticalRoutes implements Routes {
             @Nullable Integer passThreshold,
             int linkedAttempts) {}
 
-    /** The run to name and the threshold over both parts. */
+    /**
+     * The protocol the practical part follows and the threshold over both parts.
+     *
+     * @param protocolId    the protocol, whose run the test starts for itself, or {@code null} for no practical part
+     * @param passThreshold percent of both parts together needed to pass, or {@code null} for none
+     */
     public record PracticalRequest(
-            @Nullable Integer runId, @Nullable Integer passThreshold) {}
+            @Nullable Integer protocolId, @Nullable Integer passThreshold) {}
 
     /** The run entry to count into an attempt. */
     public record TakeOverRequest(int runMemberId) {}

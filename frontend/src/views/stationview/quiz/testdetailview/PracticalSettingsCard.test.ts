@@ -11,14 +11,14 @@ import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import PracticalSettingsCard from './PracticalSettingsCard.vue'
 import PracticalSettingsForm from './practicalsettings/PracticalSettingsForm.vue'
 
-const api = vi.hoisted(() => ({getPractical: vi.fn(), setPractical: vi.fn(), listPracticalRuns: vi.fn()}))
+const api = vi.hoisted(() => ({getPractical: vi.fn(), setPractical: vi.fn(), listPracticalTemplates: vi.fn()}))
 const granted = vi.hoisted(() => ({permissions: [] as string[]}))
 vi.mock('@/api', () => ({quiz: api}))
 vi.mock('@/composables/useSession', () => ({
     useSession: () => ({hasPermission: (permission: string) => granted.permissions.includes(permission)}),
 }))
 
-const RUN = {id: 4, name: 'Frühjahr', protocol: 'Leistungsabzeichen', date: '2026-04-11', open: true}
+const RUN = {id: 4, name: 'Frühjahr', protocol: 'Leistungsabzeichen', date: '2026-04-11', open: true, protocolId: 2}
 
 function settings(linkedAttempts: number): PracticalSettings {
     return {runId: 4, run: RUN, passThreshold: 60, linkedAttempts}
@@ -30,12 +30,12 @@ async function mounted() {
     return wrapper
 }
 
-/** The practical part is saved at once, unless naming another run would let counted attempts go. */
+/** The practical part is saved at once, unless choosing another protocol would let counted attempts go. */
 describe('PracticalSettingsCard', () => {
     beforeEach(() => {
         vi.resetAllMocks()
         granted.permissions = ['TEST_CONFIGURE']
-        api.listPracticalRuns.mockResolvedValue([RUN])
+        api.listPracticalTemplates.mockResolvedValue([{id: 2, name: 'Leistungsabzeichen'}])
         api.setPractical.mockResolvedValue(settings(0))
     })
 
@@ -51,35 +51,35 @@ describe('PracticalSettingsCard', () => {
         api.getPractical.mockResolvedValue(settings(2))
         const wrapper = await mounted()
 
-        wrapper.findComponent(PracticalSettingsForm).vm.$emit('save', {runId: 4, passThreshold: 75})
+        wrapper.findComponent(PracticalSettingsForm).vm.$emit('save', {protocolId: 2, passThreshold: 75})
         await flushPromises()
 
-        expect(api.setPractical).toHaveBeenCalledWith(3, {runId: 4, passThreshold: 75})
+        expect(api.setPractical).toHaveBeenCalledWith(3, {protocolId: 2, passThreshold: 75})
         expect(api.getPractical).toHaveBeenCalledTimes(2)
         expect(wrapper.findComponent(ConfirmDeleteModal).props('modelValue')).toBe(false)
     })
 
-    it('asks first when another run would let counted attempts go', async () => {
+    it('asks first when another protocol would let counted attempts go', async () => {
         api.getPractical.mockResolvedValue(settings(2))
         const wrapper = await mounted()
 
-        wrapper.findComponent(PracticalSettingsForm).vm.$emit('save', {runId: null, passThreshold: null})
+        wrapper.findComponent(PracticalSettingsForm).vm.$emit('save', {protocolId: null, passThreshold: null})
         await flushPromises()
         expect(api.setPractical).not.toHaveBeenCalled()
         expect(wrapper.findComponent(ConfirmDeleteModal).props('modelValue')).toBe(true)
 
         wrapper.findComponent(ConfirmDeleteModal).vm.$emit('confirm')
         await flushPromises()
-        expect(api.setPractical).toHaveBeenCalledWith(3, {runId: null, passThreshold: null})
+        expect(api.setPractical).toHaveBeenCalledWith(3, {protocolId: null, passThreshold: null})
     })
 
-    it('changes the run without asking when no attempt counts an entry', async () => {
+    it('changes the protocol without asking when no attempt counts an entry', async () => {
         api.getPractical.mockResolvedValue(settings(0))
         const wrapper = await mounted()
 
-        wrapper.findComponent(PracticalSettingsForm).vm.$emit('save', {runId: 9, passThreshold: null})
+        wrapper.findComponent(PracticalSettingsForm).vm.$emit('save', {protocolId: 9, passThreshold: null})
         await flushPromises()
 
-        expect(api.setPractical).toHaveBeenCalledWith(3, {runId: 9, passThreshold: null})
+        expect(api.setPractical).toHaveBeenCalledWith(3, {protocolId: 9, passThreshold: null})
     })
 })

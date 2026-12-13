@@ -52119,6 +52119,25 @@
         }
       }
     },
+    "/api/v1/quiz/practical/templates" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PracticalTemplate"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quiz/questions/{id}" : {
       "get" : {
         "responses" : {
@@ -87492,7 +87511,7 @@
       "PracticalRequest" : {
         "type" : "object",
         "properties" : {
-          "runId" : {
+          "protocolId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
@@ -87520,9 +87539,13 @@
           },
           "open" : {
             "type" : "boolean"
+          },
+          "protocolId" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "name", "protocol", "date", "open" ]
+        "required" : [ "id", "name", "protocol", "date", "open", "protocolId" ]
       },
       "PracticalSettings" : {
         "type" : "object",
@@ -87548,6 +87571,19 @@
           }
         },
         "required" : [ "runId", "run", "passThreshold", "linkedAttempts" ]
+      },
+      "PracticalTemplate" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
       },
       "PresetRequest" : {
         "type" : "object",

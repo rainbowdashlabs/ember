@@ -4405,7 +4405,7 @@ volumes:
             paperSheetsText: 'Darunter steht die Liste aller gedruckten Papierbögen mit ihrem Status.',
             practicalResultsText: 'Hat der Test einen praktischen Teil, steht bei jedem Versuch die Gesamtpunktzahl aus Theorie und Praxis. Fehlt das Ergebnis aus dem Durchlauf noch, steht dort „Praxis offen". Sobald es feststeht, zeigt ein Zeichen, ob der Test bestanden ist.',
             practicalTitle: 'Praktischer Teil',
-            practicalText: 'Im Reiter „Test" kannst du einen offenen Prüfungsdurchlauf als praktischen Teil wählen. Wer den Test abgibt, kommt automatisch auf diesen Durchlauf. Das gilt auch, wenn die Antworten von einem Papierbogen eingetragen werden.',
+            practicalText: 'Im Reiter „Test" wählst du ein Prüfungsprotokoll als praktischen Teil. Der Test legt damit einen eigenen Durchlauf an, mit seinem Namen und dem Tag, an dem er beginnt; ändern sich Name oder Beginn, zieht der offene Durchlauf mit. Wer den Test abgibt, kommt automatisch auf diesen Durchlauf. Das gilt auch, wenn die Antworten von einem Papierbogen eingetragen werden.',
             practicalThresholdText: 'Optional legst du eine Bestehensgrenze in Prozent fest. Sie gilt für die Punkte aus Theorie und Praxis zusammen. Bleibt das Feld leer, gibt es keine Grenze.',
             linkTitle: 'Test per Link und QR-Code',
             linkText: 'Wer kein eigenes Login hat oder es gerade nicht zur Hand hat, schreibt den Test über einen Link auf dem eigenen Handy. Den Link erstellst du auf der Seite des Tests unter „Test per Link“.',

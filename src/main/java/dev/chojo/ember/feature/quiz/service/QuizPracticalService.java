@@ -20,6 +20,8 @@ import dev.chojo.ember.feature.quiz.entity.QuizTestAttempt;
 import dev.chojo.ember.feature.quiz.entity.RunAttempt;
 import dev.chojo.ember.feature.quiz.entity.TestPractical;
 import dev.chojo.ember.feature.quiz.repository.QuizPracticalRepository;
+import dev.chojo.ember.feature.station.entity.StationFormat;
+import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -27,6 +29,8 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -55,6 +59,7 @@ public class QuizPracticalService {
     private final TestProtocolEvaluationService evaluation;
     private final TestProtocolExaminerService examiners;
     private final MemberNameResolver names;
+    private final StationRepository stations;
 
     @Inject
     public QuizPracticalService(
@@ -63,7 +68,9 @@ public class QuizPracticalService {
             TestProtocolRepository protocols,
             TestProtocolEvaluationService evaluation,
             TestProtocolExaminerService examiners,
-            MemberNameResolver names) {
+            MemberNameResolver names,
+            StationRepository stations) {
+        this.stations = stations;
         this.repository = repository;
         this.attemptService = attemptService;
         this.protocols = protocols;
@@ -107,19 +114,72 @@ public class QuizPracticalService {
                 run.name(),
                 protocol,
                 run.testDate().toString(),
-                run.status() == TestProtocolRun.RunStatus.OPEN);
+                run.status() == TestProtocolRun.RunStatus.OPEN,
+                run.protocolId());
     }
 
     /**
-     * Names the run that is the test's practical part, or none, with the threshold over both parts.
-     * Naming another run lets go of the run entries the test's attempts counted.
+     * The station's protocols a test can take its practical part from, by name.
+     *
+     * @param stationId the station
+     * @return the protocols
+     */
+    public List<PracticalTemplate> templates(int stationId) {
+        return protocols.findProtocols(stationId).stream()
+                .map(protocol -> new PracticalTemplate(protocol.id(), protocol.name()))
+                .sorted(Comparator.comparing(PracticalTemplate::name, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    /**
+     * Sets the protocol the test's practical part follows, or none, with the threshold over both parts. A protocol
+     * other than the one the test's run follows starts a run of its own for the test, named after the test and dated on
+     * the day the test starts, or today; the attempts let go of the run entries they counted. The same protocol keeps
+     * the run and what was entered in it.
+     *
+     * @param test          the test, already checked to belong to the station
+     * @param protocolId    the protocol, one of the same station, or null for no practical part
+     * @param passThreshold percent of both parts together needed to pass, 0 to 100, or null for none
+     * @param memberId      the member setting it, recorded as who started the run
+     * @return how many attempts let go of their run entry
+     */
+    public int setPractical(
+            QuizTest test, @Nullable Integer protocolId, @Nullable Integer passThreshold, int memberId) {
+        if (passThreshold != null && (passThreshold < 0 || passThreshold > 100)) {
+            throw QuizRefusal.QUIZ_PRACTICAL_THRESHOLD_OUT_OF_RANGE.raise();
+        }
+        var current = repository.findPractical(test.id());
+        Integer currentRunId = current.runId();
+        var currentRun = currentRunId == null ? Optional.<TestProtocolRun>empty() : protocols.findRunById(currentRunId);
+        boolean keeps = protocolId != null
+                && currentRun.map(run -> run.protocolId() == protocolId).orElse(false);
+        if (protocolId != null && !keeps) {
+            var protocol =
+                    protocols.findProtocolById(protocolId).orElseThrow(QuizRefusal.QUIZ_PRACTICAL_RUN_NOT_HERE::raise);
+            if (protocol.stationId() != test.stationId()) throw QuizRefusal.QUIZ_PRACTICAL_RUN_NOT_HERE.raise();
+        }
+        return Transactions.call(() -> {
+            Integer runId = protocolId == null
+                    ? null
+                    : keeps
+                            ? currentRunId
+                            : protocols
+                                    .createRun(protocolId, test.stationId(), test.title(), dayOf(test), memberId)
+                                    .id();
+            return linkRun(test, runId, passThreshold);
+        });
+    }
+
+    /**
+     * Names the run that is the test's practical part, or none, with the threshold over both parts. Naming another run
+     * lets go of the run entries the test's attempts counted.
      *
      * @param test          the test, already checked to belong to the station
      * @param runId         the run, an open run of the same station, or null for none
      * @param passThreshold percent of both parts together needed to pass, 0 to 100, or null for none
      * @return how many attempts let go of their run entry
      */
-    public int setPractical(QuizTest test, @Nullable Integer runId, @Nullable Integer passThreshold) {
+    int linkRun(QuizTest test, @Nullable Integer runId, @Nullable Integer passThreshold) {
         if (passThreshold != null && (passThreshold < 0 || passThreshold > 100)) {
             throw QuizRefusal.QUIZ_PRACTICAL_THRESHOLD_OUT_OF_RANGE.raise();
         }
@@ -135,6 +195,33 @@ public class QuizPracticalService {
             log.info("Quiz test {} now has practical run {} (threshold {})", test.id(), runId, passThreshold);
             return released;
         });
+    }
+
+    /**
+     * Carries a changed title and start of a test over to its run: the run is named after the test and dated on the
+     * day it starts, while the run is open and no other test counts its entries. A run several tests share, or one that
+     * is closed, stays as it is.
+     *
+     * @param test the test as it was saved
+     */
+    public void followTest(QuizTest test) {
+        Integer runId = repository.findPractical(test.id()).runId();
+        if (runId == null || repository.countTestsOfRun(runId) > 1) return;
+        protocols
+                .findRunById(runId)
+                .filter(run -> run.status() == TestProtocolRun.RunStatus.OPEN)
+                .filter(run ->
+                        !run.name().equals(test.title()) || !run.testDate().equals(dayOf(test)))
+                .ifPresent(run -> protocols.updateRun(run.id(), test.title(), dayOf(test)));
+    }
+
+    /** The day a test's run is dated on: the day the test starts in the station's time zone, or today without a start. */
+    private LocalDate dayOf(QuizTest test) {
+        var station = stations.findById(test.stationId()).orElse(null);
+        Instant start = test.startAt();
+        return start == null
+                ? StationFormat.today(station)
+                : start.atZone(StationFormat.timezoneOf(station)).toLocalDate();
     }
 
     /**
@@ -428,8 +515,17 @@ public class QuizPracticalService {
      * @param protocol its protocol's name
      * @param date     the day it is held, as an ISO date
      * @param open     whether it still takes people
+     * @param protocolId the protocol the run follows
      */
-    public record PracticalRun(int id, String name, String protocol, String date, boolean open) {}
+    public record PracticalRun(int id, String name, String protocol, String date, boolean open, int protocolId) {}
+
+    /**
+     * A protocol a test can take its practical part from.
+     *
+     * @param id   the protocol
+     * @param name what it is called
+     */
+    public record PracticalTemplate(int id, String name) {}
 
     /**
      * One attempt's result over theory and practice.

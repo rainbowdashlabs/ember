@@ -117,4 +117,18 @@ public class QuizPracticalRepository {
                 .first()
                 .orElse(0);
     }
+
+    /**
+     * How many tests count the entries of a run.
+     *
+     * @param runId the run
+     * @return the number of tests naming it as their practical part
+     */
+    public int countTestsOfRun(int runId) {
+        return query("SELECT count(*) AS cnt FROM quiz_test WHERE run_id = :run_id;")
+                .single(call().bind("run_id", runId))
+                .map(row -> row.getInt("cnt"))
+                .first()
+                .orElse(0);
+    }
 }

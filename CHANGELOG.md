@@ -1,5 +1,13 @@
 # Changelog
 
+## v26.28.4
+
+A test's practical part is chosen as a protocol, and the test starts its own run.
+
+### Improvements
+
+- **Practical part from a protocol.** A test with a practical part now picks a protocol instead of an existing run, and the test starts a run of its own, named after the test and dated on the day it starts. While the run is open, it follows a new title or start of the test.
+
 ## v26.28.3
 
 Test runs choose their examinees by role, group and tag with an And/Or switch, and an open run takes in further members or lets go of some. The caregiver key of the attendance billing bills a set number of caregivers for the first group of children.
