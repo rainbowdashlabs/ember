@@ -10,6 +10,11 @@
 # across users too. Neither limit goes below a floor that still lets a run start; when the host's own
 # workload leaves less than that, the runs are squeezed, never the host.
 #
+# CPU aims at 88 % rather than 90 %: the quota follows the load outside the slice up to ten seconds
+# late, and a spike there in between would otherwise push the host past 90 % until the next call. Memory
+# keeps the full 90 %: lowering the slice's memory limit below what it already uses forces reclaim or
+# the OOM killer on a running build, which a lower CPU quota never does.
+#
 # Usage: remote-budget.sh --user | --system
 set -euo pipefail
 
@@ -40,14 +45,14 @@ if [ -n "$cgroup" ] && [ -r "$path/cpu.stat" ]; then
     slice_cpu=$(awk '$1 == "usage_usec" { print $2 }' "$path/cpu.stat")
 fi
 state="${XDG_RUNTIME_DIR:-/run}/ember-remote-budget.state"
-quota=$((cpus * 90))
+quota=$((cpus * 88))
 if [ -r "$state" ]; then
     read -r previous_now previous_busy previous_slice <"$state" || true
     if [ -n "${previous_now:-}" ] && [ "$now" -gt "$previous_now" ] && [ "$slice_cpu" -ge "${previous_slice:-0}" ]; then
         quota=$(awk -v cpus="$cpus" -v interval="$(((now - previous_now) / 1000))" \
             -v busy="$((busy - previous_busy))" -v slice="$((slice_cpu - previous_slice))" \
             'BEGIN { outside = (busy - slice) / interval; if (outside < 0) outside = 0
-                     q = int((cpus * 0.9 - outside) * 100); if (q < 100) q = 100; print q }')
+                     q = int((cpus * 0.88 - outside) * 100); if (q < 100) q = 100; print q }')
     fi
 fi
 printf '%s %s %s\n' "$now" "$busy" "$slice_cpu" >"$state"

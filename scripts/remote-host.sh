@@ -387,10 +387,10 @@ free_slots() {
 }
 
 # The cores a run sizes its test forks and workers for: the share of its own slot plus the shares of
-# every slot free when it starts, out of the 90 % of the host the slice may use. A run alone takes
-# nearly the whole budget; runs that start later find fewer free slots and size themselves smaller.
-# The slice's limits hold either way, so this decides how much parallel work a run attempts, never how
-# much of the host remote runs may use.
+# every slot free when it starts, out of about 90 % of the host, which the slice may use. A run alone
+# takes nearly the whole budget; runs that start later find fewer free slots and size themselves
+# smaller. The slice's limits hold either way, so this decides how much parallel work a run attempts,
+# never how much of the host remote runs may use.
 run_cores() {
     local cpus="$1" slots="$2" free="$3" cores
     cores=$((cpus * 9 / 10 * (1 + free) / slots))
