@@ -658,6 +658,7 @@ export default {
         inventoryLendingCart: 'Anfrageliste',
         inventoryLendingOwn: 'Ausleihen',
         inventoryLendingRental: 'Vermietung',
+        inventoryLendingSetup: 'Einrichtung',
         inventoryLendingOwnCart: 'Ausleihliste',
         inventoryLendingOwnLoans: 'Meine Ausleihen',
         tags: 'Tags',

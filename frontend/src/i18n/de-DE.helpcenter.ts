@@ -4519,7 +4519,7 @@ volumes:
             title: 'Meine Ausleihen',
             subtitle: 'Was du bei deiner Organisation ausgeliehen hast.',
             whatIs: 'Was steht hier?',
-            whatIsText: 'Hier stehen deine Anfragen und Ausleihen bei der Organisation, die neuesten zuerst, jeweils mit Tagen, Anlass und Stand.',
+            whatIsText: 'Hier stehen deine Anfragen und Ausleihen bei der Organisation, die neuesten zuerst, jeweils mit Tagen, Anlass und Stand. In der Seitenleiste erscheint „Meine Ausleihen“ nur, solange du oder jemand, den du betreust, etwas angefragt oder ausgeliehen hat; die Zahl daneben zählt diese offenen Ausleihen.',
             wardsText: 'Betreust du andere Mitglieder, zum Beispiel deine Kinder, stehen ihre Ausleihen ebenfalls hier, mit ihrem Namen daneben.',
             statusTitle: 'Was bedeutet der Stand?',
             statusText: '„Angefragt“ heißt, die Organisation hat noch nicht geantwortet. „Genehmigt“ heißt, die Gegenstände liegen für dich bereit. „Ausgeliehen“ heißt, du hast sie. Danach steht dort „Zurückgegeben“ oder „Abgeschlossen“.',
