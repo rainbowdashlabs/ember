@@ -6,20 +6,20 @@
 <script setup lang="ts">
 import {computed, ref, useId, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
-import type {PracticalRequest, PracticalRun, PracticalSettings} from '@/api/generated/schema'
+import type {PracticalRequest, PracticalSettings, PracticalTemplate} from '@/api/generated/schema'
 import LabelledField from '@/components/input/LabelledField.vue'
 import BaseInput from '@/components/input/BaseInput.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
-import PracticalRunSelect from './PracticalRunSelect.vue'
-import {parseThreshold, runChoices} from './practicalSettings'
+import SelectInput from '@/components/input/select/SelectInput.vue'
+import {parseThreshold} from './practicalSettings'
 
 /**
- * The run and the pass threshold of a test's practical part, as entered. Saving hands the request up;
- * whether it needs a question first is the card's to decide.
+ * The protocol and the pass threshold of a test's practical part, as entered. The test starts its own run of the
+ * protocol chosen. Saving hands the request up; whether it needs a question first is the card's to decide.
  */
 const props = defineProps<{
   settings: PracticalSettings
-  runs: PracticalRun[]
+  templates: PracticalTemplate[]
   busy: boolean
 }>()
 
@@ -30,20 +30,25 @@ const emit = defineEmits<{
 const {t} = useI18n()
 const runFieldId = useId()
 
-const runId = ref<number | null>(props.settings.runId)
+const protocolId = ref<number | null>(props.settings.run?.protocolId ?? null)
 const threshold = ref<string | number>(props.settings.passThreshold ?? '')
 
 watch(() => props.settings, settings => {
-  runId.value = settings.runId
+  protocolId.value = settings.run?.protocolId ?? null
   threshold.value = settings.passThreshold ?? ''
 })
 
-const choices = computed(() => runChoices(props.runs, props.settings.run))
+const choice = computed({
+  get: () => protocolId.value,
+  set: (value: string | number | null | undefined) => {
+    protocolId.value = typeof value === 'number' ? value : value ? Number(value) : null
+  },
+})
 const parsed = computed(() => parseThreshold(threshold.value))
 
 function save() {
   if (!parsed.value.valid) return
-  emit('save', {runId: runId.value, passThreshold: parsed.value.value})
+  emit('save', {protocolId: protocolId.value, passThreshold: parsed.value.value})
 }
 </script>
 
@@ -51,7 +56,10 @@ function save() {
   <form class="space-y-3" data-testid="practical-settings-form" @submit.prevent="save">
     <div class="space-y-1">
       <label :for="runFieldId" class="text-sm font-medium">{{ t('quiz.practical.run') }}</label>
-      <PracticalRunSelect :id="runFieldId" v-model="runId" :runs="choices"/>
+      <SelectInput :id="runFieldId" v-model="choice" data-testid="practical-template">
+        <option :value="null">{{ t('quiz.practical.noRun') }}</option>
+        <option v-for="template in templates" :key="template.id" :value="template.id">{{ template.name }}</option>
+      </SelectInput>
     </div>
     <LabelledField :label="t('quiz.practical.threshold')" hint :help="t('quiz.practical.thresholdHelp')"
                    :error="parsed.valid ? undefined : t('quiz.practical.thresholdInvalid')">

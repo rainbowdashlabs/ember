@@ -65868,6 +65868,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/practical/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticalTemplate"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/questions/{id}": {
         parameters: {
             query?: never;
@@ -86592,7 +86627,7 @@ export interface components {
             /** Format: int32 */
             passThreshold?: number | null;
             /** Format: int32 */
-            runId?: number | null;
+            protocolId?: number | null;
         };
         PracticalRun: {
             date: string;
@@ -86601,6 +86636,8 @@ export interface components {
             name: string;
             open: boolean;
             protocol: string;
+            /** Format: int32 */
+            protocolId: number;
         };
         PracticalSettings: {
             /** Format: int32 */
@@ -86610,6 +86647,11 @@ export interface components {
             run: components["schemas"]["PracticalRun"] | null;
             /** Format: int32 */
             runId: number | null;
+        };
+        PracticalTemplate: {
+            /** Format: int32 */
+            id: number;
+            name: string;
         };
         PresetRequest: {
             /** Format: int64 */
@@ -93505,6 +93547,7 @@ export type PracticalNote = components['schemas']['PracticalNote'];
 export type PracticalRequest = components['schemas']['PracticalRequest'];
 export type PracticalRun = components['schemas']['PracticalRun'];
 export type PracticalSettings = components['schemas']['PracticalSettings'];
+export type PracticalTemplate = components['schemas']['PracticalTemplate'];
 export type PresetRequest = components['schemas']['PresetRequest'];
 export type PreviewIssuer = components['schemas']['PreviewIssuer'];
 export type PreviewResponse = components['schemas']['PreviewResponse'];

@@ -22,6 +22,7 @@ import dev.chojo.ember.feature.quiz.entity.SourceEntry;
 import dev.chojo.ember.feature.quiz.entity.TestStatus;
 import dev.chojo.ember.feature.quiz.service.QuizAttemptService;
 import dev.chojo.ember.feature.quiz.service.QuizPdfService;
+import dev.chojo.ember.feature.quiz.service.QuizPracticalService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionService;
 import dev.chojo.ember.feature.quiz.service.QuizRouteGuards;
 import dev.chojo.ember.feature.quiz.service.QuizTestAccessService;
@@ -65,6 +66,7 @@ public class QuizTestRoutes implements Routes {
     private final QuizQuestionService questionService;
     private final QuizAttemptService attemptService;
     private final QuizPdfService pdfService;
+    private final QuizPracticalService practicalService;
     private final QuizRouteGuards guards;
 
     @Inject
@@ -74,7 +76,9 @@ public class QuizTestRoutes implements Routes {
             QuizQuestionService questionService,
             QuizAttemptService attemptService,
             QuizPdfService pdfService,
-            QuizRouteGuards guards) {
+            QuizRouteGuards guards,
+            QuizPracticalService practicalService) {
+        this.practicalService = practicalService;
         this.testService = testService;
         this.accessService = accessService;
         this.questionService = questionService;
@@ -285,9 +289,9 @@ public class QuizTestRoutes implements Routes {
                 req.endAt())) {
             throw QuizRefusal.QUIZ_TEST_NOT_CHANGED.raise();
         }
-        testService.findTest(id).ifPresentOrElse(ctx::json, () -> {
-            throw QuizRefusal.QUIZ_TEST_NOT_HERE_AFTER_CHANGE.raise();
-        });
+        var saved = testService.findTest(id).orElseThrow(QuizRefusal.QUIZ_TEST_NOT_HERE_AFTER_CHANGE::raise);
+        practicalService.followTest(saved);
+        ctx.json(saved);
     }
 
     @OpenApi(

@@ -74,7 +74,8 @@ class QuizPaperEntryServiceTest extends RepositoryTestBase {
                 testProtocolRepo,
                 mock(TestProtocolEvaluationService.class),
                 examiners,
-                memberNameResolver);
+                memberNameResolver,
+                stationRepo);
         entries = new QuizPaperEntryService(
                 quizPaperSheetRepo,
                 quizTestRepo,
@@ -465,7 +466,7 @@ class QuizPaperEntryServiceTest extends RepositoryTestBase {
         var protocol = testProtocolRepo.createProtocol(station.id(), "Praxis", "", 5);
         var run = testProtocolRepo.createRun(
                 protocol.id(), station.id(), "Abnahme", LocalDate.of(2026, 3, 12), person.id());
-        practical.setPractical(test, run.id(), null);
+        practical.linkRun(test, run.id(), null);
 
         entries.enter(sheetOf(test, person.id(), 67), new PaperEntry.Request(null, null));
 

@@ -7,7 +7,7 @@
 import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {quiz} from '@/api'
-import {StationPermission, type PracticalRequest, type PracticalRun, type PracticalSettings} from '@/api/generated/schema'
+import {StationPermission, type PracticalRequest, type PracticalSettings, type PracticalTemplate} from '@/api/generated/schema'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
@@ -23,9 +23,9 @@ import PracticalSettingsForm from './practicalsettings/PracticalSettingsForm.vue
 import {releasesAttempts} from './practicalsettings/practicalSettings'
 
 /**
- * The practical part of a test, for whoever configures it: an open protocol run the person is put on
- * when they hand in, and a pass threshold over both parts. Naming another run lets the attempts go of
- * the run entries they counted, so that is asked about first whenever there are any.
+ * The practical part of a test, for whoever configures it: the protocol whose run the test starts for itself, which
+ * the person is put on when they hand in, and a pass threshold over both parts. Choosing another protocol lets the
+ * attempts go of the run entries they counted, so that is asked about first whenever there are any.
  */
 const props = defineProps<{
   testId: number
@@ -36,14 +36,14 @@ const {hasPermission} = useSession()
 
 const canConfigure = computed(() => hasPermission(StationPermission.TEST_CONFIGURE))
 const settings = ref<PracticalSettings | null>(null)
-const runs = ref<PracticalRun[]>([])
+const templates = ref<PracticalTemplate[]>([])
 const saving = ref(false)
 
 const {loading, failure, reload} = useAsyncLoader(async isCurrent => {
-  const [loaded, open] = await Promise.all([quiz.getPractical(props.testId), quiz.listPracticalRuns()])
+  const [loaded, offered] = await Promise.all([quiz.getPractical(props.testId), quiz.listPracticalTemplates()])
   if (!isCurrent()) return
   settings.value = loaded
-  runs.value = open
+  templates.value = offered
 }, {autoLoad: canConfigure.value})
 
 async function write(request: PracticalRequest) {
@@ -65,7 +65,7 @@ const releasing = useConfirmAction<PracticalRequest>({
 })
 
 function save(request: PracticalRequest) {
-  if (settings.value && releasesAttempts(settings.value, request.runId ?? null)) releasing.request(request)
+  if (settings.value && releasesAttempts(settings.value, request.protocolId ?? null)) releasing.request(request)
   else void write(request)
 }
 </script>
@@ -78,7 +78,7 @@ function save(request: PracticalRequest) {
     <Spinner v-if="loading"/>
     <template v-else-if="settings">
       <PracticalCurrentRun :run="settings.run"/>
-      <PracticalSettingsForm :settings="settings" :runs="runs" :busy="saving" @save="save"/>
+      <PracticalSettingsForm :settings="settings" :templates="templates" :busy="saving" @save="save"/>
     </template>
     <ConfirmDeleteModal
         v-model="releasing.show.value"

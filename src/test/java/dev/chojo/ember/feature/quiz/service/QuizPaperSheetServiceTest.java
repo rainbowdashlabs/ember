@@ -82,7 +82,8 @@ class QuizPaperSheetServiceTest extends RepositoryTestBase {
                 testProtocolRepo,
                 mock(TestProtocolEvaluationService.class),
                 examiners,
-                memberNameResolver);
+                memberNameResolver,
+                stationRepo);
         sheets = new QuizPaperSheetService(
                 quizPaperSheetRepo, pdf, stationMemberRepo, memberNameResolver, stationRepo, new Api(), practical);
     }
@@ -101,7 +102,7 @@ class QuizPaperSheetServiceTest extends RepositoryTestBase {
         testProtocolRepo.createSection(protocol.id(), null, "Löschangriff", "", null, null, 0);
         var run = testProtocolRepo.createRun(
                 protocol.id(), station.id(), "Abnahme", LocalDate.of(2026, 3, 12), person.id());
-        practical.setPractical(test, run.id(), null);
+        practical.linkRun(test, run.id(), null);
 
         var plan = practical.planOf(test).orElseThrow();
         var printed = sheets.print(test, 1, List.of(), null);

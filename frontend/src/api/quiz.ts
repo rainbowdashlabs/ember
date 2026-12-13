@@ -34,7 +34,7 @@ import type {
     PaperSheetSummary,
     PracticalNote,
     PracticalRequest,
-    PracticalRun,
+    PracticalTemplate,
     PracticalSettings,
     AttemptResult,
     CombinedResult,
@@ -526,9 +526,9 @@ export async function setPractical(testId: number, request: PracticalRequest): P
     return res.data
 }
 
-/** The station's open protocol runs a test can name as its practical part, newest first. */
-export async function listPracticalRuns(): Promise<PracticalRun[]> {
-    const res = await client.get<PracticalRun[]>('/quiz/practical/runs')
+/** The station's protocols a test can take its practical part from, by name. */
+export async function listPracticalTemplates(): Promise<PracticalTemplate[]> {
+    const res = await client.get<PracticalTemplate[]>('/quiz/practical/templates')
     return res.data
 }
 

@@ -6,11 +6,11 @@
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
 import type {PracticalRun} from '@/api/generated/schema'
-import {parseThreshold, releasesAttempts, runChoices} from './practicalSettings'
+import {parseThreshold, releasesAttempts} from './practicalSettings'
 
-const RUN: PracticalRun = {id: 4, name: 'Frühjahr', protocol: 'Leistungsabzeichen', date: '2026-04-11', open: true}
+const RUN: PracticalRun = {id: 4, name: 'Frühjahr', protocol: 'Leistungsabzeichen', date: '2026-04-11', open: true, protocolId: 2}
 
-/** The threshold reads as none or a whole percent, and only a change of run with counted attempts asks first. */
+/** The threshold reads as none or a whole percent, and only a change of protocol with counted attempts asks first. */
 describe('practicalSettings', () => {
     it.each([
         ['', {value: null, valid: true}],
@@ -24,18 +24,11 @@ describe('practicalSettings', () => {
         expect(parseThreshold(raw)).toEqual(expected)
     })
 
-    it('asks first only when the run changes and attempts count an entry', () => {
+    it('asks first only when the protocol changes and attempts count an entry', () => {
         const settings = {runId: 4, run: RUN, passThreshold: null, linkedAttempts: 2}
-        expect(releasesAttempts(settings, 4)).toBe(false)
+        expect(releasesAttempts(settings, 2)).toBe(false)
         expect(releasesAttempts(settings, 7)).toBe(true)
         expect(releasesAttempts(settings, null)).toBe(true)
         expect(releasesAttempts({...settings, linkedAttempts: 0}, 7)).toBe(false)
-    })
-
-    it('keeps a run closed since in the choices', () => {
-        const closed = {...RUN, id: 2, open: false}
-        expect(runChoices([RUN], closed)).toEqual([closed, RUN])
-        expect(runChoices([RUN], RUN)).toEqual([RUN])
-        expect(runChoices([RUN], null)).toEqual([RUN])
     })
 })

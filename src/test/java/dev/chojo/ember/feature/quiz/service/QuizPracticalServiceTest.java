@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.quiz.entity.QuizTest;
 import dev.chojo.ember.feature.quiz.repository.QuizPracticalRepository;
 import dev.chojo.ember.feature.restriction.service.RestrictionService;
 import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -27,9 +28,12 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -64,7 +68,13 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
         examiners = mock(TestProtocolExaminerService.class);
         when(examiners.examinersOf(anyInt())).thenReturn(List.of());
         practical = new QuizPracticalService(
-                new QuizPracticalRepository(), attempts, testProtocolRepo, evaluation, examiners, memberNameResolver);
+                new QuizPracticalRepository(),
+                attempts,
+                testProtocolRepo,
+                evaluation,
+                examiners,
+                memberNameResolver,
+                stationRepo);
     }
 
     private record Setup(
@@ -119,7 +129,7 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
     @Test
     void handingInJoinsTheRunAndCountsTheEntry() {
         var setup = setUp("Praxis join");
-        practical.setPractical(setup.test(), setup.run().id(), 50);
+        practical.linkRun(setup.test(), setup.run().id(), 50);
         var attempt = attempts.startAttempt(setup.test().id(), setup.person().id());
         attempts.saveAnswer(
                 attempt.id(),
@@ -142,7 +152,7 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
     @Test
     void aCompleteEntryAddsItsPointsAndKeepsTheProtocolsThresholds() {
         var setup = setUp("Praxis result");
-        practical.setPractical(setup.test(), setup.run().id(), 50);
+        practical.linkRun(setup.test(), setup.run().id(), 50);
         var attempt = attempts.startAttempt(setup.test().id(), setup.person().id());
         practical.submit(attempt);
         var entry = testProtocolRepo
@@ -172,7 +182,7 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
                 testProtocolRepo.addRunMember(setup.run().id(), setup.person().id());
         var attempt = attempts.startAttempt(setup.test().id(), setup.person().id());
         attempts.submitAttempt(attempt.id());
-        practical.setPractical(setup.test(), setup.run().id(), null);
+        practical.linkRun(setup.test(), setup.run().id(), null);
         evaluates(setup, 0);
 
         var before =
@@ -198,13 +208,84 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
         testProtocolRepo.closeRun(other.id());
         assertEquals(
                 QuizRefusal.QUIZ_PRACTICAL_RUN_CLOSED,
-                assertThrows(RefusalResponse.class, () -> practical.setPractical(setup.test(), other.id(), null))
+                assertThrows(RefusalResponse.class, () -> practical.linkRun(setup.test(), other.id(), null))
                         .refusal());
         assertFalse(
                 practical.attemptsOfRun(setup.station().id(), setup.run().id()).isEmpty());
     }
 
     /** A run of another station and a threshold outside 0 to 100 percent are refused. */
+    /**
+     * Choosing a protocol starts the test's own run, named after the test and dated today while the test has no start;
+     * choosing it again keeps that run, and a protocol of another station is refused.
+     */
+    @Test
+    void aProtocolStartsTheTestsOwnRunAndKeepsItWhenChosenAgain() {
+        var setup = setUp("Practical Template Station");
+        int protocolId = setup.run().protocolId();
+
+        practical.setPractical(setup.test(), protocolId, 50, setup.person().id());
+        var runId = practical.practicalOf(setup.test().id()).runId();
+        assertNotNull(runId);
+        assertNotEquals(setup.run().id(), runId, "the test starts a run of its own");
+        var run = testProtocolRepo.findRunById(runId).orElseThrow();
+        assertEquals("Leistungsabzeichen", run.name());
+        assertEquals(StationFormat.today(setup.station()), run.testDate());
+        assertEquals(protocolId, run.protocolId());
+
+        assertEquals(
+                0,
+                practical.setPractical(
+                        setup.test(), protocolId, 60, setup.person().id()));
+        assertEquals(runId, practical.practicalOf(setup.test().id()).runId(), "the same protocol keeps the run");
+
+        var foreign = setUp("Practical Foreign Template Station");
+        assertEquals(
+                QuizRefusal.QUIZ_PRACTICAL_RUN_NOT_HERE,
+                assertThrows(
+                                RefusalResponse.class,
+                                () -> practical.setPractical(
+                                        setup.test(),
+                                        foreign.run().protocolId(),
+                                        null,
+                                        setup.person().id()))
+                        .refusal());
+
+        practical.setPractical(setup.test(), null, null, setup.person().id());
+        assertNull(practical.practicalOf(setup.test().id()).runId());
+    }
+
+    /**
+     * The test's own open run follows a new title and start of the test; a run another test counts too stays as it is.
+     */
+    @Test
+    void theTestsOwnRunFollowsItsTitleAndStart() {
+        var setup = setUp("Practical Follow Station");
+        practical.setPractical(
+                setup.test(), setup.run().protocolId(), null, setup.person().id());
+        int runId =
+                Objects.requireNonNull(practical.practicalOf(setup.test().id()).runId());
+
+        var start = LocalDate.of(2031, 5, 17)
+                .atTime(10, 0)
+                .atZone(StationFormat.timezoneOf(setup.station()))
+                .toInstant();
+        var test = setup.test();
+        quizTestRepo.update(test.id(), "Leistungsabzeichen Silber", "", 20, false, false, start, null);
+        practical.followTest(quizTestRepo.findById(test.id()).orElseThrow());
+        var followed = testProtocolRepo.findRunById(runId).orElseThrow();
+        assertEquals("Leistungsabzeichen Silber", followed.name());
+        assertEquals(LocalDate.of(2031, 5, 17), followed.testDate());
+
+        var other = quizTestRepo.create(setup.station().id(), "Zweiter Test", "", 20, false, false, 0);
+        practical.linkRun(other, runId, null);
+        quizTestRepo.update(test.id(), "Leistungsabzeichen Gold", "", 20, false, false, start, null);
+        practical.followTest(quizTestRepo.findById(test.id()).orElseThrow());
+        assertEquals(
+                "Leistungsabzeichen Silber",
+                testProtocolRepo.findRunById(runId).orElseThrow().name());
+    }
+
     @Test
     void aForeignRunOrAThresholdOutOfRangeIsRefused() {
         var setup = setUp("Praxis refused");
@@ -214,12 +295,12 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
                 QuizRefusal.QUIZ_PRACTICAL_RUN_NOT_HERE,
                 assertThrows(
                                 RefusalResponse.class,
-                                () -> practical.setPractical(
+                                () -> practical.linkRun(
                                         setup.test(), other.run().id(), null))
                         .refusal());
         assertEquals(
                 QuizRefusal.QUIZ_PRACTICAL_THRESHOLD_OUT_OF_RANGE,
-                assertThrows(RefusalResponse.class, () -> practical.setPractical(setup.test(), null, 120))
+                assertThrows(RefusalResponse.class, () -> practical.linkRun(setup.test(), null, 120))
                         .refusal());
         when(evaluation.evaluate(any())).thenReturn(null);
         assertEquals(
@@ -231,7 +312,7 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
     @Test
     void openRunsAreOfferedAndAClosedOneStillDescribed() {
         var setup = setUp("Praxis choices");
-        practical.setPractical(setup.test(), setup.run().id(), null);
+        practical.linkRun(setup.test(), setup.run().id(), null);
         var closed = testProtocolRepo.createRun(
                 setup.run().protocolId(),
                 setup.station().id(),
@@ -258,7 +339,7 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
         var setup = setUp("Praxis subsections");
         var child = testProtocolRepo.createSection(
                 setup.run().protocolId(), setup.section().id(), "Kupplung", "", null, null, 0);
-        practical.setPractical(setup.test(), setup.run().id(), 10);
+        practical.linkRun(setup.test(), setup.run().id(), 10);
         var attempt = attempts.startAttempt(setup.test().id(), setup.person().id());
         practical.submit(attempt);
         var entry = testProtocolRepo
@@ -286,7 +367,7 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
     @Test
     void theNoteIsShownOnlyWithAnAttempt() {
         var setup = setUp("Praxis note");
-        practical.setPractical(setup.test(), setup.run().id(), null);
+        practical.linkRun(setup.test(), setup.run().id(), null);
         when(examiners.examinersOf(anyInt()))
                 .thenReturn(List.of(new TestProtocolExaminerService.SectionExaminers(
                         setup.section().id(), List.of(setup.person().id()))));
@@ -317,7 +398,7 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
     @Test
     void namingAnotherRunReleasesTheCountedEntries() {
         var setup = setUp("Praxis release");
-        practical.setPractical(setup.test(), setup.run().id(), null);
+        practical.linkRun(setup.test(), setup.run().id(), null);
         practical.submit(attempts.startAttempt(setup.test().id(), setup.person().id()));
         var other = testProtocolRepo.createRun(
                 setup.run().protocolId(),
@@ -326,9 +407,9 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
                 LocalDate.of(2026, 5, 2),
                 setup.person().id());
 
-        assertEquals(0, practical.setPractical(setup.test(), setup.run().id(), 60));
+        assertEquals(0, practical.linkRun(setup.test(), setup.run().id(), 60));
         assertEquals(1, practical.linkedAttempts(setup.test().id()));
-        assertEquals(1, practical.setPractical(setup.test(), other.id(), 60));
+        assertEquals(1, practical.linkRun(setup.test(), other.id(), 60));
         assertEquals(0, practical.linkedAttempts(setup.test().id()));
     }
 
@@ -336,7 +417,7 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
     @Test
     void aClosedRunTakesNobodyNew() {
         var setup = setUp("Praxis closed");
-        practical.setPractical(setup.test(), setup.run().id(), null);
+        practical.linkRun(setup.test(), setup.run().id(), null);
         testProtocolRepo.closeRun(setup.run().id());
 
         practical.submit(attempts.startAttempt(setup.test().id(), setup.person().id()));
@@ -351,7 +432,7 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
     void foreignRunsAndEntriesAreRefused() {
         var setup = setUp("Praxis foreign");
         var other = setUp("Praxis foreign other");
-        practical.setPractical(setup.test(), setup.run().id(), null);
+        practical.linkRun(setup.test(), setup.run().id(), null);
         var attempt = attempts.startAttempt(setup.test().id(), setup.person().id());
         attempts.submitAttempt(attempt.id());
         var strangerEntry =
@@ -377,7 +458,7 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
         var second = stationMemberRepo.create(
                 setup.station().id(),
                 accountRepo.create("praxis-list-2@test.com", "Paul", "Praxis").id());
-        practical.setPractical(setup.test(), setup.run().id(), null);
+        practical.linkRun(setup.test(), setup.run().id(), null);
         practical.submit(attempts.startAttempt(setup.test().id(), setup.person().id()));
         practical.submit(attempts.startAttempt(setup.test().id(), second.id()));
         evaluates(setup, 0);
@@ -395,7 +476,7 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
     @Test
     void nothingIsDecidedBeforeTheTheoryIsGraded() {
         var setup = setUp("Praxis ungraded");
-        practical.setPractical(setup.test(), setup.run().id(), 10);
+        practical.linkRun(setup.test(), setup.run().id(), 10);
         var attempt = attempts.startAttempt(setup.test().id(), setup.person().id());
         practical.submit(attempt);
         var entry = testProtocolRepo
