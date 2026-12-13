@@ -243,6 +243,7 @@ public class ContentBlockService {
                 CellContentType.SIGNATURE,
                 CellContentType.FILL_IN,
                 CellContentType.FINANCE_POSITIONS,
+                CellContentType.LOAN_LINES,
                 CellContentType.NESTED_ROWS);
 
         private final BlockAudience audience;

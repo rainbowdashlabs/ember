@@ -56,6 +56,7 @@ public enum CellContentType {
     FILL_IN(CellConfig.FillInConfig.class),
     FINANCE_BUDGETS(CellConfig.FinanceBudgetsConfig.class),
     FINANCE_POSITIONS(CellConfig.FinancePositionsConfig.class),
+    LOAN_LINES(CellConfig.LoanLinesConfig.class),
     RENTAL_CATALOG(CellConfig.RentalCatalogConfig.class);
 
     /**
@@ -81,7 +82,8 @@ public enum CellContentType {
             RENTAL_CATALOG);
 
     /** The blocks only a printed letter has, which mean nothing on a screen. */
-    private static final Set<CellContentType> LETTER_ONLY = EnumSet.of(SIGNATURE, FILL_IN, FINANCE_POSITIONS);
+    private static final Set<CellContentType> LETTER_ONLY =
+            EnumSet.of(SIGNATURE, FILL_IN, FINANCE_POSITIONS, LOAN_LINES);
 
     private final Class<? extends CellConfig> configClass;
     private final CellConfig emptyConfig;

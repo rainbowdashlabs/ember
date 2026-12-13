@@ -10,6 +10,9 @@ import dev.chojo.ember.feature.documents.entity.DocumentKind;
 import dev.chojo.ember.feature.documents.repository.DocumentRepository;
 import dev.chojo.ember.feature.documents.service.DocumentService;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
+import dev.chojo.ember.feature.finance.entity.FinanceInvoiceTotals;
+import dev.chojo.ember.feature.finance.service.FinanceInvoicePositions;
+import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
 import dev.chojo.ember.feature.generator.entity.GenerationOrigin;
 import dev.chojo.ember.feature.generator.entity.LoanFacts;
@@ -20,11 +23,13 @@ import dev.chojo.ember.feature.generator.service.DocumentTemplateService;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.DocumentFile;
 import dev.chojo.ember.feature.lending.entity.LendingGuest;
+import dev.chojo.ember.feature.lending.entity.LoanCharge;
 import dev.chojo.ember.feature.lending.entity.LoanDocument;
 import dev.chojo.ember.feature.lending.entity.LoanDocumentKind;
 import dev.chojo.ember.feature.lending.repository.LendingAgreementRepository;
 import dev.chojo.ember.feature.lending.repository.LendingGuestRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LoanChargeRepository;
 import dev.chojo.ember.feature.lending.repository.LoanDocumentRepository;
 import dev.chojo.ember.feature.media.entity.MediaContent;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -60,6 +65,7 @@ public class LoanPaperwork {
     private final DocumentGenerationService generations;
     private final DocumentRepository documentRecords;
     private final DocumentService documents;
+    private final LoanChargeRepository charges;
 
     @Inject
     public LoanPaperwork(
@@ -73,7 +79,8 @@ public class LoanPaperwork {
             DocumentGeneratorService generator,
             DocumentGenerationService generations,
             DocumentRepository documentRecords,
-            DocumentService documents) {
+            DocumentService documents,
+            LoanChargeRepository charges) {
         this.loans = loans;
         this.guests = guests;
         this.views = views;
@@ -85,6 +92,7 @@ public class LoanPaperwork {
         this.generations = generations;
         this.documentRecords = documentRecords;
         this.documents = documents;
+        this.charges = charges;
     }
 
     /**
@@ -109,7 +117,21 @@ public class LoanPaperwork {
                 loan.requestedDateTo(),
                 Objects.requireNonNullElse(loan.occasion(), ""),
                 lines,
-                pieces);
+                pieces,
+                pricedOf(loan));
+    }
+
+    /**
+     * What a loan charges, as an invoice's positions, or null while it charges nothing. The charges are added up as
+     * they are stored, without the checks of issuing an invoice, so an agreement is drawn whatever those checks
+     * require by then.
+     */
+    private FinanceFacts.@Nullable Invoice pricedOf(LendingRequest loan) {
+        var positions =
+                charges.find(loan.id()).stream().map(LoanCharge::position).toList();
+        return positions.isEmpty()
+                ? null
+                : new FinanceInvoicePositions.Checked(positions, FinanceInvoiceTotals.of(positions)).facts();
     }
 
     private @Nullable String phoneOf(LendingRequest loan) {

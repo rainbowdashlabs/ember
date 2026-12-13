@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.generator.service;
 
 import dev.chojo.ember.api.refusal.DocumentRefusal;
+import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.feature.content.entity.CellConfig;
@@ -179,9 +180,9 @@ public class LetterChecks {
                 .toList();
     }
 
-    /** Whether a kind of block stands in the body only: a signature, or an invoice's positions. */
+    /** Whether a kind of block stands in the body only: a signature, an invoice's positions or a loan's items. */
     private static boolean bodyOnly(CellContentType type) {
-        return signing(type) || type == CellContentType.FINANCE_POSITIONS;
+        return signing(type) || type == CellContentType.FINANCE_POSITIONS || type == CellContentType.LOAN_LINES;
     }
 
     /** Whether a kind of block belongs to a signature, which only the body takes. */
@@ -201,6 +202,10 @@ public class LetterChecks {
                 && LetterContent.blocks(rows)
                         .anyMatch(cell -> cell.contentType() == CellContentType.FINANCE_POSITIONS)) {
             throw FinanceRefusal.FINANCE_POSITIONS_OUTSIDE_INVOICE.raise();
+        }
+        if (!part.signatures()
+                && LetterContent.blocks(rows).anyMatch(cell -> cell.contentType() == CellContentType.LOAN_LINES)) {
+            throw FederationRefusal.LENDING_LOAN_LINES_OUTSIDE_AGREEMENT.raise();
         }
         LetterContent.blocks(rows).forEach(cell -> requireBlock(stationId, cell, part.maxText()));
         return rows;

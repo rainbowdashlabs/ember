@@ -13,7 +13,7 @@ describe('chooser categories', () => {
         const offered = chooserCategories().flatMap(category => category.items.map(item => item.type))
         const all = CHOOSER_CATEGORIES.flatMap(category => category.items.map(item => item.type))
 
-        const letterOnly: string[] = [CellContentType.SIGNATURE, CellContentType.FILL_IN, CellContentType.FINANCE_POSITIONS]
+        const letterOnly: string[] = [CellContentType.SIGNATURE, CellContentType.FILL_IN, CellContentType.FINANCE_POSITIONS, CellContentType.LOAN_LINES]
         expect(offered).toEqual(all.filter(type => !letterOnly.includes(type)))
     })
 

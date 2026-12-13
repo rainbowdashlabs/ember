@@ -10,6 +10,7 @@ import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoicePosition;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoiceTotals;
 import dev.chojo.ember.feature.finance.entity.InvoicePositionDraft;
+import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.util.Texts;
 import org.jspecify.annotations.Nullable;
 
@@ -90,5 +91,25 @@ public final class FinanceInvoicePositions {
      * @param positions the checked positions, in the order of the invoice
      * @param totals    what they add up to
      */
-    public record Checked(List<FinanceInvoicePosition> positions, FinanceInvoiceTotals totals) {}
+    public record Checked(List<FinanceInvoicePosition> positions, FinanceInvoiceTotals totals) {
+        /** @return the positions and what they add up to, as a template prints them */
+        public FinanceFacts.Invoice facts() {
+            return new FinanceFacts.Invoice(
+                    totals.lines().stream()
+                            .map(line -> new FinanceFacts.Position(
+                                    line.position().text(),
+                                    line.position().quantity(),
+                                    line.position().unit(),
+                                    line.position().unitPriceCents(),
+                                    line.position().vatRate(),
+                                    line.netCents()))
+                            .toList(),
+                    totals.vat().stream()
+                            .map(share -> new FinanceFacts.Vat(share.rate(), share.netCents(), share.vatCents()))
+                            .toList(),
+                    totals.netCents(),
+                    totals.vatCents(),
+                    totals.grossCents());
+        }
+    }
 }

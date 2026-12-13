@@ -41,7 +41,25 @@ final class LibrarySamples {
                 today.plusDays(9),
                 "Sommerfest",
                 List.of(new LoanFacts.Line("Bierbank", BENCHES), new LoanFacts.Line("Biertisch", TABLES)),
-                List.of());
+                List.of(),
+                rental());
+    }
+
+    /** @return what the rental charges: the benches and the tables by the piece, without VAT */
+    static FinanceFacts.Invoice rental() {
+        long benches = BENCHES * BENCH_CENTS;
+        long tables = TABLES * TABLE_CENTS;
+        long total = benches + tables;
+        return new FinanceFacts.Invoice(
+                List.of(
+                        new FinanceFacts.Position(
+                                "Bierbank", BigDecimal.valueOf(BENCHES), "Stück", BENCH_CENTS, 0, benches),
+                        new FinanceFacts.Position(
+                                "Biertisch", BigDecimal.valueOf(TABLES), "Stück", TABLE_CENTS, 0, tables)),
+                List.of(new FinanceFacts.Vat(0, total, 0)),
+                total,
+                0,
+                total);
     }
 
     /**
@@ -49,9 +67,7 @@ final class LibrarySamples {
      * @return an invoice for the rental, with donations of last year for a receipt
      */
     static FinanceFacts finance(LocalDate today) {
-        long benches = BENCHES * BENCH_CENTS;
-        long tables = TABLES * TABLE_CENTS;
-        long total = benches + tables;
+        long total = rental().grossCents();
         return new FinanceFacts(
                 today.getYear() + "-0042",
                 today,
@@ -78,15 +94,6 @@ final class LibrarySamples {
                         "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."),
                 "DE02 1203 0000 0000 2020 51",
                 "Musterbank",
-                new FinanceFacts.Invoice(
-                        List.of(
-                                new FinanceFacts.Position(
-                                        "Bierbank", BigDecimal.valueOf(BENCHES), "Stück", BENCH_CENTS, 0, benches),
-                                new FinanceFacts.Position(
-                                        "Biertisch", BigDecimal.valueOf(TABLES), "Stück", TABLE_CENTS, 0, tables)),
-                        List.of(new FinanceFacts.Vat(0, total, 0)),
-                        total,
-                        0,
-                        total));
+                rental());
     }
 }

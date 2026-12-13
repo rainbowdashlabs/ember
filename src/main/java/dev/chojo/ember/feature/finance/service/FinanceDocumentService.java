@@ -26,7 +26,6 @@ import dev.chojo.ember.feature.finance.entity.FinanceDocumentRecipient;
 import dev.chojo.ember.feature.finance.entity.FinanceDuesEntry;
 import dev.chojo.ember.feature.finance.entity.FinanceHolder;
 import dev.chojo.ember.feature.finance.entity.FinanceInvoice;
-import dev.chojo.ember.feature.finance.entity.FinanceInvoiceTotals;
 import dev.chojo.ember.feature.finance.entity.FinanceParty;
 import dev.chojo.ember.feature.finance.entity.FinanceReach;
 import dev.chojo.ember.feature.finance.entity.Iban;
@@ -805,7 +804,7 @@ public class FinanceDocumentService {
                 issuerOf(holder),
                 iban == null ? null : new Iban(iban).grouped(),
                 account.bankName(),
-                invoiceFacts(totals));
+                positions.facts());
         var stored = draw(session, template, facts, extras.placeholders());
         int me = session.member().id();
         var draft = new InvoiceDraft(
@@ -866,26 +865,6 @@ public class FinanceDocumentService {
         }
         String note = holder.vatNote();
         if (note == null || note.isBlank()) throw FinanceRefusal.INVOICE_VAT_NOTE_MISSING.raise();
-    }
-
-    /** The positions of an invoice and what they add up to, as a template prints them. */
-    private static FinanceFacts.Invoice invoiceFacts(FinanceInvoiceTotals totals) {
-        return new FinanceFacts.Invoice(
-                totals.lines().stream()
-                        .map(line -> new FinanceFacts.Position(
-                                line.position().text(),
-                                line.position().quantity(),
-                                line.position().unit(),
-                                line.position().unitPriceCents(),
-                                line.position().vatRate(),
-                                line.netCents()))
-                        .toList(),
-                totals.vat().stream()
-                        .map(share -> new FinanceFacts.Vat(share.rate(), share.netCents(), share.vatCents()))
-                        .toList(),
-                totals.netCents(),
-                totals.vatCents(),
-                totals.grossCents());
     }
 
     private int fileReceipt(

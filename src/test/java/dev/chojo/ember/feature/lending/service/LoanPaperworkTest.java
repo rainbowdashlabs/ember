@@ -22,11 +22,13 @@ import dev.chojo.ember.feature.generator.service.TemplateRequestBuilder;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
 import dev.chojo.ember.feature.lending.entity.LoanBorrower;
+import dev.chojo.ember.feature.lending.entity.LoanCharge;
 import dev.chojo.ember.feature.lending.entity.LoanDocumentKind;
 import dev.chojo.ember.feature.lending.entity.LoanLine;
 import dev.chojo.ember.feature.lending.repository.LendingAgreementRepository;
 import dev.chojo.ember.feature.lending.repository.LendingGuestRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LoanChargeRepository;
 import dev.chojo.ember.feature.lending.repository.LoanDocumentRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -34,6 +36,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
@@ -41,6 +44,7 @@ import java.util.Set;
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -92,7 +96,8 @@ class LoanPaperworkTest extends GeneratorTestBase {
                 wiring.generator(),
                 wiring.generation(),
                 memberDocumentRepo,
-                wiring.documents());
+                wiring.documents(),
+                new LoanChargeRepository());
 
         manager = stationMemberRepo.create(
                 lender.id(),
@@ -274,6 +279,43 @@ class LoanPaperworkTest extends GeneratorTestBase {
         assertEquals(1, facts.lines().size());
         assertEquals(2, facts.lines().getFirst().quantity());
         assertEquals(List.of(), facts.pieces());
+    }
+
+    /** The items table of the agreement lists what the loan charges with the total, and before any charge only how many. */
+    @Test
+    void theItemsTablePrintsTheChargesOnceThereAreAny() {
+        int template = wiring.templates()
+                .create(
+                        wiring.owner(),
+                        TemplateRequestBuilder.letter("Mietvertrag Gegenstände")
+                                .body(List.of(TemplateRequestBuilder.row(TemplateRequestBuilder.loanLines())))
+                                .financeKind(TemplateFinanceKind.RENTAL_AGREEMENT)
+                                .build(),
+                        manager.id())
+                .id();
+        var priced = guestLoan();
+        new LoanChargeRepository()
+                .replace(
+                        priced.id(),
+                        List.of(
+                                new LoanCharge("Zelt Wochenende", BigDecimal.valueOf(2), "Stück", 2500, 0),
+                                new LoanCharge("Reinigung", BigDecimal.ONE, null, 1000, 0)));
+        var unpriced = guestLoan();
+
+        String withCharges = wiring.textOf(paperwork
+                .fileAgreement(lender.id(), priced.id(), template, manager.id())
+                .documentId());
+        String withoutCharges = wiring.textOf(paperwork
+                .fileAgreement(lender.id(), unpriced.id(), template, manager.id())
+                .documentId());
+
+        assertTrue(withCharges.contains("Zelt Wochenende"), withCharges);
+        assertTrue(withCharges.contains("Reinigung"), withCharges);
+        assertTrue(withCharges.contains("Gesamtbetrag"), withCharges);
+        assertTrue(withCharges.contains("60,00"), withCharges);
+        assertTrue(withoutCharges.contains("Gegenstand"), withoutCharges);
+        assertTrue(withoutCharges.contains("Zelt"), withoutCharges);
+        assertFalse(withoutCharges.contains("Gesamtbetrag"), withoutCharges);
     }
 
     private static LendingRequest guestLoan() {

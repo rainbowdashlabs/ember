@@ -693,6 +693,12 @@ public sealed interface CellConfig {
     record FinancePositionsConfig() implements CellConfig {}
 
     /**
+     * The items a loan lends, printed as a table: with their prices and what they add up to once the loan is priced,
+     * otherwise with how many of each. It has nothing to set: what it prints comes from the loan it is drawn for.
+     */
+    record LoanLinesConfig() implements CellConfig {}
+
+    /**
      * A box in a letter that the signer of a signature line types into when they sign, with its label
      * printed above it. It becomes one empty text field for each signature field its signer has in the
      * member's letter, side by side like the lines of a signature block.

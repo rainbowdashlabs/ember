@@ -33,6 +33,8 @@ export interface LetterCatalogue {
     legal: boolean
     /** Whether the template draws invoices, the one kind of document whose letter lists positions. */
     invoice?: boolean
+    /** Whether the template draws rental agreements, the one kind of document whose letter lists a loan's items. */
+    rentalAgreement?: boolean
     /** The signers a signature line offers, which the kind of template decides; every member signer where left out. */
     signers?: readonly SignatureRole[]
     choices: BlockRestrictionChoices
@@ -48,7 +50,8 @@ export interface LetterCatalogue {
  * picker above every text and beside the statement of a signature line, a font for selected words from the families the template reaches, a
  * visibility on every block that may also depend on a second guardian, and the station logo as a
  * picture. Until the server has named them, a part offers no block and a single column. The table of an invoice's
- * positions is offered only while the template draws invoices, and a signature line offers the signers the kind of
+ * positions is offered only while the template draws invoices, the table of a loan's items only while it draws
+ * rental agreements, and a signature line offers the signers the kind of
  * template takes.
  *
  * @param catalogue    what the station's letters can name and restrict blocks to
@@ -81,7 +84,9 @@ export function letterBlockOptions(
     textTools.props = ['append']
     const rules = catalogue.parts.find(candidate => candidate.part === part)
     return {
-        allowedKinds: (rules?.kinds ?? []).filter(kind => catalogue.invoice || kind !== CellContentType.FINANCE_POSITIONS),
+        allowedKinds: (rules?.kinds ?? [])
+            .filter(kind => catalogue.invoice || kind !== CellContentType.FINANCE_POSITIONS)
+            .filter(kind => catalogue.rentalAgreement || kind !== CellContentType.LOAN_LINES),
         maxColumns: rules?.maxColumns ?? 1,
         tokens: placeholderTokens(catalogue.labels, conditionals ? (token, replace) => {
             const source = ifSourceOf(token)

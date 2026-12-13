@@ -196,7 +196,8 @@ class DemoRentalSeederTest extends DemoTestBase {
                 wiring.generator(),
                 wiring.generation(),
                 memberDocumentRepo,
-                wiring.documents());
+                wiring.documents(),
+                new LoanChargeRepository());
         var keys = new StationSigningKeys(
                 new SigningKeyRepository(),
                 new SigningCertificates(),

@@ -74,6 +74,7 @@ const catalogue = computed<LetterCatalogue>(() => ({
   ...props.catalogue,
   legal: draft.value.legal,
   invoice: draft.value.financeKind === TemplateFinanceKind.INVOICE,
+  rentalAgreement: draft.value.financeKind === TemplateFinanceKind.RENTAL_AGREEMENT,
   signers: signersOf(draft.value.financeKind),
 }))
 
