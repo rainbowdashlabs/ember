@@ -58244,7 +58244,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** How the station lends in general: the longest one of its loans may last */
+        /** How the station lends in general: the longest one of its loans may last and the most deposit one loan to a member asks */
         get: {
             parameters: {
                 query?: never;
@@ -58265,7 +58265,7 @@ export interface paths {
                 };
             };
         };
-        /** Sets the longest one of the station's loans may last */
+        /** Sets the longest one of the station's loans may last and the most deposit one loan to a member asks */
         put: {
             parameters: {
                 query?: never;
@@ -93185,6 +93185,8 @@ export interface components {
             /** Format: int32 */
             dayCents?: number | null;
             /** Format: int32 */
+            depositCents?: number | null;
+            /** Format: int32 */
             id?: number;
             level?: components["schemas"]["ShareLevel"] | null;
             /** Format: int32 */
@@ -100543,10 +100545,14 @@ export interface components {
         LendingSettingsChange: {
             /** Format: int32 */
             longestDays?: number | null;
+            /** Format: int32 */
+            memberDepositCapCents?: number | null;
         };
         LendingSettingsView: {
             /** Format: int32 */
             longestDays: number;
+            /** Format: int32 */
+            memberDepositCapCents: number | null;
         };
         /** @enum {string} */
         LendingStatus: "REQUESTED" | "APPROVED" | "DECLINED" | "LENT" | "RETURNED" | "CLOSED";
@@ -100554,6 +100560,8 @@ export interface components {
             /** Format: int32 */
             artId: number | null;
             audience: components["schemas"]["LendingAudience"];
+            /** Format: int32 */
+            depositCents: number | null;
             /** Format: int32 */
             id: number;
             /** Format: int32 */
@@ -105548,6 +105556,8 @@ export interface components {
         RentalSettings: {
             /** Format: int32 */
             defaultMaxPerRequest: number;
+            /** Format: int32 */
+            depositCapCents: number | null;
             embedOrigins: string[];
             enabled: boolean;
             /** Format: int32 */
@@ -106737,6 +106747,8 @@ export interface components {
         SettingsChange: {
             /** Format: int32 */
             defaultMaxPerRequest?: number | null;
+            /** Format: int32 */
+            depositCapCents?: number | null;
             embedOrigins?: string[] | null;
             enabled?: boolean | null;
             /** Format: int32 */
@@ -108324,6 +108336,8 @@ export interface components {
         TermsChange: {
             /** Format: int32 */
             dayCents?: number | null;
+            /** Format: int32 */
+            depositCents?: number | null;
             /** Format: int32 */
             longestDays?: number | null;
             /** Format: int32 */

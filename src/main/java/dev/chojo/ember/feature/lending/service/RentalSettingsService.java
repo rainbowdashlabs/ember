@@ -97,6 +97,8 @@ public class RentalSettingsService {
         int longest = within(change.longestDays(), periods.stationDays(stationId), 1, LendingPeriods.MAX_DAYS);
         int horizon = within(change.horizonMonths(), 12, 1, 36);
         int defaultMax = within(change.defaultMaxPerRequest(), 10, 1, 10_000);
+        Integer depositCap = change.depositCapCents();
+        if (depositCap != null && depositCap < 0) throw FederationRefusal.LENDING_RENTAL_SETTING_INVALID.raise();
         Integer retention = change.guestRetentionDays();
         if (retention != null && (retention < 1 || retention > config.guestRetentionDays())) {
             throw FederationRefusal.LENDING_RENTAL_SETTING_INVALID.raise();
@@ -133,7 +135,8 @@ public class RentalSettingsService {
                 defaultMax,
                 List.copyOf(notify),
                 List.copyOf(origins),
-                retention);
+                retention,
+                depositCap);
         return Transactions.call(() -> {
             periods.setStationDays(stationId, longest);
             return repository.save(written);
@@ -288,6 +291,7 @@ public class RentalSettingsService {
      * @param notifyMemberIds      the members told of new requests, empty for the lending managers
      * @param embedOrigins         the sites allowed to frame the rental
      * @param guestRetentionDays   days guests are kept, {@code null} for the instance's
+     * @param depositCapCents      the most deposit one loan to a guest asks, in cents, {@code null} for no cap
      */
     public record SettingsChange(
             @Nullable Boolean enabled,
@@ -299,7 +303,8 @@ public class RentalSettingsService {
             @Nullable Integer defaultMaxPerRequest,
             @Nullable List<Integer> notifyMemberIds,
             @Nullable List<String> embedOrigins,
-            @Nullable Integer guestRetentionDays) {}
+            @Nullable Integer guestRetentionDays,
+            @Nullable Integer depositCapCents) {}
 
     /**
      * A question for guests as written on the settings page.

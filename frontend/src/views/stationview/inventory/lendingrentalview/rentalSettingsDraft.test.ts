@@ -10,7 +10,7 @@ import {embedOriginsFit, embedSnippet, isEmbedOrigin, RENTAL_EMBED_HEIGHT_MESSAG
 
 const SETTINGS: RentalSettings = {
     stationId: 'uid-1', enabled: false, termsText: 'Bedingungen', privacyLink: null, noticeDays: 2, longestDays: 14,
-    horizonMonths: 12, defaultMaxPerRequest: 10, notifyMemberIds: [], embedOrigins: ['https://ff.example'], guestRetentionDays: null,
+    horizonMonths: 12, defaultMaxPerRequest: 10, notifyMemberIds: [], embedOrigins: ['https://ff.example'], guestRetentionDays: null, depositCapCents: null,
 }
 
 /** The settings of the public rental as the page edits and saves them. */
@@ -24,7 +24,7 @@ describe('rental settings draft', () => {
         expect(draft.notify).toBe('managers')
         expect(rentalSettingsChangeOf(draft)).toEqual({
             enabled: false, termsText: 'Bedingungen', privacyLink: null, noticeDays: 2, longestDays: 14, horizonMonths: 12,
-            defaultMaxPerRequest: 10, guestRetentionDays: null, notifyMemberIds: [],
+            defaultMaxPerRequest: 10, guestRetentionDays: null, depositCapCents: null, notifyMemberIds: [],
             embedOrigins: ['https://ff.example', 'https://www.ff.example'],
         })
         expect(rentalSettingsChangeOf({...draft, notify: 'members'}).notifyMemberIds).toEqual([4])

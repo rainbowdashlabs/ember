@@ -25,6 +25,7 @@ import java.sql.SQLException;
  * @param maxPerRequest how many one request may ask for at most, or {@code null} for no limit
  * @param longestDays   how many days one loan of the gear may last at most, or {@code null} for the station's bound
  * @param position      where the gear stands in the list of this level
+ * @param depositCents  the deposit one piece of the gear asks, in cents, or {@code null} for none
  */
 public record LendingTerms(
         int id,
@@ -36,12 +37,13 @@ public record LendingTerms(
         LinePrice price,
         @Nullable Integer maxPerRequest,
         @Nullable Integer longestDays,
-        int position) {
+        int position,
+        @Nullable Integer depositCents) {
 
     /** The columns {@link #map(Row)} reads. */
     public static final String COLUMNS =
             "id, station_id, audience, inventory_id, art_id, item_id, price_day_cents, price_weekend_cents, price_week_cents, "
-                    + "price_rental_cents, price_note, max_per_request, longest_days, position";
+                    + "price_rental_cents, price_note, max_per_request, longest_days, position, deposit_cents";
 
     /** Reads one row. */
     public static LendingTerms map(Row row) throws SQLException {
@@ -60,7 +62,8 @@ public record LendingTerms(
                         row.getString("price_note")),
                 row.getObject("max_per_request", Integer.class),
                 row.getObject("longest_days", Integer.class),
-                row.getInt("position"));
+                row.getInt("position"),
+                row.getObject("deposit_cents", Integer.class));
     }
 
     /** The level of gear the terms are written for. */

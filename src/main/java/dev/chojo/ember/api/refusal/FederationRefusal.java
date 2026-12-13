@@ -616,11 +616,11 @@ public enum FederationRefusal implements Refusal {
     LENDING_TERMS_NOT_FOR_PARTNERS(
             152, HttpStatus.BAD_REQUEST, "Partner stations borrow without prices, so nothing was saved"),
 
-    /** A price below zero or a maximum per request below one. */
+    /** A price or a deposit below zero or a maximum per request below one. */
     LENDING_TERMS_OUT_OF_RANGE(
             154,
             HttpStatus.BAD_REQUEST,
-            "A price cannot be below zero and a maximum per request has to be at least one, so nothing was saved"),
+            "A price or a deposit cannot be below zero and a maximum per request has to be at least one, so nothing was saved"),
 
     /** A lending level that is not partners, members or the public. */
     LENDING_AUDIENCE_UNKNOWN(
@@ -860,7 +860,11 @@ public enum FederationRefusal implements Refusal {
     LENDING_TERMS_PRICE_MIXED(
             241,
             HttpStatus.BAD_REQUEST,
-            "A loan is priced either flat or by its length, not both, so nothing was saved");
+            "A loan is priced either flat or by its length, not both, so nothing was saved"),
+
+    /** A maximum deposit per loan below zero. */
+    LENDING_DEPOSIT_CAP_INVALID(
+            242, HttpStatus.BAD_REQUEST, "The most deposit a loan asks cannot be below zero, so nothing was saved");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

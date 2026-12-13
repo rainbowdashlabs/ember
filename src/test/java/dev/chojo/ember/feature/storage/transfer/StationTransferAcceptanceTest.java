@@ -1739,7 +1739,7 @@ class StationTransferAcceptanceTest extends RepositoryTestBase {
         itemCustodyService.lendToBorrower(tent, loan.id());
         new RentalSettingsRepository()
                 .save(new RentalSettings(
-                        source.id(), false, "", null, 2, 14, 12, 10, List.of(borrower.id()), List.of(), null));
+                        source.id(), false, "", null, 2, 14, 12, 10, List.of(borrower.id()), List.of(), null, null));
 
         String token = rawToken(exportService.createTransferToken(source.id()));
         var importResult = importService.startRemoteImport(baseUrl, token);

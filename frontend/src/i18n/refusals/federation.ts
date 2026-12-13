@@ -164,7 +164,7 @@ export default {
     'X-150': 'Geteilt werden kann nur mit Föderationsgruppen, in denen die Organisation Mitglied ist, es wurde nichts gespeichert',
     'X-151': 'Nur ein Angebot für Partner-Organisationen kann einzelne Partner oder Gruppen nennen, es wurde nichts gespeichert',
     'X-152': 'Partner-Organisationen leihen ohne Preise, es wurde nichts gespeichert',
-    'X-154': 'Ein Preis kann nicht unter null liegen und die Höchstzahl pro Anfrage muss mindestens eins sein, es wurde nichts gespeichert',
+    'X-154': 'Ein Preis oder eine Kaution kann nicht unter null liegen und die Höchstzahl pro Anfrage muss mindestens eins sein, es wurde nichts gespeichert',
     'X-155': 'Wähle als Stufe Partner-Organisationen, Mitglieder oder die Öffentlichkeit',
     'X-160': 'Eine Ausleihe braucht mindestens eine Position, es wurde nichts gespeichert',
     'X-161': 'Jede Position braucht mindestens ein Stück, es wurde nichts gespeichert',
@@ -221,4 +221,5 @@ export default {
     'X-239': 'Die längste Dauer ist mindestens ein Tag und höchstens ein Jahr',
     'X-240': 'Nur der Text eines Mietvertrags kann die Gegenstände einer Ausleihe auflisten',
     'X-241': 'Ein Preis gilt entweder pauschal für die ganze Ausleihe oder nach Dauer, nicht beides; es wurde nichts gespeichert',
+    'X-242': 'Die höchste Kaution je Ausleihe kann nicht unter null liegen; es wurde nichts gespeichert',
 }

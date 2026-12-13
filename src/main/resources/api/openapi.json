@@ -48020,7 +48020,7 @@
     },
     "/api/v1/lending/settings" : {
       "get" : {
-        "summary" : "How the station lends in general: the longest one of its loans may last",
+        "summary" : "How the station lends in general: the longest one of its loans may last and the most deposit one loan to a member asks",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -48035,7 +48035,7 @@
         }
       },
       "put" : {
-        "summary" : "Sets the longest one of the station's loans may last",
+        "summary" : "Sets the longest one of the station's loans may last and the most deposit one loan to a member asks",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -77483,6 +77483,10 @@
           },
           "remove" : {
             "type" : "boolean"
+          },
+          "depositCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -98835,6 +98839,10 @@
           "longestDays" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "memberDepositCapCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -98844,9 +98852,13 @@
           "longestDays" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "memberDepositCapCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "longestDays" ]
+        "required" : [ "longestDays", "memberDepositCapCents" ]
       },
       "LendingStatus" : {
         "type" : "string",
@@ -98892,9 +98904,13 @@
           "position" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "depositCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "stationId", "audience", "inventoryId", "artId", "itemId", "price", "maxPerRequest", "longestDays", "position" ]
+        "required" : [ "id", "stationId", "audience", "inventoryId", "artId", "itemId", "price", "maxPerRequest", "longestDays", "position", "depositCents" ]
       },
       "LentOutItem" : {
         "type" : "object",
@@ -113573,9 +113589,13 @@
           "guestRetentionDays" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "depositCapCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "stationId", "enabled", "termsText", "privacyLink", "noticeDays", "longestDays", "horizonMonths", "defaultMaxPerRequest", "notifyMemberIds", "embedOrigins", "guestRetentionDays" ]
+        "required" : [ "stationId", "enabled", "termsText", "privacyLink", "noticeDays", "longestDays", "horizonMonths", "defaultMaxPerRequest", "notifyMemberIds", "embedOrigins", "guestRetentionDays", "depositCapCents" ]
       },
       "ReopenYearRequest" : {
         "type" : "object",
@@ -117343,6 +117363,10 @@
             }
           },
           "guestRetentionDays" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "depositCapCents" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           }
@@ -121756,6 +121780,10 @@
             "format" : "int32"
           },
           "position" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "depositCents" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           }

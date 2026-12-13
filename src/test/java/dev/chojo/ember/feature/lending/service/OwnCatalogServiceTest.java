@@ -124,19 +124,19 @@ class OwnCatalogServiceTest extends RepositoryTestBase {
                 LendingAudience.MEMBERS,
                 ShareLevel.INVENTORY,
                 benches,
-                new TermsChange(null, null, null, 500, "Abholung am Gerätehaus", null, null, null));
+                new TermsChange(null, null, null, 500, "Abholung am Gerätehaus", null, null, null, null));
         terms.set(
                 lender.id(),
                 LendingAudience.MEMBERS,
                 ShareLevel.ART,
                 bench,
-                new TermsChange(null, null, null, null, null, 1, null, null));
+                new TermsChange(null, null, null, null, null, 1, null, null, null));
         terms.set(
                 lender.id(),
                 LendingAudience.PUBLIC,
                 ShareLevel.INVENTORY,
                 benches,
-                new TermsChange(5000, null, null, null, null, null, null, null));
+                new TermsChange(5000, null, null, null, null, null, null, null, null));
     }
 
     @AfterAll
@@ -186,7 +186,7 @@ class OwnCatalogServiceTest extends RepositoryTestBase {
                 LendingAudience.MEMBERS,
                 ShareLevel.ART,
                 table,
-                new TermsChange(300, null, null, null, null, null, null, null));
+                new TermsChange(300, null, null, null, null, null, null, null, null));
         int seat = artRepo.create(garnitures, "Sitzbank", "", 1).id();
         artRepo.setArt(
                 seat,
@@ -198,7 +198,7 @@ class OwnCatalogServiceTest extends RepositoryTestBase {
                 LendingAudience.MEMBERS,
                 ShareLevel.INVENTORY,
                 garnitures,
-                new TermsChange(null, null, null, 800, null, null, null, null));
+                new TermsChange(null, null, null, 800, null, null, null, null, null));
         try {
             var inherited = own.products(lender.id(), "Sitzbank", null, null).products().stream()
                     .filter(found -> found.product().inventoryId() == garnitures)
@@ -329,6 +329,7 @@ class OwnCatalogServiceTest extends RepositoryTestBase {
                 priceCents == null ? LinePrice.NONE : LinePrice.of(PriceUnit.PER_DAY, priceCents, null),
                 maxPerRequest,
                 null,
-                0);
+                0,
+                null);
     }
 }

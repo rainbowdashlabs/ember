@@ -3140,3 +3140,48 @@ ALTER TABLE ember_schema.lending_terms
 
 COMMENT ON COLUMN ember_schema.lending_terms.longest_days IS
     'How many days one loan of this gear may last at most for this audience, replacing the station''s bound, or NULL for the station''s.';
+
+-- Lending: a deposit per piece at the level of the members and of the public, capped per request by the station, and what became of the deposit of a loan.
+
+ALTER TABLE ember_schema.lending_terms
+    ADD COLUMN deposit_cents INTEGER NULL,
+    ADD CONSTRAINT lending_terms_deposit CHECK (deposit_cents IS NULL OR deposit_cents >= 0);
+
+COMMENT ON COLUMN ember_schema.lending_terms.deposit_cents IS
+    'The deposit one piece of this gear asks of this audience, in cents, or NULL for none.';
+
+ALTER TABLE ember_schema.lending_settings
+    ADD COLUMN member_deposit_cap_cents INTEGER NULL,
+    ADD CONSTRAINT lending_settings_member_deposit_cap CHECK (member_deposit_cap_cents IS NULL OR member_deposit_cap_cents >= 0);
+
+COMMENT ON COLUMN ember_schema.lending_settings.member_deposit_cap_cents IS
+    'The most deposit one loan to a member asks, in cents, or NULL for no cap.';
+
+ALTER TABLE ember_schema.lending_rental_settings
+    ADD COLUMN deposit_cap_cents INTEGER NULL,
+    ADD CONSTRAINT lending_rental_settings_deposit_cap CHECK (deposit_cap_cents IS NULL OR deposit_cap_cents >= 0);
+
+COMMENT ON COLUMN ember_schema.lending_rental_settings.deposit_cap_cents IS
+    'The most deposit one loan to a guest asks, in cents, or NULL for no cap.';
+
+ALTER TABLE ember_schema.lending_request
+    ADD COLUMN deposit_cents          INTEGER   NULL,
+    ADD COLUMN deposit_received_at    TIMESTAMP NULL,
+    ADD COLUMN deposit_returned_cents INTEGER   NULL,
+    ADD COLUMN deposit_kept_cents     INTEGER   NULL,
+    ADD COLUMN deposit_note           TEXT      NULL,
+    ADD CONSTRAINT lending_request_deposit CHECK (deposit_cents IS NULL OR deposit_cents >= 0),
+    ADD CONSTRAINT lending_request_deposit_settled CHECK (
+        (deposit_returned_cents IS NULL OR deposit_returned_cents >= 0)
+            AND (deposit_kept_cents IS NULL OR deposit_kept_cents >= 0));
+
+COMMENT ON COLUMN ember_schema.lending_request.deposit_cents IS
+    'The deposit the loan asks, in cents, fixed when it was asked for, or NULL for none.';
+COMMENT ON COLUMN ember_schema.lending_request.deposit_received_at IS
+    'When the lender took the deposit in at the handout, or NULL while it was not taken.';
+COMMENT ON COLUMN ember_schema.lending_request.deposit_returned_cents IS
+    'How much of the deposit went back to the borrower at the return, in cents, or NULL before the return.';
+COMMENT ON COLUMN ember_schema.lending_request.deposit_kept_cents IS
+    'How much of the deposit the lender kept at the return, in cents, or NULL before the return.';
+COMMENT ON COLUMN ember_schema.lending_request.deposit_note IS
+    'Why part of the deposit was kept, or NULL.';

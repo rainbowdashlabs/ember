@@ -129,7 +129,7 @@ class GuestLoanServiceTest extends RepositoryTestBase {
                 LendingAudience.PUBLIC,
                 ShareLevel.ART,
                 tentKind,
-                new TermsChange(null, null, null, 2500, "Pfand 50 EUR", null, null, null));
+                new TermsChange(null, null, null, 2500, "Pfand 50 EUR", null, null, null, null));
     }
 
     @BeforeEach
@@ -260,7 +260,7 @@ class GuestLoanServiceTest extends RepositoryTestBase {
                 LendingAudience.PUBLIC,
                 ShareLevel.ART,
                 tentKind,
-                new TermsChange(null, null, null, 2500, "Pfand 50 EUR", null, 21, null));
+                new TermsChange(null, null, null, 2500, "Pfand 50 EUR", null, 21, null, null));
         try {
             assertEquals(
                     first,
@@ -271,7 +271,7 @@ class GuestLoanServiceTest extends RepositoryTestBase {
                     LendingAudience.PUBLIC,
                     ShareLevel.ART,
                     tentKind,
-                    new TermsChange(null, null, null, 2500, "Pfand 50 EUR", null, null, null));
+                    new TermsChange(null, null, null, 2500, "Pfand 50 EUR", null, null, null, null));
         }
     }
 

@@ -94,7 +94,15 @@ class LendingTermsServiceTest extends RepositoryTestBase {
     private static TermsChange price(int cents, PriceUnit unit) {
         var price = LinePrice.of(unit, cents, null);
         return new TermsChange(
-                price.dayCents(), price.weekendCents(), price.weekCents(), price.rentalCents(), null, null, null, null);
+                price.dayCents(),
+                price.weekendCents(),
+                price.weekCents(),
+                price.rentalCents(),
+                null,
+                null,
+                null,
+                null,
+                null);
     }
 
     @Test
@@ -146,7 +154,7 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                 LendingAudience.MEMBERS,
                 ShareLevel.ITEM,
                 itemId,
-                new TermsChange(null, null, null, null, "  Pfand 50 EUR bar  ", 2, null, 3));
+                new TermsChange(null, null, null, null, "  Pfand 50 EUR bar  ", 2, null, 3, null));
 
         var rows = service.list(owner.id(), LendingAudience.MEMBERS);
         assertEquals(1, rows.size());
@@ -178,7 +186,7 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                 LendingAudience.PUBLIC,
                 ShareLevel.ITEM,
                 itemId,
-                new TermsChange(300, 700, 1500, null, "Kaution", null, null, null));
+                new TermsChange(300, 700, 1500, null, "Kaution", null, null, null, null));
 
         assertEquals(
                 new LinePrice(300, 700, 1500, null, "Kaution"),
@@ -190,10 +198,50 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                         LendingAudience.PUBLIC,
                         ShareLevel.ITEM,
                         itemId,
-                        new TermsChange(300, null, null, 4000, null, null, null, null)));
+                        new TermsChange(300, null, null, 4000, null, null, null, null, null)));
         assertEquals(
                 new LinePrice(300, 700, 1500, null, "Kaution"),
                 service.list(owner.id(), LendingAudience.PUBLIC).getFirst().price());
+    }
+
+    /**
+     * A row keeps the deposit one piece asks, whatever it is priced by; a bulk price leaves it alone, a bulk deposit
+     * changes it and leaves the price alone, and a deposit below zero is refused.
+     */
+    @Test
+    void aRowKeepsItsDepositPerPiece() {
+        service.set(
+                owner.id(),
+                LendingAudience.PUBLIC,
+                ShareLevel.ITEM,
+                itemId,
+                new TermsChange(null, null, null, 4000, null, null, null, null, 2500));
+        service.applyAll(
+                owner.id(),
+                LendingAudience.PUBLIC,
+                List.of(new BulkTermsChange(
+                        ShareLevel.ITEM, itemId, null, null, null, 5000, null, null, null, false, null)));
+
+        var row = service.list(owner.id(), LendingAudience.PUBLIC).getFirst();
+        assertEquals(2500, row.depositCents());
+        assertEquals(5000, row.price().rentalCents());
+
+        service.applyAll(
+                owner.id(),
+                LendingAudience.PUBLIC,
+                List.of(new BulkTermsChange(
+                        ShareLevel.ITEM, itemId, null, null, null, null, null, null, null, false, 3000)));
+        var changed = service.list(owner.id(), LendingAudience.PUBLIC).getFirst();
+        assertEquals(3000, changed.depositCents());
+        assertEquals(5000, changed.price().rentalCents());
+        refused(
+                FederationRefusal.LENDING_TERMS_OUT_OF_RANGE,
+                () -> service.set(
+                        owner.id(),
+                        LendingAudience.PUBLIC,
+                        ShareLevel.ITEM,
+                        itemId,
+                        new TermsChange(null, null, null, null, null, null, null, null, -1)));
     }
 
     @Test
@@ -215,7 +263,7 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                         LendingAudience.PUBLIC,
                         ShareLevel.ITEM,
                         itemId,
-                        new TermsChange(null, null, null, null, null, 0, null, null)));
+                        new TermsChange(null, null, null, null, null, 0, null, null, null)));
         assertEquals(FederationRefusal.LENDING_TERMS_OUT_OF_RANGE, zero.refusal());
         for (int longest : new int[] {0, 366}) {
             var period = assertThrows(
@@ -225,7 +273,7 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                             LendingAudience.PUBLIC,
                             ShareLevel.ITEM,
                             itemId,
-                            new TermsChange(null, null, null, null, null, null, longest, null)));
+                            new TermsChange(null, null, null, null, null, null, longest, null, null)));
             assertEquals(FederationRefusal.LENDING_TERMS_OUT_OF_RANGE, period.refusal(), "longest " + longest);
         }
     }
@@ -250,8 +298,9 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                 owner.id(),
                 LendingAudience.PUBLIC,
                 List.of(
-                        new BulkTermsChange(ShareLevel.ART, artId, null, 700, null, null, null, 10, null, false),
-                        new BulkTermsChange(ShareLevel.ITEM, itemId, null, null, null, null, null, null, null, true)));
+                        new BulkTermsChange(ShareLevel.ART, artId, null, 700, null, null, null, 10, null, false, null),
+                        new BulkTermsChange(
+                                ShareLevel.ITEM, itemId, null, null, null, null, null, null, null, true, null)));
 
         var rows = service.list(owner.id(), LendingAudience.PUBLIC);
         assertEquals(1, rows.size());
@@ -268,9 +317,19 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                         LendingAudience.PUBLIC,
                         List.of(
                                 new BulkTermsChange(
-                                        ShareLevel.ART, artId, null, 700, null, null, null, null, null, false),
+                                        ShareLevel.ART, artId, null, 700, null, null, null, null, null, false, null),
                                 new BulkTermsChange(
-                                        ShareLevel.ITEM, itemId, -1, null, null, null, null, null, null, false))));
+                                        ShareLevel.ITEM,
+                                        itemId,
+                                        -1,
+                                        null,
+                                        null,
+                                        null,
+                                        null,
+                                        null,
+                                        null,
+                                        false,
+                                        null))));
         assertTrue(service.list(owner.id(), LendingAudience.PUBLIC).isEmpty());
     }
 
@@ -333,12 +392,13 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                 LendingAudience.MEMBERS,
                 ShareLevel.ITEM,
                 itemId,
-                new TermsChange(100, null, null, null, "Pfand", 4, 30, 7));
+                new TermsChange(100, null, null, null, "Pfand", 4, 30, 7, null));
 
         service.applyAll(
                 owner.id(),
                 LendingAudience.MEMBERS,
-                List.of(new BulkTermsChange(ShareLevel.ITEM, itemId, null, null, 250, null, null, null, null, false)));
+                List.of(new BulkTermsChange(
+                        ShareLevel.ITEM, itemId, null, null, 250, null, null, null, null, false, null)));
 
         var row = service.list(owner.id(), LendingAudience.MEMBERS).getFirst();
         assertEquals(new LinePrice(100, null, 250, null, "Pfand"), row.price());
@@ -355,12 +415,13 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                 LendingAudience.MEMBERS,
                 ShareLevel.ITEM,
                 itemId,
-                new TermsChange(100, null, null, null, null, null, null, null));
+                new TermsChange(100, null, null, null, null, null, null, null, null));
 
         service.applyAll(
                 owner.id(),
                 LendingAudience.MEMBERS,
-                List.of(new BulkTermsChange(ShareLevel.ITEM, itemId, null, null, null, 250, null, null, null, false)));
+                List.of(new BulkTermsChange(
+                        ShareLevel.ITEM, itemId, null, null, null, 250, null, null, null, false, null)));
         assertEquals(
                 new LinePrice(null, null, null, 250, null),
                 service.list(owner.id(), LendingAudience.MEMBERS).getFirst().price());
@@ -368,7 +429,8 @@ class LendingTermsServiceTest extends RepositoryTestBase {
         service.applyAll(
                 owner.id(),
                 LendingAudience.MEMBERS,
-                List.of(new BulkTermsChange(ShareLevel.ITEM, itemId, null, 700, null, null, null, null, null, false)));
+                List.of(new BulkTermsChange(
+                        ShareLevel.ITEM, itemId, null, 700, null, null, null, null, null, false, null)));
         assertEquals(
                 new LinePrice(null, 700, null, null, null),
                 service.list(owner.id(), LendingAudience.MEMBERS).getFirst().price());
@@ -381,7 +443,7 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                 LendingAudience.PUBLIC,
                 ShareLevel.ART,
                 artId,
-                new TermsChange(100, null, null, null, null, null, null, 5));
+                new TermsChange(100, null, null, null, null, null, null, 5, null));
         service.set(owner.id(), LendingAudience.PUBLIC, ShareLevel.ART, artId, price(200, PriceUnit.PER_DAY));
 
         assertEquals(
@@ -399,7 +461,7 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                 LendingAudience.PUBLIC,
                 ShareLevel.ITEM,
                 itemId,
-                new TermsChange(null, null, null, null, " ", null, null, null));
+                new TermsChange(null, null, null, null, " ", null, null, null, null));
 
         assertEquals(null, removed);
         assertEquals(
@@ -419,8 +481,10 @@ class LendingTermsServiceTest extends RepositoryTestBase {
                 owner.id(),
                 LendingAudience.PUBLIC,
                 List.of(
-                        new BulkTermsChange(ShareLevel.ITEM, itemId, null, 800, null, null, null, null, null, false),
-                        new BulkTermsChange(ShareLevel.ART, artId, null, null, null, null, null, null, null, false)));
+                        new BulkTermsChange(
+                                ShareLevel.ITEM, itemId, null, 800, null, null, null, null, null, false, null),
+                        new BulkTermsChange(
+                                ShareLevel.ART, artId, null, null, null, null, null, null, null, false, null)));
 
         var rows = service.list(owner.id(), LendingAudience.PUBLIC);
         assertEquals(1, rows.size());

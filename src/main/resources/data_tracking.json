@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:301c4532cf1eece3bec5f3ae0420d497ee5c97570bbec2e0d666d93b57f2ed59",
-  "generatedAt": "2026-12-12T01:31:09Z",
+  "schemaHash": "sha256:9bdbf80c86e4c3c8ba655d1c770532bd6dde3db77e7f7b35c11088cee68410cd",
+  "generatedAt": "2026-12-13T13:11:29Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -29590,7 +29590,7 @@
     "lending_rental_settings": {
       "feature": "lending",
       "scope": "STATION",
-      "tableHash": "sha256:3d1aae754567e569025c30d48cb24ac8d1de14cc852ed2a77e8506950b74163e",
+      "tableHash": "sha256:243aab7a5f6f15a4ea256f6bbe3b7c812ca3485047d23274c18cdc0e0e76e58f",
       "columns": [
         {
           "name": "station_id",
@@ -29668,6 +29668,13 @@
           "nullable": false,
           "verified": true,
           "description": "When the settings last changed."
+        },
+        {
+          "name": "deposit_cap_cents",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The most deposit one loan to a guest asks, in cents, or NULL for no cap."
         }
       ],
       "foreignKeys": [
@@ -29704,7 +29711,7 @@
     "lending_request": {
       "feature": "lending",
       "scope": "STATION",
-      "tableHash": "sha256:c39d5d0113d51938b6cb663c9c935e407fb22733afd4f7a348715830de1558e3",
+      "tableHash": "sha256:f2c7c8376f92fa6b817219b5b6b25308a290a8633174236704425e333d9c1f9b",
       "columns": [
         {
           "name": "id",
@@ -29886,6 +29893,41 @@
           "nullable": true,
           "verified": true,
           "description": "The address an invoice for a loan to a guest goes to, as the guest gave it or a lending manager completed it; NULL until known. An invoice is issued only with one."
+        },
+        {
+          "name": "deposit_cents",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The deposit the loan asks, in cents, fixed when it was asked for, or NULL for none."
+        },
+        {
+          "name": "deposit_received_at",
+          "type": "timestamp",
+          "nullable": true,
+          "verified": true,
+          "description": "When the lender took the deposit in at the handout, or NULL while it was not taken."
+        },
+        {
+          "name": "deposit_returned_cents",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "How much of the deposit went back to the borrower at the return, in cents, or NULL before the return."
+        },
+        {
+          "name": "deposit_kept_cents",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "How much of the deposit the lender kept at the return, in cents, or NULL before the return."
+        },
+        {
+          "name": "deposit_note",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Why part of the deposit was kept, or NULL."
         }
       ],
       "foreignKeys": [
@@ -30276,7 +30318,7 @@
     "lending_settings": {
       "feature": "lending",
       "scope": "STATION",
-      "tableHash": "sha256:c7a89785e33e5ffc068b2be65a5ed641158abf34f1a8e6c4fad7ee46b817bda3",
+      "tableHash": "sha256:f35c6dd5e043169d9aa422e6f06da4b1bde734a1526035fb9f1c957250bb71f0",
       "columns": [
         {
           "name": "station_id",
@@ -30298,6 +30340,13 @@
           "nullable": false,
           "verified": true,
           "description": "When the settings last changed."
+        },
+        {
+          "name": "member_deposit_cap_cents",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The most deposit one loan to a member asks, in cents, or NULL for no cap."
         }
       ],
       "foreignKeys": [
@@ -30328,7 +30377,7 @@
     "lending_terms": {
       "feature": "lending",
       "scope": "STATION",
-      "tableHash": "sha256:fe06591c63e67426a8eb6af8638c9088cc9a585209ff0832ef51d8242d39dfdd",
+      "tableHash": "sha256:15683808d167b70a0085375bf1fa93fef7004e1ba3c09e3f4324cf18942c194e",
       "columns": [
         {
           "name": "id",
@@ -30427,6 +30476,13 @@
           "nullable": true,
           "verified": true,
           "description": "How many days one loan of this gear may last at most for this audience, replacing the station's bound, or NULL for the station's."
+        },
+        {
+          "name": "deposit_cents",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The deposit one piece of this gear asks of this audience, in cents, or NULL for none."
         }
       ],
       "foreignKeys": [
