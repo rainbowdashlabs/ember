@@ -69,11 +69,17 @@ describe('the finance setup checklist', () => {
         expect(wrapper.get('[data-step="reimburse"]').text()).toContain('Erstattungen beantragen')
     })
 
-    it('stays on the setup page once everything is done, and leaves the overview then', async () => {
+    it('shrinks to a line on the setup page once everything is done, unfolds on a click, and leaves the overview then', async () => {
         api.getFinanceChecklist.mockResolvedValue(DONE)
 
-        expect((await checklist()).find('[data-testid="finance-setup-checklist"]').exists()).toBe(true)
-        expect((await checklist(true)).find('[data-testid="finance-setup-checklist"]').exists()).toBe(false)
+        const setup = await checklist()
+        expect(setup.get('[data-testid="finance-setup-done"]').text()).toContain('Alles eingerichtet.')
+        expect(setup.find('[data-testid="finance-setup-checklist"]').exists()).toBe(false)
+        await setup.get('[data-testid="finance-setup-done"]').trigger('click')
+        expect(setup.find('[data-testid="finance-setup-checklist"]').exists()).toBe(true)
+        const overview = await checklist(true)
+        expect(overview.find('[data-testid="finance-setup-checklist"]').exists()).toBe(false)
+        expect(overview.find('[data-testid="finance-setup-done"]').exists()).toBe(false)
     })
 
     it('shows nothing and asks nothing of a reader who does not manage finances', async () => {
@@ -100,6 +106,8 @@ describe('the finance setup checklist', () => {
         await flushPromises()
 
         expect(api.getFinanceChecklist).toHaveBeenCalledTimes(2)
+        expect(wrapper.find('[data-testid="finance-setup-done"]').exists()).toBe(true)
+        await wrapper.get('[data-testid="finance-setup-done"]').trigger('click')
         expect(wrapper.get('[data-step="bookkeepers"]').attributes('data-done')).toBe('true')
     })
 })
