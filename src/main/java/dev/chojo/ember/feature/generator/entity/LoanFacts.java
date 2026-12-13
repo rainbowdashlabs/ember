@@ -22,6 +22,8 @@ import java.util.List;
  * @param occasion       what the gear is for, empty where nothing was given
  * @param lines          what is lent, in the order of the loan
  * @param pieces         the pieces handed out for it, empty before any is set aside
+ * @param priced         what the loan charges, as an invoice's positions with what they add up to, or null while it
+ *                       charges nothing
  */
 public record LoanFacts(
         String borrowerName,
@@ -31,11 +33,25 @@ public record LoanFacts(
         LocalDate dateTo,
         String occasion,
         List<Line> lines,
-        List<Piece> pieces) {
+        List<Piece> pieces,
+        FinanceFacts.@Nullable Invoice priced) {
 
     public LoanFacts {
         lines = List.copyOf(lines);
         pieces = List.copyOf(pieces);
+    }
+
+    /** A loan that charges nothing. */
+    public LoanFacts(
+            String borrowerName,
+            @Nullable String billingAddress,
+            @Nullable String phone,
+            LocalDate dateFrom,
+            LocalDate dateTo,
+            String occasion,
+            List<Line> lines,
+            List<Piece> pieces) {
+        this(borrowerName, billingAddress, phone, dateFrom, dateTo, occasion, lines, pieces, null);
     }
 
     /**

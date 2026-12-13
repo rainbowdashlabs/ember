@@ -41,6 +41,7 @@ import CodeBlockCell from './cells/CodeBlockCell.vue'
 import SignatureCell from './cells/SignatureCell.vue'
 import FillInCell from './cells/FillInCell.vue'
 import FinancePositionsCell from './cells/FinancePositionsCell.vue'
+import LoanLinesCell from './cells/LoanLinesCell.vue'
 import CalloutEditor from './editors/CalloutEditor.vue'
 import QuoteEditor from './editors/QuoteEditor.vue'
 import DividerEditor from './editors/DividerEditor.vue'
@@ -52,6 +53,7 @@ import CountdownEditor from './editors/CountdownEditor.vue'
 import PartnerStationsEditor from './editors/PartnerStationsEditor.vue'
 import FinanceBudgetsEditor from './editors/FinanceBudgetsEditor.vue'
 import FinancePositionsEditor from './editors/FinancePositionsEditor.vue'
+import LoanLinesEditor from './editors/LoanLinesEditor.vue'
 import RentalCatalogEditor from './editors/RentalCatalogEditor.vue'
 import StatsCounterEditor from './editors/StatsCounterEditor.vue'
 import TabsEditor from './editors/TabsEditor.vue'
@@ -157,6 +159,7 @@ export const LAYOUT_CELLS: Record<LayoutKindName, LayoutCell> = {
     SIGNATURE: {render: part(SignatureCell, 'content'), editor: part(SignatureEditor, 'content')},
     FILL_IN: {render: part(FillInCell), editor: part(FillInEditor)},
     FINANCE_POSITIONS: {render: part(FinancePositionsCell), editor: part(FinancePositionsEditor)},
+    LOAN_LINES: {render: part(LoanLinesCell), editor: part(LoanLinesEditor)},
     RENTAL_CATALOG: {render: part(RentalCatalogCell, 'stationUid'), editor: part(RentalCatalogEditor, 'stationUid')},
 }
 

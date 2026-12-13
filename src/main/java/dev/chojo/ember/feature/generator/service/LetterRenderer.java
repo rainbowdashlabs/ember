@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.LetterContent;
 import dev.chojo.ember.feature.generator.entity.LetterEdgeLink;
 import dev.chojo.ember.feature.generator.entity.LetterEdgePart;
+import dev.chojo.ember.feature.generator.entity.LoanFacts;
 import dev.chojo.ember.feature.generator.entity.MemberView;
 import dev.chojo.ember.feature.generator.entity.PlaceholderTokens;
 import dev.chojo.ember.feature.generator.entity.SignerCaptions;
@@ -132,6 +133,9 @@ public class LetterRenderer {
      * @param date       the day the document is dated
      * @param invoice    the positions of an invoice, which the positions block prints as a table; null for any other
      *                   document and for a look at a template, where the block prints its columns over sample rows
+     * @param loan       the loan a rental agreement is drawn for, whose items the items block prints;
+     *                   null for any other document, where the block prints nothing, and for a look at a template,
+     *                   where it prints sample items
      */
     public record LetterJob(
             Owner owner,
@@ -145,7 +149,53 @@ public class LetterRenderer {
             boolean showLabels,
             SignerCaptions signers,
             LocalDate date,
-            FinanceFacts.@Nullable Invoice invoice) {
+            FinanceFacts.@Nullable Invoice invoice,
+            @Nullable LoanFacts loan) {
+
+        /**
+         * What a letter drawn for no loan is rendered from.
+         *
+         * @param owner      the station or the association that keeps the letter
+         * @param stationId  the station the letter is drawn at, or null
+         * @param title      the title the PDF carries
+         * @param letter     the letter
+         * @param view       what of the letter the member it is for sees
+         * @param language   the language the letter is set in
+         * @param values     the value of every placeholder that has one
+         * @param labels     the words for every placeholder
+         * @param showLabels whether a placeholder without a value shows its label
+         * @param signers    the names printed under the signature fields
+         * @param date       the day the document is dated
+         * @param invoice    the positions of an invoice, or null
+         */
+        public LetterJob(
+                Owner owner,
+                @Nullable Integer stationId,
+                String title,
+                LetterContent letter,
+                MemberView view,
+                DocumentLanguage language,
+                Map<String, String> values,
+                Map<String, String> labels,
+                boolean showLabels,
+                SignerCaptions signers,
+                LocalDate date,
+                FinanceFacts.@Nullable Invoice invoice) {
+            this(
+                    owner,
+                    stationId,
+                    title,
+                    letter,
+                    view,
+                    language,
+                    values,
+                    labels,
+                    showLabels,
+                    signers,
+                    date,
+                    invoice,
+                    null);
+        }
 
         /**
          * What a letter without positions is rendered from.
@@ -307,6 +357,13 @@ public class LetterRenderer {
                     @Override
                     public Map<String, Object> positions(ContentCell cell) {
                         return PositionTable.of(job.invoice(), job.language());
+                    }
+
+                    @Override
+                    public @Nullable Map<String, Object> loanLines(ContentCell cell) {
+                        if (job.showLabels()) return LoanLineTable.of(null, job.language());
+                        var loan = job.loan();
+                        return loan == null ? null : LoanLineTable.of(loan, job.language());
                     }
 
                     private String textFile(int index, ContentCell cell) {

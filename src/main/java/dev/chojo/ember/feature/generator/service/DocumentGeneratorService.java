@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.generator.entity.FieldStatements;
 import dev.chojo.ember.feature.generator.entity.FinanceFacts;
 import dev.chojo.ember.feature.generator.entity.GenerationContext;
 import dev.chojo.ember.feature.generator.entity.LetterContent;
+import dev.chojo.ember.feature.generator.entity.LoanFacts;
 import dev.chojo.ember.feature.generator.entity.MemberView;
 import dev.chojo.ember.feature.generator.entity.MissingValue;
 import dev.chojo.ember.feature.generator.entity.PdfContent;
@@ -156,6 +157,7 @@ public class DocumentGeneratorService {
      * @param answers   what the template's questions were answered with, by the key of the question, as an
      *                  answer is sent; empty where it asks nothing
      * @param invoice   the positions of an invoice a letter prints as a table, null for every other document
+     * @param loan      the loan whose items a letter prints as a table, null for a document drawn for no loan
      */
     public record Prepared(
             Source source,
@@ -166,7 +168,8 @@ public class DocumentGeneratorService {
             SignerCaptions signers,
             List<MissingValue> missing,
             Map<String, String> answers,
-            FinanceFacts.@Nullable Invoice invoice) {
+            FinanceFacts.@Nullable Invoice invoice,
+            @Nullable LoanFacts loan) {
 
         /**
          * What a document other than an invoice is drawn from.
@@ -189,7 +192,7 @@ public class DocumentGeneratorService {
                 SignerCaptions signers,
                 List<MissingValue> missing,
                 Map<String, String> answers) {
-            this(source, stationId, view, resolved, issuer, signers, missing, answers, null);
+            this(source, stationId, view, resolved, issuer, signers, missing, answers, null, null);
         }
     }
 
@@ -542,7 +545,8 @@ public class DocumentGeneratorService {
                 false,
                 prepared.signers(),
                 today,
-                prepared.invoice()));
+                prepared.invoice(),
+                prepared.loan()));
         return new Rendered(drawn.pdf(), title, fileName(source, values), prepared.resolved(), drawn.unprintable());
     }
 
@@ -709,7 +713,8 @@ public class DocumentGeneratorService {
                 SignerCaptions.roles(source.language()),
                 missing,
                 answers,
-                invoiceOf(context));
+                invoiceOf(context),
+                context.loan());
     }
 
     private static FinanceFacts.@Nullable Invoice invoiceOf(GenerationContext context) {
@@ -825,6 +830,7 @@ public class DocumentGeneratorService {
                         true,
                         SignerCaptions.roles(source.language()),
                         () -> today(stationId),
+                        null,
                         null));
     }
 
@@ -1006,7 +1012,8 @@ public class DocumentGeneratorService {
             boolean showLabels,
             SignerCaptions signers,
             Supplier<LocalDate> today,
-            FinanceFacts.@Nullable Invoice invoice) {}
+            FinanceFacts.@Nullable Invoice invoice,
+            @Nullable LoanFacts loan) {}
 
     /** What a template is drawn with, read once for as many documents as are drawn from it. */
     private sealed interface Drawing permits LetterDrawing, PdfDrawing {
@@ -1038,7 +1045,8 @@ public class DocumentGeneratorService {
                     sheet.showLabels(),
                     sheet.signers(),
                     sheet.today().get(),
-                    sheet.invoice());
+                    sheet.invoice(),
+                    sheet.loan());
             return new PdfStamper.Stamped(letters.render(job, setting), List.of());
         }
     }

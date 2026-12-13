@@ -52,6 +52,16 @@ describe('the block editor of a letter', () => {
         expect(letterBlockOptions(withPositions, LetterPart.BODY).allowedKinds).not.toContain(CellContentType.FINANCE_POSITIONS)
     })
 
+    it('offers the items table in the body of a rental agreement template only', () => {
+        const withItems = {
+            ...catalogue,
+            parts: [{part: LetterPart.BODY, maxColumns: 3, kinds: [...LETTERHEAD_KINDS, CellContentType.LOAN_LINES]}],
+        }
+
+        expect(letterBlockOptions({...withItems, rentalAgreement: true}, LetterPart.BODY).allowedKinds).toContain(CellContentType.LOAN_LINES)
+        expect(letterBlockOptions({...withItems, invoice: true}, LetterPart.BODY).allowedKinds).not.toContain(CellContentType.LOAN_LINES)
+    })
+
     it('offers the signers the kind of template takes on a signature line', () => {
         const rental = [SignatureRole.BORROWER, SignatureRole.ISSUER]
 

@@ -850,7 +850,11 @@ public enum FederationRefusal implements Refusal {
 
     /** A longest period below one day or above a year. */
     LENDING_LONGEST_PERIOD_INVALID(
-            239, HttpStatus.BAD_REQUEST, "The longest period is one day at least and a year at most");
+            239, HttpStatus.BAD_REQUEST, "The longest period is one day at least and a year at most"),
+
+    /** A table of a loan's items in a template that draws no rental agreement, or outside a letter's body. */
+    LENDING_LOAN_LINES_OUTSIDE_AGREEMENT(
+            240, HttpStatus.BAD_REQUEST, "Only the body of a rental agreement can list the items of a loan");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

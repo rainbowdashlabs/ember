@@ -1021,8 +1021,12 @@ class DocumentTemplateServiceTest extends RepositoryTestBase {
         assertEquals(LetterPart.BODY, body.part());
         assertEquals(3, body.maxColumns());
         assertEquals(
-                List.of(CellContentType.SIGNATURE, CellContentType.FILL_IN, CellContentType.FINANCE_POSITIONS),
-                body.kinds().subList(body.kinds().size() - 3, body.kinds().size()));
+                List.of(
+                        CellContentType.SIGNATURE,
+                        CellContentType.FILL_IN,
+                        CellContentType.FINANCE_POSITIONS,
+                        CellContentType.LOAN_LINES),
+                body.kinds().subList(body.kinds().size() - 4, body.kinds().size()));
     }
 
     @Test

@@ -35,6 +35,7 @@ import dev.chojo.ember.feature.lending.entity.LoanLine;
 import dev.chojo.ember.feature.lending.repository.LendingAgreementRepository;
 import dev.chojo.ember.feature.lending.repository.LendingGuestRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
+import dev.chojo.ember.feature.lending.repository.LoanChargeRepository;
 import dev.chojo.ember.feature.lending.repository.LoanDocumentRepository;
 import dev.chojo.ember.feature.lending.service.RentalAgreements.AgreementSettingsChange;
 import dev.chojo.ember.feature.lending.service.RentalAgreements.GuestSigning;
@@ -131,7 +132,8 @@ class RentalAgreementSigningTest extends GeneratorTestBase {
                 wiring.generator(),
                 wiring.generation(),
                 memberDocumentRepo,
-                wiring.documents());
+                wiring.documents(),
+                new LoanChargeRepository());
         versions = new SealedVersionRepository();
         var keyRepo = new SigningKeyRepository();
         var wrap = new SigningKeyWrap(SECRET);

@@ -219,4 +219,5 @@ export default {
     'X-225': 'Der Mietvertrag wurde neu erstellt. Lies den neuen und unterschreibe diesen',
     'X-238': 'Eine Ausleihe dauert hier höchstens so lange',
     'X-239': 'Die längste Dauer ist mindestens ein Tag und höchstens ein Jahr',
+    'X-240': 'Nur der Text eines Mietvertrags kann die Gegenstände einer Ausleihe auflisten',
 }

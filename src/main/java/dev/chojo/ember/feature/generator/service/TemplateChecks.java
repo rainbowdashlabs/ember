@@ -175,8 +175,11 @@ public class TemplateChecks {
         var content = content(owner, request, existing);
         if (financeKind.drawsFinance() && signs(content)) throw FinanceRefusal.FINANCE_TEMPLATE_SIGNING.raise();
         requireSignersFit(financeKind, content);
-        if (financeKind != TemplateFinanceKind.INVOICE && listsPositions(content)) {
+        if (financeKind != TemplateFinanceKind.INVOICE && lists(content, CellContentType.FINANCE_POSITIONS)) {
             throw FinanceRefusal.FINANCE_POSITIONS_OUTSIDE_INVOICE.raise();
+        }
+        if (financeKind != TemplateFinanceKind.RENTAL_AGREEMENT && lists(content, CellContentType.LOAN_LINES)) {
+            throw FederationRefusal.LENDING_LOAN_LINES_OUTSIDE_AGREEMENT.raise();
         }
         int cooldown = Objects.requireNonNullElse(request.cooldownDays(), DEFAULT_COOLDOWN_DAYS);
         if (cooldown < 0) throw DocumentRefusal.DOCUMENT_TEMPLATE_COOLDOWN_NEGATIVE.raise();
@@ -276,12 +279,15 @@ public class TemplateChecks {
         };
     }
 
-    /** Whether a template's letter prints an invoice's positions, which only an invoice has. */
-    private static boolean listsPositions(TemplateContent content) {
+    /**
+     * Whether a template's letter holds a block of a kind: an invoice's positions, which only an invoice has, or a
+     * loan's items, which only a rental agreement has, as an invoice for a loan lists its charges as positions.
+     */
+    private static boolean lists(TemplateContent content, CellContentType type) {
         return content instanceof LetterContent letter
                 && Stream.of(letter.header(), letter.footer(), letter.body())
                         .flatMap(LetterContent::blocks)
-                        .anyMatch(cell -> cell.contentType() == CellContentType.FINANCE_POSITIONS);
+                        .anyMatch(cell -> cell.contentType() == type);
     }
 
     /**

@@ -108,6 +108,14 @@ final class LetterLayout {
         default Map<String, Object> positions(ContentCell cell) {
             return Map.of();
         }
+
+        /**
+         * @param cell the block listing a loan's items
+         * @return how the table of items is drawn, or null where the document is drawn for no loan
+         */
+        default @Nullable Map<String, Object> loanLines(ContentCell cell) {
+            return null;
+        }
     }
 
     private final MemberView view;
@@ -255,6 +263,7 @@ final class LetterLayout {
                 yield visible ? fillIn(number, cell) : null;
             }
             case FINANCE_POSITIONS -> visible ? blocks.positions(cell) : null;
+            case LOAN_LINES -> visible ? blocks.loanLines(cell) : null;
             case NESTED_ROWS -> {
                 var nested = cell.config() instanceof CellConfig.NestedRowsConfig config
                         ? rows(ContentRows.read(config.rows()), visible)

@@ -189,6 +189,11 @@ public final class TemplateRequestBuilder {
         return block(CellContentType.FINANCE_POSITIONS, "", null);
     }
 
+    /** The table of a loan's items, which has no settings. */
+    public static BlockCellRequest loanLines() {
+        return block(CellContentType.LOAN_LINES, "", null);
+    }
+
     /** A block of any kind with no settings. */
     static BlockCellRequest block(CellContentType type, String content, @Nullable RestrictionAudience audience) {
         return new BlockCellRequest(
