@@ -90724,9 +90724,13 @@
           },
           "source" : {
             "$ref" : "#/components/schemas/QuizReportSource"
+          },
+          "reportedBy" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "questionId", "reporterName", "note", "createdAt", "source" ]
+        "required" : [ "id", "questionId", "reporterName", "note", "createdAt", "source", "reportedBy" ]
       },
       "QuizQuestionRequest" : {
         "type" : "object",

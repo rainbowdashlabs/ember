@@ -26,7 +26,7 @@ import static dev.chojo.ember.util.sql.SqlSupport.insertReturning;
 @Singleton
 public class QuizQuestionReportRepository {
     private static final String REPORT_COLUMNS =
-            "r.id, r.question_id, m.display_name AS reporter_name, r.note, r.created_at, r.source";
+            "r.id, r.question_id, m.id AS reported_by, r.note, r.created_at, r.source";
 
     public QuizQuestionReport create(int questionId, Integer memberId, String note) {
         return create(questionId, memberId, note, QuizReportSource.MEMBER);

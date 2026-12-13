@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.refusal.QuizRefusal;
+import dev.chojo.ember.feature.members.service.MemberNameResolver;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionReport;
 import dev.chojo.ember.feature.quiz.repository.QuizQuestionReportRepository;
 import jakarta.inject.Inject;
@@ -31,10 +32,12 @@ public class QuizQuestionReportService {
     public static final int MAX_NOTE_LENGTH = 2000;
 
     private final QuizQuestionReportRepository reportRepository;
+    private final MemberNameResolver names;
 
     @Inject
-    public QuizQuestionReportService(QuizQuestionReportRepository reportRepository) {
+    public QuizQuestionReportService(QuizQuestionReportRepository reportRepository, MemberNameResolver names) {
         this.reportRepository = reportRepository;
+        this.names = names;
     }
 
     /**
@@ -51,11 +54,27 @@ public class QuizQuestionReportService {
 
         var report = reportRepository.create(questionId, memberId, trimmed);
         log.info("Question {} was reported by member {}", questionId, memberId);
-        return report;
+        return named(report);
     }
 
+    /**
+     * The open notes on the questions of one catalog, oldest first, each under what its reporter is called now.
+     *
+     * @param catalogId the catalog
+     * @return the notes
+     */
     public List<QuizQuestionReport> findByCatalog(int catalogId) {
-        return reportRepository.findByCatalog(catalogId);
+        return reportRepository.findByCatalog(catalogId).stream()
+                .map(this::named)
+                .toList();
+    }
+
+    /** A note under what its reporter is called now, empty for an AI finding or a member who has left. */
+    private QuizQuestionReport named(QuizQuestionReport report) {
+        Integer member = report.reportedBy();
+        if (member == null) return report;
+        String name = names.called(member);
+        return report.named(name == null ? "" : name);
     }
 
     public Optional<Integer> findCatalogOfReport(int reportId) {

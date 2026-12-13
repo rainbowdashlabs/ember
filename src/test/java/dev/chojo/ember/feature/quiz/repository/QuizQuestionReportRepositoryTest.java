@@ -24,6 +24,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -67,12 +68,12 @@ class QuizQuestionReportRepositoryTest extends RepositoryTestBase {
 
     @Test
     @Order(1)
-    void createNamesTheReporter() {
+    void createKeepsTheReporter() {
         var report = quizQuestionReportRepo.create(questionId, member.id(), "Die Antwort stimmt nicht.");
 
         assertEquals(questionId, report.questionId());
         assertEquals("Die Antwort stimmt nicht.", report.note());
-        assertEquals(member.displayName(), report.reporterName());
+        assertEquals(member.id(), report.reportedBy());
         reportId = report.id();
     }
 
@@ -82,7 +83,7 @@ class QuizQuestionReportRepositoryTest extends RepositoryTestBase {
     void createWithoutAMemberIsAnonymous() {
         var report = quizQuestionReportRepo.create(questionId, null, "Anonym gemeldet.");
 
-        assertEquals("", report.reporterName());
+        assertNull(report.reportedBy());
         assertTrue(quizQuestionReportRepo.delete(report.id()));
     }
 

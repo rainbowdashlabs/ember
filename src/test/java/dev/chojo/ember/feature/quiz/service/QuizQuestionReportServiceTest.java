@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.feature.members.service.MemberNameResolver;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionReport;
 import dev.chojo.ember.feature.quiz.entity.QuizReportSource;
 import dev.chojo.ember.feature.quiz.repository.QuizQuestionReportRepository;
@@ -34,19 +35,33 @@ class QuizQuestionReportServiceTest {
 
     private QuizQuestionReportRepository repository;
     private QuizQuestionReportService service;
+    private MemberNameResolver names;
 
     @BeforeEach
     void setUp() {
         repository = mock(QuizQuestionReportRepository.class);
-        service = new QuizQuestionReportService(repository);
+        names = mock(MemberNameResolver.class);
+        when(names.called(7)).thenReturn("Mia Muster");
+        service = new QuizQuestionReportService(repository, names);
         when(repository.create(anyInt(), any(), anyString()))
                 .thenAnswer(i -> new QuizQuestionReport(
-                        1,
-                        i.getArgument(0),
-                        "Wer auch immer",
-                        i.getArgument(2),
-                        Instant.EPOCH,
-                        QuizReportSource.MEMBER));
+                        1, i.getArgument(0), "", i.getArgument(2), Instant.EPOCH, QuizReportSource.MEMBER, 7));
+    }
+
+    /** A note carries what its reporter is called now, and an AI finding or a member who left none. */
+    @Test
+    void aNoteCarriesWhatItsReporterIsCalled() {
+        assertEquals("Mia Muster", service.report(42, 7, "Unklar").reporterName());
+
+        when(repository.findByCatalog(3))
+                .thenReturn(List.of(
+                        new QuizQuestionReport(2, 42, "", "Unklar", Instant.EPOCH, QuizReportSource.MEMBER, 7),
+                        new QuizQuestionReport(3, 42, "", "Doppelt", Instant.EPOCH, QuizReportSource.AI, null)));
+        assertEquals(
+                List.of("Mia Muster", ""),
+                service.findByCatalog(3).stream()
+                        .map(QuizQuestionReport::reporterName)
+                        .toList());
     }
 
     @Test
@@ -117,7 +132,7 @@ class QuizQuestionReportServiceTest {
 
     @Test
     void listsTheOpenNotesOfACatalog() {
-        var open = List.of(new QuizQuestionReport(1, 42, "Nora", "Veraltet", Instant.EPOCH, QuizReportSource.MEMBER));
+        var open = List.of(new QuizQuestionReport(1, 42, "", "Veraltet", Instant.EPOCH, QuizReportSource.AI, null));
         when(repository.findByCatalog(5)).thenReturn(open);
 
         assertEquals(open, service.findByCatalog(5));
