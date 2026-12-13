@@ -27,9 +27,11 @@ export interface OfferRow {
 export type ShareChoice = 'none' | 'inherit' | 'all' | 'some' | 'withheld'
 
 /** The filters the offer page offers. */
-export type OfferFilter = 'all' | 'offered' | 'notOffered' | 'noDescription' | 'noPicture'
+export type OfferFilter = 'all' | 'offered' | 'notOffered' | LendingAudience | 'noDescription' | 'noPicture'
 
-export const OFFER_FILTERS: readonly OfferFilter[] = ['all', 'offered', 'notOffered', 'noDescription', 'noPicture']
+export const OFFER_FILTERS: readonly OfferFilter[] = [
+    'all', 'offered', 'notOffered', LendingAudience.PARTNERS, LendingAudience.MEMBERS, LendingAudience.PUBLIC, 'noDescription', 'noPicture',
+]
 
 /** The choice a rule written at one level stands for. */
 export function choiceOf(share: OfferShare | null, target: ShareTarget): ShareChoice {
@@ -49,14 +51,6 @@ export function choicesFor(target: ShareTarget, audience: LendingAudience = Lend
 
 /** The three levels the station offers gear at, in the order the offer page lists them. */
 export const LENDING_AUDIENCES: readonly LendingAudience[] = [LendingAudience.PARTNERS, LendingAudience.MEMBERS, LendingAudience.PUBLIC]
-
-/** What the offer page shows of one level beside the one it edits: how each row is offered there. */
-export type LevelMarks = ReadonlyMap<string, ShareChoice>
-
-/** How every row of an offer is offered, by row key. */
-export function choicesByRow(products: readonly OfferProduct[]): LevelMarks {
-    return new Map(products.flatMap(rowsOf).map(row => [row.key, choiceOf(row.share, row.target)]))
-}
 
 /** The row key the terms of an inventory, a kind or a piece belong to. */
 export function termsRowKey(terms: LendingTerms): string {
@@ -83,11 +77,6 @@ export function inheritedTerms(row: OfferRow, terms: ReadonlyMap<string, Lending
 /** Whether a level has terms of its own; partners lend without terms. */
 export function hasTerms(audience: LendingAudience): boolean {
     return audience !== LendingAudience.PARTNERS
-}
-
-/** The other level with terms, whose price a row shows beside its own. */
-export function otherTermsAudience(audience: LendingAudience): LendingAudience {
-    return audience === LendingAudience.MEMBERS ? LendingAudience.PUBLIC : LendingAudience.MEMBERS
 }
 
 /**
@@ -118,10 +107,18 @@ export function rowsOf(product: OfferProduct): OfferRow[] {
     return rows
 }
 
-export function matchesFilter(product: OfferProduct, filter: OfferFilter): boolean {
+/**
+ * Whether a product shows under a filter: offered at any of the three levels, at none, at one level named, or
+ * lacking a text or a photo.
+ */
+export function matchesFilter(product: OfferProduct, filter: OfferFilter, levels: OfferLevels): boolean {
+    const offeredAt = (audience: LendingAudience) => levels.offered.get(audience)?.has(product.inventoryId) ?? false
     switch (filter) {
-        case 'offered': return product.offered
-        case 'notOffered': return !product.offered
+        case 'offered': return LENDING_AUDIENCES.some(offeredAt)
+        case 'notOffered': return !LENDING_AUDIENCES.some(offeredAt)
+        case LendingAudience.PARTNERS:
+        case LendingAudience.MEMBERS:
+        case LendingAudience.PUBLIC: return offeredAt(filter)
         case 'noDescription': return !product.description.trim()
         case 'noPicture': return !product.pictureKey
         default: return true
@@ -129,22 +126,46 @@ export function matchesFilter(product: OfferProduct, filter: OfferFilter): boole
 }
 
 /**
- * The level the offer page edits, with what it shows of the other two: how each row is offered there, the terms of
- * the edited level, and for the members or the public the other one's terms.
+ * How the station offers its rows at all three levels at once: the rule of every row and which products are on offer,
+ * per level, and the terms of the members and the public by row.
  */
-export interface OfferLevel {
-    audience: LendingAudience
-    others: readonly {audience: LendingAudience; marks: LevelMarks}[]
-    terms: ReadonlyMap<string, LendingTerms>
-    otherTerms: {audience: LendingAudience; terms: ReadonlyMap<string, LendingTerms>} | null
+export interface OfferLevels {
+    shares: ReadonlyMap<LendingAudience, ReadonlyMap<string, OfferShare | null>>
+    offered: ReadonlyMap<LendingAudience, ReadonlySet<number>>
+    terms: ReadonlyMap<LendingAudience, ReadonlyMap<string, LendingTerms>>
 }
 
-/** The partner level alone, with nothing known of the others, as the help centre shows a card. */
-export function partnerLevel(): OfferLevel {
-    return {audience: LendingAudience.PARTNERS, others: [], terms: new Map(), otherTerms: null}
+/** Nothing known of any level, as the help centre shows a card from its own sample. */
+export function noLevels(): OfferLevels {
+    return {shares: new Map(), offered: new Map(), terms: new Map()}
 }
 
-/** Whether a choice puts the row on offer at its level. */
-export function offersAt(choice: ShareChoice): boolean {
-    return choice === 'all' || choice === 'some'
+/**
+ * The levels as the offer of each reads them.
+ *
+ * @param offers the offer of each level, as the station reads it
+ * @param terms  the terms of the members and the public
+ */
+export function levelsOf(
+    offers: ReadonlyMap<LendingAudience, readonly OfferProduct[]>,
+    terms: ReadonlyMap<LendingAudience, readonly LendingTerms[]>,
+): OfferLevels {
+    const entries = [...offers.entries()]
+    return {
+        shares: new Map(entries.map(([audience, products]) =>
+            [audience, new Map(products.flatMap(rowsOf).map(row => [row.key, row.share]))])),
+        offered: new Map(entries.map(([audience, products]) =>
+            [audience, new Set(products.filter(product => product.offered).map(product => product.inventoryId))])),
+        terms: new Map([...terms.entries()].map(([audience, list]) => [audience, termsByRow(list)])),
+    }
+}
+
+/**
+ * The rule of a row at one level: what that level's offer read, and where nothing was read the row's own, as the help
+ * centre's sample carries it for the partners.
+ */
+export function shareAt(row: OfferRow, audience: LendingAudience, levels: OfferLevels): OfferShare | null {
+    const read = levels.shares.get(audience)
+    if (read) return read.get(row.key) ?? null
+    return audience === LendingAudience.PARTNERS ? row.share : null
 }

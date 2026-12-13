@@ -1041,7 +1041,7 @@ export default {
         },
         'inventory-lending-offer': {
             title: 'Angebot',
-            subtitle: 'Was diese Organisation ihren Partnern zum Ausleihen anbietet',
+            subtitle: 'Was diese Organisation Partnern, Mitgliedern und der Öffentlichkeit zum Ausleihen anbietet',
         },
         'inventory-lending-catalog': {
             title: 'Katalog',
@@ -8489,6 +8489,9 @@ export default {
             all: 'Alle',
             offered: 'Angeboten',
             notOffered: 'Nicht angeboten',
+            PARTNERS: 'An Partner',
+            MEMBERS: 'An Mitglieder',
+            PUBLIC: 'Öffentlich',
             noDescription: 'Ohne Beschreibung',
             noPicture: 'Ohne Foto',
         },
@@ -8536,7 +8539,7 @@ export default {
         partners: 'Partnerorganisationen',
         empty: 'Kein Inventar passt zum Filter.',
         summaryTitle: 'Angebot',
-        summaryOffered: '{count} Produkte angeboten',
+        summaryOffered: '{count} Produkte an Partner angeboten',
         summaryNoDescription: '{count} ohne Beschreibung',
         summaryNoPicture: '{count} ohne Foto',
         audienceLabel: 'Verleihstufe',
@@ -8564,6 +8567,8 @@ export default {
             PUBLIC: 'Der Öffentlichkeit',
         },
         levelMark: '{level}: {state}',
+        levelEditFor: '{level}: Angebot von {name} festlegen',
+        bulkLevel: 'Für wen die Auswahl gilt',
         markState: {
             none: 'nicht angeboten',
             inherit: 'wie darüber',

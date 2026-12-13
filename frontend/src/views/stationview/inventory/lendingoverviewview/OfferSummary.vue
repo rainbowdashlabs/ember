@@ -7,6 +7,7 @@
 import {useI18n} from 'vue-i18n'
 import {RouterLink} from 'vue-router'
 import SubHeader from '@/components/typography/SubHeader.vue'
+import {LendingAudience} from '@/api/generated/schema'
 import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
 
 /** How much the station offers and how much of it partners see without a text or photo, leading into the catalog. */
@@ -26,7 +27,7 @@ function link(filter: string) {
   <section class="space-y-1" data-testid="lending-overview-offer">
     <SubHeader>{{ t('lendingOffer.summaryTitle') }}</SubHeader>
     <ul class="space-y-1 text-sm">
-      <li><RouterLink :to="link('offered')" class="hover:underline">{{ t('lendingOffer.summaryOffered', {count: summary.offered}) }}</RouterLink></li>
+      <li><RouterLink :to="link(LendingAudience.PARTNERS)" class="hover:underline">{{ t('lendingOffer.summaryOffered', {count: summary.offered}) }}</RouterLink></li>
       <li v-if="summary.noDescription > 0">
         <RouterLink :to="link('noDescription')" class="text-primary hover:underline">{{ t('lendingOffer.summaryNoDescription', {count: summary.noDescription}) }}</RouterLink>
       </li>

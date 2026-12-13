@@ -5,6 +5,7 @@
  */
 <script lang="ts" setup>
 import {ref, useId} from 'vue'
+import SelectionToggleButton from '@/components/button/SelectionToggleButton.vue'
 import {useI18n} from 'vue-i18n'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import ErrorButton from '@/components/button/ErrorButton.vue'
@@ -21,22 +22,23 @@ import {useAsyncAction} from '@/composables/useAsyncAction'
 import * as termsApi from '@/api/lendingTerms'
 import {LendingAudience, type ShareChange} from '@/api/generated/schema'
 import TermsFields from './TermsFields.vue'
-import {hasTerms, type OfferRow} from './offerRows'
+import {hasTerms, LENDING_AUDIENCES, type OfferRow} from './offerRows'
 import {anyPrice, draftOf, pricesOf} from './termsDraft'
 
 /**
- * What can be done with every selected row at once at one level, sent as one call: offer to everybody at the
+ * What can be done with every selected row at once at one level, chosen first, sent as one call: offer to everybody at the
  * level, offer to chosen partners, withdraw, or for the members and the public give them one price. Withdrawing a
  * product removes its rule, and the server takes back what its kinds and pieces grant with it; single pieces of an
  * inventory of copies keep their rules, which live on the inventory's page. Withdrawing a kind or a piece holds it
  * back. A price set this way leaves each row's note and maximum as they are.
  */
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   rows: OfferRow[]
   partners: {value: string; label: string}[]
-  /** The level the rules and prices are set at. */
-  audience?: LendingAudience
-}>(), {audience: LendingAudience.PARTNERS})
+}>()
+
+/** The level the rules and prices are set at. */
+const audience = ref<LendingAudience>(LendingAudience.PARTNERS)
 
 const emit = defineEmits<{
   done: []
@@ -50,7 +52,7 @@ const priceOpen = ref(false)
 const priceDraft = ref(draftOf(undefined))
 
 const {run, running, failure} = useAsyncAction(async (change: (row: OfferRow) => ShareChange) => {
-  await lending.setSharesInBulk(props.rows.map(change), props.audience)
+  await lending.setSharesInBulk(props.rows.map(change), audience.value)
   pickerOpen.value = false
   emit('done')
 })
@@ -70,7 +72,7 @@ function offerToChosen() {
 
 const {run: setPrice, running: pricing, failure: priceFailure} = useAsyncAction(async () => {
   const prices = pricesOf(priceDraft.value)
-  await termsApi.setTermsInBulk(props.audience, props.rows.map(row => ({level: levelOf(row), id: row.id, ...prices, remove: false})))
+  await termsApi.setTermsInBulk(audience.value, props.rows.map(row => ({level: levelOf(row), id: row.id, ...prices, remove: false})))
   priceOpen.value = false
   emit('done')
 })
@@ -90,6 +92,12 @@ function withdraw() {
 <template>
   <div class="space-y-2 rounded-theme border border-(--border) p-3" data-testid="lending-offer-bulk">
     <MutedText tag="p">{{ rows.length === 1 ? t('lendingOffer.selectedOne') : t('lendingOffer.selected', {count: rows.length}) }}</MutedText>
+    <div class="flex flex-wrap gap-1" role="group" :aria-label="t('lendingOffer.bulkLevel')">
+      <SelectionToggleButton v-for="option in LENDING_AUDIENCES" :key="option" :selected="audience === option"
+                             :data-testid="`lending-offer-bulk-level-${option}`" @toggle="audience = option">
+        {{ t(`lendingOffer.audience.${option}`) }}
+      </SelectionToggleButton>
+    </div>
     <ButtonRow>
       <PrimaryButton :icon="['fas', 'share-nodes']" :disabled="running" @click="offerToAll">{{ t(`lendingOffer.bulkAll.${audience}`) }}</PrimaryButton>
       <SecondaryButton v-if="audience === LendingAudience.PARTNERS" :icon="['fas', 'users']" :disabled="running"
