@@ -4,12 +4,13 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
-import {computed} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import AppIcon from '@/components/display/AppIcon.vue'
 import BaseBadge from '@/components/badge/BaseBadge.vue'
 import BareButton from '@/components/button/BareButton.vue'
-import Popover from '@/components/feedback/Popover.vue'
+import Modal from '@/components/feedback/Modal.vue'
+import LinkButton from '@/components/button/LinkButton.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import type {LendingAudience, LendingTerms, OfferShare} from '@/api/generated/schema'
@@ -23,7 +24,9 @@ import {choiceOf, hasTerms, type ShareChoice} from './offerRows'
  * How one row is offered at one level, as a chip: green with a tick where it is on offer, grey with a cross where it is
  * not, amber where it follows the row above, muted where it is held back. For the members and the public the price
  * stands under it, muted where it comes from the row above. A click opens the level's choices and, for the members and
- * the public, its terms; where the row is only shown the chip opens nothing.
+ * the public, its terms, in a dialog with room for every price field; where the row is only shown the chip opens
+ * nothing. Where the members or the public have no price at all, a link under the chip opens the dialog right at the
+ * prices, so the place to set one is in plain sight.
  */
 const props = withDefaults(defineProps<{
   audience: LendingAudience
@@ -44,6 +47,13 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
+const open = ref(false)
+const pricing = ref(false)
+
+function show(atPrices: boolean) {
+  pricing.value = atPrices
+  open.value = true
+}
 
 const choice = computed(() => choiceOf(props.share, props.target))
 
@@ -79,25 +89,30 @@ const price = computed(() => {
     <BaseBadge v-if="readonly" :bg-class="`gap-1 border ${look.tone}`" :title="t(`lendingOffer.audienceHint.${audience}`)">
       <AppIcon :icon="['fas', look.icon]" class="h-3 w-3"/>{{ label }}
     </BaseBadge>
-    <Popover v-else :label="t(`lendingOffer.audience.${audience}`)" role="dialog" panel-class="w-80 max-w-[calc(100vw-8px)] p-3 space-y-3"
-             :test-id="`lending-offer-level-${audience}`">
-      <template #trigger="{toggle, triggerAttrs}">
-        <BareButton class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap"
+    <BareButton v-else class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap"
                 :class="look.tone" :title="t(`lendingOffer.audienceHint.${audience}`)"
                 :aria-label="t('lendingOffer.levelEditFor', {level: t(`lendingOffer.audience.${audience}`), name: targetName})"
-                :data-testid="`lending-offer-level-${audience}-trigger`" :data-choice="choice" v-bind="triggerAttrs" @click="toggle">
-          <AppIcon :icon="['fas', look.icon]" class="h-3 w-3"/>{{ label }}
-        </BareButton>
-      </template>
-      <SubHeader>{{ t(`lendingOffer.audience.${audience}`) }}</SubHeader>
-      <MutedText tag="p" size="sm">{{ t(`lendingOffer.audienceHint.${audience}`) }}</MutedText>
-      <ShareControl :target="target" :target-id="targetId" :target-name="targetName" :share="share" :under-kind="underKind"
-                    :audience="audience" listed @changed="emit('changed')"/>
-      <TermsEditor v-if="hasTerms(audience)" :target="target" :target-id="targetId" :target-name="targetName" :audience="audience"
-                   :terms="terms" :inherited="inherited" @changed="emit('changed')"/>
-    </Popover>
+                :data-testid="`lending-offer-level-${audience}-trigger`" :data-choice="choice" aria-haspopup="dialog" @click="show(false)">
+      <AppIcon :icon="['fas', look.icon]" class="h-3 w-3"/>{{ label }}
+    </BareButton>
     <MutedText v-if="price" size="sm" :class="{italic: price.inherited}" :data-testid="`lending-offer-price-${audience}`">
       {{ price.text }}
     </MutedText>
+    <LinkButton v-else-if="!readonly && hasTerms(audience)" class="text-xs" :data-testid="`lending-offer-add-price-${audience}`"
+                @click="show(true)">
+      {{ t('lendingOffer.addPrice') }}
+    </LinkButton>
+    <Modal v-if="!readonly" v-model="open" size="lg" mobile-full :data-testid="`lending-offer-level-${audience}`">
+      <div class="space-y-4">
+        <div>
+          <SubHeader>{{ t('lendingOffer.levelTitle', {level: t(`lendingOffer.audience.${audience}`), name: targetName}) }}</SubHeader>
+          <MutedText tag="p" size="sm">{{ t(`lendingOffer.audienceHint.${audience}`) }}</MutedText>
+        </div>
+        <ShareControl :target="target" :target-id="targetId" :target-name="targetName" :share="share" :under-kind="underKind"
+                      :audience="audience" listed @changed="emit('changed')"/>
+        <TermsEditor v-if="hasTerms(audience)" :target="target" :target-id="targetId" :target-name="targetName" :audience="audience"
+                     :terms="terms" :inherited="inherited" :start-editing="pricing" @changed="emit('changed')"/>
+      </div>
+    </Modal>
   </div>
 </template>

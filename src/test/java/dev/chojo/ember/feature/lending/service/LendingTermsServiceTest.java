@@ -26,6 +26,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -84,6 +85,10 @@ class LendingTermsServiceTest extends RepositoryTestBase {
     static void cleanup() {
         stationRepo.delete(owner.id());
         stationRepo.delete(stranger.id());
+    }
+
+    private static void refused(FederationRefusal refusal, Executable call) {
+        assertEquals(refusal, assertThrows(RefusalResponse.class, call).refusal());
     }
 
     private static TermsChange price(int cents, PriceUnit unit) {
@@ -162,18 +167,32 @@ class LendingTermsServiceTest extends RepositoryTestBase {
         assertThrows(RefusalResponse.class, () -> service.list(owner.id(), LendingAudience.PARTNERS));
     }
 
-    /** Every unit keeps its own price, so one row offers a day, a weekend, a week and a whole loan at once. */
+    /**
+     * Every unit of length keeps its own price, so one row offers a day, a weekend and a week at once. A flat price
+     * for the whole loan stands on its own: with a price by length beside it nothing is saved.
+     */
     @Test
-    void aRowKeepsAPricePerUnit() {
+    void aRowKeepsAPricePerUnitOrAFlatPriceButNotBoth() {
         service.set(
                 owner.id(),
                 LendingAudience.PUBLIC,
                 ShareLevel.ITEM,
                 itemId,
-                new TermsChange(300, 700, 1500, 4000, "Kaution", null, null, null));
+                new TermsChange(300, 700, 1500, null, "Kaution", null, null, null));
 
         assertEquals(
-                new LinePrice(300, 700, 1500, 4000, "Kaution"),
+                new LinePrice(300, 700, 1500, null, "Kaution"),
+                service.list(owner.id(), LendingAudience.PUBLIC).getFirst().price());
+        refused(
+                FederationRefusal.LENDING_TERMS_PRICE_MIXED,
+                () -> service.set(
+                        owner.id(),
+                        LendingAudience.PUBLIC,
+                        ShareLevel.ITEM,
+                        itemId,
+                        new TermsChange(300, null, null, 4000, null, null, null, null)));
+        assertEquals(
+                new LinePrice(300, 700, 1500, null, "Kaution"),
                 service.list(owner.id(), LendingAudience.PUBLIC).getFirst().price());
     }
 
@@ -319,13 +338,40 @@ class LendingTermsServiceTest extends RepositoryTestBase {
         service.applyAll(
                 owner.id(),
                 LendingAudience.MEMBERS,
-                List.of(new BulkTermsChange(ShareLevel.ITEM, itemId, null, null, null, 250, null, null, null, false)));
+                List.of(new BulkTermsChange(ShareLevel.ITEM, itemId, null, null, 250, null, null, null, null, false)));
 
         var row = service.list(owner.id(), LendingAudience.MEMBERS).getFirst();
-        assertEquals(new LinePrice(100, null, null, 250, "Pfand"), row.price());
+        assertEquals(new LinePrice(100, null, 250, null, "Pfand"), row.price());
         assertEquals(4, row.maxPerRequest());
         assertEquals(30, row.longestDays());
         assertEquals(7, row.position());
+    }
+
+    /** A bulk flat price takes the place of the prices by length a row had, and a bulk price by length of a flat one. */
+    @Test
+    void aBulkPriceOfTheOtherKindReplacesTheRowsPrices() {
+        service.set(
+                owner.id(),
+                LendingAudience.MEMBERS,
+                ShareLevel.ITEM,
+                itemId,
+                new TermsChange(100, null, null, null, null, null, null, null));
+
+        service.applyAll(
+                owner.id(),
+                LendingAudience.MEMBERS,
+                List.of(new BulkTermsChange(ShareLevel.ITEM, itemId, null, null, null, 250, null, null, null, false)));
+        assertEquals(
+                new LinePrice(null, null, null, 250, null),
+                service.list(owner.id(), LendingAudience.MEMBERS).getFirst().price());
+
+        service.applyAll(
+                owner.id(),
+                LendingAudience.MEMBERS,
+                List.of(new BulkTermsChange(ShareLevel.ITEM, itemId, null, 700, null, null, null, null, null, false)));
+        assertEquals(
+                new LinePrice(null, 700, null, null, null),
+                service.list(owner.id(), LendingAudience.MEMBERS).getFirst().price());
     }
 
     @Test

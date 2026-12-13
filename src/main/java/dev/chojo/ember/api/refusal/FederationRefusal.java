@@ -854,7 +854,13 @@ public enum FederationRefusal implements Refusal {
 
     /** A table of a loan's items in a template that draws no rental agreement, or outside a letter's body. */
     LENDING_LOAN_LINES_OUTSIDE_AGREEMENT(
-            240, HttpStatus.BAD_REQUEST, "Only the body of a rental agreement can list the items of a loan");
+            240, HttpStatus.BAD_REQUEST, "Only the body of a rental agreement can list the items of a loan"),
+
+    /** Terms with a flat price for the whole loan and a price per day, weekend or week at once. */
+    LENDING_TERMS_PRICE_MIXED(
+            241,
+            HttpStatus.BAD_REQUEST,
+            "A loan is priced either flat or by its length, not both, so nothing was saved");
 
     private static final Map<String, FederationRefusal> BY_CODE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(FederationRefusal::code, Function.identity()));

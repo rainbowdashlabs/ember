@@ -61,10 +61,16 @@ public class LendingTermsRepository {
         if (keepMissing) {
             var kept = query("""
                             UPDATE lending_terms
-                            SET price_day_cents = COALESCE(CAST(:price_day_cents AS INTEGER), price_day_cents),
-                                price_weekend_cents = COALESCE(CAST(:price_weekend_cents AS INTEGER), price_weekend_cents),
-                                price_week_cents = COALESCE(CAST(:price_week_cents AS INTEGER), price_week_cents),
-                                price_rental_cents = COALESCE(CAST(:price_rental_cents AS INTEGER), price_rental_cents),
+                            SET price_day_cents = CASE WHEN CAST(:price_rental_cents AS INTEGER) IS NOT NULL THEN NULL
+                                    ELSE COALESCE(CAST(:price_day_cents AS INTEGER), price_day_cents) END,
+                                price_weekend_cents = CASE WHEN CAST(:price_rental_cents AS INTEGER) IS NOT NULL THEN NULL
+                                    ELSE COALESCE(CAST(:price_weekend_cents AS INTEGER), price_weekend_cents) END,
+                                price_week_cents = CASE WHEN CAST(:price_rental_cents AS INTEGER) IS NOT NULL THEN NULL
+                                    ELSE COALESCE(CAST(:price_week_cents AS INTEGER), price_week_cents) END,
+                                price_rental_cents = CASE WHEN COALESCE(CAST(:price_day_cents AS INTEGER),
+                                                                        CAST(:price_weekend_cents AS INTEGER),
+                                                                        CAST(:price_week_cents AS INTEGER)) IS NOT NULL THEN NULL
+                                    ELSE COALESCE(CAST(:price_rental_cents AS INTEGER), price_rental_cents) END,
                                 price_note = COALESCE(CAST(:price_note AS TEXT), price_note),
                                 max_per_request = COALESCE(CAST(:max_per_request AS INTEGER), max_per_request),
                                 longest_days = COALESCE(CAST(:longest_days AS INTEGER), longest_days),

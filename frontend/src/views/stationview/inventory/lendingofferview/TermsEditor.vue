@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
-import {computed, ref} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import ErrorButton from '@/components/button/ErrorButton.vue'
@@ -36,6 +36,8 @@ const props = defineProps<{
   inherited?: LendingTerms
   /** Whether the terms are only shown, as in the help centre. */
   readonly?: boolean
+  /** Whether the fields open right away, as when a price is added from the row. */
+  startEditing?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -64,6 +66,10 @@ function edit() {
   draft.value = draftOf(props.terms)
   open.value = true
 }
+
+watch(() => props.startEditing, starts => {
+  if (starts && !props.readonly) edit()
+}, {immediate: true})
 
 const {run: save, running: saving, failure: saveFailure} = useAsyncAction(async () => {
   await termsApi.setTerms(props.target, props.targetId, props.audience, changeOf(draft.value))
