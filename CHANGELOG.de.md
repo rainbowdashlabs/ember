@@ -8,6 +8,10 @@ Der praktische Teil eines Tests wird als Prüfungsprotokoll gewählt, und der Te
 
 - **Praktischer Teil aus einem Prüfungsprotokoll.** Ein Test mit praktischem Teil wählt jetzt ein Prüfungsprotokoll statt eines vorhandenen Durchlaufs und legt damit einen eigenen Durchlauf an, benannt nach dem Test und datiert auf seinen Beginn. Solange der Durchlauf offen ist, zieht er mit, wenn sich Name oder Beginn des Tests ändern.
 
+### Fehlerbehebungen
+
+- **Wer eine Frage gemeldet hat.** Offene Anmerkungen zu den Fragen eines Katalogs zeigten „Unbekannt“ als Urheber, auch wenn ein Mitglied sie geschrieben hatte. Sie zeigen jetzt den Namen des Mitglieds.
+
 ## v26.28.3
 
 Prüfungsläufe wählen ihre Prüflinge nach Rolle, Gruppe und Tag mit einem Und/Oder-Schalter, und ein offener Lauf nimmt weitere Mitglieder auf oder gibt welche ab. Der Betreuerschlüssel der Anwesenheitsabrechnung rechnet für die erste Gruppe Kinder eine feste Zahl an Betreuern ab.

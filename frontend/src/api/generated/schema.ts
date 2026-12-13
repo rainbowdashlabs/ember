@@ -87679,6 +87679,8 @@ export interface components {
             note: string;
             /** Format: int32 */
             questionId: number;
+            /** Format: int32 */
+            reportedBy: number | null;
             reporterName: string;
             source: components["schemas"]["QuizReportSource"];
         };
