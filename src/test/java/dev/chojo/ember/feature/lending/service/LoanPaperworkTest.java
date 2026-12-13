@@ -101,7 +101,8 @@ class LoanPaperworkTest extends GeneratorTestBase {
                 wiring.generation(),
                 memberDocumentRepo,
                 wiring.documents(),
-                new LoanChargeRepository());
+                new LoanChargeRepository(),
+                new LoanDepositRepository());
 
         manager = stationMemberRepo.create(
                 lender.id(),
@@ -268,7 +269,7 @@ class LoanPaperworkTest extends GeneratorTestBase {
                 "Kegelclub Musterstadt\nAm Markt 2", paperwork.factsOf(loan).billingAddress());
     }
 
-    /** What a loan states: the borrower as the loan keeps them, the guest's phone, the days and the lines. */
+    /** What a loan states: the borrower as the loan keeps them, the guest's phone, the days, the lines and the deposit. */
     @Test
     void theFactsOfALoanComeFromTheLoanAndItsGuest() {
         var loan = guestLoan();
@@ -284,6 +285,10 @@ class LoanPaperworkTest extends GeneratorTestBase {
         assertEquals(1, facts.lines().size());
         assertEquals(2, facts.lines().getFirst().quantity());
         assertEquals(List.of(), facts.pieces());
+        assertNull(facts.depositCents(), "no deposit where the loan asks none");
+
+        new LoanDepositRepository().fix(loan.id(), 3000);
+        assertEquals(3000, paperwork.factsOf(loan).depositCents());
     }
 
     /** The items table of the agreement lists what the loan charges with the total, and before any charge only how many. */

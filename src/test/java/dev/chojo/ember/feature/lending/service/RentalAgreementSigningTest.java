@@ -137,7 +137,8 @@ class RentalAgreementSigningTest extends GeneratorTestBase {
                 wiring.generation(),
                 memberDocumentRepo,
                 wiring.documents(),
-                new LoanChargeRepository());
+                new LoanChargeRepository(),
+                new LoanDepositRepository());
         versions = new SealedVersionRepository();
         var keyRepo = new SigningKeyRepository();
         var wrap = new SigningKeyWrap(SECRET);

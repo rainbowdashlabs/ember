@@ -70,7 +70,10 @@ public final class TemplateLibrary {
             ### 5. Miete und Zahlung
 
             Soweit eine Miete vereinbart ist, ergibt sie sich aus der Aufstellung unter 1. Sie wird nach Rechnung \
-            gezahlt und ist 14 Tage nach Ausstellung der Rechnung fällig.""";
+            gezahlt und ist 14 Tage nach Ausstellung der Rechnung fällig.\
+            {{if(loan.deposit, concat(" Die Kaution beträgt ", loan.deposit, ". Sie wird bei der Übergabe \
+            hinterlegt und bei vollständiger Rückgabe ohne Schäden zurückgezahlt; für Schäden und Verluste \
+            kann sie ganz oder teilweise einbehalten werden."))}}""";
 
     private static final String INVOICE_ADDRESS = """
             {{finance.recipientName}}\\

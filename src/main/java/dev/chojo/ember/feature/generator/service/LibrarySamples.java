@@ -19,6 +19,9 @@ import java.util.List;
  * value of its kind instead of its label.
  */
 final class LibrarySamples {
+    /** The deposit the sample loan asks. */
+    private static final int DEPOSIT_CENTS = 10_000;
+
     private static final String GUEST = "Sportverein Musterstadt e. V.";
     private static final String GUEST_ADDRESS = "Sportplatzweg 1\n12345 Musterstadt";
     private static final long BENCH_CENTS = 500;
@@ -42,7 +45,8 @@ final class LibrarySamples {
                 "Sommerfest",
                 List.of(new LoanFacts.Line("Bierbank", BENCHES), new LoanFacts.Line("Biertisch", TABLES)),
                 List.of(),
-                rental());
+                rental(),
+                DEPOSIT_CENTS);
     }
 
     /** @return what the rental charges: the benches and the tables by the piece, without VAT */

@@ -24,6 +24,7 @@ import java.util.List;
  * @param pieces         the pieces handed out for it, empty before any is set aside
  * @param priced         what the loan charges, as an invoice's positions with what they add up to, or null while it
  *                       charges nothing
+ * @param depositCents   the deposit the loan asks, or null where it asks none
  */
 public record LoanFacts(
         String borrowerName,
@@ -34,7 +35,8 @@ public record LoanFacts(
         String occasion,
         List<Line> lines,
         List<Piece> pieces,
-        FinanceFacts.@Nullable Invoice priced) {
+        FinanceFacts.@Nullable Invoice priced,
+        @Nullable Integer depositCents) {
 
     /** Keeps copies of the lines and the pieces, and a loan that charges nothing as one without a price. */
     public LoanFacts(
@@ -46,7 +48,8 @@ public record LoanFacts(
             String occasion,
             List<Line> lines,
             List<Piece> pieces,
-            FinanceFacts.@Nullable Invoice priced) {
+            FinanceFacts.@Nullable Invoice priced,
+            @Nullable Integer depositCents) {
         this.borrowerName = borrowerName;
         this.billingAddress = billingAddress;
         this.phone = phone;
@@ -56,6 +59,21 @@ public record LoanFacts(
         this.lines = List.copyOf(lines);
         this.pieces = List.copyOf(pieces);
         this.priced = priced;
+        this.depositCents = depositCents;
+    }
+
+    /** A loan without a deposit. */
+    public LoanFacts(
+            String borrowerName,
+            @Nullable String billingAddress,
+            @Nullable String phone,
+            LocalDate dateFrom,
+            LocalDate dateTo,
+            String occasion,
+            List<Line> lines,
+            List<Piece> pieces,
+            FinanceFacts.@Nullable Invoice priced) {
+        this(borrowerName, billingAddress, phone, dateFrom, dateTo, occasion, lines, pieces, priced, null);
     }
 
     /** A loan that charges nothing. */
@@ -68,7 +86,7 @@ public record LoanFacts(
             String occasion,
             List<Line> lines,
             List<Piece> pieces) {
-        this(borrowerName, billingAddress, phone, dateFrom, dateTo, occasion, lines, pieces, null);
+        this(borrowerName, billingAddress, phone, dateFrom, dateTo, occasion, lines, pieces, null, null);
     }
 
     /**

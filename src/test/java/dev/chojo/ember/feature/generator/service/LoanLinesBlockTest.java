@@ -73,6 +73,45 @@ class LoanLinesBlockTest extends GeneratorTestBase {
         assertFalse(text.contains("Gesamtbetrag"), text);
     }
 
+    /** A loan with a deposit shows it as a row of its own under what the loan costs; a loan without one has none. */
+    @Test
+    void aLoanWithADepositShowsItUnderTheTable() throws IOException {
+        String withDeposit = drawn("Mietvertrag Kaution", deposited(PRICED, 5000));
+        assertTrue(withDeposit.contains("Kaution"), withDeposit);
+        assertTrue(withDeposit.contains("50,00"), withDeposit);
+        String unpricedWithDeposit = drawn("Mietvertrag Kaution ohne Preise", deposited(null, 2500));
+        assertTrue(unpricedWithDeposit.contains("25,00"), unpricedWithDeposit);
+        String without = drawn("Mietvertrag ohne Kaution", loan(PRICED));
+        assertFalse(without.contains("Kaution"), without);
+    }
+
+    /** The deposit placeholder prints the amount, and nothing for a loan without one, which counts as no gap. */
+    @Test
+    void theDepositPlaceholderPrintsTheAmountOrNothing() throws IOException {
+        var template = wiring.templates()
+                .create(
+                        wiring.owner(),
+                        letter("Mietvertrag Kautionssatz")
+                                .body(
+                                        List.of(
+                                                row(
+                                                        text(
+                                                                "Gemietet: {{loan.lines}}{{if(loan.deposit, concat(\" Kaution: \", loan.deposit))}}"))))
+                                .financeKind(TemplateFinanceKind.RENTAL_AGREEMENT)
+                                .build(),
+                        Objects.requireNonNull(editor.accountId()));
+        var saved = wiring.templates().requireOwned(wiring.owner(), template.id());
+        String with = render(saved, deposited(null, 4000));
+        assertTrue(with.contains("Kaution: 40,00"), with);
+        var generator = wiring.generator();
+        var prepared = generator.prepareLoan(
+                saved, wiring.station().id(), GenerationContext.forLoan(editor.id(), DocumentIssuer.NONE, loan(null)));
+        assertTrue(prepared.missing().isEmpty(), prepared.missing().toString());
+        String without = Objects.requireNonNull(
+                PdfText.extract(generator.render(prepared).pdf()));
+        assertFalse(without.contains("Kaution"), without);
+    }
+
     @Test
     void thePlainListPrintsEveryItemOnALineOfItsOwn() throws IOException {
         var template = wiring.templates()
@@ -118,6 +157,20 @@ class LoanLinesBlockTest extends GeneratorTestBase {
 
     private static LoanFacts loan(FinanceFacts.@Nullable Invoice priced) {
         return new LoanFacts("Sportverein", null, null, FROM, FROM.plusDays(2), "Sommerfest", LINES, List.of(), priced);
+    }
+
+    private static LoanFacts deposited(FinanceFacts.@Nullable Invoice priced, int depositCents) {
+        return new LoanFacts(
+                "Sportverein",
+                null,
+                null,
+                FROM,
+                FROM.plusDays(2),
+                "Sommerfest",
+                LINES,
+                List.of(),
+                priced,
+                depositCents);
     }
 
     private static String drawn(String name, LoanFacts loan) throws IOException {
