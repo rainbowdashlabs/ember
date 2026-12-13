@@ -172,7 +172,7 @@ test.describe('Station modules', () => {
 
     /**
      * The seeded partner keeps its finances, switched on as if before. While finance is on, its row links to the
-     * finance setup, which opens with the checklist of what is still to do; switched off, the link goes with it.
+     * finance setup, which opens with the checklist of what is still to do, or one line once all is done; switched off, the link goes with it.
      */
     test('finance links to its setup and checklist while it is on', async ({partnerManagerPage: page}) => {
         await page.goto('/org/manage/modules')
@@ -181,7 +181,7 @@ test.describe('Station modules', () => {
 
         await link.click()
         await expect(page).toHaveURL(/\/org\/finance\/setup/)
-        await expect(page.getByTestId('finance-setup-checklist')).toBeVisible()
+        await expect(page.getByTestId('finance-setup-checklist').or(page.getByTestId('finance-setup-done'))).toBeVisible()
 
         await setModule(page, 'FINANCE', false)
         await expect(page.getByTestId('module-finance-setup')).toHaveCount(0)
