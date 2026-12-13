@@ -17804,6 +17804,42 @@
         } ]
       }
     },
+    "/api/v1/document-template-library/{key}/preview" : {
+      "post" : {
+        "summary" : "Draw a template of the library with made-up values, before the station loads it",
+        "tags" : [ "Documents" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PreviewResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "key",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
     "/api/v1/document-template-preview" : {
       "post" : {
         "summary" : "Draw a document template as the editor holds it, for a member or with its placeholders",

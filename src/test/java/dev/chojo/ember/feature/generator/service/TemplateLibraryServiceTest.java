@@ -5,15 +5,19 @@
  */
 package dev.chojo.ember.feature.generator.service;
 
+import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.DocumentRefusal;
 import dev.chojo.ember.api.refusal.FinanceRefusal;
 import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.service.TemplateLibraryService.LibraryEntry;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.owner.Owner;
+import dev.chojo.ember.util.PdfText;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
 
@@ -30,12 +34,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TemplateLibraryServiceTest extends GeneratorTestBase {
     private static Wiring wiring;
     private static TemplateLibraryService library;
+    private static StationMember editor;
     private static int author;
 
     @BeforeAll
     static void setup() {
         wiring = wire("Bibliothek Wache");
-        StationMember editor = wiring.member("library@test.com", "Nora", "Fülling");
+        editor = wiring.member("library@test.com", "Nora", "Fülling");
         author = Objects.requireNonNull(editor.accountId());
         library = new TemplateLibraryService(wiring.templates());
     }
@@ -133,6 +138,36 @@ class TemplateLibraryServiceTest extends GeneratorTestBase {
         assertFalse(wiring.templates()
                 .financeTemplate(station, TemplateFinanceKind.INVOICE)
                 .isPresent());
+    }
+
+    /** Every entry is shown with made-up values, so no value of a loan or a finance document prints as its label. */
+    @Test
+    void everyEntryIsShownWithSampleValues() throws IOException {
+        var session = as(editor, StationPermission.DOCUMENT_TEMPLATE_EDIT);
+        for (var entry : TemplateLibrary.entries()) {
+            var preview = wiring.generation().previewLibrary(session, entry.key());
+            assertTrue(
+                    preview.missing().stream()
+                            .noneMatch(missing -> missing.key().startsWith("loan.")
+                                    || missing.key().startsWith("finance.")),
+                    entry.key() + ": " + preview.missing());
+            String text =
+                    Objects.requireNonNull(PdfText.extract(Base64.getDecoder().decode(preview.pdfBase64())));
+            assertFalse(text.contains("{{"), entry.key() + ": " + text);
+        }
+        String agreement = Objects.requireNonNull(PdfText.extract(Base64.getDecoder()
+                .decode(wiring.generation()
+                        .previewLibrary(session, TemplateLibrary.RENTAL_AGREEMENT)
+                        .pdfBase64())));
+        assertTrue(agreement.contains("Sportverein Musterstadt"), agreement);
+        assertTrue(agreement.contains("Bierbank"), agreement);
+    }
+
+    /** The preview of a key the library does not hold is refused like a template that is not there. */
+    @Test
+    void anUnknownEntryHasNoPreview() {
+        refused(DocumentRefusal.DOCUMENT_TEMPLATE_NOT_HERE, () -> wiring.generation()
+                .previewLibrary(as(editor, StationPermission.DOCUMENT_TEMPLATE_EDIT), "lease-of-the-moon"));
     }
 
     /** A key the library does not hold is refused like a template that is not there. */

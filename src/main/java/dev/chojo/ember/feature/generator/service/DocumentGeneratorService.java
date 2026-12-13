@@ -32,6 +32,7 @@ import dev.chojo.ember.feature.generator.entity.ResolvedValues;
 import dev.chojo.ember.feature.generator.entity.SignatureRole;
 import dev.chojo.ember.feature.generator.entity.SignerCaptions;
 import dev.chojo.ember.feature.generator.entity.TemplateContent;
+import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.entity.TemplateQuestion;
 import dev.chojo.ember.feature.generator.service.pdf.PdfStamper;
 import dev.chojo.ember.feature.restriction.RestrictionAudience;
@@ -652,9 +653,35 @@ public class DocumentGeneratorService {
         ResolvedValues read(int stationId, Set<String> keys, DocumentLanguage language, GenerationContext context);
     }
 
+    /**
+     * Draws a document about no member that is not saved as a template, such as an entry of the template library
+     * before a station loads it, with the values the context states: a rental agreement with the loan's, an invoice
+     * or a donation receipt with the finance document's.
+     *
+     * @param source    the template as drawn
+     * @param kind      which document about no member it draws
+     * @param stationId the station it is drawn for
+     * @param context   who draws it and what it states
+     * @return the document with what is missing
+     */
+    public PreviewResponse previewAboutNoMember(
+            Source source, TemplateFinanceKind kind, int stationId, GenerationContext context) {
+        NoMemberValues reader = kind == TemplateFinanceKind.RENTAL_AGREEMENT
+                ? resolver::forLoan
+                : (station, keys, language, read) ->
+                        resolver.forFinance(station, keys, language, read, PlaceholderContributor.NONE);
+        var prepared = prepareAboutNoMember(source, stationId, context, reader);
+        var rendered = render(prepared);
+        return new PreviewResponse(encode(rendered.pdf()), prepared.missing(), rendered.unprintable(), null);
+    }
+
     private Prepared prepareAboutNoMember(
             DocumentTemplate template, int stationId, GenerationContext context, NoMemberValues reader) {
-        var source = sourceOf(template);
+        return prepareAboutNoMember(sourceOf(template), stationId, context, reader);
+    }
+
+    private Prepared prepareAboutNoMember(
+            Source source, int stationId, GenerationContext context, NoMemberValues reader) {
         var view = NOBODY_IN_PARTICULAR;
         var keys = new LinkedHashSet<>(source.valueKeys(view));
         var asked = QuestionAnswers.askedIn(keys);

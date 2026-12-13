@@ -15,11 +15,12 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import ToggleSetting from '@/components/input/toggle/ToggleSetting.vue'
 import AppLink from '@/components/navigation/AppLink.vue'
+import LibraryLoadButton from '@/components/documents/LibraryLoadButton.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import * as rental from '@/api/lendingRental'
-import type {AgreementSettingsView} from '@/api/generated/schema'
+import {TemplateFinanceKind, type AgreementSettingsView, type DocumentTemplateResponse} from '@/api/generated/schema'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {describeFailure, type Failure} from '@/util/failure'
 
@@ -27,7 +28,8 @@ import {describeFailure, type Failure} from '@/util/failure'
  * Which template the rental agreement of a guest loan is drawn from, and whether the gear is handed out only once the
  * guest has signed it. Only a rental agreement template with a signature line for the borrower can be chosen; one
  * without that line is listed but cannot be picked. Where no template can be chosen, a hint leads to the document
- * templates, where a template of the kind rental agreement is made.
+ * templates, where a template of the kind rental agreement is made, and for an editor of templates to the library's
+ * rental agreement, which once loaded is chosen at once.
  */
 const {t} = useI18n()
 const templateFieldId = useId()
@@ -49,6 +51,16 @@ const {loading, failure} = useAsyncLoader(async (isCurrent) => {
   const read = await rental.getRentalAgreementSettings()
   if (isCurrent()) adopt(read)
 })
+
+async function takeLoaded(template: DocumentTemplateResponse) {
+  saveFailure.value = null
+  try {
+    adopt(await rental.getRentalAgreementSettings())
+    templateId.value = template.id
+  } catch (e) {
+    saveFailure.value = describeFailure(e, t)
+  }
+}
 
 const choosable = computed(() => (view.value?.templates ?? []).some(template => template.asksBorrowerToSign))
 
@@ -75,6 +87,7 @@ async function save() {
         <Alert v-if="!choosable" variant="info" data-testid="rental-agreement-no-template">
           <p>{{ t('lendingRental.agreementNoTemplate') }}</p>
           <AppLink :href="TEMPLATES_ROUTE" :icon="['fas', 'file-signature']">{{ t('lendingRental.agreementToTemplates') }}</AppLink>
+          <LibraryLoadButton :kind="TemplateFinanceKind.RENTAL_AGREEMENT" class="mt-2" @loaded="takeLoaded"/>
         </Alert>
         <div class="space-y-1">
           <FieldLabel :for="templateFieldId">{{ t('lendingRental.agreementTemplate') }}</FieldLabel>

@@ -9,6 +9,8 @@ import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
+import dev.chojo.ember.feature.generator.service.DocumentGenerationService;
+import dev.chojo.ember.feature.generator.service.DocumentGeneratorService.PreviewResponse;
 import dev.chojo.ember.feature.generator.service.TemplateLibraryService;
 import dev.chojo.ember.feature.generator.service.TemplateLibraryService.LibraryEntry;
 import dev.chojo.ember.owner.Owner;
@@ -20,6 +22,7 @@ import java.util.List;
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.json;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -37,6 +40,7 @@ class TemplateLibraryRoutesTest {
     private static final Owner.Station OWNER = new Owner.Station(3);
 
     private TemplateLibraryService library;
+    private DocumentGenerationService generation;
     private RouteHarness harness;
 
     @BeforeEach
@@ -47,7 +51,10 @@ class TemplateLibraryRoutesTest {
                         "rental-agreement", "Mietvertrag", TemplateFinanceKind.RENTAL_AGREEMENT, true, false)));
         when(library.load(eq(OWNER), anyString(), anyInt(), anyBoolean()))
                 .thenReturn(DocumentTemplateRoutesTest.TEMPLATE);
-        harness = RouteHarness.serving(new TemplateLibraryRoutes(library));
+        generation = mock(DocumentGenerationService.class);
+        when(generation.previewLibrary(any(), anyString()))
+                .thenReturn(new PreviewResponse("JVBERi0=", List.of(), List.of(), null));
+        harness = RouteHarness.serving(new TemplateLibraryRoutes(library, generation));
     }
 
     @Test
@@ -64,7 +71,13 @@ class TemplateLibraryRoutesTest {
                     201,
                     client.post(PREFIX + "/document-template-library/rental-agreement", "", editor)
                             .code());
+            assertEquals(
+                    "JVBERi0=",
+                    json(client.post(PREFIX + "/document-template-library/invoice/preview", "", editor))
+                            .path("pdfBase64")
+                            .asString());
         });
+        verify(generation).previewLibrary(any(), eq("invoice"));
         verify(library).entries(OWNER, false);
         verify(library).load(eq(OWNER), eq("rental-agreement"), eq(TestSessions.ACCOUNT_ID), eq(false));
     }
@@ -92,6 +105,10 @@ class TemplateLibraryRoutesTest {
             assertEquals(
                     403,
                     client.post(PREFIX + "/document-template-library/invoice", "", member)
+                            .code());
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/document-template-library/invoice/preview", "", member)
                             .code());
         });
         verify(library, never()).load(eq(OWNER), anyString(), anyInt(), anyBoolean());

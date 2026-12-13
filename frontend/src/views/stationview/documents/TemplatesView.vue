@@ -18,9 +18,11 @@ import TemplateBrowseControls from '@/components/documents/templatepicker/Templa
 import TemplateResults from '@/components/documents/templatepicker/TemplateResults.vue'
 import TemplateTile from '@/components/documents/templatepicker/TemplateTile.vue'
 import {useTemplatePages} from '@/components/documents/templatepicker/useTemplatePages'
-import {DocumentTemplateKind} from '@/api/generated/schema'
+import {DocumentTemplateKind, type DocumentTemplateResponse} from '@/api/generated/schema'
+import {showToast} from '@/util/toast'
 import {templateTarget} from './templatesview/templateTarget'
 import FormImportButton from './templatesview/FormImportButton.vue'
+import TemplateLibraryModal from './templatesview/TemplateLibraryModal.vue'
 import type {TemplateScreens} from './templateScreens'
 import {useTemplateDuplication} from './useTemplateDuplication'
 
@@ -32,7 +34,8 @@ import {useTemplateDuplication} from './useTemplateDuplication'
  * list opens on the templates used last; search, kind and order are answered by the server over every
  * template. Any of them can be duplicated, and the editor opens on the copy. A Word form can be turned
  * into a PDF template whose fields are filled from member data or asked when generating. Documents are generated
- * from them in the document store and on a member's page, not here.
+ * from them in the document store and on a member's page, not here. A station also takes over ready-made templates
+ * from the template library, and the editor opens on the copy.
  */
 const props = defineProps<{
   screens: TemplateScreens
@@ -49,6 +52,13 @@ const filtered = computed(() => browse.search.value.trim() !== '' || browse.kind
 watch(showArchived, () => browse.fromTheStart())
 
 const duplication = useTemplateDuplication(props.screens)
+
+const showLibrary = ref(false)
+
+function openLoaded(template: DocumentTemplateResponse) {
+  showToast(t(template.archivedAt ? 'templateLibrary.loadedArchived' : 'templateLibrary.loaded', {name: template.name}), 'success')
+  router.push({name: props.screens.editRoute, params: {id: template.id}})
+}
 
 function create(kind?: DocumentTemplateKind) {
   router.push({name: props.screens.editRoute, params: {id: 'new'}, query: kind ? {kind} : {}})
@@ -67,6 +77,10 @@ function create(kind?: DocumentTemplateKind) {
             {{ t('documentTemplates.createPdf') }}
           </SecondaryButton>
           <FormImportButton :screens="screens"/>
+          <SecondaryButton v-if="screens.library" :icon="['fas', 'book']" data-testid="template-library-open"
+                           @click="showLibrary = true">
+            {{ t('templateLibrary.open') }}
+          </SecondaryButton>
         </ButtonRow>
         <ToggleSetting v-model="showArchived" :label="t('documentTemplates.showArchived')"/>
       </div>
@@ -89,5 +103,6 @@ function create(kind?: DocumentTemplateKind) {
         </template>
       </TemplateResults>
     </div>
+    <TemplateLibraryModal v-if="showLibrary" v-model="showLibrary" @loaded="openLoaded"/>
   </ViewContent>
 </template>

@@ -4352,6 +4352,37 @@ export default {
         keptPictures: 'Diese Variante des Verbands zeigt Bilder aus seiner Mediathek und lässt sich deshalb nicht als eigene Kopf- oder Fußzeile behalten.',
         lockedHint: 'Gemeinsame Variante: zu bearbeiten auf der Seite Kopf- und Fußzeilen',
     },
+    templateLibrary: {
+        open: 'Aus Bibliothek laden',
+        title: 'Vorlagenbibliothek',
+        hint: 'Fertige Vorlagen zum Übernehmen. Geladen wird eine eigene Kopie, die sich wie jede andere Vorlage bearbeiten lässt. Die Bibliothek selbst bleibt unverändert, jede Vorlage lässt sich also jederzeit neu laden.',
+        choose: 'Wähle eine Vorlage, um sie mit Beispieldaten zu sehen.',
+        previewTitle: 'Vorschau mit Beispieldaten',
+        load: 'Laden',
+        loadKind: 'Vorlage aus der Bibliothek laden',
+        loaded: 'Die Vorlage „{name}“ ist angelegt.',
+        loadedArchived: 'Die Vorlage „{name}“ ist archiviert angelegt, weil für diese Art schon eine Vorlage in Gebrauch ist.',
+        financeOnly: 'Diese Vorlage kann nur laden, wer die Finanzen einrichtet.',
+        kindInUse: 'Für diese Art ist schon eine Vorlage in Gebrauch. Die Kopie wird archiviert angelegt und lässt sich in Gebrauch nehmen, sobald die bisherige archiviert ist.',
+        entry: {
+            'rental-agreement': {
+                title: 'Mietvertrag',
+                description: 'Vertrag über eine Ausleihe an Gäste, mit Zeitraum, Anlass, den ausgeliehenen Gegenständen und der Unterschrift der Mieterin oder des Mieters.',
+            },
+            invoice: {
+                title: 'Rechnung',
+                description: 'Rechnung mit Empfänger, Positionen, Umsatzsteuer und Bankverbindung.',
+            },
+            'donation-receipt': {
+                title: 'Zuwendungsbestätigung',
+                description: 'Bestätigung über eine einzelne Zuwendung nach dem amtlichen Muster.',
+            },
+            'collective-receipt': {
+                title: 'Sammelbestätigung',
+                description: 'Bestätigung über alle Geldzuwendungen und Mitgliedsbeiträge eines Jahres nach dem amtlichen Muster.',
+            },
+        },
+    },
     documentTemplates: {
         tabLetter: 'Brief',
         tabSelfService: 'Selbst erstellen',
