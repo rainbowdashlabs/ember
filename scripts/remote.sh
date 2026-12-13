@@ -123,9 +123,10 @@ host_copy() {
     printf '%s/bin/%s-%s.sh' "$EMBER_REMOTE_DIR" "${name%.sh}" "$(sha_of "$1" | cut -c1-12)"
 }
 
-# Runs an action of this checkout's host script.
+# Runs an action of this checkout's host script. No action reads input, so ssh gets none; inside a
+# loop that reads its own input, ssh would otherwise swallow the rest of it.
 host_action() {
-    ssh_host "bash $(quote "$(host_copy "$HOST_SCRIPT")") $(quote_all "$@")"
+    ssh_host "bash $(quote "$(host_copy "$HOST_SCRIPT")") $(quote_all "$@")" </dev/null
 }
 
 upload_scripts() {

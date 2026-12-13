@@ -128,6 +128,26 @@ named_copies="$(
 )"
 expect_equal "scripts edited during a run keep the names their upload had" "stable" "$named_copies"
 
+removed="$scratch/removed"
+pruned="$(
+    source "$SCRIPTS/remote.sh"
+    set +e +u
+    EMBER_REMOTE_DIR=/remote
+    load_config() { :; }
+    upload_scripts() { :; }
+    hostname() { printf 'laptop'; }
+    ssh_host() {
+        case "$1" in
+            *"'list'"*) printf 'one\tlaptop\t/gone/one\ntwo\tlaptop\t/gone/two\nthree\tother\t/gone/three\nfour\tlaptop\t%s\n' "$scratch" ;;
+            *"'remove'"*) cat >/dev/null; printf '%s\n' "${1##* }" | tr -d "'" >>"$removed" ;;
+        esac
+    }
+    cmd_prune >/dev/null 2>&1
+    cat "$removed"
+)"
+expect_equal "prune removes every copy of this machine whose checkout is gone, and only those" \
+    "$(printf 'one\ntwo')" "$pruned"
+
 expect_equal "the checkout id is stable" "$(checkout_id)" "$(checkout_id)"
 expect_equal "the checkout id starts with the directory name" "repo-" "$(checkout_id | cut -c1-5)"
 
