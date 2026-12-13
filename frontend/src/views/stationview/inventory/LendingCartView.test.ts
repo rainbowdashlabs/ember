@@ -116,13 +116,14 @@ describe('LendingCartView', () => {
         expect(setDetails).not.toHaveBeenCalled()
     })
 
-    it('shows the estimate of the list only where the catalog carries prices', async () => {
-        stored = {...stored, estimateCents: 4500}
+    it('shows the estimate of the list only where the catalog carries prices, and the deposit it asks', async () => {
+        stored = {...stored, estimateCents: 4500, depositCents: 3000}
         expect((await page()).find('[data-testid="lending-cart-estimate"]').exists()).toBe(false)
 
         source = {...keptCart(), showsPrices: true}
         const priced = await page()
         expect(priced.find('[data-testid="lending-cart-estimate"]').text()).toContain('45,00')
+        expect(priced.find('[data-testid="lending-cart-deposit"]').exists()).toBe(true)
     })
 
     it('heads the own station\'s lines of a manager\'s list as the manager\'s own, beside the partner\'s request', async () => {

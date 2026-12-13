@@ -136,6 +136,11 @@ const estimate = computed(() => {
   if (!source.value.showsPrices || cents == null) return ''
   return t('lendingOwn.listEstimate', {price: formatCents(cents)})
 })
+/** The deposit the list asks, where it asks one. */
+const deposit = computed(() => {
+  const cents = cart.cart.value?.depositCents
+  return cents == null ? '' : t('lendingOwn.listDeposit', {amount: formatCents(cents)})
+})
 const details = computed(() => ({
   dateFrom: cart.cart.value?.dateFrom ?? '',
   dateTo: cart.cart.value?.dateTo ?? '',
@@ -195,6 +200,7 @@ function backToCatalog() {
         </section>
         <FailureAlert :failure="changeFailure ?? checkFailure ?? sendFailure"/>
         <p v-if="estimate" class="font-medium" data-testid="lending-cart-estimate">{{ estimate }}</p>
+        <p v-if="deposit" class="font-medium" data-testid="lending-cart-deposit">{{ deposit }}</p>
         <MutedText v-if="blockHint" tag="p" data-testid="lending-cart-block">{{ blockHint }}</MutedText>
         <ButtonRow align="end">
           <SecondaryButton :icon="['fas', 'rotate']" :disabled="checking || busy" @click="recheck()">

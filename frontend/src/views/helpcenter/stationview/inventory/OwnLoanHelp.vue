@@ -19,7 +19,7 @@ const {t} = useI18n()
 const loan = computed<OwnLoanView>(() => ({
   id: 1, status: 'APPROVED', dateFrom: '2026-12-12', dateTo: '2026-12-14', occasion: t('helpCenter.inventoryLendingOwnLoan.sampleOccasion'),
   borrowerMemberId: 1, borrowerName: t('helpCenter.inventoryLendingOwnLoan.sampleName'), estimateCents: 2500,
-  createdAt: '2026-12-01T10:00:00Z', canWithdraw: false, overdue: false,
+  createdAt: '2026-12-01T10:00:00Z', canWithdraw: false, overdue: false, deposit: null,
 }))
 const lines = computed<OwnLoanLine[]>(() => [
   {label: t('helpCenter.inventoryLendingOwnLoan.sampleLine'), quantity: 1,

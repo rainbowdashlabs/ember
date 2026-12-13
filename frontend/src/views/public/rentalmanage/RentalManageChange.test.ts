@@ -26,7 +26,7 @@ const RENTAL: GuestRentalView = {
     state: 'REQUESTED', stationUid: 'uid-1', stationSlug: null, stationName: 'FF Nord', guestName: 'Mia',
     dateFrom: '2030-06-12', dateTo: '2030-06-14', occasion: '', billingAddress: null, estimateCents: null,
     lines: [{target: 'art-4', name: 'Bänke', quantity: 20, price: null, cover: null}],
-    canConfirm: false, canChange: true, canWithdraw: true, hasDocuments: false, canDeleteData: false,
+    canConfirm: false, canChange: true, canWithdraw: true, hasDocuments: false, canDeleteData: false, deposit: null,
 }
 
 /** Changing a request the station has not answered. */

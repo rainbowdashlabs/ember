@@ -5,6 +5,7 @@
  */
 <script lang="ts" setup>
 import {computed} from 'vue'
+import BorrowerDepositLine from '@/components/lending/BorrowerDepositLine.vue'
 import {useI18n} from 'vue-i18n'
 import MutedText from '@/components/typography/MutedText.vue'
 import type {OwnLoanView} from '@/api/generated/schema'
@@ -34,5 +35,6 @@ const days = computed(() => props.loan.dateFrom === props.loan.dateTo
     <p v-if="loan.estimateCents != null" class="text-sm" data-testid="own-loan-estimate">
       {{ t('lendingOwn.estimate', {price: formatCents(loan.estimateCents)}) }}
     </p>
+    <BorrowerDepositLine v-if="loan.deposit" :deposit="loan.deposit"/>
   </div>
 </template>

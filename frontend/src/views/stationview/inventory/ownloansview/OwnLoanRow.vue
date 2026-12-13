@@ -39,6 +39,7 @@ const days = computed(() => props.loan.dateFrom === props.loan.dateTo
       <MutedText v-if="forSomebodyElse" tag="p" data-testid="own-loan-for">{{ t('lendingOwn.borrowedBy', {name: loan.borrowerName}) }}</MutedText>
     </div>
     <MutedText v-if="loan.estimateCents != null">{{ t('lendingOwn.estimate', {price: formatCents(loan.estimateCents)}) }}</MutedText>
+    <MutedText v-if="loan.deposit" data-testid="own-loan-row-deposit">{{ t('lendingOwn.rowDeposit', {amount: formatCents(loan.deposit.cents)}) }}</MutedText>
     <LendingStatusBadge :status="loan.status" :overdue="loan.overdue"/>
   </RouterLink>
 </template>

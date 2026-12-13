@@ -17,7 +17,7 @@ import {unitsOf, type Pricing, type TermsDraft} from './termsDraft'
 /**
  * The fields of a row's terms: how the row is priced, by its length or flat, with a price per day, weekend and week
  * for the first and one price for the whole loan for the second, any of them empty, and unless only the prices are
- * asked for, a note, the maximum per request and the longest a loan may last.
+ * asked for, a note, the maximum per request, the longest a loan may last and the deposit one piece asks.
  */
 const draft = defineModel<TermsDraft>({required: true})
 defineProps<{
@@ -31,6 +31,7 @@ const fieldId = useId()
 const noteId = useId()
 const maxId = useId()
 const longestId = useId()
+const depositId = useId()
 
 const units = computed(() => unitsOf(draft.value.pricing))
 const pricings = computed(() => (['LENGTH', 'FLAT'] as const).map(value => ({
@@ -46,6 +47,7 @@ const pricing = computed({
 
 const maxPerRequest = computed(() => draft.value.maxPerRequest as number | undefined)
 const longestDays = computed(() => draft.value.longestDays as number | undefined)
+const deposit = computed(() => draft.value.deposit as number | undefined)
 
 function eurosIn(unit: PriceUnit): number | undefined {
   return draft.value.euros[unit] as number | undefined
@@ -85,6 +87,13 @@ function set<K extends keyof TermsDraft>(key: K, value: TermsDraft[K]) {
         <FieldLabel :for="longestId">{{ t('lendingOffer.terms.longestDays') }}</FieldLabel>
         <NumberInput :id="longestId" :model-value="longestDays" :placeholder="t('lendingOffer.terms.longestDaysPlaceholder')"
                      :disabled="disabled" data-testid="lending-terms-longest" @update:model-value="value => set('longestDays', value)"/>
+      </div>
+    </div>
+    <div v-if="!onlyPrice" class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div class="space-y-1">
+        <FieldLabel :for="depositId">{{ t('lendingOffer.terms.deposit') }}</FieldLabel>
+        <DecimalInput :id="depositId" :model-value="deposit" :disabled="disabled" data-testid="lending-terms-deposit"
+                      @update:model-value="value => set('deposit', value)"/>
       </div>
     </div>
   </div>

@@ -42,7 +42,7 @@ const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {},
 function loan(overrides: Partial<OwnLoan> = {}): OwnLoan {
     return {
         id: 9, status: 'REQUESTED', dateFrom: '2030-06-12', dateTo: '2030-06-13', occasion: 'Zeltlager', borrowerMemberId: 11,
-        borrowerName: 'Mia', estimateCents: 500, createdAt: '2030-06-01T00:00:00Z', canWithdraw: true, overdue: false, ...overrides,
+        borrowerName: 'Mia', estimateCents: 500, createdAt: '2030-06-01T00:00:00Z', canWithdraw: true, overdue: false, deposit: null, ...overrides,
     }
 }
 
@@ -111,7 +111,7 @@ describe('OwnLoanView', () => {
     })
 
     it('marks the loan as overdue once its gear is out past its last day', () => {
-        const summary = mount(OwnLoanSummary, {props: {loan: loan({status: 'LENT', overdue: true})}, global: {plugins: [i18n]}})
+        const summary = mount(OwnLoanSummary, {props: {loan: loan({status: 'LENT', overdue: true, deposit: null})}, global: {plugins: [i18n]}})
 
         expect(summary.findComponent(LendingStatusBadge).props('overdue')).toBe(true)
     })

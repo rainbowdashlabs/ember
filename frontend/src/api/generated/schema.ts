@@ -93168,6 +93168,16 @@ export interface components {
             loanRequestId: number;
             ownerStationName: string;
         };
+        BorrowerDeposit: {
+            /** Format: int32 */
+            cents: number;
+            /** Format: int32 */
+            keptCents: number | null;
+            note: string | null;
+            received: boolean;
+            /** Format: int32 */
+            returnedCents: number | null;
+        };
         BorrowerInvoice: {
             /** Format: int64 */
             amountCents: number;
@@ -99184,6 +99194,7 @@ export interface components {
             canWithdraw: boolean;
             dateFrom: components["schemas"]["LocalDate"];
             dateTo: components["schemas"]["LocalDate"];
+            deposit: components["schemas"]["BorrowerDeposit"] | null;
             /** Format: int32 */
             estimateCents: number | null;
             guestName: string;
@@ -102931,6 +102942,7 @@ export interface components {
             createdAt: components["schemas"]["Instant"];
             dateFrom: components["schemas"]["LocalDate"];
             dateTo: components["schemas"]["LocalDate"];
+            deposit: components["schemas"]["BorrowerDeposit"] | null;
             /** Format: int32 */
             estimateCents: number | null;
             /** Format: int32 */
@@ -109920,6 +109932,7 @@ export type BooleanValue = components['schemas']['BooleanValue'];
 export type BorrowAgainResult = components['schemas']['BorrowAgainResult'];
 export type BorrowedGearItem = components['schemas']['BorrowedGearItem'];
 export type BorrowedItemResponse = components['schemas']['BorrowedItemResponse'];
+export type BorrowerDeposit = components['schemas']['BorrowerDeposit'];
 export type BorrowerInvoice = components['schemas']['BorrowerInvoice'];
 export type BorrowerKind = components['schemas']['BorrowerKind'];
 export type BreakRequest = components['schemas']['BreakRequest'];

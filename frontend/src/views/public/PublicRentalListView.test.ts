@@ -71,7 +71,7 @@ describe('PublicRentalListView', () => {
         vi.clearAllMocks()
         rental.getRentalTerms.mockResolvedValue(TERMS)
         rental.getRentalEstimate.mockResolvedValue({lines: [{target: 'art-4', price: {dayCents: 250, weekendCents: null, weekCents: null, rentalCents: null, note: null},
-            cover: {cents: 750, parts: [{unit: 'PER_DAY', count: 3, cents: 750}]}}], estimateCents: 15000})
+            cover: {cents: 750, parts: [{unit: 'PER_DAY', count: 3, cents: 750}]}}], estimateCents: 15000, depositCents: 4000})
     })
 
     it('sends the request with the list\'s lines and days and empties the list only once it went out', async () => {
@@ -115,6 +115,7 @@ describe('PublicRentalListView', () => {
                 [{target: 'art-4', quantity: 21}, {target: 'item-9', quantity: 1}])
             expect(wrapper.findAllComponents(CartLineRow)[0]!.props('line').price?.dayCents).toBe(250)
             expect(wrapper.find('[data-testid="public-rental-estimate"]').text()).toContain('150,00')
+            expect(wrapper.find('[data-testid="public-rental-deposit"]').exists()).toBe(true)
         } finally {
             vi.useRealTimers()
         }

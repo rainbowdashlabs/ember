@@ -51,6 +51,7 @@ import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import dev.chojo.ember.util.TestFederationServices;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,12 +62,14 @@ import org.mockito.ArgumentCaptor;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -454,19 +457,35 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                     requests.estimate(lender.id(), today.plusDays(1), today.plusDays(1), "art-" + tentKind + ":2");
             assertEquals(3000, estimate.depositCents());
 
+            settings.save(withDepositCap(settings.find(lender.id()).orElseThrow(), 2000));
+            assertEquals(
+                    2000,
+                    requests.estimate(lender.id(), today.plusDays(1), today.plusDays(1), "art-" + tentKind + ":2")
+                            .depositCents(),
+                    "the guest sees the capped deposit");
+            settings.save(withDepositCap(settings.find(lender.id()).orElseThrow(), null));
+
             requests.request(lender.id(), ask("deposit@example.test", 1, 1, 2, true, ""), "198.51.100.14");
             String token = mailedToken();
+            var waiting = Objects.requireNonNull(links.view(token).deposit());
+            assertEquals(3000, waiting.cents(), "a waiting request shows what its lines ask");
+            assertFalse(waiting.received());
             int loanId = requests.confirm(token).id();
             var deposits = TestLending.deposits();
             assertEquals(3000, deposits.of(loanId).orElseThrow().cents());
+            assertEquals(
+                    3000, Objects.requireNonNull(links.view(token).deposit()).cents());
 
             links.change(
                     token,
                     new GuestRentalService.GuestChange(
                             today.plusDays(1), today.plusDays(1), List.of(new RentalLine("art-" + tentKind, 1))));
             assertEquals(1500, deposits.of(loanId).orElseThrow().cents());
+            assertEquals(
+                    1500, Objects.requireNonNull(links.view(token).deposit()).cents());
             links.withdraw(token);
         } finally {
+            settings.save(withDepositCap(settings.find(lender.id()).orElseThrow(), null));
             prices.set(
                     lender.id(),
                     LendingAudience.PUBLIC,
@@ -625,5 +644,21 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                 () -> requests.request(
                         lender.id(), ask("a@example.test?bcc=b@example.test", 2, 2, 1, true, ""), "198.51.100.10"));
         assertEquals(0, guests.countPending(lender.id(), "a@example.test", 48));
+    }
+
+    private static RentalSettings withDepositCap(RentalSettings current, @Nullable Integer capCents) {
+        return new RentalSettings(
+                current.stationId(),
+                current.enabled(),
+                current.termsText(),
+                current.privacyLink(),
+                current.noticeDays(),
+                current.longestDays(),
+                current.horizonMonths(),
+                current.defaultMaxPerRequest(),
+                current.notifyMemberIds(),
+                current.embedOrigins(),
+                current.guestRetentionDays(),
+                capCents);
     }
 }

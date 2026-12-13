@@ -33,7 +33,7 @@ const i18n = createI18n({
 function loan(id: number, borrowerMemberId: number, borrowerName: string): OwnLoanView {
     return {
         id, status: 'APPROVED', dateFrom: '2030-06-12', dateTo: '2030-06-12', occasion: '', borrowerMemberId,
-        borrowerName, estimateCents: null, createdAt: '2030-06-01T00:00:00Z', canWithdraw: false, overdue: false,
+        borrowerName, estimateCents: null, createdAt: '2030-06-01T00:00:00Z', canWithdraw: false, overdue: false, deposit: null,
     }
 }
 
@@ -66,6 +66,6 @@ describe('OwnLoansView', () => {
         })
 
         expect(row(loan(1, 11, 'Mia')).findComponent(LendingStatusBadge).props('overdue')).toBe(false)
-        expect(row({...loan(1, 11, 'Mia'), status: 'LENT', overdue: true}).findComponent(LendingStatusBadge).props('overdue')).toBe(true)
+        expect(row({...loan(1, 11, 'Mia'), status: 'LENT', overdue: true, deposit: null}).findComponent(LendingStatusBadge).props('overdue')).toBe(true)
     })
 })
