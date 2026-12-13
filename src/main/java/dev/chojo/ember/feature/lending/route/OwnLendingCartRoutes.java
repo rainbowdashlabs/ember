@@ -178,7 +178,7 @@ public class OwnLendingCartRoutes implements Routes {
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = OwnLoanView.class)))
     private void checkout(Context ctx) {
         var session = StationSession.from(ctx);
-        var loan = loans.checkout(owner(session), session.member().displayName());
+        var loan = loans.checkout(owner(session));
         ctx.status(HttpStatus.CREATED).json(OwnLoanView.of(loan, loans.today(session.stationId())));
     }
 

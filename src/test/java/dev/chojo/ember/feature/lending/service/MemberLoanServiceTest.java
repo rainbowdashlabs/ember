@@ -65,6 +65,7 @@ class MemberLoanServiceTest extends RepositoryTestBase {
     private static final LocalDate DAY = LocalDate.now().plusDays(10);
 
     private static MemberLoanService service;
+    private static LoanService loans;
     private static LendingCartRepository lists;
     private static LendingRepository requests;
     private static Station lender;
@@ -80,7 +81,7 @@ class MemberLoanServiceTest extends RepositoryTestBase {
     static void setup() {
         var availability = new EquipmentAvailabilityService(
                 new EquipmentAvailabilityRepository(), new EquipmentNeedRepository(), eventRepo, occurrenceCalendar);
-        var loans = newLoanService(new DomainEventBus(Set.of()), availability);
+        loans = newLoanService(new DomainEventBus(Set.of()), availability);
         var catalog = new LendingCatalog(
                 loans,
                 inventoryRepo,
@@ -159,6 +160,19 @@ class MemberLoanServiceTest extends RepositoryTestBase {
         stationRepo.delete(elsewhere.id());
     }
 
+    /** A loan stored without the member's name, as loans were before, shows the name the member is called by now. */
+    @Test
+    void aLoanStoredWithoutTheNameShowsTheMembersName() {
+        var loan = service.checkout(listOf(ben, DAY.plusDays(40), benches, 1));
+        query("UPDATE lending_request SET borrower_name = '' WHERE id = :id;")
+                .single(call().bind("id", loan.id()))
+                .update();
+        var stored = requests.findRequestById(loan.id()).orElseThrow();
+
+        assertEquals("", stored.borrowerName());
+        assertEquals("Member Loan", loans.borrowerName(stored, lender.id()));
+    }
+
     private static StationMember member(Station station, String mail) {
         var account = accountRepo.create(mail, "Member", "Loan");
         return stationMemberRepo.create(station.id(), account.id());
@@ -181,12 +195,14 @@ class MemberLoanServiceTest extends RepositoryTestBase {
     void aSentListBecomesARequestWithTheMembersPricesAndTheStationsNames() {
         var owner = listOf(mia, DAY, benches, 2);
 
-        var loan = service.checkout(owner, "Mia Muster");
+        var loan = service.checkout(owner);
 
         assertEquals(LendingStatus.REQUESTED, loan.status());
         assertEquals(BorrowerKind.MEMBER, loan.borrowerKind());
         assertEquals(mia.id(), loan.borrowerMemberId());
-        assertEquals("Mia Muster", loan.borrowerName());
+        assertEquals(
+                "Member Loan", loan.borrowerName(), "the account's name, as the member keeps no name of their own");
+        assertEquals("Member Loan", loans.borrowerName(loan, lender.id()));
         assertEquals(400, loan.estimateCents());
         assertEquals(
                 List.of(new OwnLoanLine(
@@ -204,18 +220,18 @@ class MemberLoanServiceTest extends RepositoryTestBase {
     @Test
     void sendingAsksAgainWhatTheMembersAreOfferedAndHowMuchOneRequestMay() {
         var tooMany = listOf(ben, DAY.plusDays(5), benches, 3);
-        refusedWith(FederationRefusal.LENDING_OVER_MAXIMUM_PER_REQUEST, () -> service.checkout(tooMany, "Ben"));
+        refusedWith(FederationRefusal.LENDING_OVER_MAXIMUM_PER_REQUEST, () -> service.checkout(tooMany));
         assertEquals(1, lists.lines(tooMany).size());
         assertTrue(lists.claimSending(tooMany));
         lists.releaseSending(tooMany);
         refusedWith(
                 FederationRefusal.LENDING_NOT_OFFERED_TO_MEMBERS,
-                () -> service.checkout(listOf(ben, DAY.plusDays(5), radios, 1), "Ben"));
+                () -> service.checkout(listOf(ben, DAY.plusDays(5), radios, 1)));
         var empty = CartOwner.member(lender.id(), ben.id());
         lists.clear(empty);
-        refusedWith(FederationRefusal.LENDING_CART_EMPTY, () -> service.checkout(empty, "Ben"));
+        refusedWith(FederationRefusal.LENDING_CART_EMPTY, () -> service.checkout(empty));
         lists.addLine(empty, lender.uid(), benches, null, null, null, 1, "Bank", "", null);
-        refusedWith(FederationRefusal.LENDING_FIRST_DAY_MISSING, () -> service.checkout(empty, "Ben"));
+        refusedWith(FederationRefusal.LENDING_FIRST_DAY_MISSING, () -> service.checkout(empty));
         lists.clear(empty);
     }
 
@@ -232,6 +248,7 @@ class MemberLoanServiceTest extends RepositoryTestBase {
                         List.of(new MemberLoanLine(benches, null, null, 2))));
 
         assertEquals(LendingStatus.APPROVED, loan.status());
+        assertEquals("Member Loan", loan.borrowerName(), "the account's name, as the member keeps none of their own");
         var line = requests.findItemsByRequest(loan.id()).getFirst();
         assertEquals(2, requests.findAssignedItems(line.id()).size());
         refusedWith(
@@ -282,7 +299,7 @@ class MemberLoanServiceTest extends RepositoryTestBase {
 
     @Test
     void aMemberReachesTheirOwnLoansAndThoseOfThePeopleInTheirCareOnly() {
-        var mine = service.checkout(listOf(mia, DAY.plusDays(20), benches, 1), "Mia");
+        var mine = service.checkout(listOf(mia, DAY.plusDays(20), benches, 1));
         var wards = service.lendToMember(
                 lender.id(),
                 ben.id(),
@@ -324,7 +341,7 @@ class MemberLoanServiceTest extends RepositoryTestBase {
 
     @Test
     void aMemberWithdrawsWhileNobodyAnsweredAndWritesToTheStation() {
-        var loan = service.checkout(listOf(mia, DAY.plusDays(30), benches, 1), "Mia");
+        var loan = service.checkout(listOf(mia, DAY.plusDays(30), benches, 1));
 
         refusedWith(
                 FederationRefusal.LENDING_MESSAGE_NEEDS_TEXT,

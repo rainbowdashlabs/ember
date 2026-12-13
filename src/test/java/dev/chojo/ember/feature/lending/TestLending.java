@@ -24,6 +24,7 @@ import dev.chojo.ember.feature.lending.service.LendingPeriods;
 import dev.chojo.ember.feature.lending.service.LoanRelay;
 import dev.chojo.ember.feature.lending.service.LoanService;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
+import dev.chojo.ember.feature.members.service.MemberNameResolver;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 
 import java.util.concurrent.atomic.AtomicReference;
@@ -52,7 +53,8 @@ public record TestLending(LoanService loans, FederatedLendingService federated) 
             LineTargetService lineTargets,
             EquipmentAvailabilityService availability,
             DomainEventBus eventBus,
-            InventorySearchService search) {
+            InventorySearchService search,
+            MemberNameResolver names) {
         var relay = new AtomicReference<LoanRelay>();
         var loans = new LoanService(
                 repository,
@@ -68,6 +70,7 @@ public record TestLending(LoanService loans, FederatedLendingService federated) 
                 eventBus,
                 search,
                 new StationMemberRepository(),
+                names,
                 relay::get);
         var federated = new FederatedLendingService(
                 repository,

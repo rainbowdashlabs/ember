@@ -398,7 +398,7 @@ public class DemoRentalSeeder implements DemoPerStationSeeder {
             memberCarts.setDetails(owner, today.plusDays(10), today.plusDays(12), "Geburtstagsfeier im Garten", "");
             memberCarts.add(owner, cartLine(bench, 4));
             memberCarts.add(owner, cartLine(table, 2));
-            memberLoans.checkout(owner, asking.displayName());
+            memberLoans.checkout(owner);
 
             memberLoan(parents.get(1), today.plusDays(3), today.plusDays(5), "Grillabend der Nachbarschaft", 6, 2);
             var out = memberLoan(parents.get(2), today.minusDays(2), today.plusDays(2), "Sommerfest", 4, 2);
