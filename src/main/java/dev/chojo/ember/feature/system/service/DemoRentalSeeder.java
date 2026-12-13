@@ -75,6 +75,7 @@ import dev.chojo.ember.util.Json;
 import dev.chojo.ember.util.Sha256;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -108,6 +109,15 @@ public class DemoRentalSeeder implements DemoPerStationSeeder {
 
     /** What a bench costs the public per week, in cents. */
     static final int BENCH_WEEK_CENTS = 500;
+
+    /** The deposit one bench asks of the public. */
+    private static final int BENCH_DEPOSIT_CENTS = 500;
+
+    /** The deposit one table asks of the public. */
+    private static final int TABLE_DEPOSIT_CENTS = 1000;
+
+    /** The most deposit one guest's loan asks. */
+    private static final int GUEST_DEPOSIT_CAP_CENTS = 10_000;
 
     private static final int TABLE_WEEK_CENTS = 800;
     private static final int MEMBER_BENCH_WEEK_CENTS = 200;
@@ -293,25 +303,28 @@ public class DemoRentalSeeder implements DemoPerStationSeeder {
             shelves.beerPictures(stationId, shelf, null);
         }
 
-        /** The shelf offered to the members and the public, each with a price per week. */
+        /**
+         * The shelf offered to the members and the public, each with a price per week; the public leaves a deposit
+         * per piece, the members none.
+         */
         private void offer() {
             for (var audience : List.of(LendingAudience.MEMBERS, LendingAudience.PUBLIC)) {
                 shares.setInventoryShare(
                         stationId, audience, shelf.id(), ShareScope.ALL_PARTNERS, ShareGrant.GRANT, List.of(), null);
             }
-            price(LendingAudience.PUBLIC, bench, BENCH_WEEK_CENTS);
-            price(LendingAudience.PUBLIC, table, TABLE_WEEK_CENTS);
-            price(LendingAudience.MEMBERS, bench, MEMBER_BENCH_WEEK_CENTS);
-            price(LendingAudience.MEMBERS, table, MEMBER_TABLE_WEEK_CENTS);
+            price(LendingAudience.PUBLIC, bench, BENCH_WEEK_CENTS, BENCH_DEPOSIT_CENTS);
+            price(LendingAudience.PUBLIC, table, TABLE_WEEK_CENTS, TABLE_DEPOSIT_CENTS);
+            price(LendingAudience.MEMBERS, bench, MEMBER_BENCH_WEEK_CENTS, null);
+            price(LendingAudience.MEMBERS, table, MEMBER_TABLE_WEEK_CENTS, null);
         }
 
-        private void price(LendingAudience audience, InventoryArt art, int weekCents) {
+        private void price(LendingAudience audience, InventoryArt art, int weekCents, @Nullable Integer depositCents) {
             terms.set(
                     stationId,
                     audience,
                     ShareLevel.ART,
                     art.id(),
-                    new TermsChange(null, null, weekCents, null, PRICE_NOTE, null, null, null, null));
+                    new TermsChange(null, null, weekCents, null, PRICE_NOTE, null, null, null, depositCents));
         }
 
         /**
@@ -331,7 +344,7 @@ public class DemoRentalSeeder implements DemoPerStationSeeder {
                     List.of(),
                     List.of(),
                     null,
-                    null));
+                    GUEST_DEPOSIT_CAP_CENTS));
             guestQuestion = rental.addField(
                     stationId,
                     new FieldChange("Wie viele Gäste erwartet ihr?", FieldType.NUMBER, null, "etwa 80", false));

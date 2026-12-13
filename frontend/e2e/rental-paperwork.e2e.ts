@@ -82,12 +82,6 @@ async function openPaperwork(manager: Page): Promise<Paperwork> {
     expect(stationUid, 'the manager works at a station').toBeTruthy()
     const undos: (() => Promise<void>)[] = []
 
-    async function checked(what: string, answer: Promise<APIResponse>): Promise<APIResponse> {
-        const response = await answer
-        expect(response.ok(), `${what} (${response.status()} ${await response.text()})`).toBeTruthy()
-        return response
-    }
-
     /** Removes something, or archives it where the finances keep it for what was recorded on it. */
     async function removedOrArchived(what: string, remove: () => Promise<APIResponse>, archive: () => Promise<APIResponse>) {
         if ((await remove()).ok()) return
@@ -277,6 +271,13 @@ async function openPaperwork(manager: Page): Promise<Paperwork> {
         await undoAll(undos).catch(() => undefined)
         throw error
     }
+}
+
+/** An answer of the API that went through, failing the story with what it was and why where it did not. */
+async function checked(what: string, answer: Promise<APIResponse>): Promise<APIResponse> {
+    const response = await answer
+    expect(response.ok(), `${what} (${response.status()} ${await response.text()})`).toBeTruthy()
+    return response
 }
 
 /** The link to the guest's own page from the last mail sent to them, read from the instance's development mailbox. */
@@ -469,6 +470,79 @@ test.describe('Rental paperwork', () => {
                 if (templateId != null) {
                     await manager.request.post(`/api/v1/document-templates/${templateId}/archive`, {headers})
                 }
+                await paperwork.close()
+            }
+        })
+
+    /**
+     * A guest loan asks the deposit its pieces ask, capped by the rental settings: the manager records taking it in at
+     * the agreed loan, the overview marks the loan while the deposit is held, the tables go out and come back, and the
+     * manager keeps a part for cleaning, which becomes a charge of the loan.
+     */
+    test('a guest loan asks a capped deposit that is taken in, marked on the overview and settled with a kept part as a charge',
+        async ({browser, request}) => {
+            test.setTimeout(180_000)
+            const manager = await pageAsThrowaway(browser, request, [], await quietStationManager(request))
+            const paperwork = await openPaperwork(manager)
+            const headers = await apiHeaders(manager)
+            const read = await checked('the rental settings are read', manager.request.get('/api/v1/lending/rental/settings', {headers}))
+            const {stationId: _station, ...settings} = (await read.json()).settings
+            try {
+                await checked('a guest loan asks a deposit of 20,00 at most', manager.request.put('/api/v1/lending/rental/settings',
+                    {headers, data: {...settings, depositCapCents: 2000}}))
+                const agreement = await (await checked('the agreement setting is read',
+                    manager.request.get('/api/v1/lending/rental/agreement', {headers}))).json() as {templateId: number | null}
+                await checked('the tables go out without waiting for the signature', manager.request.put('/api/v1/lending/rental/agreement',
+                    {headers, data: {templateId: agreement.templateId, signedBeforeHandout: false}}))
+                await checked('the tables ask a deposit of 15,00 each', manager.request.put(
+                    `/api/v1/lending/terms/inventory/${paperwork.inventoryId}?audience=PUBLIC`,
+                    {headers, data: {rentalCents: 800, priceNote: null, maxPerRequest: 10, position: null, depositCents: 1500}}))
+
+                const name = unique('Kautionsgast')
+                const made = await manager.request.post('/api/v1/lending/guest-loans', {headers, data: {
+                    name,
+                    mail: `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}@example.org`,
+                    phone: '0171 1234',
+                    dateFrom: stationDayAhead(0),
+                    dateTo: stationDayAhead(1),
+                    occasion: 'Gartenfest',
+                    lines: [{inventoryId: paperwork.inventoryId, artId: null, itemId: null, quantity: 2}],
+                }})
+                expect(made.ok(), `the guest loan is made (${await made.text()})`).toBeTruthy()
+                const loanId: number = (await made.json()).id
+                paperwork.endLoan(loanId)
+
+                await manager.goto(`/org/inventory/lending/request/${loanId}`)
+                const card = manager.getByTestId('loan-deposit-card')
+                await expect(card, 'two tables at 15,00 ask the cap of 20,00').toContainText('20,00')
+                await expect(card.getByTestId('loan-deposit-open')).toBeVisible()
+                await card.getByTestId('loan-deposit-receive').click()
+                await expect(card.getByTestId('loan-deposit-held'), 'the deposit is held').toBeVisible()
+
+                await manager.goto('/org/inventory/lending')
+                const row = manager.getByTestId('lending-request-row').filter({hasText: name}).first()
+                await expect(row.getByTestId('lending-deposit-mark'), 'the overview marks the held deposit').toBeVisible()
+
+                await checked('the tables are handed out', manager.request.post(`/api/v1/lending/requests/${loanId}/lent`, {headers}))
+                const pieces = await (await checked('the lent tables are listed',
+                    manager.request.get(`/api/v1/lending/requests/${loanId}/return-check`, {headers}))).json() as {itemId: number}[]
+                await checked('the tables come back', manager.request.post(`/api/v1/lending/requests/${loanId}/return-check`, {
+                    headers, data: {pieces: pieces.map(piece => ({itemId: piece.itemId, state: 'OK', comment: null}))},
+                }))
+
+                await manager.goto(`/org/inventory/lending/request/${loanId}`)
+                await card.getByTestId('loan-deposit-settle').click()
+                await card.getByTestId('loan-deposit-kept').fill('10')
+                await card.getByTestId('loan-deposit-reason').fill('Reinigung')
+                await card.getByTestId('loan-deposit-keep').click()
+                await expect(card.getByTestId('loan-deposit-settled'), 'the deposit is settled').toBeVisible()
+                await expect(card.getByTestId('loan-deposit-result')).toContainText('Reinigung')
+                await manager.reload()
+                await expect.poll(async () => manager.getByTestId('loan-charges').getByRole('textbox').evaluateAll(
+                    fields => fields.map(field => (field as HTMLInputElement).value)),
+                {message: 'the kept part is a charge of the loan'}).toContain('Einbehaltene Kaution: Reinigung')
+            } finally {
+                await manager.request.put('/api/v1/lending/rental/settings', {headers, data: settings})
                 await paperwork.close()
             }
         })
