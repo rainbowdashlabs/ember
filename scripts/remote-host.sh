@@ -341,6 +341,45 @@ acquire_slot() {
     done
 }
 
+# How many of the host's slots nobody holds right now.
+free_slots() {
+    local slots="$1" slot fd free=0
+    for slot in $(seq 1 "$slots"); do
+        if [ -e "$SLOT_DIR/slot-$slot.lock" ]; then
+            exec {fd}<"$SLOT_DIR/slot-$slot.lock"
+            flock -n "$fd" && free=$((free + 1))
+            exec {fd}<&-
+        else
+            free=$((free + 1))
+        fi
+    done
+    printf '%s' "$free"
+}
+
+# The cores a run sizes its test forks and workers for: the share of its own slot plus the shares of
+# every slot free when it starts, out of the 90 % of the host the slice may use. A run alone takes
+# nearly the whole budget; runs that start later find fewer free slots and size themselves smaller.
+# The slice's limits hold either way, so this decides how much parallel work a run attempts, never how
+# much of the host remote runs may use.
+run_cores() {
+    local cpus="$1" slots="$2" free="$3" cores
+    cores=$((cpus * 9 / 10 * (1 + free) / slots))
+    [ "$cores" -ge 1 ] || cores=1
+    printf '%s' "$cores"
+}
+
+# The test forks a run starts: one per two of its cores, but no more than its share of the host's
+# memory holds at about 2 GB per fork (a 1 GB heap, the JVM around it and a test database), so a host
+# with little memory per core does not have a run killed by the slice's memory limit halfway through.
+run_forks() {
+    local cores="$1" memory_kb="$2" slots="$3" free="$4" forks by_memory
+    forks=$((cores / 2))
+    by_memory=$((memory_kb * 9 / 10 * (1 + free) / slots / (2 * 1024 * 1024)))
+    [ "$forks" -le "$by_memory" ] || forks=$by_memory
+    [ "$forks" -ge 1 ] || forks=1
+    printf '%s' "$forks"
+}
+
 # One line per slot: free, or who holds it with what since when.
 describe_slots() {
     local slots="$1" slot info started what fd held
@@ -385,18 +424,10 @@ remove_run() {
 action_run() {
     local dir="$1" id="$2" tag="$3" tty="$4" description="$5"
     shift 5
-    local checkout="$dir/checkouts/$id" name socket slots cpus cores forks workers
+    local checkout="$dir/checkouts/$id" name socket slots cores forks workers
     name="ember-remote-$(id -un)-$id"
     socket="$(docker_socket)"
     slots="$(host_slots "$dir")"
-    cpus=$(nproc)
-    cores=$((cpus * 9 / 10 / slots))
-    [ "$cores" -ge 1 ] || cores=1
-    forks=$((cores / 2))
-    [ "$forks" -ge 1 ] || forks=1
-    workers=$((cores / 2))
-    [ "$workers" -le 4 ] || workers=4
-    [ "$workers" -ge 1 ] || workers=1
 
     local watchdog="" finished="$dir/state/$id/finished"
     rm -f "$finished"
@@ -420,6 +451,14 @@ action_run() {
     fi
 
     acquire_slot "$slots" "$(id -un)  $description"
+    local free
+    free="$(free_slots "$slots")"
+    cores="$(run_cores "$(nproc)" "$slots" "$free")"
+    forks="$(run_forks "$cores" "$(awk '$1 == "MemTotal:" { print $2 }' /proc/meminfo)" "$slots" "$free")"
+    workers=$((cores / 2))
+    [ "$workers" -le 4 ] || workers=4
+    [ "$workers" -ge 1 ] || workers=1
+    echo "remote: this run sizes itself for $cores cores ($forks test forks)" >&2
     if docker_rootless && [ -x "$dir/libexec/remote-budget.sh" ]; then
         bash "$dir/libexec/remote-budget.sh" --user >/dev/null 2>&1 || true
     fi
@@ -554,21 +593,28 @@ action_prune_images() {
     done
 }
 
-case "${1:-}" in
-    check) shift; action_check "$@" ;;
-    install-user) shift; action_install_user "$@" ;;
-    install-system) shift; action_install_system "$@" ;;
-    set-slots) shift; action_set_slots "$@" ;;
-    ensure-image) shift; action_ensure_image "$@" ;;
-    prepare) shift; action_prepare "$@" ;;
-    checkout) shift; action_checkout "$@" ;;
-    clean-tree) shift; action_clean_tree "$@" ;;
-    manifest) shift; action_manifest "$@" ;;
-    existing) shift; action_existing "$@" ;;
-    run) shift; action_run "$@" ;;
-    status) shift; action_status "$@" ;;
-    list) shift; action_list "$@" ;;
-    remove) shift; action_remove "$@" ;;
-    prune-images) shift; action_prune_images "$@" ;;
-    *) die "unknown host action: ${1:-}" ;;
-esac
+main() {
+    case "${1:-}" in
+        check) shift; action_check "$@" ;;
+        install-user) shift; action_install_user "$@" ;;
+        install-system) shift; action_install_system "$@" ;;
+        set-slots) shift; action_set_slots "$@" ;;
+        ensure-image) shift; action_ensure_image "$@" ;;
+        prepare) shift; action_prepare "$@" ;;
+        checkout) shift; action_checkout "$@" ;;
+        clean-tree) shift; action_clean_tree "$@" ;;
+        manifest) shift; action_manifest "$@" ;;
+        existing) shift; action_existing "$@" ;;
+        run) shift; action_run "$@" ;;
+        status) shift; action_status "$@" ;;
+        list) shift; action_list "$@" ;;
+        remove) shift; action_remove "$@" ;;
+        prune-images) shift; action_prune_images "$@" ;;
+        *) die "unknown host action: ${1:-}" ;;
+    esac
+}
+
+if [ "${BASH_SOURCE[0]:-$0}" = "$0" ]; then
+    main "$@"
+    exit $?
+fi
