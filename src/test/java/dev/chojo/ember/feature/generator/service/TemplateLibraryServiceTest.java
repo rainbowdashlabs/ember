@@ -145,7 +145,8 @@ class TemplateLibraryServiceTest extends GeneratorTestBase {
     void everyEntryIsShownWithSampleValues() throws IOException {
         var session = as(editor, StationPermission.DOCUMENT_TEMPLATE_EDIT);
         for (var entry : TemplateLibrary.entries()) {
-            var preview = wiring.generation().previewLibrary(session, entry.key());
+            var preview = wiring.generation()
+                    .previewLibrary(session.owner(), session.member().id(), entry.key());
             assertTrue(
                     preview.missing().stream()
                             .noneMatch(missing -> missing.key().startsWith("loan.")
@@ -157,7 +158,7 @@ class TemplateLibraryServiceTest extends GeneratorTestBase {
         }
         String agreement = Objects.requireNonNull(PdfText.extract(Base64.getDecoder()
                 .decode(wiring.generation()
-                        .previewLibrary(session, TemplateLibrary.RENTAL_AGREEMENT)
+                        .previewLibrary(session.owner(), session.member().id(), TemplateLibrary.RENTAL_AGREEMENT)
                         .pdfBase64())));
         assertTrue(agreement.contains("Sportverein Musterstadt"), agreement);
         assertTrue(agreement.contains("Bierbank"), agreement);
@@ -167,7 +168,7 @@ class TemplateLibraryServiceTest extends GeneratorTestBase {
     @Test
     void anUnknownEntryHasNoPreview() {
         refused(DocumentRefusal.DOCUMENT_TEMPLATE_NOT_HERE, () -> wiring.generation()
-                .previewLibrary(as(editor, StationPermission.DOCUMENT_TEMPLATE_EDIT), "lease-of-the-moon"));
+                .previewLibrary(wiring.owner(), editor.id(), "lease-of-the-moon"));
     }
 
     /** A key the library does not hold is refused like a template that is not there. */

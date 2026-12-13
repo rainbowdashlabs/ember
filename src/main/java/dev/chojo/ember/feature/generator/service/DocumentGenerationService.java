@@ -289,26 +289,24 @@ public class DocumentGenerationService {
      * Draws a template of the library before the station loads it, with made-up values for a loan and a finance
      * document, so its placeholders print as a real document would.
      *
-     * @param session the editor of templates asking
-     * @param key     the entry's key
+     * @param station  the station it is drawn for, with its letterhead and data
+     * @param memberId the editor of templates asking
+     * @param key      the entry's key
      * @return the document
      */
-    public PreviewResponse previewLibrary(StationSession session, String key) {
+    public PreviewResponse previewLibrary(Owner.Station station, int memberId, String key) {
         var entry = TemplateLibrary.find(key).orElseThrow(DocumentRefusal.DOCUMENT_TEMPLATE_NOT_HERE::raise);
         var today = LocalDate.now(clock);
         var context = new GenerationContext(
-                session.member().id(),
+                memberId,
                 null,
                 DocumentIssuer.NONE,
                 Map.of(),
                 LibrarySamples.finance(today),
                 LibrarySamples.loan(today));
-        var draft = checks.preview(session.owner(), entry.template(), null);
+        var draft = checks.preview(station, entry.template(), null);
         return generator.previewAboutNoMember(
-                DocumentGeneratorService.sourceOf(session.owner(), draft),
-                entry.financeKind(),
-                session.stationId(),
-                context);
+                DocumentGeneratorService.sourceOf(station, draft), entry.financeKind(), station.stationId(), context);
     }
 
     /**
