@@ -302,10 +302,37 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
                 QuizRefusal.QUIZ_PRACTICAL_THRESHOLD_OUT_OF_RANGE,
                 assertThrows(RefusalResponse.class, () -> practical.linkRun(setup.test(), null, 120))
                         .refusal());
+        assertEquals(
+                QuizRefusal.QUIZ_PRACTICAL_THRESHOLD_OUT_OF_RANGE,
+                assertThrows(
+                                RefusalResponse.class,
+                                () -> practical.setPractical(
+                                        setup.test(), null, -1, setup.person().id()))
+                        .refusal());
         when(evaluation.evaluate(any())).thenReturn(null);
         assertEquals(
                 List.of(),
                 practical.attemptsOfRun(setup.station().id(), setup.run().id()));
+    }
+
+    /** The settings offer the station's own protocols as templates, by name regardless of case. */
+    @Test
+    void theStationsProtocolsAreOfferedAsTemplatesByName() {
+        var setup = setUp("Praxis templates");
+        var setupElsewhere = setUp("Praxis templates elsewhere");
+        testProtocolRepo.createProtocol(setup.station().id(), "abzeichen", "", 5);
+        testProtocolRepo.createProtocol(setup.station().id(), "Zugübung", "", 5);
+
+        assertEquals(
+                List.of("abzeichen", "Praxis", "Zugübung"),
+                practical.templates(setup.station().id()).stream()
+                        .map(QuizPracticalService.PracticalTemplate::name)
+                        .toList());
+        assertEquals(
+                List.of("Praxis"),
+                practical.templates(setupElsewhere.station().id()).stream()
+                        .map(QuizPracticalService.PracticalTemplate::name)
+                        .toList());
     }
 
     /** The settings offer the station's open runs with their protocol's name, and still describe a closed one. */

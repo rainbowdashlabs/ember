@@ -7,7 +7,6 @@ import {below} from './fixtures/address'
 import type {Browser, Page} from '@playwright/test'
 import {apiHeaders, test, expect} from './fixtures/auth'
 import {pickFirstMember} from './fixtures/memberMenu'
-import {stationDayAhead} from './fixtures/stationDay'
 import {unique} from './fixtures/unique'
 
 /**
@@ -302,16 +301,12 @@ async function printBlankSheet(page: Page, testId: number): Promise<string> {
 }
 
 /**
- * Names a fresh protocol run as the test's practical part, so entering a sheet also puts the writer on
- * the run. The protocol is made for the story, since a run needs one and a seeded one is shared.
+ * Takes a fresh protocol as the test's practical part, which starts the test's own run, so entering a sheet also
+ * puts the writer on that run. The protocol is made for the story, since a seeded one is shared.
  */
 async function withPracticalRun(page: Page, testId: number): Promise<void> {
     const protocol = await api<{id: number}>(page, 'post', '/protocols', {name: unique('Praxisprotokoll')})
-    const run = await api<{id: number}>(page, 'post', `/protocols/${protocol.id}/runs`, {
-        name: unique('Praxisdurchlauf'),
-        testDate: stationDayAhead(7),
-    })
-    await api(page, 'put', `/quiz/tests/${testId}/practical`, {runId: run.id, passThreshold: null})
+    await api(page, 'put', `/quiz/tests/${testId}/practical`, {protocolId: protocol.id, passThreshold: null})
 }
 
 /**
