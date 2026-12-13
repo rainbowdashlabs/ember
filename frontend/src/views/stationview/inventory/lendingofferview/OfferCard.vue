@@ -12,7 +12,8 @@ import {useInventoryRoutes} from '@/composables/useInventoryRoutes'
 import {useRouter} from 'vue-router'
 import OfferRowItem from './OfferRowItem.vue'
 import SetList from '@/components/inventory/SetList.vue'
-import {partnerLevel, rowsOf, type OfferLevel, type OfferRow} from './offerRows'
+import {LendingAudience} from '@/api/generated/schema'
+import {noLevels, rowsOf, type OfferLevels, type OfferRow} from './offerRows'
 
 /**
  * One product of the offer page: its row, a row per kind, and in an inventory of different things a row
@@ -25,9 +26,11 @@ const props = withDefaults(defineProps<{
   editable: boolean
   /** Whether the card is only shown, as in the help centre. */
   readonly?: boolean
-  /** The level edited, with what is known of the others. */
-  level?: OfferLevel
-}>(), {readonly: false, level: partnerLevel})
+  /** How the station offers its rows at every level. */
+  levels?: OfferLevels
+  /** The level the page is looked at through. */
+  viewedAt?: LendingAudience
+}>(), {readonly: false, levels: noLevels, viewedAt: LendingAudience.PARTNERS})
 
 const emit = defineEmits<{
   toggle: [key: string, selected: boolean]
@@ -83,7 +86,7 @@ const inventoryHref = computed(() => routes.detail
   <section class="rounded-theme border border-(--border) px-3" data-testid="lending-offer-card">
     <ul class="divide-y divide-(--border)">
       <OfferRowItem v-for="row in shownRows" :key="row.key" :row="row" :count="counts.get(row.key)" :expanded="expandedOf(row)"
-                      :editable="editable" :readonly="readonly" :level="level" :selected="selected.has(row.key)" @update:selected="value => emit('toggle', row.key, value)"
+                      :editable="editable" :readonly="readonly" :levels="levels" :viewed-at="viewedAt" :selected="selected.has(row.key)" @update:selected="value => emit('toggle', row.key, value)"
                       @edit="emit('edit', row)" @changed="emit('changed')" @expand="toggleOpen(row.key)"/>
     </ul>
     <div v-if="!product.homogeneous && (product.sets.length > 0 || (editable && !readonly))" class="border-t border-(--border) py-3">

@@ -6,7 +6,7 @@
 /** @vitest-environment happy-dom */
 import {describe, expect, it} from 'vitest'
 import type {OfferProduct} from '@/api/generated/schema'
-import {choiceOf, choicesByRow, choicesFor, inheritedTerms, matchesFilter, otherTermsAudience, rowsOf, termsByRow} from './offerRows'
+import {choiceOf, choicesFor, inheritedTerms, levelsOf, matchesFilter, noLevels, rowsOf, shareAt, termsByRow} from './offerRows'
 
 function product(overrides: Partial<OfferProduct> = {}): OfferProduct {
     return {
@@ -38,26 +38,39 @@ describe('offerRows', () => {
         expect(rows[2]).toMatchObject({detail: 'SP-1', pictureKey: 'box', visible: true})
     })
 
-    it('takes a product as offered where the server resolved it so, and counts what lacks a text or photo', () => {
-        const offeredByPiece = product({offered: true})
+    it('filters by what is on offer at any level, at none, or at one, and counts what lacks a text or photo', () => {
+        const partnersOnly = product({offered: true})
         const described = product({inventoryId: 2, description: 'Text', pictureKey: 'p', offered: true})
         const hidden = product({inventoryId: 3})
+        const levels = levelsOf(new Map([
+            ['PARTNERS', [product({offered: false}), product({inventoryId: 2, offered: true}), hidden]],
+            ['MEMBERS', [partnersOnly, product({inventoryId: 2, offered: false}), hidden]],
+            ['PUBLIC', []],
+        ]), new Map())
+        const ids = (filter: Parameters<typeof matchesFilter>[1]) =>
+            [partnersOnly, described, hidden].filter(p => matchesFilter(p, filter, levels)).map(p => p.inventoryId)
 
-        expect([offeredByPiece, described, hidden].filter(p => matchesFilter(p, 'offered')).map(p => p.inventoryId)).toEqual([1, 2])
-        expect(matchesFilter(hidden, 'notOffered')).toBe(true)
-        expect(matchesFilter(described, 'noDescription')).toBe(false)
+        expect(ids('offered')).toEqual([1, 2])
+        expect(ids('notOffered')).toEqual([3])
+        expect(ids('PARTNERS')).toEqual([2])
+        expect(ids('MEMBERS')).toEqual([1])
+        expect(ids('PUBLIC')).toEqual([])
+        expect(matchesFilter(described, 'noDescription', noLevels())).toBe(false)
     })
 
-    it('offers chosen partners only at the partner level, and reads how another level offers each row', () => {
+    it('offers chosen partners only at the partner level, and reads each row\'s rule per level', () => {
         expect(choicesFor('art', 'MEMBERS')).toEqual(['inherit', 'all', 'withheld'])
         expect(choicesFor('inventory', 'PUBLIC')).toEqual(['none', 'all'])
         expect(choicesFor('inventory', 'PARTNERS')).toContain('some')
 
-        const marks = choicesByRow([product({share: {grant: 'GRANT', scope: 'ALL_PARTNERS', partnerIds: [], groups: []},
-            kinds: [{artId: 5, name: 'K', description: '', pictureKey: null, pieceCount: 1, share: null, visible: null}]})])
-        expect([...marks]).toEqual([['inventory:1', 'all'], ['art:5', 'inherit']])
-        expect(otherTermsAudience('MEMBERS')).toBe('PUBLIC')
-        expect(otherTermsAudience('PUBLIC')).toBe('MEMBERS')
+        const granted = {grant: 'GRANT' as const, scope: 'ALL_PARTNERS' as const, partnerIds: [], groups: []}
+        const offered = product({share: granted})
+        const row = rowsOf(offered)[0]!
+        const levels = levelsOf(new Map([['MEMBERS', [offered]], ['PUBLIC', [product()]]]), new Map())
+        expect(shareAt(row, 'MEMBERS', levels)).toEqual(granted)
+        expect(shareAt(row, 'PUBLIC', levels)).toBeNull()
+        expect(shareAt(row, 'PARTNERS', noLevels())).toEqual(granted)
+        expect(shareAt(row, 'MEMBERS', noLevels())).toBeNull()
     })
 
     it('files terms under the row they belong to, and lets a row without terms lend on those above it', () => {

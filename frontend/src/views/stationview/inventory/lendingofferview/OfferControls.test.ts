@@ -171,9 +171,11 @@ describe('offer page controls', () => {
 
     it('gives the selected rows the prices typed and keeps every other price, note and maximum', async () => {
         const bulk = mount(BulkActions, {
-            props: {rows: [row('inventory', 1), row('art', 5)], partners: [], audience: 'MEMBERS'},
+            props: {rows: [row('inventory', 1), row('art', 5)], partners: []},
             global: {...global, stubs: {...global.stubs, Modal: {template: '<div><slot/></div>'}}},
         })
+        expect(bulk.find('[data-testid="lending-offer-bulk-price"]').exists()).toBe(false)
+        await bulk.get('[data-testid="lending-offer-bulk-level-MEMBERS"]').trigger('click')
         expect(bulk.findAllComponents(SecondaryButton).map(button => button.text())).not.toContain('lendingOffer.bulkSome')
 
         await bulk.get('[data-testid="lending-offer-bulk-price"]').trigger('click')

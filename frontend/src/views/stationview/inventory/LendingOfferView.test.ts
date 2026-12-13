@@ -11,7 +11,7 @@ import type {OfferProduct} from '@/api/generated/schema'
 import BulkActions from './lendingofferview/BulkActions.vue'
 import OfferCard from './lendingofferview/OfferCard.vue'
 import LendingPeriodCard from './lendingofferview/LendingPeriodCard.vue'
-import type {OfferLevel} from './lendingofferview/offerRows'
+import type {OfferLevels} from './lendingofferview/offerRows'
 import LendingOfferView from './LendingOfferView.vue'
 
 enableAutoUnmount(afterEach)
@@ -34,8 +34,8 @@ const granted = {all: true}
 vi.mock('@/composables/useSession', () => ({
     useSession: () => ({loaded: ref(true), hasPermission: (permission: string) => granted.all || permission !== 'INVENTORY_LENDING_MANAGER'}),
 }))
-const query = {filter: ref('all'), viewAs: ref(''), audience: ref('PARTNERS')}
-vi.mock('@/composables/useRouteQueryRef', () => ({useRouteQueryRef: (key: 'filter' | 'viewAs' | 'audience') => query[key]}))
+const query = {filter: ref('all'), viewAs: ref('')}
+vi.mock('@/composables/useRouteQueryRef', () => ({useRouteQueryRef: (key: 'filter' | 'viewAs') => query[key]}))
 
 const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {}, en: {}}, missingWarn: false, fallbackWarn: false})
 
@@ -50,12 +50,11 @@ async function view() {
     return wrapper
 }
 
-/** The offer page filters by its address, reads through a partner, and gathers rows for bulk changes. */
+/** The offer page reads every level at once, filters by its address, reads through a borrower, and gathers rows for bulk changes. */
 describe('LendingOfferView', () => {
     beforeEach(() => {
         query.filter.value = 'all'
         query.viewAs.value = ''
-        query.audience.value = 'PARTNERS'
         getOffer.mockReset().mockResolvedValue([product(1, true), product(2, false)])
         listTerms.mockReset().mockResolvedValue([])
         getLendingSettings.mockReset().mockResolvedValue({longestDays: 14})
@@ -63,13 +62,16 @@ describe('LendingOfferView', () => {
         listPartners.mockReset().mockResolvedValue([{partner: {id: 9}, partnerStationName: 'Nord'}])
     })
 
-    it('reads the offer again after a change and the partners only once', async () => {
+    it('reads every level again after a change and the partners only once', async () => {
         const wrapper = await view()
+        expect(getOffer).toHaveBeenCalledTimes(3)
         wrapper.findAllComponents(OfferCard)[0]!.vm.$emit('changed')
         await flushPromises()
 
-        expect(getOffer).toHaveBeenCalledTimes(4)
-        expect(getOffer).toHaveBeenLastCalledWith({audience: 'PARTNERS', partnerId: undefined, viewAs: false})
+        expect(getOffer).toHaveBeenCalledTimes(6)
+        for (const audience of ['PARTNERS', 'MEMBERS', 'PUBLIC']) expect(getOffer).toHaveBeenCalledWith({audience})
+        expect(listTerms).toHaveBeenCalledWith('MEMBERS')
+        expect(listTerms).toHaveBeenCalledWith('PUBLIC')
         expect(listPartners).toHaveBeenCalledTimes(1)
     })
 
@@ -85,56 +87,53 @@ describe('LendingOfferView', () => {
         expect(card.exists()).toBe(true)
     })
 
-    it('narrows to what the filter asks for', async () => {
+    it('shows a product offered to members only under "offered", and narrows to one level', async () => {
+        getOffer.mockImplementation(async (reading: {audience: string}) =>
+            [product(1, reading.audience === 'MEMBERS'), product(2, false)])
         const wrapper = await view()
-        expect(wrapper.findAllComponents(OfferCard)).toHaveLength(2)
+        const ids = () => wrapper.findAllComponents(OfferCard).map(card => card.props('product').inventoryId)
 
+        query.filter.value = 'offered'
+        await flushPromises()
+        expect(ids()).toEqual([1])
         query.filter.value = 'notOffered'
         await flushPromises()
-        expect(wrapper.findAllComponents(OfferCard).map(card => card.props('product').inventoryId)).toEqual([2])
+        expect(ids()).toEqual([2])
+        query.filter.value = 'PARTNERS'
+        await flushPromises()
+        expect(ids()).toEqual([])
+        query.filter.value = 'MEMBERS'
+        await flushPromises()
+        expect(ids()).toEqual([1])
     })
 
-    it('reads the offer again through the partner chosen', async () => {
-        await view()
-        getOffer.mockClear()
-        query.viewAs.value = '9'
-        await flushPromises()
-        expect(getOffer).toHaveBeenCalledWith({audience: 'PARTNERS', partnerId: 9, viewAs: false})
-        expect(getOffer).toHaveBeenCalledTimes(1)
-        expect(listTerms).not.toHaveBeenCalled()
-
-        query.viewAs.value = 'true'
-        await flushPromises()
-        expect(getOffer).toHaveBeenLastCalledWith({audience: 'PARTNERS', partnerId: undefined, viewAs: false})
-    })
-
-    it('edits the members with their terms beside the public price, and marks how the other levels offer each row', async () => {
+    it('hands every card the rules and terms of all three levels', async () => {
         getOffer.mockImplementation(async (reading: {audience: string}) =>
             [product(1, reading.audience !== 'PUBLIC'), product(2, reading.audience === 'PARTNERS')])
         listTerms.mockImplementation(async (audience: string) => [{id: 1, audience, inventoryId: 1, artId: null, itemId: null,
             price: {dayCents: audience === 'MEMBERS' ? 1000 : 5000, weekendCents: null, weekCents: null, rentalCents: null, note: null},
             maxPerRequest: null, longestDays: null, position: 0}])
-        query.audience.value = 'MEMBERS'
         const wrapper = await view()
 
-        expect(listTerms).toHaveBeenCalledWith('MEMBERS')
-        expect(listTerms).toHaveBeenCalledWith('PUBLIC')
-        const level = wrapper.findComponent(OfferCard).props('level') as OfferLevel
-        expect(level.audience).toBe('MEMBERS')
-        expect(level.terms.get('inventory:1')?.price.dayCents).toBe(1000)
-        expect(level.otherTerms?.terms.get('inventory:1')?.price.dayCents).toBe(5000)
-        expect(level.others.map(other => [other.audience, other.marks.get('inventory:2')]))
-            .toEqual([['PARTNERS', 'all'], ['PUBLIC', 'none']])
+        const levels = wrapper.findComponent(OfferCard).props('levels') as OfferLevels
+        expect(levels.terms.get('MEMBERS')?.get('inventory:1')?.price.dayCents).toBe(1000)
+        expect(levels.terms.get('PUBLIC')?.get('inventory:1')?.price.dayCents).toBe(5000)
+        expect(levels.shares.get('PARTNERS')?.get('inventory:2')).not.toBeNull()
+        expect(levels.shares.get('PUBLIC')?.get('inventory:2')).toBeNull()
     })
 
-    it('reads the offer as a member sees it', async () => {
-        query.audience.value = 'MEMBERS'
-        await view()
+    it('reads the offer as a partner, a member or the public sees it', async () => {
+        const wrapper = await view()
         getOffer.mockClear()
 
-        query.viewAs.value = 'true'
+        query.viewAs.value = '9'
+        await flushPromises()
+        expect(getOffer).toHaveBeenCalledWith({audience: 'PARTNERS', partnerId: 9, viewAs: false})
+
+        query.viewAs.value = 'MEMBERS'
         await flushPromises()
         expect(getOffer).toHaveBeenCalledWith({audience: 'MEMBERS', partnerId: undefined, viewAs: true})
+        expect(wrapper.findComponent(OfferCard).props('viewedAt')).toBe('MEMBERS')
     })
 
     it('gathers ticked rows for the bulk actions', async () => {
