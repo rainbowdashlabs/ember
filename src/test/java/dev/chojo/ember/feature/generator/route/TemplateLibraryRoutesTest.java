@@ -52,7 +52,7 @@ class TemplateLibraryRoutesTest {
         when(library.load(eq(OWNER), anyString(), anyInt(), anyBoolean()))
                 .thenReturn(DocumentTemplateRoutesTest.TEMPLATE);
         generation = mock(DocumentGenerationService.class);
-        when(generation.previewLibrary(any(), anyString()))
+        when(generation.previewLibrary(any(), anyInt(), anyString()))
                 .thenReturn(new PreviewResponse("JVBERi0=", List.of(), List.of(), null));
         harness = RouteHarness.serving(new TemplateLibraryRoutes(library, generation));
     }
@@ -77,7 +77,7 @@ class TemplateLibraryRoutesTest {
                             .path("pdfBase64")
                             .asString());
         });
-        verify(generation).previewLibrary(any(), eq("invoice"));
+        verify(generation).previewLibrary(any(), anyInt(), eq("invoice"));
         verify(library).entries(OWNER, false);
         verify(library).load(eq(OWNER), eq("rental-agreement"), eq(TestSessions.ACCOUNT_ID), eq(false));
     }

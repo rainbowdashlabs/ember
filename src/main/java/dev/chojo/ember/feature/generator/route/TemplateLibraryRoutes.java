@@ -93,7 +93,8 @@ public class TemplateLibraryRoutes implements Routes {
                 @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
             })
     private void preview(Context ctx) {
-        ctx.json(generation.previewLibrary(StationSession.from(ctx), ctx.pathParam("key")));
+        var session = StationSession.from(ctx);
+        ctx.json(generation.previewLibrary(session.owner(), session.member().id(), ctx.pathParam("key")));
     }
 
     private static boolean managesFinances(StationSession session) {
