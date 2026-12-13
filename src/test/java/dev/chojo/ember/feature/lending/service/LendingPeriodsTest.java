@@ -87,6 +87,6 @@ class LendingPeriodsTest extends RepositoryTestBase {
 
     private static LendingTerms terms(@Nullable Integer longestDays) {
         return new LendingTerms(
-                1, station.id(), LendingAudience.MEMBERS, 1, null, null, LinePrice.NONE, null, longestDays, 0);
+                1, station.id(), LendingAudience.MEMBERS, 1, null, null, LinePrice.NONE, null, longestDays, 0, null);
     }
 }

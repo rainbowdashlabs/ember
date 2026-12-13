@@ -28,6 +28,7 @@ import java.util.List;
  * @param notifyMemberIds      the members told of new guest requests, empty for the lending managers
  * @param embedOrigins         the sites allowed to show the rental in a frame
  * @param guestRetentionDays   how many days guests are kept after their last loan, {@code null} for the instance's
+ * @param depositCapCents      the most deposit one loan to a guest asks, in cents, {@code null} for no cap
  */
 public record RentalSettings(
         int stationId,
@@ -40,7 +41,8 @@ public record RentalSettings(
         int defaultMaxPerRequest,
         List<Integer> notifyMemberIds,
         List<String> embedOrigins,
-        @Nullable Integer guestRetentionDays) {
+        @Nullable Integer guestRetentionDays,
+        @Nullable Integer depositCapCents) {
 
     /** How many days a loan of a station may last while it set nothing, for all lending. */
     public static final int DEFAULT_LONGEST_DAYS = 14;
@@ -51,6 +53,7 @@ public record RentalSettings(
      */
     public static final String COLUMNS = "station_id, enabled, terms_text, privacy_link, notice_days, "
             + "horizon_months, default_max_per_request, notify_member_ids, embed_origins, guest_retention_days, "
+            + "deposit_cap_cents, "
             + "COALESCE((SELECT s.longest_days FROM lending_settings s "
             + "WHERE s.station_id = lending_rental_settings.station_id), "
             + DEFAULT_LONGEST_DAYS + ") AS longest_days";
@@ -58,7 +61,7 @@ public record RentalSettings(
     /** What a station without settings rents out: nothing, with the defaults ready to be opened. */
     public static RentalSettings defaults(int stationId) {
         return new RentalSettings(
-                stationId, false, "", null, 2, DEFAULT_LONGEST_DAYS, 12, 10, List.of(), List.of(), null);
+                stationId, false, "", null, 2, DEFAULT_LONGEST_DAYS, 12, 10, List.of(), List.of(), null, null);
     }
 
     /**
@@ -79,7 +82,8 @@ public record RentalSettings(
                 defaultMaxPerRequest,
                 notifyMemberIds,
                 embedOrigins,
-                guestRetentionDays);
+                guestRetentionDays,
+                depositCapCents);
     }
 
     /** Reads one row. */
@@ -95,7 +99,8 @@ public record RentalSettings(
                 row.getInt("default_max_per_request"),
                 integers(row.getArray("notify_member_ids")),
                 texts(row.getArray("embed_origins")),
-                row.getObject("guest_retention_days", Integer.class));
+                row.getObject("guest_retention_days", Integer.class),
+                row.getObject("deposit_cap_cents", Integer.class));
     }
 
     private static List<Integer> integers(Array array) throws SQLException {

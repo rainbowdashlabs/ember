@@ -11,7 +11,7 @@ import {anyPrice, changeOf, draftOf} from './termsDraft'
 const TERMS: LendingTerms = {
     id: 1, stationId: 's1', audience: 'PUBLIC', inventoryId: 1, artId: null, itemId: null,
     price: {dayCents: 5000, weekendCents: null, weekCents: 20000, rentalCents: null, note: 'Kaution 50 €'},
-    maxPerRequest: 4, longestDays: 21, position: 0,
+    maxPerRequest: 4, longestDays: 21, position: 0, depositCents: null,
 }
 
 const NO_EUROS = {PER_DAY: undefined, PER_WEEKEND: undefined, PER_WEEK: undefined, PER_RENTAL: undefined}

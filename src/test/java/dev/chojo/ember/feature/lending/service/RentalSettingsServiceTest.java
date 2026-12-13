@@ -27,6 +27,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -82,7 +83,7 @@ class RentalSettingsServiceTest extends RepositoryTestBase {
     private static SettingsChange change(
             Boolean enabled, String privacy, List<Integer> notify, List<String> origins, Integer retention) {
         return new SettingsChange(
-                enabled, "  Bitte sauber zurückgeben.  ", privacy, 3, 7, 6, 20, notify, origins, retention);
+                enabled, "  Bitte sauber zurückgeben.  ", privacy, 3, 7, 6, 20, notify, origins, retention, null);
     }
 
     private static void refused(FederationRefusal refusal, Executable call) {
@@ -123,6 +124,33 @@ class RentalSettingsServiceTest extends RepositoryTestBase {
         assertEquals(saved, service.settings(station.id()));
     }
 
+    /** The most deposit one loan to a guest asks is kept with the settings, none for no cap, and never below zero. */
+    @Test
+    void theGuestDepositCapIsKeptAndNeverBelowZero() {
+        var capped = change(false, null, List.of(), List.of(), null);
+        var withCap = new SettingsChange(
+                capped.enabled(),
+                capped.termsText(),
+                capped.privacyLink(),
+                capped.noticeDays(),
+                capped.longestDays(),
+                capped.horizonMonths(),
+                capped.defaultMaxPerRequest(),
+                capped.notifyMemberIds(),
+                capped.embedOrigins(),
+                capped.guestRetentionDays(),
+                15000);
+
+        assertEquals(15000, service.update(station.id(), withCap).depositCapCents());
+        assertEquals(15000, service.settings(station.id()).depositCapCents());
+        assertNull(service.update(station.id(), capped).depositCapCents());
+        refused(
+                FederationRefusal.LENDING_RENTAL_SETTING_INVALID,
+                () -> service.update(
+                        station.id(),
+                        new SettingsChange(false, "", null, 3, 7, 6, 20, List.of(), List.of(), null, -1)));
+    }
+
     @Test
     void settingsOutOfShapeAreRefused() {
         refused(
@@ -154,7 +182,8 @@ class RentalSettingsServiceTest extends RepositoryTestBase {
         refused(
                 FederationRefusal.LENDING_RENTAL_SETTING_INVALID,
                 () -> service.update(
-                        station.id(), new SettingsChange(false, "", null, -1, null, null, null, null, null, null)));
+                        station.id(),
+                        new SettingsChange(false, "", null, -1, null, null, null, null, null, null, null)));
     }
 
     @Test

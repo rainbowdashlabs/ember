@@ -46,14 +46,15 @@ public class RentalSettingsRepository {
         return insertReturning(
                 """
                 INSERT INTO lending_rental_settings(station_id, enabled, terms_text, privacy_link, notice_days,
-                    horizon_months, default_max_per_request, notify_member_ids, embed_origins, guest_retention_days)
+                    horizon_months, default_max_per_request, notify_member_ids, embed_origins, guest_retention_days,
+                    deposit_cap_cents)
                 VALUES (:station_id, :enabled, :terms_text, :privacy_link, :notice_days, :horizon_months,
-                    :default_max, :notify, :origins, :retention)
+                    :default_max, :notify, :origins, :retention, :deposit_cap)
                 ON CONFLICT (station_id) DO UPDATE SET enabled = :enabled, terms_text = :terms_text,
                     privacy_link = :privacy_link, notice_days = :notice_days,
                     horizon_months = :horizon_months, default_max_per_request = :default_max,
                     notify_member_ids = :notify, embed_origins = :origins, guest_retention_days = :retention,
-                    updated_at = now()
+                    deposit_cap_cents = :deposit_cap, updated_at = now()
                 RETURNING %s;""",
                 call().bind("station_id", settings.stationId())
                         .bind("enabled", settings.enabled())
@@ -64,7 +65,8 @@ public class RentalSettingsRepository {
                         .bind("default_max", settings.defaultMaxPerRequest())
                         .bind("notify", settings.notifyMemberIds(), PostgreSqlTypes.INTEGER)
                         .bind("origins", settings.embedOrigins(), PostgreSqlTypes.TEXT)
-                        .bind("retention", settings.guestRetentionDays()),
+                        .bind("retention", settings.guestRetentionDays())
+                        .bind("deposit_cap", settings.depositCapCents()),
                 RentalSettings.map(),
                 RentalSettings.COLUMNS);
     }

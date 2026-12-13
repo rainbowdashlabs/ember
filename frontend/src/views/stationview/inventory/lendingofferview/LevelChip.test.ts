@@ -19,7 +19,7 @@ const global = {plugins: [i18n], stubs: {AppIcon: true, 'font-awesome-icon': tru
 
 function terms(dayCents: number): LendingTerms {
     return {id: 1, stationId: 's1', audience: 'MEMBERS', inventoryId: 1, artId: null, itemId: null,
-        price: {dayCents, weekendCents: null, weekCents: null, rentalCents: null, note: null}, maxPerRequest: null, longestDays: null, position: 0}
+        price: {dayCents, weekendCents: null, weekCents: null, rentalCents: null, note: null}, maxPerRequest: null, longestDays: null, position: 0, depositCents: null}
 }
 
 /** A level's chip on a row of the offer page: the choice it stands for, and for members and the public the price. */

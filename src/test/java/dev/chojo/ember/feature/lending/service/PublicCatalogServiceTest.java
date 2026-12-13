@@ -163,7 +163,8 @@ class PublicCatalogServiceTest extends RepositoryTestBase {
     }
 
     private static RentalSettings settingsOf(boolean enabled, int noticeDays) {
-        return new RentalSettings(lender.id(), enabled, "", null, noticeDays, 14, 12, 10, List.of(), List.of(), null);
+        return new RentalSettings(
+                lender.id(), enabled, "", null, noticeDays, 14, 12, 10, List.of(), List.of(), null, null);
     }
 
     private static void refused(FederationRefusal refusal, Executable call) {
@@ -223,7 +224,7 @@ class PublicCatalogServiceTest extends RepositoryTestBase {
                 LendingAudience.PUBLIC,
                 ShareLevel.ART,
                 bench,
-                new TermsChange(null, null, null, null, null, 3, null, null));
+                new TermsChange(null, null, null, null, null, 3, null, null, null));
         try {
             var product = rental.product(lender.id(), benches, null, null).product();
             var kind = product.kinds().getFirst();
@@ -246,7 +247,7 @@ class PublicCatalogServiceTest extends RepositoryTestBase {
                     LendingAudience.PUBLIC,
                     ShareLevel.ART,
                     bench,
-                    new TermsChange(null, null, null, null, null, null, null, null));
+                    new TermsChange(null, null, null, null, null, null, null, null, null));
         }
     }
 

@@ -311,7 +311,7 @@ public class DemoRentalSeeder implements DemoPerStationSeeder {
                     audience,
                     ShareLevel.ART,
                     art.id(),
-                    new TermsChange(null, null, weekCents, null, PRICE_NOTE, null, null, null));
+                    new TermsChange(null, null, weekCents, null, PRICE_NOTE, null, null, null, null));
         }
 
         /**
@@ -330,6 +330,7 @@ public class DemoRentalSeeder implements DemoPerStationSeeder {
                     30,
                     List.of(),
                     List.of(),
+                    null,
                     null));
             guestQuestion = rental.addField(
                     stationId,

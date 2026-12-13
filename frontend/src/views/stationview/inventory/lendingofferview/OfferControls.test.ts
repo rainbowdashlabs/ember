@@ -149,7 +149,7 @@ describe('offer page controls', () => {
     it('edits a row\'s prices per unit in place, with its note, maximum and longest period, and removes them', async () => {
         const terms = {id: 3, stationId: 's1', audience: 'PUBLIC' as const, inventoryId: 1, artId: null, itemId: null,
             price: {dayCents: 5000, weekendCents: null, weekCents: null, rentalCents: null, note: 'Kaution 50 €'}, maxPerRequest: 4,
-            longestDays: null, position: 0}
+            longestDays: null, position: 0, depositCents: null}
         const editor = mount(TermsEditor, {props: {target: 'inventory', targetId: 1, targetName: 'Zelt', audience: 'PUBLIC', terms}, global})
         expect(editor.get('[data-testid="lending-terms-summary"]').text()).toContain('Kaution 50 €')
 
@@ -195,7 +195,7 @@ describe('offer page controls', () => {
     it('shows the terms a row lends on from the row above while it has none of its own', () => {
         const inherited = {id: 4, stationId: 's1', audience: 'PUBLIC' as const, inventoryId: 1, artId: null, itemId: null,
             price: {dayCents: 5000, weekendCents: null, weekCents: null, rentalCents: null, note: null}, maxPerRequest: null,
-            longestDays: null, position: 0}
+            longestDays: null, position: 0, depositCents: null}
         const editor = mount(TermsEditor, {props: {target: 'art', targetId: 5, targetName: 'Bänke', audience: 'PUBLIC', inherited}, global})
 
         expect(editor.get('[data-testid="lending-terms-summary"]').text()).toBe('lendingOffer.terms.inherited')

@@ -196,7 +196,7 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                 LendingAudience.PUBLIC,
                 ShareLevel.ART,
                 tentKind,
-                new TermsChange(null, null, null, 2500, null, null, null, null));
+                new TermsChange(null, null, null, 2500, null, null, null, null, null));
     }
 
     @BeforeEach
@@ -225,6 +225,7 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                 defaultMax,
                 List.of(),
                 List.of(),
+                null,
                 null);
     }
 
@@ -363,7 +364,7 @@ class PublicRentalServiceTest extends RepositoryTestBase {
     void aRequestIsNotConfirmedOnceTheStationClosedItsRental() {
         requests.request(lender.id(), ask("closed@example.test", 1, 1, 1, true, ""), "198.51.100.12");
         String token = mailedToken();
-        settings.save(new RentalSettings(lender.id(), false, "", null, 0, 3, 12, 10, List.of(), List.of(), null));
+        settings.save(new RentalSettings(lender.id(), false, "", null, 0, 3, 12, 10, List.of(), List.of(), null, null));
 
         refused(FederationRefusal.LENDING_RENTAL_NOT_OPEN, () -> requests.confirm(token));
         assertEquals(1, guests.countPending(lender.id(), "closed@example.test", 48));
@@ -408,7 +409,7 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                 LendingAudience.PUBLIC,
                 ShareLevel.ART,
                 tentKind,
-                new TermsChange(300, 700, 1500, null, null, null, null, null));
+                new TermsChange(300, 700, 1500, null, null, null, null, null, null));
         try {
             LocalDate from = today.plusDays(1);
             LocalDate to = today.plusDays(3);
@@ -429,7 +430,7 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                     LendingAudience.PUBLIC,
                     ShareLevel.ART,
                     tentKind,
-                    new TermsChange(null, null, null, 2500, null, null, null, null));
+                    new TermsChange(null, null, null, 2500, null, null, null, null, null));
         }
     }
 

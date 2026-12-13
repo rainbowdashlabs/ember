@@ -44,7 +44,7 @@ const i18n = createI18n({legacy: false, locale: 'de-DE', messages: {'de-DE': {},
 
 const SETTINGS: RentalSettings = {
     stationId: 'uid-1', enabled: false, termsText: 'Bedingungen', privacyLink: null, noticeDays: 2, longestDays: 14,
-    horizonMonths: 12, defaultMaxPerRequest: 10, notifyMemberIds: [], embedOrigins: [], guestRetentionDays: null,
+    horizonMonths: 12, defaultMaxPerRequest: 10, notifyMemberIds: [], embedOrigins: [], guestRetentionDays: null, depositCapCents: null,
 }
 
 function field(id: number, position: number, name: string): RentalField {

@@ -125,6 +125,7 @@ public class LendingTermsService {
                         blankToNull(change.priceNote())),
                 change.maxPerRequest(),
                 change.longestDays(),
+                change.depositCents(),
                 change.position(),
                 keepMissing);
         if (keepMissing && mixed(written.price())) throw FederationRefusal.LENDING_TERMS_PRICE_MIXED.raise();
@@ -344,7 +345,12 @@ public class LendingTermsService {
     }
 
     private static void requireValid(TermsChange change) {
-        boolean negative = Stream.of(change.dayCents(), change.weekendCents(), change.weekCents(), change.rentalCents())
+        boolean negative = Stream.of(
+                        change.dayCents(),
+                        change.weekendCents(),
+                        change.weekCents(),
+                        change.rentalCents(),
+                        change.depositCents())
                 .anyMatch(cents -> cents != null && cents < 0);
         Integer max = change.maxPerRequest();
         Integer longest = change.longestDays();
@@ -417,6 +423,7 @@ public class LendingTermsService {
      * @param maxPerRequest how many one request may ask for at most, or {@code null}
      * @param longestDays   how many days one loan of the gear may last at most, or {@code null} for the station's
      * @param position      where the gear stands in the list, {@code null} for the start
+     * @param depositCents  the deposit one piece asks, in cents, or {@code null} for none
      */
     public record TermsChange(
             @Nullable Integer dayCents,
@@ -426,7 +433,8 @@ public class LendingTermsService {
             @Nullable String priceNote,
             @Nullable Integer maxPerRequest,
             @Nullable Integer longestDays,
-            @Nullable Integer position) {
+            @Nullable Integer position,
+            @Nullable Integer depositCents) {
 
         /** Whether the change holds nothing to keep. */
         public boolean empty() {
@@ -436,7 +444,8 @@ public class LendingTermsService {
                     && rentalCents == null
                     && (priceNote == null || priceNote.isBlank())
                     && maxPerRequest == null
-                    && longestDays == null;
+                    && longestDays == null
+                    && depositCents == null;
         }
     }
 
@@ -454,6 +463,7 @@ public class LendingTermsService {
      * @param maxPerRequest how many one request may ask for at most, or {@code null} to keep it
      * @param longestDays   how many days one loan of the gear may last at most, or {@code null} to keep it
      * @param remove        whether the change removes the row instead
+     * @param depositCents  the deposit one piece asks, in cents, or {@code null} to keep it
      */
     public record BulkTermsChange(
             @Nullable ShareLevel level,
@@ -465,12 +475,21 @@ public class LendingTermsService {
             @Nullable String priceNote,
             @Nullable Integer maxPerRequest,
             @Nullable Integer longestDays,
-            boolean remove) {
+            boolean remove,
+            @Nullable Integer depositCents) {
 
         /** The fields the change sets; those left out keep their stored value. */
         public TermsChange terms() {
             return new TermsChange(
-                    dayCents, weekendCents, weekCents, rentalCents, priceNote, maxPerRequest, longestDays, null);
+                    dayCents,
+                    weekendCents,
+                    weekCents,
+                    rentalCents,
+                    priceNote,
+                    maxPerRequest,
+                    longestDays,
+                    null,
+                    depositCents);
         }
     }
 

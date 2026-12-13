@@ -147,7 +147,8 @@ class MemberLoanPricingTest {
                 cents == null ? LinePrice.NONE : LinePrice.of(unit, cents, null),
                 maxPerRequest,
                 null,
-                0);
+                0,
+                null);
     }
 
     private static LendingRequest loan() {
@@ -312,7 +313,8 @@ class MemberLoanPricingTest {
                 LinePrice.of(PriceUnit.PER_DAY, 1500, null),
                 null,
                 5,
-                0);
+                0,
+                null);
         when(catalog.membersTermsOf(STATION))
                 .thenReturn(new Resolved(Map.of(), Map.of(TENT_KIND, shortKind), Map.of()));
 
@@ -335,7 +337,8 @@ class MemberLoanPricingTest {
                 LinePrice.of(PriceUnit.PER_DAY, 1500, null),
                 null,
                 30,
-                0);
+                0,
+                null);
         when(catalog.membersTermsOf(STATION)).thenReturn(new Resolved(Map.of(), Map.of(TENT_KIND, longKind), Map.of()));
         var poles = new RemoteProduct(
                 TENTS,

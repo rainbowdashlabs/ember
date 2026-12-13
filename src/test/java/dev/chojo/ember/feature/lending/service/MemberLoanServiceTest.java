@@ -148,7 +148,7 @@ class MemberLoanServiceTest extends RepositoryTestBase {
                 LendingAudience.MEMBERS,
                 ShareLevel.INVENTORY,
                 benches,
-                new TermsChange(null, null, null, 200, "Abholung am Gerätehaus", 2, null, null));
+                new TermsChange(null, null, null, 200, "Abholung am Gerätehaus", 2, null, null, null));
     }
 
     @AfterAll
