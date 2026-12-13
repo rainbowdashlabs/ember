@@ -24,12 +24,14 @@ import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.DocumentFile;
 import dev.chojo.ember.feature.lending.entity.LendingGuest;
 import dev.chojo.ember.feature.lending.entity.LoanCharge;
+import dev.chojo.ember.feature.lending.entity.LoanDeposit;
 import dev.chojo.ember.feature.lending.entity.LoanDocument;
 import dev.chojo.ember.feature.lending.entity.LoanDocumentKind;
 import dev.chojo.ember.feature.lending.repository.LendingAgreementRepository;
 import dev.chojo.ember.feature.lending.repository.LendingGuestRepository;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.repository.LoanChargeRepository;
+import dev.chojo.ember.feature.lending.repository.LoanDepositRepository;
 import dev.chojo.ember.feature.lending.repository.LoanDocumentRepository;
 import dev.chojo.ember.feature.media.entity.MediaContent;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -66,6 +68,7 @@ public class LoanPaperwork {
     private final DocumentRepository documentRecords;
     private final DocumentService documents;
     private final LoanChargeRepository charges;
+    private final LoanDepositRepository deposits;
 
     @Inject
     public LoanPaperwork(
@@ -80,7 +83,9 @@ public class LoanPaperwork {
             DocumentGenerationService generations,
             DocumentRepository documentRecords,
             DocumentService documents,
-            LoanChargeRepository charges) {
+            LoanChargeRepository charges,
+            LoanDepositRepository deposits) {
+        this.deposits = deposits;
         this.loans = loans;
         this.guests = guests;
         this.views = views;
@@ -97,7 +102,8 @@ public class LoanPaperwork {
 
     /**
      * What a document drawn for a loan states about it: the borrower's name as the loan keeps it, the guest's phone
-     * number, the days, the occasion, the lines by name and the pieces set aside for them.
+     * number, the days, the occasion, the lines by name, the pieces set aside for them, what it charges and its
+     * deposit.
      *
      * @param loan a loan to a member or a guest
      * @return the values
@@ -118,7 +124,8 @@ public class LoanPaperwork {
                 Objects.requireNonNullElse(loan.occasion(), ""),
                 lines,
                 pieces,
-                pricedOf(loan));
+                pricedOf(loan),
+                deposits.find(loan.id()).map(LoanDeposit::cents).orElse(null));
     }
 
     /**

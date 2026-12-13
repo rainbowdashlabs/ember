@@ -109,7 +109,8 @@ public enum BuiltInPlaceholder {
     LOAN_OCCASION("loan.occasion", PlaceholderCategory.LOAN, "Anlass", "Occasion"),
     LOAN_LINES("loan.lines", PlaceholderCategory.LOAN, "Ausgeliehene Gegenstände", "Items lent"),
     LOAN_PIECES("loan.pieces", PlaceholderCategory.LOAN, "Ausgegebene Stücke", "Pieces handed out"),
-    LOAN_LENDER("loan.lender", PlaceholderCategory.LOAN, "Verleihende Organisation", "Lending organisation");
+    LOAN_LENDER("loan.lender", PlaceholderCategory.LOAN, "Verleihende Organisation", "Lending organisation"),
+    LOAN_DEPOSIT("loan.deposit", PlaceholderCategory.LOAN, "Kaution", "Deposit");
 
     private final String key;
     private final PlaceholderCategory category;
@@ -146,11 +147,15 @@ public enum BuiltInPlaceholder {
 
     /**
      * @return whether an empty value is a value of its own rather than a missing one: the VAT of an invoice that
-     *         charges none prints nothing, and so do the phone and the occasion of a loan that gave none and the
-     *         pieces of a loan before any is set aside
+     *         charges none prints nothing, and so do the phone and the occasion of a loan that gave none, the
+     *         pieces of a loan before any is set aside and the deposit of a loan that asks none
      */
     public boolean mayBeEmpty() {
-        return this == FINANCE_VAT_AMOUNTS || this == LOAN_PHONE || this == LOAN_OCCASION || this == LOAN_PIECES;
+        return this == FINANCE_VAT_AMOUNTS
+                || this == LOAN_PHONE
+                || this == LOAN_OCCASION
+                || this == LOAN_PIECES
+                || this == LOAN_DEPOSIT;
     }
 
     /** @return whether only a finance template may use it, since only a finance document has its value */

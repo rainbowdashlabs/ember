@@ -162,6 +162,7 @@ class TemplateLibraryServiceTest extends GeneratorTestBase {
                         .pdfBase64())));
         assertTrue(agreement.contains("Sportverein Musterstadt"), agreement);
         assertTrue(agreement.contains("Bierbank"), agreement);
+        assertTrue(agreement.contains("Die Kaution beträgt 100,00"), agreement);
     }
 
     /** The preview of a key the library does not hold is refused like a template that is not there. */

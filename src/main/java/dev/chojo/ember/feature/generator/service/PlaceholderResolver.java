@@ -721,7 +721,8 @@ public class PlaceholderResolver {
                         LOAN_PERIOD,
                         LOAN_OCCASION,
                         LOAN_LINES,
-                        LOAN_PIECES ->
+                        LOAN_PIECES,
+                        LOAN_DEPOSIT ->
                     loan().map(facts -> loanText(placeholder, facts)).orElse(null);
                 case LOAN_LENDER -> loan().map(facts -> lender()).orElse(null);
                 case FINANCE_NUMBER,
@@ -795,6 +796,10 @@ public class PlaceholderResolver {
                                         : piece.name() + " (" + internalId + ")";
                             })
                             .collect(Collectors.joining("\n"));
+                case LOAN_DEPOSIT -> {
+                    Integer deposit = facts.depositCents();
+                    yield deposit == null ? "" : EuroAmounts.figures(deposit, documentLanguage);
+                }
                 default -> null;
             };
         }

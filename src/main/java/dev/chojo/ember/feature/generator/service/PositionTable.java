@@ -117,7 +117,16 @@ final class PositionTable {
         return totals;
     }
 
-    private static Map<String, Object> total(String label, long cents, DocumentLanguage language, boolean strong) {
+    /**
+     * One row under the positions, such as the total.
+     *
+     * @param label    what the row is
+     * @param cents    its amount
+     * @param language the language the template is written in
+     * @param strong   whether it is set in bold, as the total is
+     * @return the row as {@code letter.typ} draws it
+     */
+    static Map<String, Object> total(String label, long cents, DocumentLanguage language, boolean strong) {
         return Map.of("label", label, "value", EuroAmounts.figures(cents, language), "strong", strong);
     }
 }
