@@ -987,6 +987,7 @@ public class FinanceDocumentService {
     /** Draws a document as {@link #draw(StationSession, DocumentTemplate, FinanceFacts)} does, with added values. */
     private int draw(
             StationSession session, DocumentTemplate template, FinanceFacts facts, PlaceholderContributor extra) {
+        templates.requireFitForPurpose(template);
         var context = GenerationContext.forFinance(session.member().id(), template.issuer(), facts);
         var prepared = generator.prepareFinance(template, session.stationId(), context, extra);
         generator.requireComplete(prepared, FinanceRefusal.FINANCE_DOCUMENT_INCOMPLETE);

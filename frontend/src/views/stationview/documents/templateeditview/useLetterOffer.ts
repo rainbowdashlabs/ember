@@ -53,7 +53,7 @@ export interface LetterOfferOptions {
 export function useLetterOffer(screens: TemplateScreens, options: LetterOfferOptions) {
     const source = screens.source
     const offer = shallowRef<PlaceholderCatalogueResponse>({
-        placeholders: [], dateFormats: [], dateTokens: [], letterParts: [], language: DocumentLanguage.DE,
+        placeholders: [], dateFormats: [], dateTokens: [], letterParts: [], language: DocumentLanguage.DE, purposes: [],
     })
     const catalogue = computed<Placeholder[]>(() => distinctLabels([...offer.value.placeholders, ...options.extra()]))
     const placeholders = computed(() => placeholdersOfTemplate(catalogue.value, options.forAppointments(), options.financeKind?.()))
@@ -93,6 +93,7 @@ export function useLetterOffer(screens: TemplateScreens, options: LetterOfferOpt
         fonts,
         defaultFamily: computed(() => fontList.value?.defaultFamily ?? ''),
         letterParts: computed(() => offer.value.letterParts),
+        purposes: computed(() => offer.value.purposes),
         load,
     }
 }

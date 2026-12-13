@@ -28,7 +28,7 @@ vi.mock('./templateeditview/useTemplateEditor', async () => {
             saving: idle(), archiving: idle(), uploading: idle(), pdfLoader: idle(),
             documentTags: vue.ref([]), placeholders: vue.ref([]), dataPlaceholders: vue.ref([]), members: vue.ref([]),
             groups: vue.ref([]), tags: vue.ref([]), letterCatalogue: vue.ref({}), defaultFamily: vue.ref(null), pdf: vue.ref(null),
-            labels: vue.ref({}), fonts: vue.ref([]),
+            labels: vue.ref({}), purposes: vue.ref([]), fonts: vue.ref([]),
         }),
     }
 })

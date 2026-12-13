@@ -51,7 +51,7 @@ const screens: TemplateScreens = {
     source: {
         ...STATION_TEMPLATE_SCREENS.source,
         catalogue: () => Promise.resolve({
-            placeholders: [], dateFormats: [], dateTokens: [], letterParts: [], language: DocumentLanguage.DE,
+            placeholders: [], dateFormats: [], dateTokens: [], letterParts: [], language: DocumentLanguage.DE, purposes: [],
         }),
     },
     fonts: {...STATION_TEMPLATE_SCREENS.fonts, list: () => Promise.reject(new Error('no fonts'))},

@@ -213,7 +213,7 @@ async function openPaperwork(manager: Page): Promise<Paperwork> {
                     kind: 'LETTER',
                     financeKind: 'INVOICE',
                     body: [
-                        {sortOrder: 0, cells: [{sortOrder: 0, widthPercent: 100, contentType: 'MARKDOWN', content: 'Rechnung für die Ausleihe'}]},
+                        {sortOrder: 0, cells: [{sortOrder: 0, widthPercent: 100, contentType: 'MARKDOWN', content: 'Rechnung {{finance.number}} vom {{finance.date}} an {{finance.recipientName}} für die Ausleihe'}]},
                         {sortOrder: 1, cells: [{sortOrder: 0, widthPercent: 100, contentType: 'FINANCE_POSITIONS', content: ''}]},
                     ],
                 },
@@ -231,7 +231,7 @@ async function openPaperwork(manager: Page): Promise<Paperwork> {
                 kind: 'LETTER',
                 financeKind: 'RENTAL_AGREEMENT',
                 body: [
-                    {sortOrder: 0, cells: [{sortOrder: 0, widthPercent: 100, contentType: 'MARKDOWN', content: 'Die Ausrüstung wird pfleglich behandelt.'}]},
+                    {sortOrder: 0, cells: [{sortOrder: 0, widthPercent: 100, contentType: 'MARKDOWN', content: '{{loan.borrowerName}} mietet {{loan.lines}} für {{loan.period}}. Die Gegenstände werden pfleglich behandelt.'}]},
                     {sortOrder: 1, cells: [{sortOrder: 0, widthPercent: 100, contentType: 'SIGNATURE', content: 'Ausleihende Person', config: {signer: 'BORROWER'}}]},
                 ],
             },

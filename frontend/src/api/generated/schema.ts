@@ -103354,6 +103354,7 @@ export interface components {
             language: components["schemas"]["DocumentLanguage"];
             letterParts: components["schemas"]["LetterPartRules"][];
             placeholders: components["schemas"]["Placeholder"][];
+            purposes: components["schemas"]["PurposeRule"][];
         };
         /** @enum {string} */
         PlaceholderCategory: "MEMBER" | "GUARDIAN1" | "GUARDIAN2" | "STATION" | "ASSOCIATION" | "APPOINTMENT" | "ISSUER" | "CREATOR" | "DOCUMENT" | "FINANCE" | "LOAN" | "QUESTION";
@@ -104293,6 +104294,17 @@ export interface components {
             /** Format: int32 */
             id: number;
             name: string;
+        };
+        /** @enum {string} */
+        PurposePiece: "INVOICE_POSITIONS" | "DOCUMENT_NUMBER" | "DOCUMENT_DATE" | "RECIPIENT_NAME" | "RECIPIENT_ADDRESS" | "AMOUNT" | "AMOUNT_IN_WORDS" | "DONATION_DATE" | "DONATIONS" | "DONATION_YEAR" | "EXEMPTION_STATEMENT" | "BORROWER" | "LOAN_ITEMS" | "LOAN_PERIOD";
+        PurposePieceRule: {
+            blocks: components["schemas"]["CellContentType"][];
+            piece: components["schemas"]["PurposePiece"];
+            placeholders: string[];
+        };
+        PurposeRule: {
+            kind: components["schemas"]["TemplateFinanceKind"];
+            pieces: components["schemas"]["PurposePieceRule"][];
         };
         PushDevice: {
             createdAt: components["schemas"]["Instant"];
@@ -111211,6 +111223,9 @@ export type PublicVisibilityResponse = components['schemas']['PublicVisibilityRe
 export type PublicWaitlistFormResponse = components['schemas']['PublicWaitlistFormResponse'];
 export type PublicWaitlistRegistrationRequest = components['schemas']['PublicWaitlistRegistrationRequest'];
 export type PublicWaitlistSummary = components['schemas']['PublicWaitlistSummary'];
+export type PurposePiece = components['schemas']['PurposePiece'];
+export type PurposePieceRule = components['schemas']['PurposePieceRule'];
+export type PurposeRule = components['schemas']['PurposeRule'];
 export type PushDevice = components['schemas']['PushDevice'];
 export type PushKey = components['schemas']['PushKey'];
 export type QuantityBody = components['schemas']['QuantityBody'];
@@ -113460,6 +113475,23 @@ export const PublicKbMode = {
     ALLOW_ALL: "ALLOW_ALL",
     DENY_ALL: "DENY_ALL",
     OFF: "OFF",
+} as const;
+
+export const PurposePiece = {
+    AMOUNT: "AMOUNT",
+    AMOUNT_IN_WORDS: "AMOUNT_IN_WORDS",
+    BORROWER: "BORROWER",
+    DOCUMENT_DATE: "DOCUMENT_DATE",
+    DOCUMENT_NUMBER: "DOCUMENT_NUMBER",
+    DONATIONS: "DONATIONS",
+    DONATION_DATE: "DONATION_DATE",
+    DONATION_YEAR: "DONATION_YEAR",
+    EXEMPTION_STATEMENT: "EXEMPTION_STATEMENT",
+    INVOICE_POSITIONS: "INVOICE_POSITIONS",
+    LOAN_ITEMS: "LOAN_ITEMS",
+    LOAN_PERIOD: "LOAN_PERIOD",
+    RECIPIENT_ADDRESS: "RECIPIENT_ADDRESS",
+    RECIPIENT_NAME: "RECIPIENT_NAME",
 } as const;
 
 export const QueueOrder = {

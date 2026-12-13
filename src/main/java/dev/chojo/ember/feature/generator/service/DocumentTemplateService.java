@@ -631,10 +631,24 @@ public class DocumentTemplateService {
         if (!archived) {
             checks.requireNameFree(owner, template.name(), templateId);
             requireFinanceKindFree(owner, template.financeKind(), templateId);
+            requireFitForPurpose(template);
         }
         templates.setArchived(templateId, archived, authorId);
         log.info("Document template {} {}", templateId, archived ? "archived" : "taken back into use");
         return detail(owner, templateId);
+    }
+
+    /**
+     * Refuses a template of an invoice, a donation receipt or a rental agreement that does not print everything its
+     * purpose asks for, before it issues a document or is taken back into use. A template of member documents has
+     * no purpose and always passes.
+     *
+     * @param template the template
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when a piece is missing (D-342)
+     */
+    public void requireFitForPurpose(DocumentTemplate template) {
+        if (!template.financeKind().aboutNoMember()) return;
+        TemplatePurpose.requireComplete(template.financeKind(), contentOf(template), template.language());
     }
 
     /**
@@ -649,7 +663,8 @@ public class DocumentTemplateService {
                 Arrays.stream(DatePreset.values()).map(DateFormatOption::of).toList(),
                 Arrays.stream(DateToken.values()).map(DateTokenOption::of).toList(),
                 Arrays.stream(LetterPart.values()).map(LetterPartRules::of).toList(),
-                catalogue.language(owner));
+                catalogue.language(owner),
+                TemplatePurpose.rules());
     }
 
     /**
@@ -850,13 +865,16 @@ public class DocumentTemplateService {
      * @param letterParts  what each part of a letter holds, which the block editor offers
      * @param language     the language the labels are written in, which a template prints in until it
      *                     names its own
+     * @param purposes     what a template of each purpose prints before it issues documents, which the editor
+     *                     ticks off
      */
     public record PlaceholderCatalogueResponse(
             List<Placeholder> placeholders,
             List<DateFormatOption> dateFormats,
             List<DateTokenOption> dateTokens,
             List<LetterPartRules> letterParts,
-            DocumentLanguage language) {}
+            DocumentLanguage language,
+            List<TemplatePurpose.PurposeRule> purposes) {}
 
     /**
      * What a part of a letter holds, as the block editor offers it and a template is checked against.
