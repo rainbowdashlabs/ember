@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.events.service.EventCrudService;
 import dev.chojo.ember.feature.federation.entity.LendingRequest;
 import dev.chojo.ember.feature.generator.entity.TemplateFinanceKind;
 import dev.chojo.ember.feature.generator.service.GeneratorTestBase;
+import dev.chojo.ember.feature.generator.service.TemplateLibrary;
 import dev.chojo.ember.feature.generator.service.TemplateRequestBuilder;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
@@ -316,6 +317,70 @@ class LoanPaperworkTest extends GeneratorTestBase {
         assertTrue(withoutCharges.contains("Gegenstand"), withoutCharges);
         assertTrue(withoutCharges.contains("Zelt"), withoutCharges);
         assertFalse(withoutCharges.contains("Gesamtbetrag"), withoutCharges);
+    }
+
+    /**
+     * The library's rental agreement is drawn for a guest who gave no billing address: the guest's name stands in for
+     * it, the phone and the occasion are printed, and the items stand in their table.
+     */
+    @Test
+    void theLibrarysRentalAgreementIsDrawnForAGuestWithoutAddress() {
+        int template = wiring.templates()
+                .create(
+                        wiring.owner(),
+                        TemplateLibrary.require(TemplateLibrary.RENTAL_AGREEMENT)
+                                .template()
+                                .named("Mietvertrag aus der Bibliothek"),
+                        manager.id())
+                .id();
+        var loan = guestLoan();
+
+        String text = wiring.textOf(paperwork
+                .fileAgreement(lender.id(), loan.id(), template, manager.id())
+                .documentId());
+
+        assertTrue(text.contains("Kegelclub Musterstadt"), text);
+        assertTrue(text.contains("Telefon: 0171 1234"), text);
+        assertTrue(text.contains("Anlass: Sommerfest."), text);
+        assertTrue(text.contains("Mietgegenstände"), text);
+        assertTrue(text.contains("Zelt"), text);
+        assertTrue(text.contains("Miete und Zahlung"), text);
+    }
+
+    /** A guest who gave neither a phone nor an occasion gets the agreement without those lines. */
+    @Test
+    void theLibrarysRentalAgreementLeavesOutWhatTheGuestDidNotGive() {
+        int template = wiring.templates()
+                .create(
+                        wiring.owner(),
+                        TemplateLibrary.require(TemplateLibrary.RENTAL_AGREEMENT)
+                                .template()
+                                .named("Mietvertrag ohne Angaben"),
+                        manager.id())
+                .id();
+        int quiet = new LendingGuestRepository()
+                .saveConfirmed(lender.id(), "Skatrunde Musterstadt", "skat@test.com", null, "[]")
+                .id();
+        LocalDate first = LocalDate.now().plusDays(12);
+        var loan = loans.openBorrowerLoan(
+                lender.id(),
+                new LoanBorrower.Guest(quiet, "Skatrunde Musterstadt"),
+                first,
+                first.plusDays(1),
+                "",
+                manager.id(),
+                List.of(new LoanLine(tents, null, tentKind, 1, null)),
+                null,
+                true);
+
+        String text = wiring.textOf(paperwork
+                .fileAgreement(lender.id(), loan.id(), template, manager.id())
+                .documentId());
+
+        assertTrue(text.contains("Skatrunde Musterstadt"), text);
+        assertFalse(text.contains("Telefon:"), text);
+        assertFalse(text.contains("Anlass:"), text);
+        assertTrue(text.contains("Mietgegenstände"), text);
     }
 
     private static LendingRequest guestLoan() {

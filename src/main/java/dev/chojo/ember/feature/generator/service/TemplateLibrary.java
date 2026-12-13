@@ -12,7 +12,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
+import static dev.chojo.ember.feature.generator.service.LibraryBlocks.empty;
 import static dev.chojo.ember.feature.generator.service.LibraryBlocks.letter;
+import static dev.chojo.ember.feature.generator.service.LibraryBlocks.loanLines;
 import static dev.chojo.ember.feature.generator.service.LibraryBlocks.positions;
 import static dev.chojo.ember.feature.generator.service.LibraryBlocks.signature;
 import static dev.chojo.ember.feature.generator.service.LibraryBlocks.text;
@@ -35,21 +37,40 @@ public final class TemplateLibrary {
     /** The key of the collective donation receipt. */
     public static final String COLLECTIVE_RECEIPT = "collective-receipt";
 
-    private static final String RENTAL_AGREEMENT_TEXT = """
+    private static final String RENTAL_AGREEMENT_PARTIES = """
             ## Mietvertrag
 
-            Zwischen {{loan.lender}} und {{loan.borrowerName}}\\
-            {{loan.billingAddress}}
+            **Vermieter:** {{loan.lender}}
 
-            Zeitraum: {{loan.period}}\\
-            Anlass: {{loan.occasion}}
+            **Mieterin oder Mieter:**\\
+            {{coalesce(loan.billingAddress, loan.borrowerName)}}
 
-            Gemietet wird:
+            {{if(loan.phone, concat("Telefon: ", loan.phone))}}
 
-            {{loan.lines}}
+            ### 1. Mietgegenstände
 
-            Die Gegenstände werden abgeholt und sauber und vollständig zurückgegeben. Schäden werden sofort gemeldet \
-            und nach Aufwand berechnet.""";
+            Vermietet werden die folgenden Gegenstände:""";
+
+    private static final String RENTAL_AGREEMENT_TERMS = """
+            ### 2. Mietzeit
+
+            Die Mietzeit umfasst {{loan.period}}.{{if(loan.occasion, concat(" Anlass: ", loan.occasion, "."))}}
+
+            ### 3. Übergabe und Rückgabe
+
+            Die Gegenstände werden zu Beginn der Mietzeit übergeben und am Ende der Mietzeit sauber und vollständig \
+            zurückgegeben. Ort und Uhrzeit der Übergabe und der Rückgabe werden vorab vereinbart.
+
+            ### 4. Sorgfalt und Schäden
+
+            Die Mieterin oder der Mieter behandelt die Gegenstände sorgfältig, nutzt sie nur für den vereinbarten Zweck \
+            und gibt sie nicht an Dritte weiter. Schäden und Verluste während der Mietzeit werden sofort gemeldet und \
+            nach Aufwand ersetzt.
+
+            ### 5. Miete und Zahlung
+
+            Soweit eine Miete vereinbart ist, ergibt sie sich aus der Aufstellung unter 1. Sie wird nach Rechnung \
+            gezahlt und ist 14 Tage nach Ausstellung der Rechnung fällig.""";
 
     private static final String INVOICE_ADDRESS = """
             {{finance.recipientName}}\\
@@ -159,8 +180,13 @@ public final class TemplateLibrary {
                             "Mietvertrag",
                             TemplateFinanceKind.RENTAL_AGREEMENT,
                             List.of(
-                                    List.of(text(100, RENTAL_AGREEMENT_TEXT)),
-                                    List.of(signature(50, SignatureRole.BORROWER, "Mieterin oder Mieter"))))),
+                                    List.of(text(100, RENTAL_AGREEMENT_PARTIES)),
+                                    List.of(loanLines()),
+                                    List.of(text(100, RENTAL_AGREEMENT_TERMS)),
+                                    List.of(
+                                            signature(45, SignatureRole.BORROWER, "Mieterin oder Mieter"),
+                                            empty(10),
+                                            signature(45, SignatureRole.ISSUER, "Vermieter"))))),
             new LibraryTemplate(
                     INVOICE,
                     letter(

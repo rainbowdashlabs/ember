@@ -699,10 +699,13 @@ public class DocumentGeneratorService {
                 Map.of(),
                 QuestionAnswers.suggested(source.questions(), values.values(), today),
                 today);
-        var resolved = QuestionAnswers.printed(values, keys, source.questions(), answers, source.language());
+        var resolved = withFunctions(
+                QuestionAnswers.printed(values, keys, source.questions(), answers, source.language()),
+                source.valueExpressions(view));
         var known = source.labelled(catalogue.byKey(source.owner()));
+        var language = catalogue.language(source.owner());
         var missing = resolved.missing().stream()
-                .map(key -> new MissingValue(key, PlaceholderCatalogue.labelOf(known, key)))
+                .map(token -> new MissingValue(token, labelOf(known, token, language)))
                 .toList();
         return new Prepared(
                 source,

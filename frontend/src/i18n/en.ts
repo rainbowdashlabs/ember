@@ -461,7 +461,7 @@ export default {
         entry: {
             'rental-agreement': {
                 title: 'Rental agreement',
-                description: 'Agreement on a loan to guests, with period, occasion, the items lent and the signature of the borrower.',
+                description: 'Agreement on a loan to guests: parties, items with prices, period, handover, damage, payment and the signatures of both sides.',
             },
             invoice: {
                 title: 'Invoice',
