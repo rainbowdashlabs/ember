@@ -4367,7 +4367,7 @@ export default {
         entry: {
             'rental-agreement': {
                 title: 'Mietvertrag',
-                description: 'Vertrag über eine Ausleihe an Gäste, mit Zeitraum, Anlass, den ausgeliehenen Gegenständen und der Unterschrift der Mieterin oder des Mieters.',
+                description: 'Vertrag über eine Ausleihe an Gäste: Parteien, Gegenstände mit Preisen, Mietzeit, Übergabe, Schäden, Zahlung und die Unterschriften beider Seiten.',
             },
             invoice: {
                 title: 'Rechnung',

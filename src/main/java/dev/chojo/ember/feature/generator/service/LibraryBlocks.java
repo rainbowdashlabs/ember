@@ -57,6 +57,11 @@ final class LibraryBlocks {
         return new Cell(100, CellContentType.FINANCE_POSITIONS, "", CellContentType.FINANCE_POSITIONS.emptyConfig());
     }
 
+    /** @return the table of a loan's items with their prices, across the whole row */
+    static Cell loanLines() {
+        return new Cell(100, CellContentType.LOAN_LINES, "", CellContentType.LOAN_LINES.emptyConfig());
+    }
+
     /**
      * A signature line.
      *
