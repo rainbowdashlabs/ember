@@ -69,10 +69,34 @@ setup_current() {
     fi
 }
 
+# Creates the given number of labelled probe networks and removes them again, after removing any
+# probe an earlier check left behind, because each end-to-end run needs a network of its own and a
+# daemon whose address pools are used up refuses them. Prints the reason when it fails: the place of
+# the setting for used-up pools, otherwise the daemon's own first line of error.
+probe_networks() {
+    local count="$1" label=ember.remote.probe i error="" config
+    docker network ls -q --filter "label=$label" | xargs -r docker network rm >/dev/null 2>&1 || true
+    for i in $(seq 1 "$count"); do
+        error="$(docker network create --label "$label" "ember-remote-probe-$$-$i" 2>&1 >/dev/null)" || break
+        error=""
+    done
+    if ! docker network ls -q --filter "label=$label" | xargs -r docker network rm >/dev/null 2>&1; then
+        error="${error:-the probe networks could not be removed again}"
+    fi
+    [ -z "$error" ] && return 0
+    if grep -q "address pool" <<<"$error"; then
+        if docker_rootless; then config="${XDG_CONFIG_HOME:-$HOME/.config}/docker/daemon.json"; else config=/etc/docker/daemon.json; fi
+        printf 'its address pools are used up; add "default-address-pools" to %s and restart Docker' "$config"
+    else
+        printf '%s' "$(head -n1 <<<"$error")"
+    fi
+    return 1
+}
+
 # Checks everything the host needs, printing one line per check, and fails when anything is missing.
 # Ends with key=value facts the local side records.
 action_check() {
-    local budget_sha="${1:-}" missing=0 tool
+    local budget_sha="${1:-}" slots="${2:-1}" missing=0 tool
     report() {
         if [ "$1" = ok ]; then echo "  ok       $2"; else echo "  missing  $2"; missing=1; fi
     }
@@ -85,6 +109,12 @@ action_check() {
     done
     if docker info >/dev/null 2>&1; then
         report ok "Docker reachable without sudo"
+        local networks_error
+        if networks_error="$(probe_networks "$slots")"; then
+            report ok "Docker can create a network for each of $slots end-to-end runs at once"
+        else
+            report no "Docker can create a network for each of $slots end-to-end runs at once ($networks_error)"
+        fi
         [ "$(docker info --format '{{.CgroupDriver}}')" = systemd ] &&
             report ok "Docker on the systemd cgroup driver" ||
             report no "Docker on the systemd cgroup driver (set \"exec-opts\": [\"native.cgroupdriver=systemd\"])"

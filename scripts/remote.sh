@@ -514,7 +514,7 @@ cmd_setup() {
     start_connection
     info "checking $host"
     local report status=0
-    report="$(ssh_host bash -s -- check "$(sha_of "$BUDGET_SCRIPT")" <"$HOST_SCRIPT")" || status=$?
+    report="$(ssh_host bash -s -- check "$(sha_of "$BUDGET_SCRIPT")" "$slots" <"$HOST_SCRIPT")" || status=$?
     grep -v '^fact ' <<<"$report" >&2
     [ "$status" -eq 0 ] || die "$host is missing what is listed above; nothing was changed"
 
