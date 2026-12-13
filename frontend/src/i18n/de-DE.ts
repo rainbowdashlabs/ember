@@ -3457,6 +3457,7 @@ export default {
                 COLLECTIVE: 'Sammelrechnung',
             },
             featureMark: 'Ausgestellt über {label}',
+            uploadedBy: 'Hochgeladen von {name}',
             category: 'Kategorie',
             newOutgoing: 'Neue Ausgangsrechnung',
             newIssue: 'Rechnung ausstellen',

@@ -97044,9 +97044,12 @@
             "items" : {
               "$ref" : "#/components/schemas/InvoiceAction"
             }
+          },
+          "uploadedBy" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "invoice", "title", "fileName", "mimeType", "sizeBytes", "bookingYear", "bookingNumber", "bookingReference", "reading", "ownReceipt", "fileWithheld", "origin", "issued", "payments", "actions" ]
+        "required" : [ "invoice", "title", "fileName", "mimeType", "sizeBytes", "bookingYear", "bookingNumber", "bookingReference", "reading", "ownReceipt", "fileWithheld", "origin", "issued", "payments", "actions", "uploadedBy" ]
       },
       "InvoicingChange" : {
         "type" : "object",

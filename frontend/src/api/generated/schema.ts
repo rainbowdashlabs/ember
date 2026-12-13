@@ -99900,6 +99900,7 @@ export interface components {
             /** Format: int64 */
             sizeBytes: number;
             title: string;
+            uploadedBy: string | null;
         };
         InvoicingChange: {
             /** Format: int32 */

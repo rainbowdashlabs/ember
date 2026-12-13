@@ -265,7 +265,7 @@ function invoice(id: number, status: InvoiceStatus, parts: Partial<FinanceInvoic
         },
         title, fileName: `${title}.pdf`, mimeType: 'application/pdf', sizeBytes: 48213,
         bookingYear: booking?.year ?? null, bookingNumber: booking?.number ?? null, bookingReference: booking?.reference ?? null, reading: null, ownReceipt: false, fileWithheld: false,
-        origin: issued ? InvoiceOrigin.ISSUED : InvoiceOrigin.UPLOADED, issued, payments: [], actions: [],
+        origin: issued ? InvoiceOrigin.ISSUED : InvoiceOrigin.UPLOADED, issued, payments: [], actions: [], uploadedBy: issued ? null : 'Karla Kasse',
     }
 }
 

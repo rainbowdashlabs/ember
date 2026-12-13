@@ -223,7 +223,8 @@ public class FinanceInvoiceRepository {
                 row.getEnum("origin", InvoiceOrigin.class),
                 issuedOf(row),
                 List.of(),
-                List.of());
+                List.of(),
+                null);
     }
 
     private static @Nullable IssuedDocument issuedOf(Row row) throws SQLException {

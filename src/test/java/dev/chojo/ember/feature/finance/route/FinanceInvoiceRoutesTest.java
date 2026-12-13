@@ -259,6 +259,7 @@ class FinanceInvoiceRoutesTest {
                 InvoiceOrigin.UPLOADED,
                 null,
                 List.of(),
-                List.of());
+                List.of(),
+                null);
     }
 }
