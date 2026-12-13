@@ -19,15 +19,17 @@ import java.util.Map;
  * @param longestDays   the days the list may last at most by the station's bound and the terms of what it asks
  *                      for, a set by its parts; without a first day a set counts as the station's bound. {@code null}
  *                      where no bound is read, as for an empty list
+ * @param depositCents  the deposit the list asks, capped by the station, or {@code null} where nothing asks one
  */
 public record ListPrices(
         Map<Integer, LinePrice> byLine,
         @Nullable Integer estimateCents,
-        @Nullable Integer longestDays) {
+        @Nullable Integer longestDays,
+        @Nullable Integer depositCents) {
 
     /** No prices at all, for a list nothing prices. */
     public static ListPrices none() {
-        return new ListPrices(Map.of(), null, null);
+        return new ListPrices(Map.of(), null, null, null);
     }
 
     /**

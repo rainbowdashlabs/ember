@@ -21,6 +21,7 @@ import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
+import dev.chojo.ember.feature.lending.TestLending;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.lending.repository.InventoryShareRepository;
@@ -106,7 +107,8 @@ class GuestLoanServiceTest extends RepositoryTestBase {
                 stationRepo,
                 mail,
                 new Api(),
-                new LendingPeriods(new LendingSettingsRepository()));
+                new LendingPeriods(new LendingSettingsRepository()),
+                TestLending.deposits());
         mails = new GuestLoanMails(loanRepository, guests, stationRepo, mail);
 
         lender = stationRepo.create("GuestLender");

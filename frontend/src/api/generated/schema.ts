@@ -93379,6 +93379,8 @@ export interface components {
             dateFrom: components["schemas"]["LocalDate"] | null;
             dateTo: components["schemas"]["LocalDate"] | null;
             /** Format: int32 */
+            depositCents: number | null;
+            /** Format: int32 */
             estimateCents: number | null;
             lines: components["schemas"]["CartLineView"][];
             /** Format: int32 */
@@ -93423,6 +93425,8 @@ export interface components {
         CatalogTerms: {
             /** Format: int32 */
             artId: number | null;
+            /** Format: int32 */
+            depositCents: number | null;
             /** Format: int32 */
             itemId: number | null;
             /** Format: int32 */
@@ -104073,6 +104077,8 @@ export interface components {
             version: string;
         };
         PublicEstimate: {
+            /** Format: int32 */
+            depositCents: number | null;
             /** Format: int32 */
             estimateCents: number | null;
             lines: components["schemas"]["LinePriceView"][];

@@ -83,6 +83,7 @@ public class MemberLoanService {
     private final MediaLibraryService media;
 
     private final LendingPeriods periods;
+    private final LendingDeposits deposits;
 
     @Inject
     public MemberLoanService(
@@ -94,7 +95,8 @@ public class MemberLoanService {
             StationMemberRepository members,
             LoanDocuments documents,
             MediaLibraryService media,
-            LendingPeriods periods) {
+            LendingPeriods periods,
+            LendingDeposits deposits) {
         this.periods = periods;
         this.lists = lists;
         this.requests = requests;
@@ -104,6 +106,7 @@ public class MemberLoanService {
         this.members = members;
         this.documents = documents;
         this.media = media;
+        this.deposits = deposits;
     }
 
     /**
@@ -258,8 +261,13 @@ public class MemberLoanService {
             if (origin == Origin.MEMBERS_REQUEST && maximum != null && line.quantity() > maximum) {
                 throw FederationRefusal.LENDING_OVER_MAXIMUM_PER_REQUEST.raise(RefusalDetail.count(maximum));
             }
-            loanLines.add(
-                    new LoanLine(line.inventoryId(), line.itemId(), line.artId(), line.quantity(), priceOf(found)));
+            loanLines.add(new LoanLine(
+                    line.inventoryId(),
+                    line.itemId(),
+                    line.artId(),
+                    line.quantity(),
+                    priceOf(found),
+                    found.map(LendingTerms::depositCents).orElse(null)));
         }
         LendingPeriods.require(longestOf(stationId, resolved, lines), dateFrom, dateTo);
         Integer estimate = estimateOf(resolved, lines, dateFrom, dateTo);
@@ -279,7 +287,8 @@ public class MemberLoanService {
      * The members' prices of a member's own list as its page shows them: each line's price, a piece taking its
      * kind's where it has none of its own, and the estimate of the whole list over its days, made the way a sent
      * loan is estimated. A set line carries no price of its own; its parts count towards the estimate. Without a
-     * first day there is no estimate.
+     * first day there is no estimate. The deposit is the one sending the list asks; without a first day the parts of a
+     * set are not known yet, so only the other lines count towards it.
      *
      * @param stationId the member's station
      * @param lines     the lines of the list
@@ -293,6 +302,7 @@ public class MemberLoanService {
         Resolved resolved = catalog.membersTermsOf(stationId);
         var byLine = new HashMap<Integer, LinePrice>();
         var lineTerms = new ArrayList<Optional<LendingTerms>>();
+        long plainDeposit = 0;
         for (var line : lines) {
             if (line.setId() != null) {
                 lineTerms.add(Optional.empty());
@@ -302,8 +312,15 @@ public class MemberLoanService {
             lineTerms.add(found);
             LinePrice price = priceOf(found);
             if (price != null) byLine.put(line.id(), price);
+            plainDeposit += LendingDeposits.ofPieces(line.quantity(), depositPerPiece(found));
         }
-        if (dateFrom == null) return new ListPrices(byLine, null, periods.daysFor(stationId, lineTerms));
+        if (dateFrom == null) {
+            return new ListPrices(
+                    byLine,
+                    null,
+                    periods.daysFor(stationId, lineTerms),
+                    deposits.capped(stationId, BorrowerKind.MEMBER, plainDeposit));
+        }
         UUID own = stations.requireUid(stationId);
         Map<ProductKey, ProductAnswer> products = lines.stream().anyMatch(line -> line.setId() != null)
                 ? offeredFor(stationId, own, lines, dateFrom, dateTo)
@@ -312,7 +329,23 @@ public class MemberLoanService {
         return new ListPrices(
                 byLine,
                 estimateOf(resolved, asked, dateFrom, Objects.requireNonNullElse(dateTo, dateFrom)),
-                longestOf(stationId, resolved, asked));
+                longestOf(stationId, resolved, asked),
+                depositOf(stationId, resolved, asked));
+    }
+
+    /** The deposit request lines ask of a member, each line's deposit per piece times its count, capped. */
+    private @Nullable Integer depositOf(int stationId, Resolved resolved, List<RequestLine> lines) {
+        long sum = 0;
+        for (var line : lines) {
+            sum += LendingDeposits.ofPieces(
+                    line.quantity(),
+                    depositPerPiece(catalog.termsOf(resolved, line.inventoryId(), line.artId(), line.itemId())));
+        }
+        return deposits.capped(stationId, BorrowerKind.MEMBER, sum);
+    }
+
+    private static @Nullable Integer depositPerPiece(Optional<LendingTerms> terms) {
+        return terms.map(LendingTerms::depositCents).orElse(null);
     }
 
     /** The days request lines may last at most, each bounded by its own terms or the station's bound. */

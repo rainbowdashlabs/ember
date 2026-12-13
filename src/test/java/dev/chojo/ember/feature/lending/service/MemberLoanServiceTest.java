@@ -20,6 +20,7 @@ import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
+import dev.chojo.ember.feature.lending.TestLending;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.CartOwner;
 import dev.chojo.ember.feature.lending.entity.LendingAudience;
@@ -115,7 +116,8 @@ class MemberLoanServiceTest extends RepositoryTestBase {
                 stationMemberRepo,
                 mock(LoanDocuments.class),
                 mock(MediaLibraryService.class),
-                new LendingPeriods(new LendingSettingsRepository()));
+                new LendingPeriods(new LendingSettingsRepository()),
+                TestLending.deposits());
 
         lender = stationRepo.create("MemberLoanLender");
         elsewhere = stationRepo.create("MemberLoanElsewhere");

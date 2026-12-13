@@ -198,7 +198,7 @@ class PublicCatalogServiceTest extends RepositoryTestBase {
         var summary = list.products().getFirst().product();
         assertEquals(10, summary.free(), "twelve free benches show as the default maximum");
         assertEquals(
-                List.of(new CatalogTerms(null, null, LinePrice.NONE, 10, null)),
+                List.of(new CatalogTerms(null, null, LinePrice.NONE, 10, null, null)),
                 list.products().getFirst().terms());
         refused(FederationRefusal.LENDING_PRODUCT_NOT_OFFERED, () -> rental.product(lender.id(), tents, null, null));
     }

@@ -8,7 +8,7 @@ import type {CatalogCart} from './catalogSource'
 
 /** A list with nothing on it and no days. */
 export function emptyList(): CartView {
-    return {dateFrom: null, dateTo: null, occasion: '', note: '', estimateCents: null, longestDays: null, lines: []}
+    return {dateFrom: null, dateTo: null, occasion: '', note: '', estimateCents: null, longestDays: null, depositCents: null, lines: []}
 }
 
 function sameRow(line: CartLineView, next: NewCartLine): boolean {

@@ -19,7 +19,7 @@ vi.mock('@/api/storage', () => ({
 
 function list(lines: Array<{id: number, artId?: number, itemId?: number, quantity: number}>, dateFrom: string | null = null, dateTo: string | null = null): CartView {
     return {
-        dateFrom, dateTo, occasion: '', note: '', estimateCents: null, longestDays: null,
+        dateFrom, dateTo, occasion: '', note: '', estimateCents: null, longestDays: null, depositCents: null,
         lines: lines.map(line => ({
             id: line.id, stationId: 'uid-1', stationName: '', inventoryId: 3, inventoryName: 'Bänke', artId: line.artId ?? null,
             itemId: line.itemId ?? null, setId: null, lineName: '', pictureKey: null, quantity: line.quantity,

@@ -18,13 +18,15 @@ import org.jspecify.annotations.Nullable;
  * @param maxPerRequest how many one request may ask for at most, or {@code null} for no limit
  * @param longestDays   how many days one loan of the row may last at most, or {@code null} where the catalog shows
  *                      no bound
+ * @param depositCents  the deposit one piece of the row asks, or {@code null} for none
  */
 public record CatalogTerms(
         @Nullable Integer artId,
         @Nullable Integer itemId,
         LinePrice price,
         @Nullable Integer maxPerRequest,
-        @Nullable Integer longestDays) {
+        @Nullable Integer longestDays,
+        @Nullable Integer depositCents) {
 
     /**
      * The terms of a row as they are kept.
@@ -35,6 +37,7 @@ public record CatalogTerms(
      * @return the row's terms
      */
     public static CatalogTerms of(@Nullable Integer artId, @Nullable Integer itemId, LendingTerms terms) {
-        return new CatalogTerms(artId, itemId, terms.price(), terms.maxPerRequest(), terms.longestDays());
+        return new CatalogTerms(
+                artId, itemId, terms.price(), terms.maxPerRequest(), terms.longestDays(), terms.depositCents());
     }
 }

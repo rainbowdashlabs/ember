@@ -52,6 +52,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -132,7 +133,8 @@ class MemberLoanPricingTest {
                 members,
                 mock(LoanDocuments.class),
                 mock(MediaLibraryService.class),
-                new LendingPeriods(mock(LendingSettingsRepository.class)));
+                new LendingPeriods(mock(LendingSettingsRepository.class)),
+                uncappedDeposits());
     }
 
     private static LendingTerms terms(
@@ -191,7 +193,7 @@ class MemberLoanPricingTest {
                         DAY,
                         "",
                         MEMBER,
-                        List.of(new LoanLine(TENTS, TENT, null, 1, LinePrice.of(PriceUnit.PER_DAY, 1500, null))),
+                        List.of(new LoanLine(TENTS, TENT, null, 1, LinePrice.of(PriceUnit.PER_DAY, 1500, null), null)),
                         1500,
                         false);
     }
@@ -212,8 +214,44 @@ class MemberLoanPricingTest {
                         DAY.plusDays(1),
                         "",
                         2,
-                        List.of(new LoanLine(TENTS, TENT, null, 1, LinePrice.of(PriceUnit.PER_DAY, 1500, null))),
+                        List.of(new LoanLine(TENTS, TENT, null, 1, LinePrice.of(PriceUnit.PER_DAY, 1500, null), null)),
                         3000,
+                        true);
+    }
+
+    /** A piece the station lends to a member carries the deposit its kind asks per piece onto its line. */
+    @Test
+    void aPieceTheStationLendsCarriesItsKindsDeposit() {
+        var withDeposit = new LendingTerms(
+                1,
+                STATION,
+                LendingAudience.MEMBERS,
+                null,
+                TENT_KIND,
+                null,
+                LinePrice.of(PriceUnit.PER_DAY, 1500, null),
+                null,
+                null,
+                0,
+                2000);
+        when(catalog.membersTermsOf(STATION))
+                .thenReturn(new Resolved(Map.of(), Map.of(TENT_KIND, withDeposit), Map.of()));
+
+        service.lendToMember(
+                STATION,
+                2,
+                new MemberLoanDraft(MEMBER, DAY, DAY, null, List.of(new MemberLoanLine(TENTS, null, TENT, 1))));
+
+        verify(loans)
+                .openBorrowerLoan(
+                        STATION,
+                        new LoanBorrower.Member(MEMBER, "Mia"),
+                        DAY,
+                        DAY,
+                        "",
+                        2,
+                        List.of(new LoanLine(TENTS, TENT, null, 1, LinePrice.of(PriceUnit.PER_DAY, 1500, null), 2000)),
+                        1500,
                         true);
     }
 
@@ -275,6 +313,30 @@ class MemberLoanPricingTest {
                         2, LinePrice.of(PriceUnit.PER_DAY, 1500, null)),
                 prices.byLine());
         assertEquals(9000, prices.estimateCents());
+    }
+
+    /** The own list shows the deposit its pieces ask together, with days and without. */
+    @Test
+    void theOwnListShowsTheDepositOfItsPieces() {
+        var withDeposit = new LendingTerms(
+                1,
+                STATION,
+                LendingAudience.MEMBERS,
+                null,
+                TENT_KIND,
+                null,
+                LinePrice.of(PriceUnit.PER_DAY, 1500, null),
+                null,
+                null,
+                0,
+                2000);
+        when(catalog.membersTermsOf(STATION))
+                .thenReturn(new Resolved(Map.of(), Map.of(TENT_KIND, withDeposit), Map.of()));
+        var lines = List.of(line(1, TENT_KIND, null, 2), line(2, null, TENT, 1));
+
+        assertEquals(
+                6000, service.listPrices(STATION, lines, DAY, DAY.plusDays(1)).depositCents());
+        assertEquals(6000, service.listPrices(STATION, lines, null, null).depositCents());
     }
 
     @Test
@@ -364,5 +426,13 @@ class MemberLoanPricingTest {
         assertEquals(
                 LendingPeriods.DEFAULT_DAYS,
                 service.listPrices(STATION, List.of(kind, set), null, null).longestDays());
+    }
+
+    /** Deposits as a station without caps fixes them, read without a database. */
+    private static LendingDeposits uncappedDeposits() {
+        var deposits = mock(LendingDeposits.class);
+        when(deposits.capped(anyInt(), any(), anyLong()))
+                .thenAnswer(call -> call.<Long>getArgument(2) > 0 ? (int) (long) call.<Long>getArgument(2) : null);
+        return deposits;
     }
 }

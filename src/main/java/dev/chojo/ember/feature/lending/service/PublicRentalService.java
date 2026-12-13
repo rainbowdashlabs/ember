@@ -299,7 +299,7 @@ public class PublicRentalService {
             prices.add(new LinePriceView(
                     target.toString(), price, LendingTermsService.coverOf(price, window.first(), window.last())));
         }
-        return new PublicEstimate(prices, priced.estimateCents());
+        return new PublicEstimate(prices, priced.estimateCents(), priced.depositCents());
     }
 
     private LendingRequest confirmedLoan(String hash) {
@@ -427,13 +427,17 @@ public class PublicRentalService {
             int id, String name, FieldType fieldType, boolean required, RentalField.Config config) {}
 
     /**
-     * The price a guest can expect, not binding.
+     * The price a guest can expect, not binding, and the deposit the request asks.
      *
      * @param lines         each row with the public price that applies to it
      * @param estimateCents the total for the days, or {@code null} where nothing has a price
+     * @param depositCents  the deposit of the rows together, capped by the station, or {@code null} where nothing
+     *                      asks one
      */
     public record PublicEstimate(
-            List<LinePriceView> lines, @Nullable Integer estimateCents) {}
+            List<LinePriceView> lines,
+            @Nullable Integer estimateCents,
+            @Nullable Integer depositCents) {}
 
     /**
      * The public price of one row.

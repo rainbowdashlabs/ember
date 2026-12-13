@@ -24,6 +24,7 @@ import dev.chojo.ember.feature.inventory.entity.InventoryType;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
 import dev.chojo.ember.feature.inventory.repository.InventorySetRepository;
 import dev.chojo.ember.feature.inventory.service.InventoryPictureService;
+import dev.chojo.ember.feature.lending.TestLending;
 import dev.chojo.ember.feature.lending.entity.BorrowerKind;
 import dev.chojo.ember.feature.lending.entity.LendingAudience;
 import dev.chojo.ember.feature.lending.entity.LendingInvoicing;
@@ -126,7 +127,8 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                 stationRepo,
                 mail,
                 new Api(),
-                new LendingPeriods(new LendingSettingsRepository()));
+                new LendingPeriods(new LendingSettingsRepository()),
+                TestLending.deposits());
         var rental = new RentalSettingsService(
                 settings, stationMemberRepo, mail, new Lending(), new LendingPeriods(new LendingSettingsRepository()));
         var modules = mock(ModuleAvailability.class);
@@ -178,7 +180,8 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                 loanRepository,
                 stationRepo,
                 rental,
-                mock(MediaLibraryService.class));
+                mock(MediaLibraryService.class),
+                TestLending.deposits());
 
         lender = stationRepo.create("PublicRequestLender");
         today = StationFormat.today(lender);
@@ -424,6 +427,45 @@ class PublicRentalServiceTest extends RepositoryTestBase {
                     cover.parts().stream()
                             .mapToLong(part -> (long) part.count() * part.cents())
                             .sum());
+        } finally {
+            prices.set(
+                    lender.id(),
+                    LendingAudience.PUBLIC,
+                    ShareLevel.ART,
+                    tentKind,
+                    new TermsChange(null, null, null, 2500, null, null, null, null, null));
+        }
+    }
+
+    /**
+     * A guest sees the deposit their rows ask before asking; confirming the request fixes it on the loan, and changing
+     * the waiting request fixes it anew with the lines.
+     */
+    @Test
+    void theDepositIsShownFixedOnConfirmationAndFixedAnewOnAChange() {
+        prices.set(
+                lender.id(),
+                LendingAudience.PUBLIC,
+                ShareLevel.ART,
+                tentKind,
+                new TermsChange(null, null, null, 2500, null, null, null, null, 1500));
+        try {
+            var estimate =
+                    requests.estimate(lender.id(), today.plusDays(1), today.plusDays(1), "art-" + tentKind + ":2");
+            assertEquals(3000, estimate.depositCents());
+
+            requests.request(lender.id(), ask("deposit@example.test", 1, 1, 2, true, ""), "198.51.100.14");
+            String token = mailedToken();
+            int loanId = requests.confirm(token).id();
+            var deposits = TestLending.deposits();
+            assertEquals(3000, deposits.of(loanId).orElseThrow().cents());
+
+            links.change(
+                    token,
+                    new GuestRentalService.GuestChange(
+                            today.plusDays(1), today.plusDays(1), List.of(new RentalLine("art-" + tentKind, 1))));
+            assertEquals(1500, deposits.of(loanId).orElseThrow().cents());
+            links.withdraw(token);
         } finally {
             prices.set(
                     lender.id(),

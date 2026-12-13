@@ -141,7 +141,7 @@ class OwnLendingRoutesTest {
         when(carts.cart(mine)).thenReturn(days);
         when(carts.lines(mine)).thenReturn(List.of(line));
         when(loans.listPrices(STATION, List.of(line), days.dateFrom(), null))
-                .thenReturn(new ListPrices(Map.of(5, LinePrice.of(PriceUnit.PER_DAY, 250, "Kaution")), 500, 14));
+                .thenReturn(new ListPrices(Map.of(5, LinePrice.of(PriceUnit.PER_DAY, 250, "Kaution")), 500, 14, null));
 
         var view = RouteHarness.json(harness.request(client -> client.get(
                 PREFIX + "/lending/own/cart",
@@ -163,7 +163,7 @@ class OwnLendingRoutesTest {
         when(carts.cart(mine)).thenReturn(new LendingCart(STATION, null, null, "", ""));
         when(carts.lines(mine)).thenReturn(List.of(line));
         when(loans.listPrices(STATION, List.of(line), null, null))
-                .thenReturn(new ListPrices(Map.of(5, LinePrice.of(PriceUnit.PER_DAY, 250, null)), null, 14));
+                .thenReturn(new ListPrices(Map.of(5, LinePrice.of(PriceUnit.PER_DAY, 250, null)), null, 14, null));
 
         var view = RouteHarness.json(harness.request(client -> client.get(
                 PREFIX + "/lending/own/cart",

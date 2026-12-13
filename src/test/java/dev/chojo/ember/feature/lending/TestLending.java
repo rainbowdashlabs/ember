@@ -19,7 +19,10 @@ import dev.chojo.ember.feature.inventory.service.ItemCustodyService;
 import dev.chojo.ember.feature.inventory.service.LineTargetService;
 import dev.chojo.ember.feature.lending.repository.LendingRepository;
 import dev.chojo.ember.feature.lending.repository.LendingSettingsRepository;
+import dev.chojo.ember.feature.lending.repository.LoanDepositRepository;
+import dev.chojo.ember.feature.lending.repository.RentalSettingsRepository;
 import dev.chojo.ember.feature.lending.service.InventoryShareService;
+import dev.chojo.ember.feature.lending.service.LendingDeposits;
 import dev.chojo.ember.feature.lending.service.LendingPeriods;
 import dev.chojo.ember.feature.lending.service.LoanRelay;
 import dev.chojo.ember.feature.lending.service.LoanService;
@@ -71,7 +74,9 @@ public record TestLending(LoanService loans, FederatedLendingService federated) 
                 search,
                 new StationMemberRepository(),
                 names,
-                relay::get);
+                relay::get,
+                new LendingDeposits(
+                        new LendingSettingsRepository(), new RentalSettingsRepository(), new LoanDepositRepository()));
         var federated = new FederatedLendingService(
                 repository,
                 transport,
@@ -86,5 +91,15 @@ public record TestLending(LoanService loans, FederatedLendingService federated) 
                 new LendingPeriods(new LendingSettingsRepository()));
         relay.set(federated);
         return new TestLending(loans, federated);
+    }
+
+    /**
+     * The deposits of loans as the station keeps them, for a service under test that fixes or prices them.
+     *
+     * @return the deposits
+     */
+    public static LendingDeposits deposits() {
+        return new LendingDeposits(
+                new LendingSettingsRepository(), new RentalSettingsRepository(), new LoanDepositRepository());
     }
 }

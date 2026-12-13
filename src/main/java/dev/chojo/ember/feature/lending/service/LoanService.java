@@ -104,6 +104,7 @@ public class LoanService {
     private final InventorySearchService searchService;
     private final StationMemberRepository memberRepository;
     private final MemberNameResolver names;
+    private final LendingDeposits deposits;
     private final Provider<LoanRelay> relay;
 
     @Inject
@@ -122,7 +123,8 @@ public class LoanService {
             InventorySearchService searchService,
             StationMemberRepository memberRepository,
             MemberNameResolver names,
-            Provider<LoanRelay> relay) {
+            Provider<LoanRelay> relay,
+            LendingDeposits deposits) {
         this.repository = repository;
         this.stationRepository = stationRepository;
         this.inventoryRepository = inventoryRepository;
@@ -137,6 +139,7 @@ public class LoanService {
         this.searchService = searchService;
         this.memberRepository = memberRepository;
         this.names = names;
+        this.deposits = deposits;
         this.relay = relay;
     }
 
@@ -190,10 +193,11 @@ public class LoanService {
      * Opens a loan of the station's gear to one of its members or to a guest.
      *
      * <p>Such a loan stays on this instance: no partner is asked and nothing travels. It starts as
-     * requested, with the borrower's name and the price of each line copied onto it, so a later rename or
-     * change of the terms leaves it alone. Where the station itself makes the loan it is approved at once,
-     * which sets pieces aside as every approval does. Opening and approving are one transaction: a loan
-     * whose approval fails is not kept, so a caller may simply try again.
+     * requested, with the borrower's name and the price of each line copied onto it and its deposit fixed
+     * ({@link LendingDeposits}), so a later rename or change of the terms leaves it alone. Where the station
+     * itself makes the loan it is approved at once, which sets pieces aside as every approval does.
+     * Opening and approving are one transaction: a loan whose approval fails is not kept, so a caller may
+     * simply try again.
      *
      * @param stationId     the station that lends
      * @param borrower      the member or guest who borrows
@@ -246,6 +250,7 @@ public class LoanService {
                         new LendingRepository.OfferedIds(line.inventoryId(), line.artId(), line.itemId()),
                         line.price());
             }
+            deposits.fix(loan.id(), stationId, borrower.kind(), lines);
             if (approved) approveRequest(loan.id(), stationId);
             return loan;
         });

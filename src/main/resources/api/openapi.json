@@ -78027,9 +78027,13 @@
           "longestDays" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "depositCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "dateFrom", "dateTo", "occasion", "note", "lines", "estimateCents", "longestDays" ]
+        "required" : [ "dateFrom", "dateTo", "occasion", "note", "lines", "estimateCents", "longestDays", "depositCents" ]
       },
       "CatalogImportRejected" : {
         "type" : "object",
@@ -78186,9 +78190,13 @@
           "longestDays" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "depositCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "artId", "itemId", "price", "maxPerRequest", "longestDays" ]
+        "required" : [ "artId", "itemId", "price", "maxPerRequest", "longestDays", "depositCents" ]
       },
       "CatalogTransfer" : {
         "type" : "object",
@@ -109124,9 +109132,13 @@
           "estimateCents" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "depositCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "lines", "estimateCents" ]
+        "required" : [ "lines", "estimateCents", "depositCents" ]
       },
       "PublicEventDetail" : {
         "type" : "object",

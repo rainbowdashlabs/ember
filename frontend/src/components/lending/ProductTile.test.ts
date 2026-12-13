@@ -73,8 +73,8 @@ describe('ProductTile', () => {
 
     it('shows a kind a search reached with its own name, what is free of it and its own price', () => {
         const priced = {...summary({matched: ['Bank']}), terms: [
-            {artId: null, itemId: null, price: {dayCents: 900, weekendCents: null, weekCents: null, rentalCents: null, note: null}, maxPerRequest: null, longestDays: null},
-            {artId: 5, itemId: null, price: {dayCents: 150, weekendCents: null, weekCents: null, rentalCents: null, note: null}, maxPerRequest: null, longestDays: null},
+            {artId: null, itemId: null, price: {dayCents: 900, weekendCents: null, weekCents: null, rentalCents: null, note: null}, maxPerRequest: null, longestDays: null, depositCents: null},
+            {artId: 5, itemId: null, price: {dayCents: 150, weekendCents: null, weekCents: null, rentalCents: null, note: null}, maxPerRequest: null, longestDays: null, depositCents: null},
         ]}
         const own = stubCatalogSource({showsPrices: true})
         const view = mount(ProductTile, {
@@ -95,7 +95,7 @@ describe('ProductTile', () => {
 
     it('shows a kind without a price of its own at the product\'s price', () => {
         const priced = {...summary(), terms: [
-            {artId: null, itemId: null, price: {dayCents: 900, weekendCents: null, weekCents: null, rentalCents: null, note: null}, maxPerRequest: null, longestDays: null},
+            {artId: null, itemId: null, price: {dayCents: 900, weekendCents: null, weekCents: null, rentalCents: null, note: null}, maxPerRequest: null, longestDays: null, depositCents: null},
         ]}
         const own = stubCatalogSource({showsPrices: true})
         const view = mount(ProductTile, {
@@ -144,9 +144,9 @@ describe('ProductTile', () => {
 
     it('shows the members\' price of the product where the catalog carries prices', () => {
         const priced = {...summary(), terms: [
-            {artId: 3, itemId: null, price: {dayCents: 100, weekendCents: null, weekCents: null, rentalCents: null, note: null}, maxPerRequest: null, longestDays: null},
+            {artId: 3, itemId: null, price: {dayCents: 100, weekendCents: null, weekCents: null, rentalCents: null, note: null}, maxPerRequest: null, longestDays: null, depositCents: null},
             {artId: null, itemId: null, price: {dayCents: 250, weekendCents: null, weekCents: 1500, rentalCents: null, note: null}, maxPerRequest: 2,
-                longestDays: 7},
+                longestDays: 7, depositCents: null},
         ]}
         expect(tile(priced).find('[data-testid="lending-price"]').exists()).toBe(false)
 
