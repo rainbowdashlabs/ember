@@ -109867,6 +109867,22 @@
         "type" : "string",
         "enum" : [ "BLOG", "CALENDAR", "KNOWLEDGE_BASE", "RENTAL", "WAITING_LIST", "SEAL" ]
       },
+      "PublicSectionLink" : {
+        "type" : "object",
+        "properties" : {
+          "section" : {
+            "$ref" : "#/components/schemas/PublicSection"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "sortOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "section", "title", "sortOrder" ]
+      },
       "PublicSectionResponse" : {
         "type" : "object",
         "properties" : {
@@ -109948,9 +109964,15 @@
             "items" : {
               "$ref" : "#/components/schemas/SigningAuthorityInfo"
             }
+          },
+          "sections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PublicSectionLink"
+            }
           }
         },
-        "required" : [ "stationUid", "name", "description", "hasLogo", "hasPublicKb", "hasPublicCalendar", "hasPublicPages", "hasPublicWaitlist", "hasPublicBlog", "hasPublicRental", "landingPageSlug", "publicSlug", "defaultTheme", "defaultFeel", "customThemeColors", "timezone", "sealAuthorities" ]
+        "required" : [ "stationUid", "name", "description", "hasLogo", "hasPublicKb", "hasPublicCalendar", "hasPublicPages", "hasPublicWaitlist", "hasPublicBlog", "hasPublicRental", "landingPageSlug", "publicSlug", "defaultTheme", "defaultFeel", "customThemeColors", "timezone", "sealAuthorities", "sections" ]
       },
       "PublicTerms" : {
         "type" : "object",

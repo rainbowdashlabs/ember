@@ -5,6 +5,8 @@
  */
 <script setup lang="ts">
 import {computed, ref} from 'vue'
+import {usePublicSectionTitle} from '@/composables/usePublicSectionTitle'
+import {PublicSection} from '@/api/generated/schema'
 import {useI18n} from 'vue-i18n'
 import {useRouter, useRoute} from 'vue-router'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
@@ -23,6 +25,7 @@ import {apiUrl} from '@/util/apiUrl'
 import {socialMeta, stationLogoImage, titleWithStation, useAbsoluteUrl} from '@/util/socialMeta'
 
 const {t} = useI18n()
+const ownTitle = usePublicSectionTitle(PublicSection.KNOWLEDGE_BASE)
 const router = useRouter()
 const route = useRoute()
 
@@ -97,7 +100,7 @@ useHead(computed(() => {
     if (!stationInfo.value) return {}
     const stationName = stationInfo.value.stationName
     const folderName = currentFolder.value?.name
-    const wikiTitle = titleWithStation(t('publicStation.knowledgeBase'), stationName)
+    const wikiTitle = titleWithStation(ownTitle.value ?? t('publicStation.knowledgeBase'), stationName)
     const title = folderName ? `${folderName} - ${wikiTitle}` : wikiTitle
     const desc = currentFolder.value?.description
         || (folderName
@@ -127,7 +130,7 @@ useHead(computed(() => {
 </script>
 
 <template>
-    <ViewContent :title="t('pages.public-knowledge-base.title')" :subtitle="t('pages.public-knowledge-base.subtitle')">
+    <ViewContent :title="ownTitle ?? t('pages.public-knowledge-base.title')" :subtitle="t('pages.public-knowledge-base.subtitle')">
         <div class="space-y-6">
             <FailureAlert :failure="failure" class="mb-4"/>
 

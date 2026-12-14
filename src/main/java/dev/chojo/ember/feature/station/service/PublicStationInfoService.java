@@ -11,6 +11,9 @@ import dev.chojo.ember.feature.form.service.FormService;
 import dev.chojo.ember.feature.knowledgebase.entity.PublicKbMode;
 import dev.chojo.ember.feature.lending.service.RentalOpenness;
 import dev.chojo.ember.feature.news.service.NewsService;
+import dev.chojo.ember.feature.page.entity.PublicSection;
+import dev.chojo.ember.feature.page.entity.PublicSectionSetting;
+import dev.chojo.ember.feature.page.repository.PublicSectionRepository;
 import dev.chojo.ember.feature.page.service.PageService;
 import dev.chojo.ember.feature.signing.entity.SigningAuthorityInfo;
 import dev.chojo.ember.feature.signing.service.PublishedCertificates;
@@ -25,6 +28,8 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +57,7 @@ public class PublicStationInfoService {
     private final PublishedCertificates sealCertificates;
     private final ModuleAvailability modules;
     private final RentalOpenness rental;
+    private final PublicSectionRepository sections;
 
     @Inject
     public PublicStationInfoService(
@@ -63,7 +69,9 @@ public class PublicStationInfoService {
             FormService formService,
             PublishedCertificates sealCertificates,
             ModuleAvailability modules,
-            RentalOpenness rental) {
+            RentalOpenness rental,
+            PublicSectionRepository sections) {
+        this.sections = sections;
         this.modules = modules;
         this.rental = rental;
         this.stations = stations;
@@ -153,6 +161,7 @@ public class PublicStationInfoService {
 
     private PublicStationInfo publicInfo(
             Station station, PublicOffer offer, boolean rents, @Nullable String landingPageSlug) {
+        var seals = sealCertificates.authoritiesOfStation(station.id());
         return new PublicStationInfo(
                 station.uid().toString(),
                 station.name(),
@@ -170,8 +179,38 @@ public class PublicStationInfoService {
                 station.defaultFeel() != null ? station.defaultFeel().name() : null,
                 station.customThemeColors(),
                 StationFormat.timezoneNameOf(station),
-                sealCertificates.authoritiesOfStation(station.id()));
+                seals,
+                sectionLinks(station, offer, rents, !seals.isEmpty()));
     }
+
+    /**
+     * The built-in pages the public site shows, each under its own name where the station gave it one and at its
+     * place among the top-level pages.
+     */
+    private List<PublicSectionLink> sectionLinks(Station station, PublicOffer offer, boolean rents, boolean seals) {
+        Map<PublicSection, Boolean> shown = new EnumMap<>(PublicSection.class);
+        shown.put(PublicSection.BLOG, offer.blog());
+        shown.put(PublicSection.CALENDAR, offer.calendar());
+        shown.put(PublicSection.KNOWLEDGE_BASE, offer.knowledgeBase());
+        shown.put(PublicSection.RENTAL, rents);
+        shown.put(PublicSection.WAITING_LIST, offer.waitlist());
+        shown.put(PublicSection.SEAL, seals);
+        return sections.all(station.id()).values().stream()
+                .filter(setting -> shown.get(setting.section()))
+                .sorted(Comparator.comparingInt(PublicSectionSetting::effectiveSortOrder))
+                .map(setting -> new PublicSectionLink(setting.section(), setting.title(), setting.effectiveSortOrder()))
+                .toList();
+    }
+
+    /**
+     * A built-in page the public site links to.
+     *
+     * @param section   which one
+     * @param title     its own name, null for the default
+     * @param sortOrder its place among the top-level pages
+     */
+    public record PublicSectionLink(
+            PublicSection section, @Nullable String title, int sortOrder) {}
 
     /**
      * What a station shows the open web about itself.
@@ -185,6 +224,9 @@ public class PublicStationInfoService {
      * <p>The seal authorities are the installation's signing authorities that issued the station's
      * seal certificates, so a reader can compare the fingerprint in a sealed document with the one
      * published here. Empty while the station has never sealed anything; asking never creates a key.
+     *
+     * <p>The sections are the built-in pages the site shows, in their place among the top-level pages, so the site
+     * lists them and the station's own pages in one order.
      */
     public record PublicStationInfo(
             String stationUid,
@@ -203,5 +245,6 @@ public class PublicStationInfoService {
             @Nullable String defaultFeel,
             @Nullable String customThemeColors,
             String timezone,
-            List<SigningAuthorityInfo> sealAuthorities) {}
+            List<SigningAuthorityInfo> sealAuthorities,
+            List<PublicSectionLink> sections) {}
 }

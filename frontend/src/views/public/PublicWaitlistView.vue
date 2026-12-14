@@ -5,6 +5,8 @@
  */
 <script setup lang="ts">
 import {computed, ref} from 'vue'
+import {usePublicSectionTitle} from '@/composables/usePublicSectionTitle'
+import {PublicSection} from '@/api/generated/schema'
 import {useI18n} from 'vue-i18n'
 import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
@@ -23,8 +25,9 @@ import {socialMeta, stationLogoImage, titleWithStation, useAbsoluteUrl} from '@/
 import {usePublicStationAddress} from '@/composables/usePublicStationAddress'
 
 const {t} = useI18n()
+const ownTitle = usePublicSectionTitle(PublicSection.WAITING_LIST)
 const {station, stationUid} = usePublicStationAddress()
-const headTitle = computed(() => titleWithStation(t('publicStation.waitlist'), station.value?.name))
+const headTitle = computed(() => titleWithStation(ownTitle.value ?? t('publicStation.waitlist'), station.value?.name))
 const absoluteUrl = useAbsoluteUrl()
 
 useHead(computed(() => {
@@ -144,7 +147,7 @@ const failure = computed(() => submitFailure.value ?? formFailure.value ?? lists
 </script>
 
 <template>
-  <ViewContent :title="t('pages.public-waitlist.title')" :subtitle="t('pages.public-waitlist.subtitle')">
+  <ViewContent :title="ownTitle ?? t('pages.public-waitlist.title')" :subtitle="t('pages.public-waitlist.subtitle')">
     <div class="max-w-2xl mx-auto space-y-6">
       <Spinner v-if="loading" size="lg"/>
       <FailureAlert :failure="failure"/>

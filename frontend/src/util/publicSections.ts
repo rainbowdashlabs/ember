@@ -35,6 +35,25 @@ export const PUBLIC_SECTION_PATHS: Record<PublicSection, string> = {
     [PublicSection.SEAL]: '/seal',
 }
 
+/** The route each built-in public page opens, which the public sidebar marks as the current one. */
+export const PUBLIC_SECTION_ROUTE_NAMES: Record<PublicSection, string> = {
+    [PublicSection.BLOG]: 'public-blog',
+    [PublicSection.CALENDAR]: 'public-station-calendar',
+    [PublicSection.KNOWLEDGE_BASE]: 'public-kb',
+    [PublicSection.RENTAL]: 'public-station-rental',
+    [PublicSection.WAITING_LIST]: 'public-waitlist',
+    [PublicSection.SEAL]: 'public-station-seal',
+}
+
+/**
+ * The name an organisation gave a built-in public page, or null where it gave none; a blank name counts as none.
+ *
+ * @param title the stored name
+ */
+export function ownSectionTitle(title: string | null | undefined): string | null {
+    return title && title.trim() ? title : null
+}
+
 /**
  * The name a built-in public page shows: the one the organisation gave it, or its default.
  *
@@ -44,5 +63,5 @@ export const PUBLIC_SECTION_PATHS: Record<PublicSection, string> = {
  */
 export function publicSectionName(
     section: PublicSection, title: string | null | undefined, t: (key: string) => string): string {
-    return title && title.trim() ? title : t(LABEL_KEYS[section])
+    return ownSectionTitle(title) ?? t(LABEL_KEYS[section])
 }

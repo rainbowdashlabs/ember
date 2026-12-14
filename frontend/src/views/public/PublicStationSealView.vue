@@ -5,6 +5,8 @@
  */
 <script lang="ts" setup>
 import {computed} from 'vue'
+import {usePublicSectionTitle} from '@/composables/usePublicSectionTitle'
+import {PublicSection} from '@/api/generated/schema'
 import {useI18n} from 'vue-i18n'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import MutedText from '@/components/typography/MutedText.vue'
@@ -18,12 +20,13 @@ import {usePublicStationAddress} from '@/composables/usePublicStationAddress'
  * checks one.
  */
 const {t} = useI18n()
+const ownTitle = usePublicSectionTitle(PublicSection.SEAL)
 const {station} = usePublicStationAddress()
 
 const authorities = computed(() => station.value?.sealAuthorities ?? [])
 
 const absoluteUrl = useAbsoluteUrl()
-const headTitle = computed(() => titleWithStation(t('publicStation.seal.nav'), station.value?.name))
+const headTitle = computed(() => titleWithStation(ownTitle.value ?? t('publicStation.seal.nav'), station.value?.name))
 
 useHead(computed(() => {
   const info = station.value
@@ -41,7 +44,7 @@ useHead(computed(() => {
 </script>
 
 <template>
-  <ViewContent :title="t('pages.public-station-seal.title')" :subtitle="t('pages.public-station-seal.subtitle')">
+  <ViewContent :title="ownTitle ?? t('pages.public-station-seal.title')" :subtitle="t('pages.public-station-seal.subtitle')">
     <PublicStationSealNotice v-if="authorities.length > 0" :authorities="authorities"/>
     <MutedText v-else tag="p" data-testid="public-station-seal-none">{{ t('publicStation.seal.none') }}</MutedText>
   </ViewContent>

@@ -12,7 +12,8 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
-import type {PublicBlogEntry} from '@/api/generated/schema'
+import {PublicSection, type PublicBlogEntry} from '@/api/generated/schema'
+import {usePublicSectionTitle} from '@/composables/usePublicSectionTitle'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import {formatDateLong} from '@/util/format'
 import AttachmentList from '@/views/stationview/news/newsshared/AttachmentList.vue'
@@ -24,6 +25,7 @@ import {usePublicStationAddress} from '@/composables/usePublicStationAddress'
 import {usePublicFailure} from '@/composables/usePublicFailure'
 
 const {t} = useI18n()
+const blogTitle = usePublicSectionTitle(PublicSection.BLOG)
 const route = useRoute()
 const router = useRouter()
 const {station, stationUid, stationTimezone, stationAddress} = usePublicStationAddress()
@@ -93,7 +95,7 @@ function goBack() {
   <ViewContent :title="t('pages.public-blog-detail.title')">
   <div class="space-y-6">
     <SecondaryButton compact :icon="['fas', 'arrow-left']" @click="goBack">
-      {{ t('publicStation.blogTitle') }}
+      {{ blogTitle ?? t('publicStation.blogTitle') }}
     </SecondaryButton>
 
     <Spinner v-if="loading" size="lg"/>

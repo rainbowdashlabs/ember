@@ -11,7 +11,6 @@ import dev.chojo.ember.feature.cluster.entity.StationKind;
 import dev.chojo.ember.feature.knowledgebase.entity.PublicKbMode;
 import dev.chojo.ember.feature.lending.service.RentalSettingsService;
 import dev.chojo.ember.feature.page.entity.PublicSection;
-import dev.chojo.ember.feature.page.entity.PublicSectionSetting;
 import dev.chojo.ember.feature.page.repository.PageRepository;
 import dev.chojo.ember.feature.page.repository.PublicSectionRepository;
 import dev.chojo.ember.feature.signing.service.PublishedCertificates;
@@ -92,17 +91,6 @@ public class PublicSectionService {
         }
         entries.sort(Comparator.comparingInt(SectionEntry::sortOrder));
         return entries;
-    }
-
-    /**
-     * The name and place of every built-in page, whether the station can have it or not. The public site picks the
-     * ones it shows from these.
-     *
-     * @param stationId the station
-     * @return what the station set, one entry for every built-in page
-     */
-    public List<PublicSectionSetting> settings(int stationId) {
-        return List.copyOf(repository.all(stationId).values());
     }
 
     /**

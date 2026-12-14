@@ -264,16 +264,6 @@ class PublicSectionServiceTest extends RepositoryTestBase {
         assertFalse(entry(PublicSection.SEAL).hideable());
     }
 
-    @Test
-    void theSettingsHoldOneEntryForEveryBuiltInPage() {
-        service.rename(station.id(), PublicSection.BLOG, "Neues");
-
-        var settings = service.settings(station.id());
-
-        assertEquals(PublicSection.values().length, settings.size());
-        assertTrue(settings.stream().anyMatch(setting -> "Neues".equals(setting.title())));
-    }
-
     private PublicSectionService.SectionEntry entry(PublicSection section) {
         return service.sections(station.id()).stream()
                 .filter(entry -> entry.section() == section)

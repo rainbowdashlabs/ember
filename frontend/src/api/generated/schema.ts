@@ -104542,6 +104542,12 @@ export interface components {
         };
         /** @enum {string} */
         PublicSection: "BLOG" | "CALENDAR" | "KNOWLEDGE_BASE" | "RENTAL" | "WAITING_LIST" | "SEAL";
+        PublicSectionLink: {
+            section: components["schemas"]["PublicSection"];
+            /** Format: int32 */
+            sortOrder: number;
+            title: string | null;
+        };
         PublicSectionResponse: {
             canSwitch: boolean;
             hideable: boolean;
@@ -104567,6 +104573,7 @@ export interface components {
             name: string;
             publicSlug: string | null;
             sealAuthorities: components["schemas"]["SigningAuthorityInfo"][];
+            sections: components["schemas"]["PublicSectionLink"][];
             stationUid: string;
             timezone: string;
         };
@@ -111580,6 +111587,7 @@ export type PublicQuestion = components['schemas']['PublicQuestion'];
 export type PublicQuizCatalog = components['schemas']['PublicQuizCatalog'];
 export type PublicQuizQuestion = components['schemas']['PublicQuizQuestion'];
 export type PublicSection = components['schemas']['PublicSection'];
+export type PublicSectionLink = components['schemas']['PublicSectionLink'];
 export type PublicSectionResponse = components['schemas']['PublicSectionResponse'];
 export type PublicStationInfo = components['schemas']['PublicStationInfo'];
 export type PublicTerms = components['schemas']['PublicTerms'];

@@ -11,6 +11,7 @@ import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.form.service.FormService;
 import dev.chojo.ember.feature.lending.service.RentalOpenness;
 import dev.chojo.ember.feature.news.service.NewsService;
+import dev.chojo.ember.feature.page.repository.PublicSectionRepository;
 import dev.chojo.ember.feature.page.service.PageService;
 import dev.chojo.ember.feature.signing.entity.RevocationReason;
 import dev.chojo.ember.feature.signing.repository.SigningKeyRepository;
@@ -99,7 +100,8 @@ class PublicSigningRoutesTest extends RepositoryTestBase {
                     mock(FormService.class),
                     published,
                     mock(ModuleAvailability.class),
-                    mock(RentalOpenness.class))));
+                    mock(RentalOpenness.class),
+                    mock(PublicSectionRepository.class))));
     private final List<Integer> stations = new ArrayList<>();
 
     @BeforeEach

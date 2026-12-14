@@ -17,6 +17,8 @@ import {usePublicFailure} from '@/composables/usePublicFailure'
 import {apiUrl} from '@/util/apiUrl'
 import {socialMeta, stationLogoImage, useAbsoluteUrl} from '@/util/socialMeta'
 import type {PublicPageSummary, PublicStationInfo} from '@/api/generated/schema'
+import {sidebarItems} from './publicstationshell/sidebarItems'
+import {PUBLIC_SECTION_ICONS, PUBLIC_SECTION_PATHS, PUBLIC_SECTION_ROUTE_NAMES, publicSectionName} from '@/util/publicSections'
 import {useCanonical} from '~/composables/useCanonical'
 import {usePublicStationAddress} from '@/composables/usePublicStationAddress'
 import {usePageHeader} from '@/composables/usePageHeader'
@@ -43,6 +45,11 @@ const topLevelPages = computed(() => {
   const landingSlug = station.value?.landingPageSlug
   return publicPages.value.filter(p => p.parentId == null && p.slug !== landingSlug)
 })
+
+const sidebarEntries = computed(() => sidebarItems(
+    station.value?.hasPublicPages ? topLevelPages.value : [],
+    station.value?.sections ?? [],
+))
 
 function childrenOf(parentId: number) {
   return publicPages.value.filter(p => p.parentId === parentId)
@@ -146,34 +153,23 @@ useHead(computed(() => {
                    @navigate="close">
         {{ landingPage.title }}
       </SidebarLink>
-      <SidebarLink v-if="station.hasPublicBlog" :icon="['fas', 'newspaper']" name="public-blog" :to="basePath + '/blog'" @navigate="close">
-        {{ t('publicStation.blog') }}
-      </SidebarLink>
-      <SidebarLink v-if="station.hasPublicCalendar" :icon="['fas', 'calendar-days']" name="public-station-calendar" :to="basePath + '/calendar'" @navigate="close">
-        {{ t('publicStation.calendar') }}
-      </SidebarLink>
-      <SidebarLink v-if="station.hasPublicKb" :icon="['fas', 'book-open']" name="public-kb" :to="basePath + '/knowledge'" @navigate="close">
-        {{ t('publicStation.knowledgeBase') }}
-      </SidebarLink>
-      <SidebarLink v-if="station.hasPublicRental" :icon="['fas', 'store']" name="public-station-rental" :to="basePath + '/rental'" @navigate="close">
-        {{ t('publicStation.rental') }}
-      </SidebarLink>
-      <SidebarLink v-if="station.sealAuthorities.length > 0" :icon="['fas', 'shield-halved']" name="public-station-seal" :to="basePath + '/seal'" @navigate="close">
-        {{ t('publicStation.seal.nav') }}
-      </SidebarLink>
-      <SidebarLink v-if="station.hasPublicWaitlist" :icon="['fas', 'clipboard-list']" name="public-waitlist" :to="basePath + '/waitlist'" @navigate="close">
-        {{ t('publicStation.waitlist') }}
-      </SidebarLink>
-      <template v-if="station.hasPublicPages">
-        <template v-for="page in topLevelPages" :key="page.id">
-          <SidebarGroup v-if="childrenOf(page.id).length > 0"
+      <template v-for="item in sidebarEntries" :key="item.key">
+        <SidebarLink v-if="item.kind === 'section'"
+                     :icon="PUBLIC_SECTION_ICONS[item.link.section]"
+                     :name="PUBLIC_SECTION_ROUTE_NAMES[item.link.section]"
+                     :to="basePath + PUBLIC_SECTION_PATHS[item.link.section]"
+                     @navigate="close">
+          {{ publicSectionName(item.link.section, item.link.title, t) }}
+        </SidebarLink>
+        <template v-else>
+          <SidebarGroup v-if="childrenOf(item.page.id).length > 0"
                         :icon="['fas', 'file-lines']"
-                        :label="page.title"
-                        :prefix="basePath + '/page/' + page.path"
-                        :to="basePath + '/page/' + page.path"
-                        :name="'public-page-' + page.slug"
+                        :label="item.page.title"
+                        :prefix="basePath + '/page/' + item.page.path"
+                        :to="basePath + '/page/' + item.page.path"
+                        :name="'public-page-' + item.page.slug"
                         @navigate="close">
-            <SidebarLink v-for="child in childrenOf(page.id)" :key="child.id"
+            <SidebarLink v-for="child in childrenOf(item.page.id)" :key="child.id"
                          :icon="['fas', 'file-lines']"
                          :name="'public-page-' + child.slug"
                          :to="basePath + '/page/' + child.path"
@@ -183,10 +179,10 @@ useHead(computed(() => {
           </SidebarGroup>
           <SidebarLink v-else
                        :icon="['fas', 'file-lines']"
-                       :name="'public-page-' + page.slug"
-                       :to="basePath + '/page/' + page.path"
+                       :name="'public-page-' + item.page.slug"
+                       :to="basePath + '/page/' + item.page.path"
                        @navigate="close">
-            {{ page.title }}
+            {{ item.page.title }}
           </SidebarLink>
         </template>
       </template>
