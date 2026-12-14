@@ -13,7 +13,6 @@ import SidebarLink from '@/components/navigation/SidebarLink.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import PublicStationSealNotice from './publicstationshell/PublicStationSealNotice.vue'
 import {usePublicFailure} from '@/composables/usePublicFailure'
 import {apiUrl} from '@/util/apiUrl'
 import {socialMeta, stationLogoImage, useAbsoluteUrl} from '@/util/socialMeta'
@@ -159,6 +158,9 @@ useHead(computed(() => {
       <SidebarLink v-if="station.hasPublicRental" :icon="['fas', 'store']" name="public-station-rental" :to="basePath + '/rental'" @navigate="close">
         {{ t('publicStation.rental') }}
       </SidebarLink>
+      <SidebarLink v-if="station.sealAuthorities.length > 0" :icon="['fas', 'shield-halved']" name="public-station-seal" :to="basePath + '/seal'" @navigate="close">
+        {{ t('publicStation.seal.nav') }}
+      </SidebarLink>
       <SidebarLink v-if="station.hasPublicWaitlist" :icon="['fas', 'clipboard-list']" name="public-waitlist" :to="basePath + '/waitlist'" @navigate="close">
         {{ t('publicStation.waitlist') }}
       </SidebarLink>
@@ -200,6 +202,5 @@ useHead(computed(() => {
     </template>
 
     <slot><RouterView/></slot>
-    <PublicStationSealNotice v-if="station.sealAuthorities.length > 0" :authorities="station.sealAuthorities"/>
   </SidebarLayout>
 </template>

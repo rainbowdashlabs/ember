@@ -1805,6 +1805,10 @@ export default {
             title: 'Wiki',
             subtitle: 'Öffentliches Wiki',
         },
+        'public-station-seal': {
+            title: 'Siegel',
+            subtitle: 'Fingerabdruck und Zertifikat zum Prüfen gesiegelter Dokumente',
+        },
         'public-station-calendar': {
             title: 'Kalender',
             subtitle: 'Öffentliche Termine',
@@ -16232,7 +16236,8 @@ export default {
         cancelledDates: 'Fällt aus am: {dates}',
         backToDiscovery: 'Zurück zur Übersicht',
         seal: {
-            title: 'Dokumente dieser Organisation tragen ein Siegel',
+            nav: 'Siegel',
+            none: 'Diese Organisation versieht keine Dokumente mit einem Siegel.',
             hint: 'Ob ein Dokument echt und unverändert ist, zeigt sein Siegel. Stimmt der Fingerabdruck der Zertifizierungsstelle im Dokument mit diesem überein, stammt es von dieser Installation.',
             fingerprint: 'SHA-256-Fingerabdruck der Zertifizierungsstelle',
             certificate: 'Zertifikat der Zertifizierungsstelle',
@@ -16259,6 +16264,7 @@ export default {
             station: 'Öffentliche Seite der Organisation {station}.',
             calendar: 'Alle öffentlichen Termine der Organisation {station} auf einen Blick.',
             rental: 'Gegenstände der Organisation {station} mieten.',
+            seal: 'Fingerabdruck und Zertifikat, mit denen sich gesiegelte Dokumente der Organisation {station} prüfen lassen.',
             blog: 'Neuigkeiten und Beiträge der Organisation {station}.',
             blogEntry: 'Ein Beitrag aus dem Blog der Organisation {station}.',
             knowledgeBase: 'Öffentliches Wiki der Organisation {station}.',
