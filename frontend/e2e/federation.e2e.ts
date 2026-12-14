@@ -61,7 +61,7 @@ test.describe('Federation', () => {
     })
 
     test('what the station shares is configurable', async ({managerPage: page}) => {
-        await page.goto('/org/federate/settings')
+        await page.goto('/org/pages/settings')
 
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
@@ -99,7 +99,7 @@ test.describe('Federation', () => {
     })
 
     test('a member does not configure what the station shares', async ({memberPage: page}) => {
-        await page.goto('/org/federate/settings')
+        await page.goto('/org/pages/settings')
 
         await expect(page.getByRole('button', {name: /Speichern/})).toHaveCount(0)
     })

@@ -36,8 +36,15 @@ public class PageRepository {
     public StationPage create(int stationId, String title, String slug, @Nullable Integer parentId, int createdBy) {
         return SqlSupport.insertReturning(
                 """
-                INSERT INTO station_page(station_id, title, slug, parent_id, created_by)
-                VALUES(:station_id, :title, :slug, :parent_id, :created_by)
+                INSERT INTO station_page(station_id, title, slug, parent_id, created_by, sort_order)
+                VALUES(:station_id, :title, :slug, :parent_id, :created_by, (
+                    SELECT COALESCE(MAX(sort_order), -1) + 1 FROM (
+                        SELECT sort_order FROM station_page
+                        WHERE station_id = :station_id AND parent_id IS NOT DISTINCT FROM :parent_id
+                        UNION ALL
+                        SELECT sort_order FROM station_public_section
+                        WHERE station_id = :station_id AND sort_order IS NOT NULL AND :parent_id::INT IS NULL
+                    ) siblings))
                 RETURNING %s;""",
                 call().bind("station_id", stationId)
                         .bind("title", title)
@@ -93,7 +100,7 @@ public class PageRepository {
 
     public List<StationPage> findByStation(int stationId) {
         return query(
-                        "SELECT %s FROM station_page WHERE station_id = :station_id ORDER BY sort_order;",
+                        "SELECT %s FROM station_page WHERE station_id = :station_id ORDER BY sort_order, id;",
                         STATION_PAGE_COLUMNS)
                 .single(call().bind("station_id", stationId))
                 .map(StationPage.mapFlat())
@@ -106,7 +113,7 @@ public class PageRepository {
                 FROM station_page
                 WHERE station_id = :station_id
                   AND visibility = 'PUBLIC'
-                ORDER BY sort_order;""", STATION_PAGE_COLUMNS)
+                ORDER BY sort_order, id;""", STATION_PAGE_COLUMNS)
                 .single(call().bind("station_id", stationId))
                 .map(StationPage.mapFlat())
                 .all();
@@ -293,6 +300,18 @@ public class PageRepository {
                         .bind("updated_at", Instant.now(), INSTANT_TIMESTAMP))
                 .update()
                 .changed();
+    }
+
+    /**
+     * Puts a top-level page of the station at a place in the order of the top-level pages. A page of another station
+     * and a page under another page are left alone.
+     */
+    public void placeTopLevel(int stationId, int pageId, int sortOrder) {
+        query("""
+                UPDATE station_page SET sort_order = :sort_order
+                WHERE id = :id AND station_id = :station_id AND parent_id IS NULL;""")
+                .single(call().bind("sort_order", sortOrder).bind("id", pageId).bind("station_id", stationId))
+                .update();
     }
 
     public boolean hasChildren(int id) {

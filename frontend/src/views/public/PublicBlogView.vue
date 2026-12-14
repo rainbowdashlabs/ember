@@ -5,6 +5,8 @@
  */
 <script setup lang="ts">
 import {computed, ref} from 'vue'
+import {usePublicSectionTitle} from '@/composables/usePublicSectionTitle'
+import {PublicSection} from '@/api/generated/schema'
 import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import RowLink from '@/components/navigation/RowLink.vue'
@@ -21,10 +23,11 @@ import {plainTextExcerpt, socialMeta, stationLogoImage, titleWithStation, useAbs
 import {usePublicStationAddress} from '@/composables/usePublicStationAddress'
 
 const {t} = useI18n()
+const ownTitle = usePublicSectionTitle(PublicSection.BLOG)
 const {station, stationUid, stationTimezone, stationAddress} = usePublicStationAddress()
 const rssUrl = computed(() => `/api/v1/public/station/${stationUid.value}/blog.rss`)
 const atomUrl = computed(() => `/api/v1/public/station/${stationUid.value}/blog.atom`)
-const headTitle = computed(() => titleWithStation(t('publicStation.blogTitle'), station.value?.name))
+const headTitle = computed(() => titleWithStation(ownTitle.value ?? t('publicStation.blogTitle'), station.value?.name))
 const absoluteUrl = useAbsoluteUrl()
 
 useHead(computed(() => {
@@ -62,7 +65,7 @@ function openFeed(url: string) {
 </script>
 
 <template>
-  <ViewContent :title="t('pages.public-blog.title')" :subtitle="t('pages.public-blog.subtitle')">
+  <ViewContent :title="ownTitle ?? t('pages.public-blog.title')" :subtitle="t('pages.public-blog.subtitle')">
   <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-end gap-3">
       <ButtonRow pair>

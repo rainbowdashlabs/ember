@@ -703,7 +703,6 @@ export default {
         inventoryWizard: 'Inventar mit Assistent',
         membersConfig: 'Mitglieder Konfiguration',
         federation: 'Föderation',
-        federationSettings: 'Einstellungen',
         discovery: 'Verzeichnis',
         membersImport: 'CSV Import',
         membersImportTeam: 'Team Import',
@@ -815,6 +814,7 @@ export default {
         media: 'Medien',
         pagesForms: 'Kontaktformulare',
         pagesPolls: 'Umfragen',
+        pagesSettings: 'Einstellungen',
         storageBackend: 'Speicher-Backend',
         storageAudit: 'Speicher-Audit',
         myProfile: 'Mein Profil',
@@ -1805,6 +1805,10 @@ export default {
             title: 'Wiki',
             subtitle: 'Öffentliches Wiki',
         },
+        'public-station-seal': {
+            title: 'Siegel',
+            subtitle: 'Fingerabdruck und Zertifikat zum Prüfen gesiegelter Dokumente',
+        },
         'public-station-calendar': {
             title: 'Kalender',
             subtitle: 'Öffentliche Termine',
@@ -2081,9 +2085,9 @@ export default {
             title: 'Föderation',
             subtitle: 'Partnerorganisationen verwalten',
         },
-        'station-federation-settings': {
-            title: 'Föderations-Einstellungen',
-            subtitle: 'Einstellungen der Föderation',
+        'pages-settings': {
+            title: 'Einstellungen der öffentlichen Seite',
+            subtitle: 'Verzeichnis, Adresse, eigene Seiten und Wiki',
         },
         'station-federation-partner': {
             title: 'Partnerorganisation',
@@ -2198,12 +2202,6 @@ export default {
     },
     helpCenter: {
         link: 'Hilfe',
-        federation: {
-            publicWaitlistTitle: 'Wartelisten teilen',
-            publicWaitlistText: 'Du kannst öffentliche Wartelisten für Partnerorganisationen sichtbar machen. So können Bewerber bei einer befreundeten Organisation auf der Liste landen, wenn bei euch kein Platz mehr frei ist.',
-            publicBlogTitle: 'Blog teilen',
-            publicBlogText: 'Aktiviere die Blog-Föderation, damit eure Neuigkeiten auf den Organisationsseiten der Partner erscheinen.',
-        },
     },
     header: {
         login: 'Anmelden',
@@ -8031,13 +8029,6 @@ export default {
         transferCreating: 'Wird erstellt...',
         transferTokenLabel: 'Transfer-Code',
         transferTokenCopied: 'In die Zwischenablage kopiert!',
-        publicCalendar: {
-            title: 'Öffentlicher Kalender',
-            hint: 'Mache den Terminkalender ohne Login öffentlich zugänglich.',
-            enabled: 'Öffentlicher Kalender aktiviert',
-            publicUrl: 'Öffentliche URL',
-            categoriesHint: 'Wenn eine Kategorie als öffentlich markiert ist, sind alle Termine darin automatisch öffentlich. Einzelne Termine können auch direkt als öffentlich markiert werden. In beiden Fällen können einzelne Termine ausgeblendet werden.',
-        },
         publicPages: {
             title: 'Öffentliche Seiten',
             hint: 'Erlaube die Veröffentlichung von Seiten, die ohne Login sichtbar sind.',
@@ -10736,7 +10727,7 @@ export default {
         replaceConfirm: 'Neuen Link erzeugen',
         replaceConflict: 'Der Link wurde zwischenzeitlich geändert. Öffne die Ansicht erneut, um den aktuellen zu sehen.',
         none: 'Diese Seite hat noch keinen Link.',
-        pagesClosed: 'Solange die öffentlichen Seiten der Organisation ausgeschaltet sind, öffnet dieser Link nichts. Schalte sie unter Föderation → Einstellungen → Öffentliche Seiten ein, bevor du ihn weitergibst.',
+        pagesClosed: 'Solange die öffentlichen Seiten der Organisation ausgeschaltet sind, öffnet dieser Link nichts. Schalte sie unter Seiten → Einstellungen ein, bevor du ihn weitergibst.',
         formNone: 'Dieses Formular hat noch keinen Link zum Versenden.',
         formTitle: 'Link zum Versenden',
         formPublicHint: 'Dieses Formular ist öffentlich erreichbar und hat damit eine feste Adresse. Wenn du stattdessen einen Link möchtest, der sich wieder zurückziehen lässt, stelle oben „Öffentlich erreichbar" ab.',
@@ -13478,7 +13469,7 @@ export default {
             'station-mailing': 'Mailversand',
             'station-mail-import': 'Post-Import',
             'station-manage': 'Organisationsverwaltung',
-            'station-federation-settings': 'Föderation',
+            'pages-settings': 'Seiten → Einstellungen',
             'account-avatar': 'Konto → Profil',
             'account-security': 'Konto → Sicherheit',
             'admin-legal': 'Rechtstexte',
@@ -13745,7 +13736,7 @@ export default {
                     1: 'Leg den ersten Eintrag an.',
                 },
                 federation: {
-                    0: 'Die Föderationseinstellungen.',
+                    0: 'Die Einstellungen der öffentlichen Seite.',
                     1: 'Entscheidet, was andere Organisationen von euch sehen.',
                 },
                 invites: {
@@ -14972,7 +14963,7 @@ export default {
         ownStation: 'Meine Organisation',
         ungrouped: 'Ohne Verband',
         getCode: 'Code anfordern',
-        inviteHint: 'Kopiere diesen Einladungscode und gib ihn in den Föderations-Einstellungen deiner Organisation ein, um eine Verbindung herzustellen.',
+        inviteHint: 'Kopiere diesen Einladungscode und gib ihn unter Föderation → Partnerorganisationen deiner Organisation ein, um eine Verbindung herzustellen.',
         settings: {
             visibility: 'Sichtbarkeit',
             visibilityNone: 'Nicht sichtbar',
@@ -16232,7 +16223,8 @@ export default {
         cancelledDates: 'Fällt aus am: {dates}',
         backToDiscovery: 'Zurück zur Übersicht',
         seal: {
-            title: 'Dokumente dieser Organisation tragen ein Siegel',
+            nav: 'Siegel',
+            none: 'Diese Organisation versieht keine Dokumente mit einem Siegel.',
             hint: 'Ob ein Dokument echt und unverändert ist, zeigt sein Siegel. Stimmt der Fingerabdruck der Zertifizierungsstelle im Dokument mit diesem überein, stammt es von dieser Installation.',
             fingerprint: 'SHA-256-Fingerabdruck der Zertifizierungsstelle',
             certificate: 'Zertifikat der Zertifizierungsstelle',
@@ -16259,6 +16251,7 @@ export default {
             station: 'Öffentliche Seite der Organisation {station}.',
             calendar: 'Alle öffentlichen Termine der Organisation {station} auf einen Blick.',
             rental: 'Gegenstände der Organisation {station} mieten.',
+            seal: 'Fingerabdruck und Zertifikat, mit denen sich gesiegelte Dokumente der Organisation {station} prüfen lassen.',
             blog: 'Neuigkeiten und Beiträge der Organisation {station}.',
             blogEntry: 'Ein Beitrag aus dem Blog der Organisation {station}.',
             knowledgeBase: 'Öffentliches Wiki der Organisation {station}.',
@@ -16809,6 +16802,14 @@ export default {
         visibilityPublic: 'Alle',
         visibilityPublicHint: 'Die Seite steht im Menü der Organisation und kann von Suchmaschinen gefunden werden.',
         setLandingPage: 'Als Startseite festlegen',
+        sections: {
+            builtIn: 'Eingebaute Seite',
+            hidden: 'Ausgeblendet',
+            hide: 'Auf der öffentlichen Seite ausblenden',
+            show: 'Auf der öffentlichen Seite zeigen',
+            rename: 'Umbenennen',
+            renameHint: 'Leer lassen für den üblichen Namen.',
+        },
         deleteConfirm: 'Möchtest du die Seite „{title}" wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.',
         contentType: {
             markdown: 'Text',
@@ -17370,7 +17371,7 @@ export default {
                 listingCluster: 'der Name des Verbands, zu dem eure Organisation gehört',
                 listingPage: 'ein Link zu eurer öffentlichen Seite',
                 listingTravels: 'Andere Instanzen holen diese Angaben regelmäßig ab und zeigen eure Organisation auf ihren eigenen Discovery-Seiten. Schaltet ihr die öffentliche Listung ab, verschwindet sie dort beim nächsten Abgleich.',
-                changeLater: 'Ändern könnt ihr das jederzeit unter Föderation → Einstellungen. Ihr könnt diesen Schritt auch mit der Voreinstellung speichern.',
+                changeLater: 'Ändern könnt ihr das jederzeit unter Seiten → Einstellungen. Ihr könnt diesen Schritt auch mit der Voreinstellung speichern.',
                 description: 'Kurzbeschreibung im Verzeichnis',
                 showKb: 'Öffentliche Wiki im Verzeichnis verlinken',
             },

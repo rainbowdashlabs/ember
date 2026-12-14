@@ -413,8 +413,19 @@ public class StationRepository {
                 .changed();
     }
 
+    /**
+     * Sets how the station's wiki is open to the public. A mode other than off is also kept as the one the wiki goes
+     * back to when its built-in public page is shown again after being hidden, whoever set it and from where, so
+     * showing it never opens more than was open last.
+     */
     public boolean updatePublicKbMode(int id, PublicKbMode mode) {
-        return query("UPDATE station SET public_kb_mode = :mode WHERE id = :id;")
+        return query("""
+                WITH kept AS (
+                    INSERT INTO station_public_section(station_id, section, restore_value)
+                    SELECT id, 'KNOWLEDGE_BASE', :mode::TEXT FROM station WHERE id = :id AND :mode::TEXT <> 'OFF'
+                    ON CONFLICT (station_id, section) DO UPDATE SET restore_value = EXCLUDED.restore_value
+                    RETURNING station_id)
+                UPDATE station SET public_kb_mode = :mode WHERE id = :id;""")
                 .single(call().bind("mode", mode).bind("id", id))
                 .update()
                 .changed();

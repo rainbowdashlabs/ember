@@ -13,13 +13,9 @@ import EmptyState from '@/components/feedback/EmptyState.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import PagesList from './PagesList.vue'
 import CreatePageModal from './CreatePageModal.vue'
-import type {StationPage} from '@/api/generated/schema'
+import type {PublicSectionResponse, StationPage} from '@/api/generated/schema'
 import type {Failure} from '@/util/failure'
-
-interface FlatPageEntry {
-  page: StationPage
-  depth: number
-}
+import type {SiteEntry} from './siteEntries'
 
 const showCreateModal = defineModel<boolean>('showCreateModal', {required: true})
 const newTitle = defineModel<string>('newTitle', {required: true})
@@ -32,7 +28,7 @@ const props = defineProps<{
   loading: boolean
   /** What the last action or load ran into, described, or nothing where nothing has. */
   failure: Failure | null
-  flatPages: FlatPageEntry[]
+  entries: SiteEntry[]
   landingPageId: number | null
   topLevelPages: StationPage[]
   deleteTarget: StationPage | null
@@ -49,6 +45,8 @@ const emit = defineEmits<{
   'set-landing': [page: StationPage]
   'request-delete': [page: StationPage]
   'confirm-delete': []
+  'rename-section': [entry: PublicSectionResponse]
+  'set-section-shown': [entry: PublicSectionResponse, shown: boolean]
 }>()
 
 const {t} = useI18n()
@@ -67,13 +65,13 @@ const {t} = useI18n()
     <Spinner v-if="props.loading" size="lg"/>
     <FailureAlert :failure="props.failure"/>
 
-    <EmptyState v-if="!props.loading && props.flatPages.length === 0">
+    <EmptyState v-if="!props.loading && props.topLevelPages.length === 0">
       {{ t('stationPages.empty') }}
     </EmptyState>
 
     <PagesList
-        v-if="!props.loading && props.flatPages.length > 0"
-        :flat-pages="props.flatPages"
+        v-if="!props.loading && props.entries.length > 0"
+        :entries="props.entries"
         :can-edit="props.canEdit"
         :can-manage="props.canManage"
         :landing-page-id="props.landingPageId"
@@ -84,6 +82,8 @@ const {t} = useI18n()
         @share-link="(p: StationPage) => emit('share-link', p)"
         @set-landing="(p: StationPage) => emit('set-landing', p)"
         @delete="(p: StationPage) => emit('request-delete', p)"
+        @rename-section="(entry: PublicSectionResponse) => emit('rename-section', entry)"
+        @set-section-shown="(entry: PublicSectionResponse, shown: boolean) => emit('set-section-shown', entry, shown)"
     />
 
     <CreatePageModal

@@ -52,4 +52,9 @@ export default {
     'P-034': 'Seiten lassen sich höchstens drei Ebenen tief verschachteln, es wurde nichts gespeichert',
     'P-035': 'Dieser Block geht nur auf einer Seite, nicht in einer Neuigkeit oder einem Artikel, es wurde nichts gespeichert',
     'P-036': 'Dieser Block geht nur in einer Briefvorlage, es wurde nichts gespeichert',
+    'P-037': 'Diese Organisation hat diese eingebaute Seite nicht, es wurde nichts geändert',
+    'P-038': 'Diese eingebaute Seite lässt sich nicht ausblenden, es wurde nichts geändert',
+    'P-039': 'Der Name ist länger als 100 Zeichen, es wurde nichts geändert',
+    'P-040': 'Die neue Reihenfolge konnte nicht gelesen werden, es wurde nichts geändert',
+    'P-041': 'Es fehlt, ob die Seite gezeigt oder ausgeblendet wird, es wurde nichts geändert',
 }

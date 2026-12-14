@@ -144,6 +144,19 @@ public class RentalSettingsService {
     }
 
     /**
+     * Opens or closes a station's public rental and leaves every other rental setting as it was.
+     *
+     * @param stationId the station
+     * @param open      whether the rental is open
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when opening at a station that cannot send mail
+     */
+    public void setOpen(int stationId, boolean open) {
+        if (open && !mail.canStationSend(stationId)) throw FederationRefusal.LENDING_RENTAL_CANNOT_SEND.raise();
+        if (repository.setEnabled(stationId, open)) return;
+        repository.save(settings(stationId).withEnabled(open));
+    }
+
+    /**
      * Whether a station can open its public rental now, which is whether it can send mail.
      *
      * @param stationId the station

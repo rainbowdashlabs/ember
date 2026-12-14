@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:9bdbf80c86e4c3c8ba655d1c770532bd6dde3db77e7f7b35c11088cee68410cd",
-  "generatedAt": "2026-12-13T13:11:29Z",
+  "schemaHash": "sha256:f0cb7f1ca76b393b242edeecfbff385e4cd155f50ae298d0bfbb5f7ca5aa1c4b",
+  "generatedAt": "2026-12-14T12:01:38Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -42944,6 +42944,69 @@
         "reason": "Station configuration, not personal data"
       },
       "description": "Signing secrets a mail provider issued to a station, used to verify its delivery reports."
+    },
+    "station_public_section": {
+      "feature": "page",
+      "scope": "STATION",
+      "tableHash": "sha256:b58c144df3a968b848fdad520f8435c4ada3ffb7b816dec3ab74b40f0adcaa88",
+      "columns": [
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "References the station whose public site this is."
+        },
+        {
+          "name": "section",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The built-in page: blog, calendar, wiki, rental, waiting list or seal."
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The name the station gave the built-in page; NULL shows the default name."
+        },
+        {
+          "name": "sort_order",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The place among the top-level pages, in the same order as station_page.sort_order; NULL while it was never moved, which puts it after the pages."
+        },
+        {
+          "name": "restore_value",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The value the switch of the built-in page goes back to when it is shown again; today the last wiki mode other than OFF."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "Belongs in station transfer; handler in StationExportService/StationImportService not yet implemented"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Public site settings of the station, not per-member"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Public site settings of the station, not per-member"
+      },
+      "description": "What a station set for a built-in page of its public site: its own name, its place among the top-level pages, and the value its switch goes back to when it is shown again. One row per station and built-in page, written on its first change."
     },
     "station_signing_key": {
       "feature": "signing",

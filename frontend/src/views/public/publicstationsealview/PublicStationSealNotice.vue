@@ -6,7 +6,6 @@
 <script lang="ts" setup>
 import {useI18n} from 'vue-i18n'
 import MutedText from '@/components/typography/MutedText.vue'
-import SectionLabel from '@/components/typography/SectionLabel.vue'
 import type {SigningAuthorityInfo} from '@/api/generated/schema'
 import {fingerprintRows} from '@/util/fingerprint'
 
@@ -27,8 +26,7 @@ function authorityAddress(serialNumber: string, suffix: 'crt' | 'crl'): string {
 </script>
 
 <template>
-  <section class="max-w-3xl mx-auto px-4 py-6 space-y-2" data-testid="public-station-seal">
-    <SectionLabel>{{ t('publicStation.seal.title') }}</SectionLabel>
+  <section class="space-y-2" data-testid="public-station-seal">
     <MutedText tag="p" size="sm">{{ t('publicStation.seal.hint') }}</MutedText>
     <div v-for="authority in authorities" :key="authority.serialNumber" class="space-y-1">
       <MutedText tag="p">{{ t('publicStation.seal.fingerprint') }}</MutedText>

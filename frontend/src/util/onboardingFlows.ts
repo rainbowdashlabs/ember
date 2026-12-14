@@ -201,7 +201,7 @@ export const ONBOARDING_FLOWS: Record<string, OnboardingStep[]> = {
         {target: 'knowledge.create', advance: 'click'},
     ],
     'station.federation': [
-        {target: 'nav.federation', route: 'station-federation-settings', advance: 'route'},
+        {target: 'nav.pages.settings', route: 'pages-settings', advance: 'route'},
         {target: 'federation.visibility', advance: 'click'},
     ],
     'station.invites': [

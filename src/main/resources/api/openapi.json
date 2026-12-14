@@ -54841,6 +54841,99 @@
         }
       }
     },
+    "/api/v1/pages/site/order" : {
+      "put" : {
+        "summary" : "Put the top-level pages and built-in pages into one order",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SiteOrderRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pages/site/sections" : {
+      "get" : {
+        "summary" : "List the built-in pages of the public site",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PublicSectionResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pages/site/sections/{section}/shown" : {
+      "put" : {
+        "summary" : "Show or hide a built-in page of the public site",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "section",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/PublicSection"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SectionShownRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pages/site/sections/{section}/title" : {
+      "put" : {
+        "summary" : "Give a built-in page of the public site its own name",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "section",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/PublicSection"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SectionTitleRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/pages/{pid}" : {
       "get" : {
         "responses" : {
@@ -109770,6 +109863,51 @@
         },
         "required" : [ "id", "questionType", "title", "description", "imageUrl", "config", "explanation" ]
       },
+      "PublicSection" : {
+        "type" : "string",
+        "enum" : [ "BLOG", "CALENDAR", "KNOWLEDGE_BASE", "RENTAL", "WAITING_LIST", "SEAL" ]
+      },
+      "PublicSectionLink" : {
+        "type" : "object",
+        "properties" : {
+          "section" : {
+            "$ref" : "#/components/schemas/PublicSection"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "sortOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "section", "title", "sortOrder" ]
+      },
+      "PublicSectionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "section" : {
+            "$ref" : "#/components/schemas/PublicSection"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "sortOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "shown" : {
+            "type" : "boolean"
+          },
+          "hideable" : {
+            "type" : "boolean"
+          },
+          "canSwitch" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "section", "title", "sortOrder", "shown", "hideable", "canSwitch" ]
+      },
       "PublicStationInfo" : {
         "type" : "object",
         "properties" : {
@@ -109826,9 +109964,15 @@
             "items" : {
               "$ref" : "#/components/schemas/SigningAuthorityInfo"
             }
+          },
+          "sections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PublicSectionLink"
+            }
           }
         },
-        "required" : [ "stationUid", "name", "description", "hasLogo", "hasPublicKb", "hasPublicCalendar", "hasPublicPages", "hasPublicWaitlist", "hasPublicBlog", "hasPublicRental", "landingPageSlug", "publicSlug", "defaultTheme", "defaultFeel", "customThemeColors", "timezone", "sealAuthorities" ]
+        "required" : [ "stationUid", "name", "description", "hasLogo", "hasPublicKb", "hasPublicCalendar", "hasPublicPages", "hasPublicWaitlist", "hasPublicBlog", "hasPublicRental", "landingPageSlug", "publicSlug", "defaultTheme", "defaultFeel", "customThemeColors", "timezone", "sealAuthorities", "sections" ]
       },
       "PublicTerms" : {
         "type" : "object",
@@ -116065,6 +116209,22 @@
           }
         }
       },
+      "SectionShownRequest" : {
+        "type" : "object",
+        "properties" : {
+          "shown" : {
+            "type" : [ "boolean", "null" ]
+          }
+        }
+      },
+      "SectionTitleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
       "SelfCheck" : {
         "type" : "object",
         "properties" : {
@@ -119202,6 +119362,33 @@
           }
         },
         "required" : [ "required" ]
+      },
+      "SiteOrderEntry" : {
+        "type" : "object",
+        "properties" : {
+          "pageId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "section" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PublicSection"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
+      },
+      "SiteOrderRequest" : {
+        "type" : "object",
+        "properties" : {
+          "entries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SiteOrderEntry"
+            }
+          }
+        }
       },
       "SizeRequest" : {
         "type" : "object",

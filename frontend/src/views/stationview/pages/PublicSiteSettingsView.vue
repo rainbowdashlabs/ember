@@ -10,13 +10,10 @@ import ViewContent from '@/components/layout/ViewContent.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import SaveStatus from '@/components/feedback/SaveStatus.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import DiscoveryPanel from './federationsettingsview/DiscoveryPanel.vue'
+import DiscoveryPanel from './publicsitesettingsview/DiscoveryPanel.vue'
 import PublicKbPanel from '@/components/knowledge/PublicKbPanel.vue'
-import PublicCalendarPanel from './federationsettingsview/PublicCalendarPanel.vue'
-import PublicPagesPanel from './federationsettingsview/PublicPagesPanel.vue'
-import PublicWaitlistPanel from './federationsettingsview/PublicWaitlistPanel.vue'
-import PublicBlogPanel from './federationsettingsview/PublicBlogPanel.vue'
-import PublicSlugPanel from './federationsettingsview/PublicSlugPanel.vue'
+import PublicPagesPanel from './publicsitesettingsview/PublicPagesPanel.vue'
+import PublicSlugPanel from './publicsitesettingsview/PublicSlugPanel.vue'
 import {stationManage} from '@/api'
 import {DiscoveryVisibility} from '@/api/generated/schema'
 import {useSession} from '@/composables/useSession'
@@ -34,10 +31,7 @@ const initialized = ref(false)
 const discoveryVisibility = ref<DiscoveryVisibility>(DiscoveryVisibility.NONE)
 const discoveryDescription = ref('')
 const publicKbMode = ref('OFF')
-const publicCalendarEnabled = ref(false)
 const publicPagesEnabled = ref(false)
-const publicWaitlistEnabled = ref(false)
-const publicBlogEnabled = ref(false)
 const publicSlug = ref('')
 const stationId = ref('')
 const stationName = ref('')
@@ -46,10 +40,6 @@ const stationIdentifier = computed(() => publicSlug.value || stationId.value)
 const publicKbUrl = computed(() => {
   if (!stationIdentifier.value) return ''
   return `${window.location.origin}/public/org/${stationIdentifier.value}/knowledge`
-})
-const publicCalendarUrl = computed(() => {
-  if (!stationIdentifier.value) return ''
-  return `${window.location.origin}/public/org/${stationIdentifier.value}/calendar`
 })
 const publicPagesUrl = computed(() => {
   if (!stationIdentifier.value) return ''
@@ -63,10 +53,7 @@ const {loading, failure, reload: loadSettings} = useAsyncLoader(async () => {
   discoveryVisibility.value = info.discoveryVisibility
   discoveryDescription.value = info.discoveryDescription ?? ''
   publicKbMode.value = info.publicKbMode
-  publicCalendarEnabled.value = info.publicCalendarEnabled
   publicPagesEnabled.value = info.publicPagesEnabled
-  publicWaitlistEnabled.value = info.publicWaitlistEnabled
-  publicBlogEnabled.value = info.publicBlogEnabled
   publicSlug.value = info.publicSlug ?? ''
   setTimeout(() => { initialized.value = true }, 50)
 }, {autoLoad: false})
@@ -83,10 +70,7 @@ async function save() {
       discoveryVisibility: discoveryVisibility.value,
       discoveryDescription: discoveryDescription.value || undefined,
       publicKbMode: publicKbMode.value,
-      publicCalendarEnabled: publicCalendarEnabled.value,
       publicPagesEnabled: publicPagesEnabled.value,
-      publicWaitlistEnabled: publicWaitlistEnabled.value,
-      publicBlogEnabled: publicBlogEnabled.value,
       publicSlug: publicSlug.value,
     })
     flashSaved(t('common.saved'))
@@ -104,7 +88,7 @@ function debouncedSave() {
 }
 
 watch(
-    [discoveryVisibility, discoveryDescription, publicKbMode, publicCalendarEnabled, publicPagesEnabled, publicWaitlistEnabled, publicBlogEnabled, publicSlug],
+    [discoveryVisibility, discoveryDescription, publicKbMode, publicPagesEnabled, publicSlug],
     debouncedSave,
 )
 
@@ -114,8 +98,8 @@ watch(loaded, (v) => { if (v) loadSettings() })
 
 <template>
   <ViewContent
-      :title="t('pages.station-federation-settings.title')"
-      :subtitle="t('pages.station-federation-settings.subtitle')"
+      :title="t('pages.pages-settings.title')"
+      :subtitle="t('pages.pages-settings.subtitle')"
   >
     <div class="flex items-center justify-end mb-4">
       <SaveStatus :saving="saving" :saved="savedMessage !== ''"/>
@@ -129,10 +113,7 @@ watch(loaded, (v) => { if (v) loadSettings() })
       <div class="space-y-4 max-w-xl">
         <DiscoveryPanel v-model:visibility="discoveryVisibility" v-model:description="discoveryDescription" data-onboarding="federation.visibility"/>
         <PublicKbPanel v-model:mode="publicKbMode" :public-url="publicKbUrl"/>
-        <PublicCalendarPanel v-model:enabled="publicCalendarEnabled" :public-url="publicCalendarUrl"/>
         <PublicPagesPanel v-model:enabled="publicPagesEnabled" :public-url="publicPagesUrl"/>
-        <PublicWaitlistPanel v-model:enabled="publicWaitlistEnabled"/>
-        <PublicBlogPanel v-model:enabled="publicBlogEnabled"/>
         <PublicSlugPanel v-model:slug="publicSlug"/>
       </div>
     </template>

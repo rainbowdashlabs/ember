@@ -11,6 +11,7 @@ import dev.chojo.ember.feature.form.service.FormService;
 import dev.chojo.ember.feature.knowledgebase.entity.PublicKbMode;
 import dev.chojo.ember.feature.lending.service.RentalOpenness;
 import dev.chojo.ember.feature.news.service.NewsService;
+import dev.chojo.ember.feature.page.repository.PublicSectionRepository;
 import dev.chojo.ember.feature.page.service.PageService;
 import dev.chojo.ember.feature.signing.service.PublishedCertificates;
 import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
@@ -68,7 +69,8 @@ class DiscoveryStationCardOffersTest extends RepositoryTestBase {
                 mock(FormService.class),
                 mock(PublishedCertificates.class),
                 mock(ModuleAvailability.class),
-                mock(RentalOpenness.class));
+                mock(RentalOpenness.class),
+                mock(PublicSectionRepository.class));
         service = new DiscoveryStationProjectionService(
                 stationRepo,
                 clusterRepo,

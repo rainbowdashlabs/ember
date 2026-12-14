@@ -5,6 +5,8 @@
  */
 <script lang="ts" setup>
 import {computed} from 'vue'
+import {usePublicSectionTitle} from '@/composables/usePublicSectionTitle'
+import {PublicSection} from '@/api/generated/schema'
 import {useI18n} from 'vue-i18n'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
@@ -17,9 +19,10 @@ import {socialMeta, stationLogoImage, titleWithStation, useAbsoluteUrl} from '@/
 import {usePublicStationAddress} from '@/composables/usePublicStationAddress'
 
 const {t} = useI18n()
+const ownTitle = usePublicSectionTitle(PublicSection.CALENDAR)
 
 const {station, stationUid, stationTimezone} = usePublicStationAddress()
-const headTitle = computed(() => titleWithStation(t('publicStation.calendar'), station.value?.name))
+const headTitle = computed(() => titleWithStation(ownTitle.value ?? t('publicStation.calendar'), station.value?.name))
 const absoluteUrl = useAbsoluteUrl()
 
 /**
@@ -83,7 +86,7 @@ useHead(computed(() => {
 </script>
 
 <template>
-  <ViewContent :title="t('pages.public-station-calendar.title')" :subtitle="t('pages.public-station-calendar.subtitle')">
+  <ViewContent :title="ownTitle ?? t('pages.public-station-calendar.title')" :subtitle="t('pages.public-station-calendar.subtitle')">
     <div class="space-y-4">
       <div class="flex items-center justify-end flex-wrap gap-2">
         <a :href="getIcalSubscribeUrl(stationUid)" class="text-sm text-primary hover:underline">

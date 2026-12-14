@@ -146,7 +146,26 @@ public enum PageRefusal implements Refusal {
 
     /** A block that only a printed letter holds, such as a signature line, put into a page, news or an article. */
     CONTENT_BLOCK_ONLY_IN_LETTERS(
-            36, HttpStatus.BAD_REQUEST, "That block can only be used in a letter template, so nothing was saved");
+            36, HttpStatus.BAD_REQUEST, "That block can only be used in a letter template, so nothing was saved"),
+
+    /** A built-in page of the public site the station cannot have, such as one whose module is switched off. */
+    PUBLIC_SECTION_NOT_AVAILABLE(
+            37, HttpStatus.BAD_REQUEST, "This organisation does not have that built-in page, so nothing was changed"),
+
+    /** A built-in page of the public site that cannot be hidden, asked to be hidden. */
+    PUBLIC_SECTION_NOT_HIDEABLE(
+            38, HttpStatus.BAD_REQUEST, "That built-in page cannot be hidden, so nothing was changed"),
+
+    /** A name for a built-in page of the public site longer than a name may be. */
+    PUBLIC_SECTION_TITLE_TOO_LONG(
+            39, HttpStatus.BAD_REQUEST, "That name is longer than 100 characters, so nothing was changed"),
+
+    /** An order of the top-level pages naming neither a page nor a built-in page. */
+    PAGE_ORDER_NOT_READ(40, HttpStatus.BAD_REQUEST, "The new order could not be read, so nothing was changed"),
+
+    /** A built-in page of the public site asked to be shown or hidden without indicating which. */
+    PUBLIC_SECTION_SHOWN_MISSING(
+            41, HttpStatus.BAD_REQUEST, "Say whether the page is shown or hidden, so nothing was changed");
 
     private final Definition definition;
 
