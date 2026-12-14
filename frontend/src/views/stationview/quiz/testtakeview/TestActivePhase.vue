@@ -5,12 +5,12 @@
  */
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import IconButton from '@/components/button/IconButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import SuccessButton from '@/components/button/SuccessButton.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import TestQuestionCard from './TestQuestionCard.vue'
+import QuestionNumberStrip from './QuestionNumberStrip.vue'
 import type { QuizQuestionRead, QuizTestAttemptQuestion } from '@/api/generated/schema'
 import type { LabelAnswer } from '@/components/quiz/questioncard/questioninputcard/imagelabelinput/imageLabel'
 import type { MatchAnswer } from '@/components/quiz/questioncard/questioninputcard/imagematchinput/imageMatch'
@@ -73,24 +73,12 @@ const { t } = useI18n()
     </span>
   </div>
 
-  <div class="flex flex-wrap gap-1">
-    <IconButton
-      v-for="(q, idx) in props.sortedQuestions"
-      :key="q.id"
-      :icon="['fas', 'circle']"
-      :label="String(idx + 1)"
-      class="w-7 h-7 rounded-full text-xs font-medium transition-colors"
-      :class="{
-        'bg-primary text-primary-text': idx === props.currentIndex,
-        'ring-2 ring-success': idx === props.currentIndex && props.answered.has(q.questionId),
-        'bg-success text-success-text': idx !== props.currentIndex && props.answered.has(q.questionId),
-        'bg-bg-light-accent dark:bg-bg-dark-accent text-(--text-muted)': idx !== props.currentIndex && !props.answered.has(q.questionId),
-      }"
-      @click="emit('navigate', idx)"
-    >
-      {{ idx + 1 }}
-    </IconButton>
-  </div>
+  <QuestionNumberStrip
+    :questions="props.sortedQuestions"
+    :current-index="props.currentIndex"
+    :answered="props.answered"
+    @navigate="idx => emit('navigate', idx)"
+  />
 
   <TestQuestionCard
     :question-detail="props.questionDetail"

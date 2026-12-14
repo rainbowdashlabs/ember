@@ -11,7 +11,7 @@ A handed in test attempt can be opened again or deleted from the test's results.
 ### Improvements
 
 - **Continue a test by link on another device.** A name that already takes a test by link on one device can be picked on another one. After a confirmation, the test goes on there with its answers so far, and it ends on the first device.
-- **Writing a test.** Answered questions are marked green in the overview of the questions. The button to hand in appears once every question was opened, and until then the number of questions not yet opened is shown.
+- **Writing a test.** The numbers of the questions stay in one row, which scrolls along and keeps the current question in the middle. Answered questions are marked green there. The button to hand in appears once every question was opened, and until then the number of questions not yet opened is shown.
 
 ### Fixes
 

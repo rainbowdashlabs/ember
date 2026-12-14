@@ -5581,7 +5581,7 @@ volumes:
             step2: '2. Wähle deine Antwort aus oder tippe sie ein.',
             step3: '3. Nutze die Pfeile unten, um zwischen Fragen zu wechseln. Du kannst jederzeit zurückgehen.',
             progressTitle: 'Timer und Fortschritt',
-            progressText: 'Oben siehst du, bei welcher Frage du gerade bist, und wenn ein Zeitlimit gesetzt ist, die verbleibende Zeit. Die Punkte darunter zeigen alle Fragen, beantwortete Fragen sind grün markiert.',
+            progressText: 'Oben siehst du, bei welcher Frage du gerade bist, und wenn ein Zeitlimit gesetzt ist, die verbleibende Zeit. Die Nummern darunter zeigen alle Fragen in einer Zeile, beantwortete Fragen sind grün markiert. Bei vielen Fragen lässt sich die Zeile seitlich wischen, und die aktuelle Frage rückt beim Blättern in die Mitte.',
             questionCounter: 'Frage {current} von {total}',
             questionTitle: 'Fragen beantworten',
             questionText: 'Jede Frage wird einzeln angezeigt. Es gibt verschiedene Fragetypen - bei Multiple Choice tippst du auf die richtige Antwort.',

@@ -11,7 +11,7 @@ Ein abgegebener Testdurchgang lässt sich in den Ergebnissen des Tests wieder ö
 ### Verbesserungen
 
 - **Test per Link auf einem anderen Gerät fortsetzen.** Ein Name, der einen Test per Link schon auf einem Gerät schreibt, lässt sich auf einem anderen Gerät wählen. Nach einer Rückfrage geht der Test dort mit den bisherigen Antworten weiter, und auf dem ersten Gerät ist er beendet.
-- **Einen Test schreiben.** Beantwortete Fragen sind in der Fragenübersicht grün markiert. Der Button zum Abgeben erscheint, sobald jede Frage einmal geöffnet wurde. Bis dahin steht dort, wie viele Fragen noch offen sind.
+- **Einen Test schreiben.** Die Nummern der Fragen stehen in einer Zeile, die beim Blättern mitläuft und die aktuelle Frage in der Mitte hält. Beantwortete Fragen sind dort grün markiert. Der Button zum Abgeben erscheint, sobald jede Frage einmal geöffnet wurde. Bis dahin steht dort, wie viele Fragen noch offen sind.
 
 ### Fehlerbehebungen
 
