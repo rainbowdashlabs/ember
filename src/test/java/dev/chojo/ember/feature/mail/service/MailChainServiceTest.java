@@ -318,6 +318,11 @@ class MailChainServiceTest extends RepositoryTestBase {
         assertEquals(1, ofStation.size());
         assertEquals("mailpit", ofStation.getFirst().smtpHost());
         assertEquals(0, ofStation.getFirst().dailySendLimit());
+        assertEquals(station.name(), ofStation.getFirst().senderName());
+        assertEquals(
+                "Ember",
+                chains.forStation(-1).getFirst().senderName(),
+                "mail of a station that is gone goes out under the instance's name");
     }
 
     /** The same on a demo instance. */
