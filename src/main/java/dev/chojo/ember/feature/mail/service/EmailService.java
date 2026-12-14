@@ -116,13 +116,12 @@ public class EmailService implements TaskSource {
         var instanceChain = chainService.forInstance();
         if (chainService.devServerActive()) {
             log.warn(
-                    "Dev mail server {}:{} carries all mail of the instance and every station",
-                    mailing.devServer().host(),
-                    mailing.devServer().port());
-        } else if (mailing.devServer().configured()) {
+                    "Dev mail server {} carries all mail of the instance and every station",
+                    chainService.devServerAddress());
+        } else if (chainService.devServerIgnored()) {
             log.warn(
                     "Dev mail server {} is set but ignored: it is only used on a dev or demo instance",
-                    mailing.devServer().host());
+                    chainService.devServerAddress());
         }
         if (instanceChain.isEmpty()) {
             log.warn(

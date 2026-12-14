@@ -311,6 +311,7 @@ class MailChainServiceTest extends RepositoryTestBase {
         var ofStation = chains.forStation(station.id());
 
         assertTrue(chains.devServerActive());
+        assertFalse(chains.devServerIgnored());
         assertEquals(1, instance.size());
         assertEquals("mailpit", instance.getFirst().smtpHost());
         assertEquals(1025, instance.getFirst().smtpPort());
@@ -341,6 +342,8 @@ class MailChainServiceTest extends RepositoryTestBase {
                 withDevServer(), providers, new ProviderSecretRepository(), grants, senders, new Demo());
 
         assertFalse(chains.devServerActive());
+        assertTrue(chains.devServerIgnored());
+        assertEquals("mailpit:1025", chains.devServerAddress());
         assertEquals(MailProviderType.BREVO, chains.forInstance().getFirst().provider());
         assertTrue(chains.forStation(station.id()).isEmpty());
     }

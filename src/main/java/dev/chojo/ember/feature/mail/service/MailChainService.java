@@ -178,6 +178,21 @@ public class MailChainService {
     }
 
     /**
+     * Whether a dev mail server is set on an instance that is neither dev nor demo, where it is ignored.
+     */
+    public boolean devServerIgnored() {
+        return mailing.devServer().configured() && !devServerActive();
+    }
+
+    /**
+     * Where the dev mail server is, as host and port, for the log.
+     */
+    public String devServerAddress() {
+        var server = mailing.devServer();
+        return server.host() + ":" + server.port();
+    }
+
+    /**
      * The configured dev mail server as the only entry of a list, sending under the given display name.
      */
     private MailChainEntry devServerEntry(String senderName) {
