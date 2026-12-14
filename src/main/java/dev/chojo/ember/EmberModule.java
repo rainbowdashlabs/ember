@@ -456,6 +456,7 @@ import dev.chojo.ember.feature.notifications.service.NotificationDigest;
 import dev.chojo.ember.feature.onboarding.route.OnboardingRoutes;
 import dev.chojo.ember.feature.page.route.PageRoutes;
 import dev.chojo.ember.feature.page.route.PublicPageRoutes;
+import dev.chojo.ember.feature.page.route.PublicSectionRoutes;
 import dev.chojo.ember.feature.page.route.SharedPageRoutes;
 import dev.chojo.ember.feature.page.service.StationPageAddressing;
 import dev.chojo.ember.feature.passkey.route.PasskeyAdminRoutes;
@@ -808,6 +809,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(MediaRoutes.class);
         routesBinder.addBinding().to(PublicMediaRoutes.class);
         routesBinder.addBinding().to(PageRoutes.class);
+        routesBinder.addBinding().to(PublicSectionRoutes.class);
         routesBinder.addBinding().to(PublicPageRoutes.class);
         routesBinder.addBinding().to(SharedPageRoutes.class);
         routesBinder.addBinding().to(MailWebhookRoutes.class);

@@ -161,7 +161,11 @@ public enum PageRefusal implements Refusal {
             39, HttpStatus.BAD_REQUEST, "That name is longer than 100 characters, so nothing was changed"),
 
     /** An order of the top-level pages naming neither a page nor a built-in page. */
-    PAGE_ORDER_NOT_READ(40, HttpStatus.BAD_REQUEST, "The new order could not be read, so nothing was changed");
+    PAGE_ORDER_NOT_READ(40, HttpStatus.BAD_REQUEST, "The new order could not be read, so nothing was changed"),
+
+    /** A built-in page of the public site asked to be shown or hidden without indicating which. */
+    PUBLIC_SECTION_SHOWN_MISSING(
+            41, HttpStatus.BAD_REQUEST, "Say whether the page is shown or hidden, so nothing was changed");
 
     private final Definition definition;
 

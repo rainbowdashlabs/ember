@@ -56,4 +56,5 @@ export default {
     'P-038': 'Diese eingebaute Seite lässt sich nicht ausblenden, es wurde nichts geändert',
     'P-039': 'Der Name ist länger als 100 Zeichen, es wurde nichts geändert',
     'P-040': 'Die neue Reihenfolge konnte nicht gelesen werden, es wurde nichts geändert',
+    'P-041': 'Es fehlt, ob die Seite gezeigt oder ausgeblendet wird, es wurde nichts geändert',
 }

@@ -67311,6 +67311,160 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pages/site/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put the top-level pages and built-in pages into one order */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SiteOrderRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pages/site/sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the built-in pages of the public site */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicSectionResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pages/site/sections/{section}/shown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Show or hide a built-in page of the public site */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    section: components["schemas"]["PublicSection"];
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SectionShownRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pages/site/sections/{section}/title": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Give a built-in page of the public site its own name */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    section: components["schemas"]["PublicSection"];
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SectionTitleRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/permissions": {
         parameters: {
             query?: never;
@@ -104386,6 +104540,17 @@ export interface components {
             questionType: components["schemas"]["QuizQuestionType"];
             title: string;
         };
+        /** @enum {string} */
+        PublicSection: "BLOG" | "CALENDAR" | "KNOWLEDGE_BASE" | "RENTAL" | "WAITING_LIST" | "SEAL";
+        PublicSectionResponse: {
+            canSwitch: boolean;
+            hideable: boolean;
+            section: components["schemas"]["PublicSection"];
+            shown: boolean;
+            /** Format: int32 */
+            sortOrder: number;
+            title: string | null;
+        };
         PublicStationInfo: {
             customThemeColors: string | null;
             defaultFeel: string | null;
@@ -106463,6 +106628,12 @@ export interface components {
             /** Format: int32 */
             parentId?: number | null;
         };
+        SectionShownRequest: {
+            shown?: boolean | null;
+        };
+        SectionTitleRequest: {
+            title?: string | null;
+        };
         SelfCheck: {
             /** Format: int32 */
             checkId: number | null;
@@ -107510,6 +107681,14 @@ export interface components {
         SignUpPaymentState: "PAID" | "PARTLY_PAID" | "OPEN" | "WAIVED" | "NOT_ASKED";
         Simple: {
             required: boolean;
+        };
+        SiteOrderEntry: {
+            /** Format: int32 */
+            pageId?: number | null;
+            section?: components["schemas"]["PublicSection"] | null;
+        };
+        SiteOrderRequest: {
+            entries?: components["schemas"]["SiteOrderEntry"][];
         };
         SizeRequest: {
             label?: string;
@@ -111400,6 +111579,8 @@ export type PublicPartnerSummary = components['schemas']['PublicPartnerSummary']
 export type PublicQuestion = components['schemas']['PublicQuestion'];
 export type PublicQuizCatalog = components['schemas']['PublicQuizCatalog'];
 export type PublicQuizQuestion = components['schemas']['PublicQuizQuestion'];
+export type PublicSection = components['schemas']['PublicSection'];
+export type PublicSectionResponse = components['schemas']['PublicSectionResponse'];
 export type PublicStationInfo = components['schemas']['PublicStationInfo'];
 export type PublicTerms = components['schemas']['PublicTerms'];
 export type PublicTheme = components['schemas']['PublicTheme'];
@@ -111682,6 +111863,8 @@ export type SearchResultItem = components['schemas']['SearchResultItem'];
 export type SearchResultResponse = components['schemas']['SearchResultResponse'];
 export type SectionExaminers = components['schemas']['SectionExaminers'];
 export type SectionParentRequest = components['schemas']['SectionParentRequest'];
+export type SectionShownRequest = components['schemas']['SectionShownRequest'];
+export type SectionTitleRequest = components['schemas']['SectionTitleRequest'];
 export type SelfCheck = components['schemas']['SelfCheck'];
 export type SelfCheckAnswer = components['schemas']['SelfCheckAnswer'];
 export type SelfCheckAnswerRequest = components['schemas']['SelfCheckAnswerRequest'];
@@ -111831,6 +112014,8 @@ export type SignUpPayment = components['schemas']['SignUpPayment'];
 export type SignUpPayments = components['schemas']['SignUpPayments'];
 export type SignUpPaymentState = components['schemas']['SignUpPaymentState'];
 export type Simple = components['schemas']['Simple'];
+export type SiteOrderEntry = components['schemas']['SiteOrderEntry'];
+export type SiteOrderRequest = components['schemas']['SiteOrderRequest'];
 export type SizeRequest = components['schemas']['SizeRequest'];
 export type SizeStatResponse = components['schemas']['SizeStatResponse'];
 export type Smb = components['schemas']['Smb'];
@@ -113663,6 +113848,15 @@ export const PublicKbMode = {
     ALLOW_ALL: "ALLOW_ALL",
     DENY_ALL: "DENY_ALL",
     OFF: "OFF",
+} as const;
+
+export const PublicSection = {
+    BLOG: "BLOG",
+    CALENDAR: "CALENDAR",
+    KNOWLEDGE_BASE: "KNOWLEDGE_BASE",
+    RENTAL: "RENTAL",
+    SEAL: "SEAL",
+    WAITING_LIST: "WAITING_LIST",
 } as const;
 
 export const PurposePiece = {
