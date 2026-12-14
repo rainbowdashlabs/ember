@@ -176,10 +176,12 @@ public class PublicSectionService {
         Transactions.run(() -> {
             for (int index = 0; index < order.size(); index++) {
                 var entry = order.get(index);
-                if (entry.pageId() != null) {
-                    pages.placeTopLevel(stationId, entry.pageId(), index);
-                } else {
-                    repository.place(stationId, entry.section(), index);
+                Integer pageId = entry.pageId();
+                PublicSection section = entry.section();
+                if (pageId != null) {
+                    pages.placeTopLevel(stationId, pageId, index);
+                } else if (section != null) {
+                    repository.place(stationId, section, index);
                 }
             }
         });

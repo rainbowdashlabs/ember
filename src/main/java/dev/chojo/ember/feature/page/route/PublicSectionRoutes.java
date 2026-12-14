@@ -121,8 +121,9 @@ public class PublicSectionRoutes implements Routes {
             throw GeneralRefusal.ROUTE_PERMISSION_MISSING.raise();
         }
         var request = ctx.bodyAsClass(SectionShownRequest.class);
-        if (request.shown() == null) throw PageRefusal.PUBLIC_SECTION_SHOWN_MISSING.raise();
-        sections.setShown(session.stationId(), section, request.shown());
+        Boolean shown = request.shown();
+        if (shown == null) throw PageRefusal.PUBLIC_SECTION_SHOWN_MISSING.raise();
+        sections.setShown(session.stationId(), section, shown);
         ctx.status(HttpStatus.NO_CONTENT);
     }
 
