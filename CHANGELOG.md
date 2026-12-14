@@ -6,6 +6,7 @@ A handed in test attempt can be opened again or deleted from the test's results.
 
 ### New Features
 
+- **Keep a question for later.** While writing a test, "Keep and next" sets a question aside, and its number turns yellow. Past the last question, the next button goes through the kept questions in turn until they are cleared.
 - **Open a test attempt again or delete it.** Each attempt in a test's results has a menu for reviewers. An attempt opened again keeps its answers, so the person changes them and hands it in anew. Its time limit starts over and all grading is dropped. A deleted attempt loses all its answers, and the test starts from the beginning.
 
 ### Improvements

@@ -12045,6 +12045,8 @@ export default {
             delete: 'Durchgang löschen',
             deleteConfirm: 'Der Durchgang von {name} wird mit allen Antworten gelöscht. Beim nächsten Öffnen beginnt der Test von vorn.',
             submitting: 'Wird abgegeben ...',
+            markAndNext: 'Merken und weiter',
+            unmark: 'Nicht mehr merken',
             submitAfterAllSeen: 'Abgeben ist möglich, sobald alle Fragen geöffnet wurden. Noch offen: {count}',
             submittedInfo: 'Dein Test wurde abgegeben. Das Ergebnis siehst du, sobald er ausgewertet wurde.',
         },

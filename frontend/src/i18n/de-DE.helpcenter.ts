@@ -5591,7 +5591,7 @@ volumes:
             typesList: 'Multiple Choice, Wahr/Falsch, Lückentext, Reihenfolge, Zuordnung, Bild und Text, Bild beschriften, Bilder zuordnen, Freitext.',
             picturesText: 'Bei „Bild beschriften" und „Bilder zuordnen" tippst du zuerst einen Begriff an und dann die passende Nummer, Stelle oder das passende Bild. Mit der Maus lassen sich Begriffe auch hinziehen. Per Tastatur sind Begriffe, Marker und Bilder Schaltflächen, und ein Begriff in einer Zone lässt sich mit den Pfeiltasten verschieben. Ein Klick auf einen gesetzten Begriff legt ihn zurück in die Liste.',
             navigationTitle: 'Navigation',
-            navigationText: 'Unten findest du Buttons zum Vor- und Zurückblättern. Den Button zum Abgeben gibt es in der Mitte, sobald du jede Frage einmal geöffnet hast. Bis dahin steht dort, wie viele Fragen noch offen sind.',
+            navigationText: 'Unten findest du Buttons zum Vor- und Zurückblättern. Den Button zum Abgeben gibt es in der Mitte, sobald du jede Frage einmal geöffnet hast. Bis dahin steht dort, wie viele Fragen noch offen sind. Mit „Merken und weiter“ hebst du dir eine Frage für später auf, sie ist dann in der Nummernleiste gelb. Nach der letzten Frage führt „Weiter“ der Reihe nach durch die gemerkten Fragen, bis du sie mit „Nicht mehr merken“ abhakst.',
             submitTitle: 'Test abgeben',
             submitText: 'Wenn du auf „Test abgeben" klickst, erscheint ein Bestätigungsfenster. Danach kannst du keine Antworten mehr ändern, es sei denn, jemand, der den Test auswertet, öffnet deinen Durchgang wieder.',
             tip: 'Tipp: Prüfe alle Antworten nochmal, bevor du abgibst - danach ist keine Änderung mehr möglich.',

@@ -6,6 +6,7 @@ Ein abgegebener Testdurchgang lässt sich in den Ergebnissen des Tests wieder ö
 
 ### Neue Funktionen
 
+- **Eine Frage für später merken.** Beim Schreiben eines Tests legt „Merken und weiter“ eine Frage zur Seite, ihre Nummer wird gelb. Nach der letzten Frage führt der Weiter-Button der Reihe nach durch die gemerkten Fragen, bis sie abgehakt sind.
 - **Testdurchgang wieder öffnen oder löschen.** Jeder Durchgang in den Ergebnissen eines Tests hat ein Menü für die Auswertung. Ein wieder geöffneter Durchgang behält seine Antworten, die Person ändert sie und gibt erneut ab. Die Zeit läuft dabei neu, und alle Bewertungen fallen weg. Ein gelöschter Durchgang verliert alle Antworten, und der Test beginnt von vorn.
 
 ### Verbesserungen

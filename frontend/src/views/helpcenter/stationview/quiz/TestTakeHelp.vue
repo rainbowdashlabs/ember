@@ -11,6 +11,7 @@ import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import SuccessButton from '@/components/button/SuccessButton.vue'
+import InfoButton from '@/components/button/InfoButton.vue'
 import IconButton from '@/components/button/IconButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
@@ -94,6 +95,9 @@ const { t } = useI18n()
         <SuccessButton :icon="['fas', 'paper-plane']" disabled>
           {{ t('quiz.attempt.submit') }}
         </SuccessButton>
+        <InfoButton :icon="['fas', 'bookmark']" disabled>
+          {{ t('quiz.attempt.markAndNext') }}
+        </InfoButton>
         <SecondaryButton disabled>
           {{ t('quiz.attempt.next') }}
           <font-awesome-icon :icon="['fas', 'chevron-right']" class="ml-1" />

@@ -9,16 +9,30 @@ import IconButton from '@/components/button/IconButton.vue'
 import type { QuizTestAttemptQuestion } from '@/api/generated/schema'
 
 /**
- * The numbers of a sheet's questions in one row: the current one highlighted, the answered ones green. A row longer
- * than the screen scrolls sideways and keeps the current number in the middle as far as it can, so a long test
- * neither wraps into a block of numbers nor loses its place.
+ * The numbers of a sheet's questions in one row: the current one highlighted, the ones kept for later yellow and the
+ * answered ones green. A row longer than the screen scrolls sideways and keeps the current number in the middle as
+ * far as it can, so a long test neither wraps into a block of numbers nor loses its place.
  */
 const props = defineProps<{
   questions: QuizTestAttemptQuestion[]
   currentIndex: number
   /** The questions that carry an answer, by question id. */
   answered: ReadonlySet<number>
+  /** The questions kept for later, by question id; their mark wins over the answered one. */
+  marked?: ReadonlySet<number>
 }>()
+
+/** How a number looks: current, kept for later, answered, or open. */
+function look(questionId: number, current: boolean): string {
+  const kept = props.marked?.has(questionId) ?? false
+  const answered = props.answered.has(questionId)
+  if (current) {
+    if (kept) return 'bg-primary text-primary-text ring-2 ring-info'
+    return answered ? 'bg-primary text-primary-text ring-2 ring-success' : 'bg-primary text-primary-text'
+  }
+  if (kept) return 'bg-info text-info-text'
+  return answered ? 'bg-success text-success-text' : 'bg-bg-light-accent dark:bg-bg-dark-accent text-(--text-muted)'
+}
 
 const emit = defineEmits<{
   navigate: [index: number]
@@ -47,12 +61,7 @@ onMounted(() => centreCurrent('auto'))
       :icon="['fas', 'circle']"
       :label="String(idx + 1)"
       class="w-7 h-7 shrink-0 rounded-full text-xs font-medium transition-colors"
-      :class="{
-        'bg-primary text-primary-text': idx === props.currentIndex,
-        'ring-2 ring-success': idx === props.currentIndex && props.answered.has(q.questionId),
-        'bg-success text-success-text': idx !== props.currentIndex && props.answered.has(q.questionId),
-        'bg-bg-light-accent dark:bg-bg-dark-accent text-(--text-muted)': idx !== props.currentIndex && !props.answered.has(q.questionId),
-      }"
+      :class="look(q.questionId, idx === props.currentIndex)"
       @click="emit('navigate', idx)"
     >
       {{ idx + 1 }}

@@ -123,6 +123,38 @@ describe('TestTakeRunner', () => {
         expect(view.find('[data-testid="done"]').exists()).toBe(true)
     })
 
+    it('goes through the questions kept for later once past the last one', async () => {
+        const loaded = sheet(null)
+        loaded.questions = new Map([21, 22, 23].map(id => [id, {...question, id} as QuizQuestionRead]))
+        loaded.detail.questions = [21, 22, 23].map((questionId, position) =>
+            ({id: position + 1, attemptId: 9, questionId, sectionId: null, position})) as TakeSheet['detail']['questions']
+        const view = mount(TestTakeRunner, {
+            props: {source: source(loaded)},
+            global: {stubs: {TestActivePhase: true, TestSubmitModal: true}},
+        })
+        await flushPromises()
+        const phase = () => view.findComponent(TestActivePhase)
+        const go = async (event: string, ...args: unknown[]) => {
+            phase().vm.$emit(event, ...args)
+            await flushPromises()
+        }
+
+        await go('markAndNext')
+        expect(phase().props('currentIndex')).toBe(1)
+        expect([...phase().props('marked')]).toEqual([21])
+
+        await go('navigate', 2)
+        expect(phase().props('canGoNext')).toBe(true)
+        await go('next')
+        expect(phase().props('currentIndex')).toBe(0)
+        expect(phase().props('currentMarked')).toBe(true)
+
+        await go('unmark')
+        expect([...phase().props('marked')]).toEqual([])
+        await go('navigate', 2)
+        expect(phase().props('canGoNext')).toBe(false)
+    })
+
     it('shows the finished part for a sheet handed in before', async () => {
         const view = mount(TestTakeRunner, {
             props: {source: source(sheet('2026-12-07T10:30:00Z'))},

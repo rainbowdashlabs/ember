@@ -28,6 +28,9 @@ import { describeFailure } from '@/util/failure'
  *
  * <p>The sheet can only be handed in once every question was opened, so no page of it is left unseen by accident.
  * A sheet opened again counts its answered questions as seen; the rest have to be opened once more.
+ *
+ * <p>A question can be kept for later. Past the last question, "next" goes through the kept ones in turn until none
+ * is left, so a reader returns to what they were unsure of without hunting for it in the row of numbers.
  */
 const props = defineProps<{
   source: TakeSource
@@ -81,6 +84,21 @@ function answeredOn(questionId: number): boolean {
 
 const answered = computed<ReadonlySet<number>>(() =>
   new Set(sortedQuestions.value.map(q => q.questionId).filter(answeredOn)))
+const marked = ref<ReadonlySet<number>>(new Set())
+const reviewing = ref(false)
+const currentMarked = computed(() => currentQuestionId.value !== null && marked.value.has(currentQuestionId.value))
+const markedIndices = computed(() =>
+  sortedQuestions.value.flatMap((q, idx) => marked.value.has(q.questionId) ? [idx] : []))
+
+/** Where "next" leads: the following question, or past the last one the next question kept for later. */
+const nextIndex = computed<number | null>(() => {
+  const current = currentIndex.value
+  if (!reviewing.value && current < totalQuestions.value - 1) return current + 1
+  const others = markedIndices.value.filter(idx => idx !== current)
+  if (others.length === 0) return current < totalQuestions.value - 1 ? current + 1 : null
+  return others.find(idx => idx > current) ?? others[0] ?? null
+})
+
 const unseenCount = computed(() => sortedQuestions.value.filter(q => !seen.value.has(q.questionId)).length)
 const timeLimit = computed(() => sheet.value?.timeLimit ?? null)
 const attemptStartedAt = computed(() => attempt.value?.startedAt ?? null)
@@ -136,7 +154,28 @@ function navigateToQuestion(index: number) {
 }
 
 function goNext() {
-  if (!isLastQuestion.value) navigateToQuestion(currentIndex.value + 1)
+  const next = nextIndex.value
+  if (next === null) return
+  if (isLastQuestion.value || reviewing.value) reviewing.value = markedIndices.value.some(idx => idx !== currentIndex.value)
+  navigateToQuestion(next)
+}
+
+function setMarked(questionId: number, keep: boolean) {
+  const next = new Set(marked.value)
+  if (keep) next.add(questionId)
+  else next.delete(questionId)
+  marked.value = next
+  if (next.size === 0) reviewing.value = false
+}
+
+function markAndNext() {
+  if (currentQuestionId.value === null) return
+  setMarked(currentQuestionId.value, true)
+  goNext()
+}
+
+function unmark() {
+  if (currentQuestionId.value !== null) setMarked(currentQuestionId.value, false)
 }
 
 function goPrev() {
@@ -215,7 +254,9 @@ const { loading, failure } = useAsyncLoader(async () => {
       :timer-display="timerDisplay"
       :timer-expired="timerExpired"
       :is-first-question="isFirstQuestion"
-      :is-last-question="isLastQuestion"
+      :can-go-next="nextIndex !== null"
+      :marked="marked"
+      :current-marked="currentMarked"
       :question-detail="currentQuestionDetail"
       :config="currentConfig"
       :answer-parsed="currentAnswerParsed"
@@ -228,6 +269,8 @@ const { loading, failure } = useAsyncLoader(async () => {
       @navigate="navigateToQuestion"
       @prev="goPrev"
       @next="goNext"
+      @mark-and-next="markAndNext"
+      @unmark="unmark"
       @submit="confirmSubmit"
       @toggle-m-c-option="toggleMCOption"
       @set-fill-blank-gap="setFillBlankGap"

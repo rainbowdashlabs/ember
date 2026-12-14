@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import SuccessButton from '@/components/button/SuccessButton.vue'
+import InfoButton from '@/components/button/InfoButton.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import TestQuestionCard from './TestQuestionCard.vue'
 import QuestionNumberStrip from './QuestionNumberStrip.vue'
@@ -28,7 +29,12 @@ const props = defineProps<{
   timerDisplay: string
   timerExpired: boolean
   isFirstQuestion: boolean
-  isLastQuestion: boolean
+  /** Whether "next" leads anywhere: a following question, or a question kept for later. */
+  canGoNext: boolean
+  /** The questions kept for later, by question id. */
+  marked: ReadonlySet<number>
+  /** Whether the question shown is kept for later. */
+  currentMarked: boolean
   questionDetail: QuizQuestionRead
   config: Record<string, unknown>
   answerParsed: Record<string, unknown>
@@ -46,6 +52,8 @@ const emit = defineEmits<{
   navigate: [index: number]
   prev: []
   next: []
+  markAndNext: []
+  unmark: []
   submit: []
   toggleMCOption: [optionIndex: number]
   setFillBlankGap: [gapIndex: number, value: string]
@@ -77,6 +85,7 @@ const { t } = useI18n()
     :questions="props.sortedQuestions"
     :current-index="props.currentIndex"
     :answered="props.answered"
+    :marked="props.marked"
     @navigate="idx => emit('navigate', idx)"
   />
 
@@ -115,7 +124,14 @@ const { t } = useI18n()
       {{ t('quiz.attempt.submitAfterAllSeen', {count: props.unseenCount}) }}
     </MutedText>
 
-    <SecondaryButton :disabled="props.isLastQuestion" @click="emit('next')">
+    <InfoButton v-if="props.currentMarked" :icon="['fas', 'bookmark']" data-testid="attempt-unmark" @click="emit('unmark')">
+      {{ t('quiz.attempt.unmark') }}
+    </InfoButton>
+    <InfoButton v-else :icon="['fas', 'bookmark']" data-testid="attempt-mark" @click="emit('markAndNext')">
+      {{ t('quiz.attempt.markAndNext') }}
+    </InfoButton>
+
+    <SecondaryButton :disabled="!props.canGoNext" data-testid="attempt-next" @click="emit('next')">
       {{ t('quiz.attempt.next') }}
       <font-awesome-icon :icon="['fas', 'chevron-right']" class="ml-1" />
     </SecondaryButton>

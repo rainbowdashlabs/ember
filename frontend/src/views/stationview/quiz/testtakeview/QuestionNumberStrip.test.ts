@@ -23,6 +23,15 @@ describe('QuestionNumberStrip', () => {
         expect(view.findAll('button')[1]?.classes()).toContain('bg-success')
     })
 
+    it('marks a question kept for later yellow, even when it is answered', () => {
+        const view = mount(QuestionNumberStrip, {
+            props: {questions, currentIndex: 0, answered: new Set([101]), marked: new Set([101])},
+        })
+
+        expect(view.findAll('button')[1]?.classes()).toContain('bg-info')
+        expect(view.findAll('button')[1]?.classes()).not.toContain('bg-success')
+    })
+
     it('scrolls the row sideways to the current number', async () => {
         const scrollTo = vi.fn()
         const view = mount(QuestionNumberStrip, {
