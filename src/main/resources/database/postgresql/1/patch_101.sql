@@ -1,3 +1,23 @@
+-- The public site of a station lists its built-in pages beside its own pages. Each built-in page can carry its own name and its place in that order, and remembers the value its switch goes back to when it is shown again.
+
+CREATE TABLE ember_schema.station_public_section
+(
+    station_id    INTEGER NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    section       TEXT    NOT NULL CHECK (section IN ('CALENDAR', 'KNOWLEDGE_BASE', 'BLOG', 'WAITING_LIST', 'RENTAL', 'SEAL')),
+    title         TEXT,
+    sort_order    INTEGER,
+    restore_value TEXT,
+    PRIMARY KEY (station_id, section)
+);
+
+COMMENT ON TABLE ember_schema.station_public_section IS
+    'What a station set for a built-in page of its public site: its own name, its place among the top-level pages, and the value its switch goes back to when it is shown again. One row per station and built-in page, written on its first change.';
+COMMENT ON COLUMN ember_schema.station_public_section.station_id IS 'References the station whose public site this is.';
+COMMENT ON COLUMN ember_schema.station_public_section.section IS 'The built-in page: blog, calendar, wiki, rental, waiting list or seal.';
+COMMENT ON COLUMN ember_schema.station_public_section.title IS 'The name the station gave the built-in page; NULL shows the default name.';
+COMMENT ON COLUMN ember_schema.station_public_section.sort_order IS 'The place among the top-level pages, in the same order as station_page.sort_order; NULL while it was never moved, which puts it after the pages.';
+COMMENT ON COLUMN ember_schema.station_public_section.restore_value IS 'The value the switch of the built-in page goes back to when it is shown again; today the last wiki mode other than OFF.';
+
 -- A station keeps its money: the parties it belongs to, the accounts it sits in, and who may see and book on each account.
 
 CREATE TABLE ember_schema.finance_holder

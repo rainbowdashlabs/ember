@@ -86,6 +86,28 @@ public record RentalSettings(
                 depositCapCents);
     }
 
+    /**
+     * These settings with the rental opened or closed.
+     *
+     * @param open whether it is open
+     * @return the settings
+     */
+    public RentalSettings withEnabled(boolean open) {
+        return new RentalSettings(
+                stationId,
+                open,
+                termsText,
+                privacyLink,
+                noticeDays,
+                longestDays,
+                horizonMonths,
+                defaultMaxPerRequest,
+                notifyMemberIds,
+                embedOrigins,
+                guestRetentionDays,
+                depositCapCents);
+    }
+
     /** Reads one row. */
     public static RowMapping<RentalSettings> map() {
         return row -> new RentalSettings(

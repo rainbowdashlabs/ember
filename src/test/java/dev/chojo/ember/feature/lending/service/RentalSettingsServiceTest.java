@@ -197,6 +197,33 @@ class RentalSettingsServiceTest extends RepositoryTestBase {
         assertFalse(service.canOpen(station.id()));
     }
 
+    /** Opening or closing the rental on its own keeps every other setting, and opening still needs mail. */
+    @Test
+    void theRentalOpensAndClosesOnItsOwnKeepingTheRest() {
+        var saved = service.update(
+                station.id(), change(false, "https://example.test/datenschutz", List.of(), List.of(), 30));
+
+        service.setOpen(station.id(), true);
+        var opened = service.settings(station.id());
+        assertTrue(opened.enabled());
+        assertEquals(saved.privacyLink(), opened.privacyLink());
+        assertEquals(saved.guestRetentionDays(), opened.guestRetentionDays());
+
+        service.setOpen(station.id(), false);
+        assertFalse(service.settings(station.id()).enabled());
+
+        var fresh = stationRepo.create("Rental Fresh " + System.nanoTime());
+        try {
+            service.setOpen(fresh.id(), true);
+            assertTrue(service.settings(fresh.id()).enabled(), "a station without settings gets them, open");
+        } finally {
+            stationRepo.delete(fresh.id());
+        }
+
+        when(mail.canStationSend(station.id())).thenReturn(false);
+        refused(FederationRefusal.LENDING_RENTAL_CANNOT_SEND, () -> service.setOpen(station.id(), true));
+    }
+
     @Test
     void questionsAreKeptInOrderAndOnlyOfTheOfferedKinds() {
         var purpose =

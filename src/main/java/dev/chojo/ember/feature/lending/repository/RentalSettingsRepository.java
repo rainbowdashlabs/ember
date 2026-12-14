@@ -72,6 +72,21 @@ public class RentalSettingsRepository {
     }
 
     /**
+     * Opens or closes a station's rental and touches nothing else.
+     *
+     * @param stationId the station
+     * @param enabled   whether it is open
+     * @return whether the station had settings to change
+     */
+    public boolean setEnabled(int stationId, boolean enabled) {
+        return query(
+                        "UPDATE lending_rental_settings SET enabled = :enabled, updated_at = now() WHERE station_id = :station_id;")
+                .single(call().bind("enabled", enabled).bind("station_id", stationId))
+                .update()
+                .changed();
+    }
+
+    /**
      * The questions a station asks its guests, in their order.
      *
      * @param stationId the station
