@@ -40,7 +40,7 @@ The dev stack runs in dev mode (`DEMO_DEV=true`) and fills the database with dem
 
 The dev stack sends no mail. The last mail to an address is shown by `GET http://localhost:8888/api/v1/dev/mails/latest?recipient=<address>`. Links in those mails point at the container's address and do not open from the host browser.
 
-To see mails arrive in a real inbox, point the backend at one SMTP server through the environment. With `DEV_SMTP_HOST` set, every mail of the instance and of all organisations goes through that server, whatever mail providers the instance and the organisations have configured, and a demo instance sends mail as well, which it otherwise never does. A local catcher such as Mailpit is the usual target.
+To see mails arrive in a real inbox, point a dev or demo backend at one SMTP server through the environment. With `DEV_SMTP_HOST` set, every mail of the instance and of all organisations goes through that server, whatever mail providers the instance and the organisations have configured, and a demo instance sends mail as well, which it otherwise never does. A local catcher such as Mailpit is the usual target.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -50,7 +50,7 @@ To see mails arrive in a real inbox, point the backend at one SMTP server throug
 | `DEV_SMTP_USER`, `DEV_SMTP_PASSWORD` | empty | Login, where the server asks for one |
 | `DEV_SMTP_SENDERADDRESS` | `ember@localhost` | The address every mail is sent from; organisations keep their own display name |
 
-The values are read from the environment only and never written to `config/config.yaml`. There is no daily limit on this server. It is a development switch: nothing stops it on a production instance, so it does not belong in a production environment.
+The values are read from the environment only and never written to `config/config.yaml`. There is no daily limit on this server. It only takes effect where `DEMO_DEV` or `DEMO_ENABLED` is set; on any other instance the backend ignores it and logs a warning at start, so a host left in a production environment sends nothing through it.
 
 Seeding the demo sends no mail, also not with a server set: the seeders run without mail, and the last seeding band marks every seeded notification and message as already mailed, so the digests do not mail every demo account after a reset either.
 

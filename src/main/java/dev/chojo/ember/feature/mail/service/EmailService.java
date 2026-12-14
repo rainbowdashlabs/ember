@@ -114,12 +114,17 @@ public class EmailService implements TaskSource {
         this.templateRenderer = templateRenderer;
         this.readOnlyGuard = readOnlyGuard;
         var instanceChain = chainService.forInstance();
-        if (mailing.devServer().configured()) {
+        if (chainService.devServerActive()) {
             log.warn(
                     "Dev mail server {}:{} carries all mail of the instance and every station",
                     mailing.devServer().host(),
                     mailing.devServer().port());
-        } else if (instanceChain.isEmpty()) {
+        } else if (mailing.devServer().configured()) {
+            log.warn(
+                    "Dev mail server {} is set but ignored: it is only used on a dev or demo instance",
+                    mailing.devServer().host());
+        }
+        if (instanceChain.isEmpty()) {
             log.warn(
                     "Mail service starting without a global mail provider; transactional emails will not be delivered until one is configured");
         } else {
@@ -135,14 +140,14 @@ public class EmailService implements TaskSource {
 
     /**
      * Whether a mail is dropped instead of queued: inside {@link MailSilence}, and on a demo instance unless a test
-     * server is set to carry its mail.
+     * server is active to carry its mail.
      */
     private boolean suppressed(String kind, String to, String subject) {
         if (MailSilence.active()) {
             log.debug("Mail silence: dropped {} to={} subject={}", kind, to, subject);
             return true;
         }
-        if (demoConfig.enabled() && !mailing.devServer().configured()) {
+        if (demoConfig.enabled() && !chainService.devServerActive()) {
             log.info("Demo mode: Suppressed {} to={} subject={}", kind, to, subject);
             return true;
         }

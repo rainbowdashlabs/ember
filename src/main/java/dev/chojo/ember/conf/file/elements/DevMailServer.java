@@ -11,10 +11,10 @@ import dev.chojo.ocular.override.Overwrite;
 import dev.chojo.ocular.override.OverwritePrefix;
 
 /**
- * One SMTP server that carries every mail of the instance while it is set. It is meant for development and demo
- * instances, not for production.
+ * One SMTP server that carries every mail of a development or demo instance while it is set. It only takes effect where
+ * {@code demo.dev} or {@code demo.enabled} is on; on any other instance a host set here is ignored.
  *
- * <p>With a host set, the instance's providers and every station's providers are put aside and all mail goes
+ * <p>With a host set and the instance in dev or demo mode, the instance's providers and every station's providers are put aside and all mail goes
  * through this server, under the sender address given here and the display name it would otherwise carry. A
  * demo instance sends mail while it is set, which it otherwise never does. Its values are read from the
  * environment ({@code DEV_SMTP_HOST}, {@code DEV_SMTP_PORT}, {@code DEV_SMTP_ENCRYPTION},

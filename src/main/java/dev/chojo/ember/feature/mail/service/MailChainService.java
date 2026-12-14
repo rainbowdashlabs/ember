@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.mail.service;
 
+import dev.chojo.ember.conf.file.elements.Demo;
 import dev.chojo.ember.conf.file.elements.Mailing;
 import dev.chojo.ember.feature.mail.entity.MailChainEntry;
 import dev.chojo.ember.feature.mail.entity.StationMailSender;
@@ -36,7 +37,7 @@ import java.util.Optional;
  * its outgoing mail into its own hands keeps it there, and its post leaves under the instance's
  * sender only when its own providers are spent and the instance agreed to carry it.
  *
- * <p>While a dev mail server is configured, both lists are that server alone: the instance's mail and every
+ * <p>While a dev mail server is active, both lists are that server alone: the instance's mail and every
  * station's mail go through it, the stations' under their own sender names, without a daily limit.
  */
 @Singleton
@@ -47,6 +48,7 @@ public class MailChainService {
     private final ProviderSecretRepository secretRepository;
     private final InstanceMailGrantRepository grantRepository;
     private final StationMailSenderRepository senderRepository;
+    private final Demo demo;
 
     @Inject
     public MailChainService(
@@ -54,7 +56,9 @@ public class MailChainService {
             StationMailProviderRepository providerRepository,
             ProviderSecretRepository secretRepository,
             InstanceMailGrantRepository grantRepository,
-            StationMailSenderRepository senderRepository) {
+            StationMailSenderRepository senderRepository,
+            Demo demo) {
+        this.demo = demo;
         this.mailing = mailing;
         this.providerRepository = providerRepository;
         this.secretRepository = secretRepository;
@@ -67,7 +71,7 @@ public class MailChainService {
      * its place in the list.
      */
     public List<MailChainEntry> forInstance() {
-        if (mailing.devServer().configured()) {
+        if (devServerActive()) {
             return List.of(devServerEntry(mailing.senderName()).asInstanceProvider(0));
         }
         List<MailChainEntry> chain = new ArrayList<>();
@@ -104,7 +108,7 @@ public class MailChainService {
      */
     public List<MailChainEntry> forStation(int stationId) {
         var sender = senderRepository.find(stationId).orElse(null);
-        if (mailing.devServer().configured()) {
+        if (devServerActive()) {
             return List.of(
                     sender == null
                             ? devServerEntry(mailing.senderName())
@@ -163,6 +167,14 @@ public class MailChainService {
     public Optional<MailChainEntry> at(List<MailChainEntry> chain, int position) {
         if (position < 0 || position >= chain.size()) return Optional.empty();
         return Optional.of(chain.get(position));
+    }
+
+    /**
+     * Whether the dev mail server carries all mail: it has a host, and the instance is a development or demo
+     * instance. On any other instance a host set by mistake is ignored, so production mail never leaves through it.
+     */
+    public boolean devServerActive() {
+        return mailing.devServer().configured() && (demo.dev() || demo.enabled());
     }
 
     /**
