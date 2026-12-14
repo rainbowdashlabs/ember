@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.feature.quiz.entity.QuizAnswerValue;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import dev.chojo.ember.feature.quiz.entity.QuizTest;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAnswer;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAttempt;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAttemptQuestion;
@@ -21,6 +22,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Random;
 
 /**
  * A member's run through a test: the attempt itself, the answers given, and the grading
@@ -109,7 +111,10 @@ public class QuizAttemptService {
     }
 
     /**
-     * Opens an attempt on the question set that was frozen when the test was activated.
+     * Opens an attempt on the question set that was frozen when the test was activated. A test that shuffles its
+     * questions gives every attempt an order of its own within each section, drawn from the attempt's seed, so two
+     * people sitting side by side do not see the same question at the same number. The sections keep their order,
+     * and the order can be told again from the seed.
      *
      * @throws IllegalStateException if the test carries no frozen question set
      */
@@ -123,12 +128,21 @@ public class QuizAttemptService {
                 frozenQuestions.stream().map(QuizTestFrozenQuestion::questionId).toList());
         var attempt = testRepository.createAttempt(testId, memberId, totalMaxPoints);
 
-        for (var fq : frozenQuestions) {
-            testRepository.createAttemptQuestion(attempt.id(), fq.questionId(), fq.sectionId(), fq.position());
+        boolean shuffled =
+                testRepository.findById(testId).map(QuizTest::shuffle).orElse(false);
+        var placed = shuffled ? questionOrderOf(frozenQuestions, seedOf(attempt.id())) : frozenQuestions;
+        for (int position = 0; position < placed.size(); position++) {
+            var fq = placed.get(position);
+            testRepository.createAttemptQuestion(attempt.id(), fq.questionId(), fq.sectionId(), position);
         }
 
         log.info("Started quiz attempt {} on test {} for member {}", attempt.id(), testId, memberId);
         return attempt;
+    }
+
+    /** The frozen questions in the order an attempt with this seed shows them, shuffled within their sections. */
+    static List<QuizTestFrozenQuestion> questionOrderOf(List<QuizTestFrozenQuestion> frozen, long seed) {
+        return SectionShuffle.within(frozen, QuizTestFrozenQuestion::sectionId, new Random(seed));
     }
 
     /**

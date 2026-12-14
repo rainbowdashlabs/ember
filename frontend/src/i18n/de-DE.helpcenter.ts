@@ -4384,7 +4384,7 @@ volumes:
             createTestName: 'Testname',
             createTestDesc: 'Beschreibung',
             createTestTime: 'Zeitlimit (optional)',
-            createTestShuffle: 'Fragen mischen',
+            createTestShuffle: 'Fragen mischen: Jeder Durchgang und jeder gedruckte Bogen bekommt eine eigene Reihenfolge. Die Abschnitte bleiben in ihrer Reihenfolge, gemischt wird innerhalb eines Abschnitts.',
             testListTip: 'Tipp: Setze ein Zeitlimit, um echte Prüfungsbedingungen zu simulieren.',
             testDetailTitle: 'Test-Details',
             testDetailSubtitle: 'Test verwalten und Ergebnisse ansehen',

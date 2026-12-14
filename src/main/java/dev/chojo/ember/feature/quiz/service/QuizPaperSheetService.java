@@ -10,6 +10,7 @@ import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.members.service.MemberNameResolver;
 import dev.chojo.ember.feature.quiz.entity.PaperSheetSnapshot;
+import dev.chojo.ember.feature.quiz.entity.PaperSheetSnapshot.PrintedQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizPaperSheet;
 import dev.chojo.ember.feature.quiz.entity.QuizTest;
 import dev.chojo.ember.feature.quiz.repository.QuizPaperSheetRepository;
@@ -29,14 +30,17 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Random;
 
 /**
  * Printing a test on paper: a number of blank sheets, or one sheet for each person chosen.
  *
  * <p>Every sheet gets a code of its own, printed as text and as a QR code leading to the page where its
  * answers are entered, and keeps a snapshot of its questions and the seed they were shuffled with, so
- * what is entered later follows what was printed. Codes use letters and digits that cannot be mistaken
+ * what is entered later follows what was printed. A test that shuffles its questions prints every sheet in an
+ * order of its own within the sections, as an attempt in the app is shown. Codes use letters and digits that cannot be mistaken
  * for one another when typed from paper.
  */
 @Singleton
@@ -97,7 +101,8 @@ public class QuizPaperSheetService {
         var printed = Transactions.call(() -> {
             var sheets = new ArrayList<PrintedSheet>();
             for (Integer memberId : recipients) {
-                var snapshot = new PaperSheetSnapshot(random.nextLong(), questions);
+                long seed = random.nextLong();
+                var snapshot = new PaperSheetSnapshot(seed, test.shuffle() ? sheetOrderOf(questions, seed) : questions);
                 var sheet = repository.create(
                         test.id(), freeCode(), memberId, printedBy, Json.MAPPER.writeValueAsString(snapshot));
                 String name = memberId != null ? names.official(memberId) : null;
@@ -121,6 +126,38 @@ public class QuizPaperSheetService {
             discard(printed);
             throw e;
         }
+    }
+
+    /**
+     * The questions in the order a sheet with this seed prints them: shuffled within their sections, the way an
+     * attempt in the app is, and numbered anew, so the entry page and the attempt follow the printed numbers. A
+     * section is a run of questions printed under one title.
+     */
+    static List<PrintedQuestion> sheetOrderOf(List<PrintedQuestion> questions, long seed) {
+        var runs = new IdentityHashMap<PrintedQuestion, Integer>();
+        int run = 0;
+        String title = null;
+        for (var question : questions) {
+            if (title != null && !title.equals(question.section())) run++;
+            title = question.section();
+            runs.put(question, run);
+        }
+        var shuffled = SectionShuffle.within(questions, runs::get, new Random(seed));
+        var numbered = new ArrayList<PrintedQuestion>(shuffled.size());
+        for (int i = 0; i < shuffled.size(); i++) {
+            var question = shuffled.get(i);
+            numbered.add(new PrintedQuestion(
+                    question.questionId(),
+                    i + 1,
+                    question.section(),
+                    question.type(),
+                    question.title(),
+                    question.description(),
+                    question.points(),
+                    question.imageUrl(),
+                    question.config()));
+        }
+        return numbered;
     }
 
     private void discard(List<PrintedSheet> printed) {
