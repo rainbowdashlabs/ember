@@ -220,7 +220,8 @@ test.describe('Quiz', () => {
      * story to aim at.
      *
      * The paper is handed in unanswered on purpose: what the story holds is that a member can sit
-     * a test and give it back, not that they know the answers. Handing in asks once more, with the
+     * a test and give it back, not that they know the answers. Handing in is offered once every
+     * question was opened, so the story leafs through them first, and it asks once more, with the
      * same words on the confirming button.
      */
     test('a member sits an active test and hands it in', async ({memberPage: page}) => {
@@ -232,6 +233,10 @@ test.describe('Quiz', () => {
         await row.getByRole('button', {name: 'Test schreiben'}).click()
 
         await page.waitForURL(/\/station\/quiz\/tests\/\d+\/take/)
+
+        const next = page.getByRole('button', {name: 'Weiter', exact: true})
+        await expect(next).toBeVisible()
+        while (await next.isEnabled()) await next.click()
 
         await page.getByRole('button', {name: 'Test abgeben'}).first().click()
         await page.getByRole('button', {name: 'Test abgeben'}).last().click()
@@ -560,7 +565,8 @@ test.describe('Quiz by link', () => {
         return page
     }
 
-    test('a name is picked on the link and the test is written and handed in on the phone', async ({managerPage: page, browser}) => {
+    /** An active test of one true or false question for the first member, with its link created on the test page. */
+    async function linkTestOfOne(page: Page): Promise<{id: number; title: string; url: string}> {
         const catalog = await api<{id: number}>(page, 'post', '/quiz/catalogs', {name: unique('Linkkatalog')})
         await api(page, 'post', `/quiz/catalogs/${catalog.id}/questions`, {
             title: unique('Linkfrage'),
@@ -586,8 +592,13 @@ test.describe('Quiz by link', () => {
         await page.getByTestId('test-link-show').click()
         await expect(page.getByTestId('test-link-page-qr')).toBeVisible()
         await expect(page.getByTestId('test-link-page-url')).toHaveText(url!.trim())
+        return {id: created.id, title, url: url!.trim()}
+    }
 
-        const phone = await phoneOpening(browser, url!.trim())
+    test('a name is picked on the link and the test is written and handed in on the phone', async ({managerPage: page, browser}) => {
+        const {id, title, url} = await linkTestOfOne(page)
+
+        const phone = await phoneOpening(browser, url)
         try {
             await expect(phone.getByText(title).first()).toBeVisible()
             await expect(phone.getByTestId('quiz-link-name')).toHaveCount(1)
@@ -602,7 +613,34 @@ test.describe('Quiz by link', () => {
             await phone.context().close()
         }
 
-        await page.goto(`/station/quiz/tests/${created.id}#results`)
+        await page.goto(`/station/quiz/tests/${id}#results`)
+        await expect(page.getByTestId('attempt-row')).toHaveCount(1)
+        await expect(page.getByTestId('attempt-row')).toContainText('Abgegeben')
+    })
+
+    test('a test begun on one phone goes on on another once the name is picked there again', async ({managerPage: page, browser}) => {
+        const {id, url} = await linkTestOfOne(page)
+
+        const first = await phoneOpening(browser, url)
+        let second: Page | null = null
+        try {
+            await first.getByTestId('quiz-link-name').click()
+            await first.getByTestId('quiz-link-confirm-yes').click()
+            await expect(first.getByTestId('quiz-link-background-hint')).toBeVisible()
+
+            second = await phoneOpening(browser, url)
+            await second.getByTestId('quiz-link-name').click()
+            await expect(second.getByTestId('quiz-link-take-over')).toBeVisible()
+            await second.getByTestId('quiz-link-confirm-yes').click()
+            await second.getByRole('button', {name: 'Test abgeben'}).first().click()
+            await second.getByRole('button', {name: 'Test abgeben'}).last().click()
+            await expect(second.getByTestId('quiz-link-done')).toBeVisible()
+        } finally {
+            await first.context().close()
+            await second?.context().close()
+        }
+
+        await page.goto(`/station/quiz/tests/${id}#results`)
         await expect(page.getByTestId('attempt-row')).toHaveCount(1)
         await expect(page.getByTestId('attempt-row')).toContainText('Abgegeben')
     })

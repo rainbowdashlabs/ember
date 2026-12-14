@@ -88,6 +88,41 @@ describe('TestTakeRunner', () => {
         expect(phase().props('unseenCount')).toBe(0)
     })
 
+    it('hands in without writing again the answers the server already holds', async () => {
+        const loaded = sheet(null)
+        loaded.detail.answers = [{questionId: 21, answer: '{"value":true}'}] as TakeSheet['detail']['answers']
+        const given = source(loaded)
+        const view = mount(TestTakeRunner, {
+            props: {source: given},
+            global: {stubs: {TestActivePhase: true, TestSubmitModal: true}},
+        })
+        await flushPromises()
+
+        view.findComponent(TestSubmitModal).vm.$emit('confirm')
+        await flushPromises()
+
+        expect(given.saveAnswer).not.toHaveBeenCalled()
+        expect(given.submit).toHaveBeenCalledWith(9)
+    })
+
+    it('shows a sheet as handed in when its answers are refused as already in', async () => {
+        const loaded = sheet(null)
+        const given = source(loaded)
+        given.saveAnswer = vi.fn().mockRejectedValue({response: {status: 409, data: {code: 'Q-001'}}})
+        const view = mount(TestTakeRunner, {
+            props: {source: given},
+            slots: {finished: '<p data-testid="done">done</p>'},
+            global: {stubs: {TestActivePhase: true, TestSubmitModal: true}},
+        })
+        await flushPromises()
+
+        view.findComponent(TestSubmitModal).vm.$emit('confirm')
+        await flushPromises()
+
+        expect(given.submit).not.toHaveBeenCalled()
+        expect(view.find('[data-testid="done"]').exists()).toBe(true)
+    })
+
     it('shows the finished part for a sheet handed in before', async () => {
         const view = mount(TestTakeRunner, {
             props: {source: source(sheet('2026-12-07T10:30:00Z'))},

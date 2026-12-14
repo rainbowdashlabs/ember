@@ -217,10 +217,18 @@ public class QuizAttemptService {
     }
 
     private void autoGradeAnswers(int attemptId) {
-        for (var answer : testRepository.findAnswers(attemptId)) {
-            var question = questionService.findQuestion(answer.questionId());
-            if (question.isEmpty()) continue;
-            double autoPoints = grader.autoGrade(question.get(), answer.answer());
+        var answers = testRepository.findAnswers(attemptId);
+        var questions = new HashMap<Integer, QuizQuestion>();
+        questionService
+                .findQuestionsByIds(answers.stream()
+                        .map(QuizTestAnswer::questionId)
+                        .distinct()
+                        .toList())
+                .forEach(question -> questions.put(question.id(), question));
+        for (var answer : answers) {
+            var question = questions.get(answer.questionId());
+            if (question == null) continue;
+            double autoPoints = grader.autoGrade(question, answer.answer());
             if (autoPoints >= 0) {
                 testRepository.gradeAnswer(answer.id(), autoPoints);
             }

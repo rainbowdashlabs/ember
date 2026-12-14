@@ -23,6 +23,8 @@ const props = defineProps<{
   answered: ReadonlySet<number>
   /** How many questions were not opened yet; the sheet is handed in only once none is left. */
   unseenCount: number
+  /** Set while the sheet is being handed in, so the button shows it works and cannot be pressed twice. */
+  submitting?: boolean
   timerDisplay: string
   timerExpired: boolean
   isFirstQuestion: boolean
@@ -117,8 +119,9 @@ const { t } = useI18n()
       {{ t('quiz.attempt.prev') }}
     </SecondaryButton>
 
-    <SuccessButton v-if="props.unseenCount === 0" :icon="['fas', 'paper-plane']" @click="emit('submit')">
-      {{ t('quiz.attempt.submit') }}
+    <SuccessButton v-if="props.unseenCount === 0" :icon="props.submitting ? ['fas', 'spinner'] : ['fas', 'paper-plane']"
+                   :disabled="props.submitting" data-testid="attempt-submit" @click="emit('submit')">
+      {{ props.submitting ? t('quiz.attempt.submitting') : t('quiz.attempt.submit') }}
     </SuccessButton>
     <MutedText v-else size="sm" data-testid="submit-after-all-seen">
       {{ t('quiz.attempt.submitAfterAllSeen', {count: props.unseenCount}) }}

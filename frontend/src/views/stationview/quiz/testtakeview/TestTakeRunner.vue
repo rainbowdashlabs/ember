@@ -49,6 +49,7 @@ const questionData = ref<Map<number, QuizQuestionRead>>(new Map())
 const currentIndex = ref(0)
 const submitted = ref(false)
 const submitModalOpen = ref(false)
+const submitting = ref(false)
 
 const attempt = computed(() => sheet.value?.detail.attempt ?? null)
 const sortedQuestions = computed(() =>
@@ -112,6 +113,9 @@ const { timerDisplay, timerExpired, startTimer, stopTimer } = useQuizTimer(timeL
 const writing = computed(() => sheet.value !== null && !submitted.value)
 useBackgroundCount(attemptId, writing, id => props.source.countBackground(id))
 
+/** The refusal of an answer written on a sheet that is already handed in. */
+const ALREADY_HANDED_IN = 'Q-001'
+
 /** The picture width a question is shown at: large where labels are placed on it, small above the question. */
 const HEADER_PICTURE_SIZE = 300
 const LABEL_PICTURE_SIZE = 1024
@@ -146,24 +150,36 @@ function confirmSubmit() {
 /**
  * Hands the sheet in, but only on top of answers that reached the server.
  *
+ * <p>A sheet whose answers are refused as already handed in is shown as handed in: another press, a second tab or
+ * the clock got there first, and the answers it holds are the ones the server took.
+ *
  * <p>Writing the answers and handing in are two separate acts and the one may not stand in for the
  * other. A sheet used to be handed in whatever the writes had done, because every one of them was
  * caught and dropped, so an attempt could be recorded as sat and answered with nothing.
  */
 async function doSubmit() {
   submitModalOpen.value = false
-  if (!attempt.value || submitted.value) return
+  if (!attempt.value || submitted.value || submitting.value) return
   failure.value = null
-
-  await saveAllAnswers()
-  if (saveFailure.value) return
-
+  submitting.value = true
   try {
+    await saveAllAnswers()
+    if (saveFailure.value?.code === ALREADY_HANDED_IN) {
+      saveFailure.value = null
+      finish()
+      return
+    }
+    if (saveFailure.value) return
     await props.source.submit(attempt.value.id)
+    finish()
   } catch (e) {
     failure.value = describeFailure(e, t)
-    return
+  } finally {
+    submitting.value = false
   }
+}
+
+function finish() {
   stopTimer()
   submitted.value = true
 }
@@ -195,6 +211,7 @@ const { loading, failure } = useAsyncLoader(async () => {
       :total-questions="totalQuestions"
       :answered="answered"
       :unseen-count="unseenCount"
+      :submitting="submitting"
       :timer-display="timerDisplay"
       :timer-expired="timerExpired"
       :is-first-question="isFirstQuestion"
