@@ -149,6 +149,16 @@ const {loading, failure, reload} = useAsyncLoader(async () => {
   }
 }, {autoLoad: loaded.value})
 
+/** Reads the attempts and their results anew, after one was opened again or deleted. */
+async function reloadAttempts() {
+  const [attemptList, results] = await Promise.all([
+    quiz.listAttempts(testId.value),
+    quiz.listPracticalResults(testId.value),
+  ])
+  attempts.value = attemptList
+  practicalResults.value = results
+}
+
 /**
  * Opening and closing a test, both asked about first and both followed by reading the test back.
  *
@@ -283,7 +293,7 @@ watch(loaded, (isLoaded) => { if (isLoaded) reload() })
           v-model:active-tab="activeTab" v-model:edit-start-at="editStartAt" v-model:edit-end-at="editEndAt"
           v-model:show-pick-modal="showPickModal" v-model:pick-search="pickSearch"
           :test="test" :detail="detail" :sections="sections"
-          :attempts="attempts" :practical-results="practicalResults" :members="members" :frozen-questions="frozenQuestions"
+          :attempts="attempts" :on-attempts-changed="reloadAttempts" :practical-results="practicalResults" :members="members" :frozen-questions="frozenQuestions"
           :frozen-loading="frozenLoading" :filtered-available-questions="filteredAvailableQuestions"
           :all-groups="allGroups" :all-tags="allTags" :restrictions-dirty="restrictionsDirty"
           :detail-tabs="detailTabs" :times-dirty="timesDirty"

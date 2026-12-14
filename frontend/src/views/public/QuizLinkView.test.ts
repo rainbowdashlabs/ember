@@ -50,15 +50,32 @@ describe('QuizLinkView', () => {
 
         const names = view.findAll('[data-testid="quiz-link-name"]')
         expect(names.map(name => name.text())).toEqual(['Lena M.', 'Tom W.quiz.linkTake.taken'])
-        expect(names[1]?.attributes('disabled')).toBeDefined()
 
         await names[0]?.trigger('click')
         expect(api.claimQuizLink).not.toHaveBeenCalled()
         await view.find('[data-testid="quiz-link-confirm-yes"]').trigger('click')
         await flushPromises()
 
-        expect(api.claimQuizLink).toHaveBeenCalledWith('link', 7)
+        expect(api.claimQuizLink).toHaveBeenCalledWith('link', 7, false)
         expect(JSON.parse(storage.values.get('quizLink.attempts') ?? '{}')).toEqual({link: 'device'})
+        expect(view.find('[data-testid="runner"]').exists()).toBe(true)
+    })
+
+    it('takes over a name writing on another device once that is confirmed', async () => {
+        api.getQuizLink.mockResolvedValue({
+            title: 'Wissenstest', description: '', timeLimit: null,
+            names: [{memberId: 8, name: 'Tom W.', taken: true}],
+        })
+        api.claimQuizLink.mockResolvedValue({attemptToken: 'moved'})
+        const view = page()
+        await flushPromises()
+
+        await view.find('[data-testid="quiz-link-name"]').trigger('click')
+        expect(view.find('[data-testid="quiz-link-take-over"]').exists()).toBe(true)
+        await view.find('[data-testid="quiz-link-confirm-yes"]').trigger('click')
+        await flushPromises()
+
+        expect(api.claimQuizLink).toHaveBeenCalledWith('link', 8, true)
         expect(view.find('[data-testid="runner"]').exists()).toBe(true)
     })
 

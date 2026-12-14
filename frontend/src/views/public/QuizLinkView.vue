@@ -31,7 +31,9 @@ import {getItem, setItem} from '@/api/storage'
 /**
  * A test taken by link on one's own phone, without a login: the names the test is meant for, a question whether
  * the name picked is really one's own, then the test. The phone keeps the token of its attempt for this link, so
- * reloading the page goes on with the test instead of asking for the name again.
+ * reloading the page goes on with the test instead of asking for the name again. A name already writing on another
+ * device can be picked too: after a second question the attempt moves here with its answers, so a test goes on
+ * when the first device runs empty.
  */
 const {t} = useI18n()
 const route = useRoute()
@@ -40,7 +42,7 @@ const linkToken = computed(() => String(route.params.token))
 
 const link = ref<LinkView | null>(null)
 const attemptToken = ref<string | null>(null)
-const picked = ref<{memberId: number; name: string} | null>(null)
+const picked = ref<{memberId: number; name: string; taken: boolean} | null>(null)
 const title = ref('')
 
 const ATTEMPTS_KEY = 'quizLink.attempts'
@@ -75,7 +77,7 @@ const {running: loading, failure: loadFailure, run: loadNames} = useAsyncAction(
 const {running: claiming, failure: claimFailure, run: claim} = useAsyncAction(async () => {
   if (!picked.value) return
   try {
-    const claimed = await publicQuizLink.claimQuizLink(linkToken.value, picked.value.memberId)
+    const claimed = await publicQuizLink.claimQuizLink(linkToken.value, picked.value.memberId, picked.value.taken)
     store(claimed.attemptToken)
     attemptToken.value = claimed.attemptToken
     picked.value = null
@@ -160,10 +162,9 @@ onMounted(resume)
             <BaseButton
               v-for="entry in link.names"
               :key="entry.memberId"
-              :disabled="entry.taken"
               class="!justify-start !py-3 border-2 border-bg-light-accent dark:border-bg-dark-accent rounded-lg text-left"
               data-testid="quiz-link-name"
-              @click="picked = {memberId: entry.memberId, name: entry.name}"
+              @click="picked = {memberId: entry.memberId, name: entry.name, taken: entry.taken}"
             >
               <span class="font-medium">{{ entry.name }}</span>
               <span v-if="entry.taken" class="ml-2 text-xs text-(--text-muted)">{{ t('quiz.linkTake.taken') }}</span>
@@ -176,11 +177,12 @@ onMounted(resume)
         <div class="space-y-4" data-testid="quiz-link-confirm">
           <SubHeader>{{ t('quiz.linkTake.confirmTitle', {name: picked?.name ?? ''}) }}</SubHeader>
           <p class="text-sm">{{ t('quiz.linkTake.confirmText') }}</p>
+          <Alert v-if="picked?.taken" variant="info" data-testid="quiz-link-take-over">{{ t('quiz.linkTake.takeOverText') }}</Alert>
           <FailureAlert :failure="claimFailure"/>
           <ButtonRow pair align="end">
             <SecondaryButton @click="picked = null">{{ t('quiz.linkTake.notMe') }}</SecondaryButton>
             <PrimaryButton :disabled="claiming" data-testid="quiz-link-confirm-yes" @click="claim">
-              {{ t('quiz.linkTake.itsMe') }}
+              {{ picked?.taken ? t('quiz.linkTake.takeOver') : t('quiz.linkTake.itsMe') }}
             </PrimaryButton>
           </ButtonRow>
         </div>

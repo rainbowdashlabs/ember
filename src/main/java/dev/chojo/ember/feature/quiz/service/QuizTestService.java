@@ -27,6 +27,7 @@ import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Random;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -177,7 +178,7 @@ public class QuizTestService {
 
     /**
      * Draws a fresh question set for the test and stores it as the frozen set, replacing any
-     * previous one.
+     * previous one. A shuffling test mixes the questions within their sections and keeps the sections in order.
      */
     public void generateFrozenQuestions(int testId) {
         var test = testRepository.findById(testId).orElseThrow();
@@ -185,10 +186,10 @@ public class QuizTestService {
 
         testRepository.deleteFrozenQuestions(testId);
 
-        var selected = questionSelector.selectForSections(sections);
-        if (test.shuffle()) {
-            Collections.shuffle(selected);
-        }
+        var drawn = questionSelector.selectForSections(sections);
+        var selected = test.shuffle()
+                ? SectionShuffle.within(drawn, QuizQuestionSelector.SelectedQuestion::sectionId, new Random())
+                : drawn;
         for (int i = 0; i < selected.size(); i++) {
             var entry = selected.get(i);
             testRepository.createFrozenQuestion(testId, entry.questionId(), entry.sectionId(), i);

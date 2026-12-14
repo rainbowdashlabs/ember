@@ -64592,7 +64592,24 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -64796,6 +64813,41 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/attempts/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizTestAttempt"];
+                    };
                 };
             };
         };
@@ -85498,7 +85550,6 @@ export interface components {
             pointsPerCorrect: number;
         };
         MultipleChoiceView: {
-            multiSelect: boolean;
             options: components["schemas"]["ChoiceOptionView"][];
         };
         MyAbsenceRequest: {
@@ -87630,6 +87681,7 @@ export interface components {
         QuizLinkClaimRequest: {
             /** Format: int32 */
             memberId?: number | null;
+            takeOver?: boolean | null;
         };
         QuizLinkView: {
             description: string;

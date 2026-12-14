@@ -69,6 +69,7 @@ function questionTypeName(question: QuizQuestion): string {
       <p>{{ t('helpCenter.quiz.gradingText') }}</p>
       <p class="mt-2">{{ t('helpCenter.quiz.paperCodeText') }}</p>
       <p class="mt-2">{{ t('helpCenter.quiz.paperSheetsText') }}</p>
+      <p class="mt-2">{{ t('helpCenter.quiz.attemptActionsText') }}</p>
       <p class="mt-2">{{ t('helpCenter.quiz.practicalResultsText') }}</p>
       <div inert class="mt-3">
         <TestAttemptList :test-id="sampleDraftTest.id" :attempts="sampleAttempts" :members="sampleMembers"/>

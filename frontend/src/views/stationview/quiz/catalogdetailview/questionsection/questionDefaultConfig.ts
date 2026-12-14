@@ -13,6 +13,16 @@ const PARTIAL_POINTS_TYPES: ReadonlySet<QuizQuestionType> = new Set([
   QuizQuestionType.ORDERING,
 ])
 
+const WITHOUT_POINTS_PER_CORRECT: ReadonlySet<QuizQuestionType> = new Set([
+  QuizQuestionType.TRUE_FALSE,
+  QuizQuestionType.IMAGE_TEXT,
+])
+
+/** Whether a question of this type has points per correct part at all; true or false and a picture with text do not. */
+export function takesPointsPerCorrect(type: QuizQuestionType): boolean {
+  return !WITHOUT_POINTS_PER_CORRECT.has(type)
+}
+
 /** Points a correct item earns when the question sets none: half a point for the types made of many small parts. */
 export function defaultPointsPerCorrect(type: QuizQuestionType): number {
   return PARTIAL_POINTS_TYPES.has(type) ? 0.5 : 1

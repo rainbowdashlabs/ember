@@ -31,6 +31,8 @@ const props = defineProps<{
   detail: QuizTestDetail | null
   sections: QuizTestDetail['sections']
   attempts: QuizTestAttempt[]
+  /** Called once an attempt was opened again or deleted, so the attempts are read anew. */
+  onAttemptsChanged?: () => void | Promise<void>
   practicalResults: AttemptResult[]
   members: MemberLike[]
   frozenQuestions: FrozenQuestionDetail[]
@@ -174,7 +176,7 @@ function onModeUpdate(mode: RestrictionMode) {
     <PaperCodeEntry/>
     <PaperSheetList :test-id="test.id" :members="members" :reload-key="printCount"/>
     <TestAttemptList :test-id="test.id" :attempts="attempts" :members="members" :results="practicalResults"
-                     :can-release="canConfigure" />
+                     :can-release="canConfigure" :on-attempts-changed="onAttemptsChanged" />
   </template>
 
   <div class="flex justify-start">

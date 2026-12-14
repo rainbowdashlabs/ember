@@ -363,6 +363,17 @@ export function testLinkQrUrl(testId: number, version: number): string {
     return `/quiz/tests/${testId}/link/qr?v=${version}`
 }
 
+/** Opens a handed in attempt again, with a fresh clock and its grades dropped, so its member can change the answers. */
+export async function reopenAttempt(attemptId: number): Promise<QuizTestAttempt> {
+    const res = await client.post<QuizTestAttempt>(`/quiz/attempts/${attemptId}/reopen`)
+    return res.data
+}
+
+/** Removes an attempt with its answers, so its member starts the test from the beginning. */
+export async function deleteAttempt(attemptId: number): Promise<void> {
+    await client.delete(`/quiz/attempts/${attemptId}`)
+}
+
 /** Frees a person's attempt from the device it runs on, so they can pick their name on another one. */
 export async function releaseLinkAttempt(testId: number, memberId: number): Promise<void> {
     await client.delete(`/quiz/tests/${testId}/link/attempts/${memberId}`)

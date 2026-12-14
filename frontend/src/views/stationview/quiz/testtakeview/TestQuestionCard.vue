@@ -23,7 +23,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  setMCAnswer: [optionIndex: number, isMulti: boolean]
+  toggleMCOption: [optionIndex: number]
   setFillBlankGap: [gapIndex: number, value: string]
   setFreeAnswer: [text: string]
   setConnectPair: [leftIndex: number, rightValue: string]
@@ -69,14 +69,6 @@ const connectPairs = computed<Record<string, string>>(() => {
   return (props.answerParsed as { pairs?: Record<string, string> }).pairs ?? {}
 })
 
-/** Read from the sanitized config's hint where it has one, otherwise by counting correct options. */
-const isMultipleCorrect = computed(() => {
-  if (props.config.multiSelect !== undefined) return props.config.multiSelect as boolean
-  const opts = props.config.options
-  if (!Array.isArray(opts)) return false
-  return (opts as { correct?: boolean }[]).filter(o => o.correct).length > 1
-})
-
 /** The config with the connect items injected, as the shared answer component expects it. */
 const effectiveConfig = computed<Record<string, unknown>>(() => {
   const cfg = { ...props.config }
@@ -84,10 +76,6 @@ const effectiveConfig = computed<Record<string, unknown>>(() => {
   if (props.connectRightItems.length > 0) cfg.rightItems = props.connectRightItems
   return cfg
 })
-
-function handleToggleMc(idx: number) {
-  emit('setMCAnswer', idx, isMultipleCorrect.value)
-}
 
 function handleFreeAnswer(text: string) {
   if (props.questionDetail.quizQuestionType === 'IMAGE_TEXT') {
@@ -117,7 +105,7 @@ function handleFreeAnswer(text: string) {
     :image-label-answer="imageLabelAnswer"
     :image-match-answer="imageMatchAnswer"
     :mc-display-order="mcDisplayOrder"
-    @toggle-mc-option="handleToggleMc"
+    @toggle-mc-option="(idx: number) => emit('toggleMCOption', idx)"
     @update:tf-answer="(v: boolean | null) => v !== null && emit('setTrueFalse', v)"
     @update:free-answer="handleFreeAnswer"
     @update:image-label-answer="(answer: LabelAnswer) => emit('setImageLabelAnswer', answer)"

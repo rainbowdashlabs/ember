@@ -34,7 +34,9 @@ import java.util.stream.Collectors;
 /**
  * Tests taken by link: people without a login open the link of a running test, pick their name among those the
  * test is meant for and take it on their phone. Picking a name binds that person's attempt to the phone by a token
- * only the phone holds; the attempt can be freed again, for example when the phone runs empty. A renewed or
+ * only the phone holds. Another device that picks the same name and confirms it takes the attempt over with its
+ * answers, so a test goes on there when the first phone runs empty; the first phone then holds nothing any more.
+ * A reviewer can also free the attempt from its phone. A renewed or
  * removed link takes no new names, while attempts already running go on until they are handed in or the test
  * closes.
  *
@@ -150,8 +152,11 @@ public class QuizTestLinkService {
     /**
      * Starts or picks up the attempt of the person named and binds it to the phone asking. The token handed back
      * is what the phone answers, saves and hands in with; only its hash is kept.
+     *
+     * @param takeOver whether the device confirmed going on with an attempt another device holds, which then
+     *                 moves here with its answers
      */
-    public Claim claim(String linkToken, int memberId) {
+    public Claim claim(String linkToken, int memberId, boolean takeOver) {
         var test = openTest(linkToken);
         if (memberRepository.findCurrentAt(test.stationId(), memberId).isEmpty()
                 || !accessService.isMeantFor(test.id(), memberId)) {
@@ -161,13 +166,20 @@ public class QuizTestLinkService {
         if (attempt.isPresent() && attempt.get().status() != AttemptStatus.IN_PROGRESS) {
             throw QuizRefusal.QUIZ_LINK_ALREADY_HANDED_IN.raise();
         }
-        if (attempt.isPresent() && attempt.get().linkBound()) throw QuizRefusal.QUIZ_LINK_NAME_TAKEN.raise();
-        var running = attempt.orElseGet(() -> startOrPickUp(test.id(), memberId));
-        var token = RandomTokens.urlSafe(TOKEN_BYTES);
-        if (!testRepository.bindAttempt(running.id(), Sha256.hex(token))) {
+        if (attempt.isPresent() && attempt.get().linkBound() && !takeOver) {
             throw QuizRefusal.QUIZ_LINK_NAME_TAKEN.raise();
         }
-        log.info("Bound attempt {} at quiz test {} to a device by link", running.id(), test.id());
+        var running = attempt.orElseGet(() -> startOrPickUp(test.id(), memberId));
+        var token = RandomTokens.urlSafe(TOKEN_BYTES);
+        boolean bound = takeOver
+                ? testRepository.moveAttempt(running.id(), Sha256.hex(token))
+                : testRepository.bindAttempt(running.id(), Sha256.hex(token));
+        if (!bound) throw QuizRefusal.QUIZ_LINK_NAME_TAKEN.raise();
+        log.info(
+                "{} attempt {} at quiz test {} to a device by link",
+                takeOver ? "Moved" : "Bound",
+                running.id(),
+                test.id());
         return new Claim(token, testRepository.findAttemptById(running.id()).orElse(running));
     }
 

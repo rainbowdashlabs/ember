@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.feature.quiz.entity.QuizAnswerValue;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import dev.chojo.ember.feature.quiz.entity.QuizTest;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAnswer;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAttempt;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAttemptQuestion;
@@ -21,6 +22,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Random;
 
 /**
  * A member's run through a test: the attempt itself, the answers given, and the grading
@@ -109,7 +111,10 @@ public class QuizAttemptService {
     }
 
     /**
-     * Opens an attempt on the question set that was frozen when the test was activated.
+     * Opens an attempt on the question set that was frozen when the test was activated. A test that shuffles its
+     * questions gives every attempt an order of its own within each section, drawn from the attempt's seed, so two
+     * people sitting side by side do not see the same question at the same number. The sections keep their order,
+     * and the order can be told again from the seed.
      *
      * @throws IllegalStateException if the test carries no frozen question set
      */
@@ -123,12 +128,21 @@ public class QuizAttemptService {
                 frozenQuestions.stream().map(QuizTestFrozenQuestion::questionId).toList());
         var attempt = testRepository.createAttempt(testId, memberId, totalMaxPoints);
 
-        for (var fq : frozenQuestions) {
-            testRepository.createAttemptQuestion(attempt.id(), fq.questionId(), fq.sectionId(), fq.position());
+        boolean shuffled =
+                testRepository.findById(testId).map(QuizTest::shuffle).orElse(false);
+        var placed = shuffled ? questionOrderOf(frozenQuestions, seedOf(attempt.id())) : frozenQuestions;
+        for (int position = 0; position < placed.size(); position++) {
+            var fq = placed.get(position);
+            testRepository.createAttemptQuestion(attempt.id(), fq.questionId(), fq.sectionId(), position);
         }
 
         log.info("Started quiz attempt {} on test {} for member {}", attempt.id(), testId, memberId);
         return attempt;
+    }
+
+    /** The frozen questions in the order an attempt with this seed shows them, shuffled within their sections. */
+    static List<QuizTestFrozenQuestion> questionOrderOf(List<QuizTestFrozenQuestion> frozen, long seed) {
+        return SectionShuffle.within(frozen, QuizTestFrozenQuestion::sectionId, new Random(seed));
     }
 
     /**
@@ -160,6 +174,25 @@ public class QuizAttemptService {
             log.warn("Submit for quiz attempt {} affected zero rows", attemptId);
         }
         return submitted;
+    }
+
+    /**
+     * Opens a handed in attempt again, so its member can change the answers and hand it in anew. The clock starts
+     * over and every grade is dropped, because the answers they were given for may change.
+     *
+     * @return whether the attempt was handed in and is now being written again
+     */
+    public boolean reopenAttempt(int attemptId) {
+        boolean reopened = testRepository.reopenAttempt(attemptId);
+        if (reopened) log.info("Reopened quiz attempt {}", attemptId);
+        return reopened;
+    }
+
+    /** Removes an attempt with its answers, so its member starts the test from the beginning. */
+    public boolean deleteAttempt(int attemptId) {
+        boolean deleted = testRepository.deleteAttempt(attemptId);
+        if (deleted) log.info("Deleted quiz attempt {}", attemptId);
+        return deleted;
     }
 
     public boolean gradeAnswer(int answerId, double points) {
@@ -198,10 +231,18 @@ public class QuizAttemptService {
     }
 
     private void autoGradeAnswers(int attemptId) {
-        for (var answer : testRepository.findAnswers(attemptId)) {
-            var question = questionService.findQuestion(answer.questionId());
-            if (question.isEmpty()) continue;
-            double autoPoints = grader.autoGrade(question.get(), answer.answer());
+        var answers = testRepository.findAnswers(attemptId);
+        var questions = new HashMap<Integer, QuizQuestion>();
+        questionService
+                .findQuestionsByIds(answers.stream()
+                        .map(QuizTestAnswer::questionId)
+                        .distinct()
+                        .toList())
+                .forEach(question -> questions.put(question.id(), question));
+        for (var answer : answers) {
+            var question = questions.get(answer.questionId());
+            if (question == null) continue;
+            double autoPoints = grader.autoGrade(question, answer.answer());
             if (autoPoints >= 0) {
                 testRepository.gradeAnswer(answer.id(), autoPoints);
             }

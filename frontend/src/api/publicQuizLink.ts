@@ -13,8 +13,8 @@ export async function getQuizLink(token: string): Promise<QuizLinkView> {
 }
 
 /** Picks a name on a test link; the token handed back is what this device writes the test with. */
-export async function claimQuizLink(token: string, memberId: number): Promise<QuizLinkClaim> {
-    const res = await client.post<QuizLinkClaim>(`/public/quiz-link/${encodeURIComponent(token)}/claim`, {memberId})
+export async function claimQuizLink(token: string, memberId: number, takeOver = false): Promise<QuizLinkClaim> {
+    const res = await client.post<QuizLinkClaim>(`/public/quiz-link/${encodeURIComponent(token)}/claim`, {memberId, takeOver})
     return res.data
 }
 

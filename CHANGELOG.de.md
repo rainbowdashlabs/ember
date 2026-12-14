@@ -1,5 +1,26 @@
 # Änderungsprotokoll
 
+## v26.28.5
+
+Ein abgegebener Testdurchgang lässt sich in den Ergebnissen des Tests wieder öffnen oder löschen. Beim Schreiben eines Tests sind beantwortete Fragen grün markiert.
+
+### Neue Funktionen
+
+- **Eine Frage für später merken.** Beim Schreiben eines Tests legt „Merken und weiter“ eine Frage zur Seite, ihre Nummer wird gelb. Nach der letzten Frage führt der Weiter-Button der Reihe nach durch die gemerkten Fragen, bis sie abgehakt sind.
+- **Testdurchgang wieder öffnen oder löschen.** Jeder Durchgang in den Ergebnissen eines Tests hat ein Menü für die Auswertung. Ein wieder geöffneter Durchgang behält seine Antworten, die Person ändert sie und gibt erneut ab. Die Zeit läuft dabei neu, und alle Bewertungen fallen weg. Ein gelöschter Durchgang verliert alle Antworten, und der Test beginnt von vorn.
+
+### Verbesserungen
+
+- **Test per Link auf einem anderen Gerät fortsetzen.** Ein Name, der einen Test per Link schon auf einem Gerät schreibt, lässt sich auf einem anderen Gerät wählen. Nach einer Rückfrage geht der Test dort mit den bisherigen Antworten weiter, und auf dem ersten Gerät ist er beendet.
+- **Einen Test schreiben.** Die Nummern der Fragen stehen in einer Zeile, die beim Blättern mitläuft und die aktuelle Frage in der Mitte hält. Beantwortete Fragen sind dort grün markiert. Der Button zum Abgeben erscheint, sobald jede Frage einmal geöffnet wurde. Bis dahin steht dort, wie viele Fragen noch offen sind.
+
+### Fehlerbehebungen
+
+- **Gemischte Fragen in derselben Reihenfolge für alle.** Ein Test mit „Fragen mischen“ mischte die Fragen einmal beim Aktivieren, deshalb sahen alle dieselbe Reihenfolge. Jetzt bekommt jeder Durchgang eine eigene Reihenfolge, in der App, per Link und auf jedem gedruckten Bogen. Die Abschnitte behalten ihre Reihenfolge, gemischt wird nur innerhalb eines Abschnitts.
+- **Abgeben eines Tests dauerte lange und konnte scheitern.** Beim Abgeben wurde jede Antwort noch einmal einzeln nacheinander gespeichert, deshalb reagierte die Seite erst nach einer langen Pause. Wer in dieser Zeit erneut drückte, bekam eine Fehlermeldung, obwohl der Test abgegeben war. Jetzt werden nur die seit dem letzten Speichern geänderten Antworten gespeichert, alle auf einmal. Der Button zeigt an, dass der Test abgegeben wird, und lässt sich nicht doppelt drücken.
+- **Mehrere Antworten bei Multiple Choice in Tests.** Hatte eine Multiple-Choice-Frage in einem Test nur eine richtige Option, ließ sich anders als im Training nur eine Option ankreuzen. Jetzt wird jede Option einzeln angekreuzt, und die Frage verrät nicht mehr, wie viele Optionen richtig sind.
+- **Punkte pro richtiger Antwort für ausgewählte Fragen.** Das Setzen der Punkte pro richtiger Antwort für mehrere ausgewählte Fragen eines Katalogs änderte nur Multiple-Choice-Fragen. Es gilt jetzt für jeden Fragetyp mit Teilpunkten.
+
 ## v26.28.4
 
 Der praktische Teil eines Tests wird als Prüfungsprotokoll gewählt, und der Test legt seinen Durchlauf selbst an.

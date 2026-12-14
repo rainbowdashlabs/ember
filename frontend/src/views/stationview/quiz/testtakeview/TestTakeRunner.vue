@@ -14,6 +14,7 @@ import { useQuizAnswers } from './useQuizAnswers'
 import { useQuizTimer } from './useQuizTimer'
 import { useQuizQuestionOptions } from './useQuizQuestionOptions'
 import { useBackgroundCount } from './useBackgroundCount'
+import { isAnswered } from './answeredQuestions'
 import type { TakeSheet, TakeSource } from './takeSource'
 import type { QuizQuestionRead } from '@/api/generated/schema'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
@@ -24,6 +25,12 @@ import { describeFailure } from '@/util/failure'
  * handed in at the end or when the time runs out. Where the sheet comes from and where its answers go is the
  * source's business, so the reader's own session and a device that picked a name on a test link write the same
  * way. Every switch of the page to the background while the sheet is being written is counted.
+ *
+ * <p>The sheet can only be handed in once every question was opened, so no page of it is left unseen by accident.
+ * A sheet opened again counts its answered questions as seen; the rest have to be opened once more.
+ *
+ * <p>A question can be kept for later. Past the last question, "next" goes through the kept ones in turn until none
+ * is left, so a reader returns to what they were unsure of without hunting for it in the row of numbers.
  */
 const props = defineProps<{
   source: TakeSource
@@ -45,6 +52,7 @@ const questionData = ref<Map<number, QuizQuestionRead>>(new Map())
 const currentIndex = ref(0)
 const submitted = ref(false)
 const submitModalOpen = ref(false)
+const submitting = ref(false)
 
 const attempt = computed(() => sheet.value?.detail.attempt ?? null)
 const sortedQuestions = computed(() =>
@@ -62,6 +70,36 @@ const currentQuestionDetail = computed(() => {
 
 const attemptId = computed(() => attempt.value?.id ?? null)
 const currentQuestionId = computed(() => currentQuestion.value?.questionId ?? null)
+
+const seen = ref<ReadonlySet<number>>(new Set())
+
+function markSeen(questionId: number | null) {
+  if (questionId === null || seen.value.has(questionId)) return
+  seen.value = new Set([...seen.value, questionId])
+}
+
+function answeredOn(questionId: number): boolean {
+  return isAnswered(questionData.value.get(questionId)?.quizQuestionType, answers.value.get(questionId), seen.value.has(questionId))
+}
+
+const answered = computed<ReadonlySet<number>>(() =>
+  new Set(sortedQuestions.value.map(q => q.questionId).filter(answeredOn)))
+const marked = ref<ReadonlySet<number>>(new Set())
+const reviewing = ref(false)
+const currentMarked = computed(() => currentQuestionId.value !== null && marked.value.has(currentQuestionId.value))
+const markedIndices = computed(() =>
+  sortedQuestions.value.flatMap((q, idx) => marked.value.has(q.questionId) ? [idx] : []))
+
+/** Where "next" leads: the following question, or past the last one the next question kept for later. */
+const nextIndex = computed<number | null>(() => {
+  const current = currentIndex.value
+  if (!reviewing.value && current < totalQuestions.value - 1) return current + 1
+  const others = markedIndices.value.filter(idx => idx !== current)
+  if (others.length === 0) return current < totalQuestions.value - 1 ? current + 1 : null
+  return others.find(idx => idx > current) ?? others[0] ?? null
+})
+
+const unseenCount = computed(() => sortedQuestions.value.filter(q => !seen.value.has(q.questionId)).length)
 const timeLimit = computed(() => sheet.value?.timeLimit ?? null)
 const attemptStartedAt = computed(() => attempt.value?.startedAt ?? null)
 
@@ -76,7 +114,7 @@ const {
   hydrate: hydrateAnswers,
   autoSaveCurrentAnswer,
   saveAll: saveAllAnswers,
-  setMCAnswer,
+  toggleMCOption,
   setFillBlankGap,
   setFreeAnswer,
   setConnectPair,
@@ -93,6 +131,9 @@ const { timerDisplay, timerExpired, startTimer, stopTimer } = useQuizTimer(timeL
 const writing = computed(() => sheet.value !== null && !submitted.value)
 useBackgroundCount(attemptId, writing, id => props.source.countBackground(id))
 
+/** The refusal of an answer written on a sheet that is already handed in. */
+const ALREADY_HANDED_IN = 'Q-001'
+
 /** The picture width a question is shown at: large where labels are placed on it, small above the question. */
 const HEADER_PICTURE_SIZE = 300
 const LABEL_PICTURE_SIZE = 1024
@@ -108,11 +149,33 @@ function navigateToQuestion(index: number) {
   if (index >= 0 && index < totalQuestions.value) {
     autoSaveCurrentAnswer()
     currentIndex.value = index
+    markSeen(currentQuestionId.value)
   }
 }
 
 function goNext() {
-  if (!isLastQuestion.value) navigateToQuestion(currentIndex.value + 1)
+  const next = nextIndex.value
+  if (next === null) return
+  if (isLastQuestion.value || reviewing.value) reviewing.value = markedIndices.value.some(idx => idx !== currentIndex.value)
+  navigateToQuestion(next)
+}
+
+function setMarked(questionId: number, keep: boolean) {
+  const next = new Set(marked.value)
+  if (keep) next.add(questionId)
+  else next.delete(questionId)
+  marked.value = next
+  if (next.size === 0) reviewing.value = false
+}
+
+function markAndNext() {
+  if (currentQuestionId.value === null) return
+  setMarked(currentQuestionId.value, true)
+  goNext()
+}
+
+function unmark() {
+  if (currentQuestionId.value !== null) setMarked(currentQuestionId.value, false)
 }
 
 function goPrev() {
@@ -126,24 +189,36 @@ function confirmSubmit() {
 /**
  * Hands the sheet in, but only on top of answers that reached the server.
  *
+ * <p>A sheet whose answers are refused as already handed in is shown as handed in: another press, a second tab or
+ * the clock got there first, and the answers it holds are the ones the server took.
+ *
  * <p>Writing the answers and handing in are two separate acts and the one may not stand in for the
  * other. A sheet used to be handed in whatever the writes had done, because every one of them was
  * caught and dropped, so an attempt could be recorded as sat and answered with nothing.
  */
 async function doSubmit() {
   submitModalOpen.value = false
-  if (!attempt.value || submitted.value) return
+  if (!attempt.value || submitted.value || submitting.value) return
   failure.value = null
-
-  await saveAllAnswers()
-  if (saveFailure.value) return
-
+  submitting.value = true
   try {
+    await saveAllAnswers()
+    if (saveFailure.value?.code === ALREADY_HANDED_IN) {
+      saveFailure.value = null
+      finish()
+      return
+    }
+    if (saveFailure.value) return
     await props.source.submit(attempt.value.id)
+    finish()
   } catch (e) {
     failure.value = describeFailure(e, t)
-    return
+  } finally {
+    submitting.value = false
   }
+}
+
+function finish() {
   stopTimer()
   submitted.value = true
 }
@@ -154,6 +229,8 @@ const { loading, failure } = useAsyncLoader(async () => {
   questionData.value = loaded.questions
   submitted.value = Boolean(loaded.detail.attempt.submittedAt)
   hydrateAnswers(loaded.detail, loaded.questions)
+  sortedQuestions.value.filter(q => answeredOn(q.questionId)).forEach(q => markSeen(q.questionId))
+  markSeen(currentQuestionId.value)
   emit('loaded', loaded)
   if (!submitted.value) startTimer()
 })
@@ -171,11 +248,15 @@ const { loading, failure } = useAsyncLoader(async () => {
       :sorted-questions="sortedQuestions"
       :current-index="currentIndex"
       :total-questions="totalQuestions"
-      :answers="answers"
+      :answered="answered"
+      :unseen-count="unseenCount"
+      :submitting="submitting"
       :timer-display="timerDisplay"
       :timer-expired="timerExpired"
       :is-first-question="isFirstQuestion"
-      :is-last-question="isLastQuestion"
+      :can-go-next="nextIndex !== null"
+      :marked="marked"
+      :current-marked="currentMarked"
       :question-detail="currentQuestionDetail"
       :config="currentConfig"
       :answer-parsed="currentAnswerParsed"
@@ -188,8 +269,10 @@ const { loading, failure } = useAsyncLoader(async () => {
       @navigate="navigateToQuestion"
       @prev="goPrev"
       @next="goNext"
+      @mark-and-next="markAndNext"
+      @unmark="unmark"
       @submit="confirmSubmit"
-      @set-m-c-answer="setMCAnswer"
+      @toggle-m-c-option="toggleMCOption"
       @set-fill-blank-gap="setFillBlankGap"
       @set-free-answer="setFreeAnswer"
       @set-connect-pair="setConnectPair"

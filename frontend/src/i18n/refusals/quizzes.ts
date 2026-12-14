@@ -139,7 +139,7 @@ export default {
     'Q-114': 'Mit diesem Namen kann der Test nicht geschrieben werden',
     'Q-115': 'Mit diesem Namen wird der Test schon auf einem anderen Gerät geschrieben',
     'Q-116': 'Mit diesem Namen wurde der Test schon abgegeben',
-    'Q-117': 'Auf diesem Gerät läuft kein Versuch für diesen Test',
+    'Q-117': 'Auf diesem Gerät läuft kein Versuch für diesen Test. Wurde er auf einem anderen Gerät fortgesetzt, geht er dort weiter',
     'Q-118': 'Die Schwierigkeit reicht von 1 bis 10, deshalb wurde nichts gespeichert.',
     'Q-119': 'Wähle mindestens eine Frage aus, deshalb wurde nichts gestartet.',
     'Q-120': 'Gib an, ob du die Antwort wusstest, deshalb wurde nichts gezählt.',
@@ -147,4 +147,5 @@ export default {
     'Q-122': 'Wähle einen anderen Katalog als den, in dem die Fragen schon sind.',
     'Q-123': 'Diese Antwort lässt sich so nicht in die Lösung der Frage übernehmen, deshalb wurde nichts ergänzt.',
     'Q-124': 'Die gewählten Zahlen passen nicht zum Fragetyp, deshalb wurde nichts gestartet.',
+    'Q-125': 'Dieser Durchgang wird noch geschrieben, es gibt nichts wieder zu öffnen.',
 }

@@ -45,6 +45,7 @@ import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -108,7 +109,7 @@ class PublicQuizLinkRoutesTest {
 
     @Test
     void theLinkShowsTheNamesAndAPickHandsBackTheDeviceToken() {
-        when(links.claim(LINK, 7)).thenReturn(new QuizTestLinkService.Claim(DEVICE, attempt));
+        when(links.claim(LINK, 7, false)).thenReturn(new QuizTestLinkService.Claim(DEVICE, attempt));
 
         harness.run((server, client) -> {
             var shown = json(client.get(PREFIX + "/public/quiz-link/" + LINK));
@@ -123,7 +124,8 @@ class PublicQuizLinkRoutesTest {
 
     @Test
     void picksFromOneNetworkAreLimitedAtSomePoint() {
-        when(links.claim(anyString(), anyInt())).thenReturn(new QuizTestLinkService.Claim(DEVICE, attempt));
+        when(links.claim(anyString(), anyInt(), anyBoolean()))
+                .thenReturn(new QuizTestLinkService.Claim(DEVICE, attempt));
 
         harness.run((server, client) -> {
             for (int i = 0; i < QuizLinkRateLimiter.PICK_CAPACITY; i++) {

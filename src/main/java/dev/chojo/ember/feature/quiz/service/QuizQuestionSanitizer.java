@@ -66,15 +66,11 @@ public class QuizQuestionSanitizer {
     private QuizQuestionConfigView multipleChoice(QuestionConfig config) {
         var choices = config instanceof QuestionConfig.MultipleChoice choice ? choice.options() : null;
         if (choices == null) {
-            return new QuizQuestionConfigView.MultipleChoiceView(List.of(), false);
+            return new QuizQuestionConfigView.MultipleChoiceView(List.of());
         }
-        var options = choices.stream()
+        return new QuizQuestionConfigView.MultipleChoiceView(choices.stream()
                 .map(option -> new QuizQuestionConfigView.MultipleChoiceView.ChoiceOptionView(option.text()))
-                .toList();
-        long correct = choices.stream()
-                .filter(QuestionConfig.MultipleChoice.ChoiceOption::correct)
-                .count();
-        return new QuizQuestionConfigView.MultipleChoiceView(options, correct > 1);
+                .toList());
     }
 
     private QuizQuestionConfigView freeAnswer(QuestionConfig config) {

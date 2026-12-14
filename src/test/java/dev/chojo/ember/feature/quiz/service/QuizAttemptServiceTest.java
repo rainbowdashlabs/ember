@@ -10,6 +10,8 @@ import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.entity.QuizTest;
+import dev.chojo.ember.feature.quiz.entity.QuizTestAttemptQuestion;
+import dev.chojo.ember.feature.quiz.entity.QuizTestFrozenQuestion;
 import dev.chojo.ember.feature.quiz.entity.SectionEntry;
 import dev.chojo.ember.feature.quiz.entity.SourceEntry;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -174,5 +176,41 @@ class QuizAttemptServiceTest extends RepositoryTestBase {
         testService.deleteTest(test.id());
         quizCatalogRepo.deleteQuestion(multipleChoice);
         quizCatalogRepo.deleteQuestion(freeAnswer);
+    }
+
+    /** A handed in attempt opens again once, and a deleted one is gone. */
+    @Test
+    @Order(40)
+    void reopenAndDeleteAttempt() {
+        assertTrue(service.reopenAttempt(attemptId));
+        assertFalse(service.reopenAttempt(attemptId));
+        assertTrue(service.deleteAttempt(attemptId));
+        assertFalse(service.deleteAttempt(attemptId));
+        assertTrue(service.findAttemptById(attemptId).isEmpty());
+    }
+
+    /** A shuffling test gives every attempt the order its own seed draws within the sections. */
+    @Test
+    @Order(50)
+    void aShufflingTestOrdersEveryAttemptByItsOwnSeedWithinItsSections() {
+        for (int i = 0; i < 5; i++) {
+            createQuestion(QuizQuestionType.TRUE_FALSE, "Shuffled " + i, "{\"correctAnswer\":true}", 1.0, 10 + i);
+        }
+        var test = testService.createTest(station.id(), "Shuffled", "", null, true, false, member.id());
+        testService.replaceSections(
+                test.id(), List.of(new SectionEntry("S", "", List.of(new SourceEntry(catalogId, null, 0)))));
+        testService.generateFrozenQuestions(test.id());
+        testService.activateTest(test.id());
+        var frozen = quizTestRepo.findFrozenQuestions(test.id());
+
+        var attempt = service.startAttempt(test.id(), member.id());
+
+        var expected = QuizAttemptService.questionOrderOf(frozen, service.seedOf(attempt.id())).stream()
+                .map(QuizTestFrozenQuestion::questionId)
+                .toList();
+        var placed = service.findAttemptQuestions(attempt.id()).stream()
+                .map(QuizTestAttemptQuestion::questionId)
+                .toList();
+        assertEquals(expected, placed);
     }
 }

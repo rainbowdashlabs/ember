@@ -90,6 +90,13 @@ public class QuizAttemptRoutes implements Routes {
                 StationPermission.TEST_RESULT_READ,
                 StationModule.QUIZ);
         routes.post(
+                prefix + "/quiz/attempts/{id}/reopen",
+                this::reopenAttempt,
+                StationPermission.TEST_REVIEW,
+                StationModule.QUIZ);
+        routes.delete(
+                prefix + "/quiz/attempts/{id}", this::deleteAttempt, StationPermission.TEST_REVIEW, StationModule.QUIZ);
+        routes.post(
                 prefix + "/quiz/answers/{id}/grade",
                 this::gradeAnswer,
                 StationPermission.TEST_REVIEW,
@@ -249,6 +256,30 @@ public class QuizAttemptRoutes implements Routes {
         attemptService.findAttemptById(attemptId).ifPresentOrElse(ctx::json, () -> {
             throw QuizRefusal.QUIZ_ATTEMPT_NOT_HERE_AFTER_GRADING.raise();
         });
+    }
+
+    /** Opens a handed in attempt again, so its member can change the answers before handing it in anew. */
+    @OpenApi(
+            path = "/api/v1/quiz/attempts/{id}/reopen",
+            methods = HttpMethod.POST,
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuizTestAttempt.class)))
+    private void reopenAttempt(Context ctx) {
+        int attemptId = pathInt(ctx, "id");
+        guards.requireOwnedAttempt(ctx, attemptId);
+        if (!attemptService.reopenAttempt(attemptId)) throw QuizRefusal.QUIZ_ATTEMPT_STILL_OPEN.raise();
+        ctx.json(attemptService.findAttemptById(attemptId).orElseThrow(QuizRefusal.QUIZ_ATTEMPT_NOT_HERE::raise));
+    }
+
+    /** Removes an attempt with its answers, so its member starts the test from the beginning. */
+    @OpenApi(
+            path = "/api/v1/quiz/attempts/{id}",
+            methods = HttpMethod.DELETE,
+            responses = @OpenApiResponse(status = "204"))
+    private void deleteAttempt(Context ctx) {
+        int attemptId = pathInt(ctx, "id");
+        guards.requireOwnedAttempt(ctx, attemptId);
+        attemptService.deleteAttempt(attemptId);
+        ctx.status(HttpStatus.NO_CONTENT);
     }
 
     public record QuizAnswerRequest(int questionId, String answer) {}

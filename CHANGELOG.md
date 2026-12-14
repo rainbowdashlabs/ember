@@ -1,5 +1,26 @@
 # Changelog
 
+## v26.28.5
+
+A handed in test attempt can be opened again or deleted from the test's results. While a test is written, answered questions are marked green.
+
+### New Features
+
+- **Keep a question for later.** While writing a test, "Keep and next" sets a question aside, and its number turns yellow. Past the last question, the next button goes through the kept questions in turn until they are cleared.
+- **Open a test attempt again or delete it.** Each attempt in a test's results has a menu for reviewers. An attempt opened again keeps its answers, so the person changes them and hands it in anew. Its time limit starts over and all grading is dropped. A deleted attempt loses all its answers, and the test starts from the beginning.
+
+### Improvements
+
+- **Continue a test by link on another device.** A name that already takes a test by link on one device can be picked on another one. After a confirmation, the test goes on there with its answers so far, and it ends on the first device.
+- **Writing a test.** The numbers of the questions stay in one row, which scrolls along and keeps the current question in the middle. Answered questions are marked green there. The button to hand in appears once every question was opened, and until then the number of questions not yet opened is shown.
+
+### Fixes
+
+- **Shuffled questions in the same order for everyone.** A test set to shuffle its questions mixed them once when it was activated, so every participant saw the same order. Every attempt now gets an order of its own, in the app, by link and on every printed sheet. The sections keep their order, and only the questions within a section change places.
+- **Handing in a test took long and could fail.** Handing in a test wrote every answer again, one after the other, so the page reacted only after a long pause. Pressing the button again in that time showed an error, although the test had been handed in. Only answers changed since the last save are written now, all at once. The button shows that the test is being handed in and cannot be pressed twice.
+- **Several answers in multiple choice tests.** In a test, a multiple choice question with only one correct option let only one option be ticked, unlike in training. Every option is now ticked on its own, so the question no longer gives away how many options are right.
+- **Points per correct answer for selected questions.** Setting the points per correct answer for several selected questions of a catalog changed only multiple choice questions. It now applies to every question type scored by parts.
+
 ## v26.28.4
 
 A test's practical part is chosen as a protocol, and the test starts its own run.
