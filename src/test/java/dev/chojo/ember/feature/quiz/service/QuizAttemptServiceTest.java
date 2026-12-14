@@ -175,4 +175,15 @@ class QuizAttemptServiceTest extends RepositoryTestBase {
         quizCatalogRepo.deleteQuestion(multipleChoice);
         quizCatalogRepo.deleteQuestion(freeAnswer);
     }
+
+    /** A handed in attempt opens again once, and a deleted one is gone. */
+    @Test
+    @Order(40)
+    void reopenAndDeleteAttempt() {
+        assertTrue(service.reopenAttempt(attemptId));
+        assertFalse(service.reopenAttempt(attemptId));
+        assertTrue(service.deleteAttempt(attemptId));
+        assertFalse(service.deleteAttempt(attemptId));
+        assertTrue(service.findAttemptById(attemptId).isEmpty());
+    }
 }
