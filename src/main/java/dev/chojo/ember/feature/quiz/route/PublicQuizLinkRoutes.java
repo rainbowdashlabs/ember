@@ -142,9 +142,10 @@ public class PublicQuizLinkRoutes implements Routes {
         var addressHash = hashService.hash(ClientIp.resolve(ctx, network), test.id());
         RateLimits.enforce(GeneralRefusal.REQUESTS_TOO_OFTEN, rateLimiter.tryPick(test.id(), addressHash));
         var request = ctx.bodyAsClass(QuizLinkClaimRequest.class);
-        if (request.memberId() == null) throw QuizRefusal.QUIZ_LINK_NAME_NOT_HERE.raise();
-        ctx.json(new QuizLinkClaim(links.claim(token, request.memberId(), Boolean.TRUE.equals(request.takeOver()))
-                .attemptToken()));
+        Integer memberId = request.memberId();
+        if (memberId == null) throw QuizRefusal.QUIZ_LINK_NAME_NOT_HERE.raise();
+        boolean takeOver = Boolean.TRUE.equals(request.takeOver());
+        ctx.json(new QuizLinkClaim(links.claim(token, memberId, takeOver).attemptToken()));
     }
 
     @OpenApi(
