@@ -90589,6 +90589,9 @@
           "memberId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "takeOver" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },

@@ -141,9 +141,10 @@ public class PublicQuizLinkRoutes implements Routes {
         var test = links.openTest(token);
         var addressHash = hashService.hash(ClientIp.resolve(ctx, network), test.id());
         RateLimits.enforce(GeneralRefusal.REQUESTS_TOO_OFTEN, rateLimiter.tryPick(test.id(), addressHash));
-        var memberId = ctx.bodyAsClass(QuizLinkClaimRequest.class).memberId();
-        if (memberId == null) throw QuizRefusal.QUIZ_LINK_NAME_NOT_HERE.raise();
-        ctx.json(new QuizLinkClaim(links.claim(token, memberId).attemptToken()));
+        var request = ctx.bodyAsClass(QuizLinkClaimRequest.class);
+        if (request.memberId() == null) throw QuizRefusal.QUIZ_LINK_NAME_NOT_HERE.raise();
+        ctx.json(new QuizLinkClaim(links.claim(token, request.memberId(), Boolean.TRUE.equals(request.takeOver()))
+                .attemptToken()));
     }
 
     @OpenApi(
@@ -316,8 +317,13 @@ public class PublicQuizLinkRoutes implements Routes {
     public record QuizLinkView(
             String title, String description, @Nullable Integer timeLimit, List<QuizTestLinkService.LinkName> names) {}
 
-    /** The name picked on a test link. */
-    public record QuizLinkClaimRequest(@Nullable Integer memberId) {}
+    /**
+     * The name picked on a test link.
+     *
+     * @param takeOver whether the device confirmed going on with the attempt another device holds for this name
+     */
+    public record QuizLinkClaimRequest(
+            @Nullable Integer memberId, @Nullable Boolean takeOver) {}
 
     /** The token the device keeps for the attempt it took by link. */
     public record QuizLinkClaim(String attemptToken) {}

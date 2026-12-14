@@ -396,6 +396,21 @@ public class QuizTestRepository {
                 .changed();
     }
 
+    /**
+     * Moves a running attempt to the device holding the token of this hash, whichever device held it before, so the
+     * test goes on there with its answers.
+     *
+     * @return whether the attempt was still being written and is now bound to this hash
+     */
+    public boolean moveAttempt(int attemptId, String tokenHash) {
+        return query("""
+                UPDATE quiz_test_attempt SET link_token_hash = :hash
+                WHERE id = :id AND status = 'IN_PROGRESS';""")
+                .single(call().bind("id", attemptId).bind("hash", tokenHash))
+                .update()
+                .changed();
+    }
+
     /** Frees a member's attempt at a test from the phone it was bound to. */
     public boolean releaseAttempt(int testId, int memberId) {
         return query("""

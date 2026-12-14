@@ -87681,6 +87681,7 @@ export interface components {
         QuizLinkClaimRequest: {
             /** Format: int32 */
             memberId?: number | null;
+            takeOver?: boolean | null;
         };
         QuizLinkView: {
             description: string;

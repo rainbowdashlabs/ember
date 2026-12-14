@@ -10,10 +10,12 @@ A handed in test attempt can be opened again or deleted from the test's results.
 
 ### Improvements
 
+- **Continue a test by link on another device.** A name that already takes a test by link on one device can be picked on another one. After a confirmation, the test goes on there with its answers so far, and it ends on the first device.
 - **Writing a test.** Answered questions are marked green in the overview of the questions. The button to hand in appears once every question was opened, and until then the number of questions not yet opened is shown.
 
 ### Fixes
 
+- **Handing in a test took long and could fail.** Handing in a test wrote every answer again, one after the other, so the page reacted only after a long pause. Pressing the button again in that time showed an error, although the test had been handed in. Only answers changed since the last save are written now, all at once. The button shows that the test is being handed in and cannot be pressed twice.
 - **Several answers in multiple choice tests.** In a test, a multiple choice question with only one correct option let only one option be ticked, unlike in training. Every option is now ticked on its own, so the question no longer gives away how many options are right.
 - **Points per correct answer for selected questions.** Setting the points per correct answer for several selected questions of a catalog changed only multiple choice questions. It now applies to every question type scored by parts.
 
