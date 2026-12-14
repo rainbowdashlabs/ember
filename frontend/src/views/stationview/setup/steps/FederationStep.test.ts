@@ -68,7 +68,7 @@ describe('FederationStep', () => {
         expect(contents).toContain('die Position auf der Karte')
         expect(contents).toContain('die ungefähre Mitgliederzahl')
         expect(contents).toContain('Andere Instanzen holen diese Angaben regelmäßig ab')
-        expect(contents).toContain('Föderation → Einstellungen')
+        expect(contents).toContain('Seiten → Einstellungen')
     })
 
     it('opens on the setting the station has', async () => {

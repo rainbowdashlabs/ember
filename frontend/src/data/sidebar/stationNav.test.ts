@@ -107,6 +107,34 @@ describe('STATION_NAV', () => {
         })
     })
 
+    describe('pages', () => {
+        function pages(permissions: string[]) {
+            const found = section(nav(permissions), 'pages')
+            return found ? navPages([found]).map(page => page.to) : []
+        }
+
+        it('shows the settings of the public site to whoever may change the general settings, without the page list', () => {
+            expect(pages([StationPermission.STATION_GENERAL])).toEqual(['/org/pages/settings'])
+        })
+
+        it('shows the page list, forms and polls to page editors, without the settings', () => {
+            expect(pages([StationPermission.PAGE_EDIT])).toEqual(['/org/pages', '/org/pages/forms', '/org/pages/polls'])
+        })
+    })
+
+    describe('federation', () => {
+        it('counts open partner requests on the partners, and keeps no settings there', () => {
+            const context = readerWith([], undefined, true, [], {federationRequests: 2})
+            const session = new Proxy(context.session, {get: (target, name) =>
+                name === 'canManageFederation' ? () => true : target[name as keyof typeof target]})
+            const federation = section(resolveNav(STATION_NAV, {...context, session}, key => key), 'federation')
+            const children = federation?.kind === 'group' ? federation.children : []
+
+            expect(children.find(child => child.key === 'station-federation')?.badge).toBe(2)
+            expect(navPages(children).map(page => page.to)).not.toContain('/org/federate/settings')
+        })
+    })
+
     describe('finance', () => {
         function financePages(permissions: string[], finance: Partial<FinanceRoles> = {}, modules?: string[]) {
             const found = section(resolveNav(STATION_NAV, readerWith(permissions, modules, true, [], {}, finance), key => key), 'finance')

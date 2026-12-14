@@ -215,5 +215,9 @@ const {t} = useI18n()
   </SidebarGroup>
 
   <SidebarGroup :icon="['fas', 'file-lines']" :label="t('sidebar.pages')"
-                to="/helpcenter/org/pages" name="help-pages" @navigate="close"/>
+                to="/helpcenter/org/pages" name="help-pages" @navigate="close">
+    <SidebarLink :icon="['fas', 'gear']" name="help-pages-settings" to="/helpcenter/org/pages/settings" @navigate="close">
+      {{ t('helpCenter.publicSiteSettings.sidebarLabel') }}
+    </SidebarLink>
+  </SidebarGroup>
 </template>

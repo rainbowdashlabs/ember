@@ -12,6 +12,13 @@ describe('an address from before the rename', () => {
         expect(renamedAddress('/station')).toBe('/org')
     })
 
+    it('leads the settings of the public site from federation to pages', () => {
+        expect(renamedAddress('/org/federate/settings?org=s1')).toBe('/org/pages/settings?org=s1')
+        expect(renamedAddress('/station/federate/settings?station=s1')).toBe('/org/pages/settings?org=s1')
+        expect(renamedAddress('/helpcenter/org/federate/settings')).toBe('/helpcenter/org/pages/settings')
+        expect(renamedAddress('/org/federate/groups')).toBeNull()
+    })
+
     it('names the organisation as org instead of station', () => {
         expect(renamedAddress('/station/events/7?station=s1&tab=2')).toBe('/org/events/7?tab=2&org=s1')
         expect(renamedAddress('/org/dashboard/overview?station=s1')).toBe('/org/dashboard/overview?org=s1')

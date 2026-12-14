@@ -21,9 +21,9 @@ const {t} = useI18n()
 </script>
 
 <template>
-  <HelpArticle :title="t('helpCenter.federationSettings.title')" :subtitle="t('helpCenter.federationSettings.subtitle')">
-    <HelpSection :title="t('helpCenter.federationSettings.visibilityTitle')">
-      <p>{{ t('helpCenter.federationSettings.visibilityText') }}</p>
+  <HelpArticle :title="t('helpCenter.publicSiteSettings.title')" :subtitle="t('helpCenter.publicSiteSettings.subtitle')">
+    <HelpSection :title="t('helpCenter.publicSiteSettings.visibilityTitle')">
+      <p>{{ t('helpCenter.publicSiteSettings.visibilityText') }}</p>
     </HelpSection>
 
     <NeutralContainer class="space-y-4">
@@ -40,8 +40,8 @@ const {t} = useI18n()
       </div>
     </NeutralContainer>
 
-    <HelpSection :title="t('helpCenter.federationSettings.publicKbTitle')">
-      <p>{{ t('helpCenter.federationSettings.publicKbText') }}</p>
+    <HelpSection :title="t('helpCenter.publicSiteSettings.publicKbTitle')">
+      <p>{{ t('helpCenter.publicSiteSettings.publicKbText') }}</p>
     </HelpSection>
 
     <NeutralContainer class="space-y-4">
@@ -53,23 +53,22 @@ const {t} = useI18n()
       </div>
     </NeutralContainer>
 
-    <HelpSection :title="t('helpCenter.federationSettings.publicCalendarTitle')">
-      <p>{{ t('helpCenter.federationSettings.publicCalendarText') }}</p>
+    <HelpSection :title="t('helpCenter.publicSiteSettings.ownPagesTitle')">
+      <p>{{ t('helpCenter.publicSiteSettings.ownPagesText') }}</p>
     </HelpSection>
 
-    <NeutralContainer class="space-y-4">
-      <SubHeader>{{ t('stationManage.publicCalendar.title') }}</SubHeader>
-      <MutedText size="sm">{{ t('stationManage.publicCalendar.hint') }}</MutedText>
-      <div class="flex items-center justify-between">
-        <span class="text-sm font-medium">{{ t('stationManage.publicCalendar.enabled') }}</span>
-        <ToggleInput :model-value="false" disabled/>
-      </div>
-    </NeutralContainer>
+    <HelpSection :title="t('helpCenter.publicSiteSettings.addressTitle')">
+      <p>{{ t('helpCenter.publicSiteSettings.addressText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.publicSiteSettings.builtInTitle')">
+      <p>{{ t('helpCenter.publicSiteSettings.builtInText') }}</p>
+    </HelpSection>
 
     <NeutralContainer>
       <PrimaryButton disabled>{{ t('stationManage.save') }}</PrimaryButton>
     </NeutralContainer>
 
-    <HelpTip>{{ t('helpCenter.federationSettings.tip') }}</HelpTip>
+    <HelpTip>{{ t('helpCenter.publicSiteSettings.tip') }}</HelpTip>
   </HelpArticle>
 </template>

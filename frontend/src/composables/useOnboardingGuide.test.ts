@@ -140,7 +140,7 @@ describe('a target folded away in the sidebar', () => {
 
     it('rings the section that holds it, though its mark is no prefix of the target', async () => {
         group('nav.members.create', 100)
-        group('nav.federation nav.federation.partners', 300)
+        group('nav.pages.list nav.pages.settings', 300)
         const guide = guideOn()
         await nextTick()
 
@@ -149,8 +149,8 @@ describe('a target folded away in the sidebar', () => {
     })
 
     it('rings the innermost group holding it rather than the section around it', async () => {
-        const section = group('nav.federation', 100)
-        group('nav.federation', 160, section)
+        const section = group('nav.pages.settings', 100)
+        group('nav.pages.settings', 160, section)
         const guide = guideOn()
         await nextTick()
 
@@ -158,9 +158,9 @@ describe('a target folded away in the sidebar', () => {
     })
 
     it('rings the target itself once it is on the page', async () => {
-        group('nav.federation', 100)
+        group('nav.pages.settings', 100)
         const link = document.createElement('a')
-        link.setAttribute('data-onboarding', 'nav.federation')
+        link.setAttribute('data-onboarding', 'nav.pages.settings')
         link.getBoundingClientRect = () => new DOMRect(0, 400, 256, 40)
         document.body.appendChild(link)
         const guide = guideOn()

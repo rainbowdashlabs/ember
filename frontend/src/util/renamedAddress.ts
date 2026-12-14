@@ -5,6 +5,10 @@
  */
 /** Old address roots and the roots that replaced them, longest first so a nested root wins. */
 const RENAMED_ROOTS: ReadonlyArray<readonly [string, string]> = [
+    ['/helpcenter/station/federate/settings', '/helpcenter/org/pages/settings'],
+    ['/helpcenter/org/federate/settings', '/helpcenter/org/pages/settings'],
+    ['/station/federate/settings', '/org/pages/settings'],
+    ['/org/federate/settings', '/org/pages/settings'],
     ['/helpcenter/station', '/helpcenter/org'],
     ['/public/station', '/public/org'],
     ['/station-select', '/org-select'],

@@ -4,14 +4,14 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import FederationSettingsView from '~/views/stationview/manage/FederationSettingsView.vue'
+import PublicSiteSettingsHelp from '~/views/helpcenter/stationview/pages/PublicSiteSettingsHelp.vue'
 
 definePageMeta({
-  layout: 'station',
-  name: 'station-federation-settings',
+  layout: 'helpcenter',
+  name: 'help-pages-settings',
 })
 </script>
 
 <template>
-  <FederationSettingsView />
+  <PublicSiteSettingsHelp />
 </template>
