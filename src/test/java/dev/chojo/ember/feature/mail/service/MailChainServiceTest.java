@@ -5,9 +5,9 @@
  */
 package dev.chojo.ember.feature.mail.service;
 
+import dev.chojo.ember.conf.file.elements.DevMailServer;
 import dev.chojo.ember.conf.file.elements.MailProviderEntry;
 import dev.chojo.ember.conf.file.elements.Mailing;
-import dev.chojo.ember.conf.file.elements.TestMailServer;
 import dev.chojo.ember.feature.mail.entity.MailChainEntry;
 import dev.chojo.ember.feature.mail.entity.SmtpEncryption;
 import dev.chojo.ember.feature.mail.repository.InstanceMailGrantRepository;
@@ -293,16 +293,16 @@ class MailChainServiceTest extends RepositoryTestBase {
     }
 
     /**
-     * A test server takes the place of every list: the instance's and each station's, granted or not, so all
+     * A dev mail server takes the place of every list: the instance's and each station's, granted or not, so all
      * mail of the instance lands in one place, without a daily limit.
      */
     @Test
-    void aTestServerCarriesEveryMail() {
+    void aDevMailServerCarriesEveryMail() {
         var mailing = new Mailing();
         setField(mailing, "providers", List.of(instanceProvider(MailProviderType.BREVO)));
-        var server = new TestMailServer();
+        var server = new DevMailServer();
         setField(server, "host", "mailpit");
-        setField(mailing, "testServer", server);
+        setField(mailing, "devServer", server);
         var chains = new MailChainService(mailing, providers, new ProviderSecretRepository(), grants, senders);
 
         var instance = chains.forInstance();

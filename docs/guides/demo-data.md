@@ -34,6 +34,7 @@ A demo instance (`demo.enabled`) is on the internet and shared by every visitor,
 
 ## Traps
 
+- **Mail from a seeder.** Seeders run inside `MailSilence`, so a service they call queues no mail. That holds for the seeder's own thread only: work a seeder hands to another thread mails as usual. Notifications and messages a seeder writes are marked as mailed by `DemoMailCaughtUpSeeder` in the last band; a seeder that adds another kind of mailed record has to mark it there too, or the next digest mails it to every demo account once `DEV_SMTP_HOST` is set (see [Running locally](../getting-started/running-locally.md#mail)).
 - **Depending on a seeder in the same band.** Order inside a band is not defined; what a seeder reads has to come from a strictly lower band.
 - **Changing the roster after `WAITING_LIST`.** Later bands read the members in parallel; adding or removing a member there breaks seeders running beside it.
 - **A seeder that writes rows directly** skips the events a service would raise, so notifications, counters or federation pushes the demo should show never appear.

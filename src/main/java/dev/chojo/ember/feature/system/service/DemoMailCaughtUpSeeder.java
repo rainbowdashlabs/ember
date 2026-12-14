@@ -17,7 +17,7 @@ import java.util.List;
  * Marks the seeded notifications and messages as already mailed.
  *
  * <p>The seed writes notifications and messages for every demo account. Left unmailed, the digests would mail all
- * of them on their next sweep, one mail per account, which is what a demo that sends mail through a test server
+ * of them on their next sweep, one mail per account, which is what a demo that sends mail through a dev mail server
  * must not do on every reset.
  */
 @Singleton

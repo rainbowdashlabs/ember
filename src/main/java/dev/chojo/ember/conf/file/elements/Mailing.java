@@ -95,9 +95,9 @@ public class Mailing {
     private int stationShare = 50;
 
     /**
-     * The server that carries all mail of the instance while it is set, for testing.
+     * The server that carries all mail of the instance while it is set, for development only.
      */
-    private TestMailServer testServer = new TestMailServer();
+    private DevMailServer devServer = new DevMailServer();
 
     public MailProviderType provider() {
         return provider;
@@ -110,8 +110,8 @@ public class Mailing {
     /**
      * The server that carries all mail of the instance while it has a host.
      */
-    public TestMailServer testServer() {
-        return testServer == null ? new TestMailServer() : testServer;
+    public DevMailServer devServer() {
+        return devServer == null ? new DevMailServer() : devServer;
     }
 
     public String apiKey() {
@@ -326,7 +326,7 @@ public class Mailing {
                 + senderName + '\'' + ", properties="
                 + properties.keySet() + ", dailySendLimit="
                 + dailySendLimit + ", stationShare="
-                + stationShare + ", testServer="
-                + testServer() + '}';
+                + stationShare + ", devServer="
+                + devServer() + '}';
     }
 }

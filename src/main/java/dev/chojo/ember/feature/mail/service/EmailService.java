@@ -114,11 +114,11 @@ public class EmailService implements TaskSource {
         this.templateRenderer = templateRenderer;
         this.readOnlyGuard = readOnlyGuard;
         var instanceChain = chainService.forInstance();
-        if (mailing.testServer().configured()) {
+        if (mailing.devServer().configured()) {
             log.warn(
-                    "Test mail server {}:{} carries all mail of the instance and every station",
-                    mailing.testServer().host(),
-                    mailing.testServer().port());
+                    "Dev mail server {}:{} carries all mail of the instance and every station",
+                    mailing.devServer().host(),
+                    mailing.devServer().port());
         } else if (instanceChain.isEmpty()) {
             log.warn(
                     "Mail service starting without a global mail provider; transactional emails will not be delivered until one is configured");
@@ -142,7 +142,7 @@ public class EmailService implements TaskSource {
             log.debug("Mail silence: dropped {} to={} subject={}", kind, to, subject);
             return true;
         }
-        if (demoConfig.enabled() && !mailing.testServer().configured()) {
+        if (demoConfig.enabled() && !mailing.devServer().configured()) {
             log.info("Demo mode: Suppressed {} to={} subject={}", kind, to, subject);
             return true;
         }

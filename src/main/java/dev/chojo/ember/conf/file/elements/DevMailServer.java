@@ -11,18 +11,19 @@ import dev.chojo.ocular.override.Overwrite;
 import dev.chojo.ocular.override.OverwritePrefix;
 
 /**
- * One SMTP server that carries every mail of the instance while it is set, for a test or demo instance.
+ * One SMTP server that carries every mail of the instance while it is set. It is meant for development and demo
+ * instances, not for production.
  *
  * <p>With a host set, the instance's providers and every station's providers are put aside and all mail goes
  * through this server, under the sender address given here and the display name it would otherwise carry. A
  * demo instance sends mail while it is set, which it otherwise never does. Its values are read from the
- * environment ({@code TEST_SMTP_HOST}, {@code TEST_SMTP_PORT}, {@code TEST_SMTP_ENCRYPTION},
- * {@code TEST_SMTP_USER}, {@code TEST_SMTP_PASSWORD}, {@code TEST_SMTP_SENDERADDRESS}) and never written back to
+ * environment ({@code DEV_SMTP_HOST}, {@code DEV_SMTP_PORT}, {@code DEV_SMTP_ENCRYPTION},
+ * {@code DEV_SMTP_USER}, {@code DEV_SMTP_PASSWORD}, {@code DEV_SMTP_SENDERADDRESS}) and never written back to
  * the configuration file.
  */
 @SuppressWarnings({"FieldCanBeLocal", "FieldMayBeFinal", "CanBeFinal"})
-@OverwritePrefix("TEST_SMTP")
-public class TestMailServer {
+@OverwritePrefix("DEV_SMTP")
+public class DevMailServer {
     @Overwrite(env = @Env, persist = false)
     private String host = "";
 
@@ -77,7 +78,7 @@ public class TestMailServer {
      */
     @Override
     public String toString() {
-        return "TestMailServer{host='" + host + "', port=" + port + ", encryption=" + encryption + ", user='" + user
+        return "DevMailServer{host='" + host + "', port=" + port + ", encryption=" + encryption + ", user='" + user
                 + "', passwordConfigured=" + !password.isBlank() + ", senderAddress='" + senderAddress + "'}";
     }
 }
