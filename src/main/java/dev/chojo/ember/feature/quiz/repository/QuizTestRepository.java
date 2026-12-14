@@ -466,6 +466,35 @@ public class QuizTestRepository {
                 .changed();
     }
 
+    /**
+     * Opens a handed in attempt again: its clock starts anew, its result and every grade of its answers are dropped,
+     * and the answers themselves stay so they can be changed. The phone it was bound to lets go of it.
+     *
+     * @return whether the attempt was handed in and is now being written again
+     */
+    public boolean reopenAttempt(int id) {
+        return query("""
+                WITH cleared AS (
+                    UPDATE quiz_test_answer
+                    SET points = NULL, graded = FALSE, ai_points = NULL, ai_reason = NULL,
+                        ai_beyond_samples = FALSE, ai_proposed_at = NULL, ai_parts = NULL
+                    WHERE attempt_id = :id
+                      AND EXISTS (SELECT 1 FROM quiz_test_attempt WHERE id = :id AND status <> 'IN_PROGRESS')
+                )
+                UPDATE quiz_test_attempt
+                SET status = 'IN_PROGRESS', started_at = now(), submitted_at = NULL, graded_at = NULL,
+                    graded_by = NULL, total_points = 0, link_token_hash = NULL
+                WHERE id = :id AND status <> 'IN_PROGRESS';""").single(call().bind("id", id)).update().changed();
+    }
+
+    /** Removes an attempt with its answers, so its member starts the test from the beginning. */
+    public boolean deleteAttempt(int id) {
+        return query("DELETE FROM quiz_test_attempt WHERE id = :id;")
+                .single(call().bind("id", id))
+                .update()
+                .changed();
+    }
+
     public void updateAttemptMaxPoints(int id, double maxPoints) {
         query("UPDATE quiz_test_attempt SET max_points = :max_points WHERE id = :id;")
                 .single(call().bind("id", id).bind("max_points", maxPoints))

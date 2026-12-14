@@ -162,6 +162,25 @@ public class QuizAttemptService {
         return submitted;
     }
 
+    /**
+     * Opens a handed in attempt again, so its member can change the answers and hand it in anew. The clock starts
+     * over and every grade is dropped, because the answers they were given for may change.
+     *
+     * @return whether the attempt was handed in and is now being written again
+     */
+    public boolean reopenAttempt(int attemptId) {
+        boolean reopened = testRepository.reopenAttempt(attemptId);
+        if (reopened) log.info("Reopened quiz attempt {}", attemptId);
+        return reopened;
+    }
+
+    /** Removes an attempt with its answers, so its member starts the test from the beginning. */
+    public boolean deleteAttempt(int attemptId) {
+        boolean deleted = testRepository.deleteAttempt(attemptId);
+        if (deleted) log.info("Deleted quiz attempt {}", attemptId);
+        return deleted;
+    }
+
     public boolean gradeAnswer(int answerId, double points) {
         boolean graded = testRepository.gradeAnswer(answerId, points);
         if (graded) {

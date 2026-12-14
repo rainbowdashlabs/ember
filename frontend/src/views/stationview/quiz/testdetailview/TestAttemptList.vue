@@ -26,6 +26,8 @@ const props = defineProps<{
   results?: AttemptResult[]
   /** Whether the reader may free an attempt from the device it was taken on by link. */
   canRelease?: boolean
+  /** Called once an attempt was opened again or deleted, so the attempts are read anew. */
+  onAttemptsChanged?: () => void | Promise<void>
 }>()
 
 const {t} = useI18n()
@@ -67,6 +69,8 @@ const gradedAttempts = computed(() =>
       :is-mobile="isMobile"
       :result-of="resultOf"
       :can-release="canRelease"
+      :can-manage="canReview"
+      :on-attempts-changed="onAttemptsChanged"
     />
 
     <AttemptListGroup
@@ -79,6 +83,8 @@ const gradedAttempts = computed(() =>
       :is-mobile="isMobile"
       :result-of="resultOf"
       :can-release="canRelease"
+      :can-manage="canReview"
+      :on-attempts-changed="onAttemptsChanged"
     />
   </div>
 </template>

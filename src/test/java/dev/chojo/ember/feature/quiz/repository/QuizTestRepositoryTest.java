@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.quiz.repository;
 
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.quiz.entity.AttemptStatus;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.QuizAnswerValue;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
@@ -316,6 +317,50 @@ class QuizTestRepositoryTest extends RepositoryTestBase {
         assertDoesNotThrow(() -> quizTestRepo.upsertAnswer(attempt.id(), questionId, null, answer, 0));
         var answers = quizTestRepo.findAnswers(attempt.id());
         assertFalse(answers.isEmpty());
+    }
+
+    /** A handed in and graded attempt opens again with its answers kept and every grade dropped. */
+    @Test
+    @Order(64)
+    void reopenAttemptKeepsAnswersAndDropsGrades() {
+        var attempt = quizTestRepo.findAttempt(testId, member.id()).orElseThrow();
+        quizTestRepo.submitAttempt(attempt.id());
+        quizTestRepo.gradeAnswer(
+                quizTestRepo.findAnswers(attempt.id()).getFirst().id(), 1.0);
+        quizTestRepo.gradeAttempt(attempt.id(), 1.0, member.id());
+
+        assertTrue(quizTestRepo.reopenAttempt(attempt.id()));
+
+        var reopened = quizTestRepo.findAttemptById(attempt.id()).orElseThrow();
+        assertEquals(AttemptStatus.IN_PROGRESS, reopened.status());
+        assertNull(reopened.submittedAt());
+        assertNull(reopened.gradedBy());
+        assertEquals(0.0, reopened.totalPoints());
+        var answers = quizTestRepo.findAnswers(attempt.id());
+        assertFalse(answers.isEmpty());
+        assertFalse(answers.getFirst().graded());
+        assertNull(answers.getFirst().points());
+    }
+
+    /** An attempt still being written has nothing to open again. */
+    @Test
+    @Order(67)
+    void reopenAttemptRefusesRunningAttempt() {
+        var attempt = quizTestRepo.findAttempt(testId, member.id()).orElseThrow();
+        assertFalse(quizTestRepo.reopenAttempt(attempt.id()));
+    }
+
+    /** A deleted attempt takes its answers along, so its member starts anew. */
+    @Test
+    @Order(68)
+    void deleteAttemptRemovesAnswers() {
+        var attempt = quizTestRepo.findAttempt(testId, member.id()).orElseThrow();
+
+        assertTrue(quizTestRepo.deleteAttempt(attempt.id()));
+
+        assertTrue(quizTestRepo.findAttemptById(attempt.id()).isEmpty());
+        assertTrue(quizTestRepo.findAnswers(attempt.id()).isEmpty());
+        assertFalse(quizTestRepo.deleteAttempt(attempt.id()));
     }
 
     @Test

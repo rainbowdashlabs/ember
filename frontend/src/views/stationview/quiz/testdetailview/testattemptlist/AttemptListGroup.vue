@@ -19,6 +19,7 @@ import {quiz} from '@/api'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import AttemptResultSummary from './AttemptResultSummary.vue'
+import AttemptActions from './AttemptActions.vue'
 import {QuizAttemptStatus} from '@/api/quiz'
 import type {CombinedResult, QuizTestAttempt} from '@/api/generated/schema'
 import type {MemberLike} from '@/components/input/select/memberOption'
@@ -35,6 +36,10 @@ const props = defineProps<{
   resultOf?: (attemptId: number) => CombinedResult | null
   /** Whether the reader may free an attempt from the device it was taken on by link. */
   canRelease?: boolean
+  /** Whether the reader may open attempts again and delete them. */
+  canManage?: boolean
+  /** Called once an attempt was opened again or deleted. */
+  onAttemptsChanged?: () => void | Promise<void>
 }>()
 
 /** The members whose attempt was freed from its device here, until the list is read again. */
@@ -90,6 +95,8 @@ function attemptPage(attemptId: number) {
               <SuccessBadge v-if="graded">{{ attemptStatusLabel(attempt.status) }}</SuccessBadge>
               <InfoBadge v-else-if="attempt.status === QuizAttemptStatus.SUBMITTED">{{ attemptStatusLabel(attempt.status) }}</InfoBadge>
               <SecondaryBadge v-else>{{ attemptStatusLabel(attempt.status) }}</SecondaryBadge>
+              <AttemptActions v-if="canManage" :attempt="attempt" :member-name="memberName(attempt.memberId)"
+                              :on-changed="onAttemptsChanged"/>
             </div>
             <PaperAttemptBadge v-if="attempt.onPaper"/>
             <BackgroundCountBadge v-else-if="attempt.backgroundCount > 0" :count="attempt.backgroundCount"/>
@@ -148,6 +155,8 @@ function attemptPage(attemptId: number) {
               <span v-if="graded && attempt.gradedBy" class="text-xs">
                 {{ t('quiz.evaluate.gradedBy') }}: {{ memberName(attempt.gradedBy) }}
               </span>
+              <AttemptActions v-if="canManage" :attempt="attempt" :member-name="memberName(attempt.memberId)"
+                              :on-changed="onAttemptsChanged"/>
             </div>
           </div>
         </NeutralContainer>

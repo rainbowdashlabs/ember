@@ -458,7 +458,11 @@ public enum QuizRefusal implements Refusal {
 
     /** Parts asked of the AI for a question type that cannot be written: a range turned round or beyond the type. */
     AI_GENERATION_SHAPE_UNFIT(
-            124, HttpStatus.BAD_REQUEST, "The numbers chosen for a question type do not fit, so nothing was started");
+            124, HttpStatus.BAD_REQUEST, "The numbers chosen for a question type do not fit, so nothing was started"),
+
+    /** An attempt to open again that is still being written. */
+    QUIZ_ATTEMPT_STILL_OPEN(
+            125, HttpStatus.CONFLICT, "This attempt is still being written, so there is nothing to open again");
 
     private final Definition definition;
 

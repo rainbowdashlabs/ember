@@ -1,5 +1,22 @@
 # Changelog
 
+## v26.28.5
+
+A handed in test attempt can be opened again or deleted from the test's results. While a test is written, answered questions are marked green.
+
+### New Features
+
+- **Open a test attempt again or delete it.** Each attempt in a test's results has a menu for reviewers. An attempt opened again keeps its answers, so the person changes them and hands it in anew. Its time limit starts over and all grading is dropped. A deleted attempt loses all its answers, and the test starts from the beginning.
+
+### Improvements
+
+- **Writing a test.** Answered questions are marked green in the overview of the questions. The button to hand in appears once every question was opened, and until then the number of questions not yet opened is shown.
+
+### Fixes
+
+- **Several answers in multiple choice tests.** In a test, a multiple choice question with only one correct option let only one option be ticked, unlike in training. Every option is now ticked on its own, so the question no longer gives away how many options are right.
+- **Points per correct answer for selected questions.** Setting the points per correct answer for several selected questions of a catalog changed only multiple choice questions. It now applies to every question type scored by parts.
+
 ## v26.28.4
 
 A test's practical part is chosen as a protocol, and the test starts its own run.

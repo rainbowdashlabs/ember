@@ -51387,6 +51387,13 @@
             }
           }
         }
+      },
+      "delete" : {
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
       }
     },
     "/api/v1/quiz/attempts/{id}/ai-grade" : {
@@ -51507,6 +51514,22 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/CombinedResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz/attempts/{id}/reopen" : {
+      "post" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizTestAttempt"
                 }
               }
             }
@@ -84215,12 +84238,9 @@
             "items" : {
               "$ref" : "#/components/schemas/ChoiceOptionView"
             }
-          },
-          "multiSelect" : {
-            "type" : "boolean"
           }
         },
-        "required" : [ "options", "multiSelect" ]
+        "required" : [ "options" ]
       },
       "MyAbsenceRequest" : {
         "type" : "object",

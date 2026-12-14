@@ -1,5 +1,22 @@
 # Änderungsprotokoll
 
+## v26.28.5
+
+Ein abgegebener Testdurchgang lässt sich in den Ergebnissen des Tests wieder öffnen oder löschen. Beim Schreiben eines Tests sind beantwortete Fragen grün markiert.
+
+### Neue Funktionen
+
+- **Testdurchgang wieder öffnen oder löschen.** Jeder Durchgang in den Ergebnissen eines Tests hat ein Menü für die Auswertung. Ein wieder geöffneter Durchgang behält seine Antworten, die Person ändert sie und gibt erneut ab. Die Zeit läuft dabei neu, und alle Bewertungen fallen weg. Ein gelöschter Durchgang verliert alle Antworten, und der Test beginnt von vorn.
+
+### Verbesserungen
+
+- **Einen Test schreiben.** Beantwortete Fragen sind in der Fragenübersicht grün markiert. Der Button zum Abgeben erscheint, sobald jede Frage einmal geöffnet wurde. Bis dahin steht dort, wie viele Fragen noch offen sind.
+
+### Fehlerbehebungen
+
+- **Mehrere Antworten bei Multiple Choice in Tests.** Hatte eine Multiple-Choice-Frage in einem Test nur eine richtige Option, ließ sich anders als im Training nur eine Option ankreuzen. Jetzt wird jede Option einzeln angekreuzt, und die Frage verrät nicht mehr, wie viele Optionen richtig sind.
+- **Punkte pro richtiger Antwort für ausgewählte Fragen.** Das Setzen der Punkte pro richtiger Antwort für mehrere ausgewählte Fragen eines Katalogs änderte nur Multiple-Choice-Fragen. Es gilt jetzt für jeden Fragetyp mit Teilpunkten.
+
 ## v26.28.4
 
 Der praktische Teil eines Tests wird als Prüfungsprotokoll gewählt, und der Test legt seinen Durchlauf selbst an.
