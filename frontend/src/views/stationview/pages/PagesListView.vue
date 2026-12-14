@@ -12,6 +12,8 @@ import Modal from '@/components/feedback/Modal.vue'
 import PagesListContent from './pageslistview/PagesListContent.vue'
 import PageVisibilityModal from './pageslistview/PageVisibilityModal.vue'
 import PageShareLinkBody from './pageslistview/PageShareLinkBody.vue'
+import RenamePublicSectionModal from './pageslistview/RenamePublicSectionModal.vue'
+import {siteEntries, topLevelOrderAfterMove} from './pageslistview/siteEntries'
 import {
     listPages,
     createPage,
@@ -22,11 +24,17 @@ import {
     replacePageShareLink,
     setLandingPage,
 } from '@/api/pageManage'
-import {StationPermission, type PageShareLinkResponse, type PageVisibility, type StationPage} from '@/api/generated/schema'
+import {listPublicSections, renamePublicSection, saveSiteOrder, setPublicSectionShown} from '@/api/publicSections'
+import {
+    StationPermission,
+    type PageShareLinkResponse,
+    type PageVisibility,
+    type PublicSectionResponse,
+    type StationPage,
+} from '@/api/generated/schema'
 import {useSession} from '@/composables/useSession'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
-import {moveWithin} from '@/util/reorder'
 import {describeFailure, FailureKind, type Failure} from '@/util/failure'
 
 const {t} = useI18n()
@@ -44,43 +52,19 @@ const newParentId = ref<string>('')
 
 const landingPageId = ref<number | null>(null)
 
-interface FlatPageEntry {
-    page: StationPage
-    depth: number
-}
+const sections = ref<PublicSectionResponse[]>([])
 
-const flatPages = computed<FlatPageEntry[]>(() => {
-    const result: FlatPageEntry[] = []
-    const pageMap = new Map<number | null, StationPage[]>()
-
-    for (const p of pages.value) {
-        const key = p.parentId
-        if (!pageMap.has(key)) pageMap.set(key, [])
-        pageMap.get(key)!.push(p)
-    }
-
-    function walk(parentId: number | null, depth: number) {
-        const children = pageMap.get(parentId) ?? []
-        children
-            .sort((a, b) => a.sortOrder - b.sortOrder)
-            .forEach(p => {
-                result.push({page: p, depth})
-                walk(p.id, depth + 1)
-            })
-    }
-
-    walk(null, 0)
-    return result
-})
+const entries = computed(() => siteEntries(pages.value, sections.value))
 
 const topLevelPages = computed(() =>
     pages.value.filter(p => p.parentId == null),
 )
 
 const {loading, failure: loadFailure, reload} = useAsyncLoader(async () => {
-    const result = await listPages()
+    const [result, builtIn] = await Promise.all([listPages(), listPublicSections()])
     pages.value = result.pages
     landingPageId.value = result.landingPageId
+    sections.value = builtIn
 })
 
 /** What the reader's last action ran into, kept apart from the list never having arrived. */
@@ -238,9 +222,45 @@ function navigateToEdit(page: StationPage) {
     router.push({name: 'page-editor', params: {id: page.id}})
 }
 
-function onReorder(fromIndex: number, toIndex: number) {
-    pages.value = moveWithin(flatPages.value, fromIndex, toIndex)
-        .map((entry, i) => ({...entry.page, sortOrder: i}))
+/**
+ * Saves the order of the top level after a drag and shows it at once. A page under another page keeps its place
+ * below its parent, so dragging one changes nothing.
+ */
+async function onReorder(fromIndex: number, toIndex: number) {
+    const order = topLevelOrderAfterMove(entries.value, fromIndex, toIndex)
+    if (!order) return
+    const before = {pages: pages.value, sections: sections.value}
+    const places = new Map(order.map((entry, index) => [entry.pageId ?? entry.section, index]))
+    pages.value = pages.value.map(page => places.has(page.id) ? {...page, sortOrder: places.get(page.id)!} : page)
+    sections.value = sections.value.map(section =>
+        places.has(section.section) ? {...section, sortOrder: places.get(section.section)!} : section)
+    if (await act(() => saveSiteOrder(order))) return
+    pages.value = before.pages
+    sections.value = before.sections
+}
+
+const renaming = ref<PublicSectionResponse | null>(null)
+const renameFailure = ref<Failure | null>(null)
+
+function openRename(entry: PublicSectionResponse) {
+    renameFailure.value = null
+    renaming.value = entry
+}
+
+async function onRename(entry: PublicSectionResponse, title: string) {
+    renameFailure.value = null
+    try {
+        await renamePublicSection(entry.section, title)
+    } catch (e) {
+        renameFailure.value = describeFailure(e, t)
+        return
+    }
+    renaming.value = null
+    await reload()
+}
+
+async function onSetSectionShown(entry: PublicSectionResponse, shown: boolean) {
+    await act(() => setPublicSectionShown(entry.section, shown))
 }
 
 </script>
@@ -256,7 +276,7 @@ function onReorder(fromIndex: number, toIndex: number) {
             :can-manage="canManage"
             :loading="loading"
             :failure="actionFailure ?? loadFailure"
-            :flat-pages="flatPages"
+            :entries="entries"
             :landing-page-id="landingPageId"
             :top-level-pages="topLevelPages"
             :delete-target="deleteTarget"
@@ -270,6 +290,15 @@ function onReorder(fromIndex: number, toIndex: number) {
             @set-landing="onSetLandingPage"
             @request-delete="requestDelete"
             @confirm-delete="confirmDelete"
+            @rename-section="openRename"
+            @set-section-shown="onSetSectionShown"
+        />
+
+        <RenamePublicSectionModal
+            :entry="renaming"
+            :failure="renameFailure"
+            @save="onRename"
+            @close="renaming = null"
         />
 
         <PageVisibilityModal

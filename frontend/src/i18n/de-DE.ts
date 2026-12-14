@@ -16815,6 +16815,14 @@ export default {
         visibilityPublic: 'Alle',
         visibilityPublicHint: 'Die Seite steht im Menü der Organisation und kann von Suchmaschinen gefunden werden.',
         setLandingPage: 'Als Startseite festlegen',
+        sections: {
+            builtIn: 'Eingebaute Seite',
+            hidden: 'Ausgeblendet',
+            hide: 'Auf der öffentlichen Seite ausblenden',
+            show: 'Auf der öffentlichen Seite zeigen',
+            rename: 'Umbenennen',
+            renameHint: 'Leer lassen für den üblichen Namen.',
+        },
         deleteConfirm: 'Möchtest du die Seite „{title}" wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.',
         contentType: {
             markdown: 'Text',

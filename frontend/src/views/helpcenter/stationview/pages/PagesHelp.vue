@@ -51,6 +51,11 @@ const {t} = useI18n()
       <p>{{ t('helpCenter.pages.landingText2') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.pages.builtInTitle')">
+      <p>{{ t('helpCenter.pages.builtInText') }}</p>
+      <p>{{ t('helpCenter.pages.builtInText2') }}</p>
+    </HelpSection>
+
     <HelpPermissionGuard :permissions="[StationPermission.PAGE_EDIT]" :label="t('helpCenter.permissionLabel.pageEdit')">
       <PageEditorSections/>
     </HelpPermissionGuard>
