@@ -94,12 +94,24 @@ public class Mailing {
     @Overwrite(env = @Env)
     private int stationShare = 50;
 
+    /**
+     * The server that carries all mail of the instance while it is set, for testing.
+     */
+    private TestMailServer testServer = new TestMailServer();
+
     public MailProviderType provider() {
         return provider;
     }
 
     public MailSettings smtp() {
         return smtp;
+    }
+
+    /**
+     * The server that carries all mail of the instance while it has a host.
+     */
+    public TestMailServer testServer() {
+        return testServer == null ? new TestMailServer() : testServer;
     }
 
     public String apiKey() {
@@ -314,6 +326,7 @@ public class Mailing {
                 + senderName + '\'' + ", properties="
                 + properties.keySet() + ", dailySendLimit="
                 + dailySendLimit + ", stationShare="
-                + stationShare + '}';
+                + stationShare + ", testServer="
+                + testServer() + '}';
     }
 }

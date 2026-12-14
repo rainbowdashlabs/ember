@@ -114,7 +114,12 @@ public class EmailService implements TaskSource {
         this.templateRenderer = templateRenderer;
         this.readOnlyGuard = readOnlyGuard;
         var instanceChain = chainService.forInstance();
-        if (instanceChain.isEmpty()) {
+        if (mailing.testServer().configured()) {
+            log.warn(
+                    "Test mail server {}:{} carries all mail of the instance and every station",
+                    mailing.testServer().host(),
+                    mailing.testServer().port());
+        } else if (instanceChain.isEmpty()) {
             log.warn(
                     "Mail service starting without a global mail provider; transactional emails will not be delivered until one is configured");
         } else {
@@ -126,6 +131,22 @@ public class EmailService implements TaskSource {
                     first.senderAddress(),
                     first.dailySendLimit());
         }
+    }
+
+    /**
+     * Whether a mail is dropped instead of queued: inside {@link MailSilence}, and on a demo instance unless a test
+     * server is set to carry its mail.
+     */
+    private boolean suppressed(String kind, String to, String subject) {
+        if (MailSilence.active()) {
+            log.debug("Mail silence: dropped {} to={} subject={}", kind, to, subject);
+            return true;
+        }
+        if (demoConfig.enabled() && !mailing.testServer().configured()) {
+            log.info("Demo mode: Suppressed {} to={} subject={}", kind, to, subject);
+            return true;
+        }
+        return false;
     }
 
     private void runCleanup() {
@@ -343,10 +364,7 @@ public class EmailService implements TaskSource {
      * configured its own outbound relay.
      */
     public void queueStationEmail(int stationId, String to, String subject, String htmlBody) {
-        if (demoConfig.enabled()) {
-            log.info("Demo mode: Suppressed station email to={} subject={}", to, subject);
-            return;
-        }
+        if (suppressed("station email", to, subject)) return;
         queueRepository.enqueue(to, subject, htmlBody, stationId);
         log.debug("Station {} email queued to={} subject={}", stationId, to, subject);
     }
@@ -383,10 +401,7 @@ public class EmailService implements TaskSource {
                 locale,
                 Map.of("kindLabel", kindLabel, "reference", reference, "holderName", holderName));
         String body = loadTemplate("finance-document.html", locale, vars);
-        if (demoConfig.enabled()) {
-            log.info("Demo mode: Suppressed finance document mail to={} subject={}", to, subject);
-            return;
-        }
+        if (suppressed("finance document mail", to, subject)) return;
         queueRepository.enqueueWithAttachments(to, subject, body, List.of(attachment), stationId);
         log.debug("Station {} finance document queued to={}", stationId, to);
     }
@@ -435,10 +450,7 @@ public class EmailService implements TaskSource {
      * recognise, so what it sends carries the instance's.
      */
     public void queueInstanceEmail(String to, String subject, String htmlBody) {
-        if (demoConfig.enabled()) {
-            log.info("Demo mode: Suppressed instance email to={} subject={}", to, subject);
-            return;
-        }
+        if (suppressed("instance email", to, subject)) return;
         queueRepository.enqueue(to, subject, htmlBody, null);
         log.debug("Instance email queued to={} subject={}", to, subject);
     }
@@ -1204,10 +1216,7 @@ public class EmailService implements TaskSource {
 
     /** The same, for a mail that carries files, which are queued with it. */
     private void enqueueGlobal(String to, String subject, String htmlBody, List<MailAttachment> attachments) {
-        if (demoConfig.enabled()) {
-            log.info("Demo mode: Suppressed email to={} subject={}", to, subject);
-            return;
-        }
+        if (suppressed("email", to, subject)) return;
         if (currentGlobalProvider() == null) {
             log.warn(
                     "Mail is not configured; queueing email to={} subject={} until a mail provider is set up",

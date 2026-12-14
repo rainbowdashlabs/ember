@@ -574,6 +574,7 @@ import dev.chojo.ember.feature.system.service.DemoInventorySeeder;
 import dev.chojo.ember.feature.system.service.DemoKnowledgeBaseSeeder;
 import dev.chojo.ember.feature.system.service.DemoLendingSeeder;
 import dev.chojo.ember.feature.system.service.DemoLostAndFoundSeeder;
+import dev.chojo.ember.feature.system.service.DemoMailCaughtUpSeeder;
 import dev.chojo.ember.feature.system.service.DemoMemberSeeder;
 import dev.chojo.ember.feature.system.service.DemoMirrorStationSeeder;
 import dev.chojo.ember.feature.system.service.DemoNewsSeeder;
@@ -957,6 +958,7 @@ public class EmberModule extends AbstractModule {
 
         Multibinder<DemoSeeder> demoSeederBinder = Multibinder.newSetBinder(binder(), DemoSeeder.class);
         demoSeederBinder.addBinding().to(DemoStationSeeder.class);
+        demoSeederBinder.addBinding().to(DemoMailCaughtUpSeeder.class);
         demoSeederBinder.addBinding().to(DemoMemberSeeder.class);
         demoSeederBinder.addBinding().to(DemoMirrorStationSeeder.class);
         demoSeederBinder.addBinding().to(DemoEventSeeder.class);

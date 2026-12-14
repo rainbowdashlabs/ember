@@ -35,6 +35,9 @@ import java.util.Optional;
  * providers come first and the instance's follow as the last entries, so a station that has taken
  * its outgoing mail into its own hands keeps it there, and its post leaves under the instance's
  * sender only when its own providers are spent and the instance agreed to carry it.
+ *
+ * <p>While a test server is configured, both lists are that server alone: the instance's mail and every
+ * station's mail go through it, the stations' under their own sender names, without a daily limit.
  */
 @Singleton
 public class MailChainService {
@@ -64,6 +67,9 @@ public class MailChainService {
      * its place in the list.
      */
     public List<MailChainEntry> forInstance() {
+        if (mailing.testServer().configured()) {
+            return List.of(testServerEntry(mailing.senderName()).asInstanceProvider(0));
+        }
         List<MailChainEntry> chain = new ArrayList<>();
         int position = 0;
         for (var entry : mailing.providers()) {
@@ -98,6 +104,12 @@ public class MailChainService {
      */
     public List<MailChainEntry> forStation(int stationId) {
         var sender = senderRepository.find(stationId).orElse(null);
+        if (mailing.testServer().configured()) {
+            return List.of(
+                    sender == null
+                            ? testServerEntry(mailing.senderName())
+                            : testServerEntry(sender.name()).sendingAs(sender.name(), sender.replyTo()));
+        }
         List<MailChainEntry> chain = new ArrayList<>(own(stationId, sender));
         if (sender == null || grantRepository.find(stationId).isEmpty()) return chain;
         for (var entry : forInstance()) {
@@ -151,6 +163,28 @@ public class MailChainService {
     public Optional<MailChainEntry> at(List<MailChainEntry> chain, int position) {
         if (position < 0 || position >= chain.size()) return Optional.empty();
         return Optional.of(chain.get(position));
+    }
+
+    /**
+     * The configured test server as the only entry of a list, sending under the given display name.
+     */
+    private MailChainEntry testServerEntry(String senderName) {
+        var server = mailing.testServer();
+        return new MailChainEntry(
+                0,
+                MailProviderType.SMTP,
+                server.host(),
+                server.port(),
+                server.encryption(),
+                server.user(),
+                server.password(),
+                "",
+                server.senderAddress(),
+                senderName,
+                2,
+                0,
+                "Test server",
+                "");
     }
 
     /**

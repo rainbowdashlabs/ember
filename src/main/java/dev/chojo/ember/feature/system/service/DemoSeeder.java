@@ -100,6 +100,12 @@ public interface DemoSeeder {
     int VIDEO_CASES = 110;
 
     /**
+     * Marks everything seeded as already mailed. After every other band, so nothing seeded is left for
+     * the digests to mail.
+     */
+    int MAILS_CAUGHT_UP = 120;
+
+    /**
      * The band this seeder belongs to. Lower values run first; equal values run in parallel.
      *
      * @return the order value

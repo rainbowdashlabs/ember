@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.mail.service;
 
 import dev.chojo.ember.conf.file.elements.MailProviderEntry;
 import dev.chojo.ember.conf.file.elements.Mailing;
+import dev.chojo.ember.conf.file.elements.TestMailServer;
 import dev.chojo.ember.feature.mail.entity.MailChainEntry;
 import dev.chojo.ember.feature.mail.entity.SmtpEncryption;
 import dev.chojo.ember.feature.mail.repository.InstanceMailGrantRepository;
@@ -289,5 +290,29 @@ class MailChainServiceTest extends RepositoryTestBase {
         assertEquals(0, service.at(chain, 0).orElseThrow().position());
         assertTrue(service.at(chain, chain.size()).isEmpty(), "past the end there is nothing left to try");
         assertTrue(service.at(chain, -1).isEmpty());
+    }
+
+    /**
+     * A test server takes the place of every list: the instance's and each station's, granted or not, so all
+     * mail of the instance lands in one place, without a daily limit.
+     */
+    @Test
+    void aTestServerCarriesEveryMail() {
+        var mailing = new Mailing();
+        setField(mailing, "providers", List.of(instanceProvider(MailProviderType.BREVO)));
+        var server = new TestMailServer();
+        setField(server, "host", "mailpit");
+        setField(mailing, "testServer", server);
+        var chains = new MailChainService(mailing, providers, new ProviderSecretRepository(), grants, senders);
+
+        var instance = chains.forInstance();
+        var ofStation = chains.forStation(station.id());
+
+        assertEquals(1, instance.size());
+        assertEquals("mailpit", instance.getFirst().smtpHost());
+        assertEquals(1025, instance.getFirst().smtpPort());
+        assertEquals(1, ofStation.size());
+        assertEquals("mailpit", ofStation.getFirst().smtpHost());
+        assertEquals(0, ofStation.getFirst().dailySendLimit());
     }
 }
