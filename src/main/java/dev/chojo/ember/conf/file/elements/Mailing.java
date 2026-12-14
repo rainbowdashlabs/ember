@@ -94,12 +94,24 @@ public class Mailing {
     @Overwrite(env = @Env)
     private int stationShare = 50;
 
+    /**
+     * The server that carries all mail of the instance while it is set, for development only.
+     */
+    private DevMailServer devServer = new DevMailServer();
+
     public MailProviderType provider() {
         return provider;
     }
 
     public MailSettings smtp() {
         return smtp;
+    }
+
+    /**
+     * The server that carries all mail of the instance while it has a host.
+     */
+    public DevMailServer devServer() {
+        return devServer == null ? new DevMailServer() : devServer;
     }
 
     public String apiKey() {
@@ -314,6 +326,7 @@ public class Mailing {
                 + senderName + '\'' + ", properties="
                 + properties.keySet() + ", dailySendLimit="
                 + dailySendLimit + ", stationShare="
-                + stationShare + '}';
+                + stationShare + ", devServer="
+                + devServer() + '}';
     }
 }

@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.mail.service;
 
+import dev.chojo.ember.conf.file.elements.Demo;
 import dev.chojo.ember.conf.file.elements.Mailing;
 import dev.chojo.ember.feature.mail.entity.MailChainEntry;
 import dev.chojo.ember.feature.mail.entity.SmtpEncryption;
@@ -47,7 +48,8 @@ class MailRetryServiceTest extends RepositoryTestBase {
                 providers,
                 new ProviderSecretRepository(),
                 new InstanceMailGrantRepository(),
-                new StationMailSenderRepository());
+                new StationMailSenderRepository(),
+                new Demo());
         service = new MailRetryService(queue, chainService);
         single = stationRepo.create("Retry Station Single");
         chained = stationRepo.create("Retry Station Chained");

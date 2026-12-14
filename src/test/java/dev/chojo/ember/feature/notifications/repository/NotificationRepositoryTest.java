@@ -112,6 +112,18 @@ class NotificationRepositoryTest extends RepositoryTestBase {
         assertFalse(waitingIds().contains(notificationId));
     }
 
+    @Test
+    @Order(63)
+    void markAllEmailed() {
+        var data = NotificationData.of(new NotificationParams.NewNews("Alle gemailt", null, null));
+        var waiting = create(member.id(), NotificationType.NEW_NEWS, data);
+        assertTrue(waitingIds().contains(waiting.id()));
+
+        notificationRepo.markAllEmailed();
+
+        assertTrue(waitingIds().isEmpty());
+    }
+
     private static List<Integer> waitingIds() {
         return notificationRepo.findWaitingForDigest().stream()
                 .map(item -> item.notification().id())

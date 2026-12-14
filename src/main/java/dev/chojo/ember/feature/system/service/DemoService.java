@@ -13,6 +13,7 @@ import dev.chojo.ember.auth.PasswordHasher;
 import dev.chojo.ember.conf.file.elements.Database;
 import dev.chojo.ember.conf.file.elements.Demo;
 import dev.chojo.ember.feature.cluster.repository.ClusterRepository;
+import dev.chojo.ember.feature.mail.service.MailSilence;
 import dev.chojo.ember.feature.members.service.MemberLookupService;
 import dev.chojo.ember.feature.members.service.MemberNameResolver;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -315,14 +316,14 @@ public class DemoService implements TaskSource {
     }
 
     /**
-     * Runs one seeder and names it in the log when it fails. The failure travels on to the caller as it
+     * Runs one seeder without the mail it would queue, and names it in the log when it fails. The failure travels on to the caller as it
      * is, but only its message reaches the answer of a reset, and a refusal such as "this piece is
      * already on another movement" alone does not show which of the seeders running side by side
      * raised it.
      */
     private static void seedLogged(DemoSeeder seeder, DemoRunContext run) {
         try {
-            seeder.seed(run);
+            MailSilence.run(() -> seeder.seed(run));
         } catch (RuntimeException e) {
             log.error("Demo: Seeder {} failed", seeder.getClass().getSimpleName(), e);
             throw e;
