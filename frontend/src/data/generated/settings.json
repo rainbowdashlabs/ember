@@ -163,6 +163,30 @@
   "env" : "MAILING_STATIONSHARE",
   "default" : "50"
 }, {
+  "configKey" : "mailing.devServer.host",
+  "env" : "DEV_SMTP_HOST",
+  "default" : "-"
+}, {
+  "configKey" : "mailing.devServer.port",
+  "env" : "DEV_SMTP_PORT",
+  "default" : "1025"
+}, {
+  "configKey" : "mailing.devServer.encryption",
+  "env" : null,
+  "default" : "NONE"
+}, {
+  "configKey" : "mailing.devServer.user",
+  "env" : "DEV_SMTP_USER",
+  "default" : "-"
+}, {
+  "configKey" : "mailing.devServer.password",
+  "env" : "DEV_SMTP_PASSWORD",
+  "default" : "-"
+}, {
+  "configKey" : "mailing.devServer.senderAddress",
+  "env" : "DEV_SMTP_SENDERADDRESS",
+  "default" : "ember@localhost"
+}, {
   "configKey" : "auth.tokenBytes",
   "env" : "AUTH_TOKENBYTES",
   "default" : "32"
