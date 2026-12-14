@@ -119,18 +119,16 @@ export function useQuizAnswers(
     }
   }
 
-  function setMCAnswer(optionIndex: number, isMulti: boolean) {
+  /**
+   * Ticks an option or takes the tick away again. Every option is ticked on its own, as in training, so a sheet
+   * shows nothing of how many options are right.
+   */
+  function toggleMCOption(optionIndex: number) {
     const parsed = currentAnswerParsed.value
-    let selected: number[] = Array.isArray(parsed.selected) ? [...parsed.selected] : []
-
-    if (isMulti) {
-      const idx = selected.indexOf(optionIndex)
-      if (idx >= 0) selected.splice(idx, 1)
-      else selected.push(optionIndex)
-    } else {
-      selected = [optionIndex]
-    }
-
+    const selected: number[] = Array.isArray(parsed.selected) ? [...parsed.selected] : []
+    const idx = selected.indexOf(optionIndex)
+    if (idx >= 0) selected.splice(idx, 1)
+    else selected.push(optionIndex)
     currentAnswer.value = JSON.stringify({ selected })
   }
 
@@ -195,7 +193,7 @@ export function useQuizAnswers(
     hydrate,
     autoSaveCurrentAnswer,
     saveAll,
-    setMCAnswer,
+    toggleMCOption,
     setFillBlankGap,
     setFreeAnswer,
     setConnectPair,

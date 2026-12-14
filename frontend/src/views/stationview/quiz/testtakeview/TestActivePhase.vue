@@ -9,6 +9,7 @@ import IconButton from '@/components/button/IconButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import SuccessButton from '@/components/button/SuccessButton.vue'
+import MutedText from '@/components/typography/MutedText.vue'
 import TestQuestionCard from './TestQuestionCard.vue'
 import type { QuizQuestionRead, QuizTestAttemptQuestion } from '@/api/generated/schema'
 import type { LabelAnswer } from '@/components/quiz/questioncard/questioninputcard/imagelabelinput/imageLabel'
@@ -18,7 +19,10 @@ const props = defineProps<{
   sortedQuestions: QuizTestAttemptQuestion[]
   currentIndex: number
   totalQuestions: number
-  answers: Map<number, string>
+  /** The questions that carry an answer, by question id. */
+  answered: ReadonlySet<number>
+  /** How many questions were not opened yet; the sheet is handed in only once none is left. */
+  unseenCount: number
   timerDisplay: string
   timerExpired: boolean
   isFirstQuestion: boolean
@@ -41,7 +45,7 @@ const emit = defineEmits<{
   prev: []
   next: []
   submit: []
-  setMCAnswer: [optionIndex: number, isMulti: boolean]
+  toggleMCOption: [optionIndex: number]
   setFillBlankGap: [gapIndex: number, value: string]
   setFreeAnswer: [text: string]
   setConnectPair: [leftIndex: number, rightValue: string]
@@ -76,8 +80,9 @@ const { t } = useI18n()
       class="w-7 h-7 rounded-full text-xs font-medium transition-colors"
       :class="{
         'bg-primary text-primary-text': idx === props.currentIndex,
-        'bg-primary/20 text-primary': idx !== props.currentIndex && props.answers.has(q.questionId) && props.answers.get(q.questionId) !== '',
-        'bg-bg-light-accent dark:bg-bg-dark-accent text-(--text-muted)': idx !== props.currentIndex && (!props.answers.has(q.questionId) || props.answers.get(q.questionId) === ''),
+        'ring-2 ring-success': idx === props.currentIndex && props.answered.has(q.questionId),
+        'bg-success text-success-text': idx !== props.currentIndex && props.answered.has(q.questionId),
+        'bg-bg-light-accent dark:bg-bg-dark-accent text-(--text-muted)': idx !== props.currentIndex && !props.answered.has(q.questionId),
       }"
       @click="emit('navigate', idx)"
     >
@@ -95,7 +100,7 @@ const { t } = useI18n()
     :picture-src-of="props.pictureSrcOf ?? null"
     :connect-right-items="props.connectRightItems"
     :mc-display-order="props.mcDisplayOrder"
-    @set-m-c-answer="(i, m) => emit('setMCAnswer', i, m)"
+    @toggle-m-c-option="(i) => emit('toggleMCOption', i)"
     @set-fill-blank-gap="(i, v) => emit('setFillBlankGap', i, v)"
     @set-free-answer="(v) => emit('setFreeAnswer', v)"
     @set-connect-pair="(i, v) => emit('setConnectPair', i, v)"
@@ -112,9 +117,12 @@ const { t } = useI18n()
       {{ t('quiz.attempt.prev') }}
     </SecondaryButton>
 
-    <SuccessButton :icon="['fas', 'paper-plane']" @click="emit('submit')">
+    <SuccessButton v-if="props.unseenCount === 0" :icon="['fas', 'paper-plane']" @click="emit('submit')">
       {{ t('quiz.attempt.submit') }}
     </SuccessButton>
+    <MutedText v-else size="sm" data-testid="submit-after-all-seen">
+      {{ t('quiz.attempt.submitAfterAllSeen', {count: props.unseenCount}) }}
+    </MutedText>
 
     <SecondaryButton :disabled="props.isLastQuestion" @click="emit('next')">
       {{ t('quiz.attempt.next') }}

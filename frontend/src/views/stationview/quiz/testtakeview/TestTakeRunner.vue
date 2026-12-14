@@ -14,6 +14,7 @@ import { useQuizAnswers } from './useQuizAnswers'
 import { useQuizTimer } from './useQuizTimer'
 import { useQuizQuestionOptions } from './useQuizQuestionOptions'
 import { useBackgroundCount } from './useBackgroundCount'
+import { isAnswered } from './answeredQuestions'
 import type { TakeSheet, TakeSource } from './takeSource'
 import type { QuizQuestionRead } from '@/api/generated/schema'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
@@ -24,6 +25,9 @@ import { describeFailure } from '@/util/failure'
  * handed in at the end or when the time runs out. Where the sheet comes from and where its answers go is the
  * source's business, so the reader's own session and a device that picked a name on a test link write the same
  * way. Every switch of the page to the background while the sheet is being written is counted.
+ *
+ * <p>The sheet can only be handed in once every question was opened, so no page of it is left unseen by accident.
+ * A sheet opened again counts its answered questions as seen; the rest have to be opened once more.
  */
 const props = defineProps<{
   source: TakeSource
@@ -62,6 +66,21 @@ const currentQuestionDetail = computed(() => {
 
 const attemptId = computed(() => attempt.value?.id ?? null)
 const currentQuestionId = computed(() => currentQuestion.value?.questionId ?? null)
+
+const seen = ref<ReadonlySet<number>>(new Set())
+
+function markSeen(questionId: number | null) {
+  if (questionId === null || seen.value.has(questionId)) return
+  seen.value = new Set([...seen.value, questionId])
+}
+
+function answeredOn(questionId: number): boolean {
+  return isAnswered(questionData.value.get(questionId)?.quizQuestionType, answers.value.get(questionId), seen.value.has(questionId))
+}
+
+const answered = computed<ReadonlySet<number>>(() =>
+  new Set(sortedQuestions.value.map(q => q.questionId).filter(answeredOn)))
+const unseenCount = computed(() => sortedQuestions.value.filter(q => !seen.value.has(q.questionId)).length)
 const timeLimit = computed(() => sheet.value?.timeLimit ?? null)
 const attemptStartedAt = computed(() => attempt.value?.startedAt ?? null)
 
@@ -76,7 +95,7 @@ const {
   hydrate: hydrateAnswers,
   autoSaveCurrentAnswer,
   saveAll: saveAllAnswers,
-  setMCAnswer,
+  toggleMCOption,
   setFillBlankGap,
   setFreeAnswer,
   setConnectPair,
@@ -108,6 +127,7 @@ function navigateToQuestion(index: number) {
   if (index >= 0 && index < totalQuestions.value) {
     autoSaveCurrentAnswer()
     currentIndex.value = index
+    markSeen(currentQuestionId.value)
   }
 }
 
@@ -154,6 +174,8 @@ const { loading, failure } = useAsyncLoader(async () => {
   questionData.value = loaded.questions
   submitted.value = Boolean(loaded.detail.attempt.submittedAt)
   hydrateAnswers(loaded.detail, loaded.questions)
+  sortedQuestions.value.filter(q => answeredOn(q.questionId)).forEach(q => markSeen(q.questionId))
+  markSeen(currentQuestionId.value)
   emit('loaded', loaded)
   if (!submitted.value) startTimer()
 })
@@ -171,7 +193,8 @@ const { loading, failure } = useAsyncLoader(async () => {
       :sorted-questions="sortedQuestions"
       :current-index="currentIndex"
       :total-questions="totalQuestions"
-      :answers="answers"
+      :answered="answered"
+      :unseen-count="unseenCount"
       :timer-display="timerDisplay"
       :timer-expired="timerExpired"
       :is-first-question="isFirstQuestion"
@@ -189,7 +212,7 @@ const { loading, failure } = useAsyncLoader(async () => {
       @prev="goPrev"
       @next="goNext"
       @submit="confirmSubmit"
-      @set-m-c-answer="setMCAnswer"
+      @toggle-m-c-option="toggleMCOption"
       @set-fill-blank-gap="setFillBlankGap"
       @set-free-answer="setFreeAnswer"
       @set-connect-pair="setConnectPair"

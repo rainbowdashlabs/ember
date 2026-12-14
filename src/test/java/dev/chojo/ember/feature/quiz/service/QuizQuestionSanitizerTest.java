@@ -112,14 +112,12 @@ class QuizQuestionSanitizerTest {
 
         assertEquals(2, view.options().size());
         assertEquals("A", view.options().getFirst().text());
-        assertFalse(view.multiSelect());
         assertEquals(
-                "{\"options\":[{\"text\":\"A\"},{\"text\":\"B\"}],\"multiSelect\":false}",
-                json(QuizQuestionType.MULTIPLE_CHOICE, config));
+                "{\"options\":[{\"text\":\"A\"},{\"text\":\"B\"}]}", json(QuizQuestionType.MULTIPLE_CHOICE, config));
     }
 
     @Test
-    void multipleChoiceReportsMultiSelectWhenMoreThanOneOptionIsCorrect() {
+    void multipleChoiceHoldsNothingOnHowManyOptionsAreCorrect() {
         var config = new QuestionConfig.MultipleChoice(
                 List.of(
                         new QuestionConfig.MultipleChoice.ChoiceOption("A", true),
@@ -127,18 +125,14 @@ class QuizQuestionSanitizerTest {
                 1);
 
         assertEquals(
-                "{\"options\":[{\"text\":\"A\"},{\"text\":\"B\"}],\"multiSelect\":true}",
-                json(QuizQuestionType.MULTIPLE_CHOICE, config));
+                "{\"options\":[{\"text\":\"A\"},{\"text\":\"B\"}]}", json(QuizQuestionType.MULTIPLE_CHOICE, config));
     }
 
     @Test
     void multipleChoiceFallsBackToEmptyOptions() {
         assertEquals(
-                "{\"options\":[],\"multiSelect\":false}",
-                json(QuizQuestionType.MULTIPLE_CHOICE, new QuestionConfig.MultipleChoice(null, 1)));
-        assertEquals(
-                "{\"options\":[],\"multiSelect\":false}",
-                json(QuizQuestionType.MULTIPLE_CHOICE, new QuestionConfig.Unknown()));
+                "{\"options\":[]}", json(QuizQuestionType.MULTIPLE_CHOICE, new QuestionConfig.MultipleChoice(null, 1)));
+        assertEquals("{\"options\":[]}", json(QuizQuestionType.MULTIPLE_CHOICE, new QuestionConfig.Unknown()));
     }
 
     @Test

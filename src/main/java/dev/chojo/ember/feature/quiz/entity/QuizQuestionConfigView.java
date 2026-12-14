@@ -25,11 +25,11 @@ public sealed interface QuizQuestionConfigView {
     record EmptyView() implements QuizQuestionConfigView {}
 
     /**
-     * @param options     the selectable options, stripped of their correct marker
-     * @param multiSelect whether more than one option is correct, so the renderer can
-     *                    offer checkboxes instead of radio buttons
+     * Every option is ticked on its own, so the view holds nothing on how many of them are correct.
+     *
+     * @param options the selectable options, stripped of their correct marker
      */
-    record MultipleChoiceView(List<ChoiceOptionView> options, boolean multiSelect) implements QuizQuestionConfigView {
+    record MultipleChoiceView(List<ChoiceOptionView> options) implements QuizQuestionConfigView {
 
         /**
          * @param text the option label
