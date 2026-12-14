@@ -941,6 +941,14 @@ volumes:
                         attempts: 'Wie oft dieser Anbieter versucht wird, bevor der nächste übernimmt.',
                         sweegoWebhookSecret: 'Signaturschlüssel, den Sweego für seinen Webhook ausgibt. Ist er gesetzt, prüft Ember jede Rückmeldung von Sweego damit.',
                         stationShare: 'Wie viel Prozent vom Tageslimit jedes Mailanbieters der Instanz alle Organisationen zusammen nutzen dürfen, denen die Verwaltung die Anbieter der Instanz freigegeben hat. Der Rest bleibt für die Mails der Instanz selbst frei. Anbieter ohne Tageslimit begrenzt das nicht. Standard ist 50.',
+                        devServer: {
+                            host: 'SMTP-Server, über den eine Entwicklungs- oder Demo-Instanz alle Mails schickt, statt über die eingerichteten Mailanbieter. Auf anderen Instanzen wird er nicht genutzt. Leer schaltet ihn ab.',
+                            port: 'Port dieses Servers.',
+                            encryption: 'Wie die Verbindung zu diesem Server gesichert ist: NONE, STARTTLS oder IMPLICIT_TLS.',
+                            user: 'Benutzername für diesen Server, falls er eine Anmeldung verlangt.',
+                            password: 'Passwort für diesen Server, falls er eine Anmeldung verlangt.',
+                            senderAddress: 'Absenderadresse aller Mails über diesen Server.',
+                        },
                     },
                     auth: {
                         tokenBytes: 'Länge der generierten Sicherheits-Token in Bytes. Ein höherer Wert ist sicherer, aber 32 Bytes sind bereits sehr sicher.',
