@@ -25,6 +25,7 @@ import FieldLabel from '@/components/typography/FieldLabel.vue'
 import FieldHint from '@/components/typography/FieldHint.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import {convertTargetsFor, PICTURE_TYPES} from './convertTargets'
+import {takesPointsPerCorrect} from './questionsection/questionDefaultConfig'
 
 const {t} = useI18n()
 
@@ -77,15 +78,14 @@ const {running: processing, failure: executeFailure, run: runExecute} = useAsync
     }
   } else if (props.action === 'pointsPerCorrect') {
     for (const q of targets) {
-      if (q.quizQuestionType !== QuizQuestionType.MULTIPLE_CHOICE) continue
       done++; progress.value = `${done}/${targets.length}`
+      if (!takesPointsPerCorrect(q.quizQuestionType)) continue
       const config = parseConfig(q)
       config.pointsPerCorrect = batchPointsPerCorrect.value
-      const correctCount = ((config.options as {correct: boolean}[]) || []).filter(o => o.correct).length
       await quiz.updateQuestion(q.id, {
         title: q.title, description: q.description, categoryId: q.categoryId,
-        quizQuestionType: q.quizQuestionType, points: correctCount * batchPointsPerCorrect.value,
-        autoPoints: true, config, imageUrl: q.imageUrl,
+        quizQuestionType: q.quizQuestionType, points: q.points,
+        autoPoints: q.autoPoints, config, imageUrl: q.imageUrl,
       })
     }
   } else if (props.action === 'setCategory') {

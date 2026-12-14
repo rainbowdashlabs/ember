@@ -46,6 +46,7 @@ defineProps<{
       <FieldLabel>{{ t('quiz.questions.config.pointsPerCorrect') }}</FieldLabel>
       <DecimalInput v-model="pointsPerCorrect" step="0.5" class="w-20"/>
     </div>
+    <MutedText tag="p" size="sm">{{ t('quiz.batch.pointsPerCorrectSkipsHint') }}</MutedText>
   </template>
   <template v-else-if="action === 'setCategory'">
     <SelectInput v-model="categoryId">
