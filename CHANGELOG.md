@@ -51,12 +51,15 @@ Organisations keep their finances in Ember: accounts, bookings, invoices and bud
 - **Placeholders and questions in document templates.** Placeholders show as labelled chips in every text of a template, including titles, file names, PDF fields and form fields. Two functions combine placeholders: one prints the first value that is present, the other joins all present values with a separator. The member, both guardians, the issuer and whoever creates a document share one set of placeholders: names, birth date, age, member since, member type, email address, gender, pronouns and a salutation such as "Mr" or "Ms". An empty value takes the blank after it along, so a missing salutation leaves no gap before the name. Questions no text uses any more can be removed in one step. Placeholders that share a name show where they come from, and every full name reads "First and last name".
 
 - **Start and end fields work alike everywhere.** Appointments, event groups, attendance sheets, forms and quiz tests ask for a start and an end in the same way. An empty end takes the start, a changed start moves the end along, and an end before the start is pointed out.
+- **Built-in pages in the page list.** Calendar, wiki, blog, waiting list, rental and seal appear in the page list among the organisation's own pages. They can be moved and renamed there. The public site shows them in that order and under that name. An eye shows or hides each of them on the public site. The seal stays visible while the organisation seals documents.
 
 ### Changes
 
 - **Station becomes organisation.** The interface, the help center, mails and notifications use the word organisation instead of station, since Ember is also used by support associations and other bodies. The organisation pages moved from `/station` to `/org`, the public pages from `/public/station` to `/public/org`, and the help center from `/helpcenter/station` to `/helpcenter/org`. Old addresses in calendars, mails, bookmarks and printed sheets keep working and lead to the new ones. The inventory menu groups movements, lost, damaged and procurement under Handling.
 - **Finances start switched off.** Every organisation starts with the finance module switched off and switches it on under the modules when it wants it. The first time an organisation switches it on, its Team member type may request reimbursements. The organisation can take that permission away again, and switching finance off and on does not bring it back. A checklist on the finance setup shows those who set up the finances what is still missing: a holder with address and exemption notice, an account, a treasurer on every account and someone who may request reimbursements. Until everything is done, the same checklist appears on the finance overview and on the dashboard. The modules page links to the finance setup while finance is on.
 - **Row actions in a menu.** Rows that offered more than three icon buttons keep their main action as a button and gather the rest in a menu with labelled entries. This applies to the public pages, protocol sections, the waiting list, discovery peers, the problem log and calendar feeds.
+- **Public site settings under Pages.** The settings of the public site moved from Federation to Pages → Settings, and the old address leads there. The switches for calendar, blog and waiting list are the eye in the page list now.
+- **Seal on its own page.** The fingerprint and certificate of an organisation's seal are shown on a page of their own, Seal, on the organisation's public site instead of under every public page.
 
 ### Fixes
 
@@ -69,6 +72,7 @@ Organisations keep their finances in Ember: accounts, bookings, invoices and bud
 - **Join date of members from the waiting list.** A member taken in from a waiting list kept the day their trial began as their join date, so the trial counted as membership. Joining now sets the join date to the day of joining.
 - **Prefills of event groups offered linked fields.** The prefills of an event group's attendance sheet also listed fields that one of the event group's own fields already fills in. These fields are no longer offered there, as in the appointment form.
 - **Cut-off dates in event group appointments.** The start and end of an event group's appointments were drawn so narrow that the day and the time were cut off. They now take half a row each, and an empty end takes the start, as in the appointment form.
+- **Page order not kept.** The order set by dragging pages in the page list was lost the next time the list loaded. The order of the top-level pages is saved now.
 
 ## v26.28.2
 
