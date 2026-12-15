@@ -11,7 +11,7 @@
 # Around that come the tools the toolchain needs on a build host: the Docker CLI with compose and
 # buildx, git, rsync, flock, jq and the fonts documents fall back to. Everything is a prebuilt package,
 # so the image builds in minutes.
-FROM mirror.gcr.io/library/eclipse-temurin:25-jdk-noble
+FROM mirror.gcr.io/library/eclipse-temurin:26-jdk-noble
 
 ARG NODE_VERSION
 ARG TYPST_VERSION
