@@ -14,9 +14,9 @@ import InfoBadge from '@/components/badge/InfoBadge.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ProfileFieldsDisplay from '@/components/profilefields/ProfileFieldsDisplay.vue'
 import type {LaidOutField} from '@/components/profilefields/ProfileFieldsLayout.vue'
-import {memberGroups, profileFields, userTags} from '@/api'
+import {memberGroups, userTags} from '@/api'
 import {useProfileAnswers} from '@/composables/useProfileAnswers'
-import {ownProfileAnswers} from '@/composables/profileAnswerPorts'
+import {caretakerAnswers} from '@/composables/profileAnswerPorts'
 import {describeFailure, type Failure} from '@/util/failure'
 import {calculatedAnswer} from '@/util/profileFields'
 import type {MemberGroup, UserTag} from '@/api/generated/schema'
@@ -33,7 +33,7 @@ const props = defineProps<{
 
 const {t} = useI18n()
 
-const answers = useProfileAnswers(ownProfileAnswers)
+const answers = useProfileAnswers(caretakerAnswers)
 const {fields, valueOf} = answers
 const groups = ref<MemberGroup[]>([])
 const tags = ref<UserTag[]>([])
@@ -52,13 +52,8 @@ function shownValue(field: LaidOutField): string {
   }) ?? valueOf(field)
 }
 
-/**
- * Reads the questions first and the answers only where there are questions: a reader whose groups look after
- * nothing of this member is refused the answers, which is the expected case and no failure.
- */
 async function loadAnswers() {
-  const form = await profileFields.getMemberFields(props.memberId)
-  answers.apply({fields: form, values: form.length > 0 ? await profileFields.getValues(props.memberId) : []})
+  await answers.load(props.memberId)
   loaded.value = true
 }
 

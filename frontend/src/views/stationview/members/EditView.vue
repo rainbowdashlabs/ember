@@ -14,6 +14,7 @@ import Spinner from '@/components/feedback/Spinner.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
 import MemberEditTabs from './editview/MemberEditTabs.vue'
 import MemberAccessActions from './editview/MemberAccessActions.vue'
+import CaredEditView from './editview/CaredEditView.vue'
 import type {MemberEditData} from './editview/types'
 import {memberDisplayName} from './listview/useMemberData'
 import {
@@ -26,6 +27,7 @@ import {
 } from '@/api/generated/schema'
 import {profileFields, stationMembers, memberGroups, groupSets, userTags} from '@/api'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
+import {useSession} from '@/composables/useSession'
 import {useProfileAnswers} from '@/composables/useProfileAnswers'
 import {stationManagerAnswers} from '@/composables/profileAnswerPorts'
 
@@ -34,6 +36,12 @@ const route = useRoute()
 const router = useRouter()
 
 const memberId = computed(() => Number(route.params.id))
+const {canEditMemberAccounts} = useSession()
+/**
+ * Whether the reader comes as somebody whose groups look after some of the member's answers rather than as the
+ * member management. They change those answers and reach nothing else of the member.
+ */
+const caresOnly = !canEditMemberAccounts()
 
 const member = ref<MemberWithName | null>(null)
 const answers = useProfileAnswers(stationManagerAnswers)
@@ -114,9 +122,14 @@ async function onUserTypeChanged(userType: string) {
  * Everything the page shows, fetched before any of it is put on screen.
  *
  * <p>Whether the member may be marked former, the gear they still hold among it, comes from the
- * server's own check when the dialog opens, never from a list fetched here.
+ * server's own check when the dialog opens, never from a list fetched here. Somebody who only looks after some
+ * answers gets the member's name here and nothing the member management reads; their form loads on its own.
  */
 const {loading, failure} = useAsyncLoader(async () => {
+  if (caresOnly) {
+    member.value = (await stationMembers.listMembers()).find(m => m.id === memberId.value) ?? null
+    return
+  }
   const [allFields, allMembers_, roles, memberData, memberPermissions, profileValues, groups, sets, tags, mGroups, mTags] = await Promise.all([
     profileFields.getMemberFields(memberId.value),
     stationMembers.listMembers(),
@@ -166,7 +179,10 @@ function goBack() {
       <template v-if="!loading && member">
         <SectionHeader>{{ member.name || member.email }}</SectionHeader>
 
+        <CaredEditView v-if="caresOnly" :member-id="memberId"/>
+
         <MemberEditTabs
+            v-else
             :member="member"
             :member-id="memberId"
             :data="editData"
@@ -174,7 +190,7 @@ function goBack() {
             @groups-changed="onGroupsChanged"
         />
 
-        <MemberAccessActions v-if="member.accountId" :member="member"/>
+        <MemberAccessActions v-if="!caresOnly && member.accountId" :member="member"/>
       </template>
     </div>
   </ViewContent>
