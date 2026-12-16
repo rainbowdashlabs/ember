@@ -276,6 +276,8 @@ public class ProfileFieldService {
      *                          until it lets it in (a yes, or any answer to a choice or text)
      * @param fieldSet          the bundle of the same origin this one belongs to, or {@code null}. A form keeps
      *                          its questions together and shows its name above them where it is set to
+     * @param suggestable       whether this audience may suggest a new answer while it may only read it, which
+     *                          only a station's question can take
      */
     public record MergedField(
             int id,
@@ -290,7 +292,8 @@ public class ProfileFieldService {
             FieldOrigin origin,
             boolean readonlyAtStation,
             @Nullable Integer shownIfFieldId,
-            @Nullable FieldSetLabel fieldSet) {
+            @Nullable FieldSetLabel fieldSet,
+            boolean suggestable) {
         /** A field nobody writes is never required, whatever its definition or assignment still holds. */
         public MergedField {
             required = required && fieldType.isWritten();
@@ -327,7 +330,8 @@ public class ProfileFieldService {
                     origin,
                     readonlyAtStation,
                     shownIfFieldId,
-                    fieldSet);
+                    fieldSet,
+                    suggestable);
         }
     }
 

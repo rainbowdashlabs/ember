@@ -109,7 +109,8 @@ class ProfileFieldMemberRoutesTest {
                 FieldOrigin.STATION,
                 false,
                 shownIf,
-                null);
+                null,
+                false);
     }
 
     private static StationMember member(int id, int stationId) {

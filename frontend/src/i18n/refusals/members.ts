@@ -313,4 +313,13 @@ export default {
     'M-274': 'Du kannst einer Gruppe nur so viel Zugriff auf ein Feld geben, wie du selbst hast: Lesen braucht „Mitglieder einsehen“, Bearbeiten „Mitglieder bearbeiten“. Es wurde nichts gespeichert',
     'M-275': 'Dieses Tag wird beim Beitritt vergeben und kann seine Mitglieder deshalb nicht aus einer Regel nehmen',
     'M-276': 'Der Hinweis auf das Dokument ist zu lang, er darf höchstens 500 Zeichen haben',
+    'M-277': 'Für dieses Feld lässt sich hier keine Änderung vorschlagen, es wurde nichts gesendet',
+    'M-278': 'Du kannst nur für dich und die Mitglieder in deiner Obhut Änderungen vorschlagen, es wurde nichts gesendet',
+    'M-279': 'Die Notiz ist zu lang, sie darf höchstens 500 Zeichen haben. Es wurde nichts gesendet',
+    'M-280': 'Für dieses Feld muss ein Dokument mitgeschickt werden, es wurde nichts gesendet',
+    'M-281': 'Das Dokument ließ sich nicht lesen, es wurde nichts gesendet',
+    'M-282': 'Dieser Vorschlag ist nicht mehr offen, er wurde eventuell schon entschieden oder ersetzt',
+    'M-283': 'Die Begründung ist zu lang, sie darf höchstens 500 Zeichen haben',
+    'M-284': 'Die Antwort auf dieses Feld lässt sich für dieses Mitglied nicht mehr schreiben, der Vorschlag bleibt offen',
+    'M-285': 'Für dieses Feld wartet kein Vorschlag von dir',
 }

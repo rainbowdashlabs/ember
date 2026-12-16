@@ -76,6 +76,19 @@ public class FieldSuggestionRepository {
     }
 
     /**
+     * Holds the member's row until the running transaction ends, so two suggestions for the same answer made at
+     * once follow each other instead of both finding nothing open and colliding on the second insert.
+     *
+     * @param memberId the member whose answers are suggested
+     */
+    public void lockAnswersOf(int memberId) {
+        query("SELECT id FROM station_member WHERE id = :member_id FOR UPDATE;")
+                .single(call().bind("member_id", memberId))
+                .map(row -> row.getInt("id"))
+                .first();
+    }
+
+    /**
      * The open suggestion for one member's answer to one field.
      *
      * @param fieldId  the field

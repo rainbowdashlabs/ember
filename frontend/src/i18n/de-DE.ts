@@ -9893,6 +9893,7 @@ export default {
             instanceMediaFiles: 'Mediathek-Dateien (Instanz)',
             documents: 'Mitglieder-Dokumente',
             movementDocuments: 'Inventar-Belege',
+            fieldSuggestionDocuments: 'Belege zu Änderungsvorschlägen',
             documentTemplates: 'PDF-Vorlagen',
             associationDocumentTemplates: 'PDF-Vorlagen des Verbands',
             fonts: 'Schriftarten',

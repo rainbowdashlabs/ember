@@ -424,6 +424,7 @@ public class StorageQuotaService {
             case MEDIA_FILES, MEDIA_IMAGES -> quota.pages().bytes();
             case MEMBER_DOCUMENTS,
                     MOVEMENT_DOCUMENTS,
+                    FIELD_SUGGESTION_DOCUMENTS,
                     DOCUMENT_TEMPLATES,
                     ASSOCIATION_DOCUMENT_TEMPLATES,
                     FONTS,
