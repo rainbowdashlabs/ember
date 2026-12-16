@@ -12,7 +12,7 @@ import Alert from '@/components/feedback/Alert.vue'
 import DetailModals from './detailview/DetailModals.vue'
 import DetailHeader from './detailview/DetailHeader.vue'
 import DetailStatus from './detailview/DetailStatus.vue'
-import {actsFor, caredTabKind, leavesOpen} from './detailview/caredTab'
+import {actsFor, leavesOpen} from './detailview/caredTab'
 import LoadedTabs from './detailview/LoadedTabs.vue'
 import MemberLinkPanel from './detailview/MemberLinkPanel.vue'
 import TakeBackModal from '@/components/inventory/TakeBackModal.vue'
@@ -42,8 +42,8 @@ const canReadMembers = computed(() => hasPermission(StationPermission.MEMBER_REA
 /** Whether the reader sees who the member is and only the fields their groups look after. */
 const listsOnly = computed(() => !canReadMembers.value && hasPermission(StationPermission.MEMBER_LIST))
 /**
- * Whether a reader of the register who may not edit members writes some of this member's answers, which they
- * do where a group of theirs looks after a field with writing.
+ * Whether a reader who may not edit members writes some of this member's answers, which they do where a group of
+ * theirs looks after a field with writing. It opens the edit view to them, limited to those answers.
  */
 const writesCaredFields = ref(false)
 /** The members in the reader's care, whose profiles they reach whole. */
@@ -138,9 +138,8 @@ const tabs = computed(() => {
       { key: 'relations', label: relationsLabel.value },
     )
   }
-  const cared = caredTabKind(listsOnly.value, writesCaredFields.value)
-  if (cared) {
-    t_.push({ key: 'cared', label: cared === 'profile' ? t('memberDetail.tabProfile') : t('memberDetail.tabCared') })
+  if (listsOnly.value) {
+    t_.push({ key: 'cared', label: t('memberDetail.tabProfile') })
   }
   if (canReadDocuments.value) {
     t_.push({ key: 'documents', label: t('memberDetail.tabDocuments') })
@@ -206,6 +205,8 @@ async function loadDetail() {
   member.value = allMems.find(m => m.id === memberId.value) ?? null
   if (canReadMembers.value) {
     await loadMemberRecord()
+  }
+  if (canReadMembers.value || listsOnly.value) {
     await findCaredFields()
   }
   if (canReadInventory.value) {
@@ -214,20 +215,14 @@ async function loadDetail() {
 }
 
 /**
- * Finds out whether a reader of the register who may not edit members still writes some answers of this member
- * through a group looking after them. Their own profile and those in their care are edited elsewhere.
+ * Finds out whether a reader who may not edit members still writes some answers of this member through a group
+ * looking after them. Their own profile and those in their care are edited elsewhere.
  */
 async function findCaredFields() {
   writesCaredFields.value = false
   if (canEdit.value || readerActsFor.value) return
   const form = await profileFields.getMemberFields(memberId.value).catch(() => [])
   writesCaredFields.value = leavesOpen(form)
-}
-
-/** Reads the answers again after they were written on the tab of looked-after fields, so the profile tab agrees. */
-async function reloadAnswers() {
-  if (!canReadMembers.value) return
-  setValues(await profileFields.getValues(memberId.value))
 }
 
 /** Reads what the profile, permission and relation tabs show, all of it behind the right to read members. */
@@ -262,7 +257,6 @@ const loadedTabsProps = computed(() => ({
   memberId: memberId.value,
   currentMemberId: currentMemberId.value,
   tabs: tabs.value,
-  caredTab: caredTabKind(listsOnly.value, writesCaredFields.value),
   readerActsFor: readerActsFor.value,
   applicableFields: applicableFields.value,
   changes: changes.value,
@@ -312,7 +306,7 @@ const detailModalsProps = computed(() => ({
   >
     <div class="space-y-6">
       <DetailHeader
-        :member-id="memberId" :can-edit="canEdit"
+        :member-id="memberId" :can-edit="canEdit" :edits-cared-fields="writesCaredFields"
         :former-success="formerSuccess" :delete-success="deleteSuccess"
         @open-former-modal="modalsRef?.openFormerModal()"
         @open-delete-modal="modalsRef?.openDeleteModal()"
@@ -329,7 +323,6 @@ const detailModalsProps = computed(() => ({
         v-if="!loading && member"
         v-bind="loadedTabsProps"
         @reload-changes="loadChanges"
-        @answers-saved="reloadAnswers"
         @link-manager="linkManager"
         @remove-manager="removeManager"
         @reorder-managers="reorderManagers"

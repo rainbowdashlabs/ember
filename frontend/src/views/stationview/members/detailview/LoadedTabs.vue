@@ -12,7 +12,6 @@ import NoteEditor from '@/components/comment/NoteEditor.vue'
 import AbsencesTab from './AbsencesTab.vue'
 import ProfileTab from './ProfileTab.vue'
 import CaredProfileTab from './CaredProfileTab.vue'
-import type {CaredTabKind} from './caredTab'
 import PermissionsTab from './PermissionsTab.vue'
 import MemberRelationsPanel from '../relations/MemberRelationsPanel.vue'
 import InventoryTab from './InventoryTab.vue'
@@ -34,8 +33,6 @@ const props = defineProps<{
   memberId: number
   currentMemberId: number
   tabs: { key: string; label: string }[]
-  /** How the tab of looked-after fields stands, if there is one. */
-  caredTab: CaredTabKind
   /** Whether the reader is the member or acts for them, and so reaches the whole profile. */
   readerActsFor: boolean
   applicableFields: ProfileQuestion[]
@@ -67,8 +64,6 @@ const props = defineProps<{
 
 defineEmits<{
   'reload-changes': []
-  /** Answers were written on the tab of looked-after fields. */
-  'answers-saved': []
   'link-manager': [id: number]
   'remove-manager': [id: number]
   'reorder-managers': [fromIndex: number, toIndex: number]
@@ -101,11 +96,7 @@ const activeTab = ref(props.tabs[0]?.key ?? '')
     @reload="$emit('reload-changes')"
   />
 
-  <CaredProfileTab
-    v-if="activeTab === 'cared' && caredTab"
-    :member-id="memberId" :kind="caredTab" :acts-for="readerActsFor"
-    @saved="$emit('answers-saved')"
-  />
+  <CaredProfileTab v-if="activeTab === 'cared'" :member-id="memberId" :acts-for="readerActsFor"/>
 
   <PermissionsTab
     v-if="activeTab === 'permissions'"

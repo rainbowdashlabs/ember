@@ -84,6 +84,10 @@ const dummyGroupIds = new Set([1, 3])
       <p>{{ t('helpCenter.membersEdit.fieldsText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.membersEdit.caretakerTitle')">
+      <p>{{ t('helpCenter.membersEdit.caretakerText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.membersEdit.permissionsTitle')">
       <p>{{ t('helpCenter.membersEdit.permissionsText') }}</p>
     </HelpSection>
