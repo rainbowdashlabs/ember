@@ -1,5 +1,13 @@
 # Changelog
 
+## v26.28.6
+
+Long appointment names on the dashboard no longer push their badges out of view.
+
+### Fixes
+
+- **Badges cut off under My registrations.** On the dashboard, a long appointment name pushed the category and the status of a registration out of its row, so they were cut off or missing. The name now takes up to two lines and is shortened after that, and both badges stay visible.
+
 ## v26.28.5
 
 A handed in test attempt can be opened again or deleted from the test's results. While a test is written, answered questions are marked green.
