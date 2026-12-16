@@ -13,6 +13,7 @@ import {
   StationUserType,
   TagVisibility,
   type EnrichedMemberChangeSummary,
+  type FieldSuggestionView,
   type MemberGroupSet,
   type MemberIdentity,
   type Permission,
@@ -93,6 +94,25 @@ export const DEMO_PERMISSIONS: Permission[] = [
 
 /** The permissions the selected group grants. */
 export const DEMO_GROUP_GRANTS: PermissionGrant[] = DEMO_PERMISSIONS.slice(0, 1)
+
+/** A renewed Juleica date suggested by the member, with a scan of the new card. */
+export function demoFieldSuggestion(t: Translate): FieldSuggestionView {
+  return {
+    id: 1,
+    member: identity(1, t('helpCenter.sample.people.maxMustermann')),
+    fieldId: 4,
+    fieldName: t('helpCenter.membersChanges.suggestionsSampleField'),
+    fieldType: FieldType.DATE,
+    currentValue: '"2026-03-31"',
+    value: '"2029-11-30"',
+    note: t('helpCenter.membersChanges.suggestionsSampleNote'),
+    suggestedAt: '2026-12-02T18:20:00Z',
+    suggestedBy: identity(1, t('helpCenter.sample.people.maxMustermann')),
+    fileName: 'juleica.pdf',
+    fileType: 'application/pdf',
+    decidable: true,
+  }
+}
 
 /** One member with two changes waiting to be acknowledged. */
 export function demoChangeSummary(t: Translate): EnrichedMemberChangeSummary {

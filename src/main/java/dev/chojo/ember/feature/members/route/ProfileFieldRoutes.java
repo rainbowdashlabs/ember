@@ -10,6 +10,7 @@ import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.MemberRefusal;
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.members.entity.FieldOrigin;
 import dev.chojo.ember.feature.members.entity.FieldValueEntry;
 import dev.chojo.ember.feature.members.entity.ProfileField;
@@ -228,7 +229,8 @@ public class ProfileFieldRoutes implements Routes {
                     request.position(),
                     request.widthOverride(),
                     request.readonlyOverride(),
-                    request.requiredOverride());
+                    request.requiredOverride(),
+                    request.suggestableOverride());
         } else {
             profileFieldService.assignToGroup(
                     id,
@@ -236,7 +238,8 @@ public class ProfileFieldRoutes implements Routes {
                     request.position(),
                     request.widthOverride(),
                     request.readonlyOverride(),
-                    request.requiredOverride());
+                    request.requiredOverride(),
+                    request.suggestableOverride());
         }
         ctx.status(HttpStatus.NO_CONTENT);
     }
@@ -465,9 +468,19 @@ public class ProfileFieldRoutes implements Routes {
         return entry.origin() != null ? entry.origin() : FieldOrigin.STATION;
     }
 
-    /** A request naming no settings gets the empty ones rather than none at all. */
+    /**
+     * The settings a request names, or the empty ones where it names none.
+     *
+     * @throws RefusalResponse {@link MemberRefusal#FIELD_SUGGESTION_HINT_TOO_LONG} for a document hint longer
+     *                         than a form shows
+     */
     private static ProfileFieldConfig configOf(ProfileFieldRequest request) {
-        return request.config() != null ? request.config() : ProfileFieldConfig.empty();
+        var config = request.config() != null ? request.config() : ProfileFieldConfig.empty();
+        var hint = config.suggestionDocumentHint();
+        if (hint != null && hint.length() > ProfileFieldConfig.MAX_SUGGESTION_HINT_LENGTH) {
+            throw MemberRefusal.FIELD_SUGGESTION_HINT_TOO_LONG.raise();
+        }
+        return config;
     }
 
     /**
@@ -504,7 +517,8 @@ public class ProfileFieldRoutes implements Routes {
             int position,
             @Nullable String widthOverride,
             @Nullable Boolean readonlyOverride,
-            @Nullable Boolean requiredOverride) {}
+            @Nullable Boolean requiredOverride,
+            @Nullable Boolean suggestableOverride) {}
 
     /** The fields of one audience in the order they should stand. */
     public record FieldOrderRequest(ProfileFieldScope role, List<Integer> fieldIds) {}

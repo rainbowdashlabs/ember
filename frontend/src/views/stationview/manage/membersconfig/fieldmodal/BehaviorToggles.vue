@@ -36,6 +36,7 @@ const {t} = useI18n()
                      :hint="t('membersConfig.fieldRequiredHint')"/>
       <SettingToggle v-model="readonly" :label="t('membersConfig.fieldReadonly')"
                      :hint="t('membersConfig.fieldReadonlyHint')"/>
+      <slot name="under-readonly"/>
       <SettingToggle v-model="notifyOnChange" :label="t('membersConfig.fieldNotifyOnChange')"
                      :hint="t('membersConfig.fieldNotifyOnChangeHint')"/>
     </template>

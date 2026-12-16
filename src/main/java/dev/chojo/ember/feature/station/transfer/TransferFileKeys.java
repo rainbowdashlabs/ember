@@ -38,6 +38,7 @@ final class TransferFileKeys {
             entry(StorageCategory.DOCUMENT_TEMPLATES, RowKey.bare("document_template_pdf_original")),
             entry(StorageCategory.FONTS, new RowKey("document_font", Pattern.compile("(\\d+)(?:-web)?"))),
             entry(StorageCategory.MOVEMENT_DOCUMENTS, RowKey.bare("item_movement_document")),
+            entry(StorageCategory.FIELD_SUGGESTION_DOCUMENTS, RowKey.bare("profile_field_suggestion")),
             entry(StorageCategory.BOARD_ATTACHMENTS, RowKey.bare("board_ticket")),
             entry(StorageCategory.IMAGE_LOST_AND_FOUND, RowKey.bare("lost_and_found_item")),
             entry(StorageCategory.IMAGE_QUIZ_QUESTION, RowKey.bare("quiz_question")),

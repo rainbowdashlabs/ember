@@ -42,6 +42,7 @@ public class StorageReconciliationService implements TaskSource {
             StorageCategory.MEDIA_FILES,
             StorageCategory.KB_FILES,
             StorageCategory.BOARD_ATTACHMENTS,
+            StorageCategory.FIELD_SUGGESTION_DOCUMENTS,
             StorageCategory.IMAGE_LOST_AND_FOUND,
             StorageCategory.IMAGE_INVENTORY,
             StorageCategory.IMAGE_QUIZ_QUESTION,
@@ -148,7 +149,9 @@ public class StorageReconciliationService implements TaskSource {
     /**
      * Removes files whose owning database row no longer exists. Skips silently for categories
      * whose objects are not tracked in their own table (KB inline images, for example, are only
-     * referenced from free-form markdown). The alive set is queried once per category; on a
+     * referenced from free-form markdown). An identity with objects below it is removed as its
+     * folder, slash included: an object store lists by plain prefix, where identity {@code 1}
+     * would also take everything of {@code 12}. The alive set is queried once per category; on a
      * query failure the exception propagates, so a transient database hiccup never sweeps live
      * files away.
      */
@@ -162,7 +165,7 @@ public class StorageReconciliationService implements TaskSource {
         for (String key : onDisk) {
             int slash = key.indexOf('/');
             String identity = slash < 0 ? key : key.substring(0, slash);
-            if (!alive.contains(identity)) orphanIdentities.add(identity);
+            if (!alive.contains(identity)) orphanIdentities.add(slash < 0 ? identity : identity + "/");
         }
         if (orphanIdentities.isEmpty()) return;
         log.info(
@@ -241,6 +244,12 @@ public class StorageReconciliationService implements TaskSource {
                     SELECT 'file-' || id::text AS identity
                       FROM kb_file
                      WHERE station_id = :station_id;""", stationId, "identity"));
+            case FIELD_SUGGESTION_DOCUMENTS -> Optional.of(queryIdentitySet("""
+                    SELECT f.suggestion_id::text AS identity
+                      FROM profile_field_suggestion_file f
+                      JOIN profile_field_suggestion s ON s.id = f.suggestion_id
+                      JOIN station_member m ON m.id = s.member_id
+                     WHERE m.station_id = :station_id;""", stationId, "identity"));
             default -> Optional.empty();
         };
     }

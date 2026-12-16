@@ -18,6 +18,7 @@ import AudiencesPanel from '@/views/stationview/manage/membersconfig/AudiencesPa
 import TemplateButtons from '@/views/stationview/manage/membersconfig/TemplateButtons.vue'
 import FieldSetsPanel from '@/views/stationview/manage/membersconfig/FieldSetsPanel.vue'
 import ExpiryDateFields from '@/views/stationview/manage/membersconfig/fieldmodal/ExpiryDateFields.vue'
+import SuggestionSettings from '@/views/stationview/manage/membersconfig/fieldmodal/SuggestionSettings.vue'
 import {STATION_ROLES} from '@/composables/useFieldsConfig'
 import {FieldCareAccess, FieldType} from '@/api/generated/schema'
 import {expirySettingsOf, type ExpirySettings} from '@/util/expiry'
@@ -30,6 +31,10 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import {DEMO_AUDIENCE_COUNT, DEMO_FIELDS, DEMO_SETS, demoAudiences, demoExpiryDates} from './fixtures'
 
 const {t} = useI18n()
+
+const demoSuggestable = ref(true)
+const demoDocumentRequired = ref(true)
+const demoDocumentHint = ref(t('helpCenter.membersConfig.suggestionsHintSample'))
 
 const activeTab = ref('MEMBER')
 const tabs = STATION_ROLES.map(role => ({key: role, label: t(`membersConfig.roles.${role}`)}))
@@ -131,6 +136,15 @@ const caretakerOptions = caretakerGroups.map(group => ({value: group, label: gro
       <p>{{ t('helpCenter.membersConfig.shownIfText') }}</p>
       <p>{{ t('helpCenter.membersConfig.shownIfScope') }}</p>
       <p>{{ t('helpCenter.membersConfig.shownIfRules') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.membersConfig.suggestionsTitle')">
+      <p>{{ t('helpCenter.membersConfig.suggestionsText') }}</p>
+      <p>{{ t('helpCenter.membersConfig.suggestionsDocument') }}</p>
+      <NeutralContainer>
+        <SuggestionSettings v-model:suggestable="demoSuggestable" v-model:document-required="demoDocumentRequired"
+                            v-model:document-hint="demoDocumentHint"/>
+      </NeutralContainer>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.membersConfig.caretakersTitle')">

@@ -13,12 +13,13 @@ import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import InfoBadge from '@/components/badge/InfoBadge.vue'
 import SaveButton from '@/components/button/SaveButton.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
-import ProfileFieldsLayout from '@/components/profilefields/ProfileFieldsLayout.vue'
+import DecidingFieldsLayout from '../fieldsuggestions/DecidingFieldsLayout.vue'
 import {memberGroups, profileFields, userTags} from '@/api'
 import {useProfileAnswers} from '@/composables/useProfileAnswers'
 import {ownProfileAnswers} from '@/composables/profileAnswerPorts'
 import {describeFailure, type Failure} from '@/util/failure'
-import type {MemberGroup, UserTag} from '@/api/generated/schema'
+import type {FieldSuggestionView, MemberGroup, UserTag} from '@/api/generated/schema'
+import {decodedAnswer} from '@/views/stationview/profile/fieldsuggestions/suggestedAnswer'
 import type {CaredTabKind} from './caredTab'
 
 /**
@@ -67,6 +68,13 @@ async function loadAnswers() {
   loaded.value = true
 }
 
+/** Shows an approved suggestion as the answer, leaving whatever else was changed and not saved yet. */
+function rereadAnswers(suggestion: FieldSuggestionView, approved: boolean) {
+  if (!approved) return
+  answers.settle(suggestion.fieldId, decodedAnswer(suggestion.value))
+  emit('saved')
+}
+
 onMounted(async () => {
   try {
     await Promise.all([
@@ -110,7 +118,8 @@ async function save() {
       {{ kind === 'profile' ? t('memberDetail.caredHint') : t('memberDetail.caredWriteHint') }}
     </MutedText>
     <MutedText v-if="loaded && shown.length === 0" tag="p" size="sm">{{ t('memberDetail.noCaredFields') }}</MutedText>
-    <ProfileFieldsLayout v-else :fields="shown" :get-value="valueOf" @update="update"/>
+    <DecidingFieldsLayout v-else :member-id="memberId" :fields="shown" :get-value="valueOf"
+                          :on-decided="rereadAnswers" @update="update"/>
     <SaveButton v-if="writable" data-testid="cared-save" :action="save"/>
   </NeutralContainer>
 </template>

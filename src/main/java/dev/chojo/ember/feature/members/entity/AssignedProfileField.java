@@ -29,7 +29,7 @@ public record AssignedProfileField(
             f.id, f.station_id, f.name, f.field_type, f.config, f.required, f.readonly, f.width,
             f.keep_on_archive, f.shown_if_field_id, f.field_set_id, f.set_position,
             a.id AS assignment_id, a.field_id, a.target_kind, a.role, a.group_id,
-            a.position, a.width_override, a.readonly_override, a.required_override,
+            a.position, a.width_override, a.readonly_override, a.required_override, a.suggestable_override,
             """ + FieldSetLabel.columns("f", "profile_field_set");
 
     /** Whether this audience must answer, which the assignment may decide against the definition. */
@@ -40,6 +40,17 @@ public record AssignedProfileField(
     /** Whether only the member management writes it here, which the assignment may decide too. */
     public boolean readonly() {
         return assignment.readonly(field.readonly());
+    }
+
+    /**
+     * Whether this audience may suggest a new answer instead of writing one. Only a field that is read-only
+     * for them, holds a written answer and names nobody takes suggestions.
+     */
+    public boolean suggestable() {
+        return readonly()
+                && field.fieldType().isWritten()
+                && !field.fieldType().namesMembers()
+                && assignment.suggestable(field.config().takesSuggestions());
     }
 
     /** How much of a row this audience gives it, which the assignment may decide against the definition. */
@@ -77,7 +88,8 @@ public record AssignedProfileField(
                         row.getInt("position"),
                         row.getString("width_override"),
                         row.getObject("readonly_override") == null ? null : row.getBoolean("readonly_override"),
-                        row.getObject("required_override") == null ? null : row.getBoolean("required_override")),
+                        row.getObject("required_override") == null ? null : row.getBoolean("required_override"),
+                        row.getObject("suggestable_override", Boolean.class)),
                 FieldSetLabel.read(row));
     }
 }

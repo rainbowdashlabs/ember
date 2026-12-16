@@ -2318,3 +2318,65 @@ ALTER TABLE ember_schema.waiting_list
     ADD COLUMN join_tag_id INT REFERENCES ember_schema.user_tag (id) ON DELETE SET NULL;
 
 COMMENT ON COLUMN ember_schema.waiting_list.join_tag_id IS 'Tag given to members when they join the station from this list.';
+
+-- A member can suggest a new answer to a profile field they may only read, with a note and a document, and
+-- whoever writes that field for them approves or denies it. Whether a field takes suggestions is in its config;
+-- an assignment may decide otherwise for its own audience.
+
+ALTER TABLE ember_schema.profile_field_assignment
+    ADD COLUMN suggestable_override BOOLEAN NULL;
+
+COMMENT ON COLUMN ember_schema.profile_field_assignment.suggestable_override IS
+    'Whether this audience may suggest a new answer to the field while it is read-only for them, where that differs from the definition. NULL means the definition decides.';
+
+CREATE TABLE ember_schema.profile_field_suggestion
+(
+    id           SERIAL PRIMARY KEY,
+    field_id     INT         NOT NULL REFERENCES ember_schema.profile_field (id) ON DELETE CASCADE,
+    member_id    INT         NOT NULL REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    value        TEXT        NOT NULL,
+    note         TEXT        NULL,
+    suggested_by INT         NULL REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    suggested_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    decided_by   INT         NULL REFERENCES ember_schema.station_member (id) ON DELETE SET NULL,
+    decided_at   TIMESTAMPTZ NULL,
+    outcome      TEXT        NULL CHECK (outcome IN ('APPROVED', 'DENIED', 'WITHDRAWN', 'REPLACED')),
+    reason       TEXT        NULL,
+    CHECK ((decided_at IS NULL) = (outcome IS NULL))
+);
+
+CREATE UNIQUE INDEX idx_profile_field_suggestion_open
+    ON ember_schema.profile_field_suggestion (field_id, member_id)
+    WHERE decided_at IS NULL;
+
+CREATE INDEX idx_profile_field_suggestion_member
+    ON ember_schema.profile_field_suggestion (member_id);
+
+COMMENT ON TABLE ember_schema.profile_field_suggestion IS
+    'A new answer to a read-only profile field, suggested by the member or their guardian and waiting for somebody who writes that field. The answer only changes once a suggestion is approved; a newer suggestion closes the open one as replaced, so nobody approves a value they did not see.';
+COMMENT ON COLUMN ember_schema.profile_field_suggestion.id IS 'Primary key.';
+COMMENT ON COLUMN ember_schema.profile_field_suggestion.field_id IS 'The station profile field the answer belongs to.';
+COMMENT ON COLUMN ember_schema.profile_field_suggestion.member_id IS 'The member whose answer is to change.';
+COMMENT ON COLUMN ember_schema.profile_field_suggestion.value IS 'The suggested answer, as the profile form sends an answer; written through the same path once approved.';
+COMMENT ON COLUMN ember_schema.profile_field_suggestion.note IS 'A note from whoever suggested it, shown to the people deciding; optional.';
+COMMENT ON COLUMN ember_schema.profile_field_suggestion.suggested_by IS 'The member who suggested it, the member themselves or a guardian; null once that member is gone.';
+COMMENT ON COLUMN ember_schema.profile_field_suggestion.suggested_at IS 'When it was suggested.';
+COMMENT ON COLUMN ember_schema.profile_field_suggestion.decided_by IS 'The member who approved or denied it; null while open, for a withdrawal or replacement, and once that member is gone.';
+COMMENT ON COLUMN ember_schema.profile_field_suggestion.decided_at IS 'When it was approved, denied, withdrawn or replaced; null while it is open.';
+COMMENT ON COLUMN ember_schema.profile_field_suggestion.outcome IS 'APPROVED, DENIED, WITHDRAWN, or REPLACED by a newer suggestion for the same answer; null while the suggestion is open.';
+COMMENT ON COLUMN ember_schema.profile_field_suggestion.reason IS 'Why a suggestion was denied, shown to the member in the notification; optional.';
+
+CREATE TABLE ember_schema.profile_field_suggestion_file
+(
+    suggestion_id INT    NOT NULL PRIMARY KEY REFERENCES ember_schema.profile_field_suggestion (id) ON DELETE CASCADE,
+    file_name     TEXT   NOT NULL,
+    mime_type     TEXT   NOT NULL,
+    size_bytes    BIGINT NOT NULL
+);
+
+COMMENT ON TABLE ember_schema.profile_field_suggestion_file IS
+    'The document handed in with an open suggestion, such as a scan of a renewed card. Filed among the member''s documents once the suggestion is approved, deleted otherwise.';
+COMMENT ON COLUMN ember_schema.profile_field_suggestion_file.suggestion_id IS 'The suggestion the document belongs to.';
+COMMENT ON COLUMN ember_schema.profile_field_suggestion_file.file_name IS 'The name the file arrived under.';
+COMMENT ON COLUMN ember_schema.profile_field_suggestion_file.mime_type IS 'The type the file is kept as.';
+COMMENT ON COLUMN ember_schema.profile_field_suggestion_file.size_bytes IS 'The size of the file in bytes.';

@@ -42,6 +42,7 @@ function assignment(id: number, role: 'MEMBER' | 'TEAM', readonlyOverride: boole
     widthOverride: null,
     requiredOverride: null,
     readonlyOverride,
+    suggestableOverride: null,
   }
 }
 

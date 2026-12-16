@@ -13,7 +13,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import {describeFailure} from '@/util/failure'
 import MemberSelectInput from '@/components/input/select/MemberSelectInput.vue'
 import {fromMember} from '@/components/input/select/memberOption'
-import ProfileFieldsLayout from '@/components/profilefields/ProfileFieldsLayout.vue'
+import SuggestingFieldsLayout from './fieldsuggestions/SuggestingFieldsLayout.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
@@ -116,7 +116,8 @@ async function saveProfile() {
         <NeutralContainer v-if="selectedMemberId && !loadingProfile && fields.length > 0" class="space-y-4">
           <SectionHeader>{{ t('profileManaged.fields') }}</SectionHeader>
 
-          <ProfileFieldsLayout
+          <SuggestingFieldsLayout
+            :member-id="Number(selectedMemberId)"
             :fields="fields"
             :get-value="valueOf"
             @update="update"

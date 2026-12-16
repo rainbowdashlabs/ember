@@ -135,6 +135,8 @@ class TransferFileKeysTest {
                 Arguments.of(StorageCategory.FONTS, "document_font", "7-web", "42-web"),
                 Arguments.of(StorageCategory.MOVEMENT_DOCUMENTS, "item_movement_document", "7/file", "42/file"),
                 Arguments.of(
+                        StorageCategory.FIELD_SUGGESTION_DOCUMENTS, "profile_field_suggestion", "7/file", "42/file"),
+                Arguments.of(
                         StorageCategory.BOARD_ATTACHMENTS, "board_ticket", "7/1a2b_report.pdf", "42/1a2b_report.pdf"),
                 Arguments.of(
                         StorageCategory.IMAGE_LOST_AND_FOUND,
