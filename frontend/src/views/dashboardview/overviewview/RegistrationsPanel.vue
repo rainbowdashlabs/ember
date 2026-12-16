@@ -103,11 +103,11 @@ onMounted(loadData)
       <template v-else>
         <RowLink v-for="reg in activeRegistrations" :key="reg.id" :to="registrationRoute(reg)">
           <NeutralContainer class="flex items-center justify-between gap-2 py-2 px-3 cursor-pointer hover:bg-(--bg-accent)">
-            <div>
+            <div class="min-w-0 flex-1">
               <MemberName v-if="isOtherMember(reg.memberId)" :identity="reg.memberIdentity ?? null"
                           class="text-xs font-semibold text-primary"/>
               <div class="flex items-center gap-2 min-w-0">
-                <p class="truncate text-sm font-medium">{{ eventName(reg.eventId) }}</p>
+                <p class="min-w-0 line-clamp-2 break-words text-sm font-medium">{{ eventName(reg.eventId) }}</p>
                 <ColorBadge v-if="categoryOf(reg.eventId)" :color="categoryOf(reg.eventId)!.color"
                             class="shrink-0" data-testid="dashboard-event-category">
                   {{ categoryOf(reg.eventId)!.name }}
