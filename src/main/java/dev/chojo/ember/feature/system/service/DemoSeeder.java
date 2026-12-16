@@ -71,6 +71,12 @@ public interface DemoSeeder {
     int FEDERATED_MODULES = 70;
 
     /**
+     * The federation group, once every station it joins and every pair it takes over exists. A band of its
+     * own, because joining rewrites pairs that the federated modules read and write in parallel.
+     */
+    int FEDERATION_GROUP = 75;
+
+    /**
      * The notification showcase, which references entities from every earlier band.
      */
     int SHOWCASE = 80;
@@ -92,6 +98,12 @@ public interface DemoSeeder {
      * everything before it has already built.
      */
     int VIDEO_CASES = 110;
+
+    /**
+     * Marks everything seeded as already mailed. After every other band, so nothing seeded is left for
+     * the digests to mail.
+     */
+    int MAILS_CAUGHT_UP = 120;
 
     /**
      * The band this seeder belongs to. Lower values run first; equal values run in parallel.

@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.federation.service.InventoryShareOverviewService;
 import dev.chojo.ember.feature.federation.service.InventoryShareOverviewService.ShareDetail;
 import dev.chojo.ember.feature.federation.service.InventoryShareService;
 import dev.chojo.ember.feature.federation.service.InventoryShareService.ShareChange;
+import dev.chojo.ember.feature.federation.service.InventoryShareService.ShareGroup;
 import dev.chojo.ember.feature.federation.service.LendingOfferService;
 import dev.chojo.ember.feature.federation.service.LendingOfferService.OfferProduct;
 import dev.chojo.ember.feature.federation.service.LendingOfferService.OfferSummary;
@@ -204,7 +205,12 @@ public class InventoryShareRoutes implements Routes {
     }
 
     private ShareSetting toSetting(InventoryShare share) {
-        return new ShareSetting(true, share.shareGrant(), share.shareScope(), service.findTargets(share.id()));
+        return new ShareSetting(
+                true,
+                share.shareGrant(),
+                share.shareScope(),
+                service.findTargets(share.id()),
+                service.findGroupTargets(share.id()));
     }
 
     @OpenApi(
@@ -217,7 +223,7 @@ public class InventoryShareRoutes implements Routes {
         int inventoryId = pathInt(ctx, "inventoryId");
         var body = readBody(ctx);
         var share = service.setInventoryShare(
-                session.stationId(), inventoryId, body.scope(), body.grant(), body.partnerIdList());
+                session.stationId(), inventoryId, body.scope(), body.grant(), body.partnerIdList(), body.groups());
         ctx.json(toSetting(share));
     }
 
@@ -230,7 +236,8 @@ public class InventoryShareRoutes implements Routes {
         var session = StationSession.from(ctx);
         int artId = pathInt(ctx, "artId");
         var body = readBody(ctx);
-        var share = service.setArtShare(session.stationId(), artId, body.scope(), body.grant(), body.partnerIdList());
+        var share = service.setArtShare(
+                session.stationId(), artId, body.scope(), body.grant(), body.partnerIdList(), body.groups());
         ctx.json(toSetting(share));
     }
 
@@ -243,7 +250,8 @@ public class InventoryShareRoutes implements Routes {
         var session = StationSession.from(ctx);
         int itemId = pathInt(ctx, "itemId");
         var body = readBody(ctx);
-        var share = service.setItemShare(session.stationId(), itemId, body.scope(), body.grant(), body.partnerIdList());
+        var share = service.setItemShare(
+                session.stationId(), itemId, body.scope(), body.grant(), body.partnerIdList(), body.groups());
         ctx.json(toSetting(share));
     }
 
@@ -314,21 +322,32 @@ public class InventoryShareRoutes implements Routes {
      * @param grant      whether the gear goes on offer or is held back
      * @param scope      whether the row reaches every partner or the named ones
      * @param partnerIds the partners it names, read only when the scope is the narrow one
+     * @param groups     the federation groups it targets, each with its own grant, read only when the scope is
+     *                   the narrow one; absent for none
      */
-    public record SetShareRequest(ShareGrant grant, ShareScope scope, List<Integer> partnerIds) {
+    public record SetShareRequest(
+            ShareGrant grant,
+            ShareScope scope,
+            List<Integer> partnerIds,
+            @Nullable List<ShareGroup> groups) {
         public List<Integer> partnerIdList() {
             return partnerIds != null ? partnerIds : List.of();
         }
     }
 
-    /** What is currently set for one inventory or one item. */
+    /**
+     * What is currently set for one inventory or one item.
+     *
+     * @param groups the federation groups it targets, each with its grant
+     */
     public record ShareSetting(
             boolean shared,
             @Nullable ShareGrant grant,
             @Nullable ShareScope scope,
-            List<Integer> partnerIds) {
+            List<Integer> partnerIds,
+            List<ShareGroup> groups) {
         static ShareSetting unshared() {
-            return new ShareSetting(false, null, null, List.of());
+            return new ShareSetting(false, null, null, List.of(), List.of());
         }
     }
 }

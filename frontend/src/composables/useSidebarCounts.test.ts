@@ -27,6 +27,10 @@ function counts(notifications: number): SidebarCounts {
         openMovements: 0,
         procedureCount: 0,
         selfServiceDocuments: 0,
+        financeInvoices: 0,
+        financeReimbursements: 0,
+        financeOwn: 0,
+        fieldSuggestions: 0,
     }
 }
 

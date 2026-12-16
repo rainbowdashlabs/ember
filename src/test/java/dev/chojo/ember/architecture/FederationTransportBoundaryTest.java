@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.service.FederationContractRefreshService;
 import dev.chojo.ember.feature.federation.service.FederationService;
 import dev.chojo.ember.feature.federation.service.FederationWebhookService;
+import dev.chojo.ember.feature.federationgroup.transport.GroupPairConfirmer;
 
 import static com.tngtech.archunit.base.DescribedPredicate.describe;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -23,10 +24,11 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
  * alone. A feature asks its partner through the transport and gets the same answer either way, so
  * a feature that branches on where the partner runs has two paths that drift apart.
  *
- * <p>Three classes keep the question because it is about the wire itself, not about what a partner
+ * <p>Four classes keep the question because it is about the wire itself, not about what a partner
  * is asked: the contract check and the contract refresh only concern partners that speak over HTTP,
- * since a partner on this instance runs the same build, and webhook delivery is the HTTP side of
- * the transport's notifications.
+ * since a partner on this instance runs the same build, webhook delivery is the HTTP side of the
+ * transport's notifications, and the confirmation of a group pair is an exchange with the other
+ * instance before any partner session exists.
  */
 @AnalyzeClasses(packages = "dev.chojo.ember", importOptions = ImportOption.DoNotIncludeTests.class)
 public class FederationTransportBoundaryTest {
@@ -40,7 +42,8 @@ public class FederationTransportBoundaryTest {
                     FederationPartner.class,
                     FederationService.class,
                     FederationContractRefreshService.class,
-                    FederationWebhookService.class)
+                    FederationWebhookService.class,
+                    GroupPairConfirmer.class)
             .should()
             .accessTargetWhere(describe(
                     "FederationPartner.isRemote",

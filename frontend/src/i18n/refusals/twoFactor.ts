@@ -53,7 +53,7 @@ export default {
     'TF-035': POLICY_NOT_HERE,
     'TF-036': POLICY_NOT_HERE,
     'TF-037': SECOND_FACTOR_NOT_RESET,
-    'TF-039': 'Dieses Mitglied ist nicht auf deiner Wache, es wurde nichts geändert',
+    'TF-039': 'Dieses Mitglied ist nicht in deiner Organisation, es wurde nichts geändert',
     'TF-040': 'Das kann bei einer anderen Instanz-Verwaltung nur eine Instanz-Verwaltung zurücksetzen',
     'TF-041': SECOND_FACTOR_NOT_RESET,
     'TF-042': TOO_MANY_ATTEMPTS,

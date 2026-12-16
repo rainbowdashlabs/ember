@@ -42,6 +42,7 @@ function assignment(id: number, role: 'MEMBER' | 'TEAM', readonlyOverride: boole
     widthOverride: null,
     requiredOverride: null,
     readonlyOverride,
+    suggestableOverride: null,
   }
 }
 
@@ -80,6 +81,7 @@ const ENABLED_MODULES: ReadonlySet<StationModule> = new Set<StationModule>([
   StationModule.QUIZ,
   StationModule.KNOWLEDGE_BASE,
   StationModule.DOCUMENTS,
+  StationModule.FINANCE,
 ])
 
 /**

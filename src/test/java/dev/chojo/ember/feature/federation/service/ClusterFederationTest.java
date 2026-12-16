@@ -10,6 +10,9 @@ import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.federation.entity.CapabilityType;
 import dev.chojo.ember.feature.federation.entity.FederationPartner;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
+import dev.chojo.ember.feature.federationgroup.entity.GroupJoinPolicy;
+import dev.chojo.ember.feature.federationgroup.repository.FederationGroupRepository;
+import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import dev.chojo.ember.util.TestFederationServices;
@@ -17,6 +20,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -70,11 +74,49 @@ class ClusterFederationTest extends RepositoryTestBase {
         var fromHome = pair(home.id(), joining.uid());
         assertTrue(fromHome.clusterManaged());
         assertTrue(fromHome.clusterHome(), "this is the pair the cluster's content travels on");
+        assertFalse(fromHome.direct(), "the stations did not make it themselves");
         assertEquals(FederationPartner.FederationStatus.ACTIVE, fromHome.status(), "no invite to accept");
     }
 
+    /** Every capability is written in both directions; all are on but the finances, which money keeps off. */
     @Test
-    void everyCapabilityIsOnInBothDirections() {
+    void aGroupPairBecomesTheClustersAndStaysWithTheGroupAfterwards() {
+        var home = freshStation();
+        var joining = freshStation();
+        var groups = new FederationGroupRepository();
+        var group = groups.create(
+                UUID.randomUUID(),
+                new FederationGroupRepository.Host(home.uid(), null, "key"),
+                new FederationGroupRepository.Settings(
+                        "Verband", "", GroupJoinPolicy.REQUEST, DiscoveryVisibility.NONE, Set.of()));
+        var groupPair = federationRepository
+                .createGroupPartner(joining.id(), home.uid(), null, null, null, home.name())
+                .orElseThrow();
+        groups.link(groupPair.id(), group.id());
+
+        service.createClusterFederation(home.id(), joining.id(), List.of(), true);
+
+        var adopted = pair(joining.id(), home.uid());
+        assertEquals(groupPair.id(), adopted.id());
+        assertTrue(adopted.clusterManaged(), "the cluster holds it too");
+        assertTrue(adopted.clusterHome());
+        assertEquals(FederationPartner.FederationStatus.ACTIVE, adopted.status());
+        assertEquals(
+                CapabilityType.values().length * 2,
+                federationRepository.findCapabilities(adopted.id()).size(),
+                "the cluster's content travels on it");
+
+        service.removeClusterFederation(joining.id());
+
+        var kept = pair(joining.id(), home.uid());
+        assertFalse(kept.clusterManaged(), "the group still holds it");
+        assertFalse(kept.clusterHome());
+        assertFalse(paired(home.id(), joining), "the cluster's own row goes");
+        groups.delete(group.id());
+    }
+
+    @Test
+    void everyCapabilityButTheFinancesIsOnInBothDirections() {
         var home = freshStation();
         var joining = freshStation();
 
@@ -83,7 +125,8 @@ class ClusterFederationTest extends RepositoryTestBase {
         var capabilities = federationRepository.findCapabilities(
                 pair(home.id(), joining.uid()).id());
         assertEquals(CapabilityType.values().length * 2, capabilities.size(), "written against the enum, not a list");
-        assertTrue(capabilities.stream().allMatch(c -> c.enabled()));
+        assertTrue(
+                capabilities.stream().allMatch(c -> c.enabled() == (c.capability() != CapabilityType.FINANCE_SHARE)));
     }
 
     @Test

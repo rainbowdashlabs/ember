@@ -60,6 +60,21 @@ public class PairRequestPeers {
                 .findFirst();
     }
 
+    /**
+     * Whether this instance refuses to deal with the instance at an address: the address is on the blocklist,
+     * or the discovery peer there is blocked, distrusted or blocked by its key. An instance never met through
+     * discovery is not refused for that alone.
+     *
+     * @param baseUrl where the other instance is reached
+     * @return true when it is refused
+     */
+    public boolean refusesAddress(String baseUrl) {
+        if (blocklist.contains(BlocklistKind.BASE_URL, WebOrigins.stripTrailingSlash(baseUrl))) return true;
+        return peers.findAll().stream()
+                .filter(peer -> WebOrigins.sameOrigin(peer.baseUrl(), baseUrl))
+                .anyMatch(peer -> !usable(peer));
+    }
+
     private boolean usable(DiscoveryPeer peer) {
         return !peer.blocked()
                 && peer.reputation() > DiscoveryPeer.DISTRUSTED_REPUTATION

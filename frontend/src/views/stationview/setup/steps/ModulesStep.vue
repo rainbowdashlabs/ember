@@ -26,7 +26,7 @@ const {reload} = useSetupStatus()
 const disabled = ref<Set<StationModule>>(new Set([
   StationModule.INVENTORY, StationModule.ATTENDANCE, StationModule.FORMS, StationModule.LOST_AND_FOUND,
   StationModule.WAITING_LIST, StationModule.QUIZ, StationModule.TEST_PROTOCOL, StationModule.BOARDS,
-  StationModule.PROCEDURES,
+  StationModule.PROCEDURES, StationModule.FINANCE,
 ]))
 const loading = ref(true)
 

@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.news.entity.NewsVisibilityRole;
 import io.javalin.router.JavalinDefaultRoutingApi;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.UUID;
@@ -69,6 +70,13 @@ public class RemoteNewsRoutes implements Routes {
                 .serve(DELETE_COMMENT));
     }
 
+    /**
+     * One article as a partner's list shows it.
+     *
+     * @param viaGroups the uids of the federation groups the share is aimed at that hold the pair with the
+     *                  partner, also where the share targets the partner directly; empty for a share with every
+     *                  partner; null from a partner that does not send it yet
+     */
     public record RemoteNewsSummary(
             int id,
             String title,
@@ -76,8 +84,16 @@ public class RemoteNewsRoutes implements Routes {
             String authorName,
             String publishedAt,
             int commentCount,
-            NewsVisibilityRole visibilityRole) {}
+            NewsVisibilityRole visibilityRole,
+            @Nullable List<UUID> viaGroups) {}
 
+    /**
+     * One article as a partner opens it.
+     *
+     * @param viaGroups the uids of the federation groups the share is aimed at that hold the pair with the
+     *                  partner, also where the share targets the partner directly; empty for a share with every
+     *                  partner; null from a partner that does not send it yet
+     */
     public record RemoteNewsDetail(
             int id,
             String title,
@@ -86,7 +102,8 @@ public class RemoteNewsRoutes implements Routes {
             String authorName,
             String publishedAt,
             int commentCount,
-            NewsVisibilityRole visibilityRole) {}
+            NewsVisibilityRole visibilityRole,
+            @Nullable List<UUID> viaGroups) {}
 
     /**
      * Request body for creating a comment from a remote federated partner.

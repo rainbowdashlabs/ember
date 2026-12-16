@@ -89,7 +89,7 @@ test.describe('Signatures collected in person', () => {
         const templateId = await consentTemplate(managerPage)
         const trial = await trialUser(managerPage)
 
-        await managerPage.goto('/station/signing/witness')
+        await managerPage.goto('/org/signing/witness')
         await hydrated(managerPage)
         await managerPage.getByTestId('witness-tab-all').click()
         await managerPage.getByTestId('witness-person-search').locator('input').fill(trial.surname)

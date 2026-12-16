@@ -7,14 +7,17 @@
 import {useI18n} from 'vue-i18n'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
+import GroupBadgeHelp from '@/views/helpcenter/stationview/federationgroupshelp/GroupBadgeHelp.vue'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import HelpList from '@/components/helpcenter/HelpList.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import FederatedBoardStationGroup from '@/views/stationview/federation/federatedboardsview/FederatedBoardStationGroup.vue'
 import {demoIsBookmarked, demoPartnerStations} from '@/views/helpcenter/stationview/boards/federatedboardshelp/fixtures'
+import {provideSampleGroups} from '@/views/helpcenter/stationview/federationGroupSamples'
 
 const {t} = useI18n()
+provideSampleGroups(t)
 </script>
 
 <template>
@@ -58,6 +61,8 @@ const {t} = useI18n()
         <HelpSection :title="t('helpCenter.federatedBoards.restrictionsTitle')">
             <p>{{ t('helpCenter.federatedBoards.restrictionsText') }}</p>
         </HelpSection>
+
+        <GroupBadgeHelp/>
 
         <HelpTip>{{ t('helpCenter.federatedBoards.tip') }}</HelpTip>
     </HelpArticle>

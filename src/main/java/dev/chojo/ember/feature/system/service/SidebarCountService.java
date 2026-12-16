@@ -12,11 +12,13 @@ import dev.chojo.ember.feature.events.service.EventCategoryService;
 import dev.chojo.ember.feature.federation.repository.FederationRepository;
 import dev.chojo.ember.feature.federation.repository.LendingCartRepository;
 import dev.chojo.ember.feature.federation.repository.LendingRepository;
+import dev.chojo.ember.feature.finance.service.FinanceTodos;
 import dev.chojo.ember.feature.generator.service.SelfServiceDocumentService;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
 import dev.chojo.ember.feature.inventory.service.ItemMovementService;
 import dev.chojo.ember.feature.lostandfound.repository.LostAndFoundRepository;
 import dev.chojo.ember.feature.members.repository.ProfileFieldChangeRepository;
+import dev.chojo.ember.feature.members.service.FieldSuggestionService;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.members.service.StationMemberService;
 import dev.chojo.ember.feature.notifications.entity.Recipient;
@@ -25,6 +27,7 @@ import dev.chojo.ember.feature.procedure.service.ProcedureService;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.feature.waitinglist.repository.WaitingListRepository;
 import jakarta.inject.Inject;
+import jakarta.inject.Provider;
 import jakarta.inject.Singleton;
 
 import java.util.Set;
@@ -48,6 +51,8 @@ public class SidebarCountService {
     private final GuardianPolicy guardians;
     private final EventCategoryService eventCategories;
     private final SelfServiceDocumentService selfServiceDocuments;
+    private final FinanceTodos financeTodos;
+    private final Provider<FieldSuggestionService> fieldSuggestions;
 
     @Inject
     public SidebarCountService(
@@ -67,7 +72,9 @@ public class SidebarCountService {
             StationMemberService stationMemberService,
             GuardianPolicy guardians,
             EventCategoryService eventCategories,
-            SelfServiceDocumentService selfServiceDocuments) {
+            SelfServiceDocumentService selfServiceDocuments,
+            FinanceTodos financeTodos,
+            Provider<FieldSuggestionService> fieldSuggestions) {
         this.eventCategories = eventCategories;
         this.notificationInbox = notificationInbox;
         this.requirementsService = requirementsService;
@@ -85,6 +92,8 @@ public class SidebarCountService {
         this.stationMemberService = stationMemberService;
         this.guardians = guardians;
         this.selfServiceDocuments = selfServiceDocuments;
+        this.financeTodos = financeTodos;
+        this.fieldSuggestions = fieldSuggestions;
     }
 
     public SidebarCounts getCounts(StationSession session) {
@@ -149,6 +158,8 @@ public class SidebarCountService {
                             stationId, memberId, guardians.householdOf(memberId));
         }
 
+        var finance = financeTodos.countsOf(session);
+
         return new SidebarCounts(
                 notifications,
                 requirements,
@@ -163,7 +174,11 @@ public class SidebarCountService {
                 myInventoryCount,
                 openMovements,
                 procedureCount,
-                selfServiceDocuments.countOffered(session));
+                selfServiceDocuments.countOffered(session),
+                finance.invoices(),
+                finance.reimbursements(),
+                finance.own(),
+                fieldSuggestions.get().decidableBy(session).size());
     }
 
     /**
@@ -196,7 +211,15 @@ public class SidebarCountService {
             int openMovements,
             int procedureCount,
             /** The documents the reader may generate for themselves and the members in their care. */
-            int selfServiceDocuments) {}
+            int selfServiceDocuments,
+            /** The invoices in the finance inbox to sort and the incoming invoices to pay soon. */
+            int financeInvoices,
+            /** The reimbursements waiting to be sorted, approved or paid by the reader. */
+            int financeReimbursements,
+            /** The open amounts the reader and the members in their care owe. */
+            int financeOwn,
+            /** The suggested answers to read-only profile fields waiting for the reader's decision. */
+            int fieldSuggestions) {}
 
     /**
      * The sign-ups waiting for the reader's decision: the whole station's for whoever runs events or handles

@@ -42,6 +42,16 @@ describe('the block editor of a letter', () => {
         expect(letterBlockOptions(catalogue, LetterPart.LETTERHEAD).allowedKinds).not.toContain(CellContentType.SIGNATURE)
     })
 
+    it('offers the table of positions in the body of an invoice template only', () => {
+        const withPositions = {
+            ...catalogue,
+            parts: [{part: LetterPart.BODY, maxColumns: 3, kinds: [...LETTERHEAD_KINDS, CellContentType.FINANCE_POSITIONS]}],
+        }
+
+        expect(letterBlockOptions({...withPositions, invoice: true}, LetterPart.BODY).allowedKinds).toContain(CellContentType.FINANCE_POSITIONS)
+        expect(letterBlockOptions(withPositions, LetterPart.BODY).allowedKinds).not.toContain(CellContentType.FINANCE_POSITIONS)
+    })
+
     it('offers no block until the server has named the parts', () => {
         const options = letterBlockOptions({...catalogue, parts: []}, LetterPart.BODY)
 

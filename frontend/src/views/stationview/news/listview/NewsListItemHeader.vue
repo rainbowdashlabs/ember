@@ -19,6 +19,7 @@ import EditButton from '@/components/button/EditButton.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
 import NewsViewBadge from '../newsshared/NewsViewBadge.vue'
 import type {MemberIdentity, NewsResponse} from '@/api/generated/schema'
+import ViaGroupBadges from '@/components/federationgroup/ViaGroupBadges.vue'
 import {formatDateTime} from '@/util/format'
 
 const props = defineProps<{
@@ -31,6 +32,7 @@ const props = defineProps<{
   restricted?: boolean
   publicBlog?: boolean
   stationName?: string
+  viaGroups?: string[]
   localEntry?: NewsResponse
   canEditNews: boolean
   setViewBadgeRef: (el: unknown, newsId: number) => void
@@ -66,6 +68,7 @@ function viewBadgeRef(el: unknown) {
           <font-awesome-icon v-if="restricted" :icon="['fas', 'lock']" class="ml-1 h-3 w-3 text-[var(--text-muted)]"/>
           <SuccessBadge v-if="publicBlog" class="ml-1">{{ t('news.publicBlogBadge') }}</SuccessBadge>
           <StationBadge v-if="kind === 'federated'" :station-name="stationName!" class="ml-1"/>
+          <ViaGroupBadges v-if="kind === 'federated'" :via-groups="viaGroups" class="ml-1"/>
           <SystemBadge v-else-if="kind === 'system'" class="ml-1"/>
         </SubHeader>
         <p class="text-xs text-(--text-muted)">

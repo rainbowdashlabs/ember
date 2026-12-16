@@ -24,6 +24,10 @@ export function useSidebarCounts() {
         openMovements: 0,
         procedureCount: 0,
         selfServiceDocuments: 0,
+        financeInvoices: 0,
+        financeReimbursements: 0,
+        financeOwn: 0,
+        fieldSuggestions: 0,
     }))
     const latestRead = useState<number>('useSidebarCounts.latestRead', () => 0)
 

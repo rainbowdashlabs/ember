@@ -11,13 +11,13 @@ import {
 } from './shared'
 
 const FORM_NOT_HERE = 'Dieses Formular gibt es nicht mehr, es wurde nichts geändert'
-const FORM_NOT_FROM_OUTSIDE = 'Dieses Formular lässt sich nicht von außerhalb der Wache beantworten'
+const FORM_NOT_FROM_OUTSIDE = 'Dieses Formular lässt sich nicht von außerhalb der Organisation beantworten'
 const FORM_KIND_UNKNOWN = 'Das ist keine Art von Formular'
 const FORM_TAKES_NO_ANSWERS = 'Dieses Formular nimmt keine Antworten an, es wurde nichts gespeichert'
 const FORM_NOT_YOURS_TO_ANSWER = 'Dieses Formular darfst du nicht beantworten'
 const FORM_ANSWERS_NOT_SAVED = 'Die Antworten konnten nicht gespeichert werden'
 const FORM_ANSWER_NOT_CHANGEABLE = 'Bei diesem Formular lässt sich eine einmal gegebene Antwort nicht mehr ändern'
-const INTERNAL_FORM_HAS_NO_LINK = 'Ein Formular für die eigenen Mitglieder der Wache wird nicht per Link verschickt'
+const INTERNAL_FORM_HAS_NO_LINK = 'Ein Formular für die eigenen Mitglieder der Organisation wird nicht per Link verschickt'
 
 /** What the refusals of forms and answers say in German, keyed by their `F-` code. */
 export default {
@@ -85,9 +85,9 @@ export default {
     'F-068': FORM_NOT_YOURS_TO_ANSWER,
     'F-069': 'Eine nicht abgesendete Antwort sehen und speichern nur das Mitglied selbst und wer es betreut',
     'F-070': INTERNAL_FORM_HAS_NO_LINK,
-    'F-071': 'Ein Formular für die eigenen Mitglieder der Wache ist von außen gar nicht erreichbar, es wurde nichts gespeichert',
+    'F-071': 'Ein Formular für die eigenen Mitglieder der Organisation ist von außen gar nicht erreichbar, es wurde nichts gespeichert',
     'F-072': FORM_NOT_HERE,
-    'F-073': 'Ein Formular, das von außerhalb der Wache beantwortet wird, lässt sich auf niemanden eingrenzen, es wurde nichts gespeichert',
+    'F-073': 'Ein Formular, das von außerhalb der Organisation beantwortet wird, lässt sich auf niemanden eingrenzen, es wurde nichts gespeichert',
     'F-074': 'Sag, wonach die Ergebnisse gruppiert werden sollen',
     'F-075': 'Nach diesem Profilfeld lassen sich die Ergebnisse nicht gruppieren',
     'F-076': 'Dieses Formular gibt es nicht mehr',

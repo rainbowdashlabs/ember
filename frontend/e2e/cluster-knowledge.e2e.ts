@@ -46,7 +46,7 @@ test.describe('Cluster knowledge', () => {
             const publicPage = await stranger.newPage()
 
             await expect(async () => {
-                await publicPage.goto(`/public/station/${homeStationUid}/knowledge`)
+                await publicPage.goto(`/public/org/${homeStationUid}/knowledge`)
                 await expect(publicPage.getByText(name).first()).toBeVisible({timeout: 5000})
             }).toPass({timeout: 30000})
 
@@ -83,7 +83,7 @@ test.describe('Cluster knowledge', () => {
             })
             expect(written.ok(), `and an article inside it (${await written.text()})`).toBeTruthy()
 
-            await own.stationPage.goto('/station/knowledge')
+            await own.stationPage.goto('/org/knowledge')
             await expect(own.stationPage.getByTestId('app-shell')).toBeVisible()
 
             const arrived = own.stationPage.getByTestId('kb-item').filter({hasText: folderName})
@@ -139,7 +139,7 @@ test.describe('Cluster knowledge', () => {
             })
             expect(aimed.ok(), `and aimed the article at it (${await aimed.text()})`).toBeTruthy()
 
-            await own.stationPage.goto('/station/knowledge')
+            await own.stationPage.goto('/org/knowledge')
             await expect(own.stationPage.getByTestId('kb-item').filter({hasText: name}))
                 .toHaveCount(1, {timeout: 15000})
 

@@ -15,6 +15,8 @@ import { StationPermission } from '@/api/generated/schema'
 import GradingItemButton from '@/views/stationview/protocol/gradingview/GradingItemButton.vue'
 import ProtocolListExampleSection from './protocolhelp/ProtocolListExampleSection.vue'
 import { demoProtocolItems } from './fixtures'
+import GroupSharePickerHelp from '@/views/helpcenter/stationview/federationgroupshelp/GroupSharePickerHelp.vue'
+import GroupBadgeHelp from '@/views/helpcenter/stationview/federationgroupshelp/GroupBadgeHelp.vue'
 
 const { t } = useI18n()
 const gradingSample = demoProtocolItems(t).slice(1, 3)
@@ -34,6 +36,7 @@ const gradingSample = demoProtocolItems(t).slice(1, 3)
         <p>{{ t('helpCenter.protocol.shareText') }}</p>
         <p>{{ t('helpCenter.protocol.shareBadgeText') }}</p>
       </HelpSection>
+      <GroupSharePickerHelp/>
     </HelpPermissionGuard>
 
     <HelpSection :title="t('helpCenter.protocol.structureTitle')">
@@ -85,6 +88,8 @@ const gradingSample = demoProtocolItems(t).slice(1, 3)
     <HelpSection :title="t('helpCenter.protocol.exportTitle')">
       <p>{{ t('helpCenter.protocol.exportText') }}</p>
     </HelpSection>
+
+    <GroupBadgeHelp/>
 
     <HelpTip>{{ t('helpCenter.protocol.tip') }}</HelpTip>
   </HelpArticle>

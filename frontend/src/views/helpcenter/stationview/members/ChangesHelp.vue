@@ -13,13 +13,15 @@ import TabBar from '@/components/navigation/TabBar.vue'
 import PendingMemberCard from '@/views/stationview/members/changesview/PendingMemberCard.vue'
 import type {ChangeEntry} from '@/api/profileFieldChanges'
 import {formatDateTime} from '@/util/format'
-import {demoChanges, demoChangeSummary} from './fixtures'
+import FieldSuggestionRow from '@/views/stationview/members/changesview/FieldSuggestionRow.vue'
+import {demoChanges, demoChangeSummary, demoFieldSuggestion} from './fixtures'
 
 const {t} = useI18n()
 
 const summary = demoChangeSummary(t)
 const changes = demoChanges(t)
 const comment = ref('')
+const demoSuggestion = demoFieldSuggestion(t)
 
 /** In the example, a change counts as the reader's own acknowledgement once anybody acknowledged it. */
 function acknowledged(change: ChangeEntry): boolean {
@@ -55,6 +57,13 @@ const tabs = [
                            :show-comment-for-change-id="1" :is-acknowledged-by-me="acknowledged"
                            :format-date="formatDateTime"/>
       </div>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.membersChanges.suggestionsTitle')">
+      <p>{{ t('helpCenter.membersChanges.suggestionsText') }}</p>
+      <FieldSuggestionRow :suggestion="demoSuggestion" :processing="false" class="mt-2"/>
+      <p class="mt-2">{{ t('helpCenter.membersChanges.suggestionsDecide') }}</p>
+      <p>{{ t('helpCenter.membersChanges.suggestionsWho') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.membersChanges.namesTitle')">

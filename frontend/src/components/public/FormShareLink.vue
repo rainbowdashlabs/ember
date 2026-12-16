@@ -51,7 +51,7 @@ const openlyAddressed = computed(() => props.form.visibility === FormVisibility.
  */
 const stationAddress = ref<string | null>(null)
 
-const publicPath = computed(() => `/public/station/${stationAddress.value ?? ''}/forms/${props.form.publicUid}`)
+const publicPath = computed(() => `/public/org/${stationAddress.value ?? ''}/forms/${props.form.publicUid}`)
 
 const token = ref<string | null>(null)
 const busy = ref(false)

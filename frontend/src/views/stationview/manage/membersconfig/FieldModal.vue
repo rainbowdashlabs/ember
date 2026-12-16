@@ -17,22 +17,26 @@ import ExpiryDateFields from './fieldmodal/ExpiryDateFields.vue'
 import ShownIfField from './fieldmodal/ShownIfField.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import FieldSetField from './fieldmodal/FieldSetField.vue'
+import FieldCaretakers from './fieldmodal/FieldCaretakers.vue'
+import {sameCaretakers} from './fieldmodal/caretakers'
 import BehaviorToggles from './fieldmodal/BehaviorToggles.vue'
+import SuggestionSettings from './fieldmodal/SuggestionSettings.vue'
 import ModalActions from './fieldmodal/ModalActions.vue'
 import WidthField from '@/components/profilefields/WidthField.vue'
 import {
-    ageSourceOf, parseFieldConfig,
+    ageSourceOf, getCaretakers, parseFieldConfig, type CaretakerChoice,
     type EditableField, type FieldSettings, type EditableFieldRequest,
 } from '@/api/profileFields'
 import GenderPronounsEditor from './fieldmodal/GenderPronounsEditor.vue'
 import {loadPronounOffer, type GenderPronouns, type PronounOffer} from './fieldmodal/genderPronouns'
-import {holdsValue as typeHoldsValue, isChoiceType, isDateType} from '@/api/fieldTypes'
+import {holdsValue as typeHoldsValue, isChoiceType, isDateType, namesMembers} from '@/api/fieldTypes'
 import {FieldType, type FieldSet} from '@/api/generated/schema'
 import {
     defaultAsText, TODAY, typedDefault,
     type QuestionSetting, type QuestionSettingsModel,
 } from '@/components/input/questionsettings/questionSettings'
 import {FieldWidths} from '@/components/profilefields/fieldLayout'
+import {useFieldsCapabilities} from '@/composables/useFieldsConfig'
 import {expiryConfigOf, expirySettingsOf, type ExpirySettings} from '@/util/expiry'
 
 /**
@@ -61,6 +65,8 @@ const props = defineProps<{
   genderField: EditableField | null
   /** The questions shown only under this one, by name, which lose that condition if it becomes a type nothing can be shown behind. */
   dependents: string[]
+  /** Whether member groups can look after this owner's questions, which only a station's groups do. */
+  caretakersOffered?: boolean
 }>()
 
 /** The types this field cannot take, because another field already is the one of its kind. */
@@ -74,7 +80,8 @@ function takenBy(other: EditableField | null, type: FieldType): FieldType[] {
 }
 
 const emit = defineEmits<{
-  save: [data: EditableFieldRequest]
+  /** The question, and the groups looking after it where the owner offers that. */
+  save: [data: EditableFieldRequest, caretakers?: CaretakerChoice[]]
 }>()
 
 const fieldName = ref('')
@@ -88,6 +95,9 @@ const fieldDescription = ref('')
 const fieldRequired = ref(false)
 const fieldReadonly = ref(false)
 const fieldNotifyOnChange = ref(false)
+const fieldSuggestable = ref(false)
+const fieldSuggestionDocumentRequired = ref(false)
+const fieldSuggestionDocumentHint = ref('')
 const fieldOverview = ref(false)
 const fieldSettings = ref<QuestionSettingsModel>({})
 const fieldAgeSourceId = ref<number | null>(null)
@@ -99,6 +109,11 @@ const fieldWidth = ref<string>(FieldWidths.FULL)
 const fieldPronouns = ref<GenderPronouns>({})
 const fieldShownIf = ref<number | null>(null)
 const fieldSetId = ref<number | null>(null)
+const fieldCaretakers = ref<CaretakerChoice[]>([])
+/** The caretakers as saved, null while they load or when they could not be read. */
+const caretakersGiven = ref<CaretakerChoice[] | null>(null)
+const caretakersUnreadable = ref(false)
+let caretakersAsked = 0
 const pronounOffer = shallowRef<PronounOffer | null>(null)
 const saving = ref(false)
 
@@ -122,6 +137,11 @@ const isSpacer = computed(() => fieldType.value === FieldType.SPACER)
  * to it or starting it off with a value, is a setting with nothing to act on.
  */
 const isCalculated = computed(() => fieldType.value === FieldType.AGE)
+
+const capabilities = useFieldsCapabilities()
+
+const takesSuggestions = computed(() =>
+    capabilities.suggestions && fieldReadonly.value && !isCalculated.value && !namesMembers(fieldType.value))
 
 /**
  * What of the shared settings this question offers. A certificate that runs out on the day it is
@@ -151,6 +171,9 @@ watch(modelValue, (open) => {
   fieldShownIf.value = f?.shownIfFieldId ?? null
   fieldSetId.value = f?.fieldSetId ?? null
   fieldNotifyOnChange.value = !!cfg.notifyOnChange
+  fieldSuggestable.value = !!cfg.suggestable
+  fieldSuggestionDocumentRequired.value = !!cfg.suggestionDocumentRequired
+  fieldSuggestionDocumentHint.value = cfg.suggestionDocumentHint ?? ''
   fieldOverview.value = !!cfg.overview
   fieldSettings.value = {
     options: [...(cfg.options ?? [])],
@@ -163,7 +186,41 @@ watch(modelValue, (open) => {
   fieldExpiry.value = expirySettingsOf(cfg)
   fieldWidth.value = f?.width ?? FieldWidths.FULL
   fieldPronouns.value = structuredClone(cfg.pronouns ?? {})
+  void loadCaretakers(f?.id ?? null)
 })
+
+/**
+ * The groups looking after the question being edited, none for a new one. An answer arriving after another
+ * question was opened is dropped, and one that never arrives leaves the caretakers out of the save.
+ */
+async function loadCaretakers(fieldId: number | null) {
+  const asked = ++caretakersAsked
+  fieldCaretakers.value = []
+  caretakersGiven.value = null
+  caretakersUnreadable.value = false
+  if (!props.caretakersOffered) return
+  if (fieldId === null) {
+    caretakersGiven.value = []
+    return
+  }
+  try {
+    const found = await getCaretakers(fieldId)
+    if (asked !== caretakersAsked) return
+    const choices = found.map(entry => ({groupId: entry.groupId, access: entry.access}))
+    caretakersGiven.value = choices
+    fieldCaretakers.value = choices
+  } catch {
+    if (asked === caretakersAsked) caretakersUnreadable.value = true
+  }
+}
+
+/** The caretakers to save: only where they were read and then changed, so a save never erases them unseen. */
+function changedCaretakers(): CaretakerChoice[] | undefined {
+  const given = caretakersGiven.value
+  if (!props.caretakersOffered || given === null) return undefined
+  const wanted = holdsValue.value ? fieldCaretakers.value : []
+  return sameCaretakers(given, wanted) ? undefined : wanted
+}
 
 /**
  * A new gender field starts with the two predefined answers and their pronouns, as the server names
@@ -190,6 +247,7 @@ function buildConfig(): FieldSettings {
   if (fieldDescription.value.trim()) cfg.description = fieldDescription.value.trim()
   if (fieldNotifyOnChange.value) cfg.notifyOnChange = true
   if (fieldOverview.value) cfg.overview = true
+  if (takesSuggestions.value) Object.assign(cfg, suggestionConfig())
   const options = fieldSettings.value.options ?? []
   if (isChoiceType(fieldType.value) && options.length > 0) cfg.options = [...options]
   if (fieldType.value === FieldType.GENDER) cfg.pronouns = fieldPronouns.value
@@ -210,6 +268,16 @@ function buildConfig(): FieldSettings {
   return cfg
 }
 
+function suggestionConfig(): FieldSettings {
+  if (!fieldSuggestable.value) return {}
+  const cfg: FieldSettings = {suggestable: true}
+  if (!fieldSuggestionDocumentRequired.value) return cfg
+  cfg.suggestionDocumentRequired = true
+  const hint = fieldSuggestionDocumentHint.value.trim()
+  if (hint) cfg.suggestionDocumentHint = hint
+  return cfg
+}
+
 function submit() {
   saving.value = true
   emit('save', {
@@ -222,7 +290,7 @@ function submit() {
     keepOnArchive: fieldKeepOnArchive.value,
     shownIfFieldId: holdsValue.value ? fieldShownIf.value : null,
     fieldSetId: fieldSetId.value,
-  })
+  }, changedCaretakers())
   saving.value = false
 }
 </script>
@@ -242,18 +310,26 @@ function submit() {
         <GenderPronounsEditor v-if="fieldType === FieldType.GENDER && pronounOffer" v-model="fieldPronouns"
                               :answers="fieldSettings.options ?? []" :offer="pronounOffer"/>
         <BirthDateFields v-if="fieldType === FieldType.BIRTH_DATE" v-model:show-age="fieldShowAge"/>
-        <ExpiryDateFields v-if="fieldType === FieldType.EXPIRY_DATE" v-model="fieldExpiry"/>
-        <BehaviorToggles
-          v-model:required="fieldRequired"
-          v-model:readonly="fieldReadonly"
-          v-model:notify-on-change="fieldNotifyOnChange"
-          v-model:overview="fieldOverview"
-          v-model:keep-on-archive="fieldKeepOnArchive"
-          :calculated="isCalculated"
-        />
+        <ExpiryDateFields v-if="fieldType === FieldType.EXPIRY_DATE" v-model="fieldExpiry"
+                          :caretakers="caretakersOffered"/>
+        <BehaviorToggles v-model:required="fieldRequired" v-model:readonly="fieldReadonly"
+                         v-model:notify-on-change="fieldNotifyOnChange" v-model:overview="fieldOverview"
+                         v-model:keep-on-archive="fieldKeepOnArchive" :calculated="isCalculated">
+          <template #under-readonly>
+            <SuggestionSettings v-if="takesSuggestions" v-model:suggestable="fieldSuggestable"
+                                v-model:document-required="fieldSuggestionDocumentRequired"
+                                v-model:document-hint="fieldSuggestionDocumentHint"/>
+          </template>
+        </BehaviorToggles>
         <ShownIfField v-model="fieldShownIf" :condition-fields="conditionFields" :field-id="field?.id ?? null"
                       :set-id="fieldSetId"/>
         <WidthField v-model="fieldWidth"/>
+        <template v-if="caretakersOffered">
+          <FieldCaretakers v-if="caretakersGiven" v-model="fieldCaretakers" :given="caretakersGiven"/>
+          <Alert v-else-if="caretakersUnreadable" variant="error" data-testid="field-caretakers-unreadable">
+            {{ t('membersConfig.caretakers.unreadable') }}
+          </Alert>
+        </template>
       </template>
       <WidthField v-if="isSpacer" v-model="fieldWidth"/>
       <FieldSetField v-model="fieldSetId" :sets="sets"/>

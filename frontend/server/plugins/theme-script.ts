@@ -11,7 +11,7 @@ const THEME_SCRIPT = `<script>try{var m=localStorage.getItem('dark_mode')||local
 
 const BACKEND_URL = process.env.EMBER_BACKEND_URL || process.env.NUXT_BACKEND_URL || 'http://localhost:8080'
 const CACHE_TTL_MS = 60_000
-const PUBLIC_STATION_RE = /^\/public\/station\/([^/]+)/
+const PUBLIC_STATION_RE = /^\/public\/org\/([^/]+)/
 /**
  * A form or a page somebody was sent the link to. The reader holds a link and no station, so the
  * station behind it is asked for by that link. It cannot go through the station information route

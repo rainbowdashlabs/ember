@@ -34,7 +34,7 @@ describe('the last area somebody was in', () => {
         signedInAs('anna')
         setItem('station_id', STATION)
 
-        rememberVisitedArea('/station/members')
+        rememberVisitedArea('/org/members')
 
         expect(readLandingMemory()).toEqual({area: 'station', account: 'anna', stationId: STATION})
     })
@@ -54,7 +54,7 @@ describe('the last area somebody was in', () => {
         signedInAs('anna')
         setItem('station_id', STATION)
 
-        rememberVisitedArea('/station/events/12?tab=list')
+        rememberVisitedArea('/org/events/12?tab=list')
 
         expect(readLandingMemory()).toEqual({area: 'station', account: 'anna', stationId: STATION})
     })
@@ -74,7 +74,7 @@ describe('the last area somebody was in', () => {
      */
     it('waits for the session before writing what it noted', () => {
         setItem('station_id', STATION)
-        rememberVisitedArea('/station/dashboard/overview')
+        rememberVisitedArea('/org/dashboard/overview')
         expect(readLandingMemory()).toBeNull()
 
         signedInAs('anna')
@@ -86,7 +86,7 @@ describe('the last area somebody was in', () => {
     it('forgets everything when the session ends', () => {
         signedInAs('anna')
         setItem('station_id', STATION)
-        rememberVisitedArea('/station/members')
+        rememberVisitedArea('/org/members')
 
         forgetLandingMemory()
 

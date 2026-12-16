@@ -28,6 +28,9 @@ import dev.chojo.ember.feature.federation.service.FederationEntityResolver;
 import dev.chojo.ember.feature.federation.service.FederationFanout;
 import dev.chojo.ember.feature.federation.service.FederationHttpClient;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
+import dev.chojo.ember.feature.federation.transport.ServingPartner;
+import dev.chojo.ember.feature.federationgroup.service.GroupFixture;
 import dev.chojo.ember.feature.media.MediaTestSupport;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.news.entity.News;
@@ -52,6 +55,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -117,7 +121,8 @@ class NewsFederationServiceTest extends RepositoryTestBase {
                 memberNameResolver,
                 new FederationFanout(new TaskScheduler()),
                 new FederationEntityResolver(federationRepo),
-                transport.transport());
+                transport.transport(),
+                new ShareGroupTargets());
         transport.serve(service);
 
         stationA = stationRepo.create("NewsFedSvcA");
@@ -293,7 +298,14 @@ class NewsFederationServiceTest extends RepositoryTestBase {
         service.setShare(news1.id(), ShareScope.ALL_PARTNERS, NewsVisibilityRole.MEMBER, List.of());
 
         var remoteEntry = new RemoteNewsSummary(
-                9999, "Remote Title", "<p>content</p>", "Remote Author", "2026-01-01", 5, NewsVisibilityRole.MEMBER);
+                9999,
+                "Remote Title",
+                "<p>content</p>",
+                "Remote Author",
+                "2026-01-01",
+                5,
+                NewsVisibilityRole.MEMBER,
+                List.of(UUID.randomUUID()));
 
         when(httpClient.<RemoteNewsSummary>getList(
                         eq("https://remote-news.example.com"), pathIs("/remote/news"), any(), eq(stationA.id()), any()))
@@ -309,6 +321,11 @@ class NewsFederationServiceTest extends RepositoryTestBase {
         assertTrue(items.stream()
                 .anyMatch(i ->
                         i.news().id() == 9999 && "Remote Title".equals(i.news().title())));
+        assertTrue(
+                items.stream()
+                        .filter(i -> i.news().id() == 9999)
+                        .allMatch(i -> i.news().viaGroups().isEmpty()),
+                "a group that holds no pair with the partner is not taken from it");
     }
 
     @Test
@@ -353,7 +370,15 @@ class NewsFederationServiceTest extends RepositoryTestBase {
     @Order(35)
     void getFederatedNewsRemote() {
         var remoteData = new RemoteNewsDetail(
-                42, "Remote Single", "# md", "<p>html</p>", "Author", "2026-03-15", 3, NewsVisibilityRole.TEAM);
+                42,
+                "Remote Single",
+                "# md",
+                "<p>html</p>",
+                "Author",
+                "2026-03-15",
+                3,
+                NewsVisibilityRole.TEAM,
+                List.of());
 
         when(httpClient.get(
                         eq("https://remote-news.example.com"),
@@ -403,8 +428,8 @@ class NewsFederationServiceTest extends RepositoryTestBase {
     @Test
     @Order(50)
     void federatedNewsItemRecord() {
-        var data =
-                new FederatedNewsData(1, "Title", "md", "html", "Author", "2026-01-01", 0, NewsVisibilityRole.MEMBER);
+        var data = new FederatedNewsData(
+                1, "Title", "md", "html", "Author", "2026-01-01", 0, NewsVisibilityRole.MEMBER, List.of());
         var item = new FederatedNewsItem(10, "StationName", "uid-123", data);
         assertEquals(10, item.partnerId());
         assertEquals("StationName", item.partnerStationName());
@@ -416,7 +441,15 @@ class NewsFederationServiceTest extends RepositoryTestBase {
     @Order(51)
     void federatedNewsDataRecord() {
         var data = new FederatedNewsData(
-                5, "Title", "# md", "<h1>html</h1>", "Author Name", "2026-06-15", 10, NewsVisibilityRole.TEAM);
+                5,
+                "Title",
+                "# md",
+                "<h1>html</h1>",
+                "Author Name",
+                "2026-06-15",
+                10,
+                NewsVisibilityRole.TEAM,
+                List.of());
         assertEquals(5, data.id());
         assertEquals("Title", data.title());
         assertEquals("# md", data.contentMarkdown());
@@ -430,7 +463,7 @@ class NewsFederationServiceTest extends RepositoryTestBase {
     @Test
     @Order(52)
     void federatedNewsDataWithNulls() {
-        var data = new FederatedNewsData(0, null, null, null, null, null, 0, null);
+        var data = new FederatedNewsData(0, null, null, null, null, null, 0, null, null);
         assertEquals(0, data.id());
         assertNull(data.title());
         assertNull(data.contentMarkdown());
@@ -708,6 +741,77 @@ class NewsFederationServiceTest extends RepositoryTestBase {
         assertEquals(REMOTE_MEMBER_1, author.memberUid());
         assertEquals("Alice Smith", author.displayName());
         assertNotNull(author.identity());
+    }
+
+    @Test
+    @Order(80)
+    void newsSharedWithAFederationGroupReachesItsMembersAsTheyComeAndGo() {
+        var groups = new GroupFixture(stationRepo, clusterRepo);
+        var owner = stationRepo.create("NewsFedGroupOwner " + UUID.randomUUID());
+        var member = stationRepo.create("NewsFedGroupMember " + UUID.randomUUID());
+        var later = stationRepo.create("NewsFedGroupLater " + UUID.randomUUID());
+        var excluded = stationRepo.create("NewsFedGroupExcluded " + UUID.randomUUID());
+        var stranger = stationRepo.create("NewsFedGroupStranger " + UUID.randomUUID());
+        var groupUid = groups.groupOf(owner, member, excluded);
+        groups.exclude(groupUid, owner, excluded, true);
+        var foreign = groups.groupOf(stranger);
+        var news = newsRepo.create(owner.id(), "Kreisnachricht", "# Kreis", "<h1>Kreis</h1>", localAuthor());
+
+        var share = service.setShare(
+                owner.id(), news.id(), ShareScope.SPECIFIC, NewsVisibilityRole.MEMBER, List.of(), List.of(groupUid));
+
+        assertEquals(List.of(groupUid), service.findShareGroups(share.id()));
+        assertEquals(
+                List.of(groupUid),
+                servedNews(owner, member, news.id()).orElseThrow().viaGroups());
+        assertEquals(
+                List.of(groupUid),
+                service.serveNews(servingTo(owner, member), news.id()).viaGroups());
+        assertTrue(servedNews(owner, excluded, news.id()).isEmpty());
+        assertEquals(
+                List.of(groupUid),
+                service.browseFederatedNews(member.id()).stream()
+                        .filter(item -> item.news().id() == news.id())
+                        .findFirst()
+                        .orElseThrow()
+                        .news()
+                        .viaGroups());
+        assertEquals(
+                List.of(groupUid),
+                service.getFederatedNews(member.id(), owner.uid(), news.id()).viaGroups());
+
+        groups.join(groupUid, owner, later);
+        assertTrue(servedNews(owner, later, news.id()).isPresent());
+        groups.leave(groupUid, member);
+        assertTrue(servedNews(owner, member, news.id()).isEmpty());
+
+        var refusal = assertThrows(
+                RefusalResponse.class,
+                () -> service.setShare(
+                        owner.id(),
+                        news.id(),
+                        ShareScope.SPECIFIC,
+                        NewsVisibilityRole.MEMBER,
+                        List.of(),
+                        List.of(foreign)));
+        assertEquals(FederationRefusal.SHARE_GROUP_NOT_JOINED, refusal.refusal());
+    }
+
+    private static ServingPartner servingTo(Station owner, Station reader) {
+        return new ServingPartner(
+                federationRepo
+                        .findPartnerByStationAndRemoteUid(owner.id(), reader.uid())
+                        .orElseThrow(),
+                reader.uid());
+    }
+
+    private static Optional<RemoteNewsSummary> servedNews(Station owner, Station reader, int newsId) {
+        if (federationRepo
+                .findPartnerByStationAndRemoteUid(owner.id(), reader.uid())
+                .isEmpty()) return Optional.empty();
+        return service.serveNewsList(servingTo(owner, reader)).stream()
+                .filter(summary -> summary.id() == newsId)
+                .findFirst();
     }
 
     private static MemberIdentity localAuthor() {

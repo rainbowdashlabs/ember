@@ -17,9 +17,9 @@ import dev.chojo.ember.feature.inventory.entity.StepSubject;
 import dev.chojo.ember.feature.inventory.service.InventoryService;
 import dev.chojo.ember.feature.inventory.service.ItemMovementService;
 import dev.chojo.ember.feature.lostandfound.repository.LostAndFoundRepository;
-import dev.chojo.ember.feature.members.entity.ProfileFieldScope;
 import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
-import dev.chojo.ember.feature.members.service.ProfileFieldScopes;
+import dev.chojo.ember.feature.members.service.FieldAccess;
+import dev.chojo.ember.feature.members.service.FieldReader;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
@@ -39,7 +39,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * What is worth showing about a member while they are standing in front of you.
@@ -71,6 +70,7 @@ public class MemberCheckNotesService {
     private final LostAndFoundRepository lostAndFoundRepository;
     private final ProfileFieldRepository profileFieldRepository;
     private final StationRepository stationRepository;
+    private final FieldAccess fieldAccess;
 
     @Inject
     public MemberCheckNotesService(
@@ -78,29 +78,32 @@ public class MemberCheckNotesService {
             InventoryService inventoryService,
             LostAndFoundRepository lostAndFoundRepository,
             ProfileFieldRepository profileFieldRepository,
-            StationRepository stationRepository) {
+            StationRepository stationRepository,
+            FieldAccess fieldAccess) {
         this.movementService = movementService;
         this.inventoryService = inventoryService;
         this.lostAndFoundRepository = lostAndFoundRepository;
         this.profileFieldRepository = profileFieldRepository;
         this.stationRepository = stationRepository;
+        this.fieldAccess = fieldAccess;
     }
 
     /**
      * The notes for every member of a station who has any, as far as this reader may see them.
      *
-     * @param stationId   the station the sheet belongs to
-     * @param permissions the reader's permissions, already expanded
+     * @param reader the reader at the station the sheet belongs to
      * @return notes by member id; a member with nothing outstanding is absent rather than empty
      */
-    public Map<Integer, MemberNotes> findForStation(int stationId, Set<StationPermission> permissions) {
+    public Map<Integer, MemberNotes> findForStation(FieldReader reader) {
+        int stationId = reader.stationId();
+        var permissions = reader.permissions();
         var swaps = permissions.contains(StationPermission.INVENTORY_READ)
                 ? openSwaps(stationId)
                 : Map.<Integer, List<SwapNote>>of();
         var found = permissions.contains(StationPermission.LOST_AND_FOUND_MANAGE)
                 ? claimedFinds(stationId)
                 : Map.<Integer, List<FoundNote>>of();
-        var birthdays = birthdays(stationId, ProfileFieldScopes.readableBy(permissions));
+        var birthdays = birthdays(stationId, fieldAccess.readable(reader));
 
         var members = new HashSet<Integer>();
         members.addAll(swaps.keySet());
@@ -204,8 +207,8 @@ public class MemberCheckNotesService {
      * the date itself: a birthday on the 30th of December is six days ago on the 5th of January, and
      * comparing within one year would make it three hundred and sixty.
      */
-    private Map<Integer, Integer> birthdays(int stationId, Set<ProfileFieldScope> readableScopes) {
-        var field = profileFieldRepository.findReadableBy(stationId, readableScopes).stream()
+    private Map<Integer, Integer> birthdays(int stationId, FieldAccess.ReadableFields readable) {
+        var field = readable.fields().stream()
                 .filter(candidate -> candidate.fieldType() == FieldType.BIRTH_DATE)
                 .findFirst()
                 .orElse(null);
@@ -215,6 +218,7 @@ public class MemberCheckNotesService {
                 StationFormat.timezoneOf(stationRepository.findById(stationId).orElse(null)));
         var byMember = new HashMap<Integer, Integer>();
         for (var value : profileFieldRepository.findValuesOfField(field.id())) {
+            if (!readable.reads(field.id(), value.memberId())) continue;
             var daysAgo = daysSinceBirthday(value.value(), today);
             if (daysAgo != null) byMember.put(value.memberId(), daysAgo);
         }

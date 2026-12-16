@@ -90,11 +90,7 @@ public class DemoSelfCheckSeeder implements DemoPerStationSeeder {
         SelfCheck task = repository.create(stationId, member.id(), checker.id(), today.plusWeeks(2));
         List<InventoryItem> gear = ownGear(member);
         if (gear.size() < 2) return;
-        InventoryItem missing = gear.reversed().stream()
-                .filter(this::mayBeReportedLost)
-                .findFirst()
-                .orElse(null);
-        if (missing == null) return;
+        InventoryItem missing = gear.getLast();
         custodyService.markLost(missing.id(), "Nach dem Zeltlager nicht mehr aufgetaucht", member.id());
         repository.recordRaised(task.id(), SelfCheckRaisedKind.LOSS, missing.id(), null, member.id());
 
@@ -117,24 +113,18 @@ public class DemoSelfCheckSeeder implements DemoPerStationSeeder {
     }
 
     /**
-     * Whether the server would take a loss report for the piece: one an open movement carries, such as
-     * a swap started for it, is refused, and picking it failed the seed whenever the order of the
-     * member's gear put it last.
-     */
-    private boolean mayBeReportedLost(InventoryItem item) {
-        return custodyService
-                .whyNotFreeToActOn(item.id(), ItemCustodyService.Allowance.THE_LOSS_ITSELF)
-                .isEmpty();
-    }
-
-    /**
      * The pieces the station itself owns and this member holds, which are the ones every answer in
-     * this seeder is about.
+     * this seeder is about. A piece already on its way somewhere, on an exchange or a return the
+     * inventory band started, is left out: it cannot be reported lost while that movement is open,
+     * and which of the member's pieces such a movement took is not fixed from one seed to the next.
      */
     private List<InventoryItem> ownGear(StationMember member) {
         return inventoryRepository.findItemsByMember(member.id()).stream()
                 .filter(item -> !item.borrowed())
                 .filter(item -> item.custody() != ItemCustody.LOST)
+                .filter(item -> custodyService
+                        .whyNotFreeToActOn(item.id(), ItemCustodyService.Allowance.THE_LOSS_ITSELF)
+                        .isEmpty())
                 .toList();
     }
 

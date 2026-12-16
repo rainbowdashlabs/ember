@@ -57,11 +57,12 @@ export async function reorderFields(role: ProfileFieldScope, fieldIds: number[])
  *
  * <p>An association can only ever name a kind of member, so its rows carry no kind of target and no
  * group. Both are filled in here, because everything that reads an assignment reads a station's
- * and an association's through the same code and has no business knowing which it got.
+ * and an association's through the same code and has no business knowing which it got. An association's
+ * questions take no suggestions, so none of its audiences decides otherwise.
  */
 export async function listAssignments(): Promise<ProfileFieldAssignment[]> {
     const res = await client.get<ClusterProfileFieldAssignment[]>('/cluster/fields/assignments')
-    return res.data.map(assignment => ({...assignment, targetKind: 'ROLE', groupId: null}))
+    return res.data.map(assignment => ({...assignment, targetKind: 'ROLE', groupId: null, suggestableOverride: null}))
 }
 
 /** Asks a kind of member this question, or changes how it is put to them. */

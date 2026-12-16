@@ -14,7 +14,7 @@ import {
 
 const ATTEMPT_NOT_HERE = 'Diesen Versuch gibt es nicht mehr'
 const CATALOG_NOT_HERE = 'Diesen Katalog gibt es nicht mehr'
-const PUBLIC_STATION_NOT_REACHED = 'Dieser Link führt zu keiner Wache'
+const PUBLIC_STATION_NOT_REACHED = 'Dieser Link führt zu keiner Organisation'
 const PUBLIC_CATALOGS_NOT_NAMED = 'Dieser Link nennt keinen Katalog, aus dem eine Frage gezogen werden kann'
 const QUIZ_NOTE_NOT_HERE = 'Diese Meldung zu einer Frage gibt es nicht mehr'
 const QUESTION_NOT_HERE_ON_WRITE = 'Diese Frage gibt es nicht mehr, es wurde nichts geändert'
@@ -148,4 +148,11 @@ export default {
     'Q-123': 'Diese Antwort lässt sich so nicht in die Lösung der Frage übernehmen, deshalb wurde nichts ergänzt.',
     'Q-124': 'Die gewählten Zahlen passen nicht zum Fragetyp, deshalb wurde nichts gestartet.',
     'Q-125': 'Dieser Durchgang wird noch geschrieben, es gibt nichts wieder zu öffnen.',
+    'Q-126': 'Dieses Live-Quiz gibt es nicht oder es ist schon zu Ende.',
+    'Q-127': 'Mit diesem Namen kann man dem Live-Quiz nicht beitreten.',
+    'Q-128': 'Mit diesem Namen ist schon ein anderes Gerät dem Live-Quiz beigetreten.',
+    'Q-129': 'Dieses Gerät ist dem Live-Quiz nicht beigetreten.',
+    'Q-130': 'Keine der gewählten Fragen lässt sich von selbst bewerten, deshalb wurde nichts gestartet.',
+    'Q-131': 'Eine Frage läuft 5 bis 300 Sekunden, deshalb wurde nichts gestartet.',
+    'Q-132': 'Diese Frage ist schon geschlossen oder wurde auf diesem Gerät schon beantwortet.',
 }

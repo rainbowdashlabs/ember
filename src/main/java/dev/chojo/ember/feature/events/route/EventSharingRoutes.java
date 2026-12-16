@@ -41,6 +41,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 import static dev.chojo.ember.api.RouteSupport.requireOwnedOrNotFound;
@@ -135,11 +136,15 @@ public class EventSharingRoutes implements Routes {
         requireOwnedOrNotFound(ctx, id, crudService::findById, StationEvent::stationId);
         var share = shares.findShareByEvent(id);
         if (share.isEmpty()) {
-            ctx.json(new FederationShareResponse(false, null, null));
+            ctx.json(new FederationShareResponse(false, null, null, null));
             return;
         }
         var targets = shares.findShareTargets(share.get().id());
-        ctx.json(new FederationShareResponse(true, share.get().scope(), targets));
+        ctx.json(new FederationShareResponse(
+                true,
+                share.get().scope(),
+                targets,
+                shares.findShareGroups(share.get().id())));
     }
 
     /**
@@ -158,8 +163,8 @@ public class EventSharingRoutes implements Routes {
         int id = pathInt(ctx, "id");
         var event = requireOwnedOrNotFound(ctx, id, crudService::findById, StationEvent::stationId);
         var req = ctx.bodyAsClass(SetFederationShareRequest.class);
-        shares.share(event, req.scope(), req.partnerIds() != null ? req.partnerIds() : List.of());
-        ctx.json(new FederationShareResponse(true, req.scope(), null));
+        shares.share(event, req.scope(), req.partnerIds() != null ? req.partnerIds() : List.of(), req.groupUids());
+        ctx.json(new FederationShareResponse(true, req.scope(), null, null));
     }
 
     @OpenApi(
@@ -353,12 +358,31 @@ public class EventSharingRoutes implements Routes {
      */
     public record SetPartnerPlacesRequest(@Nullable Integer slotBudget, boolean partnerConfirms) {}
 
-    public record SetFederationShareRequest(ShareScope scope, List<Integer> partnerIds) {}
+    /**
+     * How something is to be shared with partner stations.
+     *
+     * @param scope      every partner, or the partners and groups named
+     * @param partnerIds the partners named
+     * @param groupUids  the federation groups named, each one the station is a member of; absent for none
+     */
+    public record SetFederationShareRequest(
+            ShareScope scope,
+            List<Integer> partnerIds,
+            @Nullable List<UUID> groupUids) {}
 
+    /**
+     * How something is shared with partner stations.
+     *
+     * @param shared     whether it is shared at all
+     * @param scope      every partner, or the partners and groups named
+     * @param partnerIds the partners named
+     * @param groupUids  the federation groups named
+     */
     public record FederationShareResponse(
             boolean shared,
             @Nullable ShareScope scope,
-            @Nullable List<Integer> partnerIds) {}
+            @Nullable List<Integer> partnerIds,
+            @Nullable List<UUID> groupUids) {}
 
     public record EnrichedFederationRegistration(
             EventFederationRegistration registration,

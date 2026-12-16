@@ -5,6 +5,7 @@
  */
 <script setup lang="ts">
 import StationBadge from '@/components/badge/StationBadge.vue'
+import ViaGroupBadges from '@/components/federationgroup/ViaGroupBadges.vue'
 import type {KbItem} from './useKbItems'
 
 /**
@@ -24,5 +25,6 @@ defineProps<{
     >
         <font-awesome-icon v-if="item.favourite" :icon="['fas', 'star']" class="text-xs text-yellow-500"/>
         <StationBadge v-if="item.stationName" :station-name="item.stationName"/>
+        <ViaGroupBadges :via-groups="item.viaGroups"/>
     </div>
 </template>

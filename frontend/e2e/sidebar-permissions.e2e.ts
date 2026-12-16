@@ -26,11 +26,11 @@ const MANAGER_ONLY = [
 test.describe('Sidebar permissions', () => {
     for (const point of MANAGER_ONLY) {
         test(`${point.name} stays out of a member's sidebar`, async ({managerPage, memberPage}) => {
-            await managerPage.goto('/station/dashboard/overview')
+            await managerPage.goto('/org/dashboard/overview')
             await allSections(managerPage)
             await expect(sidebarEntry(managerPage, point.entry)).toBeVisible()
 
-            await memberPage.goto('/station/dashboard/overview')
+            await memberPage.goto('/org/dashboard/overview')
             await allSections(memberPage)
             await expect(sidebarEntry(memberPage, 'Übersicht').first()).toBeVisible()
             await expect(sidebarEntry(memberPage, point.entry)).toHaveCount(0)
@@ -48,10 +48,10 @@ test.describe('Sidebar permissions', () => {
     test('the managed profiles of a guardian stay out of a member\'s sidebar', async ({browser, request, memberPage}) => {
         const guardianPage = await pageAsThrowaway(browser, request, [], (await cast()).guardians.sidebarSpec)
 
-        await guardianPage.goto('/station/profile')
+        await guardianPage.goto('/org/profile')
         await expect(sidebarEntry(guardianPage, 'Verwaltete Profile')).toBeVisible()
 
-        await memberPage.goto('/station/profile')
+        await memberPage.goto('/org/profile')
         await expect(sidebarEntry(memberPage, 'Abwesenheit')).toBeVisible()
         await expect(sidebarEntry(memberPage, 'Verwaltete Profile')).toHaveCount(0)
 
@@ -64,7 +64,7 @@ test.describe('Sidebar permissions', () => {
      * section's settings subgroup.
      */
     test('a manager is offered every subpoint of the member group', async ({managerPage: page}) => {
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
         await sidebarEntry(page, 'Einstellungen').click()
 
         for (const subpoint of ['Mitgliederliste', 'Anlegen', 'Gruppen', 'Tags', 'Typberechtigungen', 'Ehemalige']) {

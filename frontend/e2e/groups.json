@@ -17,6 +17,7 @@
     "cluster-storage",
     "cluster-storage-backend",
     "cross-station",
+    "renamed-address",
     "two-stations"
   ],
   "inventory": [
@@ -46,6 +47,7 @@
     "attendance",
     "attendance-wizard",
     "board",
+    "caretaker-edit",
     "checklist",
     "document-templates",
     "documents",
@@ -58,6 +60,8 @@
     "event-group-wizard",
     "event-wizard",
     "expiry-dates",
+    "field-suggestions",
+    "finance",
     "form",
     "form-wizard",
     "groups",
@@ -94,6 +98,7 @@
     "beacon-report-picture",
     "discovery",
     "federation",
+    "federation-groups",
     "first-start",
     "install",
     "security-headers",

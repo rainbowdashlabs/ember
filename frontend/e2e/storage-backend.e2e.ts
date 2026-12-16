@@ -125,7 +125,7 @@ test.describe('Station storage backend', () => {
             const headers = await apiHeaders(page)
             const file = await putSomething(page.request, headers, 'nachfrage')
 
-            await page.goto('/station/manage/storage/backend')
+            await page.goto('/org/manage/storage/backend')
             await expect(page.getByTestId('storage-backend-where')).toContainText('Instanz-Standard')
             await typeSftpTarget(page)
             await page.getByTestId('storage-backend-apply').click()

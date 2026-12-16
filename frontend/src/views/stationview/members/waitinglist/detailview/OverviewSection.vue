@@ -10,7 +10,7 @@ import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import OverviewEditFields from './overviewsection/OverviewEditFields.vue'
 import OverviewEditActions from './overviewsection/OverviewEditActions.vue'
-import type { MemberGroup, WaitingList, WaitingListField } from '@/api/generated/schema'
+import type { MemberGroup, UserTag, WaitingList, WaitingListField } from '@/api/generated/schema'
 import { ref, computed } from 'vue'
 import { waitingList as waitingListApi } from '@/api'
 import { describeFailure, type Failure } from '@/util/failure'
@@ -20,6 +20,7 @@ const props = defineProps<{
   listId: number
   fields: WaitingListField[]
   groups: MemberGroup[]
+  tags: UserTag[]
   readonly?: boolean
 }>()
 
@@ -38,6 +39,7 @@ const editScoringFormula = ref('')
 const editConfirmInterval = ref(0)
 const editTestingGroupId = ref<number | null>(null)
 const editJoinGroupId = ref<number | null>(null)
+const editJoinTagId = ref<number | null>(null)
 const editAttendanceThreshold = ref(5)
 const editIsPublic = ref(false)
 const editSendsMail = ref(true)
@@ -53,6 +55,7 @@ function startEditing() {
   editConfirmInterval.value = props.list.confirmIntervalDays ?? 0
   editTestingGroupId.value = props.list.testingGroupId ?? null
   editJoinGroupId.value = props.list.joinGroupId ?? null
+  editJoinTagId.value = props.list.joinTagId ?? null
   editAttendanceThreshold.value = props.list.attendanceThreshold ?? 5
   editIsPublic.value = props.list.isPublic ?? false
   editSendsMail.value = props.list.sendsMail ?? true
@@ -75,6 +78,7 @@ async function saveEditing() {
       confirmIntervalDays: editConfirmInterval.value || undefined,
       testingGroupId: editTestingGroupId.value,
       joinGroupId: editJoinGroupId.value,
+      joinTagId: editJoinTagId.value,
       attendanceThreshold: editAttendanceThreshold.value,
       isPublic: editIsPublic.value,
       sendsMail: editSendsMail.value,
@@ -93,6 +97,11 @@ async function saveEditing() {
 function groupName(groupId: number | null | undefined): string {
   if (!groupId) return '-'
   return props.groups.find(g => g.id === groupId)?.name ?? '-'
+}
+
+function tagName(tagId: number | null | undefined): string {
+  if (!tagId) return '-'
+  return props.tags.find(tag => tag.id === tagId)?.name ?? '-'
 }
 </script>
 
@@ -130,6 +139,10 @@ function groupName(groupId: number | null | undefined): string {
           <span class="ml-1 font-medium">{{ groupName(list.joinGroupId) }}</span>
         </div>
         <div class="text-sm">
+          <span class="text-(--text-muted)">{{ t('waitingList.joinTag') }}:</span>
+          <span class="ml-1 font-medium">{{ tagName(list.joinTagId) }}</span>
+        </div>
+        <div class="text-sm">
           <span class="text-(--text-muted)">{{ t('waitingList.attendanceThreshold') }}:</span>
           <span class="ml-1 font-medium">{{ list.attendanceThreshold }}</span>
         </div>
@@ -154,11 +167,13 @@ function groupName(groupId: number | null | undefined): string {
         v-model:confirm-interval="editConfirmInterval"
         v-model:testing-group-id="editTestingGroupId"
         v-model:join-group-id="editJoinGroupId"
+        v-model:join-tag-id="editJoinTagId"
         v-model:attendance-threshold="editAttendanceThreshold"
         v-model:min-age-join="editMinAgeJoin"
         v-model:min-age-register="editMinAgeRegister"
         :fields="fields"
         :groups="groups"
+        :tags="tags"
       />
       <OverviewEditActions
         v-model:is-public="editIsPublic"

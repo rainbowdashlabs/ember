@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.accountlink.service.TestAccountLinks;
 import dev.chojo.ember.feature.attendance.service.AttendanceAudienceService;
 import dev.chojo.ember.feature.attendance.service.AttendanceExportService;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.federationgroup.transport.GroupDeparture;
 import dev.chojo.ember.feature.mail.entity.MailChainEntry;
 import dev.chojo.ember.feature.mail.entity.SmtpEncryption;
 import dev.chojo.ember.feature.members.service.StationMemberInviteService;
@@ -78,7 +79,9 @@ class SetupServiceTest extends RepositoryTestBase {
                         TestAccountLinks.service(accountRepo, stationRepo, stationMemberRepo),
                         new DomainEventBus(Set.of())),
                 clusterRepo,
-                new ModuleAvailability(stationRepo, clusterRepo));
+                new ModuleAvailability(stationRepo, clusterRepo),
+                new DomainEventBus(Set.of()),
+                mock(GroupDeparture.class));
         logoService = newStationLogoService();
         setupService = new SetupService(
                 stationRepo,

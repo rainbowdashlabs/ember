@@ -48,12 +48,13 @@ public class EventHandoverRepository {
             new DatedTable("federation_lending_request", "event_id", "event_date"),
             new DatedTable("event_equipment_need", "event_id", "event_date"),
             new DatedTable("checklist", "source_event_id", "source_event_date"),
+            new DatedTable("finance_dues_plan", "source_event_id", "source_event_date"),
             new DatedTable("station_event_detached_date", "event_id", "event_date"));
 
     /**
      * Copies everything an appointment is set up with to another one: both audiences and how they
-     * combine, the reminders, the questions and their values, the registration questions, the
-     * defaults of the attendance sheet, the order of the waiting list, the files, the documents to
+     * combine, the reminders, the withdrawal deadline, the questions and their values, the registration
+     * questions, the defaults of the attendance sheet, the order of the waiting list, the files, the documents to
      * bring, the sharing with partner stations with each partner's places, and the equipment every
      * date needs.
      *
@@ -85,6 +86,10 @@ public class EventHandoverRepository {
                 FROM event_reminder
                 WHERE event_id = :source
                 ORDER BY id;""", """
+                INSERT INTO event_withdrawal_deadline(event_id, kind, deadline_at, offset_minutes, anchor)
+                SELECT :target, kind, deadline_at, offset_minutes, anchor
+                FROM event_withdrawal_deadline
+                WHERE event_id = :source;""", """
                 INSERT INTO event_field(event_id, name, value, position, field_type, config, overview, attendance_field_id, public)
                 SELECT :target, name, value, position, field_type, config, overview, attendance_field_id, public
                 FROM event_field
@@ -118,6 +123,12 @@ public class EventHandoverRepository {
                 FROM shared,
                      source
                          JOIN event_federation_share_target t ON t.share_id = source.id;""", """
+                INSERT INTO event_federation_share_target_group(share_id, group_id)
+                SELECT target.id, t.group_id
+                FROM event_federation_share source
+                         JOIN event_federation_share_target_group t ON t.share_id = source.id
+                         JOIN event_federation_share target ON target.event_id = :target
+                WHERE source.event_id = :source;""", """
                 INSERT INTO event_partner_places(event_id, partner_id, slot_budget, partner_confirms)
                 SELECT :target, partner_id, slot_budget, partner_confirms
                 FROM event_partner_places

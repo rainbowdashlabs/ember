@@ -13,6 +13,7 @@ import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.conf.file.elements.Demo;
 import dev.chojo.ember.conf.file.elements.Network;
 import dev.chojo.ember.feature.cluster.repository.ClusterRepository;
+import dev.chojo.ember.feature.federation.transport.FederationBodies;
 import dev.chojo.ember.feature.insights.service.BotClassifier;
 import dev.chojo.ember.feature.insights.service.PageHitRecorder;
 import dev.chojo.ember.feature.insights.service.RefererDomainExtractor;
@@ -176,7 +177,8 @@ public class ApiServer {
     /**
      * Writes a request to the trace log: method, address, headers and the start of the body, with
      * secrets redacted. Nothing is assembled unless trace logging is on, because reading the body
-     * and formatting every header would otherwise be paid on every request for a line nobody sees.
+     * and formatting every header would otherwise be paid on every request for a line nobody sees. A
+     * federation body is read through its own bounded reader, which keeps it for the request.
      */
     private static void traceRequest(Context ctx) {
         if (ctx.method() == HandlerType.OPTIONS || !log.isTraceEnabled()) return;
@@ -184,6 +186,9 @@ public class ApiServer {
         String contentType = ctx.contentType();
         if (isSensitivePath(ctx.path())) {
             body = "[REDACTED - contains sensitive data]";
+        } else if (ctx.path().startsWith(API_PREFIX + "/remote/")) {
+            String federated = FederationBodies.text(ctx);
+            body = federated.substring(0, Math.min(federated.length(), 180));
         } else if (contentType == null || contentType.contains("text") || contentType.equals(JSON)) {
             body = ctx.body().substring(0, Math.min(ctx.body().length(), 180));
         } else {

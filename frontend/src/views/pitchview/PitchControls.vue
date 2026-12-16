@@ -28,6 +28,7 @@ const emit = defineEmits<{
 <template>
   <div class="fixed bottom-4 right-4 z-40 flex items-center gap-1 rounded-full border border-bg-light-accent
               bg-(--bg) px-2 py-1 shadow-lg transition-opacity duration-500 dark:border-bg-dark-accent"
+       role="toolbar" aria-label="Steuerung"
        :class="idle ? 'pointer-events-none opacity-0' : 'opacity-100'">
     <IconButton :icon="['fas', 'chevron-left']" label="Vorheriges Thema"
                 :disabled="column <= 1" @click="emit('left')"/>

@@ -8,6 +8,7 @@ import {ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
+import GroupBadgeHelp from '@/views/helpcenter/stationview/federationgroupshelp/GroupBadgeHelp.vue'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import HelpRoleToggle from '@/components/helpcenter/HelpRoleToggle.vue'
 import type {HelpPerspective} from '@/components/helpcenter/HelpRoleToggle.vue'
@@ -127,6 +128,8 @@ const activeView = ref('')
     <HelpSection :title="t('helpCenter.eventsUpcoming.federatedTitle')">
       <p>{{ t('helpCenter.eventsUpcoming.federatedText') }}</p>
     </HelpSection>
+
+    <GroupBadgeHelp/>
 
     <template v-if="activeView === 'guardian'">
       <HelpSection :title="t('helpCenter.eventsUpcoming.asMemberManager')">

@@ -82,7 +82,13 @@ public enum ChecklistRefusal implements Refusal {
     CHECKLIST_DAY_NOT_A_DATE(18, HttpStatus.BAD_REQUEST, Sentences.DAY_NOT_A_DATE),
 
     /** A column of a checklist written down without a label. */
-    CHECKLIST_COLUMN_NEEDS_A_LABEL(20, HttpStatus.BAD_REQUEST, "A column needs a label, so nothing was saved");
+    CHECKLIST_COLUMN_NEEDS_A_LABEL(20, HttpStatus.BAD_REQUEST, "A column needs a label, so nothing was saved"),
+
+    /** A column tied to a dues plan is ticked by the payments, never by hand. */
+    CHECKLIST_COLUMN_TIED(21, HttpStatus.CONFLICT, "Payments tick this column, so it is not ticked by hand"),
+
+    /** A column tied to a dues plan that is not at the checklist's station. */
+    CHECKLIST_DUES_PLAN_NOT_HERE(22, HttpStatus.NOT_FOUND, "That payment request is not here");
 
     private final Definition definition;
 

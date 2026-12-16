@@ -36,7 +36,7 @@ test.describe('Cluster content', () => {
 
         const station = await pageAsThrowaway(browser, request, [], await clusterStationManager(request))
 
-        await station.goto('/station/knowledge')
+        await station.goto('/org/knowledge')
         await expect(station.getByTestId('app-shell')).toBeVisible()
 
         const entry = station.getByTestId('kb-item').filter({hasText: name})
@@ -64,7 +64,7 @@ test.describe('Cluster content', () => {
 
         const station = await pageAsThrowaway(browser, request, [], await clusterStationManager(request))
 
-        await station.goto('/station/news')
+        await station.goto('/org/news')
         await expect(station.getByTestId('app-shell')).toBeVisible()
         await expect(station.getByText(title).first(), 'in the station\'s own news list').toBeVisible({timeout: 15000})
         await expect(station.getByText(cluster.name).first(), 'sent by the association').toBeVisible()
@@ -100,7 +100,7 @@ test.describe('Cluster content', () => {
 
         const station = await pageAsThrowaway(browser, request, [], await clusterStationManager(request))
 
-        await station.goto('/station/events/upcoming')
+        await station.goto('/org/events/upcoming')
         await expect(station.getByTestId('app-shell')).toBeVisible()
 
         const tile = station.getByTestId('federated-event').filter({hasText: name})
@@ -129,7 +129,7 @@ test.describe('Cluster content', () => {
         })
         expect(written.ok()).toBeTruthy()
 
-        await own.stationPage.goto('/station/news')
+        await own.stationPage.goto('/org/news')
         await expect(own.stationPage.getByTestId('app-shell')).toBeVisible()
         await expect(own.stationPage.getByText(title).first(), 'listed while the station answers to the cluster')
             .toBeVisible({timeout: 15000})

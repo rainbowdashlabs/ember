@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.mail.service;
 
+import dev.chojo.ember.conf.file.elements.Demo;
 import dev.chojo.ember.conf.file.elements.Mailing;
 import dev.chojo.ember.feature.mail.entity.MailDeliveryStatus;
 import dev.chojo.ember.feature.mail.repository.EmailQueueRepository;
@@ -45,7 +46,8 @@ class MailDeliveryServiceTest extends RepositoryTestBase {
                 new StationMailProviderRepository(),
                 new ProviderSecretRepository(),
                 new InstanceMailGrantRepository(),
-                new StationMailSenderRepository());
+                new StationMailSenderRepository(),
+                new Demo());
         service = new MailDeliveryService(queue, chainService, new MailProviderBlockRepository());
         stationA = stationRepo.create("Delivery Station A");
         stationB = stationRepo.create("Delivery Station B");

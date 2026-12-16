@@ -7,18 +7,26 @@ package dev.chojo.ember.feature.board.service;
 
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.feature.board.entity.AccessData;
+import dev.chojo.ember.feature.board.entity.BoardReach;
 import dev.chojo.ember.feature.board.entity.BoardShareMode;
 import dev.chojo.ember.feature.board.entity.FederationBoardBookmark;
 import dev.chojo.ember.feature.board.entity.FederationBoardShare;
+import dev.chojo.ember.feature.board.entity.FederationBoardShareGroupTarget;
 import dev.chojo.ember.feature.board.entity.FederationBoardShareTarget;
+import dev.chojo.ember.feature.board.entity.GroupShareConfig;
 import dev.chojo.ember.feature.board.repository.FederatedBoardRepository;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
 import dev.chojo.ember.feature.members.service.PrivateTags;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -33,14 +41,63 @@ public class FederatedBoardService {
 
     private final FederatedBoardRepository repository;
     private final PrivateTags privateTags;
+    private final ShareGroupTargets groupTargets;
 
     @Inject
-    public FederatedBoardService(FederatedBoardRepository repository, PrivateTags privateTags) {
+    public FederatedBoardService(
+            FederatedBoardRepository repository, PrivateTags privateTags, ShareGroupTargets groupTargets) {
         this.repository = repository;
         this.privateTags = privateTags;
+        this.groupTargets = groupTargets;
     }
 
+    /**
+     * Shares a board with the partners given, replacing the partners it was shared with and leaving its
+     * federation groups as they are.
+     *
+     * @param boardId        the board
+     * @param partnerConfigs the partners with the access each gets
+     */
     public void shareBoard(int boardId, List<PartnerShareConfig> partnerConfigs) {
+        writeShare(boardId, partnerConfigs, null);
+    }
+
+    /**
+     * Shares a board with the partners and federation groups given, replacing whom it was shared with.
+     *
+     * @param stationId      the station owning the board
+     * @param boardId        the board
+     * @param partnerConfigs the partners with the access each gets
+     * @param groups         the federation groups with the access each gets, {@code null} for none
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the station is no member of a group given that
+     *                                                     the board did not target already
+     */
+    public void shareBoard(
+            int stationId, int boardId, List<PartnerShareConfig> partnerConfigs, @Nullable List<GroupShare> groups) {
+        writeShare(boardId, partnerConfigs, resolveGroups(stationId, boardId, groups));
+    }
+
+    private List<GroupShareConfig> resolveGroups(int stationId, int boardId, @Nullable List<GroupShare> groups) {
+        if (groups == null || groups.isEmpty()) return List.of();
+        var stored = findShareGroupTargets(boardId).stream()
+                .map(FederationBoardShareGroupTarget::groupUid)
+                .toList();
+        var ids = groupTargets.resolveByUid(
+                stationId, groups.stream().map(GroupShare::groupUid).toList(), stored);
+        var configs = new ArrayList<GroupShareConfig>();
+        for (var group : groups) {
+            Integer id = ids.get(group.groupUid());
+            if (id == null || configs.stream().anyMatch(known -> known.groupId() == id)) continue;
+            configs.add(new GroupShareConfig(
+                    id,
+                    Objects.requireNonNullElse(group.shareMode(), BoardShareMode.READ_ONLY),
+                    Objects.requireNonNullElse(group.requiredUserType(), StationUserType.MEMBER)));
+        }
+        return configs;
+    }
+
+    private void writeShare(
+            int boardId, List<PartnerShareConfig> partnerConfigs, @Nullable List<GroupShareConfig> groups) {
         var share = repository.findShare(boardId).orElseGet(() -> repository.createShare(boardId));
         repository.clearShareTargets(share.id());
         for (var config : partnerConfigs) {
@@ -50,7 +107,42 @@ public class FederatedBoardService {
                     config.shareMode(),
                     config.requiredUserType() != null ? config.requiredUserType() : StationUserType.MEMBER);
         }
-        log.info("Shared board {} with {} partners", boardId, partnerConfigs.size());
+        if (groups != null) repository.setShareGroupTargets(share.id(), groups);
+        log.info("Shared board {} with {} partner(s)", boardId, partnerConfigs.size());
+    }
+
+    /**
+     * The federation groups a board is shared with, each with its access.
+     *
+     * @param boardId the board
+     * @return the group targets, none where the board is not shared
+     */
+    public List<FederationBoardShareGroupTarget> findShareGroupTargets(int boardId) {
+        return repository
+                .findShare(boardId)
+                .map(share -> repository.findShareGroupTargets(share.id()))
+                .orElse(List.of());
+    }
+
+    /**
+     * How a board reaches one partner, by a target aimed at it or through a federation group.
+     *
+     * @param boardId   the board
+     * @param partnerId the owning station's row of the partner
+     * @return the reach, empty where the board does not reach the partner
+     */
+    public Optional<BoardReach> findReach(int boardId, int partnerId) {
+        return repository.findReach(boardId, partnerId);
+    }
+
+    /**
+     * Every partner a board reaches, with the mode it reaches it in.
+     *
+     * @param boardId the board
+     * @return the share mode per partner row
+     */
+    public Map<Integer, BoardShareMode> findReachedPartners(int boardId) {
+        return repository.findReachedPartners(boardId);
     }
 
     public void unshareBoard(int boardId) {
@@ -69,12 +161,15 @@ public class FederatedBoardService {
                 .orElse(List.of());
     }
 
+    /**
+     * The widest mode a board reaches a partner in, the access of the partner station as a whole.
+     *
+     * @param boardId   the board
+     * @param partnerId the owning station's row of the partner
+     * @return the mode, empty where the board does not reach the partner
+     */
     public Optional<BoardShareMode> getShareMode(int boardId, int partnerId) {
-        return repository.findShareMode(boardId, partnerId);
-    }
-
-    public Optional<StationUserType> getRequiredUserType(int boardId, int partnerId) {
-        return repository.findRequiredUserType(boardId, partnerId);
+        return repository.findReach(boardId, partnerId).map(BoardReach::shareMode);
     }
 
     public List<Integer> findSharedBoardIds(int partnerId) {
@@ -82,16 +177,23 @@ public class FederatedBoardService {
     }
 
     public boolean isSharedWith(int boardId, int partnerId) {
-        return repository.findShareMode(boardId, partnerId).isPresent();
+        return repository.findReach(boardId, partnerId).isPresent();
     }
 
     public boolean canFederatedView(int boardId, int partnerId) {
-        return repository.findShareMode(boardId, partnerId).isPresent();
+        return repository.findReach(boardId, partnerId).isPresent();
     }
 
+    /**
+     * Whether a partner station may work on a board at all: some grant it gets is full. Which of its members
+     * that grant admits is decided at the partner, which knows them.
+     *
+     * @param boardId   the board
+     * @param partnerId the owning station's row of the partner
+     * @return true where some grant is full
+     */
     public boolean canFederatedWrite(int boardId, int partnerId) {
-        return repository
-                .findShareMode(boardId, partnerId)
+        return getShareMode(boardId, partnerId)
                 .map(mode -> mode == BoardShareMode.FULL)
                 .orElse(false);
     }
@@ -206,6 +308,19 @@ public class FederatedBoardService {
     public boolean hasLocalEditOverride(int partnerId, UUID remoteBoardUid) {
         return repository.hasLocalEditOverride(partnerId, remoteBoardUid);
     }
+
+    /**
+     * A federation group to share a board with, as a station's screens send it.
+     *
+     * @param groupUid         the group, one the station is a member of
+     * @param shareMode        whether the group's members read the board or also work on it; absent for reading
+     * @param requiredUserType the user type a member of a group station needs to see the board; absent for
+     *                         every member
+     */
+    public record GroupShare(
+            UUID groupUid,
+            @Nullable BoardShareMode shareMode,
+            @Nullable StationUserType requiredUserType) {}
 
     public record PartnerShareConfig(int partnerId, BoardShareMode shareMode, StationUserType requiredUserType) {
         public PartnerShareConfig(int partnerId, BoardShareMode shareMode) {

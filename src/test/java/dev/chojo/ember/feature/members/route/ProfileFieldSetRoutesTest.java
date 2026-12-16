@@ -11,7 +11,10 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.feature.members.entity.FieldSet;
 import dev.chojo.ember.feature.members.entity.ProfileField;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
+import dev.chojo.ember.feature.members.repository.FieldCareRepository;
+import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
+import dev.chojo.ember.feature.members.service.FieldAccess;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.members.service.ProfileFieldService;
 import dev.chojo.ember.feature.members.service.StationMemberService;
@@ -113,7 +116,13 @@ class ProfileFieldSetRoutesTest {
         when(fields.findById(9)).thenReturn(Optional.of(written));
         when(fields.change(eq(9), any())).thenReturn(written);
         var harness = RouteHarness.serving(new ProfileFieldRoutes(
-                fields, mock(StationMemberService.class), new GuardianPolicy(mock(StationMemberRepository.class))));
+                fields,
+                mock(StationMemberService.class),
+                new FieldAccess(
+                        mock(ProfileFieldRepository.class),
+                        mock(FieldCareRepository.class),
+                        fields,
+                        new GuardianPolicy(mock(StationMemberRepository.class)))));
         var editor = harness.as(TestSessions.member(STATION, StationPermission.MEMBER_FIELDS));
         String request = """
                 {"name": "Ablaufdatum", "fieldType": "DATE", "config": {}, "shownIfFieldId": 8, "fieldSetId": 4}""";

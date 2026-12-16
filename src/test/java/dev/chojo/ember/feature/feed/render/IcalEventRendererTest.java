@@ -265,11 +265,11 @@ class IcalEventRendererTest {
         var location = ve.getProperty("LOCATION").map(Location.class::cast).orElseThrow();
         assertEquals("Marktplatz 1", location.getValue());
         var url = ve.getProperty("URL").map(Url.class::cast).orElseThrow();
-        assertTrue(url.getValue().contains("/station/events/10?station="));
+        assertTrue(url.getValue().contains("/org/events/10?org="));
         String description = ve.getProperty("DESCRIPTION").orElseThrow().getValue();
         assertFalse(description.contains("Ort: Marktplatz 1"), "the location has a property of its own");
         assertTrue(description.contains("Thema: Übung"));
-        assertTrue(description.contains("/station/events/10"));
+        assertTrue(description.contains("/org/events/10"));
     }
 
     /** A shared calendar carries the appointment and its link, but nobody's sign-up and no names. */
@@ -306,7 +306,7 @@ class IcalEventRendererTest {
         assertTrue(description.contains("registrationRequired"));
         assertFalse(description.contains("Mara Muster"), "a member field names a person");
         assertFalse(description.contains("label.status"), "a shared calendar has no own sign-up");
-        assertTrue(description.contains("/station/events/12"));
+        assertTrue(description.contains("/org/events/12"));
         assertTrue(ve.getProperty("URL").isPresent());
     }
 
@@ -403,7 +403,7 @@ class IcalEventRendererTest {
                         .getValue());
         String description = ve.getProperty("DESCRIPTION").orElseThrow().getValue();
         assertTrue(description.contains("Ort: Gerätehaus"), "the venue is kept in the description");
-        assertTrue(description.contains("/station/events/12"));
+        assertTrue(description.contains("/org/events/12"));
     }
 
     @Test
@@ -428,7 +428,7 @@ class IcalEventRendererTest {
 
         var ve = renderer.render(event, ctx).getFirst();
         String description = ve.getProperty("DESCRIPTION").orElseThrow().getValue();
-        assertTrue(description.contains("/station/events/12"));
+        assertTrue(description.contains("/org/events/12"));
         assertFalse(description.contains("label.eventType"));
     }
 

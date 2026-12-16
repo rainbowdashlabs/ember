@@ -17,7 +17,7 @@ describe('goBack', () => {
     })
 
     it('returns to the page the reader came from', () => {
-        window.history.replaceState({back: '/station/events/upcoming'}, '')
+        window.history.replaceState({back: '/org/events/upcoming'}, '')
         const router = fakeRouter()
 
         goBack(router as unknown as Router, {name: 'events-upcoming'})

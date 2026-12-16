@@ -12,22 +12,24 @@ package dev.chojo.ember.feature.generator.entity;
 public enum PlaceholderCategory {
     /** The member the document is about: the register's values and the profile answers. */
     MEMBER("Mitglied", "Member"),
-    /** The pronouns for the member. */
-    PRONOUNS("Pronomen", "Pronouns"),
     /** The first guardian of the member. */
     GUARDIAN1("Erziehungsberechtigte 1", "Guardian 1"),
     /** The second guardian of the member. */
     GUARDIAN2("Erziehungsberechtigte 2", "Guardian 2"),
     /** The station that files the document. */
-    STATION("Wache", "Station"),
+    STATION("Organisation", "Station"),
     /** The association the station of the member belongs to. */
     ASSOCIATION("Verband", "Association"),
     /** The appointment a document is generated for. */
     APPOINTMENT("Termin", "Appointment"),
     /** The member who issues the document for the station. */
     ISSUER("Ausstellende Person", "Issuer"),
+    /** The member who creates the document. */
+    CREATOR("Erstellt von", "Created by"),
     /** The document itself. */
     DOCUMENT("Dokument", "Document"),
+    /** The invoice or donation receipt a finance template draws, and the holder that issues it. */
+    FINANCE("Finanzen", "Finance"),
     /** What the template asks the person generating the document. */
     QUESTION("Abfragen", "Questions");
 

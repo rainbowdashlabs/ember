@@ -44,6 +44,11 @@ const props = withDefaults(defineProps<{
    * appointment itself.
    */
   closesAt?: string | null
+  /**
+   * Until when a member takes back their own confirmed place, or nothing where they always may. After it the place
+   * is given up only through whoever handles the sign-ups, which the row then shows.
+   */
+  withdrawalClosesAt?: string | null
   hasManagedMembers: boolean
   registering: boolean
   /**
@@ -58,7 +63,7 @@ const props = withDefaults(defineProps<{
   signUpQueues?: boolean
   /** Whether the date is already over. */
   past?: boolean
-}>(), {declinable: true, closesAt: null, signUpQueues: false, past: false})
+}>(), {declinable: true, closesAt: null, withdrawalClosesAt: null, signUpQueues: false, past: false})
 
 const emit = defineEmits<{
   register: [people: AnswerablePerson<K>[]]
@@ -189,7 +194,7 @@ function onUndo(reference: U) {
   <div data-onboarding="events.item.pending" class="space-y-1">
     <AnsweredAnswers
         :rows="answers" :show-names="hasManagedMembers" :requires-registration="requiresRegistration"
-        :sign-up-open="stillOpen" :registering="registering" :past="past" @undo="onUndo" @update="reference => emit('update', reference)"/>
+        :sign-up-open="stillOpen" :withdrawal-closed="hasPassed(withdrawalClosesAt)" :registering="registering" :past="past" @undo="onUndo" @update="reference => emit('update', reference)"/>
 
     <MutedText v-if="notOpenLabel" class="text-sm">{{ notOpenLabel }}</MutedText>
 

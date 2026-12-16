@@ -67,6 +67,7 @@ java-otp = { group = "com.eatthepath", name = "java-otp", version = "1.0.0" }
 commons-codec = { group = "commons-codec", name = "commons-codec", version = "1.23.0" }
 zxing-core = { group = "com.google.zxing", name = "core", version = "3.5.4" }
 zxing-javase = { group = "com.google.zxing", name = "javase", version = "3.5.4" }
+iban4j = { group = "org.iban4j", name = "iban4j", version = "3.2.14-RELEASE" }
 webauthn-server = { group = "com.yubico", name = "webauthn-server-core", version = "2.10.1" }
 
 # Annotations

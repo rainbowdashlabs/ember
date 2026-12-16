@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.checklist.service.ChecklistService.FilterSpec;
 import dev.chojo.ember.feature.events.entity.RegistrationDeadline;
 import dev.chojo.ember.feature.events.entity.RegistrationStatus;
 import dev.chojo.ember.feature.events.entity.StationEvent;
+import dev.chojo.ember.feature.finance.repository.FinanceDuesRepository;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -44,7 +45,13 @@ class ChecklistServiceTest extends RepositoryTestBase {
     @BeforeAll
     static void setupService() {
         service = new ChecklistService(
-                checklistRepo, stationMemberRepo, memberGroupRepo, userTagRepo, eventRegistrationRepo, privateTags);
+                checklistRepo,
+                stationMemberRepo,
+                memberGroupRepo,
+                userTagRepo,
+                eventRegistrationRepo,
+                privateTags,
+                new FinanceDuesRepository());
         station = stationRepo.create("Service Station");
         Account account = accountRepo.create("svc@test.com", "Svc", "Member");
         managerMember = stationMemberRepo.create(station.id(), account.id());

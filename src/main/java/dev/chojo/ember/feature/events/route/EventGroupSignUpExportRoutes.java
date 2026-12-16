@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.events.service.EventGroupService;
 import dev.chojo.ember.feature.events.service.EventGroupSignUpTable;
 import dev.chojo.ember.feature.members.entity.MemberTable;
 import dev.chojo.ember.feature.members.entity.NameParts;
+import dev.chojo.ember.feature.members.service.FieldReader;
 import dev.chojo.ember.feature.members.service.MemberTableRenderer;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.entity.StationFormat;
@@ -139,7 +140,10 @@ public class EventGroupSignUpExportRoutes implements Routes {
      */
     private MemberTable tableOf(StationSession session, Station station, EventGroup eventGroup) {
         return signUpTable.table(
-                station, eventGroup.id(), session.user().permissions(), authority.mayManageGroup(session, eventGroup));
+                station,
+                eventGroup.id(),
+                FieldReader.elsewhere(session),
+                authority.mayManageGroup(session, eventGroup));
     }
 
     private static String fileName(Station station, EventGroup eventGroup, String extension) {

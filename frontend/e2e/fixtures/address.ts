@@ -7,7 +7,7 @@
 /**
  * The page one level below an address, with the address's query kept.
  *
- * <p>Station and cluster addresses end in the query naming their place (`?station=`, `?cluster=`), so a
+ * <p>Station and cluster addresses end in the query naming their place (`?org=`, `?cluster=`), so a
  * segment appended to the whole address would land inside the query instead of the path.
  *
  * @param address the full address of a page, as `page.url()` returns it

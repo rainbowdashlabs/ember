@@ -23,11 +23,13 @@ import {tilesOf, type CatalogTile} from './catalogTiles'
 import {setsHeld} from '../lendingproductview/cartHolds'
 import {withoutKey} from '@/util/record'
 import {useCatalogQuery} from './useCatalogQuery'
+import GroupFilterChips from '@/components/input/GroupFilterChips.vue'
+import {useGroupFilter} from '@/composables/useGroupFilter'
 
 /**
  * The lending catalog: every partner's products as tiles, narrowed by days, a search, a station and an
  * order. Days and search are asked of the partners, a typed search only once typing pauses; the
- * station and the order narrow what came back.
+ * station, a federation group and the order narrow what came back.
  */
 const {t} = useI18n()
 const {dateFrom, dateTo, search, station, sort, onlyInCart} = useCatalogQuery()
@@ -38,6 +40,7 @@ onMounted(cart.ensureLoaded)
 const SEARCH_PAUSE_MS = 300
 
 const products = ref<ProductSummary[]>([])
+const groupFilter = useGroupFilter(() => products.value.map(summary => summary.product))
 const emptyReason = ref<LendingEmptyReasonName | null>(null)
 /** Every partner station seen in an answer, so a chosen one keeps its name when it offers nothing. */
 const knownStations = ref(new Map<string, string>())
@@ -86,6 +89,7 @@ const shown = computed(() => {
   const stationsInCart = cart.stations.value
   const narrowed = products.value
       .filter(summary => !station.value || summary.stationId === station.value)
+      .filter(summary => groupFilter.passes(summary.product.viaGroups))
       .filter(summary => !onlyInCart.value || stationsInCart.has(summary.stationId))
       .flatMap(tilesOf)
   if (sort.value !== 'name') return narrowed
@@ -121,6 +125,7 @@ function productLink(summary: ProductSummary, set?: RemoteSetTile) {
   }
 }
 
+
 const countLine = computed(() => shown.value.length === 1
     ? t('lendingCatalog.countOne')
     : t('lendingCatalog.count', {count: shown.value.length}))
@@ -137,6 +142,7 @@ const countLine = computed(() => shown.value.length === 1
         v-model:only-in-cart="onlyInCart"
         :stations="stations"
     />
+    <GroupFilterChips v-model="groupFilter.chosen.value" :groups="groupFilter.offered.value"/>
     <ButtonRow align="end">
       <SecondaryButton :icon="['fas', 'cart-shopping']" :to="{name: routes.lendingCart, query: catalogQuery}"
                        data-testid="lending-catalog-cart">

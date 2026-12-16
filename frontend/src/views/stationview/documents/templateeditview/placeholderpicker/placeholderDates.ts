@@ -13,7 +13,7 @@ import {
     type Placeholder,
 } from '@/api/generated/schema'
 import type {PlaceholderLabels} from '@/components/input/markdowneditor/placeholderChip'
-import {parsePlaceholderKey} from '@/util/placeholders'
+import {parsePlaceholderKey, placeholderFunctionWords, placeholderOfToken} from '@/util/placeholders'
 
 /**
  * The date formats of the catalogue, the language a template prints its dates in, and the server's check
@@ -104,20 +104,34 @@ function exampleOf(format: string, dates: PlaceholderDates): string | null {
 
 /**
  * What every key of a template is called in the editor: the label of its value, and for a date in a
- * format the example day in that format after it, such as "Geburtsdatum (3. Oktober 2026)".
+ * format the example day in that format after it, such as "Geburtsdatum (3. Oktober 2026)". A function is
+ * called by its words and the labels of its keys, in the language the catalogue writes its labels in, as
+ * the server words it in the list of missing values.
  *
- * @param placeholders the catalogue
- * @param dates        the ready-made formats, the tokens and the template's language
+ * @param placeholders   the catalogue
+ * @param dates          the ready-made formats, the tokens and the template's language
+ * @param labelLanguage  the language the catalogue writes its labels in; the template's where left out
  */
-export function placeholderLabels(placeholders: readonly Placeholder[], dates: PlaceholderDates): PlaceholderLabels {
+export function placeholderLabels(placeholders: readonly Placeholder[], dates: PlaceholderDates,
+    labelLanguage: DocumentLanguage = dates.language): PlaceholderLabels {
+    const words = placeholderFunctionWords(labelLanguage)
     const labels: ReadonlyMap<string, string> = new Map(placeholders.map(placeholder => [placeholder.key, placeholder.label]))
+    const keyLabel = (key: string): string | undefined => {
+        const {base, format} = parsePlaceholderKey(key)
+        const label = labels.get(base)
+        if (label === undefined || format === null) return label
+        const example = exampleOf(format, dates)
+        return example === null ? label : `${label} (${example})`
+    }
     return {
-        get(key: string) {
-            const {base, format} = parsePlaceholderKey(key)
-            const label = labels.get(base)
-            if (label === undefined || format === null) return label
-            const example = exampleOf(format, dates)
-            return example === null ? label : `${label} (${example})`
+        get(token: string) {
+            const expression = placeholderOfToken(token)
+            if (expression.kind === 'key') return keyLabel(token)
+            if (expression.kind === 'malformed') return undefined
+            const named = expression.keys.map(key => keyLabel(key) ?? key).join(', ')
+            return expression.name === 'if' || expression.name === 'check'
+                ? words[expression.name](named)
+                : words.formula(named)
         },
     }
 }

@@ -6,11 +6,18 @@
 package dev.chojo.ember.feature.mailimport.service;
 
 import dev.chojo.ember.feature.documents.entity.Uploader;
+import dev.chojo.ember.feature.documents.service.ContentSniffer;
 import dev.chojo.ember.feature.documents.service.DocumentIntake;
 import dev.chojo.ember.feature.documents.service.DocumentService;
+import dev.chojo.ember.feature.finance.entity.InvoiceArrival;
+import dev.chojo.ember.feature.finance.service.FinanceInboxArrivals;
+import dev.chojo.ember.feature.finance.service.InvoiceFileReader;
+import dev.chojo.ember.feature.finance.service.InvoiceInbox;
 import dev.chojo.ember.feature.mailimport.entity.MailImportOutcome;
+import dev.chojo.ember.feature.mailimport.entity.MailLogTarget;
 import dev.chojo.ember.feature.mailimport.entity.MailMailbox;
 import dev.chojo.ember.feature.mailimport.entity.MailRule;
+import dev.chojo.ember.feature.mailimport.entity.MailRuleFinance;
 import dev.chojo.ember.feature.mailimport.entity.MailTitleSource;
 import dev.chojo.ember.feature.mailimport.repository.MailImportLogRepository;
 import dev.chojo.ember.feature.mailimport.repository.MailOriginRepository;
@@ -28,7 +35,8 @@ import java.util.Locale;
 import java.util.Objects;
 
 /**
- * Turning one attachment into a document, or showing why it did not become one.
+ * Turning one attachment into a document, or into an invoice in the finance inbox for a rule filing there, or
+ * showing why it did not become one.
  *
  * <p>Every path through here ends in a log entry, including the ones that file nothing. A rule that
  * quietly imports nothing is the likeliest complaint this feature will produce, and the log is the only
@@ -39,10 +47,12 @@ public class MailFilingService {
     private static final Logger log = LoggerFactory.getLogger(MailFilingService.class);
 
     private final DocumentService documentService;
+    private final InvoiceInbox invoiceInbox;
     private final MailImportLogRepository logRepository;
     private final MailOriginRepository originRepository;
     private final DocumentIntake intake;
     private final MemberNaming memberNaming;
+    private final FinanceInboxArrivals inboxArrivals;
 
     /**
      * How the members of a station are looked up for the subject guess.
@@ -63,11 +73,15 @@ public class MailFilingService {
     @Inject
     public MailFilingService(
             DocumentService documentService,
+            InvoiceInbox invoiceInbox,
             MailImportLogRepository logRepository,
             MailOriginRepository originRepository,
             DocumentIntake intake,
-            MemberNaming memberNaming) {
+            MemberNaming memberNaming,
+            FinanceInboxArrivals inboxArrivals) {
         this.documentService = documentService;
+        this.inboxArrivals = inboxArrivals;
+        this.invoiceInbox = invoiceInbox;
         this.logRepository = logRepository;
         this.originRepository = originRepository;
         this.intake = intake;
@@ -107,6 +121,9 @@ public class MailFilingService {
                 return record(recorded, attachment, kept, outcomeOf(refused.reason()), refused.detail(), null);
             }
             case DocumentIntake.Verdict.Taken taken
+            when !taken.recognised() && takesAsEInvoice(rule, attachment, data) ->
+                sniffed = InvoiceFileReader.E_INVOICE_TYPE;
+            case DocumentIntake.Verdict.Taken taken
             when !taken.recognised() -> {
                 return record(
                         recorded,
@@ -137,7 +154,7 @@ public class MailFilingService {
                     "%s, which this rule does not accept".formatted(sniffed),
                     null);
         }
-        if (logRepository.hasImportedContent(mailbox.stationId(), hash)) {
+        if (logRepository.hasImportedContent(mailbox.stationId(), rule.target(), hash)) {
             return record(
                     recorded,
                     attachment,
@@ -147,36 +164,105 @@ public class MailFilingService {
                     null);
         }
 
-        var document = documentService.store(
-                mailbox.stationId(),
-                membersFor(rule, envelope, mailbox.stationId()),
-                titleFor(rule, envelope, attachment),
-                fileNameFor(attachment, sniffed),
-                sniffed,
-                data,
-                rule.hidden(),
-                rule.keepOnArchive(),
-                Uploader.nobody(),
-                rule.tags());
+        var finance = rule.finance();
+        int documentId = finance == null
+                ? fileAsDocument(mailbox, rule, envelope, attachment, sniffed, data)
+                : fileAsInvoice(mailbox, rule, finance, envelope, attachment, sniffed, data);
         String sender = Objects.requireNonNull(envelope.sender(), "a rule only takes mail whose sender it trusts");
-        originRepository.create(document.id(), mailbox.id(), sender, envelope.subject(), envelope.receivedAt());
+        originRepository.create(documentId, mailbox.id(), sender, envelope.subject(), envelope.receivedAt());
         log.info(
-                "Filed a document from mail: station={} mailbox={} rule={} document={}",
+                "Filed an attachment from mail: station={} mailbox={} rule={} target={} document={}",
                 mailbox.stationId(),
                 mailbox.id(),
                 rule.id(),
-                document.id());
-        return record(recorded, attachment, hash, MailImportOutcome.IMPORTED, null, document.id());
+                rule.target(),
+                documentId);
+        return record(recorded, attachment, hash, MailImportOutcome.IMPORTED, null, documentId);
+    }
+
+    private int fileAsDocument(
+            MailMailbox mailbox, MailRule rule, Envelope envelope, Attachment attachment, String sniffed, byte[] data) {
+        return documentService
+                .store(
+                        mailbox.stationId(),
+                        membersFor(rule, envelope, mailbox.stationId()),
+                        titleFor(rule, envelope, attachment),
+                        fileNameFor(attachment, sniffed),
+                        sniffed,
+                        data,
+                        rule.hidden(),
+                        rule.keepOnArchive(),
+                        Uploader.nobody(),
+                        rule.tags())
+                .id();
     }
 
     /**
-     * Records that a message was looked at and nothing in it could be taken.
+     * Puts the attachment into the finance inbox as an invoice and notifies whoever sorts the inbox. Tags, hiding and
+     * members belong to documents and do not apply; the rule's account and category are put on it only while they are
+     * usable.
+     */
+    private int fileAsInvoice(
+            MailMailbox mailbox,
+            MailRule rule,
+            MailRuleFinance finance,
+            Envelope envelope,
+            Attachment attachment,
+            String sniffed,
+            byte[] data) {
+        int documentId = invoiceInbox
+                .receive(
+                        mailbox.stationId(),
+                        new InvoiceArrival(
+                                titleFor(rule, envelope, attachment),
+                                fileNameFor(attachment, sniffed),
+                                sniffed,
+                                data,
+                                Uploader.nobody(),
+                                finance.direction(),
+                                finance.accountId(),
+                                finance.categoryId()))
+                .documentId();
+        inboxArrivals.arrived(mailbox.stationId(), null);
+        return documentId;
+    }
+
+    /**
+     * Records that a message a rule took was looked at and nothing in it could be taken.
      *
+     * @param rule    the rule that took it
      * @param outcome why nothing was taken
      */
     public void recordRefusal(
             MailMailbox mailbox,
-            @Nullable MailRule rule,
+            MailRule rule,
+            Envelope envelope,
+            String messageId,
+            MailImportOutcome outcome,
+            String reason) {
+        recordMessage(mailbox, rule.id(), MailLogTarget.of(rule.target()), envelope, messageId, outcome, reason);
+    }
+
+    /**
+     * Records that a message no rule took was looked at.
+     *
+     * @param target  where the entry belongs, after the mailbox's rules
+     * @param outcome why no rule took it
+     */
+    public void recordUnmatched(
+            MailMailbox mailbox,
+            MailLogTarget target,
+            Envelope envelope,
+            String messageId,
+            MailImportOutcome outcome,
+            String reason) {
+        recordMessage(mailbox, null, target, envelope, messageId, outcome, reason);
+    }
+
+    private void recordMessage(
+            MailMailbox mailbox,
+            @Nullable Integer ruleId,
+            MailLogTarget target,
             Envelope envelope,
             String messageId,
             MailImportOutcome outcome,
@@ -184,7 +270,8 @@ public class MailFilingService {
         logRepository.record(
                 mailbox.id(),
                 mailbox.stationId(),
-                rule == null ? null : rule.id(),
+                ruleId,
+                target,
                 messageId,
                 envelope.sender(),
                 envelope.subject(),
@@ -193,6 +280,19 @@ public class MailFilingService {
                 outcome,
                 reason,
                 null);
+    }
+
+    /**
+     * Whether an attachment the content check does not recognise is taken as an e-invoice: only by a rule filing
+     * into the finance inbox that accepts XML, only when the bytes are an e-invoice, and never when its name or
+     * declared type claims a kind of file the check would have recognised. Plain XML so never reaches the
+     * document store.
+     */
+    private boolean takesAsEInvoice(MailRule rule, Attachment attachment, byte[] data) {
+        return rule.finance() != null
+                && rule.acceptedTypes().contains(InvoiceFileReader.E_INVOICE_TYPE)
+                && !ContentSniffer.claimsAKnownKind(attachment.fileName(), attachment.declaredType())
+                && invoiceInbox.isEInvoiceXml(data);
     }
 
     /** What the import log calls a file the intake would not take. */
@@ -252,6 +352,7 @@ public class MailFilingService {
             case "application/pdf" -> ".pdf";
             case "image/png" -> ".png";
             case "image/jpeg" -> ".jpg";
+            case InvoiceFileReader.E_INVOICE_TYPE -> ".xml";
             default -> "";
         };
     }
@@ -273,6 +374,7 @@ public class MailFilingService {
                 recorded.mailbox().id(),
                 recorded.mailbox().stationId(),
                 recorded.rule().id(),
+                MailLogTarget.of(recorded.rule().target()),
                 recorded.messageId(),
                 recorded.envelope().sender(),
                 recorded.envelope().subject(),

@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
-import {ref} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
@@ -18,6 +18,8 @@ import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import type {MailRuleDraft} from '@/api/mailImport'
 import type {RuleResponse} from '@/api/generated/schema'
 import {moveWithin} from '@/util/reorder'
+import {useSession} from '@/composables/useSession'
+import {offeredTargets} from './ruleTarget'
 import {describeFailure, type Failure} from '@/util/failure'
 
 /**
@@ -37,9 +39,14 @@ const emit = defineEmits<{
 
 const {t} = useI18n()
 
+const {isModuleEnabled} = useSession()
+
 const rules = ref<RuleResponse[]>([])
 const editing = ref<RuleResponse | null>(null)
 const adding = ref(false)
+
+/** The targets the editor offers: those the station runs, and the target of the rule being changed. */
+const targets = computed(() => offeredTargets(isModuleEnabled, editing.value?.target ?? null))
 
 /** Hands the failure up, with a sentence of its own where this screen has a better one. */
 function record(e: unknown, message?: string) {
@@ -134,6 +141,7 @@ reload()
         :rule="editing"
         :supported-types="supportedTypes"
         :position="rules.length"
+        :targets="targets"
         @cancel="editing = null; adding = false"
         @save="save"
     />

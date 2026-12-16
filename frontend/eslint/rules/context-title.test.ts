@@ -119,15 +119,15 @@ const tester = new RuleTester({
 
 tester.run('context-title', rule, {
     valid: [
-        {name: 'a page naming the catalogue it shows', filename: join(PAGES, 'station', 'catalogs', '[id].vue'), code: page('NamedTitleView')},
-        {name: 'a page whose address points at no one thing', filename: join(PAGES, 'station', 'catalogs', 'index.vue'), code: page('KindTitleView')},
-        {name: 'a page reached with and without the parameter', filename: join(PAGES, 'station', 'catalogs', '[[id]].vue'), code: page('KindTitleView')},
-        {name: 'a public page naming its own tab', filename: join(PAGES, 'station', 'blog', '[id].vue'), code: page('OwnHeadView')},
+        {name: 'a page naming the catalogue it shows', filename: join(PAGES, 'org', 'catalogs', '[id].vue'), code: page('NamedTitleView')},
+        {name: 'a page whose address points at no one thing', filename: join(PAGES, 'org', 'catalogs', 'index.vue'), code: page('KindTitleView')},
+        {name: 'a page reached with and without the parameter', filename: join(PAGES, 'org', 'catalogs', '[[id]].vue'), code: page('KindTitleView')},
+        {name: 'a public page naming its own tab', filename: join(PAGES, 'org', 'blog', '[id].vue'), code: page('OwnHeadView')},
     ],
     invalid: [
         {
             name: 'a page pointing at one catalogue and titled after the kind',
-            filename: join(PAGES, 'station', 'catalogs', '[id].vue'),
+            filename: join(PAGES, 'org', 'catalogs', '[id].vue'),
             code: page('KindTitleView'),
             errors: [{messageId: 'kind', data: {path: 'catalogs/:id', shown: ":title=\"t('pages.catalog.title')\""}}],
         },

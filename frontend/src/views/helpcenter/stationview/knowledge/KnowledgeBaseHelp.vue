@@ -12,9 +12,14 @@ import HelpPermissionGuard from '@/components/helpcenter/HelpPermissionGuard.vue
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import BulletList from '@/components/typography/BulletList.vue'
 import EditorSections from '@/views/helpcenter/stationview/knowledge/knowledgebasehelp/EditorSections.vue'
-import {StationPermission} from '@/api/generated/schema'
+import {CapabilityType, StationPermission} from '@/api/generated/schema'
+import GroupSharePickerHelp from '@/views/helpcenter/stationview/federationgroupshelp/GroupSharePickerHelp.vue'
+import GroupTargetList from '@/components/input/GroupTargetList.vue'
+import {provideSampleGroups, SAMPLE_GROUP_UID, sampleShareGroups} from '@/views/helpcenter/stationview/federationGroupSamples'
 
 const { t } = useI18n()
+const shareGroups = sampleShareGroups(t)
+provideSampleGroups(t)
 </script>
 
 <template>
@@ -56,6 +61,10 @@ const { t } = useI18n()
     <HelpSection :title="t('helpCenter.kb.visibilityTitle')">
       <p>{{ t('helpCenter.kb.visibilityText') }}</p>
     </HelpSection>
+
+    <GroupSharePickerHelp>
+      <GroupTargetList :model-value="[SAMPLE_GROUP_UID]" :groups="shareGroups" :capability="CapabilityType.KB_SHARE"/>
+    </GroupSharePickerHelp>
 
     <HelpSection :title="t('helpCenter.kb.eyesTitle')">
       <p>{{ t('helpCenter.kb.eyesText') }}</p>

@@ -31,7 +31,8 @@ class ExpirySettingsTest {
         assertNull(settings.repeatEveryDays());
         assertTrue(settings.remindMember());
         assertFalse(settings.remindManagement());
-        assertTrue(settings.remindsAnybody());
+        assertFalse(settings.remindCaretakers());
+        assertTrue(settings.remindsAnybody(true));
     }
 
     @Test
@@ -51,7 +52,18 @@ class ExpirySettingsTest {
     void aFieldRemindingNobodyIsSaidToRemindNobody() {
         var settings = ProfileFieldConfig.parse("{\"remindMember\":false}").expiry();
 
-        assertFalse(settings.remindsAnybody());
+        assertFalse(settings.remindsAnybody(true));
+    }
+
+    /** The groups looking after a field are somebody to remind on a station's field and nobody on an association's. */
+    @Test
+    void theCaretakersAreRemindedOnAStationFieldOnly() {
+        var settings = ProfileFieldConfig.parse("{\"remindMember\":false,\"remindCaretakers\":true}")
+                .expiry();
+
+        assertTrue(settings.remindCaretakers());
+        assertTrue(settings.remindsAnybody(true));
+        assertFalse(settings.remindsAnybody(false));
     }
 
     @ParameterizedTest

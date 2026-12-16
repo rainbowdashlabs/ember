@@ -52,6 +52,9 @@ public class DocumentService {
     /** The bytes as they were uploaded. */
     private static final Variant CONTENT = new Variant("content");
 
+    /** The copy of an invoice's file with its paid stamp, kept as a variant of the file itself. */
+    private static final Variant PAID_COPY = new Variant("paid");
+
     /** What every sealed file is. */
     public static final String SEALED_TYPE = "application/pdf";
 
@@ -143,15 +146,80 @@ public class DocumentService {
             boolean keepOnArchive,
             Uploader uploader,
             List<String> tags) {
+        return store(
+                stationId, memberIds, title, fileName, mimeType, data, hidden, keepOnArchive, uploader, tags, false);
+    }
+
+    /**
+     * Takes an invoice in: a document of its own kind from its first moment, which no document list shows,
+     * bound to nobody and kept when members leave.
+     *
+     * @param mimeType the type the intake settled on, or {@code null} where there is none
+     */
+    public Document storeInvoice(
+            int stationId, String title, String fileName, @Nullable String mimeType, byte[] data, Uploader uploader) {
+        return store(stationId, List.of(), title, fileName, mimeType, data, false, true, uploader, List.of(), true);
+    }
+
+    private Document store(
+            int stationId,
+            List<Integer> memberIds,
+            String title,
+            String fileName,
+            @Nullable String mimeType,
+            byte[] data,
+            boolean hidden,
+            boolean keepOnArchive,
+            Uploader uploader,
+            List<String> tags,
+            boolean invoice) {
         String type = Objects.requireNonNullElse(mimeType, MediaTypes.UNTYPED);
         var document = repository.create(
-                stationId, title, fileName, type, data.length, hidden, keepOnArchive, uploader, memberIds);
+                stationId, title, fileName, type, data.length, hidden, keepOnArchive, uploader, memberIds, invoice);
         storage.store(
                 scope(stationId), StorageCategory.MEMBER_DOCUMENTS, contentKey(document.id()), CONTENT, data, type);
         repository.setTags(document.id(), stationId, tags);
         describe(document, data);
         log.info("Stored document {} for station {} ({} bytes)", document.id(), stationId, data.length);
         return repository.findById(document.id()).orElse(document);
+    }
+
+    /**
+     * Keeps a copy of an invoice's file with its paid stamp beside the original, as a variant of the file, so
+     * removing the document's file removes the copy with it.
+     *
+     * @param document the invoice's document
+     * @param pdf      the stamped copy
+     */
+    public void storePaidCopy(Document document, byte[] pdf) {
+        storage.store(
+                scope(document.stationId()),
+                StorageCategory.MEMBER_DOCUMENTS,
+                contentKey(document.id()),
+                PAID_COPY,
+                pdf,
+                SEALED_TYPE);
+    }
+
+    /**
+     * The copy of an invoice's file with its paid stamp.
+     *
+     * @param document the invoice's document
+     * @return the copy, empty when none is kept
+     */
+    public Optional<byte[]> readPaidCopy(Document document) {
+        return storage.readAllBytes(
+                scope(document.stationId()), StorageCategory.MEMBER_DOCUMENTS, contentKey(document.id()), PAID_COPY);
+    }
+
+    /**
+     * Drops the copy of an invoice's file with its paid stamp, as when the payment is undone.
+     *
+     * @param document the invoice's document
+     */
+    public void deletePaidCopy(Document document) {
+        storage.delete(
+                scope(document.stationId()), StorageCategory.MEMBER_DOCUMENTS, contentKey(document.id()), PAID_COPY);
     }
 
     /**
@@ -308,6 +376,7 @@ public class DocumentService {
     public void remove(int stationId, List<Document> documents, DocumentDoor door) {
         requireKept(stationId, door);
         documents.forEach(DocumentService::requireUnsealed);
+        if (documents.stream().anyMatch(Document::invoice)) throw DocumentRefusal.DOCUMENT_NOT_YOURS_TO_CHANGE.raise();
         documents.forEach(this::delete);
     }
 
@@ -317,11 +386,22 @@ public class DocumentService {
      */
     public void delete(Document document) {
         requireUnsealed(document);
+        deleteFiles(document);
+        repository.delete(document.id());
+        log.info("Deleted document {} of station {}", document.id(), document.stationId());
+    }
+
+    /**
+     * Removes the stored file and picture of an unsealed document whose row a caller already deleted in its own
+     * transaction.
+     *
+     * @param document the document that was deleted
+     */
+    public void deleteFiles(Document document) {
+        requireUnsealed(document);
         storage.deletePrefix(scope(document.stationId()), StorageCategory.MEMBER_DOCUMENTS, contentKey(document.id()));
         storage.deletePrefix(
                 scope(document.stationId()), StorageCategory.MEMBER_DOCUMENTS, thumbnailKey(document.id()));
-        repository.delete(document.id());
-        log.info("Deleted document {} of station {}", document.id(), document.stationId());
     }
 
     /**

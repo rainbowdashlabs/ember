@@ -1,0 +1,344 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+package dev.chojo.ember.feature.finance.route;
+
+import dev.chojo.ember.api.Routes;
+import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.FinanceRefusal;
+import dev.chojo.ember.feature.finance.entity.BudgetDraft;
+import dev.chojo.ember.feature.finance.entity.FederatedFinanceAccount;
+import dev.chojo.ember.feature.finance.entity.FederatedFinanceBudgets;
+import dev.chojo.ember.feature.finance.entity.FederatedOverviewAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceBudget;
+import dev.chojo.ember.feature.finance.entity.FinanceGivenBudgetSetup;
+import dev.chojo.ember.feature.finance.entity.FinanceReachedPartnerAccount;
+import dev.chojo.ember.feature.finance.entity.FinanceSharedAccountSetup;
+import dev.chojo.ember.feature.finance.entity.FinanceStatementView;
+import dev.chojo.ember.feature.finance.entity.InvoiceDirection;
+import dev.chojo.ember.feature.finance.entity.InvoiceView;
+import dev.chojo.ember.feature.finance.route.RemoteFinanceRoutes.RemoteFinanceSettings;
+import dev.chojo.ember.feature.finance.service.FederatedFinanceGuards;
+import dev.chojo.ember.feature.finance.service.FederatedFinanceService;
+import dev.chojo.ember.feature.finance.service.FinancePartnerService;
+import dev.chojo.ember.feature.restriction.RestrictionAudience;
+import dev.chojo.ember.feature.station.entity.StationModule;
+import io.javalin.http.Context;
+import io.javalin.http.HttpStatus;
+import io.javalin.openapi.HttpMethod;
+import io.javalin.openapi.OpenApi;
+import io.javalin.openapi.OpenApiContent;
+import io.javalin.openapi.OpenApiParam;
+import io.javalin.openapi.OpenApiRequestBody;
+import io.javalin.openapi.OpenApiResponse;
+import io.javalin.router.JavalinDefaultRoutingApi;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
+
+import java.util.UUID;
+
+import static dev.chojo.ember.api.RouteSupport.pathInt;
+import static dev.chojo.ember.api.RouteSupport.pathUuid;
+import static dev.chojo.ember.api.RouteSupport.queryInt;
+
+/**
+ * The finances partner stations share with this station: their accounts, read and kept from here, their budgets,
+ * and naming who of this station reaches them. Open to every signed-in member at the route, except naming the
+ * people, which needs the finance management permission; who reaches which account or budget the services decide,
+ * and the keeping station decides again. Below a shared account only its settings and the two uploads are answered
+ * here; every other call there reaches the keeping station through {@link FederatedFinanceForwarder}.
+ */
+@Singleton
+public class FederatedFinanceRoutes implements Routes {
+    private static final String BASE = "/federated/finance";
+    private static final String ACCOUNT = BASE + "/{stationUid}/accounts/{accountUid}";
+    private static final String API = "/api/v1";
+
+    private final FederatedFinanceService finance;
+    private final FinancePartnerService partners;
+    private final FederatedFinanceGuards guards;
+
+    @Inject
+    public FederatedFinanceRoutes(
+            FederatedFinanceService finance, FinancePartnerService partners, FederatedFinanceGuards guards) {
+        this.finance = finance;
+        this.partners = partners;
+        this.guards = guards;
+    }
+
+    @Override
+    public void register(JavalinDefaultRoutingApi routes, String prefix) {
+        var login = StationPermission.LOGIN;
+        var manager = StationPermission.FINANCE_MANAGER;
+        var module = StationModule.FINANCE;
+        routes.get(prefix + BASE + "/accounts", this::accounts, login, module);
+        routes.get(prefix + BASE + "/reached-accounts", this::reachedAccounts, login, module);
+        routes.get(prefix + BASE + "/overview", this::overview, login, module);
+        routes.get(prefix + BASE + "/budgets", this::budgets, login, module);
+        routes.get(prefix + BASE + "/shared-accounts", this::sharedAccounts, manager, module);
+        routes.put(prefix + BASE + "/shared-accounts/{id}", this::setRoles, manager, module);
+        routes.get(prefix + BASE + "/given-budgets", this::givenBudgets, manager, module);
+        routes.put(prefix + BASE + "/given-budgets/{id}", this::setOwners, manager, module);
+        routes.post(prefix + BASE + "/{stationUid}/budgets", this::createPart, login, module);
+        routes.put(prefix + BASE + "/{stationUid}/budgets/{budgetId}", this::changePart, login, module);
+        routes.delete(prefix + BASE + "/{stationUid}/budgets/{budgetId}", this::removePart, login, module);
+        routes.get(prefix + ACCOUNT, this::account, login, module);
+        routes.get(prefix + ACCOUNT + "/settings", this::settings, login, module);
+        routes.post(prefix + ACCOUNT + "/invoices", this::upload, login, module);
+        routes.post(prefix + ACCOUNT + "/statements", this::uploadStatement, login, module);
+    }
+
+    @OpenApi(
+            path = "/api/v1/federated/finance/reached-accounts",
+            methods = HttpMethod.GET,
+            summary = "The accounts partner stations share that the caller reaches, as this station knows them",
+            tags = {"Finance"},
+            responses =
+                    @OpenApiResponse(
+                            status = "200",
+                            content = @OpenApiContent(from = FinanceReachedPartnerAccount[].class)))
+    private void reachedAccounts(Context ctx) {
+        ctx.json(partners.reachedAccounts(StationSession.from(ctx)));
+    }
+
+    @OpenApi(
+            path = API + BASE + "/accounts",
+            methods = HttpMethod.GET,
+            summary = "The accounts partner stations share that the caller reaches",
+            tags = {"Finance"},
+            responses =
+                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = FederatedFinanceAccount[].class)))
+    private void accounts(Context ctx) {
+        ctx.json(finance.accounts(StationSession.from(ctx)));
+    }
+
+    @OpenApi(
+            path = API + BASE + "/overview",
+            methods = HttpMethod.GET,
+            summary = "The shared accounts the caller reaches at a glance",
+            tags = {"Finance"},
+            responses =
+                    @OpenApiResponse(
+                            status = "200",
+                            content = @OpenApiContent(from = FederatedOverviewAccount[].class)))
+    private void overview(Context ctx) {
+        ctx.json(finance.overview(StationSession.from(ctx)));
+    }
+
+    @OpenApi(
+            path = API + BASE + "/budgets",
+            methods = HttpMethod.GET,
+            summary = "The budgets of partner stations the caller sees",
+            tags = {"Finance"},
+            responses =
+                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = FederatedFinanceBudgets[].class)))
+    private void budgets(Context ctx) {
+        ctx.json(finance.budgets(StationSession.from(ctx)));
+    }
+
+    @OpenApi(
+            path = API + BASE + "/shared-accounts",
+            methods = HttpMethod.GET,
+            summary = "The accounts partner stations share with this station, with who of it reaches them",
+            tags = {"Finance"},
+            responses =
+                    @OpenApiResponse(
+                            status = "200",
+                            content = @OpenApiContent(from = FinanceSharedAccountSetup[].class)))
+    private void sharedAccounts(Context ctx) {
+        ctx.json(partners.sharedAccounts(StationSession.from(ctx).stationId()));
+    }
+
+    @OpenApi(
+            path = API + BASE + "/shared-accounts/{id}",
+            methods = HttpMethod.PUT,
+            summary = "Name who of this station keeps the books of a shared account and who reads it",
+            tags = {"Finance"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = SharedAccountRolesRequest.class)),
+            responses = @OpenApiResponse(status = "204"))
+    private void setRoles(Context ctx) {
+        var request = ctx.bodyAsClass(SharedAccountRolesRequest.class);
+        partners.setRoles(
+                StationSession.from(ctx).stationId(), pathInt(ctx, "id"), request.bookkeepers(), request.viewers());
+        ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    @OpenApi(
+            path = API + BASE + "/given-budgets",
+            methods = HttpMethod.GET,
+            summary = "The budgets partner stations give to this station, with who of it owns them",
+            tags = {"Finance"},
+            responses =
+                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceGivenBudgetSetup[].class)))
+    private void givenBudgets(Context ctx) {
+        ctx.json(partners.givenBudgets(StationSession.from(ctx).stationId()));
+    }
+
+    @OpenApi(
+            path = API + BASE + "/given-budgets/{id}",
+            methods = HttpMethod.PUT,
+            summary = "Name who of this station owns a budget a partner station gives to it",
+            tags = {"Finance"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = GivenBudgetOwnersRequest.class)),
+            responses = @OpenApiResponse(status = "204"))
+    private void setOwners(Context ctx) {
+        var request = ctx.bodyAsClass(GivenBudgetOwnersRequest.class);
+        partners.setOwners(StationSession.from(ctx).stationId(), pathInt(ctx, "id"), request.owners());
+        ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    @OpenApi(
+            path = API + BASE + "/{stationUid}/budgets",
+            methods = HttpMethod.POST,
+            summary = "Split a part off a budget a partner station gives to this station",
+            tags = {"Finance"},
+            pathParams = @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BudgetDraft.class)),
+            responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceBudget.class)))
+    private void createPart(Context ctx) {
+        var request = ctx.bodyAsClass(BudgetDraft.class);
+        ctx.status(HttpStatus.CREATED).json(finance.createPart(StationSession.from(ctx), stationOf(ctx), request));
+    }
+
+    @OpenApi(
+            path = API + BASE + "/{stationUid}/budgets/{budgetId}",
+            methods = HttpMethod.PUT,
+            summary = "Change a part of a budget a partner station gives to this station",
+            tags = {"Finance"},
+            pathParams = {
+                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
+                @OpenApiParam(name = "budgetId", type = Integer.class, required = true)
+            },
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = BudgetDraft.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = FinanceBudget.class)))
+    private void changePart(Context ctx) {
+        var request = ctx.bodyAsClass(BudgetDraft.class);
+        ctx.json(finance.changePart(StationSession.from(ctx), stationOf(ctx), pathInt(ctx, "budgetId"), request));
+    }
+
+    @OpenApi(
+            path = API + BASE + "/{stationUid}/budgets/{budgetId}",
+            methods = HttpMethod.DELETE,
+            summary = "Remove a part of a budget a partner station gives to this station",
+            tags = {"Finance"},
+            pathParams = {
+                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
+                @OpenApiParam(name = "budgetId", type = Integer.class, required = true)
+            },
+            responses = @OpenApiResponse(status = "204"))
+    private void removePart(Context ctx) {
+        finance.removePart(StationSession.from(ctx), stationOf(ctx), pathInt(ctx, "budgetId"));
+        ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    @OpenApi(
+            path = API + ACCOUNT,
+            methods = HttpMethod.GET,
+            summary = "A shared account the caller reaches",
+            tags = {"Finance"},
+            pathParams = {
+                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
+                @OpenApiParam(name = "accountUid", type = UUID.class, required = true)
+            },
+            responses =
+                    @OpenApiResponse(status = "200", content = @OpenApiContent(from = FederatedFinanceAccount.class)))
+    private void account(Context ctx) {
+        ctx.json(finance.account(StationSession.from(ctx), stationOf(ctx), accountOf(ctx)));
+    }
+
+    @OpenApi(
+            path = API + ACCOUNT + "/settings",
+            methods = HttpMethod.GET,
+            summary = "How the station keeping a shared account keeps its finances, with its categories",
+            tags = {"Finance"},
+            pathParams = {
+                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
+                @OpenApiParam(name = "accountUid", type = UUID.class, required = true)
+            },
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = RemoteFinanceSettings.class)))
+    private void settings(Context ctx) {
+        ctx.json(finance.settings(StationSession.from(ctx), stationOf(ctx), accountOf(ctx)));
+    }
+
+    @OpenApi(
+            path = API + ACCOUNT + "/invoices",
+            methods = HttpMethod.POST,
+            summary = "Put a file in as an invoice on a shared account",
+            description = "Multipart: file (at most 10 MB), title (optional), direction (INCOMING or OUTGOING).",
+            tags = {"Finance"},
+            pathParams = {
+                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
+                @OpenApiParam(name = "accountUid", type = UUID.class, required = true)
+            },
+            responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = InvoiceView.class)))
+    private void upload(Context ctx) {
+        InvoiceDirection parsed = InvoiceDirection.parse(ctx.formParam("direction"));
+        ctx.status(HttpStatus.CREATED)
+                .json(finance.upload(
+                        StationSession.from(ctx),
+                        stationOf(ctx),
+                        accountOf(ctx),
+                        ctx.uploadedFile("file"),
+                        ctx.formParam("title"),
+                        parsed));
+    }
+
+    @OpenApi(
+            path = API + ACCOUNT + "/statements",
+            methods = HttpMethod.POST,
+            summary = "Read a statement file for a shared account at the station keeping it",
+            description = "Multipart: file (CAMT.053 or CSV, at most 10 MB across stations), preset, mapping and"
+                    + " detect as for the station's own accounts.",
+            tags = {"Finance"},
+            pathParams = {
+                @OpenApiParam(name = "stationUid", type = UUID.class, required = true),
+                @OpenApiParam(name = "accountUid", type = UUID.class, required = true)
+            },
+            responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = FinanceStatementView.class)))
+    private void uploadStatement(Context ctx) {
+        ctx.status(HttpStatus.CREATED)
+                .json(finance.uploadStatement(
+                        StationSession.from(ctx),
+                        stationOf(ctx),
+                        accountOf(ctx),
+                        ctx.uploadedFile("file"),
+                        ctx.formParam("preset"),
+                        ctx.formParam("mapping"),
+                        Boolean.parseBoolean(ctx.formParam("detect"))));
+    }
+
+    private UUID stationOf(Context ctx) {
+        return guards.requireSharingStation(StationSession.from(ctx), pathUuid(ctx, "stationUid"));
+    }
+
+    private static UUID accountOf(Context ctx) {
+        return pathUuid(ctx, "accountUid");
+    }
+
+    private static @Nullable Integer yearOf(Context ctx) {
+        return queryInt(ctx, "year", FinanceRefusal.FINANCIAL_YEAR_INVALID);
+    }
+
+    /**
+     * Who of this station keeps the books of a shared account and who reads it.
+     *
+     * @param bookkeepers who keeps its books, kept only where it is shared as manager
+     * @param viewers     who reads it
+     */
+    public record SharedAccountRolesRequest(
+            @Nullable RestrictionAudience bookkeepers,
+            @Nullable RestrictionAudience viewers) {}
+
+    /**
+     * Who of this station owns a budget a partner station gives to it.
+     *
+     * @param owners who owns it
+     */
+    public record GivenBudgetOwnersRequest(@Nullable RestrictionAudience owners) {}
+}

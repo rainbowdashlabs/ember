@@ -61,7 +61,6 @@ const tabs = computed(() => [
       :initial-group-ids="data.groupIds"
       :initial-tag-ids="data.tagIds"
       :locked-permissions="data.lockedPermissions"
-      :member-inventory="data.memberInventory"
       @user-type-changed="v => emit('userTypeChanged', v)"
       @groups-changed="v => emit('groupsChanged', v)"
   />

@@ -7,6 +7,7 @@
 import {useI18n} from 'vue-i18n'
 import HelpArticle from '@/components/helpcenter/HelpArticle.vue'
 import HelpSection from '@/components/helpcenter/HelpSection.vue'
+import GroupBadgeHelp from '@/views/helpcenter/stationview/federationgroupshelp/GroupBadgeHelp.vue'
 import HelpTip from '@/components/helpcenter/HelpTip.vue'
 
 const {t} = useI18n()
@@ -25,6 +26,8 @@ const {t} = useI18n()
     <HelpSection :title="t('helpCenter.newsOverview.updateEntryTitle')">
       <p>{{ t('helpCenter.newsOverview.updateEntryText') }}</p>
     </HelpSection>
+
+    <GroupBadgeHelp/>
 
     <HelpTip>{{ t('helpCenter.newsOverview.overviewTip') }}</HelpTip>
   </HelpArticle>

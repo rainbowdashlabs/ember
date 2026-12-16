@@ -17,6 +17,7 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
@@ -101,15 +102,28 @@ public class EventVisibility {
      * @return the rows about visible events, in their order
      */
     public <T> List<T> keepVisible(StationSession session, List<T> rows, ToIntFunction<T> eventId) {
-        if (seesEverything(session)) return rows;
-        Set<Integer> visible = crudService
-                .findFilteredForMembers(session.stationId(), guardianPolicy.household(session.user()), null, null)
-                .stream()
-                .map(StationEvent::id)
-                .collect(Collectors.toSet());
+        var visible = visibleEventIds(session);
+        if (visible.isEmpty()) return rows;
         return rows.stream()
-                .filter(row -> visible.contains(eventId.applyAsInt(row)))
+                .filter(row -> visible.get().contains(eventId.applyAsInt(row)))
                 .toList();
+    }
+
+    /**
+     * The events of the reader's station they may see, read once for filtering several listings.
+     *
+     * @param session the reader
+     * @return the ids of the events they see, empty where they see every event of their station
+     */
+    public Optional<Set<Integer>> visibleEventIds(StationSession session) {
+        if (seesEverything(session)) return Optional.empty();
+        return Optional.of(
+                crudService
+                        .findFilteredForMembers(
+                                session.stationId(), guardianPolicy.household(session.user()), null, null)
+                        .stream()
+                        .map(StationEvent::id)
+                        .collect(Collectors.toSet()));
     }
 
     private static boolean seesEverything(StationSession session) {

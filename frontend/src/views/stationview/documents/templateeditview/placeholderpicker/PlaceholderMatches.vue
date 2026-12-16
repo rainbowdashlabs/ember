@@ -29,7 +29,8 @@ const {t} = useI18n()
     <li v-for="placeholder in matches" :key="placeholder.key">
       <PlaceholderRow :name="placeholder.path.at(-1) ?? placeholder.label" :branch="false"
                       :detail="placeholder.path.slice(0, -1).join(' › ')"
-                      :data-testid="`placeholder-${placeholder.key}`" @choose="emit('pick', placeholder)"/>
+                      :data-testid="`placeholder-${placeholder.key}`" :written="`{{${placeholder.key}}}`"
+                      @choose="emit('pick', placeholder)"/>
     </li>
   </ul>
 </template>

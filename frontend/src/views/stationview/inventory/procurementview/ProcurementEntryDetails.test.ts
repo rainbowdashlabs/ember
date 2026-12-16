@@ -9,7 +9,7 @@ import {mount} from '@vue/test-utils'
 import {createI18n} from 'vue-i18n'
 import ProcurementEntryDetails from './ProcurementEntryDetails.vue'
 import {testOrder} from './testOrders'
-import type {ItemOwner, ProcurementResponse} from '@/api/generated/schema'
+import {InvoiceStatus, type ItemOwner, type ProcurementResponse} from '@/api/generated/schema'
 
 const routes = vi.hoisted(() => ({member: 'station-member' as string | undefined, movement: 'station-movement'}))
 
@@ -78,5 +78,30 @@ describe('ProcurementEntryDetails', () => {
         })
 
         expect(replacing.find('[data-testid="procurement-replaces"]').text()).toBe('procurement.replacesLost')
+    })
+
+    it('shows the invoice of an order only where the station keeps its finances, and its price either way', () => {
+        const invoice = {status: InvoiceStatus.OPEN, procurements: 1, readable: false, id: null, invoiceNumber: null, counterpartyName: null, amountCents: null}
+        const entry = testOrder({priceCents: 4_590, invoice})
+        const withFinances = mount(ProcurementEntryDetails, {global: {plugins: [i18n]}, props: {entry, withFinances: true}})
+        const without = mount(ProcurementEntryDetails, {global: {plugins: [i18n]}, props: {entry}})
+
+        expect(withFinances.find('[data-testid="procurement-invoice"]').exists()).toBe(true)
+        expect(without.find('[data-testid="procurement-invoice"]').exists()).toBe(false)
+        expect(without.find('[data-testid="procurement-price-shown"]').exists()).toBe(true)
+    })
+
+    it('shows the budget by name to its readers, that one is chosen to everybody else, and whether the reimbursement is paid', () => {
+        const readable = testOrder({budget: {readable: true, budgetId: 7, name: 'Westen', categoryName: 'Ausrüstung', year: 2026}, reimbursement: {paid: true}})
+        const hidden = testOrder({budget: {readable: false, budgetId: null, name: null, categoryName: null, year: null}})
+        const shown = mount(ProcurementEntryDetails, {global: {plugins: [i18n]}, props: {entry: readable, withFinances: true}})
+        const withheld = mount(ProcurementEntryDetails, {global: {plugins: [i18n]}, props: {entry: hidden, withFinances: true}})
+        const without = mount(ProcurementEntryDetails, {global: {plugins: [i18n]}, props: {entry: readable}})
+
+        expect(shown.find('[data-testid="procurement-budget"]').text()).toContain('Westen (Ausrüstung)')
+        expect(shown.find('[data-testid="procurement-reimbursement-paid"]').exists()).toBe(true)
+        expect(withheld.find('[data-testid="procurement-budget"]').text()).toContain('procurement.budgetChosen')
+        expect(without.find('[data-testid="procurement-budget"]').exists()).toBe(false)
+        expect(without.find('[data-testid="procurement-reimbursement"]').exists()).toBe(false)
     })
 })

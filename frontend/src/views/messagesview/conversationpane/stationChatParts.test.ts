@@ -166,7 +166,7 @@ describe('the header of a station chat', () => {
       global: {plugins: [i18n()], stubs: {ActionsMenu: {template: '<div><slot/></div>'}, IconButton: true, StationChatAvatar: true}},
     })
 
-    expect(wrapper.text()).toContain('Wachenchat · Wache Nord')
+    expect(wrapper.text()).toContain('Organisationschat · Wache Nord')
     expect(wrapper.text()).not.toContain(deDE.messages.leaveGroup)
     expect(wrapper.text()).not.toContain(deDE.messages.closeDirect)
   })

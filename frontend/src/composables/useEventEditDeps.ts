@@ -22,7 +22,7 @@ import {StationPermission} from '@/api/generated/schema'
  * in `StationMemberRoutes`, which this list follows when that gate changes.
  */
 const ROSTER_READERS: readonly StationPermission[] = [
-    StationPermission.MEMBER_READ,
+    StationPermission.MEMBER_LIST,
     StationPermission.ATTENDANCE_READ,
     StationPermission.EVENT_EDIT,
     StationPermission.INVENTORY_READ,

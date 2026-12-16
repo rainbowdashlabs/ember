@@ -1,0 +1,17 @@
+{% extends '_layout.html' %}
+{% block body %}
+      <h2>Hello {{ name }},</h2>
+      {% if approved %}
+      <p><strong>{{ stationName }}</strong> has approved your reimbursement "{{ description }}". It will be paid out next.</p>
+      {% endif %}
+      {% if paid %}
+      <p><strong>{{ stationName }}</strong> has paid out your reimbursement "{{ description }}".</p>
+      {% endif %}
+      {% if rejected %}
+      <p><strong>{{ stationName }}</strong> has turned down your reimbursement "{{ description }}".</p>
+      {% if reason %}
+      <p><strong>Reason:</strong> {{ reason }}</p>
+      {% endif %}
+      {% endif %}
+      <p class="hint">You left {{ stationName }} while the reimbursement was still running, so this message comes by email. Once the reimbursement is done, your address is deleted there.</p>
+{% endblock %}

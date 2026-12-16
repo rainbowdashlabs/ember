@@ -29,14 +29,13 @@ const props = defineProps<{
 const emit = defineEmits<{
   exportCatalog: [catalog: QuizCatalog]
   confirmDelete: [catalog: QuizCatalog]
-  toggleShare: [catalog: QuizCatalog]
+  share: [catalog: QuizCatalog]
 }>()
 
 const { t } = useI18n()
 
 const catalogPage = computed(() => ({name: 'quiz-catalog-detail', params: {id: props.catalog.id}}))
 const difficulty = computed(() => difficultyLabel(props.catalog.aiDifficulty))
-const shareLabel = computed(() => props.shared ? t('quiz.catalogs.stopSharing') : t('quiz.catalogs.shareWithPartners'))
 </script>
 
 <template>
@@ -53,8 +52,8 @@ const shareLabel = computed(() => props.shared ? t('quiz.catalogs.stopSharing') 
         <div class="flex items-center justify-between border-t border-bg-light-accent dark:border-bg-dark-accent pt-2 mt-2">
           <MutedText>{{ t('quiz.catalogs.questionCount') }}</MutedText>
           <div class="flex items-center gap-2">
-            <MutedIconButton v-if="canShare" :icon="['fas', 'share-nodes']" :disabled="sharing" :label="shareLabel"
-                             @click="emit('toggleShare', catalog)" />
+            <MutedIconButton v-if="canShare" :icon="['fas', 'share-nodes']" :disabled="sharing" :label="t('groupShare.dialogTitle')"
+                             @click="emit('share', catalog)" />
             <MutedIconButton :icon="['fas', 'file-export']" :label="t('quiz.catalogs.export')" @click="emit('exportCatalog', catalog)" />
             <DeleteButton @click="emit('confirmDelete', catalog)" />
           </div>
@@ -72,8 +71,8 @@ const shareLabel = computed(() => props.shared ? t('quiz.catalogs.stopSharing') 
           <MutedText v-if="catalog.description" tag="p" class="truncate">{{ catalog.description }}</MutedText>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <MutedIconButton v-if="canShare" :icon="['fas', 'share-nodes']" :disabled="sharing" :label="shareLabel"
-                           @click="emit('toggleShare', catalog)" />
+          <MutedIconButton v-if="canShare" :icon="['fas', 'share-nodes']" :disabled="sharing" :label="t('groupShare.dialogTitle')"
+                           @click="emit('share', catalog)" />
           <MutedIconButton :icon="['fas', 'file-export']" :label="t('quiz.catalogs.export')" @click="emit('exportCatalog', catalog)" />
           <DeleteButton @click="emit('confirmDelete', catalog)" />
         </div>

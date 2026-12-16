@@ -35,7 +35,7 @@ const managerEmail = ref('')
 const editingManager = ref(false)
 
 /**
- * The station by its own name at the head of the page, because "Wache bearbeiten" stands above
+ * The station by its own name at the head of the page, because "Organisation bearbeiten" stands above
  * every one of them and is what the tab, the history and a bookmark carry. The plain wording stands
  * while the station loads, where it could not be fetched, and for one being created.
  */

@@ -67,6 +67,7 @@ public final class FederationVersionComputer {
             if (endpoint.surface() != surface) continue;
             lines.add(endpoint.signatureLine());
             collectReachable(endpoint.requestType(), reachable);
+            if (endpoint.acting()) collectReachable(Acting.class, reachable);
             collectReachable(endpoint.responseType(), reachable);
         }
         for (var clazz : reachable) {

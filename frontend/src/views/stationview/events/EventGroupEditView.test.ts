@@ -27,6 +27,8 @@ const api = vi.hoisted(() => ({
   events: {
     getEvent: vi.fn(), getRestrictions: vi.fn(), listCategories: vi.fn(async () => []),
     listTemplates: vi.fn(async (): Promise<unknown[]> => []), getTemplate: vi.fn(),
+    getWithdrawalDeadline: vi.fn(async () => ({rule: {kind: 'NONE' as const, at: null, offsetMinutes: null, anchor: null}, closesAt: null})),
+    setWithdrawalDeadline: vi.fn(async () => ({rule: {kind: 'NONE' as const, at: null, offsetMinutes: null, anchor: null}, closesAt: null})),
     listTemplateAttachments: vi.fn(async (): Promise<unknown[]> => []), getTemplateFieldDefaults: vi.fn(async () => []),
   },
   attendance: {listTemplates: vi.fn(async () => []), listTemplateFields: vi.fn(async () => [])},
@@ -42,6 +44,12 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock('@/api', () => api)
 const permitted = vi.hoisted(() => ({federate: false}))
+vi.mock('@/composables/usePermissions', () => ({usePermissions: () => ({isModuleEnabled: () => false})}))
+const fee = vi.hoisted(() => ({askOn: vi.fn()}))
+vi.mock('./eventshared/usePendingEventFee', async () => {
+  const {ref: pendingRef} = await import('vue')
+  return {usePendingEventFee: () => ({pending: pendingRef(null), askOn: fee.askOn})}
+})
 vi.mock('@/composables/useSession', () => ({
   useSession: () => ({loaded: ref(true), stationTimezone: ref('Europe/Berlin'), hasPermission: () => permitted.federate}),
 }))
@@ -76,7 +84,7 @@ describe('EventGroupEditView started from an appointment', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     route.query = {appointment: '12'}
-    api.events.getEvent.mockResolvedValue({id: 12, name: 'Grundlehrgang 1', eventType: EventType.ONE_TIME})
+    api.events.getEvent.mockResolvedValue({id: 12, name: 'Grundlehrgang 1', eventType: EventType.ONE_TIME, startTime: '2027-03-06T08:00:00Z'})
     api.events.getRestrictions.mockResolvedValue({register: YOUTH, view: YOUTH})
     api.eventGroups.createEventGroup.mockResolvedValue({eventGroup: {id: 7, details: {name: 'Jugendflamme', description: null, registrationLimit: null, registrationDeadline: null, requiresConfirmation: false, color: null, minRegistrations: null, thresholdDays: null}}, sets: [], parts: [], questions: [], fields: [],
       registration: YOUTH, view: YOUTH})
@@ -107,6 +115,33 @@ describe('EventGroupEditView started from an appointment', () => {
       registration: expect.objectContaining({groupIds: [4], mode: RestrictionMode.OR}),
       view: expect.objectContaining({groupIds: [4]}),
     }))
+  })
+
+  it('asks the fee drafted for the group of its sign-ups, once the group exists', async () => {
+    const wrapper = mountEditor()
+    await flushPromises()
+
+    await wrapper.find('[data-testid="event-group-save"]').trigger('click')
+    await flushPromises()
+
+    expect(fee.askOn).toHaveBeenCalledWith({eventGroupId: 7})
+    expect(fee.askOn.mock.invocationCallOrder[0]).toBeGreaterThan(api.eventGroups.createEventGroup.mock.invocationCallOrder[0]!)
+  })
+
+  it('asks the fee again when saving again after asking it was refused, without a second group', async () => {
+    fee.askOn.mockRejectedValueOnce(new Error('refused'))
+    api.eventGroups.updateEventGroup.mockResolvedValue({eventGroup: {id: 7, details: {name: 'Jugendflamme', description: null, registrationLimit: null, registrationDeadline: null, requiresConfirmation: false, color: null, minRegistrations: null, thresholdDays: null}}, sets: [], parts: [], questions: [], fields: [],
+      registration: YOUTH, view: YOUTH})
+    const wrapper = mountEditor()
+    await flushPromises()
+
+    await wrapper.find('[data-testid="event-group-save"]').trigger('click')
+    await flushPromises()
+    await wrapper.find('[data-testid="event-group-save"]').trigger('click')
+    await flushPromises()
+
+    expect(api.eventGroups.createEventGroup).toHaveBeenCalledOnce()
+    expect(fee.askOn.mock.calls).toEqual([[{eventGroupId: 7}], [{eventGroupId: 7}]])
   })
 
   it('creates the group without the appointment once it is dropped', async () => {
@@ -386,7 +421,7 @@ describe('EventGroupEditView sharing a new event group', () => {
     await wrapper.find('[data-testid="event-group-save"]').trigger('click')
     await flushPromises()
 
-    expect(api.eventGroups.setFederationShare).toHaveBeenCalledWith(7, 'SPECIFIC', [3])
+    expect(api.eventGroups.setFederationShare).toHaveBeenCalledWith(7, 'SPECIFIC', [3], [])
     expect(replace).toHaveBeenCalledWith({name: 'event-group-edit', params: {eventGroupId: 7}})
   })
 

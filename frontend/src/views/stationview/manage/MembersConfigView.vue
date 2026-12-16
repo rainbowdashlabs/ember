@@ -35,6 +35,8 @@ const port: FieldsPort = {
   types: OfferedFieldTypes.PROFILE,
   listGroups: () => memberGroups.listGroups(),
   stationReadonly: false,
+  setCaretakers: (fieldId, caretakers) => profileFields.setCaretakers(fieldId, caretakers),
+  suggestions: true,
 }
 
 const config = useFieldsConfig(port)
@@ -64,6 +66,7 @@ const {
           :sets="sets"
           :field="editingField"
           :dependents="dependentsOf(editingField)"
+          caretakers-offered
           @save="saveField"
       />
 

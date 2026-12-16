@@ -12,6 +12,11 @@ import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.api.refusal.MemberRefusal;
 import dev.chojo.ember.feature.legal.service.GdprDeletionService;
+import dev.chojo.ember.feature.members.entity.FormerBlock;
+import dev.chojo.ember.feature.members.entity.FormerBlockKind;
+import dev.chojo.ember.feature.members.entity.FormerCheckReport;
+import dev.chojo.ember.feature.members.entity.LeavingPoint;
+import dev.chojo.ember.feature.members.entity.LeavingPointKind;
 import dev.chojo.ember.feature.members.entity.MemberWithName;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.service.FormerMemberService;
@@ -40,7 +45,9 @@ import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -60,6 +67,7 @@ class StationMemberRoutesTest {
     private MemberPickerService pickerService;
     private MemberSetupMailService setupMail;
     private UserTypeChangeService userTypeChanges;
+    private FormerMemberService formerMembers;
     private RouteHarness harness;
 
     private static StationMember member(int stationId, boolean former) {
@@ -91,6 +99,7 @@ class StationMemberRoutesTest {
         pickerService = mock(MemberPickerService.class);
         setupMail = mock(MemberSetupMailService.class);
         userTypeChanges = mock(UserTypeChangeService.class);
+        formerMembers = mock(FormerMemberService.class);
         when(memberService.findById(7)).thenReturn(Optional.of(member(STATION_ID, false)));
         when(memberService.findById(8)).thenReturn(Optional.of(member(99, false)));
         when(memberViews.withCompleteness(any(StationMember.class))).thenReturn(named());
@@ -100,7 +109,7 @@ class StationMemberRoutesTest {
                 memberViews,
                 pickerService,
                 setupMail,
-                mock(FormerMemberService.class),
+                formerMembers,
                 mock(GdprDeletionService.class),
                 mock(MemberIdentityFactory.class),
                 mock(RestrictionService.class),
@@ -109,7 +118,10 @@ class StationMemberRoutesTest {
     }
 
     private Response get(HttpClient client, String path) {
-        return client.get(PREFIX + path, harness.as(TestSessions.member(STATION_ID, StationPermission.MEMBER_READ)));
+        return client.get(
+                PREFIX + path,
+                harness.as(
+                        TestSessions.member(STATION_ID, StationPermission.MEMBER_LIST, StationPermission.MEMBER_READ)));
     }
 
     private Response put(HttpClient client, String path, String json) {
@@ -131,8 +143,7 @@ class StationMemberRoutesTest {
         when(memberService.findFormerByStation(STATION_ID)).thenReturn(List.of());
         when(memberService.findManaged(7)).thenReturn(List.of());
         when(memberService.findManagers(7)).thenReturn(List.of());
-        when(memberViews.richMembers(any(Integer.class), any(Boolean.class), any()))
-                .thenReturn(List.of());
+        when(memberViews.richMembers(any(), anyBoolean())).thenReturn(List.of());
 
         harness.run((server, client) -> {
             assertEquals(
@@ -150,7 +161,12 @@ class StationMemberRoutesTest {
                     "Mara", json(get(client, "/station-members/7")).path("name").asString());
         });
 
-        verify(memberViews).richMembers(STATION_ID, true, java.util.Set.of(StationPermission.MEMBER_READ));
+        verify(memberViews)
+                .richMembers(
+                        argThat(reader -> reader.stationId() == STATION_ID
+                                && reader.memberScreens()
+                                && reader.holds(StationPermission.MEMBER_READ)),
+                        eq(true));
         verify(memberService).findFormerByStation(STATION_ID);
     }
 
@@ -170,6 +186,58 @@ class StationMemberRoutesTest {
         });
     }
 
+    /**
+     * A reader who may only list members reaches today's members and nothing of the register: no
+     * email, no former members, no permissions and no guardians.
+     */
+    @Test
+    void aListOnlyReaderSeesWhoIsThereAndNothingOfTheRegister() {
+        when(memberService.findByStation(STATION_ID, false)).thenReturn(List.of(member(STATION_ID, false)));
+        when(memberService.findById(9)).thenReturn(Optional.of(member(STATION_ID, true)));
+        when(memberService.resolveId(STATION_ID, MEMBER_UID)).thenReturn(Optional.of(7));
+        var lister = harness.as(TestSessions.member(STATION_ID, StationPermission.MEMBER_LIST));
+
+        harness.run((server, client) -> {
+            var listed = json(client.get(PREFIX + "/station-members?includeFormer=true", lister))
+                    .get(0);
+            assertEquals("Mara", listed.path("name").asString());
+            assertTrue(listed.path("email").isNull());
+            assertTrue(json(client.get(PREFIX + "/station-members/7", lister))
+                    .path("email")
+                    .isNull());
+            assertEquals(
+                    GeneralRefusal.NOT_HERE_OR_NOT_YOURS, refusalOf(client.get(PREFIX + "/station-members/9", lister)));
+            assertEquals(
+                    200, client.get(PREFIX + "/station-members/rich", lister).code());
+            assertTrue(json(client.get(PREFIX + "/station-members/by-uid/" + MEMBER_UID, lister))
+                    .path("email")
+                    .isNull());
+            var testReader = harness.as(
+                    TestSessions.member(STATION_ID, StationPermission.MEMBER_LIST, StationPermission.TEST_RESULT_READ));
+            assertEquals(
+                    200,
+                    client.get(PREFIX + "/station-members/9", testReader).code(),
+                    "a test result reader still reaches somebody who has left");
+            assertEquals(
+                    200, client.get(PREFIX + "/members/search?q=ma", lister).code());
+            for (var path : List.of(
+                    "/station-members/former",
+                    "/station-members/all-permissions",
+                    "/station-members/7/permissions",
+                    "/station-members/7/managed",
+                    "/station-members/7/managers",
+                    "/user-type-permissions/MEMBER")) {
+                assertEquals(403, client.get(PREFIX + path, lister).code(), path);
+            }
+        });
+
+        verify(memberService).findByStation(STATION_ID, false);
+        verify(memberViews)
+                .richMembers(
+                        argThat(reader -> reader.memberScreens() && !reader.holds(StationPermission.MEMBER_READ)),
+                        eq(false));
+    }
+
     @Test
     void aMemberOfAnotherStationIsNotThere() {
         harness.run((server, client) -> {
@@ -180,6 +248,31 @@ class StationMemberRoutesTest {
         });
 
         verify(setupMail, never()).resend(any());
+    }
+
+    /**
+     * The check before marking a member former answers what its service reports, for an editor of the register, and
+     * finds no member of another station.
+     */
+    @Test
+    void theFormerCheckAnswersWhatItsServiceReports() {
+        var report = new FormerCheckReport(
+                false,
+                List.of(new FormerBlock(FormerBlockKind.INVENTORY, 2)),
+                List.of(new LeavingPoint(LeavingPointKind.OPEN_CLAIMS, 1, null, null)));
+        when(formerMembers.check(any(), eq(7))).thenReturn(report);
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION_ID, StationPermission.MEMBER_EDIT));
+            var answer = json(client.get(PREFIX + "/station-members/7/former-check", editor));
+            assertEquals("INVENTORY", answer.get("blocks").get(0).get("kind").asString());
+            assertEquals(2, answer.get("blocks").get(0).get("count").asInt());
+            assertEquals("OPEN_CLAIMS", answer.get("points").get(0).get("kind").asString());
+            assertEquals(
+                    GeneralRefusal.NOT_HERE_OR_NOT_YOURS,
+                    refusalOf(client.get(PREFIX + "/station-members/8/former-check", editor)));
+            assertEquals(403, get(client, "/station-members/7/former-check").code());
+        });
     }
 
     @Test

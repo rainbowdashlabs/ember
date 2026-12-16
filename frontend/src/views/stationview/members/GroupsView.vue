@@ -17,6 +17,7 @@ import {useConfirmAction} from '@/composables/useConfirmAction'
 import GroupListPanel from '@/components/groups/GroupListPanel.vue'
 import MemberRuleEditor from '@/components/memberrules/MemberRuleEditor.vue'
 import GroupDetailPanel from '@/components/groups/GroupDetailPanel.vue'
+import GroupCaredFields from './groupsview/GroupCaredFields.vue'
 import GroupFormModal from '@/components/groups/GroupFormModal.vue'
 import GroupRulesFields from './groupsview/GroupRulesFields.vue'
 import GroupSetPanel from './groupsview/GroupSetPanel.vue'
@@ -208,6 +209,9 @@ const {
                           @remove-member="removeMemberFromGroup">
           <template #members-source>
             <MemberRuleEditor kind="group" :owner-id="selectedGroup.id" :on-changed="ruleChanged"/>
+          </template>
+          <template #permissions-extra>
+            <GroupCaredFields :group-id="selectedGroup.id"/>
           </template>
         </GroupDetailPanel>
         <div v-else class="flex items-center justify-center text-(--text-muted) py-12">

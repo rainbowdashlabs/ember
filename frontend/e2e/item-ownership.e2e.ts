@@ -30,7 +30,7 @@ test.describe('Item ownership', () => {
         expect(own, 'the station bought some of it').toBeTruthy()
         expect(above, 'and keeps some for the body above it').toBeTruthy()
 
-        await page.goto('/station/inventory/manage')
+        await page.goto('/org/inventory/manage')
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
 
@@ -62,7 +62,7 @@ test.describe('Item ownership', () => {
         const owners = new Set(items.map((i: {ownerKind: string}) => i.ownerKind))
         expect(owners.size, 'and it holds gear of both owners at once').toBeGreaterThan(1)
 
-        await page.goto(`/station/inventory/detail/${mixed.id}`)
+        await page.goto(`/org/inventory/detail/${mixed.id}`)
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
 

@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.account.service.AccountInviteService;
 import dev.chojo.ember.feature.account.service.AuthService;
 import dev.chojo.ember.feature.accountlink.service.TestAccountLinks;
 import dev.chojo.ember.feature.federation.service.FederationService;
+import dev.chojo.ember.feature.federationgroup.transport.GroupDeparture;
 import dev.chojo.ember.feature.knowledgebase.entity.PublicKbMode;
 import dev.chojo.ember.feature.members.service.StationMemberInviteService;
 import dev.chojo.ember.feature.station.entity.DiscoveryVisibility;
@@ -58,7 +59,9 @@ class StationServiceTest extends RepositoryTestBase {
                         TestAccountLinks.service(accountRepo, stationRepo, stationMemberRepo),
                         new DomainEventBus(Set.of())),
                 clusterRepo,
-                new ModuleAvailability(stationRepo, clusterRepo));
+                new ModuleAvailability(stationRepo, clusterRepo),
+                new DomainEventBus(Set.of()),
+                mock(GroupDeparture.class));
     }
 
     @Test

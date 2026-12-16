@@ -27,6 +27,8 @@ const props = defineProps<{
   requiresRegistration: boolean
   /** Whether signing up is still taken, which a place given up offers to do again. */
   signUpOpen: boolean
+  /** Whether the withdrawal deadline has passed, after which a confirmed place is given up only by the organisers. */
+  withdrawalClosed?: boolean
   registering: boolean
   /** Whether the date is already over, which turns a wait on the waiting list into no place. */
   past?: boolean
@@ -60,12 +62,19 @@ function undoLabel(row: GivenAnswer<K, U>): string {
       : t('eventsUpcoming.register')
 }
 
+/** Whether a confirmed place is held by the passed withdrawal deadline, which only the organisers lift. */
+function heldByDeadline(row: GivenAnswer<K, U>): boolean {
+  return !!props.withdrawalClosed && row.status === RegistrationStatus.ACCEPTED && !row.placeGivenUp
+}
+
 /**
  * Whether a row offers anything to undo: a place given up only while signing up is still taken, and
- * a wait on the waiting list only while the date is still to come.
+ * a wait on the waiting list only while the date is still to come, and a confirmed place not once the
+ * withdrawal deadline has passed.
  */
 function canUndo(row: GivenAnswer<K, U>): boolean {
   if (row.status === RegistrationStatus.QUEUED && props.past) return false
+  if (heldByDeadline(row)) return false
   return !row.placeGivenUp || props.signUpOpen
 }
 </script>
@@ -78,6 +87,9 @@ function canUndo(row: GivenAnswer<K, U>): boolean {
     <MutedText v-if="row.heldByField != null" size="sm" :data-testid="`held-by-field-${row.key}`">
       {{ row.heldByField ? t('eventsUpcoming.heldByNamedField', {field: row.heldByField})
         : t('eventsUpcoming.heldByField') }}
+    </MutedText>
+    <MutedText v-else-if="heldByDeadline(row)" size="sm" :data-testid="`withdrawal-closed-${row.key}`">
+      {{ t('events.withdrawalRule.closed') }}
     </MutedText>
     <SecondaryButton
         v-else-if="canUndo(row)"

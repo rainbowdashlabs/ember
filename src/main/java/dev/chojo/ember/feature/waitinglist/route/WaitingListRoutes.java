@@ -519,8 +519,15 @@ public class WaitingListRoutes implements Routes {
     private void create(Context ctx) {
         StationSession session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(WaitingListRequest.class);
-        validateFormula(request.scoringFormula(), List.of());
-        var list = service.create(
+        validateFormula(request.scoringFormula());
+        service.requireMayHandOut(
+                session.member().stationId(),
+                null,
+                request.testingGroupId(),
+                request.joinGroupId(),
+                request.joinTagId(),
+                session.user());
+        var created = service.create(
                 session.member().stationId(),
                 request.name(),
                 Objects.requireNonNullElse(request.description(), ""),
@@ -533,6 +540,8 @@ public class WaitingListRoutes implements Routes {
                 !Boolean.FALSE.equals(request.sendsMail()),
                 request.minAgeRegister(),
                 request.minAgeJoin());
+        var list = service.setJoinTag(created.id(), request.joinTagId(), session.user())
+                .orElse(created);
         ctx.status(HttpStatus.CREATED).json(list);
     }
 
@@ -560,12 +569,12 @@ public class WaitingListRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = WaitingList.class)))
     private void update(Context ctx) {
         int id = pathInt(ctx, "id");
-        requireOwnedOrNotFound(ctx, id, service::findById, WaitingList::stationId);
+        var owned = requireOwnedOrNotFound(ctx, id, service::findById, WaitingList::stationId);
         var request = ctx.bodyAsClass(WaitingListRequest.class);
-        var fieldNames = service.findFieldsByList(id).stream()
-                .map(WaitingListField::name)
-                .toList();
-        validateFormula(request.scoringFormula(), fieldNames);
+        var by = StationSession.from(ctx).user();
+        service.requireMayHandOut(
+                owned.stationId(), owned, request.testingGroupId(), request.joinGroupId(), request.joinTagId(), by);
+        validateFormula(request.scoringFormula());
         var updated = service.update(
                         id,
                         request.name(),
@@ -579,6 +588,7 @@ public class WaitingListRoutes implements Routes {
                         !Boolean.FALSE.equals(request.sendsMail()),
                         request.minAgeRegister(),
                         request.minAgeJoin())
+                .flatMap(saved -> service.setJoinTag(saved.id(), request.joinTagId(), by))
                 .orElseThrow(WaitingListRefusal.WAITING_LIST_NOT_CHANGED::raise);
         ctx.json(updated);
     }
@@ -786,10 +796,11 @@ public class WaitingListRoutes implements Routes {
         for (var g : allGuardians) {
             guardianMap.computeIfAbsent(g.entryId(), _ -> new ArrayList<>()).add(g);
         }
+        var formula = ScoreEvaluator.read(list.scoringFormula());
         var result = entries.stream()
                 .map(entry -> {
                     var values = service.findEntryValues(entry.id());
-                    double score = service.evaluateScore(entry, values, fields, list.scoringFormula());
+                    double score = service.evaluateScore(entry, values, fields, formula);
                     var entryGuardians = guardianMap.getOrDefault(entry.id(), List.of());
                     var age = service.ageOf(listId, values);
                     return new WaitingListEntryWithScore(
@@ -1143,10 +1154,10 @@ public class WaitingListRoutes implements Routes {
         return message;
     }
 
-    private void validateFormula(@Nullable String formula, List<String> fieldNames) {
+    private void validateFormula(@Nullable String formula) {
         if (formula == null || formula.isBlank()) return;
         try {
-            ScoreEvaluator.validate(formula, fieldNames);
+            ScoreEvaluator.validate(formula);
         } catch (IllegalArgumentException e) {
             log.warn("Invalid scoring formula: {}", formula, e);
             throw WaitingListRefusal.SCORING_FORMULA_NOT_READ.raise();
@@ -1382,6 +1393,7 @@ public class WaitingListRoutes implements Routes {
      * @param sendsMail whether the list writes to the people on it, sending nothing at all where it
      *                  is false. Unanswered reads as true, which is what every list did before the
      *                  setting existed.
+     * @param joinTagId the tag given to everybody the list takes in, null for none
      */
     public record WaitingListRequest(
             String name,
@@ -1390,6 +1402,7 @@ public class WaitingListRoutes implements Routes {
             @Nullable Integer confirmIntervalDays,
             @Nullable Integer testingGroupId,
             @Nullable Integer joinGroupId,
+            @Nullable Integer joinTagId,
             @Nullable Integer attendanceThreshold,
             @Nullable Boolean isPublic,
             @Nullable Boolean sendsMail,

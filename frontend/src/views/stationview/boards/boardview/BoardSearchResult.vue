@@ -18,7 +18,7 @@ const props = defineProps<{
     laneName: string
 }>()
 
-const ticketPage = computed(() => `/station/boards/${props.shortKey}/tickets/${props.result.ticketNumber}`)
+const ticketPage = computed(() => `/org/boards/${props.shortKey}/tickets/${props.result.ticketNumber}`)
 </script>
 
 <template>

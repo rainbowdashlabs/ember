@@ -33,6 +33,8 @@ import dev.chojo.ember.feature.federation.service.FederationHttpClient;
 import dev.chojo.ember.feature.federation.service.FederationService;
 import dev.chojo.ember.feature.federation.service.OutboundHttp;
 import dev.chojo.ember.feature.federation.service.RemoteUrlValidator;
+import dev.chojo.ember.feature.federation.share.ShareGroupTargets;
+import dev.chojo.ember.feature.federationgroup.service.GroupFixture;
 import dev.chojo.ember.feature.knowledgebase.entity.KbFavouriteTarget;
 import dev.chojo.ember.feature.knowledgebase.entity.KbFile;
 import dev.chojo.ember.feature.knowledgebase.entity.KbFileSummary;
@@ -127,7 +129,8 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
                 new FederationFanout(new TaskScheduler()),
                 new FederationEntityResolver(federationRepo),
                 mock(KbPdfExportService.class),
-                accessService);
+                accessService,
+                new ShareGroupTargets());
         transport.serve(service);
 
         station = stationRepo.create("KbFedStation");
@@ -476,7 +479,7 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
                 .thenReturn(new KnowledgeBaseFederationService.RemoteKbBrowse(
                         List.of(),
                         List.of(new KnowledgeBaseFederationService.RemoteKbFileSummary(
-                                99, "RemoteFile", "remote desc", "MARKDOWN", "now", List.of())),
+                                99, "RemoteFile", "remote desc", "MARKDOWN", "now", List.of(), List.of())),
                         List.of()));
 
         var items = service.browseSharedKb(station.id()).files();
@@ -495,7 +498,7 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
                 .thenReturn(new KnowledgeBaseFederationService.RemoteKbBrowse(
                         List.of(),
                         List.of(new KnowledgeBaseFederationService.RemoteKbFileSummary(
-                                98, "TypeLess", "no type", null, "now", List.of())),
+                                98, "TypeLess", "no type", null, "now", List.of(), List.of())),
                         List.of()));
 
         var items = service.browseSharedKb(station.id()).files();
@@ -516,7 +519,7 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
                         eq(station.id()),
                         eq(KnowledgeBaseFederationService.RemoteKbSearchResultItem.class)))
                 .thenReturn(List.of(new KnowledgeBaseFederationService.RemoteKbSearchResultItem(
-                        88, "SearchResult", "found desc", "matched snippet")));
+                        88, "SearchResult", "found desc", "matched snippet", List.of())));
 
         var results = service.searchFederatedKb(station.id(), "test");
         assertTrue(results.stream().anyMatch(result -> result.file().name().equals("SearchResult")));
@@ -1201,34 +1204,132 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
     void federationRecords() {
         var summary = new KbFileSummary(1, 2, null, "Test", "Desc", KbFileType.MARKDOWN, Instant.now(), false);
 
-        var shared = new KnowledgeBaseFederationService.SharedKbItem(summary, 2, 3, List.of());
+        var shared = new KnowledgeBaseFederationService.SharedKbItem(summary, 2, 3, List.of(), List.of());
         assertEquals(1, shared.file().id());
         assertEquals(2, shared.sourceStationId());
         assertEquals(3, shared.partnerId());
 
-        var result = new KnowledgeBaseFederationService.FederatedSearchResult(summary, "snippet", "Station", "uid-123");
+        var result = new KnowledgeBaseFederationService.FederatedSearchResult(
+                summary, "snippet", "Station", "uid-123", List.of());
         assertEquals("snippet", result.snippet());
         assertEquals("Station", result.stationName());
         assertEquals("uid-123", result.stationUid());
 
         var item = new KnowledgeBaseFederationService.FederatedKbItem(
-                4, "Title", "Desc", "Station", "uid-456", 6, List.of());
+                4, "Title", "Desc", "Station", "uid-456", 6, List.of(), List.of());
         assertEquals(4, item.remoteId());
         assertEquals("Title", item.title());
         assertEquals("uid-456", item.stationUid());
 
         var served = new KnowledgeBaseFederationService.RemoteKbFileSummary(
-                7, "Name", "Desc", "MARKDOWN", "now", List.of("TEAM"));
+                7, "Name", "Desc", "MARKDOWN", "now", List.of("TEAM"), List.of());
         assertEquals(7, served.id());
         assertEquals("MARKDOWN", served.fileType());
         assertEquals(List.of("TEAM"), served.userTypes());
 
-        var match = new KnowledgeBaseFederationService.RemoteKbSearchResultItem(8, "Name", "Desc", "Snippet");
+        var match =
+                new KnowledgeBaseFederationService.RemoteKbSearchResultItem(8, "Name", "Desc", "Snippet", List.of());
         assertEquals(8, match.id());
         assertEquals("Snippet", match.snippet());
 
         var rendered = new KnowledgeBaseFederationService.RenderedPdf("Leitfaden.pdf", new byte[] {1, 2});
         assertEquals("Leitfaden.pdf", rendered.fileName());
         assertEquals(2, rendered.data().length);
+    }
+
+    @Test
+    @Order(90)
+    void knowledgeSharedWithAFederationGroupReachesItsMembersAndNarrowsWithinIt() {
+        var groups = new GroupFixture(stationRepo, clusterRepo);
+        var owner = stationRepo.create("KbGroupOwner " + UUID.randomUUID());
+        var fellow = stationRepo.create("KbGroupMember " + UUID.randomUUID());
+        var later = stationRepo.create("KbGroupLater " + UUID.randomUUID());
+        var excluded = stationRepo.create("KbGroupExcluded " + UUID.randomUUID());
+        var outsider = stationRepo.create("KbGroupOutsider " + UUID.randomUUID());
+        federationService.acceptInvite(
+                outsider.id(), owner.id(), federationService.ensureStationKey(owner.id()), null, null);
+        var groupUid = groups.groupOf(owner, fellow, excluded);
+        var otherUid = groups.groupOf(owner);
+        groups.exclude(groupUid, excluded, owner, true);
+        var folder = knowledgeBaseRepo.createFolder(owner.id(), null, "Kreis", "", member.id());
+        var inside = knowledgeBaseRepo.createFile(
+                owner.id(),
+                folder.id(),
+                "Kreisordnung",
+                "",
+                KbFileType.MARKDOWN,
+                "text/markdown",
+                0,
+                null,
+                member.id());
+
+        service.setAudience(owner.id(), null, folder.id(), true, ShareScope.SPECIFIC, List.of(), List.of(groupUid));
+
+        var fellowRow = rowOf(owner, fellow);
+        var top = service.browseForPartner(fellowRow);
+        assertEquals(List.of(groupUid), top.folders().getFirst().viaGroups());
+        assertEquals(
+                List.of(groupUid),
+                service.folderForPartner(fellowRow, folder.id())
+                        .files()
+                        .getFirst()
+                        .viaGroups());
+        assertTrue(service.browseForPartner(rowOf(owner, outsider)).folders().isEmpty());
+        assertEquals(
+                List.of(groupUid),
+                service.browseFederatedKb(fellow.id(), null).folders().stream()
+                        .filter(shared -> shared.remoteId() == folder.id())
+                        .findFirst()
+                        .orElseThrow()
+                        .viaGroups());
+        assertEquals(
+                List.of(groupUid),
+                service.browseFederatedKbFolder(fellow.id(), owner.uid(), folder.id(), null)
+                        .files()
+                        .getFirst()
+                        .viaGroups());
+        assertTrue(federationRepo
+                .findPartnerByStationAndRemoteUid(owner.id(), excluded.uid())
+                .isEmpty());
+        assertEquals(
+                List.of(groupUid),
+                service.findAudiences(owner.id()).stream()
+                        .filter(audience -> Integer.valueOf(folder.id()).equals(audience.folderId()))
+                        .findFirst()
+                        .orElseThrow()
+                        .groupUids());
+
+        assertDoesNotThrow(() -> service.setAudience(
+                owner.id(), inside.id(), null, true, ShareScope.SPECIFIC, List.of(fellowRow.id()), List.of(groupUid)));
+        var namingOutsider = assertThrows(
+                RefusalResponse.class,
+                () -> service.setAudience(
+                        owner.id(),
+                        inside.id(),
+                        null,
+                        true,
+                        ShareScope.SPECIFIC,
+                        List.of(rowOf(owner, outsider).id()),
+                        null));
+        var namingAnotherGroup = assertThrows(
+                RefusalResponse.class,
+                () -> service.setAudience(
+                        owner.id(), inside.id(), null, true, ShareScope.SPECIFIC, List.of(), List.of(otherUid)));
+        assertEquals(KnowledgeBaseRefusal.KB_SHARE_NAMES_STATIONS_ITS_FOLDER_DOES_NOT, namingOutsider.refusal());
+        assertEquals(KnowledgeBaseRefusal.KB_SHARE_NAMES_STATIONS_ITS_FOLDER_DOES_NOT, namingAnotherGroup.refusal());
+
+        groups.join(groupUid, owner, later);
+        assertEquals(1, service.browseForPartner(rowOf(owner, later)).folders().size());
+        groups.leave(groupUid, fellow);
+        assertTrue(federationRepo
+                .findPartnerByStationAndRemoteUid(owner.id(), fellow.uid())
+                .isEmpty());
+        assertThrows(RefusalResponse.class, () -> service.fileForPartner(fellowRow, inside.id()));
+    }
+
+    private static FederationPartner rowOf(Station owner, Station reader) {
+        return federationRepo
+                .findPartnerByStationAndRemoteUid(owner.id(), reader.uid())
+                .orElseThrow();
     }
 }

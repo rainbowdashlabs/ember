@@ -30,6 +30,7 @@ import TemplateSignUpSection from '@/views/stationview/events/templateeditview/T
 import FederationCard from '@/views/stationview/events/eventeditview/FederationCard.vue'
 import FieldDefaultsCard from '@/views/stationview/events/eventeditview/FieldDefaultsCard.vue'
 import AttachmentsCard from '@/components/attachments/AttachmentsCard.vue'
+import GroupSharePickerHelp from '@/views/helpcenter/stationview/federationgroupshelp/GroupSharePickerHelp.vue'
 
 const {t} = useI18n()
 
@@ -43,6 +44,8 @@ const FIELDS: EventFieldEntry[] = [
 ]
 const REMINDERS = [7, 1]
 const DAY_BEFORE_AT_MIDNIGHT: RegistrationDeadline = {kind: 'RELATIVE', at: null, offsetMinutes: 1440, anchor: 'MIDNIGHT'}
+/** Withdrawal open until a week before each date, at midnight. */
+const WEEK_BEFORE_AT_MIDNIGHT: RegistrationDeadline = {kind: 'RELATIVE', at: null, offsetMinutes: 10080, anchor: 'MIDNIGHT'}
 
 /** Two fields of the chosen attendance sheet, one filled from the appointment's name. */
 const SHEET_FIELDS: AttendanceTemplateField[] = [
@@ -99,6 +102,7 @@ const noop = () => undefined
                               :categories="CATEGORIES" :attendance-templates="ATTENDANCE_TEMPLATES"/>
         <TemplateSignUpSection :requires-registration="true" :requires-confirmation="false"
                                :registration-limit="30" queue-order="TIME" :registration-deadline="DAY_BEFORE_AT_MIDNIGHT"
+                               :withdrawal-deadline="WEEK_BEFORE_AT_MIDNIGHT"
                                :min-registrations="6" :threshold-days="3"/>
         <NeutralContainer>
           <EventReminderEditor :model-value="REMINDERS"/>
@@ -153,6 +157,8 @@ const noop = () => undefined
     <HelpSection :title="t('helpCenter.eventTemplateEdit.shareTitle')">
       <p>{{ t('helpCenter.eventTemplateEdit.shareText') }}</p>
     </HelpSection>
+
+    <GroupSharePickerHelp/>
 
     <HelpSection :title="t('helpCenter.eventTemplateEdit.fieldDefaultsTitle')">
       <p>{{ t('helpCenter.eventTemplateEdit.fieldDefaultsText') }}</p>

@@ -416,6 +416,15 @@ public class NotificationRepository {
     }
 
     /**
+     * Marks every notification not yet mailed as mailed, so no digest takes it.
+     */
+    public void markAllEmailed() {
+        query("UPDATE notification SET emailed_at = :now WHERE emailed_at IS NULL;")
+                .single(call().bind("now", Instant.now(), INSTANT_TIMESTAMP))
+                .update();
+    }
+
+    /**
      * Writes one notification to every station member the audience reaches, in one statement.
      *
      * <p>The parts of the audience are united in the database, so a member reached twice is notified

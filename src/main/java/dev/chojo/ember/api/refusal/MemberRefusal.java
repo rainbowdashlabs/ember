@@ -998,7 +998,65 @@ public enum MemberRefusal implements Refusal {
             271, HttpStatus.CONFLICT, "That person declined lately, so they are not asked again yet"),
 
     /** A second invitation by name of the same account into the station within a day. */
-    INVITE_ACCOUNT_INVITED_LATELY(272, HttpStatus.TOO_MANY_REQUESTS, "That person was invited from here today already");
+    INVITE_ACCOUNT_INVITED_LATELY(272, HttpStatus.TOO_MANY_REQUESTS, "That person was invited from here today already"),
+
+    /** An answer written by somebody who reaches the member only through the fields their groups look after. */
+    PROFILE_FIELD_NOT_LOOKED_AFTER(
+            273,
+            HttpStatus.FORBIDDEN,
+            "You may only change the answers to the fields your groups look after, so nothing was saved"),
+
+    /** A group given more of a field's answers than the one configuring it may reach themselves. */
+    FIELD_CARE_GRANTS_MORE_THAN_YOURS(
+            274,
+            HttpStatus.FORBIDDEN,
+            "You may only let a group read answers you may read and change answers you may change, so nothing was saved"),
+
+    /** A rule for a tag that a waiting list gives to the people it takes in. */
+    RULE_TAG_HANDED_OUT(
+            275,
+            HttpStatus.CONFLICT,
+            "This tag is given to people on joining, so it cannot take its members from a rule"),
+
+    /** A field's hint on which document a suggested answer needs, longer than a form can show. */
+    FIELD_SUGGESTION_HINT_TOO_LONG(276, HttpStatus.BAD_REQUEST, "The hint on the document is too long"),
+
+    /** A suggested answer to a field the member writes, or that takes no suggestions for them. */
+    FIELD_SUGGESTION_NOT_OFFERED(
+            277, HttpStatus.BAD_REQUEST, "This field takes no suggested answers for this member, so nothing was sent"),
+
+    /** A suggested answer for somebody who is neither the suggester nor in their care. */
+    FIELD_SUGGESTION_NOT_YOURS(
+            278,
+            HttpStatus.FORBIDDEN,
+            "You may only suggest answers for yourself and the members in your care, so nothing was sent"),
+
+    /** A note on a suggested answer longer than the people deciding are shown. */
+    FIELD_SUGGESTION_NOTE_TOO_LONG(279, HttpStatus.BAD_REQUEST, "The note is too long, so nothing was sent"),
+
+    /** A suggested answer without the document the field asks for. */
+    FIELD_SUGGESTION_NEEDS_DOCUMENT(
+            280, HttpStatus.BAD_REQUEST, "This field needs a document with the suggestion, so nothing was sent"),
+
+    /** A document with a suggested answer whose bytes could not be read. */
+    FIELD_SUGGESTION_FILE_UNREADABLE(
+            281, HttpStatus.BAD_REQUEST, "The document could not be read, so nothing was sent"),
+
+    /** A decision on a suggested answer that is no longer open, or not at this station. */
+    FIELD_SUGGESTION_NOT_OPEN(
+            282, HttpStatus.NOT_FOUND, "This suggestion is not open, it may have been decided or replaced already"),
+
+    /** A reason for denying a suggested answer longer than a notification can carry. */
+    FIELD_SUGGESTION_REASON_TOO_LONG(283, HttpStatus.BAD_REQUEST, "The reason is too long"),
+
+    /** An approval of a suggested answer whose field is no longer asked of the member, or not written by the decider. */
+    FIELD_SUGGESTION_CANNOT_BE_WRITTEN(
+            284,
+            HttpStatus.CONFLICT,
+            "The answer to this field can no longer be written for this member, so the suggestion stays open"),
+
+    /** Taking back a suggested answer when none is waiting. */
+    FIELD_SUGGESTION_NONE_WAITING(285, HttpStatus.NOT_FOUND, "No suggestion for this field is waiting");
 
     private final Definition definition;
 

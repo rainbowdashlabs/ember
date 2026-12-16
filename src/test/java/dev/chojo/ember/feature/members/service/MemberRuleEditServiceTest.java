@@ -87,7 +87,8 @@ class MemberRuleEditServiceTest extends RepositoryTestBase {
                 newGroupMemberships(),
                 rules,
                 () -> names,
-                newSelfAnsweredRules());
+                newSelfAnsweredRules(),
+                () -> fieldAccess);
         anna = member("Anna");
         ben = member("Ben");
         manager = stationSession(
@@ -439,6 +440,18 @@ class MemberRuleEditServiceTest extends RepositoryTestBase {
         registrationCodeRepo.addGroup(code.id(), group.id());
 
         refusedOnSave(MemberRefusal.RULE_GROUP_HANDED_OUT, withJuleica());
+    }
+
+    /** A tag a waiting list gives on joining takes no rule, since the list would tag nobody any more. */
+    @Test
+    void aTagHandedOutOnJoiningTakesNoRule() {
+        var list =
+                waitingListRepo.create(station.id(), "Rule Tag", "", null, 180, null, null, 5, false, true, null, null);
+        waitingListRepo.setJoinTag(list.id(), tag.id());
+
+        refused(MemberRefusal.RULE_TAG_HANDED_OUT, () -> edits.save(manager, tag, withJuleica()));
+
+        waitingListRepo.delete(list.id());
     }
 
     @Test

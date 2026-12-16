@@ -4,10 +4,12 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import IconButton from '@/components/button/IconButton.vue'
 import EditButton from '@/components/button/EditButton.vue'
-import DeleteButton from '@/components/button/DeleteButton.vue'
+import ActionsMenu from '@/components/button/ActionsMenu.vue'
+import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 import type { WaitingListEntryWithScore } from '@/api/generated/schema'
 
 const props = defineProps<{
@@ -25,43 +27,48 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+
+const invited = computed(() => props.item.entry.status === 'INVITED')
 </script>
 
 <template>
   <div class="flex items-center justify-end gap-1">
     <IconButton
-      v-if="props.item.entry.status === 'WAITING'"
-      icon="paper-plane"
-      :label="t('waitingList.invite')"
-      @click.stop="emit('invite', props.item.entry.id)"
-    />
-    <IconButton
-      v-if="props.item.entry.status === 'INVITED'"
-      icon="calendar-days"
-      :label="t('waitingList.offerOtherDates')"
-      data-testid="waitlist-offer-other-dates"
-      @click.stop="emit('offerOtherDates', props.item.entry.id)"
-    />
-    <IconButton
-      v-if="props.item.entry.status === 'INVITED'"
-      icon="rotate-left"
-      :label="t('waitingList.backToWaiting')"
-      @click.stop="emit('backToWaiting', props.item.entry.id)"
-    />
-    <IconButton
-      v-if="props.item.entry.status === 'INVITED'"
+      v-if="invited"
       icon="play"
       :label="t('waitingList.startTesting')"
       @click.stop="emit('moveToTesting', props.item.entry.id)"
     />
     <IconButton
-      v-if="props.item.entry.status === 'INVITED'"
-      icon="circle-xmark"
-      :label="t('waitingList.withdraw')"
-      data-testid="waitlist-withdraw-invited"
-      @click.stop="emit('withdraw', props.item.entry.id)"
+      v-else-if="props.item.entry.status === 'WAITING'"
+      icon="paper-plane"
+      :label="t('waitingList.invite')"
+      @click.stop="emit('invite', props.item.entry.id)"
     />
     <EditButton @click.stop="emit('navigateToEntry', props.item.entry.id)" />
-    <DeleteButton @click.stop="emit('deleteEntry', props.item)" />
+    <ActionsMenu :label="t('waitingList.menu')" :test-id="`waitlist-menu-${props.item.entry.id}`">
+      <DropdownMenuItem
+        v-if="invited"
+        :icon="['fas', 'calendar-days']"
+        data-testid="waitlist-offer-other-dates"
+        @click="emit('offerOtherDates', props.item.entry.id)"
+      >
+        {{ t('waitingList.offerOtherDates') }}
+      </DropdownMenuItem>
+      <DropdownMenuItem v-if="invited" :icon="['fas', 'rotate-left']" @click="emit('backToWaiting', props.item.entry.id)">
+        {{ t('waitingList.backToWaiting') }}
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        v-if="invited"
+        :icon="['fas', 'circle-xmark']"
+        data-testid="waitlist-withdraw-invited"
+        @click="emit('withdraw', props.item.entry.id)"
+      >
+        {{ t('waitingList.withdraw') }}
+      </DropdownMenuItem>
+      <DropdownMenuItem :icon="['fas', 'trash']" destructive @click="emit('deleteEntry', props.item)">
+        {{ t('common.delete') }}
+      </DropdownMenuItem>
+    </ActionsMenu>
   </div>
 </template>

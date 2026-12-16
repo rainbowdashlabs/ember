@@ -3,7 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import type {PlaceholderCategory, Placeholder} from '@/api/generated/schema'
+import {PlaceholderCategory, TemplateFinanceKind, type Placeholder} from '@/api/generated/schema'
 
 /** A step of the picker that leads further: a category, the profile, a heading of the form, a pronoun role. */
 export interface PlaceholderBranch {
@@ -33,24 +33,45 @@ export interface PlaceholderOffer {
 }
 
 /**
- * The placeholders a place in the editor offers.
+ * The placeholders a place in the editor offers. A key templates wrote before, which still prints but has
+ * given way to another, is known for its label and not offered.
  *
  * @param placeholders the placeholders the template can name
  * @param offer        what may stand there
  */
 export function offeredPlaceholders(placeholders: readonly Placeholder[], offer: PlaceholderOffer): Placeholder[] {
-    return placeholders.filter(placeholder => !(offer.legal && placeholder.informal))
+    return placeholders.filter(placeholder => placeholder.offered && !(offer.legal && placeholder.informal))
 }
 
 /**
+ * The categories that read the member a document is about or their guardians, which a finance document has
+ * none of. The issuer and whoever creates the document are known without a member.
+ */
+const PERSON_CATEGORIES: readonly PlaceholderCategory[] = [
+    PlaceholderCategory.MEMBER, PlaceholderCategory.GUARDIAN1, PlaceholderCategory.GUARDIAN2,
+]
+
+/**
  * The placeholders a template can name: the values of an appointment only where the template is for
- * appointments, since only then a document is generated for one and they are filled.
+ * appointments, since only then a document is generated for one and they are filled. A template that
+ * draws invoices or donation receipts offers the finance values and none of a member, since its documents
+ * are about no member; any other template offers no finance value.
  *
  * @param placeholders    every placeholder of the station
  * @param forAppointments whether appointments may ask for the template
+ * @param financeKind     which finance document the template draws, none where left out
  */
-export function placeholdersOfTemplate(placeholders: readonly Placeholder[], forAppointments: boolean): Placeholder[] {
-    return placeholders.filter(placeholder => forAppointments || !placeholder.eventOnly)
+export function placeholdersOfTemplate(
+    placeholders: readonly Placeholder[],
+    forAppointments: boolean,
+    financeKind: TemplateFinanceKind = TemplateFinanceKind.NONE,
+): Placeholder[] {
+    const finance = financeKind !== TemplateFinanceKind.NONE
+    return placeholders
+        .filter(placeholder => forAppointments || !placeholder.eventOnly)
+        .filter(placeholder => finance
+            ? !PERSON_CATEGORIES.includes(placeholder.category)
+            : placeholder.category !== PlaceholderCategory.FINANCE)
 }
 
 /**

@@ -16,7 +16,8 @@ import java.util.UUID;
  */
 public final class StationAddresses {
     private static final String LOGO_PATH = "/api/v1/public/stations/%s/logo";
-    private static final String PUBLIC_PAGE_PATH = "/public/station/";
+    private static final String PUBLIC_PAGE_PATH = "/public/org/";
+    private static final String REMOTE_PUBLIC_PAGE_PATH = "/public/station/";
 
     private StationAddresses() {}
 
@@ -76,15 +77,19 @@ public final class StationAddresses {
     }
 
     /**
-     * The address of a public page behind the given base URL, for a station known only by the address
+     * The address of a public page on another instance, for a station known only by the address
      * segment of its page.
      *
-     * @param baseUrl the instance's base URL, without a trailing slash
+     * <p>Instances from before the public pages moved to {@code /public/org/} only know
+     * {@code /public/station/}, and newer ones answer that root with a permanent redirect to the new
+     * one, so the old root is the address every instance opens.
+     *
+     * @param baseUrl the other instance's base URL, without a trailing slash
      * @param segment the station's page address, already encoded for a path
      * @return the address
      */
-    public static String publicPageAt(String baseUrl, String segment) {
-        return baseUrl + PUBLIC_PAGE_PATH + segment;
+    public static String remotePublicPageAt(String baseUrl, String segment) {
+        return baseUrl + REMOTE_PUBLIC_PAGE_PATH + segment;
     }
 
     /**

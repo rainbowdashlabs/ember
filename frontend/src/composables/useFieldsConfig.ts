@@ -14,7 +14,7 @@ import {
 } from '@/api/profileFields'
 import {OfferedFieldTypes} from '@/api/fieldTypes'
 import {
-    FieldType, type AssignmentRequest, type FieldSet, type FieldSetRequest, type MemberGroup,
+    FieldType, type AssignmentRequest, type Caretaker, type FieldSet, type FieldSetRequest, type MemberGroup,
     type ProfileFieldAssignment, type ProfileFieldScope, type StationGroupResponse,
 } from '@/api/generated/schema'
 import {
@@ -75,6 +75,13 @@ export interface FieldsPort {
      * choice of who may change an answer; a station does not, and keeps its single member toggle.
      */
     stationReadonly: boolean
+    /**
+     * Writes which member groups look after a question. Only a station has groups to look after its
+     * questions; an association leaves it out.
+     */
+    setCaretakers?: (fieldId: number, caretakers: Caretaker[]) => Promise<unknown>
+    /** Whether members may suggest answers to this owner's read-only questions, which only a station's take. */
+    suggestions?: boolean
 }
 
 /**
@@ -158,6 +165,8 @@ export interface FieldsCapabilities {
     types: readonly FieldType[]
     /** Whether a question here can be put to a group of members, which only a station's can. */
     groups: boolean
+    /** Whether members may suggest answers to a read-only question here, which only a station's take. */
+    suggestions: boolean
 }
 
 const FIELDS_CAPABILITIES: InjectionKey<FieldsCapabilities> = Symbol('fieldsCapabilities')
@@ -167,6 +176,7 @@ const STATION_CAPABILITIES: FieldsCapabilities = {
     writability: false,
     types: OfferedFieldTypes.PROFILE,
     groups: true,
+    suggestions: true,
 }
 
 export function useFieldsCapabilities(): FieldsCapabilities {
@@ -193,6 +203,7 @@ export function useFieldsConfig(port: FieldsPort) {
         writability: port.stationReadonly,
         types: port.types,
         groups: !!port.listGroups,
+        suggestions: !!port.suggestions,
     })
 
     const allFields = ref<EditableField[]>([])
@@ -424,22 +435,30 @@ export function useFieldsConfig(port: FieldsPort) {
     }
 
     /**
-     * Writes a question, and selects it where it is new.
+     * Writes a question, and selects it where it is new, then the groups looking after it where they changed.
+     *
+     * <p>A new question is the one being edited from the moment it exists, so saving again after the groups
+     * could not be written changes it rather than creating it twice.
      *
      * <p>A new one is put to nobody yet: naming the audiences is the next thing the screen asks for, and
      * guessing one here is how a question ends up on a form nobody meant it to be on.
      */
-    async function saveField(data: EditableFieldRequest) {
+    async function saveField(data: EditableFieldRequest, caretakers?: Caretaker[]) {
         failure.value = null
         try {
+            let fieldId: number | null
             if (editingField.value) {
                 const losesYesNo = editingField.value.fieldType === FieldType.BOOLEAN && data.fieldType !== FieldType.BOOLEAN
                 const unlink = losesYesNo && dependentsOf(editingField.value).length > 0
                 await port.update(editingField.value.id, withTarget(data), unlink)
+                fieldId = editingField.value.id
             } else {
                 const created = await port.create(withTarget(data))
-                selectedFieldId.value = created?.id ?? null
+                fieldId = created?.id ?? null
+                selectedFieldId.value = fieldId
+                if (created) editingField.value = created
             }
+            if (caretakers && fieldId !== null && port.setCaretakers) await port.setCaretakers(fieldId, caretakers)
             showFieldModal.value = false
         } catch (e) {
             await catchUpOnRefusal()
@@ -524,6 +543,7 @@ export function useFieldsConfig(port: FieldsPort) {
             widthOverride: audience.assignment.widthOverride,
             readonlyOverride: audience.assignment.readonlyOverride,
             requiredOverride: audience.assignment.requiredOverride,
+            suggestableOverride: audience.assignment.suggestableOverride,
             ...patch,
         })
     }
@@ -713,6 +733,7 @@ export function useFieldsConfig(port: FieldsPort) {
             widthOverride: width,
             readonlyOverride: assignment.readonlyOverride,
             requiredOverride: assignment.requiredOverride,
+            suggestableOverride: assignment.suggestableOverride,
         })
     }
 

@@ -17,6 +17,7 @@ import type {AppointmentField, SharedEvent} from '@/api/generated/schema'
 import {formatDate, formatTime} from '@/util/format'
 import {renderMarkdown} from '@/util/markdown'
 import ProseContent from '@/components/display/ProseContent.vue'
+import ViaGroupBadges from '@/components/federationgroup/ViaGroupBadges.vue'
 
 const props = defineProps<{
   event: SharedEvent
@@ -47,6 +48,7 @@ const repeatEnd = computed(() => {
       <SubHeader>{{ props.event.name }}</SubHeader>
       <div class="flex items-center gap-2 mt-1 flex-wrap">
         <StationBadge :station-name="t('federatedEventDetail.partnerEvent')"/>
+        <ViaGroupBadges :via-groups="props.event.viaGroups"/>
         <SecondaryBadge v-if="eventTypeBadge(props.event.eventType)">
           {{ eventTypeBadge(props.event.eventType) }}
         </SecondaryBadge>

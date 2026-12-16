@@ -170,8 +170,8 @@ test.describe('Cluster storage backend', () => {
             {headers: stationHeaders, data: sftpTarget()})
         expect(refused.ok(), 'and the endpoint refuses the same act posted directly').toBeFalsy()
 
-        await own.stationPage.request.get('/station/manage/storage/backend')
-        await own.stationPage.goto('/station/manage/storage/backend')
+        await own.stationPage.request.get('/org/manage/storage/backend')
+        await own.stationPage.goto('/org/manage/storage/backend')
         await expect(own.stationPage.getByTestId('station-storage-locked')).toBeVisible()
 
         await own.stationPage.context().close()
@@ -299,7 +299,7 @@ test.describe('Cluster storage backend', () => {
 
             await page.getByTestId('cluster-storage-reach').selectOption('EVERY_STATION')
             await page.getByTestId('cluster-storage-policy-save').click()
-            await expect(page.getByText('Richte den Speicher des Verbunds ein, bevor du festlegst'),
+            await expect(page.getByText('Richte den Speicher des Verbands ein, bevor du festlegst'),
                 'the decision is refused while there is nothing to decide about').toBeVisible()
             await expect(historyRow(page, 'REJECTED', 'FAILED'), 'and the refusal is in the history').toHaveCount(1)
 

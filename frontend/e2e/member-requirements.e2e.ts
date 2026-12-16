@@ -53,7 +53,7 @@ test.describe('Member equipment requirements', () => {
      * disabled until one is chosen.
      */
     test('a missing piece is handed over from the member page', async ({managerPage: page}) => {
-        await page.goto('/station/members/list')
+        await page.goto('/org/members/list')
         await expect(page.getByTestId('app-shell')).toBeVisible()
 
         const headers = await apiHeaders(page)
@@ -61,7 +61,7 @@ test.describe('Member equipment requirements', () => {
         const {inventoryId, requirementId} = await shortageOfItsOwn(page, headers, member.userType)
 
         try {
-            await page.goto(`/station/members/detail/${member.memberId}`)
+            await page.goto(`/org/members/detail/${member.memberId}`)
             await page.getByRole('tab', {name: 'Inventar'}).click()
 
             const card = page.getByTestId('missing-requirement').first()

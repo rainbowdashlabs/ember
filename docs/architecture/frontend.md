@@ -20,7 +20,7 @@
 
 ## Server rendering
 
-Signed-in areas (`/station/**`, `/admin/**`, `/cluster/**`, `/account/**`, ...) render in the browser only. Public pages (start page, login, public station pages) render on the server too; they load data with `useAsyncData` and set their social preview with `socialMeta()`. The list is in `routeRules` in `nuxt.config.ts`.
+Signed-in areas (`/org/**`, `/admin/**`, `/cluster/**`, `/account/**`, ...) render in the browser only. Public pages (start page, login, public station pages) render on the server too; they load data with `useAsyncData` and set their social preview with `socialMeta()`. The list is in `routeRules` in `nuxt.config.ts`.
 
 ## Talking to the backend
 

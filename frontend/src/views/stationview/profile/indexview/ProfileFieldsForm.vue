@@ -9,7 +9,8 @@ import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import SaveButton from '@/components/button/SaveButton.vue'
-import ProfileFieldsLayout, {type LaidOutField} from '@/components/profilefields/ProfileFieldsLayout.vue'
+import type {LaidOutField} from '@/components/profilefields/ProfileFieldsLayout.vue'
+import SuggestingFieldsLayout from '../fieldsuggestions/SuggestingFieldsLayout.vue'
 
 /**
  * The questions of a member's own profile. They come from the station and from its association, whose
@@ -17,6 +18,7 @@ import ProfileFieldsLayout, {type LaidOutField} from '@/components/profilefields
  * field rather than by its number.
  */
 defineProps<{
+  memberId: number
   editableFields: LaidOutField[]
   getValue: (field: LaidOutField) => string
   saveAction: () => Promise<void>
@@ -39,7 +41,8 @@ function onUpdate(field: LaidOutField, value: string) {
 
     <EmptyState v-if="editableFields.length === 0" compact>{{ t('profile.noFields') }}</EmptyState>
 
-    <ProfileFieldsLayout data-onboarding="profile.fields" :fields="editableFields" :get-value="getValue" @update="onUpdate"/>
+    <SuggestingFieldsLayout data-onboarding="profile.fields" :member-id="memberId" :fields="editableFields"
+                            :get-value="getValue" @update="onUpdate"/>
 
     <SaveButton data-onboarding="profile.save" :action="saveAction"/>
   </NeutralContainer>

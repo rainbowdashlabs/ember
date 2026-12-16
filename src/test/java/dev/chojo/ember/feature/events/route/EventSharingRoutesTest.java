@@ -10,6 +10,7 @@ import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.EventRefusal;
+import dev.chojo.ember.api.refusal.FederationRefusal;
 import dev.chojo.ember.feature.events.entity.EventFederationRegistration;
 import dev.chojo.ember.feature.events.entity.PartnerPlaces;
 import dev.chojo.ember.feature.events.entity.PlacesKind;
@@ -157,7 +158,42 @@ class EventSharingRoutesTest {
                     200,
                     client.put(PREFIX + "/events/4/federation", body("{\"scope\": \"ALL_PARTNERS\"}"), sharer)
                             .code());
-            verify(shares).share(event, ShareScope.ALL_PARTNERS, List.of());
+            verify(shares).share(event, ShareScope.ALL_PARTNERS, List.of(), null);
+        });
+    }
+
+    /** The federation groups a share is aimed at reach the sharing service, and a group the station left is refused. */
+    @Test
+    void sharingAnAppointmentWithGroupsHandsThemOnAndShowsTheRefusal() {
+        var crud = mock(EventCrudService.class);
+        var shares = mock(EventShareService.class);
+        var event = mock(StationEvent.class);
+        when(event.stationId()).thenReturn(STATION);
+        when(crud.findById(4)).thenReturn(Optional.of(event));
+        var joined = UUID.randomUUID();
+        var foreign = UUID.randomUUID();
+        when(shares.share(event, ShareScope.SPECIFIC, List.of(), List.of(foreign)))
+                .thenThrow(FederationRefusal.SHARE_GROUP_NOT_JOINED.raise());
+        var harness = RouteHarness.serving(routes(
+                crud, shares, mock(EventPartnerRegistrationService.class), mock(FederatedRegistrantService.class)));
+
+        harness.run((server, client) -> {
+            var sharer = harness.as(TestSessions.member(STATION, StationPermission.EVENTS_FEDERATE));
+            assertEquals(
+                    200,
+                    client.put(
+                                    PREFIX + "/events/4/federation",
+                                    body("{\"scope\": \"SPECIFIC\", \"partnerIds\": [], \"groupUids\": [\"" + joined
+                                            + "\"]}"),
+                                    sharer)
+                            .code());
+            verify(shares).share(event, ShareScope.SPECIFIC, List.of(), List.of(joined));
+            assertEquals(
+                    FederationRefusal.SHARE_GROUP_NOT_JOINED,
+                    refusalOf(client.put(
+                            PREFIX + "/events/4/federation",
+                            body("{\"scope\": \"SPECIFIC\", \"partnerIds\": [], \"groupUids\": [\"" + foreign + "\"]}"),
+                            sharer)));
         });
     }
 

@@ -6,8 +6,11 @@
 package dev.chojo.ember.feature.mailimport.repository;
 
 import dev.chojo.ember.feature.documents.entity.Uploader;
+import dev.chojo.ember.feature.mailimport.entity.MailImportEntry;
 import dev.chojo.ember.feature.mailimport.entity.MailImportOutcome;
+import dev.chojo.ember.feature.mailimport.entity.MailLogTarget;
 import dev.chojo.ember.feature.mailimport.entity.MailRuleAction;
+import dev.chojo.ember.feature.mailimport.entity.MailRuleTarget;
 import dev.chojo.ember.feature.mailimport.entity.MailSecurity;
 import dev.chojo.ember.feature.mailimport.entity.MailTitleSource;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -22,6 +25,7 @@ import org.junit.jupiter.api.TestMethodOrder;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -90,6 +94,7 @@ class MailImportLogRepositoryTest extends RepositoryTestBase {
                 mailboxId,
                 station.id(),
                 ruleId,
+                MailLogTarget.DOCUMENTS,
                 "<one@musterstadt.de>",
                 "post@musterstadt.de",
                 "Attest Anna",
@@ -116,6 +121,7 @@ class MailImportLogRepositoryTest extends RepositoryTestBase {
                 mailboxId,
                 station.id(),
                 ruleId,
+                MailLogTarget.DOCUMENTS,
                 "<three@musterstadt.de>",
                 "post@musterstadt.de",
                 "Drei Scans",
@@ -128,6 +134,7 @@ class MailImportLogRepositoryTest extends RepositoryTestBase {
                 mailboxId,
                 station.id(),
                 ruleId,
+                MailLogTarget.DOCUMENTS,
                 "<three@musterstadt.de>",
                 "post@musterstadt.de",
                 "Drei Scans",
@@ -151,11 +158,14 @@ class MailImportLogRepositoryTest extends RepositoryTestBase {
     @Test
     @Order(3)
     void theSameBytesAreADuplicateHoweverTheyArrived() {
-        assertTrue(repository.hasImportedContent(station.id(), HASH));
-        assertFalse(repository.hasImportedContent(station.id(), "c".repeat(64)));
+        assertTrue(repository.hasImportedContent(station.id(), MailRuleTarget.DOCUMENTS, HASH));
+        assertFalse(repository.hasImportedContent(station.id(), MailRuleTarget.DOCUMENTS, "c".repeat(64)));
         assertFalse(
-                repository.hasImportedContent(station.id(), "b".repeat(64)),
+                repository.hasImportedContent(station.id(), MailRuleTarget.DOCUMENTS, "b".repeat(64)),
                 "something refused was never imported, so its bytes are not spoken for");
+        assertFalse(
+                repository.hasImportedContent(station.id(), MailRuleTarget.FINANCE_INBOX, HASH),
+                "a file kept as a document is not yet an invoice");
     }
 
     /** The other key: this message was dealt with, whatever came of it. */
@@ -206,7 +216,7 @@ class MailImportLogRepositoryTest extends RepositoryTestBase {
         assertTrue(entries.stream().allMatch(e -> e.reason() == null));
 
         assertTrue(
-                repository.hasImportedContent(station.id(), HASH),
+                repository.hasImportedContent(station.id(), MailRuleTarget.DOCUMENTS, HASH),
                 "the duplicate key outlives what was readable about it");
         assertTrue(repository.hasHandledMessage(mailboxId, "<one@musterstadt.de>"));
     }
@@ -244,6 +254,7 @@ class MailImportLogRepositoryTest extends RepositoryTestBase {
                 mailboxId,
                 station.id(),
                 ruleId,
+                MailLogTarget.DOCUMENTS,
                 "<unbound@musterstadt.de>",
                 "post@musterstadt.de",
                 "Pruefbescheinigung",
@@ -259,5 +270,45 @@ class MailImportLogRepositoryTest extends RepositoryTestBase {
                 repository.countUnboundSince(station.id(), Instant.now().plusSeconds(600)),
                 "and nothing arrived after now");
         assertNull(repository.findById(-1).orElse(null));
+    }
+
+    /** An entry keeps the target it was filed towards, and a reader gets only the targets asked for. */
+    @Test
+    @Order(11)
+    void entriesAreReadByTheTargetTheyWereFiledTowards() {
+        int all = repository.countByStation(station.id());
+        var invoice = repository.record(
+                mailboxId,
+                station.id(),
+                ruleId,
+                MailLogTarget.FINANCE_INBOX,
+                "<invoice@lieferant.de>",
+                "rechnung@lieferant.de",
+                "Rechnung",
+                "rechnung.pdf",
+                null,
+                MailImportOutcome.MODULE_OFF,
+                "The station has switched off FINANCE, where this rule files",
+                null);
+
+        assertEquals(MailLogTarget.FINANCE_INBOX, invoice.target());
+        assertNull(invoice.invoiceId());
+        var finance = repository.findByStation(station.id(), Set.of(MailLogTarget.FINANCE_INBOX), 50, 0);
+        assertEquals(
+                List.of(invoice.id()), finance.stream().map(MailImportEntry::id).toList());
+        assertTrue(repository.findByStation(station.id(), Set.of(MailLogTarget.DOCUMENTS), 50, 0).stream()
+                .noneMatch(entry -> entry.id() == invoice.id()));
+        assertEquals(all, repository.countByStation(station.id(), Set.of(MailLogTarget.DOCUMENTS)));
+        assertEquals(1, repository.countByStation(station.id(), Set.of(MailLogTarget.FINANCE_INBOX)));
+        assertEquals(all + 1, repository.countByStation(station.id()));
+    }
+
+    /** An outcome written down for a message is found again, so a message looked at on every visit is written once. */
+    @Test
+    @Order(12)
+    void anOutcomeOfAMessageIsFoundAgain() {
+        assertTrue(repository.hasRecorded(mailboxId, "<invoice@lieferant.de>", MailImportOutcome.MODULE_OFF));
+        assertFalse(repository.hasRecorded(mailboxId, "<invoice@lieferant.de>", MailImportOutcome.IMPORTED));
+        assertFalse(repository.hasRecorded(mailboxId, "<elsewhere@lieferant.de>", MailImportOutcome.MODULE_OFF));
     }
 }

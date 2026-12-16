@@ -263,6 +263,7 @@ export default withNuxt(
         rules: {
             'ember/button-row': 'error',
             'ember/confirm-through-composable': 'error',
+            'ember/icon-row-menu': 'error',
             'ember/no-dead-button-size': 'error',
             'ember/no-stacked-inline-text': 'error',
             'ember/rows-open-pages-as-links': 'error',

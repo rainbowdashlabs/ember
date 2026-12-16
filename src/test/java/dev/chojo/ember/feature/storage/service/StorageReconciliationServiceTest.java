@@ -7,6 +7,9 @@ package dev.chojo.ember.feature.storage.service;
 
 import dev.chojo.ember.conf.file.elements.Storage;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
+import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
+import dev.chojo.ember.feature.members.repository.FieldSuggestionRepository;
+import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -44,6 +47,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 
 /**
  * Verifies that reconciliation removes on-disk files whose owning database row is gone, and
@@ -109,6 +113,55 @@ class StorageReconciliationServiceTest extends RepositoryTestBase {
             assertFalse(
                     storageService.exists(scope, StorageCategory.MEDIA_FILES, orphanHash + "/orig.txt"),
                     "orphan hash file must be deleted by reconciliation");
+        } finally {
+            stationRepo.delete(station.id());
+        }
+    }
+
+    /** A suggestion's document is kept while its row exists; one whose suggestion or member is gone goes. */
+    @Test
+    void aSuggestionsDocumentSurvivesTheReconciliationOnlyWhileItsRowExists() {
+        var station = stationRepo.create("Orphan Cleanup FIELD_SUGGESTION_DOCUMENTS");
+        try {
+            var scope = new StorageScope.Station(station.id(), station.uid());
+            var account = accountRepo.create("suggestion-sweep@test.com", "Sweep", "Member");
+            var member = stationMemberRepo.create(station.id(), account.id());
+            int fieldId = profileFieldRepo
+                    .create(station.id(), "Juleica", FieldType.TEXT, ProfileFieldConfig.empty(), false, true, null)
+                    .id();
+            var suggestions = new FieldSuggestionRepository();
+            var live = suggestions.suggest(fieldId, member.id(), "\"neu\"", null, member.id());
+            suggestions.putFile(live.id(), "karte.pdf", "application/pdf", 5);
+            var category = StorageCategory.FIELD_SUGGESTION_DOCUMENTS;
+            storageService.store(scope, category, live.id() + "/file", "alive".getBytes(), "application/pdf");
+            storageService.store(scope, category, (live.id() + 1000) + "/file", "dead".getBytes(), "application/pdf");
+
+            reconciliation.reconcileStation(station.id());
+
+            assertTrue(storageService.exists(scope, category, live.id() + "/file"));
+            assertFalse(storageService.exists(scope, category, (live.id() + 1000) + "/file"));
+            accountRepo.delete(account.id());
+        } finally {
+            stationRepo.delete(station.id());
+        }
+    }
+
+    /**
+     * An orphan is removed as its folder, so on an object store listing by plain prefix the orphan
+     * {@code 1} does not take the live {@code 12} with it.
+     */
+    @Test
+    void anOrphanIsRemovedAsItsFolder() {
+        var station = stationRepo.create("Orphan Cleanup prefix");
+        try {
+            var scope = new StorageScope.Station(station.id(), station.uid());
+            var category = StorageCategory.FIELD_SUGGESTION_DOCUMENTS;
+            storageService.store(scope, category, "1/file", "dead".getBytes(), "application/pdf");
+
+            reconciliation.reconcileStation(station.id());
+
+            verify(storageService).deletePrefix(scope, category, "1/");
+            assertFalse(storageService.exists(scope, category, "1/file"));
         } finally {
             stationRepo.delete(station.id());
         }

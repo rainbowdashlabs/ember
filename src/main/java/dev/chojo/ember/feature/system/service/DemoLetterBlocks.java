@@ -96,6 +96,11 @@ final class DemoLetterBlocks {
         return new Block(CellContentType.EMPTY, "", CellContentType.EMPTY.emptyConfig());
     }
 
+    /** @return the table of an invoice's positions with what they add up to */
+    static Block positions() {
+        return new Block(CellContentType.FINANCE_POSITIONS, "", CellContentType.FINANCE_POSITIONS.emptyConfig());
+    }
+
     static Block logo() {
         return new Block(CellContentType.IMAGE, ContentCell.STATION_LOGO, CellContentType.IMAGE.emptyConfig());
     }

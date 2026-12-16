@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.checklist.entity;
 
 import de.chojo.sadu.mapper.rowmapper.RowMapping;
+import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 
@@ -24,7 +25,13 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
  * @param updatedBy the member who last wrote the cell, or {@code null} after that member is deleted
  */
 public record ChecklistCell(
-        int id, int entryId, int columnId, boolean checked, String note, Instant updatedAt, Integer updatedBy) {
+        int id,
+        int entryId,
+        int columnId,
+        boolean checked,
+        String note,
+        Instant updatedAt,
+        @Nullable Integer updatedBy) {
 
     public static RowMapping<ChecklistCell> map() {
         return row -> new ChecklistCell(

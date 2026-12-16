@@ -11,10 +11,12 @@ import TabBar from '@/components/navigation/TabBar.vue'
 import NoteEditor from '@/components/comment/NoteEditor.vue'
 import AbsencesTab from './AbsencesTab.vue'
 import ProfileTab from './ProfileTab.vue'
+import CaredProfileTab from './CaredProfileTab.vue'
 import PermissionsTab from './PermissionsTab.vue'
 import MemberRelationsPanel from '../relations/MemberRelationsPanel.vue'
 import InventoryTab from './InventoryTab.vue'
 import DocumentsTab from './DocumentsTab.vue'
+import PartyFinancePanel from '@/components/finance/PartyFinancePanel.vue'
 import type { ChangeEntry } from '@/api/profileFieldChanges'
 import type { ProfileQuestion } from '@/api/profileFields'
 import type {
@@ -31,6 +33,8 @@ const props = defineProps<{
   memberId: number
   currentMemberId: number
   tabs: { key: string; label: string }[]
+  /** Whether the reader is the member or acts for them, and so reaches the whole profile. */
+  readerActsFor: boolean
   applicableFields: ProfileQuestion[]
   changes: ChangeEntry[]
   showChangeHistory: boolean
@@ -92,6 +96,8 @@ const activeTab = ref(props.tabs[0]?.key ?? '')
     @reload="$emit('reload-changes')"
   />
 
+  <CaredProfileTab v-if="activeTab === 'cared'" :member-id="memberId" :acts-for="readerActsFor"/>
+
   <PermissionsTab
     v-if="activeTab === 'permissions'"
     :member-user-type="memberUserType" :member-permissions="memberPermissions"
@@ -139,6 +145,8 @@ const activeTab = ref(props.tabs[0]?.key ?? '')
     :member-id="memberId"
     :all-members="allMembers"
   />
+
+  <PartyFinancePanel v-if="activeTab === 'finance'" :party="{kind: 'member', id: memberId}"/>
 
   <NeutralContainer v-if="activeTab === 'notes'">
     <NoteEditor :entity-type="'MEMBER'" :entity-id="memberId"/>

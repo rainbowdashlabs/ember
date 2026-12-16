@@ -29,13 +29,17 @@ vi.mock('@/composables/useLendingCart', () => ({
     }),
 }))
 vi.mock('@/api/lending', () => ({getProduct: (...args: unknown[]) => getProduct(...args)}))
+vi.mock('@/api/federationGroups', () => ({
+    overview: () => Promise.resolve({groups: [], waiting: []}),
+    detail: () => Promise.resolve({members: []}),
+}))
 
 const setDays = vi.fn()
 const query = {dateFrom: ref('2030-06-12'), dateTo: ref(''), search: ref(''), station: ref(''), sort: ref('best'), onlyInCart: ref(false), setDays}
 vi.mock('./lendingcatalogview/useCatalogQuery', () => ({useCatalogQuery: () => query}))
 
 const push = vi.fn()
-const routeQuery: Record<string, string> = {station: 'own', q: 'funk'}
+const routeQuery: Record<string, string> = {org: 'own', q: 'funk'}
 vi.mock('vue-router', () => ({
     useRoute: () => ({params: {stationId: 'b1', inventoryId: '7'}, query: routeQuery}),
     useRouter: () => ({push}),
@@ -55,6 +59,7 @@ const DETAIL: ProductDetail = {
         ],
         pieces: [{itemId: 14, name: 'Siedler von Catan', description: '', pictureKey: null, free: true, fields: null}],
         sets: [],
+        viaGroups: [],
     },
 }
 
@@ -89,7 +94,7 @@ describe('LendingProductView', () => {
         expect(wrapper.findComponent(AvailabilityCalendar).props('initialRow')).toBe('set-5')
 
         await wrapper.findComponent(SecondaryButton).vm.$emit('click')
-        expect(push).toHaveBeenCalledWith({name: 'inventory-lending-catalog', query: {station: 'own', q: 'funk'}})
+        expect(push).toHaveBeenCalledWith({name: 'inventory-lending-catalog', query: {org: 'own', q: 'funk'}})
     })
 
     it('shows no sets section for a product without sets', async () => {
@@ -140,6 +145,6 @@ describe('LendingProductView', () => {
         const wrapper = await view()
 
         await wrapper.findComponent(SecondaryButton).vm.$emit('click')
-        expect(push).toHaveBeenCalledWith({name: 'inventory-lending-catalog', query: {station: 'own', q: 'funk'}})
+        expect(push).toHaveBeenCalledWith({name: 'inventory-lending-catalog', query: {org: 'own', q: 'funk'}})
     })
 })

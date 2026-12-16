@@ -143,6 +143,9 @@ public class RemoteLendingRoutes implements Routes {
      * @param rank         how well it matched the search, higher is better, {@code 0} without a search;
      *                     every station ranks by the same rule, so ranks compare across stations
      * @param sets         the sets of the product on offer with whole sets free, a tile each
+     * @param viaGroups    the uids of the federation groups the rules offering its pieces are aimed at that hold
+     *                     the pair with the partner, also where a rule targets the partner directly; null from a
+     *                     partner that does not send it yet
      */
     public record RemoteProductSummary(
             int inventoryId,
@@ -156,7 +159,32 @@ public class RemoteLendingRoutes implements Routes {
             int free,
             List<String> matched,
             double rank,
-            List<RemoteSetTile> sets) {}
+            List<RemoteSetTile> sets,
+            @Nullable List<UUID> viaGroups) {
+
+        /**
+         * This tile as it reached the reader through the given federation groups.
+         *
+         * @param groups the uids of the groups
+         * @return the tile carrying them
+         */
+        public RemoteProductSummary withViaGroups(List<UUID> groups) {
+            return new RemoteProductSummary(
+                    inventoryId,
+                    name,
+                    teaser,
+                    pictureKey,
+                    icon,
+                    color,
+                    kinds,
+                    pieces,
+                    free,
+                    matched,
+                    rank,
+                    sets,
+                    groups);
+        }
+    }
 
     /**
      * A set of a product as the catalog lists it, a tile of its own.
@@ -214,6 +242,8 @@ public class RemoteLendingRoutes implements Routes {
      * @param kinds       the count rows on offer, with their free counts
      * @param pieces      the single pieces on offer, each free or not in the days asked for
      * @param sets        the sets on offer, each with how many whole sets are free
+     * @param viaGroups   the uids of the federation groups some piece of it is offered through, as for
+     *                    {@link RemoteProductSummary#viaGroups()}; null from a partner that does not send it yet
      */
     public record RemoteProduct(
             int inventoryId,
@@ -225,7 +255,34 @@ public class RemoteLendingRoutes implements Routes {
             @Nullable RemoteAddress address,
             List<RemoteKind> kinds,
             List<RemotePiece> pieces,
-            List<RemoteSet> sets) {
+            List<RemoteSet> sets,
+            @Nullable List<UUID> viaGroups) {
+
+        /** A product whose rules are aimed at no federation group holding the pair. */
+        public RemoteProduct(
+                int inventoryId,
+                String name,
+                String description,
+                @Nullable String pictureKey,
+                @Nullable String icon,
+                @Nullable String color,
+                @Nullable RemoteAddress address,
+                List<RemoteKind> kinds,
+                List<RemotePiece> pieces,
+                List<RemoteSet> sets) {
+            this(inventoryId, name, description, pictureKey, icon, color, address, kinds, pieces, sets, List.of());
+        }
+
+        /**
+         * This product as it reached the reader through the given federation groups.
+         *
+         * @param groups the uids of the groups
+         * @return the product carrying them
+         */
+        public RemoteProduct withViaGroups(List<UUID> groups) {
+            return new RemoteProduct(
+                    inventoryId, name, description, pictureKey, icon, color, address, kinds, pieces, sets, groups);
+        }
 
         /** The piece of this product with that id, where it lists one: on its own or under its kind. */
         public Optional<RemotePiece> piece(int itemId) {

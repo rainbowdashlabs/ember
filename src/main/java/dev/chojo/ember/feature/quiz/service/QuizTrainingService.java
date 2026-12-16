@@ -10,7 +10,6 @@ import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.quiz.entity.CatalogProgress;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
-import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.entity.TrainingOutcome;
 import dev.chojo.ember.feature.quiz.entity.TrainingProgress;
 import dev.chojo.ember.feature.quiz.repository.QuizTrainingRepository;
@@ -36,10 +35,6 @@ import java.util.stream.Collectors;
 public class QuizTrainingService {
     /** The highest box whose questions count as weak. */
     private static final int WEAK_BOX = 2;
-
-    /** The question types the grader cannot grade, which the member grades by their own word. */
-    private static final Set<QuizQuestionType> SELF_GRADED =
-            Set.of(QuizQuestionType.FREE_ANSWER, QuizQuestionType.IMAGE_TEXT);
 
     private final QuizCatalogService catalogService;
     private final QuizQuestionService questionService;
@@ -68,17 +63,37 @@ public class QuizTrainingService {
     public TrainingVerdict answer(int stationId, int memberId, int questionId, TrainingAnswerRequest request) {
         var question = trainableQuestion(stationId, questionId);
         var now = Instant.now();
-        var before = progressRepository
-                .find(memberId, questionId)
-                .orElseGet(() -> TrainingProgress.first(memberId, questionId, now));
+        var before = progressOf(memberId, questionId, now);
         Double share = shareOf(question, request);
         if (share == null)
             return new TrainingVerdict(
                     TrainingOutcome.WRONG, 0, before.box(), before.box(), TrainingProgress.waitDays(before.box()));
         var outcome = TrainingOutcome.ofShare(share);
+        var after = record(before, outcome, now);
+        return new TrainingVerdict(outcome, share, before.box(), after.box(), TrainingProgress.waitDays(after.box()));
+    }
+
+    /**
+     * Takes an answer given in a live quiz into the member's training memory, where it moves the question through
+     * the boxes as a training answer would and counts in the question's statistics. The live quiz graded it already.
+     *
+     * @param share the part of the answer that was right, from 0 to 1
+     */
+    public void takeLiveAnswer(int memberId, int questionId, double share) {
+        var now = Instant.now();
+        record(progressOf(memberId, questionId, now), TrainingOutcome.ofShare(share), now);
+    }
+
+    private TrainingProgress progressOf(int memberId, int questionId, Instant now) {
+        return progressRepository
+                .find(memberId, questionId)
+                .orElseGet(() -> TrainingProgress.first(memberId, questionId, now));
+    }
+
+    private TrainingProgress record(TrainingProgress before, TrainingOutcome outcome, Instant now) {
         var after = before.after(outcome, now);
         progressRepository.save(after);
-        return new TrainingVerdict(outcome, share, before.box(), after.box(), TrainingProgress.waitDays(after.box()));
+        return after;
     }
 
     /**
@@ -88,7 +103,7 @@ public class QuizTrainingService {
      * @return the share from 0 to 1, or {@code null} when the answer could not be graded
      */
     private @Nullable Double shareOf(QuizQuestion question, TrainingAnswerRequest request) {
-        if (SELF_GRADED.contains(question.quizQuestionType())) {
+        if (!question.quizQuestionType().gradedOnItsOwn()) {
             Boolean known = request.known();
             if (known == null) throw QuizRefusal.QUIZ_TRAINING_NEEDS_OWN_WORD.raise();
             return known ? 1.0 : 0.0;

@@ -12,6 +12,8 @@ import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import MutedText from '@/components/typography/MutedText.vue'
+import SubHeader from '@/components/typography/SubHeader.vue'
+import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
 import PermissionPicker from '@/components/input/PermissionPicker.vue'
 import GroupListPanel from '@/components/groups/GroupListPanel.vue'
 import GroupDetailPanel from '@/components/groups/GroupDetailPanel.vue'
@@ -67,6 +69,20 @@ const rule = ref(demoRule())
 
     <HelpSection :title="t('helpCenter.membersGroups.rolesTitle')">
       <p>{{ t('helpCenter.membersGroups.rolesText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.membersGroups.caredTitle')">
+      <p>{{ t('helpCenter.membersGroups.caredText') }}</p>
+      <NeutralContainer class="space-y-2">
+        <SubHeader>{{ t('membersConfig.caretakers.groupTitle') }}</SubHeader>
+        <MutedText tag="p" size="sm">{{ t('membersConfig.caretakers.groupHint') }}</MutedText>
+        <ul class="space-y-1">
+          <li class="flex items-center gap-2">
+            <span class="min-w-0 truncate">{{ t('helpCenter.membersGroups.caredExampleField') }}</span>
+            <SecondaryBadge>{{ t('membersConfig.caretakers.edit') }}</SecondaryBadge>
+          </li>
+        </ul>
+      </NeutralContainer>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.membersGroups.permissionsExampleTitle')">

@@ -248,7 +248,7 @@ test.describe('Cluster members and fields', () => {
             expect(answers, 'the one the cluster kept was not written from the station')
                 .not.toContain('nicht erlaubt')
 
-            await station.goto(`/station/members/edit/${member.id}`)
+            await station.goto(`/org/members/edit/${member.id}`)
             await expect(station.getByTestId('app-shell')).toBeVisible()
             await station.context().close()
         })

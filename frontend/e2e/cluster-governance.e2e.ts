@@ -24,7 +24,7 @@ test.describe('Cluster governance', () => {
     test('a denied module disappears at the station', async ({adminPage: page, browser, request}) => {
         const own = await ownCluster(page, browser, request, 'Modulverband')
 
-        await own.stationPage.goto('/station/manage/modules')
+        await own.stationPage.goto('/org/manage/modules')
         await expect(own.stationPage.getByTestId('app-shell')).toBeVisible()
         const toggle = own.stationPage.locator('[data-testid="module-toggle"][data-module="BOARDS"]')
         await expect(toggle.getByRole('switch')).toBeEnabled()
@@ -33,11 +33,11 @@ test.describe('Cluster governance', () => {
             {headers: own.headers, data: {deniedModules: ['BOARDS']}})
         expect(denied.ok()).toBeTruthy()
 
-        await own.stationPage.goto('/station/manage/modules')
+        await own.stationPage.goto('/org/manage/modules')
         await expect(toggle.getByRole('switch')).toBeDisabled()
         await expect(own.stationPage.getByText(`Vom Verband ${own.name} abgeschaltet`)).toBeVisible()
 
-        await own.stationPage.goto('/station/dashboard/overview')
+        await own.stationPage.goto('/org/dashboard/overview')
         await expect(sidebar(own.stationPage)).toBeVisible()
         await allSections(own.stationPage)
         await expect(sidebarEntry(own.stationPage, 'Boards')).toHaveCount(0)
@@ -81,7 +81,7 @@ test.describe('Cluster governance', () => {
             await boards.click()
             await page.getByRole('button', {name: 'Speichern', exact: true}).click()
 
-            await own.stationPage.goto('/station/manage/modules')
+            await own.stationPage.goto('/org/manage/modules')
             await expect(own.stationPage
                 .locator('[data-testid="module-toggle"][data-module="BOARDS"]')
                 .getByRole('switch')).toBeDisabled({timeout: 15000})
@@ -118,7 +118,7 @@ test.describe('Cluster governance', () => {
             {headers: own.headers, data: {deniedModules: ['BOARDS']}})
         expect(denied.ok()).toBeTruthy()
 
-        await own.stationPage.goto('/station/manage/modules')
+        await own.stationPage.goto('/org/manage/modules')
         const news = own.stationPage.locator('[data-testid="module-toggle"][data-module="NEWS"]').getByRole('switch')
         await expect(news).toBeEnabled()
         await expect(news).toHaveAttribute('aria-checked', 'true')
@@ -157,7 +157,7 @@ test.describe('Cluster governance', () => {
         })
         expect(locked.ok()).toBeTruthy()
 
-        await own.stationPage.goto('/station/manage/theme')
+        await own.stationPage.goto('/org/manage/theme')
         await expect(own.stationPage.getByTestId('app-shell')).toBeVisible()
         await expect(own.stationPage.getByText(own.name, {exact: false}).first()).toBeVisible()
 

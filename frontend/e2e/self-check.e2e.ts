@@ -210,7 +210,7 @@ test.describe('Self-check', () => {
     test('a member answers for their own gear and hands it in', async ({browser, request, managerPage}) => {
         const {page: memberPage, taskId} = await askSomebody(browser, request, managerPage)
 
-        await memberPage.goto(`/station/inventory/self-check/${taskId}`)
+        await memberPage.goto(`/org/inventory/self-check/${taskId}`)
         await expect(memberPage.getByTestId('app-shell')).toBeVisible()
 
         const asked = await answerEverything(memberPage)
@@ -237,7 +237,7 @@ test.describe('Self-check', () => {
         async ({browser, request, managerPage}) => {
             const {page: memberPage, memberId, taskId} = await askSomebody(browser, request, managerPage)
 
-            await memberPage.goto(`/station/inventory/self-check/${taskId}`)
+            await memberPage.goto(`/org/inventory/self-check/${taskId}`)
             await expect(memberPage.getByTestId('app-shell')).toBeVisible()
             await answerEverything(memberPage)
             await memberPage.getByTestId('self-check-submit').click()
@@ -247,7 +247,7 @@ test.describe('Self-check', () => {
             const rows = submitted.rows.map((entry: {row: {id: number}}) => entry.row.id)
             expect(rows.length, 'the submission carries answers to settle').toBeGreaterThan(1)
 
-            await managerPage.goto(`/station/inventory/checks/self/${taskId}`)
+            await managerPage.goto(`/org/inventory/checks/self/${taskId}`)
             await expect(managerPage.getByTestId('app-shell')).toBeVisible()
             await expect(managerPage.getByTestId('review-people')).toBeVisible()
 
@@ -268,7 +268,7 @@ test.describe('Self-check', () => {
             await expect(managerPage.getByTestId(`review-row-${rows[0]}`)).toContainText('Zurückgegeben')
             await expect(managerPage.locator('[data-testid^="review-row-"]')).toHaveCount(1)
 
-            await memberPage.goto(`/station/inventory/self-check/${taskId}`)
+            await memberPage.goto(`/org/inventory/self-check/${taskId}`)
             const cameBack = memberPage.locator('[data-testid^="self-check-refused-"]')
             await expect(cameBack.first()).toContainText('Bitte noch einmal im Spind nachsehen.')
 
@@ -277,7 +277,7 @@ test.describe('Self-check', () => {
             await expect(memberPage.getByTestId('self-check-submitted')).toBeVisible()
 
             const again = await review(managerPage, taskId)
-            await managerPage.goto(`/station/inventory/checks/self/${taskId}`)
+            await managerPage.goto(`/org/inventory/checks/self/${taskId}`)
             await expect(managerPage.getByTestId('review-people')).toBeVisible()
             for (const entry of again.rows) {
                 if (entry.row.state !== 'OUTSTANDING') continue
@@ -320,7 +320,7 @@ test.describe('Self-check', () => {
         })
         expect(emptied.ok(), `the checker takes the piece back off the record (${await emptied.text()})`).toBeTruthy()
 
-        await memberPage.goto(`/station/inventory/self-check/${taskId}`)
+        await memberPage.goto(`/org/inventory/self-check/${taskId}`)
         await expect(memberPage.getByTestId('app-shell')).toBeVisible()
         await answerEverything(memberPage)
 
@@ -343,7 +343,7 @@ test.describe('Self-check', () => {
         expect(held, 'the submission carries the answer about the empty place').toBeTruthy()
         expect(held.statedSize, 'spelled the way the inventory spells it').toBe(wanted.label)
 
-        await managerPage.goto(`/station/inventory/checks/self/${taskId}`)
+        await managerPage.goto(`/org/inventory/checks/self/${taskId}`)
         await expect(managerPage.getByTestId('review-people')).toBeVisible()
         await expect(managerPage.getByTestId(`review-stated-size-${held.row.id}`)).toContainText(wanted.label)
 
@@ -368,7 +368,7 @@ test.describe('Self-check', () => {
     test('a size the record got wrong is put right from the piece itself', async ({browser, request, managerPage}) => {
         const {page: memberPage, memberId, taskId} = await askSomebody(browser, request, managerPage)
 
-        await memberPage.goto(`/station/inventory/self-check/${taskId}`)
+        await memberPage.goto(`/org/inventory/self-check/${taskId}`)
         await expect(memberPage.getByTestId('app-shell')).toBeVisible()
         await answerEverything(memberPage)
 
@@ -392,7 +392,7 @@ test.describe('Self-check', () => {
         expect(wrong.row.answer, 'changing the size says the record is wrong').toBe('WRONG_RECORD')
         expect(wrong.statedSize, 'and carries the size the member actually holds').toBe(actual!.label)
 
-        await managerPage.goto(`/station/inventory/checks/self/${taskId}`)
+        await managerPage.goto(`/org/inventory/checks/self/${taskId}`)
         await expect(managerPage.getByTestId('review-people')).toBeVisible()
         await expect(managerPage.getByTestId(`review-stated-size-${wrong.row.id}`)).toContainText(actual!.label)
 
@@ -416,7 +416,7 @@ test.describe('Self-check', () => {
     test('a broken piece raises a swap that says so and keeps its size', async ({browser, request, managerPage}) => {
         const {page: memberPage, taskId} = await askSomebody(browser, request, managerPage)
 
-        await memberPage.goto(`/station/inventory/self-check/${taskId}`)
+        await memberPage.goto(`/org/inventory/self-check/${taskId}`)
         await expect(memberPage.getByTestId('app-shell')).toBeVisible()
 
         const sized = new Map((await ownTask(memberPage, taskId)).assigned
@@ -458,7 +458,7 @@ test.describe('Self-check', () => {
         async ({browser, request, managerPage}) => {
             const {page: memberPage, taskId} = await askSomebody(browser, request, managerPage)
 
-            await memberPage.goto(`/station/inventory/self-check/${taskId}`)
+            await memberPage.goto(`/org/inventory/self-check/${taskId}`)
             await expect(memberPage.getByTestId('app-shell')).toBeVisible()
 
             const pieceId = pieceOf(
@@ -504,7 +504,7 @@ test.describe('Self-check', () => {
             const wrong = submitted.rows.find((entry: {row: {itemId: number | null}}) => entry.row.itemId === pieceId)
             expect(wrong.row.answer, 'changing the size says the record is wrong').toBe('WRONG_RECORD')
 
-            await managerPage.goto(`/station/inventory/checks/self/${taskId}`)
+            await managerPage.goto(`/org/inventory/checks/self/${taskId}`)
             await expect(managerPage.getByTestId('review-people')).toBeVisible()
             await expect(managerPage.getByTestId('review-waiting').first()).toBeVisible()
 
@@ -543,7 +543,7 @@ test.describe('Self-check', () => {
         async ({browser, request, managerPage}) => {
             const {page: memberPage, taskId} = await askSomebody(browser, request, managerPage)
 
-            await memberPage.goto(`/station/inventory/self-check/${taskId}`)
+            await memberPage.goto(`/org/inventory/self-check/${taskId}`)
             await expect(memberPage.getByTestId('app-shell')).toBeVisible()
 
             const pieceId = pieceOf(await entryOffering(memberPage, 'self-check-lost-piece-'))
@@ -608,7 +608,7 @@ test.describe('Self-check', () => {
         expect(read.mayApprove, 'a checker may not sign off their own gear').toBeFalsy()
         expect(read.approvalRefusal.length, 'and is told why').toBeGreaterThan(0)
 
-        await managerPage.goto(`/station/inventory/checks/self/${taskId}`)
+        await managerPage.goto(`/org/inventory/checks/self/${taskId}`)
         await expect(managerPage.getByTestId('review-refusal')).toBeVisible()
         await expect(managerPage.locator('[data-testid^="review-take-"]')).toHaveCount(0)
 

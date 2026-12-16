@@ -29,6 +29,7 @@ export const CAPABILITY_ORDER: readonly CapabilityType[] = [
     CapabilityType.BOARD_SHARE,
     CapabilityType.NEWS_SHARE,
     CapabilityType.INVENTORY_LEND,
+    CapabilityType.FINANCE_SHARE,
 ]
 
 /** The display name of every federated feature. */
@@ -41,6 +42,7 @@ export function capabilityLabels(t: (key: string) => string): Record<CapabilityT
         BOARD_SHARE: t('federation.cap.board'),
         NEWS_SHARE: t('federation.cap.news'),
         INVENTORY_LEND: t('federation.cap.inventory'),
+        FINANCE_SHARE: t('federation.cap.finance'),
     }
 }
 

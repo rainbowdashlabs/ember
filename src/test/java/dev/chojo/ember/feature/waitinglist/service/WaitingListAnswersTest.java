@@ -10,6 +10,7 @@ import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.service.AuthService;
 import dev.chojo.ember.feature.accountlink.service.TestAccountLinks;
 import dev.chojo.ember.feature.mail.service.EmailService;
+import dev.chojo.ember.feature.members.service.UserTagService;
 import dev.chojo.ember.feature.members.service.UserTypeChangeService;
 import dev.chojo.ember.feature.notifications.service.Notifier;
 import dev.chojo.ember.feature.question.FieldType;
@@ -72,7 +73,13 @@ class WaitingListAnswersTest extends RepositoryTestBase {
                 new WaitlistInvitationMessage(eventRepo, eventFieldRepo, emailService),
                 new DomainEventBus(Set.of()),
                 newGdprDeletionService(),
-                mock(ModuleAvailability.class));
+                mock(ModuleAvailability.class),
+                new UserTagService(
+                        userTagRepo,
+                        memberGroupRepo,
+                        memberRuleRepo,
+                        newGroupMemberships(),
+                        new DomainEventBus(Set.of())));
         station = stationRepo.create("WaitlistAnswersStation");
     }
 

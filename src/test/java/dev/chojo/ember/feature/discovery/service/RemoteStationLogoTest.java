@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.discovery.entity.PictureTags;
 import dev.chojo.ember.feature.discovery.entity.RemoteLogoCheck;
 import dev.chojo.ember.feature.discovery.protocol.DiscoveryIdentity;
 import dev.chojo.ember.feature.discovery.protocol.DiscoveryStationsResponse;
+import dev.chojo.ember.feature.federation.service.PairRequestPeers;
 import dev.chojo.ember.feature.media.service.ImageVariants;
 import dev.chojo.ember.feature.storage.backend.StorageBackendResolver;
 import dev.chojo.ember.feature.storage.service.StorageService;
@@ -104,7 +105,10 @@ class RemoteStationLogoTest extends RepositoryTestBase {
                 discoveryStationCacheRepo,
                 mock(DiscoveryReputationService.class),
                 settings,
-                logos);
+                logos,
+                discoveryGroupCacheRepo,
+                new RemoteGroupLogoService(http, images, discoveryGroupCacheRepo, new TaskScheduler()),
+                new PairRequestPeers(discoveryPeerRepo, discoveryBlocklistRepo));
     }
 
     @AfterEach
@@ -174,20 +178,24 @@ class RemoteStationLogoTest extends RepositoryTestBase {
     }
 
     private RemoteLogoCheck check(UUID station) {
-        return discoveryStationCacheRepo.findLogosDue(key, Instant.now()).stream()
-                .filter(c -> c.stationUid().equals(station.toString()))
+        return discoveryStationCacheRepo.logos().findLogosDue(key, Instant.now()).stream()
+                .filter(c -> c.uid().equals(station.toString()))
                 .findFirst()
                 .orElseThrow();
     }
 
     private void makeDue(UUID station) {
         var check = check(station);
-        discoveryStationCacheRepo.recordLogoCheck(
-                key,
-                station.toString(),
-                Instant.now().minus(RemoteStationLogoService.RECHECK_AFTER).minus(Duration.ofMinutes(1)),
-                check.stored(),
-                check.tags());
+        discoveryStationCacheRepo
+                .logos()
+                .recordLogoCheck(
+                        key,
+                        station.toString(),
+                        Instant.now()
+                                .minus(RemoteStationLogoService.RECHECK_AFTER)
+                                .minus(Duration.ofMinutes(1)),
+                        check.stored(),
+                        check.tags());
     }
 
     @Test

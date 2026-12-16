@@ -73,6 +73,10 @@ const tabs = [
       <p>{{ t('helpCenter.membersDetail.fieldsText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.membersDetail.caredTitle')">
+      <p>{{ t('helpCenter.membersDetail.caredText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.membersDetail.profileExampleTitle')">
       <NeutralContainer class="space-y-3">
         <SubHeader class="text-sm">{{ t('memberDetail.fields') }}</SubHeader>
@@ -156,6 +160,10 @@ const tabs = [
       <InventorySection :member-inventory="items" :requirements="requirements" :incoming="incoming" can-assign can-manage-inventory/>
       <p>{{ t('helpCenter.membersDetail.returnEverythingText') }}</p>
       <p>{{ t('helpCenter.membersDetail.movementsText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.membersDetail.financeTitle')">
+      <p>{{ t('helpCenter.membersDetail.financeText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.membersDetail.changesTitle')">

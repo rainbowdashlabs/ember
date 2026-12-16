@@ -44,8 +44,8 @@ class CellDescriptionsTest {
         descriptions = new CellDescriptions(
                 media,
                 (stationId, pageUid) -> KNOWN_PAGE.equals(pageUid)
-                        ? Optional.of(new CellDescriptions.PageAddress(
-                                "Die Seite", "/public/station/musterstadt/page/die-seite"))
+                        ? Optional.of(
+                                new CellDescriptions.PageAddress("Die Seite", "/public/org/musterstadt/page/die-seite"))
                         : Optional.empty());
     }
 
@@ -118,7 +118,7 @@ class CellDescriptionsTest {
                 .config();
 
         assertEquals("Die Seite", described.resolvedTitle());
-        assertEquals("/public/station/musterstadt/page/die-seite", described.resolvedHref());
+        assertEquals("/public/org/musterstadt/page/die-seite", described.resolvedHref());
         assertEquals(KNOWN_PAGE, described.pageUid(), "what was stored is left alone");
     }
 

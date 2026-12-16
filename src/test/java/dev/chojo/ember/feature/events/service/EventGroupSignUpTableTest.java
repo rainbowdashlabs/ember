@@ -113,7 +113,7 @@ class EventGroupSignUpTableTest extends RepositoryTestBase {
                 registrations,
                 questions,
                 partners,
-                new MemberTableService(profileFieldRepo, stationMemberRepo));
+                new MemberTableService(profileFieldRepo, stationMemberRepo, fieldAccess));
         eventGroup = eventGroups.create(
                 station.id(),
                 new EventGroupDetails("Jugendflamme 1", null, null, null, false, null),
@@ -217,7 +217,8 @@ class EventGroupSignUpTableTest extends RepositoryTestBase {
                                 List.of(),
                                 null))));
 
-        var drawn = table.table(station, eventGroup.id(), Set.of(StationPermission.EVENT_REGISTRATION), false);
+        var drawn = table.table(
+                station, eventGroup.id(), elsewhere(station.id(), StationPermission.EVENT_REGISTRATION), false);
 
         var columns = labels(drawn);
         assertTrue(columns.contains("T-Shirt"));
@@ -253,7 +254,7 @@ class EventGroupSignUpTableTest extends RepositoryTestBase {
                 false);
         when(partners.signUps(station.id(), eventGroup.id())).thenReturn(List.of());
 
-        var drawn = table.table(station, eventGroup.id(), Set.of(StationPermission.EVENT_EDIT), true);
+        var drawn = table.table(station, eventGroup.id(), elsewhere(station.id(), StationPermission.EVENT_EDIT), true);
 
         assertEquals("Nüsse", rowOf(drawn, "Anna").get(labels(drawn).indexOf("Allergien")));
     }

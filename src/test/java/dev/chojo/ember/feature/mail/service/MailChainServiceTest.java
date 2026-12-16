@@ -5,6 +5,8 @@
  */
 package dev.chojo.ember.feature.mail.service;
 
+import dev.chojo.ember.conf.file.elements.Demo;
+import dev.chojo.ember.conf.file.elements.DevMailServer;
 import dev.chojo.ember.conf.file.elements.MailProviderEntry;
 import dev.chojo.ember.conf.file.elements.Mailing;
 import dev.chojo.ember.feature.mail.entity.MailChainEntry;
@@ -46,13 +48,15 @@ class MailChainServiceTest extends RepositoryTestBase {
 
     @BeforeAll
     static void setup() {
-        service = new MailChainService(new Mailing(), providers, new ProviderSecretRepository(), grants, senders);
+        service = new MailChainService(
+                new Mailing(), providers, new ProviderSecretRepository(), grants, senders, new Demo());
         var mailing = new Mailing();
         setField(
                 mailing,
                 "providers",
                 List.of(instanceProvider(MailProviderType.BREVO), instanceProvider(MailProviderType.SWEEGO)));
-        withInstanceList = new MailChainService(mailing, providers, new ProviderSecretRepository(), grants, senders);
+        withInstanceList =
+                new MailChainService(mailing, providers, new ProviderSecretRepository(), grants, senders, new Demo());
         station = stationRepo.create("Chain Station");
         granted = stationRepo.create("Chain Station Granted");
     }
@@ -239,7 +243,8 @@ class MailChainServiceTest extends RepositoryTestBase {
     @Test
     void theInstanceListIsReadFromTheListRatherThanTheOldFields() {
         var mailing = new Mailing();
-        var withList = new MailChainService(mailing, providers, new ProviderSecretRepository(), grants, senders);
+        var withList =
+                new MailChainService(mailing, providers, new ProviderSecretRepository(), grants, senders, new Demo());
 
         assertTrue(withList.forInstance().isEmpty(), "a bare configuration lists nothing");
 
@@ -289,5 +294,71 @@ class MailChainServiceTest extends RepositoryTestBase {
         assertEquals(0, service.at(chain, 0).orElseThrow().position());
         assertTrue(service.at(chain, chain.size()).isEmpty(), "past the end there is nothing left to try");
         assertTrue(service.at(chain, -1).isEmpty());
+    }
+
+    /**
+     * A dev mail server takes the place of every list on a dev or demo instance: the instance's and each
+     * station's, granted or not, so all mail of the instance lands in one place, without a daily limit.
+     */
+    @Test
+    void aDevMailServerCarriesEveryMailOnADevInstance() {
+        var demo = new Demo();
+        setField(demo, "dev", true);
+        var chains =
+                new MailChainService(withDevServer(), providers, new ProviderSecretRepository(), grants, senders, demo);
+
+        var instance = chains.forInstance();
+        var ofStation = chains.forStation(station.id());
+
+        assertTrue(chains.devServerActive());
+        assertFalse(chains.devServerIgnored());
+        assertEquals(1, instance.size());
+        assertEquals("mailpit", instance.getFirst().smtpHost());
+        assertEquals(1025, instance.getFirst().smtpPort());
+        assertEquals(1, ofStation.size());
+        assertEquals("mailpit", ofStation.getFirst().smtpHost());
+        assertEquals(0, ofStation.getFirst().dailySendLimit());
+        assertEquals(station.name(), ofStation.getFirst().senderName());
+        assertEquals(
+                "Ember",
+                chains.forStation(-1).getFirst().senderName(),
+                "mail of a station that is gone goes out under the instance's name");
+    }
+
+    /** The same on a demo instance. */
+    @Test
+    void aDevMailServerCarriesEveryMailOnADemoInstance() {
+        var demo = new Demo();
+        setField(demo, "enabled", true);
+        var chains =
+                new MailChainService(withDevServer(), providers, new ProviderSecretRepository(), grants, senders, demo);
+
+        assertTrue(chains.devServerActive());
+        assertEquals("mailpit", chains.forInstance().getFirst().smtpHost());
+    }
+
+    /**
+     * On an instance that is neither dev nor demo a dev mail server set by mistake is ignored, and the mail goes
+     * through the providers that are configured.
+     */
+    @Test
+    void aDevMailServerIsIgnoredOnAProductionInstance() {
+        var chains = new MailChainService(
+                withDevServer(), providers, new ProviderSecretRepository(), grants, senders, new Demo());
+
+        assertFalse(chains.devServerActive());
+        assertTrue(chains.devServerIgnored());
+        assertEquals("mailpit:1025", chains.devServerAddress());
+        assertEquals(MailProviderType.BREVO, chains.forInstance().getFirst().provider());
+        assertTrue(chains.forStation(station.id()).isEmpty());
+    }
+
+    private static Mailing withDevServer() {
+        var mailing = new Mailing();
+        setField(mailing, "providers", List.of(instanceProvider(MailProviderType.BREVO)));
+        var server = new DevMailServer();
+        setField(server, "host", "mailpit");
+        setField(mailing, "devServer", server);
+        return mailing;
     }
 }

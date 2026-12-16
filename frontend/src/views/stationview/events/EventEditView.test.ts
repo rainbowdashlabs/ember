@@ -28,6 +28,8 @@ import {createSessionInfo} from '@/test/mocks/factories'
 const api = vi.hoisted(() => ({
     events: {
         getTemplate: vi.fn(),
+        getWithdrawalDeadline: vi.fn(async () => ({rule: {kind: 'NONE' as const, at: null, offsetMinutes: null, anchor: null}, closesAt: null})),
+        setWithdrawalDeadline: vi.fn(async () => ({rule: {kind: 'NONE' as const, at: null, offsetMinutes: null, anchor: null}, closesAt: null})),
         listTemplateAttachments: vi.fn(),
         getTemplateFieldDefaults: vi.fn(),
         getTemplateFederationShare: vi.fn(),
@@ -62,6 +64,12 @@ const api = vi.hoisted(() => ({
 vi.mock('@/api', () => api)
 
 const held = ref<string[]>([])
+vi.mock('@/composables/usePermissions', () => ({usePermissions: () => ({isModuleEnabled: () => false})}))
+const fee = vi.hoisted(() => ({askOn: vi.fn()}))
+vi.mock('./eventshared/usePendingEventFee', async () => {
+    const {ref: pendingRef} = await import('vue')
+    return {usePendingEventFee: () => ({pending: pendingRef(null), askOn: fee.askOn})}
+})
 vi.mock('@/composables/useSession', () => ({
     useSession: () => ({
         loaded: ref(true),
@@ -203,6 +211,54 @@ describe('EventEditView creating from a template', () => {
         expect(api.events.createEvent).toHaveBeenCalledOnce()
         expect(api.events.updateEvent).toHaveBeenCalledWith(55, expect.objectContaining({scope: null}))
         expect(api.events.attachEventFile.mock.calls).toEqual([[55, 70, null, false]])
+    })
+
+    it('asks a fee drafted for a new one-off appointment on the day it starts, once it exists', async () => {
+        api.events.createEvent.mockResolvedValue({id: 55, eventType: EventType.ONE_TIME})
+        const wrapper = await applyTemplateInEditor()
+        const body = wrapper.findComponent(EventEditBody)
+        body.vm.$emit('update:startTime', '2030-06-01T19:00')
+        await flushPromises()
+
+        body.vm.$emit('submit')
+        await flushPromises()
+
+        expect(fee.askOn).toHaveBeenCalledWith({eventId: 55, eventDate: '2030-06-01'})
+        expect(fee.askOn.mock.invocationCallOrder[0]).toBeGreaterThan(api.events.createEvent.mock.invocationCallOrder[0]!)
+    })
+
+    it('saves the withdrawal deadline of a new appointment with sign-up, and none without it', async () => {
+        api.events.createEvent.mockResolvedValue({id: 55, eventType: EventType.ONE_TIME})
+        const rule = {kind: 'RELATIVE' as const, at: null, offsetMinutes: 2880, anchor: 'MIDNIGHT' as const}
+        const wrapper = await applyTemplateInEditor()
+        const body = wrapper.findComponent(EventEditBody)
+        body.vm.$emit('update:requiresRegistration', true)
+        body.vm.$emit('update:withdrawalDeadline', rule)
+        await flushPromises()
+
+        body.vm.$emit('submit')
+        await flushPromises()
+        expect(api.events.setWithdrawalDeadline).toHaveBeenLastCalledWith({kind: 'event', id: 55}, rule)
+
+        body.vm.$emit('update:requiresRegistration', false)
+        body.vm.$emit('submit')
+        await flushPromises()
+        expect(api.events.setWithdrawalDeadline).toHaveBeenLastCalledWith({kind: 'event', id: 55}, expect.objectContaining({kind: 'NONE'}))
+    })
+
+    it('asks no fee for a new repeating appointment', async () => {
+        api.events.createEvent.mockResolvedValue({id: 55, eventType: EventType.RECURRING})
+        const wrapper = await applyTemplateInEditor()
+        const body = wrapper.findComponent(EventEditBody)
+        body.vm.$emit('update:startTime', '2030-06-01T19:00')
+        body.vm.$emit('update:eventType', EventType.RECURRING)
+        await flushPromises()
+
+        body.vm.$emit('submit')
+        await flushPromises()
+
+        expect(api.events.createEvent).toHaveBeenCalled()
+        expect(fee.askOn).not.toHaveBeenCalled()
     })
 
     it('takes the field starting values into the form', async () => {

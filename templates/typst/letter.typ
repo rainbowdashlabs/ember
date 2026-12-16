@@ -1,12 +1,18 @@
 #let data = json("data.json")
 
-#let placeholder(key) = {
+#let placeholder(key, gap: false) = {
   if key in data.values {
-    data.values.at(key)
+    let value = data.values.at(key)
+    if value != "" {
+      value.split(regex("\r?\n")).join(linebreak())
+      if gap [ ]
+    }
   } else if data.showLabels {
     highlight(fill: luma(225), extent: 1pt)[\[#data.labels.at(key, default: key)\]]
+    if gap [ ]
   } else {
     box(width: 3cm, height: 0.9em, stroke: (bottom: 0.5pt + luma(120)))
+    if gap [ ]
   }
 }
 
@@ -103,6 +109,34 @@
   ]),
 )
 
+#let positions(c) = {
+  let side(x) = if c.right.at(x) { right } else { left }
+  block(width: 100%, [
+    #table(
+      columns: c.header.enumerate().map(((x, _)) => if x == 1 { 1fr } else { auto }),
+      stroke: none,
+      inset: (x: 0.35em, y: 0.4em),
+      align: (x, y) => side(x) + top,
+      table.hline(stroke: 0.6pt),
+      table.header(..c.header.map(h => text(weight: "bold", h))),
+      table.hline(stroke: 0.4pt),
+      ..c.rows.flatten(),
+      table.hline(stroke: 0.6pt),
+    )
+    #align(right, grid(
+      columns: (auto, auto),
+      column-gutter: 1.6em,
+      row-gutter: 0.45em,
+      align: (left, right),
+      ..c.totals.map(t => if t.strong {
+        (text(weight: "bold", t.label), text(weight: "bold", t.value))
+      } else {
+        (t.label, t.value)
+      }).flatten(),
+    ))
+  ])
+}
+
 #let gutter = 0.8em
 
 #let upright(c) = c.kind == "divider" and c.at("vertical", default: false)
@@ -121,6 +155,8 @@
     signature(c, max-height)
   } else if c.kind == "fillIn" {
     fill-in(c)
+  } else if c.kind == "positions" {
+    positions(c)
   } else if c.kind == "rows" {
     rows(c.rows, max-height, gap)
   } else {

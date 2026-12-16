@@ -52,6 +52,11 @@ import java.util.Optional;
  *                         new date is entered; nothing means once
  * @param remindMember     whether the member, and whoever looks after them, is reminded
  * @param remindManagement whether the member management is reminded
+ * @param remindCaretakers whether the members of the groups looking after the field with writing are reminded
+ * @param suggestable      whether a member, or whoever looks after them, may suggest a new answer while the
+ *                         field is read-only for them. An assignment may decide otherwise for its audience.
+ * @param suggestionDocumentRequired whether a suggestion has to come with a document
+ * @param suggestionDocumentHint     which document is meant, shown to whoever suggests; null for no hint
  * @param pronouns         for a gender field, the pronouns each answer stands for, keyed by the answer and
  *                         then by language code ({@link DocumentLanguage#code()}). An answer or a language without
  *                         pronouns uses the member's first name.
@@ -72,9 +77,17 @@ public record ProfileFieldConfig(
         @Nullable Integer repeatEveryDays,
         @Nullable Boolean remindMember,
         @Nullable Boolean remindManagement,
+        @Nullable Boolean remindCaretakers,
+        @Nullable Boolean suggestable,
+        @Nullable Boolean suggestionDocumentRequired,
+        @Nullable String suggestionDocumentHint,
         @Nullable Map<String, Map<String, PronounSet>> pronouns) {
+    /** The longest hint on which document a suggestion needs. */
+    public static final int MAX_SUGGESTION_HINT_LENGTH = 500;
+
     private static final ProfileFieldConfig EMPTY = new ProfileFieldConfig(
-            null, false, false, null, null, false, null, null, null, null, null, null, null, null, null, null);
+            null, false, false, null, null, false, null, null, null, null, null, null, null, null, null, null, null,
+            null, null, null);
 
     /**
      * The pronouns one answer of a gender field stands for in one language.
@@ -132,7 +145,21 @@ public record ProfileFieldConfig(
                 repeatEveryDays,
                 remindMember,
                 remindManagement,
+                remindCaretakers,
+                suggestable,
+                suggestionDocumentRequired,
+                suggestionDocumentHint,
                 pronouns);
+    }
+
+    /** Whether the field takes suggested answers where it is read-only, unless an assignment decides otherwise. */
+    public boolean takesSuggestions() {
+        return Boolean.TRUE.equals(suggestable);
+    }
+
+    /** Whether a suggested answer has to come with a document. */
+    public boolean suggestionNeedsDocument() {
+        return Boolean.TRUE.equals(suggestionDocumentRequired);
     }
 
     /**

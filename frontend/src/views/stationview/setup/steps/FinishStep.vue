@@ -59,14 +59,14 @@ async function finalizeSetup(): Promise<boolean> {
 async function goDashboard() {
     const ok = await finalizeSetup()
     if (!ok) return
-    await router.push('/station/dashboard/overview')
+    await router.push('/org/dashboard/overview')
 }
 
 /** Finishes the setup and begins the reader's first steps, the first of which walks the station's areas. */
 async function beginFirstSteps() {
     const ok = await finalizeSetup()
     if (!ok) return
-    await router.push('/station/dashboard/overview')
+    await router.push('/org/dashboard/overview')
     await Promise.all([loadFirstSteps('STATION'), loadFirstSteps('MEMBER')])
     startFirstSteps('MEMBER')
 }

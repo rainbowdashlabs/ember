@@ -21,6 +21,7 @@ import AsyncSection from '@/components/feedback/AsyncSection.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {StationPermission, type EventTemplate} from '@/api/generated/schema'
 import {events} from '@/api'
+import {stillJoined} from '@/composables/useStationGroups'
 import {useSession} from '@/composables/useSession'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
@@ -127,12 +128,14 @@ async function copyFieldDefaults(fromId: number, toId: number) {
 /**
  * Shares the copy the way the original is shared. Only somebody who may share appointments may set
  * that, so for anybody else the copy is left unshared rather than the whole copy failing over it.
+ * Federation groups the station has left since are not carried over, as the server refuses them.
  */
 async function copyFederationShare(fromId: number, toId: number) {
   if (!hasPermission(StationPermission.EVENTS_FEDERATE)) return
   const share = await events.getTemplateFederationShare(fromId)
   if (!share.shared || !share.scope) return
-  await events.setTemplateFederationShare(toId, share.scope, share.partnerIds ?? undefined)
+  const groupUids = share.groupUids?.length ? await stillJoined(share.groupUids) : undefined
+  await events.setTemplateFederationShare(toId, share.scope, share.partnerIds ?? undefined, groupUids)
 }
 
 /**

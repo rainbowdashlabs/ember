@@ -97,6 +97,18 @@ public enum StorageCategory {
             MimeLists.ANY,
             false,
             Optional.empty()),
+    /**
+     * The document handed in with a suggested answer to a read-only profile field, kept while the suggestion
+     * is open and read by the people deciding it.
+     */
+    FIELD_SUGGESTION_DOCUMENTS(
+            "field-suggestions",
+            StorageScope.Kind.STATION,
+            true,
+            QuotaMode.ENFORCED,
+            MimeLists.ANY,
+            false,
+            Optional.empty()),
     BOARD_ATTACHMENTS(
             "attachments/board",
             StorageScope.Kind.STATION,

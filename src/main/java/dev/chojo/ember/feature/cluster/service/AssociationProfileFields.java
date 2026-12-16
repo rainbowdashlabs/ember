@@ -94,7 +94,8 @@ public class AssociationProfileFields implements ProfileFieldOwner {
                         FieldOrigin.CLUSTER,
                         assigned.field().stationReadonly(),
                         assigned.field().shownIfFieldId(),
-                        assigned.set()))
+                        assigned.set(),
+                        false))
                 .toList();
     }
 

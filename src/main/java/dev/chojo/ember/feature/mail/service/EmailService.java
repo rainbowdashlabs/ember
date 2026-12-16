@@ -12,6 +12,7 @@ import dev.chojo.ember.feature.accountlink.service.AccountLinkService;
 import dev.chojo.ember.feature.mail.entity.MailAttachment;
 import dev.chojo.ember.feature.mail.entity.MailChainEntry;
 import dev.chojo.ember.feature.mail.entity.MailFailureReason;
+import dev.chojo.ember.feature.mail.entity.ReimbursementMailStep;
 import dev.chojo.ember.feature.mail.entity.SignatureInvitation;
 import dev.chojo.ember.feature.mail.entity.SignedCopy;
 import dev.chojo.ember.feature.mail.entity.SmtpEncryption;
@@ -113,6 +114,15 @@ public class EmailService implements TaskSource {
         this.templateRenderer = templateRenderer;
         this.readOnlyGuard = readOnlyGuard;
         var instanceChain = chainService.forInstance();
+        if (chainService.devServerActive()) {
+            log.warn(
+                    "Dev mail server {} carries all mail of the instance and every station",
+                    chainService.devServerAddress());
+        } else if (chainService.devServerIgnored()) {
+            log.warn(
+                    "Dev mail server {} is set but ignored: it is only used on a dev or demo instance",
+                    chainService.devServerAddress());
+        }
         if (instanceChain.isEmpty()) {
             log.warn(
                     "Mail service starting without a global mail provider; transactional emails will not be delivered until one is configured");
@@ -125,6 +135,22 @@ public class EmailService implements TaskSource {
                     first.senderAddress(),
                     first.dailySendLimit());
         }
+    }
+
+    /**
+     * Whether a mail is dropped instead of queued: inside {@link MailSilence}, and on a demo instance unless a test
+     * server is active to carry its mail.
+     */
+    private boolean suppressed(String kind, String to, String subject) {
+        if (MailSilence.active()) {
+            log.debug("Mail silence: dropped {} to={} subject={}", kind, to, subject);
+            return true;
+        }
+        if (demoConfig.enabled() && !chainService.devServerActive()) {
+            log.info("Demo mode: Suppressed {} to={} subject={}", kind, to, subject);
+            return true;
+        }
+        return false;
     }
 
     private void runCleanup() {
@@ -342,12 +368,83 @@ public class EmailService implements TaskSource {
      * configured its own outbound relay.
      */
     public void queueStationEmail(int stationId, String to, String subject, String htmlBody) {
-        if (demoConfig.enabled()) {
-            log.info("Demo mode: Suppressed station email to={} subject={}", to, subject);
-            return;
-        }
+        if (suppressed("station email", to, subject)) return;
         queueRepository.enqueue(to, subject, htmlBody, stationId);
         log.debug("Station {} email queued to={} subject={}", stationId, to, subject);
+    }
+
+    /**
+     * Sends an invoice or a donation receipt a holder issued through the station's outgoing mail, with its PDF
+     * attached. The station's providers and limits apply, as for any mail of the station.
+     *
+     * @param stationId    the station that sends it
+     * @param to           where it goes
+     * @param name         the recipient, for the greeting
+     * @param holderName   the holder that issued it
+     * @param kindLabel    what it is, in the mail's language, such as "Rechnung"
+     * @param reference    its number as printed
+     * @param attachment   the PDF
+     * @param locale       the language to write in
+     */
+    public void sendFinanceDocument(
+            int stationId,
+            String to,
+            String name,
+            String holderName,
+            String kindLabel,
+            String reference,
+            MailAttachment attachment,
+            String locale) {
+        var vars = baseVars(name, stationId);
+        putStationLogo(vars, stationId);
+        vars.put("holderName", holderName);
+        vars.put("kindLabel", kindLabel);
+        vars.put("reference", reference);
+        String subject = subject(
+                "finance-document",
+                locale,
+                Map.of("kindLabel", kindLabel, "reference", reference, "holderName", holderName));
+        String body = loadTemplate("finance-document.html", locale, vars);
+        if (suppressed("finance document mail", to, subject)) return;
+        queueRepository.enqueueWithAttachments(to, subject, body, List.of(attachment), stationId);
+        log.debug("Station {} finance document queued to={}", stationId, to);
+    }
+
+    /**
+     * Mails a member who left a station while a reimbursement of theirs still ran how it moved on, at the address
+     * kept on it, since they can no longer sign in to see it. Routed through the instance-wide mail relay like any
+     * transactional mail, so it arrives where the station has no relay of its own.
+     *
+     * @param to          the address kept on the reimbursement
+     * @param name        the member, for the greeting
+     * @param stationId   the station they left
+     * @param stationName the station's name
+     * @param step        how it moved on
+     * @param description what the money was laid out for
+     * @param reason      why it was turned down, empty otherwise
+     * @param locale      the language to write in
+     */
+    public void sendReimbursementProgress(
+            String to,
+            String name,
+            int stationId,
+            String stationName,
+            ReimbursementMailStep step,
+            String description,
+            String reason,
+            String locale) {
+        var vars = baseVars(name, stationId);
+        putStationLogo(vars, stationId);
+        vars.put("stationName", stationName);
+        vars.put("description", description);
+        vars.put("reason", reason);
+        vars.put("approved", step == ReimbursementMailStep.APPROVED ? "true" : "");
+        vars.put("paid", step == ReimbursementMailStep.PAID ? "true" : "");
+        vars.put("rejected", step == ReimbursementMailStep.REJECTED ? "true" : "");
+        enqueueGlobal(
+                to,
+                subject(step.subjectKey(), locale, Map.of("description", description)),
+                loadTemplate("reimbursement-progress.html", locale, vars));
     }
 
     /**
@@ -357,10 +454,7 @@ public class EmailService implements TaskSource {
      * recognise, so what it sends carries the instance's.
      */
     public void queueInstanceEmail(String to, String subject, String htmlBody) {
-        if (demoConfig.enabled()) {
-            log.info("Demo mode: Suppressed instance email to={} subject={}", to, subject);
-            return;
-        }
+        if (suppressed("instance email", to, subject)) return;
         queueRepository.enqueue(to, subject, htmlBody, null);
         log.debug("Instance email queued to={} subject={}", to, subject);
     }
@@ -422,7 +516,7 @@ public class EmailService implements TaskSource {
         var vars = baseVars(name, null);
         putStationLogo(vars, stationId);
         vars.put("stationName", stationName);
-        vars.put("url", api.baseUrl() + "/station/setup?station=" + stationUid);
+        vars.put("url", api.baseUrl() + "/org/setup?org=" + stationUid);
         enqueueGlobal(
                 email,
                 subject("station-setup-reminder", locale, stationPlaceholders(stationName)),
@@ -1126,10 +1220,7 @@ public class EmailService implements TaskSource {
 
     /** The same, for a mail that carries files, which are queued with it. */
     private void enqueueGlobal(String to, String subject, String htmlBody, List<MailAttachment> attachments) {
-        if (demoConfig.enabled()) {
-            log.info("Demo mode: Suppressed email to={} subject={}", to, subject);
-            return;
-        }
+        if (suppressed("email", to, subject)) return;
         if (currentGlobalProvider() == null) {
             log.warn(
                     "Mail is not configured; queueing email to={} subject={} until a mail provider is set up",

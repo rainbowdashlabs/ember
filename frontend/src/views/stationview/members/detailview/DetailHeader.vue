@@ -20,6 +20,8 @@ import { goBack } from '@/util/goBack'
 const props = defineProps<{
   memberId: number
   canEdit: boolean
+  /** Whether the reader may not edit members but writes some of this member's answers through a group of theirs. */
+  editsCaredFields?: boolean
   formerSuccess: boolean
   deleteSuccess: boolean
 }>()
@@ -41,14 +43,14 @@ const { canManageMembers } = useSession()
         {{ t('memberDetail.back') }}
       </SecondaryButton>
     </ButtonRow>
-    <ButtonRow v-if="canEdit" align="end">
-      <ErrorButton v-if="canManageMembers() && !formerSuccess && !deleteSuccess" :icon="['fas', 'user-slash']" @click="emit('open-former-modal')">
+    <ButtonRow v-if="canEdit || editsCaredFields" align="end">
+      <ErrorButton v-if="canEdit && canManageMembers() && !formerSuccess && !deleteSuccess" :icon="['fas', 'user-slash']" @click="emit('open-former-modal')">
         {{ t('memberDetail.markFormer') }}
       </ErrorButton>
-      <ErrorButton v-if="canManageMembers() && !deleteSuccess && !formerSuccess" :icon="['fas', 'trash']" @click="emit('open-delete-modal')">
+      <ErrorButton v-if="canEdit && canManageMembers() && !deleteSuccess && !formerSuccess" :icon="['fas', 'trash']" @click="emit('open-delete-modal')">
         {{ t('memberDetail.deleteData') }}
       </ErrorButton>
-      <PrimaryButton :icon="['fas', 'pen']" @click="router.push({ name: 'members-edit', params: { id: props.memberId } })">
+      <PrimaryButton data-testid="member-edit" :icon="['fas', 'pen']" @click="router.push({ name: 'members-edit', params: { id: props.memberId } })">
         {{ t('memberDetail.edit') }}
       </PrimaryButton>
     </ButtonRow>

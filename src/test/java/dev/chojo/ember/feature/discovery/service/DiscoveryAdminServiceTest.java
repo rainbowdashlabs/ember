@@ -50,6 +50,7 @@ class DiscoveryAdminServiceTest {
     private DiscoveryHttpClient http;
     private DiscoveryKeyService keys;
     private RemoteStationLogoService logos;
+    private RemoteGroupLogoService groupLogos;
     private DiscoveryAdminService service;
 
     private static DiscoveryPeer peer(String key, boolean blocked) {
@@ -71,7 +72,9 @@ class DiscoveryAdminServiceTest {
         http = mock(DiscoveryHttpClient.class);
         keys = mock(DiscoveryKeyService.class);
         logos = mock(RemoteStationLogoService.class);
-        service = new DiscoveryAdminService(peers, blocklist, reputation, pings, fetcher, seeder, http, keys, logos);
+        groupLogos = mock(RemoteGroupLogoService.class);
+        service = new DiscoveryAdminService(
+                peers, blocklist, reputation, pings, fetcher, seeder, http, keys, logos, groupLogos);
     }
 
     private void peerAnswers(DiscoveryInfoResponse info) {
@@ -151,6 +154,7 @@ class DiscoveryAdminServiceTest {
         verify(peers).setBlocked("k1", false);
         verify(pings).sendPing(peer("k1", false));
         verify(logos).forgetInstance("k1");
+        verify(groupLogos).forgetInstance("k1");
     }
 
     @Test
@@ -173,6 +177,7 @@ class DiscoveryAdminServiceTest {
         assertTrue(service.peers().getFirst().blocked());
         assertTrue(service.deletePeer("k1"));
         verify(logos).forgetInstance("k1");
+        verify(groupLogos).forgetInstance("k1");
     }
 
     @Test

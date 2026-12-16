@@ -30,7 +30,7 @@ test.describe('Permissions', () => {
         const group = unique('Gruppe')
         const surname = await createMember(page)
 
-        await page.goto('/station/members/groups')
+        await page.goto('/org/members/groups')
         await page.getByRole('button', {name: 'Neue Gruppe'}).click()
         await page.getByRole('textbox').first().fill(group)
         await page.getByRole('button', {name: /Speichern|Erstellen/}).last().click()
@@ -49,7 +49,7 @@ test.describe('Permissions', () => {
     test('a group is created', async ({managerPage: page}) => {
         const group = unique('Gruppe')
 
-        await page.goto('/station/members/groups')
+        await page.goto('/org/members/groups')
         await page.getByRole('button', {name: 'Neue Gruppe'}).click()
 
         await page.getByRole('textbox').first().fill(group)
@@ -63,7 +63,7 @@ test.describe('Permissions', () => {
      * is what stops a guessed address from working.
      */
     test('a member reaches none of the management pages', async ({memberPage: page}) => {
-        for (const path of ['/station/members/groups', '/station/manage', '/station/members/type-permissions']) {
+        for (const path of ['/org/members/groups', '/org/manage', '/org/members/type-permissions']) {
             await page.goto(path)
             await expect(page.getByRole('button', {name: /erstellen/})).toHaveCount(0)
         }

@@ -37,12 +37,17 @@ import java.util.UUID;
 @Singleton
 public class EventGroupPartnerServer implements FederationServer {
     private final EventGroupPartnerService partners;
+    private final WithdrawalDeadlineService withdrawalDeadlines;
     private final EventGroupService eventGroups;
     private final EventGroupRegistrationService signUps;
 
     @Inject
     public EventGroupPartnerServer(
-            EventGroupPartnerService partners, EventGroupService eventGroups, EventGroupRegistrationService signUps) {
+            EventGroupPartnerService partners,
+            EventGroupService eventGroups,
+            EventGroupRegistrationService signUps,
+            WithdrawalDeadlineService withdrawalDeadlines) {
+        this.withdrawalDeadlines = withdrawalDeadlines;
         this.partners = partners;
         this.eventGroups = eventGroups;
         this.signUps = signUps;
@@ -66,6 +71,12 @@ public class EventGroupPartnerServer implements FederationServer {
         endpoints.<RemoteEventGroupSignUpRequest, PartnerStanding>serve(
                 RemoteEventGroupRoutes.CHANGE_PARTS, (partner, params, body) -> {
                     int eventGroupId = partners.requireSharedWith(partner, params.integer("id"));
+                    if (!partsOf(body)
+                            .containsAll(partners.heldPartsOf(eventGroupId, partner.partnerId(), body.memberUid()))) {
+                        partners.statusOf(eventGroupId, partner.partnerId(), body.memberUid())
+                                .ifPresent(status -> withdrawalDeadlines.requireOpenForGroup(
+                                        eventGroupId, partner.servingStationId(), status));
+                    }
                     return partners.changeParts(
                             partner.servingStationId(),
                             eventGroupId,
@@ -86,6 +97,9 @@ public class EventGroupPartnerServer implements FederationServer {
             int eventGroupId = params.integer("id");
             if (!partners.holdsPlace(eventGroupId, partner.partnerId(), body.memberUid()))
                 partners.requireSharedWith(partner, eventGroupId);
+            partners.statusOf(eventGroupId, partner.partnerId(), body.memberUid())
+                    .ifPresent(status ->
+                            withdrawalDeadlines.requireOpenForGroup(eventGroupId, partner.servingStationId(), status));
             partners.withdraw(partner.servingStationId(), eventGroupId, partner.partnerId(), body.memberUid());
             return null;
         });

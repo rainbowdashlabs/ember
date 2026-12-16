@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.mail.service;
 
+import dev.chojo.ember.conf.file.elements.Demo;
 import dev.chojo.ember.conf.file.elements.Mailing;
 import dev.chojo.ember.feature.mail.entity.MailChainEntry;
 import dev.chojo.ember.feature.mail.entity.StationMailSender;
@@ -35,6 +36,9 @@ import java.util.Optional;
  * providers come first and the instance's follow as the last entries, so a station that has taken
  * its outgoing mail into its own hands keeps it there, and its post leaves under the instance's
  * sender only when its own providers are spent and the instance agreed to carry it.
+ *
+ * <p>While a dev mail server is active, both lists are that server alone: the instance's mail and every
+ * station's mail go through it, the stations' under their own sender names, without a daily limit.
  */
 @Singleton
 public class MailChainService {
@@ -44,6 +48,7 @@ public class MailChainService {
     private final ProviderSecretRepository secretRepository;
     private final InstanceMailGrantRepository grantRepository;
     private final StationMailSenderRepository senderRepository;
+    private final Demo demo;
 
     @Inject
     public MailChainService(
@@ -51,7 +56,9 @@ public class MailChainService {
             StationMailProviderRepository providerRepository,
             ProviderSecretRepository secretRepository,
             InstanceMailGrantRepository grantRepository,
-            StationMailSenderRepository senderRepository) {
+            StationMailSenderRepository senderRepository,
+            Demo demo) {
+        this.demo = demo;
         this.mailing = mailing;
         this.providerRepository = providerRepository;
         this.secretRepository = secretRepository;
@@ -64,6 +71,9 @@ public class MailChainService {
      * its place in the list.
      */
     public List<MailChainEntry> forInstance() {
+        if (devServerActive()) {
+            return List.of(devServerEntry(mailing.senderName()).asInstanceProvider(0));
+        }
         List<MailChainEntry> chain = new ArrayList<>();
         int position = 0;
         for (var entry : mailing.providers()) {
@@ -98,6 +108,12 @@ public class MailChainService {
      */
     public List<MailChainEntry> forStation(int stationId) {
         var sender = senderRepository.find(stationId).orElse(null);
+        if (devServerActive()) {
+            return List.of(
+                    sender == null
+                            ? devServerEntry(mailing.senderName())
+                            : devServerEntry(sender.name()).sendingAs(sender.name(), sender.replyTo()));
+        }
         List<MailChainEntry> chain = new ArrayList<>(own(stationId, sender));
         if (sender == null || grantRepository.find(stationId).isEmpty()) return chain;
         for (var entry : forInstance()) {
@@ -151,6 +167,51 @@ public class MailChainService {
     public Optional<MailChainEntry> at(List<MailChainEntry> chain, int position) {
         if (position < 0 || position >= chain.size()) return Optional.empty();
         return Optional.of(chain.get(position));
+    }
+
+    /**
+     * Whether the dev mail server carries all mail: it has a host, and the instance is a development or demo
+     * instance. On any other instance a host set by mistake is ignored, so production mail never leaves through it.
+     */
+    public boolean devServerActive() {
+        return mailing.devServer().configured() && (demo.dev() || demo.enabled());
+    }
+
+    /**
+     * Whether a dev mail server is set on an instance that is neither dev nor demo, where it is ignored.
+     */
+    public boolean devServerIgnored() {
+        return mailing.devServer().configured() && !devServerActive();
+    }
+
+    /**
+     * Where the dev mail server is, as host and port, for the log.
+     */
+    public String devServerAddress() {
+        var server = mailing.devServer();
+        return server.host() + ":" + server.port();
+    }
+
+    /**
+     * The configured dev mail server as the only entry of a list, sending under the given display name.
+     */
+    private MailChainEntry devServerEntry(String senderName) {
+        var server = mailing.devServer();
+        return new MailChainEntry(
+                0,
+                MailProviderType.SMTP,
+                server.host(),
+                server.port(),
+                server.encryption(),
+                server.user(),
+                server.password(),
+                "",
+                server.senderAddress(),
+                senderName,
+                2,
+                0,
+                "Dev mail server",
+                "");
     }
 
     /**

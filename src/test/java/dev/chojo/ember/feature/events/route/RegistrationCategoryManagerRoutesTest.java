@@ -31,6 +31,7 @@ import dev.chojo.ember.feature.events.service.EventSignUpGuards;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
 import dev.chojo.ember.feature.events.service.RegistrationAnswerReminder;
 import dev.chojo.ember.feature.events.service.RegistrationRowLookups;
+import dev.chojo.ember.feature.events.service.WithdrawalDeadlineService;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
 import dev.chojo.ember.feature.members.service.MemberIdentityFactory;
@@ -56,6 +57,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -82,6 +84,7 @@ class RegistrationCategoryManagerRoutesTest {
     private EventRegistrationService registrationService;
     private EventMemberTableService eventMemberTables;
     private StationMemberRepository memberRepository;
+    private WithdrawalDeadlineService withdrawalDeadlines;
 
     private static UserSession leader() {
         return TestSessions.member(STATION_ID, StationPermission.USER);
@@ -127,7 +130,9 @@ class RegistrationCategoryManagerRoutesTest {
                 .thenReturn(Optional.of(weeklyClosingThreeDaysAhead(OWN_EVENT, MANAGED_CATEGORY)));
         when(crudService.findById(OTHER_EVENT))
                 .thenReturn(Optional.of(weeklyClosingThreeDaysAhead(OTHER_EVENT, OTHER_CATEGORY)));
+        withdrawalDeadlines = mock(WithdrawalDeadlineService.class);
         registrationService = mock(EventRegistrationService.class);
+        when(registrationService.withdraw(anyInt())).thenReturn(true);
         when(registrationService.findById(OWN_REGISTRATION))
                 .thenReturn(Optional.of(registration(OWN_REGISTRATION, OWN_EVENT, SOMEBODY_ELSE)));
         when(registrationService.findById(OTHER_REGISTRATION))
@@ -175,7 +180,8 @@ class RegistrationCategoryManagerRoutesTest {
                 visibility,
                 new EventSignUpGuards(new GuardianPolicy(memberRepository)),
                 mock(AwaitingAnswers.class),
-                authority));
+                authority,
+                withdrawalDeadlines));
     }
 
     private static Response get(RouteHarness harness, String path, UserSession session) {
@@ -335,5 +341,63 @@ class RegistrationCategoryManagerRoutesTest {
 
         verify(eventMemberTables).offerableQuestions(OWN_EVENT, true);
         verify(eventMemberTables).offerableQuestions(OTHER_EVENT, false);
+    }
+
+    /**
+     * A member's own "no" on a date is held to the withdrawal deadline where it would give up a confirmed place;
+     * whoever handles the sign-ups declines for somebody past it.
+     */
+    @Test
+    void aMembersOwnNoIsHeldToTheWithdrawalDeadlineAndTheirOrganisersIsNot() {
+        doThrow(EventRefusal.WITHDRAWAL_CLOSED.raise())
+                .when(withdrawalDeadlines)
+                .requireOpenFor(OWN_EVENT, TestSessions.MEMBER_ID, near);
+        String no = "{\"eventDate\":\"" + near + "\"}";
+
+        var member = serving(EventAuthorityStub.none());
+        assertEquals(
+                EventRefusal.WITHDRAWAL_CLOSED,
+                RouteHarness.refusalOf(post(member, "/events/" + OWN_EVENT + "/decline", no, leader())));
+        verify(registrationService, never()).decline(anyInt(), anyInt(), any(), any());
+
+        var organiser = serving(EventAuthorityStub.managing(MANAGED_CATEGORY));
+        String forSomebody = "{\"eventDate\":\"" + near + "\",\"memberId\":" + SOMEBODY_ELSE + "}";
+        post(organiser, "/events/" + OWN_EVENT + "/decline", forSomebody, leader());
+        verify(withdrawalDeadlines, never()).requireOpenFor(OWN_EVENT, SOMEBODY_ELSE, near);
+        verify(registrationService).decline(OWN_EVENT, SOMEBODY_ELSE, near, TestSessions.MEMBER_ID);
+    }
+
+    /**
+     * A member taking back their own confirmed sign-up is held to the withdrawal deadline; whoever handles the
+     * sign-ups withdraws a member past it without being asked.
+     */
+    @Test
+    void aMemberIsHeldToTheWithdrawalDeadlineAndTheirOrganiserIsNot() {
+        int own = 21;
+        when(registrationService.findById(own))
+                .thenReturn(Optional.of(new EventRegistration(
+                        own,
+                        OWN_EVENT,
+                        TestSessions.MEMBER_ID,
+                        near,
+                        RegistrationStatus.ACCEPTED,
+                        Instant.now(),
+                        null)));
+        doThrow(EventRefusal.WITHDRAWAL_CLOSED.raise())
+                .when(withdrawalDeadlines)
+                .requireOpen(OWN_EVENT, near, RegistrationStatus.ACCEPTED);
+
+        var member = serving(EventAuthorityStub.none());
+        var refused = member.request(client ->
+                client.delete(RouteHarness.PREFIX + "/events/registrations/" + own, null, member.as(leader())));
+        assertEquals(EventRefusal.WITHDRAWAL_CLOSED, RouteHarness.refusalOf(refused));
+        verify(registrationService, never()).withdraw(own);
+
+        var organiser = serving(EventAuthorityStub.managing(MANAGED_CATEGORY));
+        var withdrawn = organiser.request(client -> client.delete(
+                RouteHarness.PREFIX + "/events/registrations/" + OWN_REGISTRATION, null, organiser.as(leader())));
+        assertEquals(200, withdrawn.code());
+        verify(withdrawalDeadlines, never()).requireOpen(OWN_EVENT, near, RegistrationStatus.PENDING);
+        verify(registrationService).withdraw(OWN_REGISTRATION);
     }
 }

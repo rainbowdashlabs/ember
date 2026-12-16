@@ -846,6 +846,27 @@ public class StationMemberRepository {
     }
 
     /**
+     * Whether a current member of the station has a guardian who is still there.
+     *
+     * @param stationId the station
+     * @return {@code true} where at least one member is looked after by a guardian who has not left
+     */
+    public boolean hasGuardians(int stationId) {
+        return query("""
+                SELECT EXISTS (SELECT 1
+                               FROM member_manager mm
+                               JOIN station_member managed ON managed.id = mm.managed_id
+                               JOIN station_member manager ON manager.id = mm.manager_id
+                               WHERE managed.station_id = :station_id
+                                 AND managed.former = FALSE
+                                 AND manager.former = FALSE) AS guarded;""")
+                .single(call().bind("station_id", stationId))
+                .map(row -> row.getBoolean("guarded"))
+                .first()
+                .orElse(false);
+    }
+
+    /**
      * Whether this member looks after anybody who is still at the station.
      *
      * <p>Asked instead of {@link #findManaged(int)} where only the yes or no is wanted, which is the

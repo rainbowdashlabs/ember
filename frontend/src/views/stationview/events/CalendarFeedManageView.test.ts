@@ -164,16 +164,14 @@ describe('CalendarFeedManageView', () => {
     it('deletes and renews the feed asked about', async () => {
         const wrapper = await view()
 
-        wrapper.findComponent({name: 'DeleteButton'}).vm.$emit('click')
+        wrapper.get('[data-testid="calendar-feed-delete-7"]').trigger('click')
         await wrapper.vm.$nextTick()
         wrapper.findAllComponents({name: 'ConfirmDeleteModal'})
             .find(modal => modal.props('message').includes('Leinwand'))!
             .vm.$emit('confirm')
         await vi.waitFor(() => expect(deleteCalendarFeed).toHaveBeenCalledWith(7))
 
-        wrapper.findAllComponents({name: 'IconButton'})
-            .find(button => button.props('icon')[1] === 'rotate')!
-            .vm.$emit('click')
+        wrapper.get('[data-testid="calendar-feed-regenerate-7"]').trigger('click')
         await wrapper.vm.$nextTick()
         wrapper.findAllComponents({name: 'ConfirmDeleteModal'})
             .find(modal => modal.props('confirmIcon')?.[1] === 'rotate')!

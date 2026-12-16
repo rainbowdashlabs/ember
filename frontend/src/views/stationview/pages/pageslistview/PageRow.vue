@@ -7,8 +7,8 @@
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 import EditButton from '@/components/button/EditButton.vue'
-import DeleteButton from '@/components/button/DeleteButton.vue'
-import IconButton from '@/components/button/IconButton.vue'
+import ActionsMenu from '@/components/button/ActionsMenu.vue'
+import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SuccessBadge from '@/components/badge/SuccessBadge.vue'
 import SecondaryBadge from '@/components/badge/SecondaryBadge.vue'
@@ -60,36 +60,29 @@ const isUnlisted = computed(() => props.page.visibility === PageVisibility.UNLIS
 
     <div class="flex items-center gap-1 shrink-0">
       <EditButton v-if="props.canEdit" @click="emit('edit', props.page)"/>
-      <IconButton
-          v-if="props.canEdit"
-          :icon="['fas', 'clone']"
-          :label="t('stationPages.duplicate')"
-          class="text-[var(--text-muted)] hover:text-[var(--text)]"
-          @click="emit('duplicate', props.page)"
-      />
-      <IconButton
-          v-if="props.canManage"
-          :icon="['fas', 'eye']"
-          :label="t('stationPages.changeVisibility')"
-          class="text-[var(--text-muted)] hover:text-[var(--text)]"
-          @click="emit('change-visibility', props.page)"
-      />
-      <IconButton
-          v-if="props.canManage && isUnlisted"
-          :icon="['fas', 'link']"
-          :label="t('stationPages.shareLink')"
-          class="text-[var(--text-muted)] hover:text-[var(--text)]"
-          @click="emit('share-link', props.page)"
-      />
-      <IconButton
-          v-if="props.canManage"
-          :icon="['fas', 'star']"
-          :label="t('stationPages.setLandingPage')"
-          :disabled="((!isPublic || props.page.parentId != null) && props.landingPageId !== props.page.id)"
-          :class="props.landingPageId === props.page.id ? 'text-info-accent' : 'text-[var(--text-muted)] hover:text-info-accent'"
-          @click="emit('set-landing', props.page)"
-      />
-      <DeleteButton v-if="props.canManage" @click="emit('delete', props.page)"/>
+      <ActionsMenu v-if="props.canEdit || props.canManage" :label="t('stationPages.menu')" :test-id="`page-menu-${props.page.id}`">
+        <DropdownMenuItem v-if="props.canEdit" :icon="['fas', 'clone']" @click="emit('duplicate', props.page)">
+          {{ t('stationPages.duplicate') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="props.canManage" :icon="['fas', 'eye']" @click="emit('change-visibility', props.page)">
+          {{ t('stationPages.changeVisibility') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="props.canManage && isUnlisted" :icon="['fas', 'link']" @click="emit('share-link', props.page)">
+          {{ t('stationPages.shareLink') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+            v-if="props.canManage"
+            :icon="['fas', 'star']"
+            icon-class="text-info-accent"
+            :disabled="((!isPublic || props.page.parentId != null) && props.landingPageId !== props.page.id)"
+            @click="emit('set-landing', props.page)"
+        >
+          {{ t('stationPages.setLandingPage') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="props.canManage" :icon="['fas', 'trash']" destructive @click="emit('delete', props.page)">
+          {{ t('common.delete') }}
+        </DropdownMenuItem>
+      </ActionsMenu>
     </div>
   </NeutralContainer>
 </template>

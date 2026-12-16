@@ -578,7 +578,8 @@ public class EventGroupRepository {
     }
 
     /**
-     * Gives a part the partner share of its event group, where the event group is shared.
+     * Gives a part the partner share of its event group, where the event group is shared, with the partners
+     * and federation groups it targets.
      *
      * @param eventGroupId the event group
      * @param eventId      the part
@@ -595,6 +596,15 @@ public class EventGroupRepository {
                 SELECT efs.id, t.partner_id
                 FROM event_federation_share efs
                     JOIN event_group_share_target t ON t.event_group_id = :event_group_id
+                WHERE efs.event_id = :event_id
+                ON CONFLICT DO NOTHING;""")
+                .single(call().bind("event_id", eventId).bind("event_group_id", eventGroupId))
+                .insert();
+        query("""
+                INSERT INTO event_federation_share_target_group(share_id, group_id)
+                SELECT efs.id, t.group_id
+                FROM event_federation_share efs
+                    JOIN event_group_share_target_group t ON t.event_group_id = :event_group_id
                 WHERE efs.event_id = :event_id
                 ON CONFLICT DO NOTHING;""")
                 .single(call().bind("event_id", eventId).bind("event_group_id", eventGroupId))

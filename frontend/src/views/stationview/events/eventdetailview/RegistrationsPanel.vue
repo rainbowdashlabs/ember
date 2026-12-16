@@ -30,6 +30,7 @@ import type {
   EventRegistrationField,
   RegistrationResponse,
   RegistrationStatsResponse,
+  SignUpPaymentState,
   StationEvent,
 } from '@/api/generated/schema'
 import {useSession} from '@/composables/useSession'
@@ -41,6 +42,9 @@ import QueueSection from '../eventshared/QueueSection.vue'
 import {placesLabel, type Places} from '@/util/eventPlaces'
 import type {QueueEntry} from '@/util/registrationQueue'
 import WithdrawnAgreementsNotice from './WithdrawnAgreementsNotice.vue'
+import SignUpPaymentBadge from '@/components/finance/SignUpPaymentBadge.vue'
+import FailureAlert from '@/components/feedback/FailureAlert.vue'
+import {useSignUpPayments} from '@/composables/useSignUpPayments'
 
 const props = defineProps<{
   /** Whether the appointment is a part of an event group, whose sign-ups are decided on the event group. */
@@ -71,6 +75,14 @@ const props = defineProps<{
  * the same people, and nothing above needs to know which is on screen.
  */
 const confirmedAsTable = ref(false)
+
+/** How far each accepted sign-up of the date paid its fees, for whoever handles the registrations. */
+const {payments, failure: paymentsFailure} = useSignUpPayments(() => props.event, () => props.effectiveDate ?? null, () => props.registrations.length)
+
+/** How far an accepted sign-up paid the fee of the date, or nothing for any other sign-up or one without a fee. */
+function paymentOf(registration: RegistrationResponse): SignUpPaymentState | undefined {
+  return registration.status === RegistrationStatus.ACCEPTED ? payments.value.get(registration.memberId) : undefined
+}
 
 const {t} = useI18n()
 const {canManageEvent, canHandleSignUps, canSignUpOthers} = useSession()
@@ -204,6 +216,7 @@ function statusLabel(status: string): string {
     </template>
 
     <WithdrawnAgreementsNotice :registrations="registrations"/>
+    <FailureAlert :failure="paymentsFailure"/>
 
     <div v-if="summaries.length > 0" class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
       <span v-for="summary in summaries" :key="summary.label" class="text-(--text-muted)">
@@ -288,7 +301,7 @@ function statusLabel(status: string): string {
           :event-id="event.id"
           :effective-date="effectiveDate ?? null"
           :entries="registrations"
-          :handles-sign-ups="handlesSignUps"
+          :handles-sign-ups="handlesSignUps" :payments="payments"
           @accept="emit('accept', $event)"
       />
       <SubHeader v-else>{{ statusLabel(group.status) }}</SubHeader>
@@ -306,6 +319,7 @@ function statusLabel(status: string): string {
             <MutedText v-if="reg.fromField" size="sm" :data-testid="`held-by-field-${reg.id}`">
               {{ heldByFieldNote(reg) }}
             </MutedText>
+            <SignUpPaymentBadge v-if="paymentOf(reg)" :state="paymentOf(reg)!" :data-testid="`sign-up-payment-${reg.id}`"/>
           </div>
           <ButtonRow v-if="decidable(reg) || canEditAnswers" pair>
             <template v-if="decidable(reg)">

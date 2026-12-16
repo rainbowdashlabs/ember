@@ -84,7 +84,7 @@ async function expectApplyPage(browser: Browser, expected: 'open' | 'closed') {
         await page.goto('/apply')
         await expect(expected === 'open'
             ? page.getByRole('button', {name: 'Antrag absenden'})
-            : page.getByText('Die Registrierung neuer Wachen ist derzeit deaktiviert.')).toBeVisible()
+            : page.getByText('Die Registrierung neuer Organisationen ist derzeit deaktiviert.')).toBeVisible()
     } finally {
         await context.close()
     }
@@ -103,7 +103,7 @@ async function setStationRegistration(adminPage: Page, enabled: boolean) {
     if (current === enabled) return
 
     await adminPage.goto('/admin/settings')
-    const toggle = adminPage.getByRole('switch', {name: 'Wachenregistrierung'})
+    const toggle = adminPage.getByRole('switch', {name: 'Organisationsregistrierung'})
 
     await expect(toggle).toHaveAttribute('aria-checked', String(current))
     await toggle.click()
@@ -281,8 +281,8 @@ test.describe('Instance administration', () => {
         const station = unique('Wache')
 
         await page.goto('/admin/stations')
-        await page.getByText('Neue Wache').click()
-        await page.getByPlaceholder('Name der Wache').fill(station)
+        await page.getByText('Neue Organisation').click()
+        await page.getByPlaceholder('Name der Organisation').fill(station)
         await page.getByRole('button', {name: 'Erstellen'}).click()
 
         await page.goto('/admin/stations')
@@ -418,7 +418,7 @@ test.describe('Problem reports', () => {
     test('a reported problem reaches the operator and is acknowledged', async ({memberPage, adminPage}) => {
         const complaint = unique('Meldung aus dem Test')
 
-        await memberPage.goto('/station/dashboard/overview')
+        await memberPage.goto('/org/dashboard/overview')
         await memberPage.getByTestId('report-problem').click()
         await memberPage.getByPlaceholder('Ich wollte').fill(complaint)
         await memberPage.getByRole('button', {name: 'Meldung absenden'}).click()
@@ -451,8 +451,8 @@ test.describe('Admin pages render', () => {
 
     const MONITORING = [
         {path: '/admin/monitoring/api-status', subtitle: 'Anfrage- und Fehlerstatistiken'},
-        {path: '/admin/monitoring/traffic', subtitle: 'Anfrage- und Datenverkehr pro Wache'},
-        {path: '/admin/monitoring/storage', subtitle: 'Speichernutzung und Kontingente aller Wachen verwalten'},
+        {path: '/admin/monitoring/traffic', subtitle: 'Anfrage- und Datenverkehr pro Organisation'},
+        {path: '/admin/monitoring/storage', subtitle: 'Speichernutzung und Kontingente aller Organisationen verwalten'},
         {path: '/admin/monitoring/discovery', subtitle: 'Bekannte Peer-Instanzen'},
         {path: '/admin/monitoring/feed-metrics', subtitle: 'Nutzung der RSS- und iCal-Feeds'},
         {path: '/admin/settings/maps', subtitle: 'Tile-Provider und Kartenoptionen'},
@@ -508,7 +508,7 @@ test.describe('Overview', () => {
         await expect(page.getByTestId('page-subtitle')).toContainText('Jedes Konto dieser Instanz')
 
         await page.goto('/admin/dashboard/overview')
-        await page.getByRole('link', {name: /Wachen ohne Einrichtung/}).click()
+        await page.getByRole('link', {name: /Organisationen ohne Einrichtung/}).click()
         await expect(page).toHaveURL(/\/admin\/stations\?state=waiting/)
         await expect(page.getByTestId('station-filter-waiting')).toHaveAttribute('aria-checked', 'true')
     })

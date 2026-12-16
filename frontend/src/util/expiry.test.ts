@@ -53,9 +53,14 @@ describe('expiry', () => {
     it('fills in what a field leaves out', () => {
         expect(expirySettingsOf({})).toEqual({
             warnFromDays: 30, reminderDays: [30, 7], repeatEveryDays: null, remindMember: true, remindManagement: false,
+            remindCaretakers: false,
         })
         expect(expirySettingsOf({warnFromDays: 90, reminderDays: [30, 90, 30], repeatEveryDays: 7, remindMember: false}))
-            .toEqual({warnFromDays: 90, reminderDays: [30, 90], repeatEveryDays: 7, remindMember: false, remindManagement: false})
+            .toEqual({
+                warnFromDays: 90, reminderDays: [30, 90], repeatEveryDays: 7, remindMember: false, remindManagement: false,
+                remindCaretakers: false,
+            })
+        expect(expirySettingsOf({remindCaretakers: true}).remindCaretakers).toBe(true)
     })
 
     it('words a reminder by its kind and its count', () => {
@@ -70,7 +75,7 @@ describe('expiry', () => {
     it('writes the settings back without a repeat it does not have', () => {
         const settings = expirySettingsOf({})
         expect(expiryConfigOf(settings)).toEqual({
-            warnFromDays: 30, reminderDays: [30, 7], remindMember: true, remindManagement: false,
+            warnFromDays: 30, reminderDays: [30, 7], remindMember: true, remindManagement: false, remindCaretakers: false,
         })
         expect(expiryConfigOf({...settings, repeatEveryDays: 14}).repeatEveryDays).toBe(14)
     })

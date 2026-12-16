@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.members.entity.MemberWithName;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.entity.TagVisibility;
 import dev.chojo.ember.feature.members.entity.UserTag;
+import dev.chojo.ember.feature.members.service.MemberListGuards;
 import dev.chojo.ember.feature.members.service.MemberViewService;
 import dev.chojo.ember.feature.members.service.PrivateTags;
 import dev.chojo.ember.feature.members.service.StationMemberService;
@@ -99,7 +100,7 @@ public class UserTagRoutes implements Routes {
                 StationPermission.INVENTORY_READ);
         routes.put(prefix + "/tags/{id}/members", this::setMembers, StationPermission.MEMBER_MANAGE_TAGS);
 
-        routes.get(prefix + "/station-members/{memberId}/tags", this::getMemberTags, StationPermission.MEMBER_READ);
+        routes.get(prefix + "/station-members/{memberId}/tags", this::getMemberTags, StationPermission.MEMBER_LIST);
 
         routes.post(prefix + "/tags/{id}/convert-to-group", this::convertToGroup, StationPermission.MEMBER_MANAGE_TAGS);
     }
@@ -232,8 +233,10 @@ public class UserTagRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = UserTag[].class)))
     private void getMemberTags(Context ctx) {
         int memberId = pathInt(ctx, "memberId");
-        requireOwnedMember(ctx, memberId);
-        ctx.json(tagService.findTagsForMember(memberId));
+        var session = StationSession.from(ctx);
+        MemberListGuards.requireListed(
+                session, requireOwnedOrNotFound(ctx, memberId, memberService::findById, StationMember::stationId));
+        ctx.json(privateTags.visibleTo(session, tagService.findTagsForMember(memberId)));
     }
 
     @OpenApi(

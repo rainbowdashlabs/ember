@@ -10,6 +10,7 @@ import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.MemberRefusal;
 import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.event.events.MemberJoinDateChanged;
 import dev.chojo.ember.event.events.StationAudienceChanged;
 import dev.chojo.ember.feature.account.entity.AccountAction;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
@@ -275,8 +276,17 @@ public class StationMemberService {
         return memberRepository.findPermissions(memberId);
     }
 
+    /**
+     * Sets the day a member joined the station, and lets what depends on it look again.
+     *
+     * @param memberId the member
+     * @param joinDate the day they joined
+     */
     public void setJoinDate(int memberId, LocalDate joinDate) {
         memberRepository.setJoinDate(memberId, joinDate);
+        memberRepository
+                .findById(memberId)
+                .ifPresent(member -> eventBus.publish(new MemberJoinDateChanged(member.stationId(), memberId)));
     }
 
     public List<StationMember> findFormerByStation(int stationId) {

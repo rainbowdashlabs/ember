@@ -11,10 +11,16 @@ import ViewContent from '@/components/layout/ViewContent.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import RequirementCard from './requirementsview/RequirementCard.vue'
 import SignatureRequirementCards from './requirementsview/SignatureRequirementCards.vue'
+import PaymentRequirementCards from './requirementsview/PaymentRequirementCards.vue'
+import {openPayments} from './requirementsview/openPayments'
+import SelfCheckRequirementCards from './requirementsview/SelfCheckRequirementCards.vue'
+import {listOwnDues} from '@/api/finance'
+import {StationModule, type FinanceOwnDues, type RegistrationUpdateItem, type RequirementsResponse} from '@/api/generated/schema'
+import {usePermissions} from '@/composables/usePermissions'
+import {useSession} from '@/composables/useSession'
 import {getRequirements} from '@/api/requirements'
-import type {RegistrationUpdateItem, RequirementsResponse} from '@/api/generated/schema'
 import {usableRedirect} from '@/util/redirect'
-import {formatDate} from '@/util/format'
+import {formatDate, stationToday} from '@/util/format'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -41,8 +47,25 @@ const registrationUpdates = computed(() => data.value?.registrationUpdates ?? []
 /** Documents waiting for the reader's signature, or for one they give for somebody in their care. */
 const pendingSignatures = computed(() => data.value?.pendingSignatures ?? [])
 
+const {isModuleEnabled} = usePermissions()
+const {stationTimezone} = useSession()
+
+/**
+ * The open payments of the reader and those they look after that are asked already and not reported as paid. They
+ * are offered with the rest and never hold anybody here.
+ */
+const payments = ref<FinanceOwnDues[]>([])
+
+/** Reads the open payments, none where the station keeps no finances or they cannot be read. */
+async function loadPayments() {
+  if (!isModuleEnabled(StationModule.FINANCE)) return
+  const today = stationToday(stationTimezone.value)
+  const own = await listOwnDues().catch(() => [])
+  payments.value = openPayments(own, today)
+}
+
 const hasAnything = computed(() => blocking.value || selfChecks.value.length > 0 || registrationUpdates.value.length > 0
-    || pendingSignatures.value.length > 0)
+    || pendingSignatures.value.length > 0 || payments.value.length > 0)
 
 /** Whether the reader was sent here on their way somewhere else rather than coming here themselves. */
 const sentHere = computed(() => typeof route.query.redirect === 'string')
@@ -58,12 +81,13 @@ function registrationText(update: RegistrationUpdateItem): string {
 function redirectAway() {
     const redirect = route.query.redirect
     const target = typeof redirect === 'string' ? redirect : null
-    router.replace(usableRedirect(target) ? target : '/station/dashboard/overview')
+    router.replace(usableRedirect(target) ? target : '/org/dashboard/overview')
 }
 
 onMounted(async () => {
     try {
-        data.value = await getRequirements()
+        const [requirements] = await Promise.all([getRequirements(), loadPayments()])
+        data.value = requirements
     } catch {
         redirectAway()
         return
@@ -89,7 +113,7 @@ onMounted(async () => {
                     :title="t('requirements.profileTitle')"
                     :text="t('requirements.profileText')"
                     :action="t('requirements.fillOut')"
-                    @open="router.push('/station/profile')"
+                    @open="router.push('/org/profile')"
                 />
                 <RequirementCard
                     v-for="form in data!.forcedForms"
@@ -98,7 +122,7 @@ onMounted(async () => {
                     :title="form.title"
                     :text="t('requirements.formText')"
                     :action="t('requirements.fillOut')"
-                    @open="router.push(`/station/forms/${form.id}/fill`)"
+                    @open="router.push(`/org/forms/${form.id}/fill`)"
                 />
                 <RequirementCard
                     v-for="quiz in data!.forcedQuizzes"
@@ -120,16 +144,8 @@ onMounted(async () => {
                     @open="router.push({name: 'event-detail-date', params: {id: update.eventId, date: update.eventDate}})"
                 />
                 <SignatureRequirementCards :signatures="pendingSignatures"/>
-                <RequirementCard
-                    v-for="selfCheck in selfChecks"
-                    :key="`self-check-${selfCheck.id}`"
-                    icon="shirt"
-                    :title="t('requirements.selfCheckTitle')"
-                    :text="t('requirements.selfCheckText')"
-                    :action="t('requirements.answerSelfCheck')"
-                    data-testid="requirement-self-check"
-                    @open="router.push({name: 'inventory-self-check', params: {id: selfCheck.id}})"
-                />
+                <PaymentRequirementCards :payments="payments" :on-reported="loadPayments"/>
+                <SelfCheckRequirementCards :self-checks="selfChecks"/>
             </div>
         </template>
     </ViewContent>

@@ -38,8 +38,8 @@ export function useBoardApi() {
 
     const backRoute = computed(() =>
         isFederated.value
-            ? `/station/federation/boards/${partnerUid.value}/${boardKey.value}`
-            : `/station/boards/${boardKey.value}`,
+            ? `/org/federation/boards/${partnerUid.value}/${boardKey.value}`
+            : `/org/boards/${boardKey.value}`,
     )
 
     async function getBoard(): Promise<{ board: AnyBoard; canEdit: boolean; shareMode?: BoardShareMode }> {

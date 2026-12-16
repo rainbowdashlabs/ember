@@ -15,7 +15,7 @@ import {useEventFederationShare} from '../eventeditview/useEventFederationShare'
 vi.mock('@/api', () => ({federation: {listPartners: vi.fn(async () => [])}}))
 
 function partner(id: number, name: string): PartnerResponse {
-  return {partner: {id, status: FederationStatus.ACTIVE}, partnerStationName: name} as unknown as PartnerResponse
+  return {partner: {id, status: FederationStatus.ACTIVE}, partnerStationName: name, groups: []} as unknown as PartnerResponse
 }
 
 function shared() {

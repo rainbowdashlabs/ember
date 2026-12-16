@@ -9,6 +9,7 @@ import BoardAccessSection from './BoardAccessSection.vue'
 import BoardFederationSection from './BoardFederationSection.vue'
 import type { RoleOption } from './BoardFederationSection.vue'
 import type {
+    FederationGroupTargetResponse,
     FederationTargetResponse,
     MemberGroup,
     PartnerResponse,
@@ -36,6 +37,7 @@ const editGroupIds = defineModel<number[]>('editGroupIds', { required: true })
 const editTagIds = defineModel<number[]>('editTagIds', { required: true })
 const addPartnerId = defineModel<number | null>('addPartnerId', { required: true })
 const federatedEditUserTypes = defineModel<string[]>('federatedEditUserTypes', { required: true })
+const federationGroupTargets = defineModel<FederationGroupTargetResponse[]>('federationGroupTargets', { required: true })
 
 const emit = defineEmits<{
     (e: 'addPartner'): void
@@ -70,6 +72,7 @@ const { t } = useI18n()
         <BoardFederationSection
             v-model:add-partner-id="addPartnerId"
             v-model:federated-edit-user-types="federatedEditUserTypes"
+            v-model:group-targets="federationGroupTargets"
             :can-federate="canFederate"
             :targets="federationTargets"
             :available-partners="availablePartners"

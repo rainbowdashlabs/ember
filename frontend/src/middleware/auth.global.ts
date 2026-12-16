@@ -32,7 +32,7 @@ const IDLE_LIMIT_MS = 3600000
  * for ever: out-of-date consent and the requirements once sent each other back and forth until the
  * tab hung.
  */
-const IDLE_EXEMPT: ReadonlySet<string> = new Set(['/station/requirements', '/reconsent'])
+const IDLE_EXEMPT: ReadonlySet<string> = new Set(['/org/requirements', '/reconsent'])
 
 /**
  * Signs in as somebody else because a link asked for it, which only a demo or a development instance
@@ -84,7 +84,7 @@ async function waitsForFirstStation(): Promise<boolean> {
  * so the address bar can always be copied. The navigation has not happened yet, so no history entry
  * is left behind.
  */
-function withPlace(to: RouteLocationNormalized, key: 'station' | 'cluster', uid: string) {
+function withPlace(to: RouteLocationNormalized, key: 'org' | 'cluster', uid: string) {
     return navigateTo({path: to.path, query: {...to.query, [key]: uid}, hash: to.hash}, {replace: true})
 }
 
@@ -106,7 +106,7 @@ function reloadAt(to: RouteLocationNormalized) {
 async function placeCluster(to: RouteLocationNormalized) {
     const {loaded, load, hasClusters, clusterList, setActiveCluster} = useCluster()
     if (!loaded.value) await load()
-    if (!hasClusters.value) return navigateTo('/station/dashboard/overview')
+    if (!hasClusters.value) return navigateTo('/org/dashboard/overview')
     const queryCluster = typeof to.query.cluster === 'string' ? to.query.cluster : null
     if (queryCluster && clusterList.value.some(cluster => cluster.uid === queryCluster)) {
         if (queryCluster === tabClusterId()) return undefined
@@ -127,13 +127,13 @@ async function placeCluster(to: RouteLocationNormalized) {
  * @returns where to go instead, or `undefined` to let the navigation through
  */
 async function placeStation(to: RouteLocationNormalized) {
-    const queryStation = typeof to.query.station === 'string' ? to.query.station : null
+    const queryStation = typeof to.query.org === 'string' ? to.query.org : null
     if (queryStation) {
         if (queryStation === tabStationId()) return undefined
         const stations = useStations()
         if (!stations.loaded.value) await stations.load()
         if (!stations.stationList.value.some(station => station.stationId === queryStation)) {
-            const {station: _foreign, ...query} = to.query
+            const {org: _foreign, ...query} = to.query
             return navigateTo({path: to.path, query, hash: to.hash}, {replace: true})
         }
         const answeredFor = useSession().sessionStationId.value
@@ -145,10 +145,10 @@ async function placeStation(to: RouteLocationNormalized) {
         if (await waitsForFirstStation()) return navigateTo(FIRST_STATION_PATH)
         const stations = useStations()
         station = await stations.soleStationId()
-        if (!station) return navigateTo({path: '/cross-station', query: {redirect: to.fullPath}})
+        if (!station) return navigateTo({path: '/cross-org', query: {redirect: to.fullPath}})
         stations.setActiveStation(station)
     }
-    return withPlace(to, 'station', station)
+    return withPlace(to, 'org', station)
 }
 
 /**
@@ -163,7 +163,7 @@ async function placeStation(to: RouteLocationNormalized) {
  * link from an association's mail switches to that association where the reader may act for it. A
  * {@code ?read=} link from a mail or a feed marks its notification read and is followed without the
  * marker, once the reader is signed in, so the login redirect carries it along. Every address of
- * the station area names its station as {@code ?station=}, and every address of the cluster area its
+ * the organisation area names its organisation as {@code ?org=}, and every address of the cluster area its
  * cluster as {@code ?cluster=}: one that names none gets the tab's own. One that names another than
  * the tab's moves the tab there before anything can redirect and drop it, and loads the page anew
  * where the session was answered for the place the tab was in. The idle check runs only once a
@@ -203,7 +203,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     if (to.path === '/admin' || to.path.startsWith('/admin/')) {
         const {loaded, load, isAdmin} = useSession()
         if (!loaded.value) await load()
-        if (!isAdmin()) return navigateTo('/station/dashboard/overview')
+        if (!isAdmin()) return navigateTo('/org/dashboard/overview')
     }
 
     if (isInArea(to.path, '/cluster')) {
@@ -211,12 +211,12 @@ export default defineNuxtRouteMiddleware(async (to) => {
         if (placed !== undefined) return placed
     }
 
-    if (isInArea(to.path, '/station')) {
+    if (isInArea(to.path, '/org')) {
         const placed = await placeStation(to)
         if (placed !== undefined) return placed
     }
 
-    if (to.path === '/cross-station' && await waitsForFirstStation()) {
+    if (to.path === '/cross-org' && await waitsForFirstStation()) {
         return navigateTo(FIRST_STATION_PATH)
     }
 
@@ -227,7 +227,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     const lastActivity = localStorage.getItem('ember_last_activity')
     const now = Date.now()
     if (lastActivity && now - Number(lastActivity) > IDLE_LIMIT_MS && !IDLE_EXEMPT.has(to.path)) {
-        return navigateTo({path: '/station/requirements', query: {redirect: to.fullPath}})
+        return navigateTo({path: '/org/requirements', query: {redirect: to.fullPath}})
     }
     localStorage.setItem('ember_last_activity', String(now))
 })
