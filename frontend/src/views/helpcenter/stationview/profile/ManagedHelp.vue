@@ -32,6 +32,10 @@ const {t} = useI18n()
       <p>{{ t('helpCenter.managed.step3') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.managed.suggestTitle')">
+      <p>{{ t('helpCenter.managed.suggestText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.managed.accessTitle')">
       <p>{{ t('helpCenter.managed.accessText') }}</p>
       <p>{{ t('helpCenter.managed.accessUsernameText') }}</p>
