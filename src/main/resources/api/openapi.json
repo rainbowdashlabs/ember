@@ -113107,9 +113107,13 @@
           "financeOwn" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "fieldSuggestions" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "notifications", "requirements", "pendingChanges", "pendingRegistrations", "lendingRequests", "lendingCart", "federationRequests", "openEvents", "waitingListEntries", "lostAndFoundPending", "myInventoryCount", "openMovements", "procedureCount", "selfServiceDocuments", "financeInvoices", "financeReimbursements", "financeOwn" ]
+        "required" : [ "notifications", "requirements", "pendingChanges", "pendingRegistrations", "lendingRequests", "lendingCart", "federationRequests", "openEvents", "waitingListEntries", "lostAndFoundPending", "myInventoryCount", "openMovements", "procedureCount", "selfServiceDocuments", "financeInvoices", "financeReimbursements", "financeOwn", "fieldSuggestions" ]
       },
       "SidebarMode" : {
         "type" : "string",

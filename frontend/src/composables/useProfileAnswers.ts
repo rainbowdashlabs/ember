@@ -90,6 +90,18 @@ export function useProfileAnswers(port: ProfileAnswersPort) {
         edited.value = new Set([...edited.value, key])
     }
 
+    /**
+     * Takes over an answer the server already holds, such as an approved suggestion, without counting it as
+     * changed here. Whatever else was changed and not saved yet stays as it is.
+     */
+    function settle(fieldId: number, value: string) {
+        const field = fields.value.find(candidate => candidate.id === fieldId && (candidate.origin ?? 'STATION') === 'STATION')
+        if (!field) return
+        const key = keyOf(field)
+        values.value = new Map([...values.value, [key, value]])
+        edited.value = new Set([...edited.value].filter(edit => edit !== key))
+    }
+
     const dirty = computed(() => edited.value.size > 0)
 
     /** Every answer this reader may write, as the server takes it. */
@@ -108,7 +120,7 @@ export function useProfileAnswers(port: ProfileAnswersPort) {
         edited.value = new Set()
     }
 
-    return {fields: computed(() => fields.value), dirty, valueOf, update, apply, reask, load, answers, save}
+    return {fields: computed(() => fields.value), dirty, valueOf, update, settle, apply, reask, load, answers, save}
 }
 
 /** What {@link useProfileAnswers} hands a screen. */

@@ -234,14 +234,15 @@ public class FieldSuggestionService {
      * @return the suggestions
      */
     public List<FieldSuggestion> decidableBy(StationSession session) {
+        boolean editsAll = session.hasPermission(StationPermission.MEMBER_EDIT);
+        var reader = FieldReader.onMemberScreens(session);
+        var cared = editsAll ? Set.<Integer>of() : fieldAccess.caredFieldIds(reader, true);
+        if (!editsAll && cared.isEmpty()) return List.of();
         int self = session.member().id();
         var others = suggestions.findOpenAtStation(session.stationId()).stream()
                 .filter(suggestion -> !isOwn(suggestion, self))
                 .toList();
-        if (session.hasPermission(StationPermission.MEMBER_EDIT) || others.isEmpty()) return others;
-        var reader = FieldReader.onMemberScreens(session);
-        var cared = fieldAccess.caredFieldIds(reader, true);
-        if (cared.isEmpty()) return List.of();
+        if (editsAll || others.isEmpty()) return others;
         var caredOfMember = new HashMap<Integer, Set<Integer>>();
         return others.stream()
                 .filter(suggestion -> cared.contains(suggestion.fieldId()))

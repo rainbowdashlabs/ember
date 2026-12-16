@@ -4862,6 +4862,21 @@ export default {
         send: 'Vorschlag senden',
     },
     memberChanges: {
+        suggestions: {
+            title: 'Vorgeschlagene Änderungen',
+            hint: 'Mitglieder oder ihre Erziehungsberechtigten schlagen neue Angaben für Felder vor, die sie nicht '
+                + 'selbst ändern können. Erst mit deiner Zustimmung wird die Angabe übernommen.',
+            approve: 'Übernehmen',
+            deny: 'Ablehnen',
+            denyTitle: 'Vorschlag ablehnen',
+            denyFor: 'Die Angabe für {field} bleibt, wie sie ist.',
+            denyReasonHint: 'Optional. Das Mitglied sieht die Begründung in seiner Benachrichtigung.',
+            suggestedBy: 'vorgeschlagen von',
+            openDocument: 'Nachweis {name} öffnen',
+            noAnswer: 'keine Angabe',
+            none: 'Gerade wartet kein Änderungsvorschlag auf deine Entscheidung.',
+            waitingSince: 'Vorgeschlagen am {date}',
+        },
         noChanges: 'Keine offenen Änderungen vorhanden.',
         noHistory: 'Keine vergangenen Änderungen vorhanden.',
         lastChange: 'Letzte Änderung',

@@ -30,6 +30,7 @@ function counts(notifications: number): SidebarCounts {
         financeInvoices: 0,
         financeReimbursements: 0,
         financeOwn: 0,
+        fieldSuggestions: 0,
     }
 }
 

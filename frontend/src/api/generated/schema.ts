@@ -102507,6 +102507,8 @@ export interface components {
             /** Format: int32 */
             federationRequests: number;
             /** Format: int32 */
+            fieldSuggestions: number;
+            /** Format: int32 */
             financeInvoices: number;
             /** Format: int32 */
             financeOwn: number;
