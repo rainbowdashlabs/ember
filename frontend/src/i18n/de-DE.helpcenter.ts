@@ -2018,7 +2018,7 @@ volumes:
             caretakersText: 'Unter „Betreut von“ wählst du Gruppen, die ein Feld pflegen, etwa die Jugendleitung '
                 + 'das Juleica-Datum. Sie sehen das Feld bei allen Mitgliedern, denen es gestellt wird. Mit „Lesen“ '
                 + 'sehen sie den Wert, mit „Lesen und bearbeiten“ ändern sie ihn auch, selbst wenn das Feld auf '
-                + '„Nur lesen“ steht.',
+                + '„Nur lesen“ steht. Geändert wird über „Bearbeiten“ auf der Seite des Mitglieds.',
             caretakersPrivacy: 'Vom übrigen Profil sehen sie nichts. Dafür brauchen die Mitglieder der Gruppe '
                 + 'die Berechtigung „Mitgliederliste einsehen“. Fehlt sie der Gruppe, weist der Dialog darauf hin. '
                 + 'Darfst du Gruppen verwalten, bietet er an, sie zu ergänzen.',
@@ -3881,8 +3881,8 @@ volumes:
                 + 'dazuschreiben. Das Mitglied bekommt in beiden Fällen eine Benachrichtigung.',
             suggestionsWho: 'Entscheiden darf, wer das Feld bearbeiten kann: mit „Mitglieder bearbeiten“ oder in einer '
                 + 'Gruppe, die das Feld mit „Lesen und bearbeiten“ betreut. Betreuende Gruppen sehen diese Seite nur, '
-                + 'solange ein Vorschlag auf sie wartet. Auf der Seite des Mitglieds steht ein offener Vorschlag direkt '
-                + 'unter dem Feld und lässt sich dort ebenso entscheiden.',
+                + 'solange ein Vorschlag auf sie wartet. Unter „Bearbeiten“ auf der Seite des Mitglieds steht ein offener '
+                + 'Vorschlag direkt unter dem Feld und lässt sich dort ebenso entscheiden.',
             suggestionsSampleField: 'Juleica gültig bis',
             suggestionsSampleNote: 'Neue Karte nach dem Grundkurs im November',
             namesTitle: 'Gewünschte Namen',
@@ -7581,7 +7581,7 @@ volumes:
             fieldsTitle: 'Profilfelder',
             fieldsText: 'Alle ausgefüllten Profilfelder des Mitglieds werden hier angezeigt.',
             caredTitle: 'Felder, die deine Gruppe betreut',
-            caredText: 'Siehst du nur die Mitgliederliste, zeigt der Reiter Profil die Gruppen und öffentlichen Tags des Mitglieds und die Felder, die eine deiner Gruppen betreut. Darfst du sie bearbeiten, änderst du sie direkt dort und speicherst. Siehst du das ganze Profil, darfst Mitglieder aber nicht bearbeiten, findest du die Felder, die deine Gruppe pflegt, im Reiter „Betreute Felder“.',
+            caredText: 'Siehst du nur die Mitgliederliste, zeigt der Reiter Profil die Gruppen und öffentlichen Tags des Mitglieds und die Felder, die eine deiner Gruppen betreut. Die Seite des Mitglieds ist zum Lesen da. Darf eine deiner Gruppen ein Feld bearbeiten, steht oben der Knopf „Bearbeiten“, und dort änderst du es.',
             managersTitle: 'Verwalter',
             managersText: 'Bei regulären Mitgliedern siehst du die zugewiesenen Erziehungsberechtigten. Du kannst bestehende Verwalter zuweisen oder neue erstellen. Bei jemandem, der selbst Mitglieder betreut, heißt der Tab „Verwaltete Mitglieder" und listet diese Mitglieder auf; ein Klick öffnet deren Seite.',
             inventoryTitle: 'Inventar',
@@ -7642,6 +7642,10 @@ volumes:
             usernameText: 'Darunter steht der Benutzername. Damit meldet sich das Mitglied statt mit seiner '
                 + 'E-Mail-Adresse an, beides führt zum selben Konto. Lässt du das Feld leer, meldet es sich '
                 + 'wie bisher mit seiner Adresse an; jeder Name kann nur einmal vergeben werden.',
+            caretakerTitle: 'Wenn deine Gruppe Felder betreut',
+            caretakerText: 'Darfst du Mitglieder nicht bearbeiten, betreut aber eine deiner Gruppen ein Feld mit „Lesen und '
+                + 'bearbeiten“, öffnet „Bearbeiten“ nur diese Felder. Konto, Gruppen, Berechtigungen und Notizen siehst '
+                + 'du dort nicht. Wartet bei einem der Felder ein Änderungsvorschlag, entscheidest du ihn in dieser Ansicht.',
             fieldsTitle: 'Profil - Profilfelder',
             fieldsText: 'Bearbeite die Profilfelder des Mitglieds. Pflichtfelder sind mit einem Stern markiert.',
             notesTitle: 'Notizen',
