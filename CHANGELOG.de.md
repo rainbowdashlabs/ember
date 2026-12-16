@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v26.28.6
+
+Lange Terminnamen auf dem Dashboard verdrängen ihre Abzeichen nicht mehr.
+
+### Fehlerbehebungen
+
+- **Abgeschnittene Abzeichen unter Meine Anmeldungen.** Auf dem Dashboard schob ein langer Terminname die Kategorie und den Status einer Anmeldung aus der Zeile, sodass sie abgeschnitten waren oder fehlten. Der Name nimmt jetzt bis zu zwei Zeilen ein und wird erst danach gekürzt, beide Abzeichen bleiben sichtbar.
+
 ## v26.28.5
 
 Ein abgegebener Testdurchgang lässt sich in den Ergebnissen des Tests wieder öffnen oder löschen. Beim Schreiben eines Tests sind beantwortete Fragen grün markiert.
