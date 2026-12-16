@@ -72,6 +72,20 @@ export const ownProfileAnswers: ProfileAnswersPort = {
 }
 
 /**
+ * Somebody whose groups look after some of a member's questions, reading or writing them from the member's screens.
+ * Locked like {@link ownProfileAnswers}. The answers are read only where the form holds a question: a reader whose
+ * groups look after nothing of this member is refused them, which is the expected case and no failure.
+ */
+export const caretakerAnswers: ProfileAnswersPort = {
+    async load(memberId) {
+        const fields = await profileFields.getMemberFields(memberId)
+        return {fields, values: fields.length > 0 ? await profileFields.getValues(memberId) : []}
+    },
+    save: ownProfileAnswers.save,
+    canEdit: ownProfileAnswers.canEdit,
+}
+
+/**
  * A guardian answering for a member in their care. They see the station's questions only, and write
  * neither one kept to the member management nor one that works itself out from another.
  */
