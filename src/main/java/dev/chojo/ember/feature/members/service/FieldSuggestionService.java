@@ -45,6 +45,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -549,7 +550,7 @@ public class FieldSuggestionService {
     }
 
     private static String mimeTypeOf(DocumentIntake.Upload upload) {
-        return upload.declaredType() == null ? MediaTypes.UNTYPED : upload.declaredType();
+        return Objects.requireNonNullElse(upload.declaredType(), MediaTypes.UNTYPED);
     }
 
     private static String contentKey(int suggestionId) {
