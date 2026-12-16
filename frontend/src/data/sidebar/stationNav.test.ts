@@ -389,4 +389,18 @@ describe('STATION_NAV', () => {
             expect(mailImportShown(without(StationModule.DOCUMENTS, StationModule.FINANCE))).toBe(false)
         })
     })
+
+    describe('changes to review', () => {
+        function changesShown(permissions: string[], counts: Partial<SidebarCounts>) {
+            const reader = readerWith(permissions, undefined, true, [], counts)
+            const members = section(resolveNav(STATION_NAV, reader, key => key), 'members')
+            return members ? navPages([members]).some(page => page.to === '/org/members/changes') : false
+        }
+
+        it('opens to whoever reviews changes, and to a caretaker only while suggestions wait for them', () => {
+            expect(changesShown([StationPermission.MEMBER_CHANGES], {})).toBe(true)
+            expect(changesShown([StationPermission.MEMBER_LIST], {})).toBe(false)
+            expect(changesShown([StationPermission.MEMBER_LIST], {fieldSuggestions: 2})).toBe(true)
+        })
+    })
 })

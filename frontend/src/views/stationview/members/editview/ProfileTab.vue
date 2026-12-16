@@ -14,9 +14,10 @@ import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
-import ProfileFieldsLayout from '@/components/profilefields/ProfileFieldsLayout.vue'
+import DecidingFieldsLayout from '../fieldsuggestions/DecidingFieldsLayout.vue'
 import NicknameSection from '@/components/member/NicknameSection.vue'
-import type {MemberWithName} from '@/api/generated/schema'
+import type {FieldSuggestionView, MemberWithName} from '@/api/generated/schema'
+import {decodedAnswer} from '@/views/stationview/profile/fieldsuggestions/suggestedAnswer'
 import {members, stationMembers} from '@/api'
 import {useSession} from '@/composables/useSession'
 import type {ProfileAnswers} from '@/composables/useProfileAnswers'
@@ -33,6 +34,11 @@ const props = defineProps<{
 }>()
 
 const fields = computed(() => props.answers.fields.value)
+
+/** Shows an approved suggestion as the answer, leaving whatever else was changed and not saved yet. */
+function rereadAnswers(suggestion: FieldSuggestionView, approved: boolean) {
+  if (approved) props.answers.settle(suggestion.fieldId, decodedAnswer(suggestion.value))
+}
 
 /**
  * Whether the member has an account to write. A member that waits for somebody to link their
@@ -159,10 +165,12 @@ async function save() {
 
     <NeutralContainer v-if="fields.length > 0" class="space-y-4">
       <SubHeader class="text-sm">{{ t('memberEdit.fields') }}</SubHeader>
-      <ProfileFieldsLayout
+      <DecidingFieldsLayout
+          :member-id="memberId"
           :fields="fields"
           :get-value="answers.valueOf"
           can-edit-readonly
+          :on-decided="rereadAnswers"
           @update="answers.update"
       />
     </NeutralContainer>

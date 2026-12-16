@@ -28,6 +28,8 @@ import org.jspecify.annotations.Nullable;
  *                         where that differs from the definition. Null means the definition decides.
  * @param requiredOverride whether this audience must answer, where that differs from the definition.
  *                         Null means the definition decides, which is the ordinary case.
+ * @param suggestableOverride whether this audience may suggest a new answer while the field is read-only
+ *                            for them, where that differs from the definition. Null means the definition decides.
  */
 public record ProfileFieldAssignment(
         int id,
@@ -38,7 +40,19 @@ public record ProfileFieldAssignment(
         int position,
         @Nullable String widthOverride,
         @Nullable Boolean readonlyOverride,
-        @Nullable Boolean requiredOverride) {
+        @Nullable Boolean requiredOverride,
+        @Nullable Boolean suggestableOverride) {
+
+    /**
+     * Whether this audience may suggest a new answer while the field is read-only for them, given what the
+     * definition shows.
+     *
+     * @param definitionSuggestable what the field's settings show of everybody asked it
+     * @return what holds for this audience
+     */
+    public boolean suggestable(boolean definitionSuggestable) {
+        return suggestableOverride == null ? definitionSuggestable : suggestableOverride;
+    }
 
     /**
      * Whether only the member management may write the answer here, given what the definition shows.
@@ -83,6 +97,7 @@ public record ProfileFieldAssignment(
                 row.getInt("position"),
                 row.getString("width_override"),
                 row.getObject("readonly_override") == null ? null : row.getBoolean("readonly_override"),
-                row.getObject("required_override") == null ? null : row.getBoolean("required_override"));
+                row.getObject("required_override") == null ? null : row.getBoolean("required_override"),
+                row.getObject("suggestable_override", Boolean.class));
     }
 }

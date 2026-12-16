@@ -41,11 +41,11 @@ public class ProfileFieldRepository {
 
     private static final String ASSIGNMENT_COLUMNS =
             "id, field_id, target_kind, role, group_id, position, width_override, readonly_override,"
-                    + " required_override";
+                    + " required_override, suggestable_override";
 
     private static final String ASSIGNMENT_COLUMNS_A =
             "a.id, a.field_id, a.target_kind, a.role, a.group_id, a.position, a.width_override,"
-                    + " a.readonly_override, a.required_override";
+                    + " a.readonly_override, a.required_override, a.suggestable_override";
 
     /**
      * Finds a profile field definition by its identifier.
@@ -184,22 +184,40 @@ public class ProfileFieldRepository {
             @Nullable String widthOverride,
             @Nullable Boolean readonlyOverride,
             @Nullable Boolean requiredOverride) {
+        assignToRole(fieldId, role, position, widthOverride, readonlyOverride, requiredOverride, null);
+    }
+
+    /**
+     * Assigns a field to a kind of member, or updates how it is put to them, including whether they may
+     * suggest a new answer where they may only read it.
+     */
+    public void assignToRole(
+            int fieldId,
+            ProfileFieldScope role,
+            int position,
+            @Nullable String widthOverride,
+            @Nullable Boolean readonlyOverride,
+            @Nullable Boolean requiredOverride,
+            @Nullable Boolean suggestableOverride) {
         query("""
                 INSERT INTO profile_field_assignment
-                    (field_id, target_kind, role, position, width_override, readonly_override, required_override)
+                    (field_id, target_kind, role, position, width_override, readonly_override, required_override,
+                     suggestable_override)
                 VALUES (:field_id, 'ROLE', :role, :position, :width_override, :readonly_override,
-                        :required_override)
+                        :required_override, :suggestable_override)
                 ON CONFLICT (field_id, role) WHERE target_kind = 'ROLE' DO UPDATE SET
                     position          = excluded.position,
                     width_override    = excluded.width_override,
                     readonly_override = excluded.readonly_override,
-                    required_override = excluded.required_override;""")
+                    required_override = excluded.required_override,
+                    suggestable_override = excluded.suggestable_override;""")
                 .single(call().bind("field_id", fieldId)
                         .bind("role", role)
                         .bind("position", position)
                         .bind("width_override", widthOverride)
                         .bind("readonly_override", readonlyOverride)
-                        .bind("required_override", requiredOverride))
+                        .bind("required_override", requiredOverride)
+                        .bind("suggestable_override", suggestableOverride))
                 .insert();
     }
 
@@ -213,22 +231,40 @@ public class ProfileFieldRepository {
             @Nullable String widthOverride,
             @Nullable Boolean readonlyOverride,
             @Nullable Boolean requiredOverride) {
+        assignToGroup(fieldId, groupId, position, widthOverride, readonlyOverride, requiredOverride, null);
+    }
+
+    /**
+     * Assigns a field to a group, or updates how it is put to them, including whether they may
+     * suggest a new answer where they may only read it.
+     */
+    public void assignToGroup(
+            int fieldId,
+            int groupId,
+            int position,
+            @Nullable String widthOverride,
+            @Nullable Boolean readonlyOverride,
+            @Nullable Boolean requiredOverride,
+            @Nullable Boolean suggestableOverride) {
         query("""
                 INSERT INTO profile_field_assignment
-                    (field_id, target_kind, group_id, position, width_override, readonly_override, required_override)
+                    (field_id, target_kind, group_id, position, width_override, readonly_override, required_override,
+                     suggestable_override)
                 VALUES (:field_id, 'GROUP', :group_id, :position, :width_override, :readonly_override,
-                        :required_override)
+                        :required_override, :suggestable_override)
                 ON CONFLICT (field_id, group_id) WHERE target_kind = 'GROUP' DO UPDATE SET
                     position          = excluded.position,
                     width_override    = excluded.width_override,
                     readonly_override = excluded.readonly_override,
-                    required_override = excluded.required_override;""")
+                    required_override = excluded.required_override,
+                    suggestable_override = excluded.suggestable_override;""")
                 .single(call().bind("field_id", fieldId)
                         .bind("group_id", groupId)
                         .bind("position", position)
                         .bind("width_override", widthOverride)
                         .bind("readonly_override", readonlyOverride)
-                        .bind("required_override", requiredOverride))
+                        .bind("required_override", requiredOverride)
+                        .bind("suggestable_override", suggestableOverride))
                 .insert();
     }
 

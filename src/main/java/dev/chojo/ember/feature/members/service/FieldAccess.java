@@ -336,7 +336,15 @@ public class FieldAccess {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
-    private Set<Integer> caredFieldIds(FieldReader reader, boolean writing) {
+    /**
+     * The ids of the fields the reader's groups look after, whoever they are asked of. Only a reader who may list
+     * members has any.
+     *
+     * @param reader  the reader
+     * @param writing whether only the fields looked after with writing count
+     * @return the field ids
+     */
+    public Set<Integer> caredFieldIds(FieldReader reader, boolean writing) {
         if (!reader.holds(StationPermission.MEMBER_LIST)) return Set.of();
         var ids = new HashSet<Integer>();
         for (FieldCare entry : care.findOfMember(reader.memberId())) {

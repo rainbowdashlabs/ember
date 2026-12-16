@@ -1377,6 +1377,10 @@ volumes:
             step1: 'Wähle oben ein Mitglied aus der Liste aus.',
             step2: 'Du siehst dann die Profilfelder dieses Mitglieds.',
             step3: 'Ändere die Felder und klicke auf Speichern.',
+            suggestTitle: 'Änderung vorschlagen',
+            suggestText: 'Felder, die du nur lesen kannst, lassen sich teilweise trotzdem ändern: Unter dem Feld steht '
+                + 'dann „Änderung vorschlagen“. Der Vorschlag wartet, bis die Organisation zustimmt, und du bekommst '
+                + 'eine Benachrichtigung, wie entschieden wurde.',
             accessTitle: 'Zugang für das Mitglied',
             accessText: 'Unter „Zugang" legst du fest, unter welcher E-Mail-Adresse dein Kind erreichbar ist. '
                 + 'Die Änderung gilt sofort, offene Anmeldungen des Mitglieds werden dabei beendet; war schon '
@@ -2020,6 +2024,15 @@ volumes:
                 + 'Darfst du Gruppen verwalten, bietet er an, sie zu ergänzen.',
             caretakersLimit: 'Du gibst einer Gruppe nicht mehr, als du selbst darfst: Lesen setzt „Mitglieder '
                 + 'einsehen“ voraus, Bearbeiten „Mitglieder bearbeiten“. Einschränken und entfernen geht immer.',
+            suggestionsTitle: 'Änderungen vorschlagen lassen',
+            suggestionsText: 'Steht ein Feld auf „Nur lesen“, können Mitglieder es nicht selbst ändern. Mit „Änderung '
+                + 'vorschlagen“ dürfen sie trotzdem eine neue Angabe vorschlagen, Erziehungsberechtigte auch für die '
+                + 'Mitglieder in ihrer Obhut. Übernommen wird sie erst, wenn jemand zustimmt, der das Feld bearbeiten darf.',
+            suggestionsDocument: 'Mit „Dokument erforderlich“ geht ein Vorschlag nur mit angehängter Datei raus, etwa '
+                + 'einem Scan der neuen Karte. Darunter beschreibst du, welches Dokument gemeint ist. Für eine '
+                + 'einzelne Rolle oder Gruppe lässt sich das Vorschlagen unter „Wer wird gefragt“ abweichend ein- '
+                + 'oder ausschalten.',
+            suggestionsHintSample: 'Kopie der neuen Juleica-Karte, Vorder- und Rückseite',
             caretakersGroupA: 'Jugendleitung',
             caretakersGroupB: 'Vorstand',
             expiryFilter: 'In der Mitgliederliste filterst du die Spalte eines Ablaufdatums nach gültig, '
@@ -3859,6 +3872,19 @@ volumes:
             historyText: 'Im Verlauf-Tab siehst du alle früheren Änderungen.',
             badgeText: 'Die rote Zahl neben „Änderungen" in der Seitenleiste zeigt an, wie viele unbestätigte Änderungen es gibt.',
             tip: 'Bestätige Änderungen zeitnah, damit die Daten immer aktuell sind.',
+            suggestionsTitle: 'Vorgeschlagene Änderungen',
+            suggestionsText: 'Mitglieder und ihre Erziehungsberechtigten können für schreibgeschützte Felder eine neue '
+                + 'Angabe vorschlagen, wenn das Feld es erlaubt. Hier siehst du die Vorschläge, über die du entscheiden '
+                + 'darfst: mit der bisherigen und der neuen Angabe, der Notiz und einem angehängten Nachweis.',
+            suggestionsDecide: 'Mit Übernehmen wird die neue Angabe gespeichert, ein Nachweis landet bei den '
+                + 'Dokumenten des Mitglieds. Mit Ablehnen bleibt alles, wie es war, und du kannst eine Begründung '
+                + 'dazuschreiben. Das Mitglied bekommt in beiden Fällen eine Benachrichtigung.',
+            suggestionsWho: 'Entscheiden darf, wer das Feld bearbeiten kann: mit „Mitglieder bearbeiten“ oder in einer '
+                + 'Gruppe, die das Feld mit „Lesen und bearbeiten“ betreut. Betreuende Gruppen sehen diese Seite nur, '
+                + 'solange ein Vorschlag auf sie wartet. Auf der Seite des Mitglieds steht ein offener Vorschlag direkt '
+                + 'unter dem Feld und lässt sich dort ebenso entscheiden.',
+            suggestionsSampleField: 'Juleica gültig bis',
+            suggestionsSampleNote: 'Neue Karte nach dem Grundkurs im November',
             namesTitle: 'Gewünschte Namen',
             namesText: 'Ändert ein Mitglied seinen eigenen Namen, gilt der neue Name erst, wenn du ihn bestätigst. Solche Wünsche stehen oben unter „Gewünschte Namen". Mit Bestätigen bekommt das Mitglied den neuen Namen. Mit Ablehnen bleibt der alte Name, und du kannst eine Begründung dazuschreiben. Das Mitglied bekommt in beiden Fällen eine Benachrichtigung. Gehört das Mitglied zu mehreren Organisationen, reicht die Entscheidung einer Organisation.',
         },
@@ -8308,6 +8334,11 @@ volumes:
             documentsText: 'Im Profil stehen deine Dokumente, als Erziehungsberechtigte auch die jedes Kindes. '
                 + 'Dokumente selbst erstellen, etwa eine Teilnahmebescheinigung, kannst du unter Dokumente → Meine '
                 + 'Dokumente. Der Link unter deinen Dokumenten führt dorthin.',
+            suggestTitle: 'Änderung vorschlagen',
+            suggestText: 'Manche Felder kannst du nur lesen. Erlaubt die Organisation Vorschläge, steht darunter '
+                + '„Änderung vorschlagen“. Du trägst die neue Angabe ein, auf Wunsch mit einer Notiz und einem '
+                + 'Nachweis; ist ein Nachweis erforderlich, steht dabei, welcher. Bis jemand entscheidet, steht der '
+                + 'Vorschlag unter dem Feld. Dort kannst du ihn ändern oder zurückziehen.',
             overviewTip: 'Halte dein Profil aktuell - Pflichtfelder sind mit einem * markiert.',
         },
         manageOverview: {

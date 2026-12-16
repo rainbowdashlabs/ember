@@ -144,6 +144,7 @@ function descriptionOf(field: LaidOutField): string {
             :required="!!field.required"
             @update:model-value="emit('update', field, $event)"
         />
+        <slot name="field-extra" :field="field"/>
       </div>
     </template>
   </div>

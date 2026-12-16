@@ -578,6 +578,40 @@ public sealed interface NotificationParams {
     }
 
     /**
+     * A new answer to a read-only profile field was suggested and waits for somebody who writes the field. The
+     * value is not named, so a notification carries nothing of the profile.
+     *
+     * @param memberName the member whose answer it is
+     * @param fieldName  the field
+     */
+    record FieldSuggestionReceived(String memberName, String fieldName) implements NotificationParams {}
+
+    /**
+     * A suggested answer was approved, and the answer carries it now. It names the member, because it reaches the
+     * guardian who suggested it as well as the member.
+     *
+     * @param memberName the member whose answer it is
+     * @param fieldName  the field
+     */
+    record FieldSuggestionApproved(String memberName, String fieldName) implements NotificationParams {}
+
+    /**
+     * A suggested answer was turned down. The text reads differently with and without a reason, so the reason
+     * picks the variant rather than leaving an empty placeholder behind.
+     *
+     * @param memberName the member whose answer it is
+     * @param fieldName  the field
+     * @param reason     why it was turned down, where the decider said
+     */
+    record FieldSuggestionDenied(
+            String memberName, String fieldName, @Nullable String reason) implements NotificationParams {
+        @Override
+        public @Nullable String variant() {
+            return reason == null ? null : "WITH_REASON";
+        }
+    }
+
+    /**
      * A document waits for a signature, asked for the first time or as a reminder. It goes to everybody who
      * may give that signature, the member and the guardians alike, so it names the member rather than
      * addressing anybody.

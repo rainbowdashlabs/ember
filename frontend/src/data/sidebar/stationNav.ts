@@ -48,6 +48,9 @@ function either(first: Condition, second: Condition): Condition {
     return context => first(context) || second(context)
 }
 
+/** Whether suggested answers to read-only fields wait for the reader, who may decide them without reviewing other changes. */
+const decidesSuggestions: Condition = ({counts}) => counts.fieldSuggestions > 0
+
 /** Absences are read by appointments and by attendance; with both switched off nothing reads them. */
 const readsAbsences: Condition = either(runs(StationModule.EVENTS), runs(StationModule.ATTENDANCE))
 
@@ -184,13 +187,13 @@ export const STATION_NAV: Entry[] = [
     {
         kind: 'group', key: 'members', label: 'sidebar.members', icon: 'users', prefix: ['/org/members'], onboarding: 'nav.members',
         visible: ({session}) => session.hasAnyMemberPermission() || session.hasAnyWaitlistPermission(),
-        badge: ({counts}) => counts.pendingChanges + counts.waitingListEntries,
+        badge: ({counts}) => counts.pendingChanges + counts.fieldSuggestions + counts.waitingListEntries,
         children: [
             {kind: 'page', key: 'members-list', label: 'sidebar.memberList', icon: 'users', to: '/org/members/list', visible: can(StationPermission.MEMBER_LIST)},
             {kind: 'page', key: 'members-create', label: 'sidebar.create', icon: 'user-plus', to: '/org/members/create', onboarding: 'nav.members.create', visible: can(StationPermission.MEMBER_EDIT)},
             {kind: 'page', key: 'members-groups', label: 'sidebar.groups', icon: 'layer-group', to: '/org/members/groups', onboarding: 'nav.members.groups', visible: can(StationPermission.MEMBER_MANAGE_GROUP)},
             {kind: 'page', key: 'members-tags', label: 'sidebar.tags', icon: 'hashtag', to: '/org/members/tags', visible: can(StationPermission.MEMBER_MANAGE_TAGS)},
-            {kind: 'page', key: 'members-changes', label: 'sidebar.changes', icon: 'bell', to: '/org/members/changes', badge: ({counts}) => counts.pendingChanges, visible: can(StationPermission.MEMBER_CHANGES)},
+            {kind: 'page', key: 'members-changes', label: 'sidebar.changes', icon: 'bell', to: '/org/members/changes', badge: ({counts}) => counts.pendingChanges + counts.fieldSuggestions, visible: either(can(StationPermission.MEMBER_CHANGES), decidesSuggestions)},
             {kind: 'page', key: 'members-former', label: 'sidebar.formerMembers', icon: 'user-slash', to: '/org/members/former', visible: can(StationPermission.MEMBER_EDIT)},
             {
                 kind: 'page', key: 'waiting-lists', label: 'sidebar.waitingLists', icon: 'clipboard-list', to: '/org/members/waiting-lists',

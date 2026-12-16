@@ -49,6 +49,7 @@ class OfferedFieldsTest {
                 position,
                 null,
                 null,
+                null,
                 null);
     }
 
@@ -60,6 +61,7 @@ class OfferedFieldsTest {
                 null,
                 groupId,
                 position,
+                null,
                 null,
                 null,
                 null);

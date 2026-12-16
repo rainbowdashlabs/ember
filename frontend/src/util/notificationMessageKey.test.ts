@@ -70,6 +70,15 @@ describe('notificationMessageKey', () => {
             .toBe('notification.nameChangeDenied')
     })
 
+    it('gives a declined suggestion its reason where the decider wrote one', () => {
+        const params = {memberName: 'Mia Neu', fieldName: 'Juleica'}
+        expect(notificationMessageKey('FIELD_SUGGESTION_DENIED', 'notification.fieldSuggestionDenied',
+            {...params, reason: 'Datum fehlt'}))
+            .toBe('notification.fieldSuggestionDeniedWithReason')
+        expect(notificationMessageKey('FIELD_SUGGESTION_DENIED', 'notification.fieldSuggestionDenied', params))
+            .toBe('notification.fieldSuggestionDenied')
+    })
+
     it('names the member of a signed document only where somebody else signed it', () => {
         expect(notificationMessageKey('DOCUMENT_SIGNED', 'notification.documentSigned',
             {documentTitle: 'Einverständnis', signerName: 'Eva Muster', memberName: 'Mia Muster'}))

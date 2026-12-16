@@ -10,8 +10,10 @@ import DeleteButton from '@/components/button/DeleteButton.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import {asFieldWidth, FIELD_WIDTHS} from '@/components/profilefields/fieldLayout'
 import {widthLabel} from '@/components/profilefields/fieldWidths'
-import type {EditableField} from '@/api/profileFields'
+import {parseFieldConfig, type EditableField} from '@/api/profileFields'
 import {isWrittenType} from '@/util/questions'
+import {namesMembers} from '@/api/fieldTypes'
+import {useFieldsCapabilities} from '@/composables/useFieldsConfig'
 import type {AssignmentRequest} from '@/api/generated/schema'
 import type {Audience} from '@/composables/useFieldsConfig'
 
@@ -41,6 +43,26 @@ const widths = [...FIELD_WIDTHS].reverse()
 
 /** Whether anybody writes the answer, without which expecting or locking it means nothing. */
 const written = computed(() => isWrittenType(props.field.fieldType))
+
+const capabilities = useFieldsCapabilities()
+
+const readOnlyHere = computed(() => props.audience.assignment.readonlyOverride ?? props.field.readonly ?? false)
+
+const suggestionsApply = computed(() =>
+    capabilities.suggestions && written.value && readOnlyHere.value && !namesMembers(props.field.fieldType))
+
+const inheritedSuggestable = computed(() => t('membersConfig.audiences.inherit', {
+    value: parseFieldConfig(props.field.config).suggestable ? t('common.yes') : t('common.no'),
+}))
+
+const suggestableValue = computed(() => {
+    const override = props.audience.assignment.suggestableOverride
+    return override === null || override === undefined ? '' : String(override)
+})
+
+function onSuggestable(value: string) {
+    emit('set', {suggestableOverride: value === '' ? null : value === 'true'})
+}
 
 /** The question's own width, named so the entry that follows it reads as what it falls back to. */
 const inheritedWidth = computed(() => t('membersConfig.audiences.inherit', {
@@ -106,6 +128,16 @@ function onReadonly(value: string) {
       <span class="text-(--text-muted)">{{ t('membersConfig.fieldReadonly') }}</span>
       <SelectInput :model-value="readonlyValue" class="min-w-44" @update:model-value="onReadonly(String($event))">
         <option value="">{{ inheritedReadonly }}</option>
+        <option value="true">{{ t('common.yes') }}</option>
+        <option value="false">{{ t('common.no') }}</option>
+      </SelectInput>
+    </label>
+
+    <label v-if="suggestionsApply" class="flex flex-col gap-0.5 text-xs">
+      <span class="text-(--text-muted)">{{ t('membersConfig.suggestions.suggestable') }}</span>
+      <SelectInput :model-value="suggestableValue" class="min-w-44" data-testid="audience-suggestable"
+                   @update:model-value="onSuggestable(String($event))">
+        <option value="">{{ inheritedSuggestable }}</option>
         <option value="true">{{ t('common.yes') }}</option>
         <option value="false">{{ t('common.no') }}</option>
       </SelectInput>

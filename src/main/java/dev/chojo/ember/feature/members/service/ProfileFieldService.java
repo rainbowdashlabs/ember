@@ -276,6 +276,8 @@ public class ProfileFieldService {
      *                          until it lets it in (a yes, or any answer to a choice or text)
      * @param fieldSet          the bundle of the same origin this one belongs to, or {@code null}. A form keeps
      *                          its questions together and shows its name above them where it is set to
+     * @param suggestable       whether this audience may suggest a new answer while it may only read it, which
+     *                          only a station's question can take
      */
     public record MergedField(
             int id,
@@ -290,7 +292,8 @@ public class ProfileFieldService {
             FieldOrigin origin,
             boolean readonlyAtStation,
             @Nullable Integer shownIfFieldId,
-            @Nullable FieldSetLabel fieldSet) {
+            @Nullable FieldSetLabel fieldSet,
+            boolean suggestable) {
         /** A field nobody writes is never required, whatever its definition or assignment still holds. */
         public MergedField {
             required = required && fieldType.isWritten();
@@ -327,7 +330,8 @@ public class ProfileFieldService {
                     origin,
                     readonlyAtStation,
                     shownIfFieldId,
-                    fieldSet);
+                    fieldSet,
+                    suggestable);
         }
     }
 
@@ -516,9 +520,27 @@ public class ProfileFieldService {
             @Nullable String widthOverride,
             @Nullable Boolean readonlyOverride,
             @Nullable Boolean requiredOverride) {
+        assignToRole(fieldId, role, position, widthOverride, readonlyOverride, requiredOverride, null);
+    }
+
+    /**
+     * Puts this question to a kind of member, or changes how it is put to them, including whether they may suggest
+     * a new answer where they may only read it.
+     *
+     * @param suggestableOverride whether they may suggest a new answer, null to follow the definition
+     * @see #assignToRole(int, ProfileFieldScope, int, String, Boolean, Boolean)
+     */
+    public void assignToRole(
+            int fieldId,
+            ProfileFieldScope role,
+            int position,
+            @Nullable String widthOverride,
+            @Nullable Boolean readonlyOverride,
+            @Nullable Boolean requiredOverride,
+            @Nullable Boolean suggestableOverride) {
         Transactions.run(() -> {
             profileFieldRepository.assignToRole(
-                    fieldId, role, position, widthOverride, readonlyOverride, requiredOverride);
+                    fieldId, role, position, widthOverride, readonlyOverride, requiredOverride, suggestableOverride);
             Optional<ProfileField> field = profileFieldRepository.findById(fieldId);
             List<Integer> siblings = field.map(this::siblingsOf).orElse(List.of());
             if (!siblings.isEmpty()) {
@@ -551,10 +573,28 @@ public class ProfileFieldService {
             @Nullable String widthOverride,
             @Nullable Boolean readonlyOverride,
             @Nullable Boolean requiredOverride) {
+        assignToGroup(fieldId, groupId, position, widthOverride, readonlyOverride, requiredOverride, null);
+    }
+
+    /**
+     * Puts this question to one of the station's groups, or changes how it is put to them, including whether they may suggest
+     * a new answer where they may only read it.
+     *
+     * @param suggestableOverride whether they may suggest a new answer, null to follow the definition
+     * @see #assignToGroup(int, int, int, String, Boolean, Boolean)
+     */
+    public void assignToGroup(
+            int fieldId,
+            int groupId,
+            int position,
+            @Nullable String widthOverride,
+            @Nullable Boolean readonlyOverride,
+            @Nullable Boolean requiredOverride,
+            @Nullable Boolean suggestableOverride) {
         Transactions.run(() -> {
             requireGroupOfTheFieldsStation(fieldId, groupId);
             profileFieldRepository.assignToGroup(
-                    fieldId, groupId, position, widthOverride, readonlyOverride, requiredOverride);
+                    fieldId, groupId, position, widthOverride, readonlyOverride, requiredOverride, suggestableOverride);
             for (Integer sibling : siblingsOf(fieldId)) {
                 askGroupIfNotYet(sibling, profileFieldRepository.findAssignments(sibling), groupId, position);
             }

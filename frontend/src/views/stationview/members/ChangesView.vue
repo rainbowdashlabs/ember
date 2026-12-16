@@ -4,33 +4,46 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
-import {ref} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRouter} from 'vue-router'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
+import EmptyState from '@/components/feedback/EmptyState.vue'
 import TabBar from '@/components/navigation/TabBar.vue'
 import type {ChangeEntry} from '@/api/profileFieldChanges'
-import type {EnrichedMemberChangeSummary} from '@/api/generated/schema'
+import {StationPermission, type EnrichedMemberChangeSummary} from '@/api/generated/schema'
 import {profileFieldChanges} from '@/api'
 import {useSession} from '@/composables/useSession'
 import {useAsyncLoader} from '@/composables/useAsyncLoader'
 import {useChangeAcknowledgement} from '@/composables/useChangeAcknowledgement'
 import PendingTabContent from './changesview/PendingTabContent.vue'
 import NameRequestsPanel from './changesview/NameRequestsPanel.vue'
+import FieldSuggestionsPanel from './changesview/FieldSuggestionsPanel.vue'
 import HistoryTabContent from './changesview/HistoryTabContent.vue'
 import {formatDateTime} from '@/util/format'
 import {describeFailure} from '@/util/failure'
 
 const {t} = useI18n()
 const router = useRouter()
-const {sessionInfo} = useSession()
+const {sessionInfo, hasPermission} = useSession()
+
+/**
+ * Whether the reader reviews changes to profiles, which the change list and its history need. Somebody who
+ * only decides suggested answers, as a group looking after a field does, sees those and nothing else.
+ */
+const reviewsChanges = computed(() =>
+  hasPermission(StationPermission.MEMBER_CHANGES) || hasPermission(StationPermission.MEMBER_GUARDIAN))
+
+const waitingSuggestions = ref<number | null>(null)
 
 const activeTab = ref('pending')
-const tabs = [
-  {key: 'pending', label: t('memberChanges.tabPending')},
-  {key: 'history', label: t('memberChanges.tabHistory')},
-]
+const tabs = computed(() => reviewsChanges.value
+  ? [
+      {key: 'pending', label: t('memberChanges.tabPending')},
+      {key: 'history', label: t('memberChanges.tabHistory')},
+    ]
+  : [])
 
 const summaries = ref<EnrichedMemberChangeSummary[]>([])
 const expandedMemberId = ref<number | null>(null)
@@ -46,6 +59,7 @@ const loadingHistory = ref(false)
 const currentMemberId = () => sessionInfo.value?.member?.id ?? 0
 
 const {loading, failure} = useAsyncLoader(async () => {
+  if (!reviewsChanges.value) return
   summaries.value = await profileFieldChanges.getPendingSummary()
 })
 
@@ -140,14 +154,19 @@ function onTabChange(tab: string) {
       :subtitle="t('pages.members-changes.subtitle')"
   >
     <div class="space-y-6">
-      <TabBar :tabs="tabs" linked :model-value="activeTab" @update:model-value="onTabChange"/>
+      <TabBar v-if="tabs.length > 0" :tabs="tabs" linked :model-value="activeTab" @update:model-value="onTabChange"/>
 
       <FailureAlert :failure="failure ?? acknowledgeFailure"/>
 
-      <NameRequestsPanel v-if="activeTab === 'pending'"/>
+      <FieldSuggestionsPanel v-if="activeTab === 'pending'" @listed="waitingSuggestions = $event"/>
+      <EmptyState v-if="!reviewsChanges && waitingSuggestions === 0" data-testid="no-suggestions">
+        {{ t('memberChanges.suggestions.none') }}
+      </EmptyState>
+
+      <NameRequestsPanel v-if="activeTab === 'pending' && hasPermission(StationPermission.MEMBER_CHANGES)"/>
 
       <PendingTabContent
-          v-if="activeTab === 'pending'"
+          v-if="activeTab === 'pending' && reviewsChanges"
           v-model:acknowledge-comment="acknowledgeComment"
           :loading="loading"
           :summaries="summaries"

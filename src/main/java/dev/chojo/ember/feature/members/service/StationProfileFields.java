@@ -118,7 +118,8 @@ public class StationProfileFields implements ProfileFieldOwner {
                 FieldOrigin.STATION,
                 false,
                 assigned.field().shownIfFieldId(),
-                assigned.set());
+                assigned.set(),
+                assigned.suggestable());
     }
 
     @Override

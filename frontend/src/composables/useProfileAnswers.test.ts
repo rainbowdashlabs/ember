@@ -54,6 +54,19 @@ describe('useProfileAnswers', () => {
         expect(answers.valueOf(associationQuestion)).toBe('TM2')
     })
 
+    it('takes over an approved answer without counting it as changed or dropping other changes', async () => {
+        const answers = useProfileAnswers(fakePort())
+        await answers.load(1)
+        answers.update(associationQuestion, 'TM2')
+        answers.update(lockedQuestion, 'Oberbrandmeister')
+
+        answers.settle(8, 'Hauptbrandmeister')
+
+        expect(answers.valueOf(lockedQuestion)).toBe('Hauptbrandmeister')
+        expect(answers.valueOf(associationQuestion)).toBe('TM2')
+        expect(answers.dirty.value).toBe(true)
+    })
+
     it('saves every answer the reader may write, with the table its question lives in', async () => {
         const port = fakePort()
         const answers = useProfileAnswers(port)

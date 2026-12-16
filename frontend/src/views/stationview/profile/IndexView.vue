@@ -89,6 +89,8 @@ watch(memberId, (newId) => {
         <IncompleteFieldsAlert :incomplete-fields="incomplete" />
 
         <ProfileFieldsForm
+            v-if="memberId"
+            :member-id="memberId"
             :editable-fields="editableFields"
             :get-value="getValue"
             :save-action="saveProfile"

@@ -28,6 +28,7 @@ export function notificationMessageKey(type: string, localeKey: string, params: 
     if (type === 'EVENT_CHANGED') return eventChangedKey(params)
     if (type === 'EVENT_CANCELLED') return eventCancelledKey(localeKey, params)
     if (type === 'NAME_CHANGE_DENIED' && params.reason) return 'notification.nameChangeDeniedWithReason'
+    if (type === 'FIELD_SUGGESTION_DENIED' && params.reason) return 'notification.fieldSuggestionDeniedWithReason'
     if (type === 'DOCUMENT_SIGNED' && params.memberName) return 'notification.documentSignedForMember'
     if (type === 'PARTNER_SIGNATURE_WITHDRAWN' && params.memberName) return 'notification.partnerSignatureWithdrawnNamed'
     if (type === NotificationType.FINANCE_DUES_OWED && params.amount && params.payee && params.purpose) {

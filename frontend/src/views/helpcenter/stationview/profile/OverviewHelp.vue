@@ -26,6 +26,10 @@ const {t} = useI18n()
       <p>{{ t('helpCenter.profileOverview.documentsText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.profileOverview.suggestTitle')">
+      <p>{{ t('helpCenter.profileOverview.suggestText') }}</p>
+    </HelpSection>
+
     <HelpTip>{{ t('helpCenter.profileOverview.overviewTip') }}</HelpTip>
   </HelpArticle>
 </template>
