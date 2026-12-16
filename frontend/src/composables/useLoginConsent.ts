@@ -125,10 +125,27 @@ export function useLoginConsent() {
   }
 
   /**
+   * Whether the current versions were agreed to in this browser before signing in: on this page, or earlier,
+   * as the stored consent shows. That agreement was given by whoever signs in now, so asking again straight
+   * after signing in would only repeat the question.
+   */
+  function agreedOnThisDevice(status: {
+    currentConsentVersion: string
+    currentPrivacyVersion: string
+    currentTosVersion: string
+  }): boolean {
+    const onThisPage = answeredHere && consentVersion.value === status.currentConsentVersion
+      && privacyVersion.value === status.currentPrivacyVersion && tosVersion.value === status.currentTosVersion
+    if (onThisPage) return true
+    const stored = getStoredLegalVersions()
+    return getConsent() === 'accepted' && stored.consent === status.currentConsentVersion
+      && stored.privacy === status.currentPrivacyVersion && stored.tos === status.currentTosVersion
+  }
+
+  /**
    * Records consent against the account after login. An account that consented to older versions
    * is flagged for re-consent rather than silently updated, unless the current versions were agreed
-   * to on this page just before signing in: that agreement is the account's, and asking for it again
-   * straight away would only repeat the question.
+   * to in this browser before signing in (see {@link agreedOnThisDevice}).
    */
   async function recordAfterLogin() {
     try {
@@ -138,9 +155,7 @@ export function useLoginConsent() {
         privacy: status.currentPrivacyVersion,
         tos: status.currentTosVersion,
       }
-      const agreedJustNow = answeredHere && consentVersion.value === status.currentConsentVersion
-        && privacyVersion.value === status.currentPrivacyVersion && tosVersion.value === status.currentTosVersion
-      if (!status.consented || (!status.current && agreedJustNow)) {
+      if (!status.consented || (!status.current && agreedOnThisDevice(status))) {
         await session.recordConsent({
           consentVersion: consentVersion.value || status.currentConsentVersion,
           privacyVersion: privacyVersion.value || status.currentPrivacyVersion,

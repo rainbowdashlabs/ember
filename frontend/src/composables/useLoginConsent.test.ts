@@ -86,8 +86,19 @@ describe('useLoginConsent', () => {
     expect(setNeedsReconsent).not.toHaveBeenCalled()
   })
 
-  it('asks an account that agreed to older texts again when nothing was agreed to before signing in', async () => {
+  it('records the current texts agreed to in this browser before the sign-in page', async () => {
     acceptedUnder('c-new', 'p-new')
+    const legal = useLoginConsent()
+    await legal.loadConsentText()
+
+    await legal.recordAfterLogin()
+
+    expect(session.recordConsent).toHaveBeenCalledWith({consentVersion: 'c-new', privacyVersion: 'p-new', tosVersion: 't'})
+    expect(setNeedsReconsent).not.toHaveBeenCalled()
+  })
+
+  it('asks an account that agreed to older texts again when this browser holds no agreement to the current ones', async () => {
+    localStorage.setItem('storage_consent', 'accepted')
     const legal = useLoginConsent()
     await legal.loadConsentText()
 
