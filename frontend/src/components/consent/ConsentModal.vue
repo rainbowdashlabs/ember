@@ -10,6 +10,7 @@ import Modal from '@/components/feedback/Modal.vue'
 import ConsentStep from '@/components/consent/ConsentStep.vue'
 import {useLoginConsent} from '@/composables/useLoginConsent'
 import {hasSessionCookie} from '@/api/sessionCookie'
+import {getConsent} from '@/api/storage'
 import {isPublicRoute} from '@/util/publicRoute'
 import {auth} from '@/api'
 
@@ -26,8 +27,14 @@ const route = useRoute()
 const legal = useLoginConsent()
 const open = ref(false)
 
+/**
+ * Opens where nobody answered, as the browser holds it now. The answer is read again on every page, because the
+ * sign-in form stores its own: read once when the app started, a consent given on the sign-in form a moment
+ * earlier was unknown here and asked for a second time right after signing in.
+ */
 function decide() {
-  open.value = legal.consent.value === null && hasSessionCookie() && !isPublicRoute(route.path, route.meta)
+  open.value = legal.consent.value === null && getConsent() === null
+    && hasSessionCookie() && !isPublicRoute(route.path, route.meta)
 }
 
 onMounted(() => {

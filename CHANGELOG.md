@@ -1,5 +1,13 @@
 # Changelog
 
+## v26.28.7
+
+Signing in on a new device asks for consent once.
+
+### Fixes
+
+- **Consent asked twice when signing in.** Signing in on a new device asked for consent on the sign-in page and once more right after. An account that had agreed to older texts was also asked again although the current ones were agreed to in the same browser before signing in. That agreement now counts, and the question is asked only once.
+
 ## v26.28.6
 
 Long appointment names on the dashboard no longer push their badges out of view.

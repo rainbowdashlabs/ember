@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v26.28.7
+
+Beim Anmelden auf einem neuen Gerät wird die Einwilligung nur einmal abgefragt.
+
+### Fehlerbehebungen
+
+- **Einwilligung beim Anmelden doppelt abgefragt.** Beim Anmelden auf einem neuen Gerät wurde die Einwilligung auf der Anmeldeseite abgefragt und direkt danach noch einmal. Ein Konto, das älteren Texten zugestimmt hatte, wurde außerdem erneut gefragt, obwohl im selben Browser vor dem Anmelden schon den aktuellen zugestimmt worden war. Diese Zustimmung zählt jetzt, und gefragt wird nur einmal.
+
 ## v26.28.6
 
 Lange Terminnamen auf dem Dashboard verdrängen ihre Abzeichen nicht mehr.
