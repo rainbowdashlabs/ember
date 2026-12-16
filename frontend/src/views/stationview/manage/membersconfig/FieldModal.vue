@@ -312,18 +312,15 @@ function submit() {
         <BirthDateFields v-if="fieldType === FieldType.BIRTH_DATE" v-model:show-age="fieldShowAge"/>
         <ExpiryDateFields v-if="fieldType === FieldType.EXPIRY_DATE" v-model="fieldExpiry"
                           :caretakers="caretakersOffered"/>
-        <BehaviorToggles
-          v-model:required="fieldRequired"
-          v-model:readonly="fieldReadonly"
-          v-model:notify-on-change="fieldNotifyOnChange"
-          v-model:overview="fieldOverview"
-          v-model:keep-on-archive="fieldKeepOnArchive"
-          :calculated="isCalculated"
-        />
-        <SuggestionSettings v-if="takesSuggestions"
-                            v-model:suggestable="fieldSuggestable"
-                            v-model:document-required="fieldSuggestionDocumentRequired"
-                            v-model:document-hint="fieldSuggestionDocumentHint"/>
+        <BehaviorToggles v-model:required="fieldRequired" v-model:readonly="fieldReadonly"
+                         v-model:notify-on-change="fieldNotifyOnChange" v-model:overview="fieldOverview"
+                         v-model:keep-on-archive="fieldKeepOnArchive" :calculated="isCalculated">
+          <template #under-readonly>
+            <SuggestionSettings v-if="takesSuggestions" v-model:suggestable="fieldSuggestable"
+                                v-model:document-required="fieldSuggestionDocumentRequired"
+                                v-model:document-hint="fieldSuggestionDocumentHint"/>
+          </template>
+        </BehaviorToggles>
         <ShownIfField v-model="fieldShownIf" :condition-fields="conditionFields" :field-id="field?.id ?? null"
                       :set-id="fieldSetId"/>
         <WidthField v-model="fieldWidth"/>

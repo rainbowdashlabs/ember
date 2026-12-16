@@ -11,7 +11,8 @@ import SettingToggle from './SettingToggle.vue'
 
 /**
  * Whether members may suggest a new answer to a read-only question, and whether a suggestion needs a
- * document, with a hint on which one.
+ * document, with a hint on which one. Drawn indented under the read-only switch it belongs to, since it only
+ * means something while that switch is on.
  */
 const suggestable = defineModel<boolean>('suggestable', {required: true})
 const documentRequired = defineModel<boolean>('documentRequired', {required: true})
@@ -23,7 +24,8 @@ const MAX_HINT_LENGTH = 500
 </script>
 
 <template>
-  <div class="space-y-4" data-testid="field-suggestion-settings">
+  <div class="ml-3 space-y-4 border-l-2 border-bg-light-accent pl-4 dark:border-bg-dark-accent"
+       data-testid="field-suggestion-settings">
     <SettingToggle v-model="suggestable" :label="t('membersConfig.suggestions.suggestable')"
                    :hint="t('membersConfig.suggestions.suggestableHint')" test-id="field-suggestable"/>
     <template v-if="suggestable">

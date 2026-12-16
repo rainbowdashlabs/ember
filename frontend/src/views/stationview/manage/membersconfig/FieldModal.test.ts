@@ -93,9 +93,10 @@ describe('FieldModal suggestions', () => {
 
     const readOnlyJuleica = {...juleica, readonly: true} as EditableField
 
-    it('offers suggestions only on a read-only question', async () => {
+    it('offers suggestions only on a read-only question, as part of its read-only setting', async () => {
         expect((await openOn(juleica)).find('[data-testid="field-suggestion-settings"]').exists()).toBe(false)
-        expect((await openOn(readOnlyJuleica)).find('[data-testid="field-suggestion-settings"]').exists()).toBe(true)
+        const toggles = (await openOn(readOnlyJuleica)).findComponent({name: 'BehaviorToggles'})
+        expect(toggles.find('[data-testid="field-suggestion-settings"]').exists()).toBe(true)
     })
 
     it('saves suggestions with a required document and its hint', async () => {
