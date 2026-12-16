@@ -16,6 +16,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -114,6 +116,13 @@ class FieldSuggestionRepositoryTest extends RepositoryTestBase {
         var file = suggestions.findFile(suggestion.id()).orElseThrow();
         assertEquals("both.pdf", file.fileName());
         assertEquals(200, file.sizeBytes());
+
+        var other =
+                suggestions.suggest(fieldId, memberAt(station, "document-other").id(), "\"x\"", null, member.id());
+        var found = suggestions.findFiles(List.of(suggestion.id(), other.id()));
+        assertEquals(1, found.size());
+        assertEquals("both.pdf", found.get(suggestion.id()).fileName());
+        assertTrue(suggestions.findFiles(List.of()).isEmpty());
 
         assertTrue(suggestions.deleteFile(suggestion.id()));
         assertTrue(suggestions.findFile(suggestion.id()).isEmpty());

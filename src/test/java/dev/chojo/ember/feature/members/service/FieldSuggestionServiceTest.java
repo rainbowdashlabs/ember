@@ -9,11 +9,16 @@ import dev.chojo.ember.api.TestUploads;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.MemberRefusal;
+import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.event.events.FieldAnswerSuggested;
+import dev.chojo.ember.event.events.FieldSuggestionDecided;
 import dev.chojo.ember.feature.members.entity.FieldCareAccess;
 import dev.chojo.ember.feature.members.entity.FieldOrigin;
+import dev.chojo.ember.feature.members.entity.FieldValueEntry;
 import dev.chojo.ember.feature.members.entity.ProfileField;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
 import dev.chojo.ember.feature.members.entity.ProfileFieldScope;
+import dev.chojo.ember.feature.members.entity.ProfileWriter;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.FieldSuggestionRepository;
 import dev.chojo.ember.feature.question.FieldType;
@@ -40,6 +45,11 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 /** Suggested answers to read-only fields: who suggests, who decides, and where the value and document go. */
 class FieldSuggestionServiceTest extends RepositoryTestBase {
@@ -48,6 +58,7 @@ class FieldSuggestionServiceTest extends RepositoryTestBase {
 
     private static FieldSuggestionService service;
     private static StorageService storage;
+    private static DomainEventBus eventBus;
     private static Station otherStation;
     private static FieldSuggestionRepository suggestions;
     private static Station station;
@@ -64,6 +75,7 @@ class FieldSuggestionServiceTest extends RepositoryTestBase {
         var backend = localStorage();
         storage = new StorageService(new StorageBackendResolver(backend), backend);
         suggestions = new FieldSuggestionRepository();
+        eventBus = mock(DomainEventBus.class);
         service = new FieldSuggestionService(
                 suggestions,
                 stationMemberRepo,
@@ -73,7 +85,9 @@ class FieldSuggestionServiceTest extends RepositoryTestBase {
                 newDocumentIntake(),
                 storage,
                 newDocumentService(storage),
-                new ModuleAvailability(stationRepo, clusterRepo));
+                new ModuleAvailability(stationRepo, clusterRepo),
+                eventBus,
+                memberIdentityFactory);
 
         station = stationRepo.create("Field Suggestion Station");
         otherStation = stationRepo.create("Field Suggestion Other Station");
@@ -226,6 +240,75 @@ class FieldSuggestionServiceTest extends RepositoryTestBase {
 
         assertTrue(suggestions.findFile(first.id()).isEmpty());
         assertTrue(bytesOf(first.id()).isEmpty());
+    }
+
+    @Test
+    void theDecidersAreAskedOnceAndTheMemberLearnsTheOutcome() {
+        var member = member("announced");
+        var suggestion = service.suggest(session(member), member.id(), juleica.id(), "\"2027-01-01\"", null, null);
+        verify(eventBus).publish(new FieldAnswerSuggested(station.id(), member.id(), juleica.id(), member.id()));
+
+        service.deny(session(editor, StationPermission.MEMBER_EDIT), suggestion.id(), "Datum fehlt");
+        verify(eventBus)
+                .publish(new FieldSuggestionDecided(
+                        station.id(), member.id(), juleica.id(), member.id(), false, "Datum fehlt"));
+
+        var second = service.suggest(session(member), member.id(), juleica.id(), "\"2027-02-01\"", null, null);
+        service.approve(session(editor, StationPermission.MEMBER_EDIT), second.id());
+        verify(eventBus)
+                .publish(new FieldSuggestionDecided(station.id(), member.id(), juleica.id(), member.id(), true, null));
+    }
+
+    @Test
+    void aCorrectionAsksTheDecidersNothingNew() {
+        var member = member("corrected");
+        service.suggest(session(member), member.id(), juleica.id(), "\"2027-01-01\"", null, null);
+        service.suggest(session(member), member.id(), juleica.id(), "\"2027-01-02\"", null, null);
+
+        verify(eventBus, times(1))
+                .publish(argThat(event ->
+                        event instanceof FieldAnswerSuggested suggested && suggested.memberId() == member.id()));
+    }
+
+    @Test
+    void aRefusedApprovalAnnouncesNothing() {
+        var member = member("quiet");
+        var field = askedOf("Quiet " + member.id(), "{\"suggestable\": true}", true);
+        var suggestion = service.suggest(session(member), member.id(), field.id(), "\"x\"", null, null);
+        profileFieldRepo.unassignRole(field.id(), ProfileFieldScope.MEMBER);
+
+        assertRefused(
+                MemberRefusal.FIELD_SUGGESTION_CANNOT_BE_WRITTEN,
+                () -> service.approve(session(editor, StationPermission.MEMBER_EDIT), suggestion.id()));
+        verify(eventBus, never())
+                .publish(argThat(
+                        event -> event instanceof FieldSuggestionDecided decided && decided.memberId() == member.id()));
+    }
+
+    @Test
+    void theViewsShowTheAnswerASuggestionWouldReplace() {
+        var member = member("viewed");
+        profileFieldService.setValues(
+                member.id(),
+                List.of(new FieldValueEntry(juleica.id(), "\"2026-01-01\"")),
+                editor.id(),
+                ProfileWriter.station(true));
+        var suggestion = service.suggest(session(member), member.id(), juleica.id(), "\"2027-01-01\"", "neu", scan());
+
+        var own = service.openViewsOf(session(member), member.id());
+        assertEquals(1, own.size());
+        assertFalse(own.getFirst().decidable());
+        assertEquals("karte.pdf", own.getFirst().fileName());
+
+        var decided = service.decidableViews(session(editor, StationPermission.MEMBER_EDIT)).stream()
+                .filter(view -> view.id() == suggestion.id())
+                .findFirst()
+                .orElseThrow();
+        assertTrue(decided.decidable());
+        assertEquals("Juleica", decided.fieldName());
+        assertTrue(decided.currentValue().contains("2026-01-01"));
+        assertEquals("neu", decided.note());
+        assertTrue(service.openViewsOf(session(stranger), member.id()).isEmpty());
     }
 
     @Test

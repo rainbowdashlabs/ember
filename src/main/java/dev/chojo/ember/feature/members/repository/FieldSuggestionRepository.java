@@ -5,14 +5,18 @@
  */
 package dev.chojo.ember.feature.members.repository;
 
+import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import dev.chojo.ember.feature.members.entity.FieldSuggestion;
 import dev.chojo.ember.feature.members.entity.FieldSuggestionFile;
 import dev.chojo.ember.feature.members.entity.FieldSuggestionOutcome;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
@@ -215,6 +219,24 @@ public class FieldSuggestionRepository {
                 .single(call().bind("suggestion_id", suggestionId))
                 .map(FieldSuggestionFile.map())
                 .first();
+    }
+
+    /**
+     * The documents of several suggestions at once, for a list of them.
+     *
+     * @param suggestionIds the suggestions
+     * @return the documents by suggestion id; a suggestion without one is missing
+     */
+    public Map<Integer, FieldSuggestionFile> findFiles(Collection<Integer> suggestionIds) {
+        if (suggestionIds.isEmpty()) return Map.of();
+        return query("""
+                SELECT %s FROM profile_field_suggestion_file
+                WHERE suggestion_id = ANY(:ids);""", FieldSuggestionFile.COLUMNS)
+                .single(call().bind("ids", List.copyOf(suggestionIds), PostgreSqlTypes.INTEGER))
+                .map(FieldSuggestionFile.map())
+                .all()
+                .stream()
+                .collect(Collectors.toMap(FieldSuggestionFile::suggestionId, file -> file));
     }
 
     /**

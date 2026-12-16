@@ -5,10 +5,14 @@
  */
 package dev.chojo.ember.feature.members.service;
 
+import dev.chojo.ember.api.MemberIdentity;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.DocumentRefusal;
 import dev.chojo.ember.api.refusal.MemberRefusal;
+import dev.chojo.ember.event.DomainEventBus;
+import dev.chojo.ember.event.events.FieldAnswerSuggested;
+import dev.chojo.ember.event.events.FieldSuggestionDecided;
 import dev.chojo.ember.feature.documents.entity.Uploader;
 import dev.chojo.ember.feature.documents.service.DocumentIntake;
 import dev.chojo.ember.feature.documents.service.DocumentService;
@@ -17,7 +21,9 @@ import dev.chojo.ember.feature.members.entity.FieldOrigin;
 import dev.chojo.ember.feature.members.entity.FieldSuggestion;
 import dev.chojo.ember.feature.members.entity.FieldSuggestionFile;
 import dev.chojo.ember.feature.members.entity.FieldSuggestionOutcome;
+import dev.chojo.ember.feature.members.entity.FieldSuggestionView;
 import dev.chojo.ember.feature.members.entity.FieldValueEntry;
+import dev.chojo.ember.feature.members.entity.ProfileField;
 import dev.chojo.ember.feature.members.entity.ProfileWriter;
 import dev.chojo.ember.feature.members.repository.FieldSuggestionRepository;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
@@ -35,10 +41,13 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import static org.slf4j.LoggerFactory.getLogger;
 
@@ -63,7 +72,8 @@ import static org.slf4j.LoggerFactory.getLogger;
  *
  * <p>A suggestion may carry one document. It is kept in the station's storage while the suggestion is open,
  * filed among the member's documents once it is approved where the station keeps documents, and deleted
- * otherwise. A newer suggestion for the same answer closes the open one as replaced, document and all.
+ * otherwise. A newer suggestion for the same answer closes the open one as replaced, document and all; the
+ * people deciding are told of the first one only, since a correction asks them nothing new.
  */
 @Singleton
 public class FieldSuggestionService {
@@ -88,6 +98,8 @@ public class FieldSuggestionService {
     private final StorageService storage;
     private final DocumentService documents;
     private final ModuleAvailability modules;
+    private final DomainEventBus eventBus;
+    private final MemberIdentityFactory identities;
 
     @Inject
     public FieldSuggestionService(
@@ -99,7 +111,9 @@ public class FieldSuggestionService {
             DocumentIntake intake,
             StorageService storage,
             DocumentService documents,
-            ModuleAvailability modules) {
+            ModuleAvailability modules,
+            DomainEventBus eventBus,
+            MemberIdentityFactory identities) {
         this.suggestions = suggestions;
         this.members = members;
         this.profileFields = profileFields;
@@ -109,6 +123,8 @@ public class FieldSuggestionService {
         this.storage = storage;
         this.documents = documents;
         this.modules = modules;
+        this.eventBus = eventBus;
+        this.identities = identities;
     }
 
     /**
@@ -147,12 +163,17 @@ public class FieldSuggestionService {
         var scope = scopeOf(session);
         var created = Transactions.call(() -> {
             suggestions.lockAnswersOf(memberId);
-            suggestions.closeOpen(fieldId, memberId).ifPresent(replaced -> dropFile(scope, replaced));
+            var replaced = suggestions.closeOpen(fieldId, memberId);
+            replaced.ifPresent(id -> dropFile(scope, id));
             var suggestion = suggestions.suggest(
                     fieldId, memberId, value, kept, session.member().id());
             if (upload != null) {
                 suggestions.putFile(suggestion.id(), upload.fileName(), mimeTypeOf(upload), upload.data().length);
                 storage.store(scope, CATEGORY, contentKey(suggestion.id()), upload.data(), mimeTypeOf(upload));
+            }
+            if (replaced.isEmpty()) {
+                Transactions.afterCommit(() -> eventBus.publish(new FieldAnswerSuggested(
+                        session.stationId(), memberId, fieldId, session.member().id())));
             }
             return suggestion;
         });
@@ -196,6 +217,17 @@ public class FieldSuggestionService {
     }
 
     /**
+     * An open suggestion by its id, wherever it is; whether the reader reaches it is decided by every method
+     * taking a session.
+     *
+     * @param suggestionId the suggestion
+     * @return the suggestion, or empty where none is open under that id
+     */
+    public Optional<FieldSuggestion> findOpen(int suggestionId) {
+        return suggestions.findOpenById(suggestionId);
+    }
+
+    /**
      * The open suggestions at the session's station the reader may decide, oldest first.
      *
      * @param session the reader
@@ -219,6 +251,85 @@ public class FieldSuggestionService {
                                 memberId -> fieldAccess.caredFieldIdsAskedOf(reader, memberId, true))
                         .contains(suggestion.fieldId()))
                 .toList();
+    }
+
+    /**
+     * The open suggestions the reader may decide, as the list of open decisions shows them.
+     *
+     * @param session the reader
+     * @return the suggestions, oldest first
+     */
+    public List<FieldSuggestionView> decidableViews(StationSession session) {
+        return viewsOf(decidableBy(session), suggestion -> true);
+    }
+
+    /**
+     * The open suggestions for one member's answers that the reader reaches: every one for the member and whoever
+     * acts for them, the ones they decide for anybody else.
+     *
+     * @param session  the reader
+     * @param memberId the member, already known to be of the session's station
+     * @return the suggestions, oldest first
+     */
+    public List<FieldSuggestionView> openViewsOf(StationSession session, int memberId) {
+        var open = suggestions.findOpenOfMember(memberId);
+        if (open.isEmpty()) return List.of();
+        Predicate<FieldSuggestion> decides = decidesForOneMember(session, memberId);
+        if (!guardians.mayActFor(session.user(), memberId)) {
+            open = open.stream().filter(decides).toList();
+        }
+        return viewsOf(open, decides);
+    }
+
+    /**
+     * Whether the reader decides a suggestion about one member, with what that takes worked out once rather than
+     * per suggestion.
+     */
+    private Predicate<FieldSuggestion> decidesForOneMember(StationSession session, int memberId) {
+        int self = session.member().id();
+        if (session.hasPermission(StationPermission.MEMBER_EDIT)) return suggestion -> !isOwn(suggestion, self);
+        var cared = fieldAccess.caredFieldIdsAskedOf(FieldReader.onMemberScreens(session), memberId, true);
+        return suggestion -> !isOwn(suggestion, self) && cared.contains(suggestion.fieldId());
+    }
+
+    private List<FieldSuggestionView> viewsOf(List<FieldSuggestion> open, Predicate<FieldSuggestion> decides) {
+        if (open.isEmpty()) return List.of();
+        var files = suggestions.findFiles(open.stream().map(FieldSuggestion::id).toList());
+        var answers = new HashMap<Integer, Map<Integer, String>>();
+        var fieldsById = new HashMap<Integer, Optional<ProfileField>>();
+        var people = new HashMap<Integer, MemberIdentity>();
+        var views = new ArrayList<FieldSuggestionView>();
+        for (FieldSuggestion suggestion : open) {
+            var field = fieldsById.computeIfAbsent(suggestion.fieldId(), profileFields::findById);
+            if (field.isEmpty()) continue;
+            var current = answers.computeIfAbsent(suggestion.memberId(), this::stationAnswersOf);
+            var file = Optional.ofNullable(files.get(suggestion.id()));
+            Integer suggestedBy = suggestion.suggestedBy();
+            views.add(new FieldSuggestionView(
+                    suggestion.id(),
+                    people.computeIfAbsent(suggestion.memberId(), identities::fromMemberId),
+                    suggestion.fieldId(),
+                    field.get().name(),
+                    field.get().fieldType(),
+                    current.get(suggestion.fieldId()),
+                    suggestion.value(),
+                    suggestion.note(),
+                    suggestion.suggestedAt(),
+                    suggestedBy == null ? null : people.computeIfAbsent(suggestedBy, identities::fromMemberId),
+                    file.map(FieldSuggestionFile::fileName).orElse(null),
+                    file.map(FieldSuggestionFile::mimeType).orElse(null),
+                    decides.test(suggestion)));
+        }
+        return views;
+    }
+
+    private Map<Integer, String> stationAnswersOf(int memberId) {
+        var answers = new HashMap<Integer, String>();
+        for (var value : profileFields.findValues(memberId)) {
+            if (value.origin() == FieldOrigin.STATION && value.value() != null)
+                answers.put(value.fieldId(), value.value());
+        }
+        return answers;
     }
 
     /**
@@ -261,6 +372,7 @@ public class FieldSuggestionService {
                     List.of(new FieldValueEntry(suggestion.fieldId(), suggestion.value(), FieldOrigin.STATION)),
                     session.member().id(),
                     writer);
+            Transactions.afterCommit(() -> eventBus.publish(decided(session, suggestion, true, null)));
         });
         suggestions.findFile(suggestionId).ifPresent(file -> fileWithTheMember(session, suggestion, file));
         log.info(
@@ -281,7 +393,7 @@ public class FieldSuggestionService {
         if (given != null && given.length() > MAX_TEXT_LENGTH) {
             throw MemberRefusal.FIELD_SUGGESTION_REASON_TOO_LONG.raise();
         }
-        requireDecidable(session, suggestionId);
+        var suggestion = requireDecidable(session, suggestionId);
         var scope = scopeOf(session);
         Transactions.run(() -> {
             if (!suggestions.decide(
@@ -292,6 +404,7 @@ public class FieldSuggestionService {
                 throw MemberRefusal.FIELD_SUGGESTION_NOT_OPEN.raise();
             }
             dropFile(scope, suggestionId);
+            Transactions.afterCommit(() -> eventBus.publish(decided(session, suggestion, false, given)));
         });
         log.info(
                 "Suggestion denied: suggestion={}, by={}",
@@ -380,6 +493,17 @@ public class FieldSuggestionService {
                         && field.id() == suggestion.fieldId()
                         && ProfileAnswers.writable(field, writer));
         if (!writable) throw MemberRefusal.FIELD_SUGGESTION_CANNOT_BE_WRITTEN.raise();
+    }
+
+    private static FieldSuggestionDecided decided(
+            StationSession session, FieldSuggestion suggestion, boolean approved, @Nullable String reason) {
+        return new FieldSuggestionDecided(
+                session.stationId(),
+                suggestion.memberId(),
+                suggestion.fieldId(),
+                suggestion.suggestedBy(),
+                approved,
+                reason);
     }
 
     private static boolean isOwn(FieldSuggestion suggestion, int self) {
