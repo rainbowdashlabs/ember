@@ -8,7 +8,7 @@ import {flushPromises} from '@vue/test-utils'
 import {mountSuspended} from '@nuxt/test-utils/runtime'
 import FieldModal from './FieldModal.vue'
 import {FieldCareAccess, FieldType} from '@/api/generated/schema'
-import type {EditableField} from '@/api/profileFields'
+import type {EditableField, EditableFieldRequest, FieldSettings} from '@/api/profileFields'
 
 const calls = vi.hoisted(() => ({getCaretakers: vi.fn()}))
 vi.mock('@/api/profileFields', async (original) => ({
@@ -81,5 +81,46 @@ describe('FieldModal caretakers', () => {
         expect(calls.getCaretakers).not.toHaveBeenCalled()
         expect(wrapper.findComponent(CaretakersStub).exists()).toBe(false)
         expect((await save(wrapper))[1]).toBeUndefined()
+    })
+})
+
+function savedConfig(emitted: unknown[]): FieldSettings {
+    return (emitted[0] as EditableFieldRequest).config ?? {}
+}
+
+describe('FieldModal suggestions', () => {
+    beforeEach(() => calls.getCaretakers.mockResolvedValue([]))
+
+    const readOnlyJuleica = {...juleica, readonly: true} as EditableField
+
+    it('offers suggestions only on a read-only question', async () => {
+        expect((await openOn(juleica)).find('[data-testid="field-suggestion-settings"]').exists()).toBe(false)
+        expect((await openOn(readOnlyJuleica)).find('[data-testid="field-suggestion-settings"]').exists()).toBe(true)
+    })
+
+    it('saves suggestions with a required document and its hint', async () => {
+        const wrapper = await openOn(readOnlyJuleica)
+
+        await wrapper.get('[data-testid="field-suggestable"]').trigger('click')
+        await wrapper.get('[data-testid="field-suggestion-document-required"]').trigger('click')
+        await wrapper.get('[data-testid="field-suggestion-document-hint"]').setValue('  Vorder- und Rückseite ')
+
+        expect(savedConfig(await save(wrapper))).toMatchObject({
+            suggestable: true,
+            suggestionDocumentRequired: true,
+            suggestionDocumentHint: 'Vorder- und Rückseite',
+        })
+    })
+
+    it('drops the suggestion settings once the question is writable again', async () => {
+        const wrapper = await openOn({
+            ...readOnlyJuleica,
+            config: {suggestable: true, suggestionDocumentRequired: true},
+        } as unknown as EditableField)
+        wrapper.findComponent({name: 'BehaviorToggles'}).vm.$emit('update:readonly', false)
+
+        const config = savedConfig(await save(wrapper))
+        expect(config.suggestable).toBeUndefined()
+        expect(config.suggestionDocumentRequired).toBeUndefined()
     })
 })

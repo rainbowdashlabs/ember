@@ -36,6 +36,7 @@ const port: FieldsPort = {
   listGroups: () => memberGroups.listGroups(),
   stationReadonly: false,
   setCaretakers: (fieldId, caretakers) => profileFields.setCaretakers(fieldId, caretakers),
+  suggestions: true,
 }
 
 const config = useFieldsConfig(port)

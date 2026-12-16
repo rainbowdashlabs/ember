@@ -87907,6 +87907,7 @@ export interface components {
             readonlyOverride?: boolean | null;
             requiredOverride?: boolean | null;
             role?: components["schemas"]["ProfileFieldScope"] | null;
+            suggestableOverride?: boolean | null;
             widthOverride?: string | null;
         };
         AssignRequest: {
@@ -99018,6 +99019,7 @@ export interface components {
             readonlyOverride: boolean | null;
             requiredOverride: boolean | null;
             role: components["schemas"]["ProfileFieldScope"] | null;
+            suggestableOverride: boolean | null;
             targetKind: components["schemas"]["ProfileFieldTarget"];
             widthOverride: string | null;
         };
@@ -99076,6 +99078,9 @@ export interface components {
             sourceField: string | null;
             /** Format: int32 */
             sourceFieldId: number | null;
+            suggestable: boolean | null;
+            suggestionDocumentHint: string | null;
+            suggestionDocumentRequired: boolean | null;
             /** Format: int32 */
             warnFromDays: number | null;
         };

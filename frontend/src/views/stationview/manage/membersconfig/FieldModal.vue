@@ -20,6 +20,7 @@ import FieldSetField from './fieldmodal/FieldSetField.vue'
 import FieldCaretakers from './fieldmodal/FieldCaretakers.vue'
 import {sameCaretakers} from './fieldmodal/caretakers'
 import BehaviorToggles from './fieldmodal/BehaviorToggles.vue'
+import SuggestionSettings from './fieldmodal/SuggestionSettings.vue'
 import ModalActions from './fieldmodal/ModalActions.vue'
 import WidthField from '@/components/profilefields/WidthField.vue'
 import {
@@ -28,13 +29,14 @@ import {
 } from '@/api/profileFields'
 import GenderPronounsEditor from './fieldmodal/GenderPronounsEditor.vue'
 import {loadPronounOffer, type GenderPronouns, type PronounOffer} from './fieldmodal/genderPronouns'
-import {holdsValue as typeHoldsValue, isChoiceType, isDateType} from '@/api/fieldTypes'
+import {holdsValue as typeHoldsValue, isChoiceType, isDateType, namesMembers} from '@/api/fieldTypes'
 import {FieldType, type FieldSet} from '@/api/generated/schema'
 import {
     defaultAsText, TODAY, typedDefault,
     type QuestionSetting, type QuestionSettingsModel,
 } from '@/components/input/questionsettings/questionSettings'
 import {FieldWidths} from '@/components/profilefields/fieldLayout'
+import {useFieldsCapabilities} from '@/composables/useFieldsConfig'
 import {expiryConfigOf, expirySettingsOf, type ExpirySettings} from '@/util/expiry'
 
 /**
@@ -93,6 +95,9 @@ const fieldDescription = ref('')
 const fieldRequired = ref(false)
 const fieldReadonly = ref(false)
 const fieldNotifyOnChange = ref(false)
+const fieldSuggestable = ref(false)
+const fieldSuggestionDocumentRequired = ref(false)
+const fieldSuggestionDocumentHint = ref('')
 const fieldOverview = ref(false)
 const fieldSettings = ref<QuestionSettingsModel>({})
 const fieldAgeSourceId = ref<number | null>(null)
@@ -133,6 +138,11 @@ const isSpacer = computed(() => fieldType.value === FieldType.SPACER)
  */
 const isCalculated = computed(() => fieldType.value === FieldType.AGE)
 
+const capabilities = useFieldsCapabilities()
+
+const takesSuggestions = computed(() =>
+    capabilities.suggestions && fieldReadonly.value && !isCalculated.value && !namesMembers(fieldType.value))
+
 /**
  * What of the shared settings this question offers. A certificate that runs out on the day it is
  * entered is never what anybody means, so an expiry date starts empty.
@@ -161,6 +171,9 @@ watch(modelValue, (open) => {
   fieldShownIf.value = f?.shownIfFieldId ?? null
   fieldSetId.value = f?.fieldSetId ?? null
   fieldNotifyOnChange.value = !!cfg.notifyOnChange
+  fieldSuggestable.value = !!cfg.suggestable
+  fieldSuggestionDocumentRequired.value = !!cfg.suggestionDocumentRequired
+  fieldSuggestionDocumentHint.value = cfg.suggestionDocumentHint ?? ''
   fieldOverview.value = !!cfg.overview
   fieldSettings.value = {
     options: [...(cfg.options ?? [])],
@@ -234,6 +247,7 @@ function buildConfig(): FieldSettings {
   if (fieldDescription.value.trim()) cfg.description = fieldDescription.value.trim()
   if (fieldNotifyOnChange.value) cfg.notifyOnChange = true
   if (fieldOverview.value) cfg.overview = true
+  if (takesSuggestions.value) Object.assign(cfg, suggestionConfig())
   const options = fieldSettings.value.options ?? []
   if (isChoiceType(fieldType.value) && options.length > 0) cfg.options = [...options]
   if (fieldType.value === FieldType.GENDER) cfg.pronouns = fieldPronouns.value
@@ -251,6 +265,16 @@ function buildConfig(): FieldSettings {
     const starting = typedDefault(fieldType.value, fieldSettings.value.defaultValue)
     if (starting !== undefined) cfg.defaultValue = starting
   }
+  return cfg
+}
+
+function suggestionConfig(): FieldSettings {
+  if (!fieldSuggestable.value) return {}
+  const cfg: FieldSettings = {suggestable: true}
+  if (!fieldSuggestionDocumentRequired.value) return cfg
+  cfg.suggestionDocumentRequired = true
+  const hint = fieldSuggestionDocumentHint.value.trim()
+  if (hint) cfg.suggestionDocumentHint = hint
   return cfg
 }
 
@@ -296,6 +320,10 @@ function submit() {
           v-model:keep-on-archive="fieldKeepOnArchive"
           :calculated="isCalculated"
         />
+        <SuggestionSettings v-if="takesSuggestions"
+                            v-model:suggestable="fieldSuggestable"
+                            v-model:document-required="fieldSuggestionDocumentRequired"
+                            v-model:document-hint="fieldSuggestionDocumentHint"/>
         <ShownIfField v-model="fieldShownIf" :condition-fields="conditionFields" :field-id="field?.id ?? null"
                       :set-id="fieldSetId"/>
         <WidthField v-model="fieldWidth"/>

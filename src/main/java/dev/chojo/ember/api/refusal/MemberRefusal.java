@@ -1016,7 +1016,10 @@ public enum MemberRefusal implements Refusal {
     RULE_TAG_HANDED_OUT(
             275,
             HttpStatus.CONFLICT,
-            "This tag is given to people on joining, so it cannot take its members from a rule");
+            "This tag is given to people on joining, so it cannot take its members from a rule"),
+
+    /** A field's hint on which document a suggested answer needs, longer than a form can show. */
+    FIELD_SUGGESTION_HINT_TOO_LONG(276, HttpStatus.BAD_REQUEST, "The hint on the document is too long");
 
     private final Definition definition;
 

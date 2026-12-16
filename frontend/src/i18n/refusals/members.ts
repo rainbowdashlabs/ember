@@ -312,4 +312,5 @@ export default {
     'M-273': 'Du darfst nur die Antworten auf Felder ändern, die eine deiner Gruppen betreut. Es wurde nichts gespeichert',
     'M-274': 'Du kannst einer Gruppe nur so viel Zugriff auf ein Feld geben, wie du selbst hast: Lesen braucht „Mitglieder einsehen“, Bearbeiten „Mitglieder bearbeiten“. Es wurde nichts gespeichert',
     'M-275': 'Dieses Tag wird beim Beitritt vergeben und kann seine Mitglieder deshalb nicht aus einer Regel nehmen',
+    'M-276': 'Der Hinweis auf das Dokument ist zu lang, er darf höchstens 500 Zeichen haben',
 }

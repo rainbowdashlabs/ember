@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:18ac3ad2f481611be83166174e420f2aca7ca64458728bff8d2d7968b0cdf47d",
-  "generatedAt": "2026-12-12T00:25:40Z",
+  "schemaHash": "sha256:1e29d130f95e0b7e3e26ae97e083c469f1345008221663918d1de0fa09fbd405",
+  "generatedAt": "2026-12-16T12:19:29Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -35113,7 +35113,7 @@
     "profile_field_assignment": {
       "feature": "members",
       "scope": "STATION",
-      "tableHash": "sha256:1743d93a4186fb574c811db0f10e0d5deb80ccfdbbf32b4dc72a4df555325744",
+      "tableHash": "sha256:c9712eb6dcf8a594644e85710fe413b102629506ea40dbcc8f2011d2d8e9b14c",
       "columns": [
         {
           "name": "id",
@@ -35177,6 +35177,13 @@
           "nullable": true,
           "verified": true,
           "description": "Whether this audience must answer, where that differs from the definition. NULL means the definition decides, which is the normal case."
+        },
+        {
+          "name": "suggestable_override",
+          "type": "bool",
+          "nullable": true,
+          "verified": true,
+          "description": "Whether this audience may suggest a new answer to the field while it is read-only for them, where that differs from the definition. NULL means the definition decides."
         }
       ],
       "foreignKeys": [
@@ -35536,6 +35543,209 @@
         "reason": "Bundle of profile field definitions, not per-member value"
       },
       "description": "A bundle of a station's profile fields that belong together, such as an address. Its fields are put to an audience together and stand together on every form. Dissolving it leaves the fields as they are."
+    },
+    "profile_field_suggestion": {
+      "feature": "members",
+      "scope": "STATION",
+      "tableHash": "sha256:4305a567e439cf18ee6f5a5485f3c7144006c12d133ad13e78131a391ae1a6e6",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Primary key."
+        },
+        {
+          "name": "field_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The station profile field the answer belongs to."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The member whose answer is to change."
+        },
+        {
+          "name": "value",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The suggested answer, as the profile form sends an answer; written through the same path once approved."
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "A note from whoever suggested it, shown to the people deciding; optional."
+        },
+        {
+          "name": "suggested_by",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The member who suggested it, the member themselves or a guardian; null once that member is gone."
+        },
+        {
+          "name": "suggested_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When it was suggested."
+        },
+        {
+          "name": "decided_by",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The member who approved or denied it; null while open, for a withdrawal or replacement, and once that member is gone."
+        },
+        {
+          "name": "decided_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When it was approved, denied, withdrawn or replaced; null while it is open."
+        },
+        {
+          "name": "outcome",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "APPROVED, DENIED, WITHDRAWN, or REPLACED by a newer suggestion for the same answer; null while the suggestion is open."
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Why a suggestion was denied, shown to the member in the notification; optional."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "decided_by",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "field_id",
+          "refTable": "profile_field",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "suggested_by",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "Open and decided suggestions go with the members whose answers they are about, like the history of those answers."
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          },
+          {
+            "type": "MEMBER_ID",
+            "column": "suggested_by"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "CASCADE",
+            "reason": "FK ON DELETE CASCADE on member delete"
+          },
+          {
+            "column": "suggested_by",
+            "strategy": "ANONYMIZE",
+            "reason": "FK ON DELETE SET NULL keeps the suggestion and drops who made it"
+          },
+          {
+            "column": "decided_by",
+            "strategy": "ANONYMIZE",
+            "reason": "FK ON DELETE SET NULL keeps the decision and drops who made it"
+          }
+        ]
+      },
+      "description": "A new answer to a read-only profile field, suggested by the member or their guardian and waiting for somebody who writes that field. The answer only changes once a suggestion is approved; a newer suggestion closes the open one as replaced, so nobody approves a value they did not see."
+    },
+    "profile_field_suggestion_file": {
+      "feature": "members",
+      "scope": "STATION",
+      "tableHash": "sha256:2982794357a91b9fc5efb0cca817f63772da4675a853cdeec7986be02e7e6f9c",
+      "columns": [
+        {
+          "name": "suggestion_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The suggestion the document belongs to."
+        },
+        {
+          "name": "file_name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The name the file arrived under."
+        },
+        {
+          "name": "mime_type",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The type the file is kept as."
+        },
+        {
+          "name": "size_bytes",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The size of the file in bytes."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "suggestion_id",
+          "refTable": "profile_field_suggestion",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Names no member or account; the member reads the document through the suggestion it belongs to"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Names no member or account; it goes with its suggestion, which goes with the member"
+      },
+      "description": "The document handed in with an open suggestion, such as a scan of a renewed card. Filed among the member's documents once the suggestion is approved, deleted otherwise."
     },
     "profile_field_value": {
       "feature": "members",

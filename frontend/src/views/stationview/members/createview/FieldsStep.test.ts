@@ -12,6 +12,7 @@ const NO_SETTINGS: ProfileFieldConfig = {
     ageMode: null, computed: false, defaultValue: null, description: null, notifyOnChange: false, options: null,
     overview: false, reminderDays: null, remindManagement: null, remindCaretakers: null, remindMember: null, repeatEveryDays: null,
     showAge: null, sourceField: null, sourceFieldId: null, warnFromDays: null, pronouns: null,
+    suggestable: null, suggestionDocumentRequired: null, suggestionDocumentHint: null,
 }
 
 function question(id: number, name: string, fieldType: FieldType, required = false): ProfileField {

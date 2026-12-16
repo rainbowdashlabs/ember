@@ -80,6 +80,8 @@ export interface FieldsPort {
      * questions; an association leaves it out.
      */
     setCaretakers?: (fieldId: number, caretakers: Caretaker[]) => Promise<unknown>
+    /** Whether members may suggest answers to this owner's read-only questions, which only a station's take. */
+    suggestions?: boolean
 }
 
 /**
@@ -163,6 +165,8 @@ export interface FieldsCapabilities {
     types: readonly FieldType[]
     /** Whether a question here can be put to a group of members, which only a station's can. */
     groups: boolean
+    /** Whether members may suggest answers to a read-only question here, which only a station's take. */
+    suggestions: boolean
 }
 
 const FIELDS_CAPABILITIES: InjectionKey<FieldsCapabilities> = Symbol('fieldsCapabilities')
@@ -172,6 +176,7 @@ const STATION_CAPABILITIES: FieldsCapabilities = {
     writability: false,
     types: OfferedFieldTypes.PROFILE,
     groups: true,
+    suggestions: true,
 }
 
 export function useFieldsCapabilities(): FieldsCapabilities {
@@ -198,6 +203,7 @@ export function useFieldsConfig(port: FieldsPort) {
         writability: port.stationReadonly,
         types: port.types,
         groups: !!port.listGroups,
+        suggestions: !!port.suggestions,
     })
 
     const allFields = ref<EditableField[]>([])
@@ -537,6 +543,7 @@ export function useFieldsConfig(port: FieldsPort) {
             widthOverride: audience.assignment.widthOverride,
             readonlyOverride: audience.assignment.readonlyOverride,
             requiredOverride: audience.assignment.requiredOverride,
+            suggestableOverride: audience.assignment.suggestableOverride,
             ...patch,
         })
     }
@@ -726,6 +733,7 @@ export function useFieldsConfig(port: FieldsPort) {
             widthOverride: width,
             readonlyOverride: assignment.readonlyOverride,
             requiredOverride: assignment.requiredOverride,
+            suggestableOverride: assignment.suggestableOverride,
         })
     }
 

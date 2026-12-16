@@ -5784,6 +5784,17 @@ export default {
         shownIfOutsideGroup: '{name} (außerhalb der Gruppe)',
         shownIfOutsideGroupHint: 'Diese Bedingung steht außerhalb der Feldgruppe. Wähle eine Frage derselben Gruppe oder „Immer anzeigen“, sonst wird das Speichern abgelehnt.',
         shownIfBadge: 'Nur bei {name}',
+        suggestions: {
+            suggestable: 'Änderung vorschlagen',
+            suggestableHint: 'Mitglieder und ihre Erziehungsberechtigten können für dieses schreibgeschützte Feld eine '
+                + 'neue Antwort vorschlagen. Wer das Feld bearbeiten darf, nimmt den Vorschlag an oder lehnt ihn ab.',
+            documentRequired: 'Dokument erforderlich',
+            documentRequiredHint: 'Ein Vorschlag lässt sich nur mit einem angehängten Dokument abschicken, zum Beispiel '
+                + 'einem Scan des neuen Ausweises.',
+            documentHint: 'Welches Dokument?',
+            documentHintHelp: 'Erscheint beim Vorschlagen über dem Dateifeld.',
+            documentHintPlaceholder: 'z. B. Kopie der neuen Juleica-Karte, Vorder- und Rückseite',
+        },
         caretakers: {
             label: 'Betreut von',
             hint: 'Wer in einer dieser Gruppen ist, sieht dieses Feld bei allen Mitgliedern, denen es gestellt wird, und mit Bearbeiten pflegt er es auch. Vom übrigen Profil sieht er nichts.',

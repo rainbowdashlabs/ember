@@ -22,7 +22,7 @@ const ADDRESS_FIELDS = [
 function asked(fieldId: number, role: 'MEMBER' | 'TEAM', position: number): ProfileFieldAssignment {
     return {
         id: fieldId * 10 + position, fieldId, targetKind: 'ROLE', role, groupId: null, position,
-        widthOverride: null, readonlyOverride: null, requiredOverride: null,
+        widthOverride: null, readonlyOverride: null, requiredOverride: null, suggestableOverride: null,
     }
 }
 

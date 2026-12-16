@@ -516,9 +516,27 @@ public class ProfileFieldService {
             @Nullable String widthOverride,
             @Nullable Boolean readonlyOverride,
             @Nullable Boolean requiredOverride) {
+        assignToRole(fieldId, role, position, widthOverride, readonlyOverride, requiredOverride, null);
+    }
+
+    /**
+     * Puts this question to a kind of member, or changes how it is put to them, including whether they may suggest
+     * a new answer where they may only read it.
+     *
+     * @param suggestableOverride whether they may suggest a new answer, null to follow the definition
+     * @see #assignToRole(int, ProfileFieldScope, int, String, Boolean, Boolean)
+     */
+    public void assignToRole(
+            int fieldId,
+            ProfileFieldScope role,
+            int position,
+            @Nullable String widthOverride,
+            @Nullable Boolean readonlyOverride,
+            @Nullable Boolean requiredOverride,
+            @Nullable Boolean suggestableOverride) {
         Transactions.run(() -> {
             profileFieldRepository.assignToRole(
-                    fieldId, role, position, widthOverride, readonlyOverride, requiredOverride);
+                    fieldId, role, position, widthOverride, readonlyOverride, requiredOverride, suggestableOverride);
             Optional<ProfileField> field = profileFieldRepository.findById(fieldId);
             List<Integer> siblings = field.map(this::siblingsOf).orElse(List.of());
             if (!siblings.isEmpty()) {
@@ -551,10 +569,28 @@ public class ProfileFieldService {
             @Nullable String widthOverride,
             @Nullable Boolean readonlyOverride,
             @Nullable Boolean requiredOverride) {
+        assignToGroup(fieldId, groupId, position, widthOverride, readonlyOverride, requiredOverride, null);
+    }
+
+    /**
+     * Puts this question to one of the station's groups, or changes how it is put to them, including whether they may suggest
+     * a new answer where they may only read it.
+     *
+     * @param suggestableOverride whether they may suggest a new answer, null to follow the definition
+     * @see #assignToGroup(int, int, int, String, Boolean, Boolean)
+     */
+    public void assignToGroup(
+            int fieldId,
+            int groupId,
+            int position,
+            @Nullable String widthOverride,
+            @Nullable Boolean readonlyOverride,
+            @Nullable Boolean requiredOverride,
+            @Nullable Boolean suggestableOverride) {
         Transactions.run(() -> {
             requireGroupOfTheFieldsStation(fieldId, groupId);
             profileFieldRepository.assignToGroup(
-                    fieldId, groupId, position, widthOverride, readonlyOverride, requiredOverride);
+                    fieldId, groupId, position, widthOverride, readonlyOverride, requiredOverride, suggestableOverride);
             for (Integer sibling : siblingsOf(fieldId)) {
                 askGroupIfNotYet(sibling, profileFieldRepository.findAssignments(sibling), groupId, position);
             }

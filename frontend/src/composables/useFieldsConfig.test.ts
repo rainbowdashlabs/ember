@@ -19,7 +19,7 @@ function field(id: number, name: string, fieldType: FieldType = FieldType.BIRTH_
 function askedOf(id: number, fieldId: number, role: ProfileFieldScope, position = 0): ProfileFieldAssignment {
   return {
     id, fieldId, targetKind: 'ROLE', role, groupId: null, position,
-    widthOverride: null, readonlyOverride: null, requiredOverride: null,
+    widthOverride: null, readonlyOverride: null, requiredOverride: null, suggestableOverride: null,
   }
 }
 

@@ -70892,6 +70892,9 @@
           },
           "requiredOverride" : {
             "type" : [ "boolean", "null" ]
+          },
+          "suggestableOverride" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },
@@ -103172,9 +103175,12 @@
           },
           "requiredOverride" : {
             "type" : [ "boolean", "null" ]
+          },
+          "suggestableOverride" : {
+            "type" : [ "boolean", "null" ]
           }
         },
-        "required" : [ "id", "fieldId", "targetKind", "role", "groupId", "position", "widthOverride", "readonlyOverride", "requiredOverride" ]
+        "required" : [ "id", "fieldId", "targetKind", "role", "groupId", "position", "widthOverride", "readonlyOverride", "requiredOverride", "suggestableOverride" ]
       },
       "ProfileFieldChange" : {
         "type" : "object",
@@ -103318,6 +103324,15 @@
           "remindCaretakers" : {
             "type" : [ "boolean", "null" ]
           },
+          "suggestable" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "suggestionDocumentRequired" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "suggestionDocumentHint" : {
+            "type" : [ "string", "null" ]
+          },
           "pronouns" : {
             "type" : [ "object", "null" ],
             "additionalProperties" : {
@@ -103328,7 +103343,7 @@
             }
           }
         },
-        "required" : [ "description", "notifyOnChange", "overview", "options", "defaultValue", "computed", "sourceField", "sourceFieldId", "ageMode", "showAge", "warnFromDays", "reminderDays", "repeatEveryDays", "remindMember", "remindManagement", "remindCaretakers", "pronouns" ]
+        "required" : [ "description", "notifyOnChange", "overview", "options", "defaultValue", "computed", "sourceField", "sourceFieldId", "ageMode", "showAge", "warnFromDays", "reminderDays", "repeatEveryDays", "remindMember", "remindManagement", "remindCaretakers", "suggestable", "suggestionDocumentRequired", "suggestionDocumentHint", "pronouns" ]
       },
       "ProfileFieldRequest" : {
         "type" : "object",
