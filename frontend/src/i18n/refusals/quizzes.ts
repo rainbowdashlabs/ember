@@ -155,4 +155,6 @@ export default {
     'Q-130': 'Keine der gewählten Fragen lässt sich von selbst bewerten, deshalb wurde nichts gestartet.',
     'Q-131': 'Eine Frage läuft 5 bis 300 Sekunden, deshalb wurde nichts gestartet.',
     'Q-132': 'Diese Frage ist schon geschlossen oder wurde auf diesem Gerät schon beantwortet.',
+    'Q-133': 'Dieser Versuch ist noch nicht bewertet, deshalb gibt es noch kein Ergebnis.',
+    'Q-134': 'Dieses Ergebnis gehört niemandem, für den du zuständig bist.',
 }

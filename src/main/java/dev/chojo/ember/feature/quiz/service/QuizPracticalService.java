@@ -560,5 +560,12 @@ public class QuizPracticalService {
             @Nullable Double max,
             boolean practicalOpen,
             @Nullable Boolean passed,
-            @Nullable Integer offeredEntry) {}
+            @Nullable Integer offeredEntry) {
+
+        /** The result without a run entry to count, for the person it belongs to, who does not link entries. */
+        public CombinedResult withoutOffer() {
+            return new CombinedResult(
+                    theory, theoryMax, theoryGraded, practical, practicalMax, total, max, practicalOpen, passed, null);
+        }
+    }
 }

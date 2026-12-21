@@ -60824,6 +60824,60 @@
         }
       }
     },
+    "/api/v1/quiz/results" : {
+      "get" : {
+        "summary" : "The graded test results of the reader, or of a member they look after, the latest first",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/QuizResultSummary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "memberId",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/quiz/results/{attemptId}" : {
+      "get" : {
+        "summary" : "One graded test result with its questions, the answers given and the solutions",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizResultDetail"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "attemptId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/quiz/runs/{id}/attempts" : {
       "get" : {
         "responses" : {
@@ -105971,6 +106025,67 @@
       "QuizReportSource" : {
         "type" : "string",
         "enum" : [ "MEMBER", "AI" ]
+      },
+      "QuizResultDetail" : {
+        "type" : "object",
+        "properties" : {
+          "attempt" : {
+            "$ref" : "#/components/schemas/QuizTestAttempt"
+          },
+          "testTitle" : {
+            "type" : "string"
+          },
+          "result" : {
+            "$ref" : "#/components/schemas/CombinedResult"
+          },
+          "places" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuizTestAttemptQuestion"
+            }
+          },
+          "answers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuizTestAnswer"
+            }
+          },
+          "questions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuizQuestion"
+            }
+          },
+          "orders" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuestionOrder"
+            }
+          },
+          "changedQuestionIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        },
+        "required" : [ "attempt", "testTitle", "result", "places", "answers", "questions", "orders", "changedQuestionIds" ]
+      },
+      "QuizResultSummary" : {
+        "type" : "object",
+        "properties" : {
+          "attempt" : {
+            "$ref" : "#/components/schemas/QuizTestAttempt"
+          },
+          "testTitle" : {
+            "type" : "string"
+          },
+          "result" : {
+            "$ref" : "#/components/schemas/CombinedResult"
+          }
+        },
+        "required" : [ "attempt", "testTitle", "result" ]
       },
       "QuizSectionDetail" : {
         "type" : "object",

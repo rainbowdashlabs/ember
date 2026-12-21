@@ -345,6 +345,40 @@ public class QuizTestRepository {
                 .all();
     }
 
+    /** A member's graded attempts at the station's tests, with each test's title, the latest hand-in first. */
+    public List<GradedAttempt> findGradedAttempts(int memberId, int stationId) {
+        return query("""
+                        SELECT %s, (SELECT title FROM quiz_test t WHERE t.id = quiz_test_attempt.test_id) AS test_title
+                        FROM quiz_test_attempt
+                        WHERE member_id = :member_id
+                          AND status = 'GRADED'
+                          AND test_id IN (SELECT id FROM quiz_test WHERE station_id = :station_id)
+                        ORDER BY submitted_at DESC, id DESC;""", QUIZ_TEST_ATTEMPT_COLUMNS)
+                .single(call().bind("member_id", memberId).bind("station_id", stationId))
+                .map(row -> new GradedAttempt(QuizTestAttempt.map().map(row), row.getString("test_title")))
+                .all();
+    }
+
+    /** The questions of an attempt whose content changed after it was handed in. */
+    public List<Integer> findQuestionsChangedAfterHandIn(int attemptId) {
+        return query("""
+                        SELECT aq.question_id
+                        FROM quiz_test_attempt_question aq
+                        JOIN quiz_test_attempt a ON a.id = aq.attempt_id
+                        JOIN quiz_question q ON q.id = aq.question_id
+                        WHERE aq.attempt_id = :attempt_id AND q.content_changed_at > a.submitted_at
+                        ORDER BY aq.position;""")
+                .single(call().bind("attempt_id", attemptId))
+                .map(row -> row.getInt("question_id"))
+                .all();
+    }
+
+    /**
+     * @param attempt   the graded attempt
+     * @param testTitle the title of its test
+     */
+    public record GradedAttempt(QuizTestAttempt attempt, String testTitle) {}
+
     public Optional<QuizTestAttempt> findAttempt(int testId, int memberId) {
         return query(
                         "SELECT %s FROM quiz_test_attempt WHERE test_id = :test_id AND member_id = :member_id;",

@@ -76206,6 +76206,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The graded test results of the reader, or of a member they look after, the latest first */
+        get: {
+            parameters: {
+                query?: {
+                    memberId?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizResultSummary"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/results/{attemptId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One graded test result with its questions, the answers given and the solutions */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attemptId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizResultDetail"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/runs/{id}/attempts": {
         parameters: {
             query?: never;
@@ -100204,6 +100280,21 @@ export interface components {
         };
         /** @enum {string} */
         QuizReportSource: "MEMBER" | "AI";
+        QuizResultDetail: {
+            answers: components["schemas"]["QuizTestAnswer"][];
+            attempt: components["schemas"]["QuizTestAttempt"];
+            changedQuestionIds: number[];
+            orders: components["schemas"]["QuestionOrder"][];
+            places: components["schemas"]["QuizTestAttemptQuestion"][];
+            questions: components["schemas"]["QuizQuestion"][];
+            result: components["schemas"]["CombinedResult"];
+            testTitle: string;
+        };
+        QuizResultSummary: {
+            attempt: components["schemas"]["QuizTestAttempt"];
+            result: components["schemas"]["CombinedResult"];
+            testTitle: string;
+        };
         QuizSectionDetail: {
             description: string;
             /** Format: int32 */
@@ -106604,6 +106695,8 @@ export type QuizQuestionType = components['schemas']['QuizQuestionType'];
 export type QuizQuestionView = components['schemas']['QuizQuestionView'];
 export type QuizReportRequest = components['schemas']['QuizReportRequest'];
 export type QuizReportSource = components['schemas']['QuizReportSource'];
+export type QuizResultDetail = components['schemas']['QuizResultDetail'];
+export type QuizResultSummary = components['schemas']['QuizResultSummary'];
 export type QuizSectionDetail = components['schemas']['QuizSectionDetail'];
 export type QuizSectionRequest = components['schemas']['QuizSectionRequest'];
 export type QuizSheetBody = components['schemas']['QuizSheetBody'];

@@ -488,7 +488,13 @@ public enum QuizRefusal implements Refusal {
 
     /** An answer to a live quiz question that is not open any more, or that this phone answered already. */
     QUIZ_LIVE_ANSWER_NOT_TAKEN(
-            132, HttpStatus.CONFLICT, "This question is closed or was answered on this device already");
+            132, HttpStatus.CONFLICT, "This question is closed or was answered on this device already"),
+
+    /** A test result asked for while its attempt is not graded, or was opened again. */
+    QUIZ_RESULT_NOT_GRADED(133, HttpStatus.CONFLICT, "This attempt is not graded yet, so it has no result to show"),
+
+    /** A test result of a member who is neither the reader nor in their care. */
+    QUIZ_RESULT_NOT_YOURS(134, HttpStatus.FORBIDDEN, "This result belongs to nobody you look after");
 
     private final Definition definition;
 
