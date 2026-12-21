@@ -93,9 +93,9 @@ aws-s3 = { group = "software.amazon.awssdk", name = "s3", version = "2.60.0" }
 jsoup = { group = "org.jsoup", name = "jsoup", version = "1.24.1" }
 
 # AI SDKs
-openai = { group = "com.openai", name = "openai-java", version = "4.119.0" }
+openai = { group = "com.openai", name = "openai-java", version = "5.0.0" }
 anthropic = { group = "com.anthropic", name = "anthropic-java", version = "3.17.0" }
-google-genai = { group = "com.google.genai", name = "google-genai", version = "1.80.0" }
+google-genai = { group = "com.google.genai", name = "google-genai", version = "2.7.0" }
 
 # CSV
 commons-csv = { group = "org.apache.commons", name = "commons-csv", version = "1.14.1" }
