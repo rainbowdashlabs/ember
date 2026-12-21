@@ -13,7 +13,9 @@ import com.google.genai.types.Content;
 import com.google.genai.types.GenerateContentConfig;
 import com.google.genai.types.Part;
 import com.openai.client.OpenAIClient;
+import com.openai.models.chat.completions.ChatCompletion;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
+import com.openai.models.chat.completions.ChatCompletionMessage;
 import dev.chojo.ember.feature.quiz.entity.AiDifficulty;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
@@ -868,8 +870,7 @@ public class AiService {
                 if ("user".equals(msg.role())) builder.addUserMessage(msg.content());
                 else if ("assistant".equals(msg.role())) builder.addAssistantMessage(msg.content());
             }
-            var completion = client.chat().completions().create(builder.build());
-            return completion.choices().getFirst().message().content().orElse("");
+            return firstReply(client.chat().completions().create(builder.build()));
         } finally {
             client.close();
         }
@@ -915,6 +916,15 @@ public class AiService {
                 .orElse("");
     }
 
+    private static String firstReply(ChatCompletion completion) {
+        return completion.choices().stream()
+                .flatMap(List::stream)
+                .findFirst()
+                .flatMap(ChatCompletion.Choice::message)
+                .flatMap(ChatCompletionMessage::content)
+                .orElse("");
+    }
+
     /**
      * Reads the model's answer as a JSON array of questions, dropping a surrounding markdown fence
      * first, and keeps the questions whose config maps onto the typed config of the question type.
@@ -956,8 +966,7 @@ public class AiService {
                     .addUserMessage(userMessage)
                     .temperature(0.8)
                     .build();
-            var completion = client.chat().completions().create(params);
-            return completion.choices().getFirst().message().content().orElse("");
+            return firstReply(client.chat().completions().create(params));
         } finally {
             client.close();
         }
@@ -966,14 +975,12 @@ public class AiService {
     private List<ModelInfo> fetchOpenAiModels(AiVendor vendor, String apiKey) {
         OpenAIClient client = clients.openAi(vendor, apiKey);
         try {
-            var result = new ArrayList<ModelInfo>();
-            for (var m : client.models().list().data()) {
-                if (isChatModel(vendor, m.id())) {
-                    result.add(new ModelInfo(m.id(), m.id()));
-                }
-            }
-            result.sort(Comparator.comparing(ModelInfo::name));
-            return result;
+            return client.models().list().data().orElse(List.of()).stream()
+                    .flatMap(model -> model.id().stream())
+                    .filter(id -> isChatModel(vendor, id))
+                    .map(id -> new ModelInfo(id, id))
+                    .sorted(Comparator.comparing(ModelInfo::name))
+                    .toList();
         } finally {
             client.close();
         }

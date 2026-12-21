@@ -7,10 +7,9 @@
 import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import type {LayerGroup, Map as LeafletMap, Marker} from 'leaflet'
 import {useMapsConfig} from '@/composables/useMapsConfig'
-import {addTileLayer, loadLeaflet} from '@/util/leaflet'
+import {addTileLayer, createClusterGroup, loadLeaflet} from '@/util/leaflet'
 import {escapeHtml} from '@/util/html'
 import 'leaflet/dist/leaflet.css'
-import 'leaflet.markercluster/dist/MarkerCluster.css'
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css'
 
 export interface MapStation {
@@ -93,9 +92,9 @@ const pins: Map<string, Pin> = new Map()
 async function init() {
   if (!mapEl.value || typeof window === 'undefined') return
   const L = await loadLeaflet()
-  if (props.cluster) {
-    await import('leaflet.markercluster')
-  }
+  const clusterGroup = props.cluster
+      ? await createClusterGroup(props.labels ? {maxClusterRadius: LABELLED_CLUSTER_RADIUS, showCoverageOnHover: false} : {})
+      : null
   const config = await load()
   if (!mapEl.value) return
 
@@ -105,9 +104,7 @@ async function init() {
     scrollWheelZoom: true,
   })
   addTileLayer(L, mapInstance, config)
-  markerLayer = props.cluster
-      ? L.markerClusterGroup(props.labels ? {maxClusterRadius: LABELLED_CLUSTER_RADIUS, showCoverageOnHover: false} : {})
-      : L.layerGroup()
+  markerLayer = clusterGroup ?? L.layerGroup()
   markerLayer.addTo(mapInstance)
   selectedLayer = L.layerGroup()
   selectedLayer.addTo(mapInstance)

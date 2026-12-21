@@ -63,7 +63,6 @@ const fakeLeaflet = {
         getZoom: () => 5,
         remove: () => undefined,
     }),
-    markerClusterGroup: (options: Record<string, unknown>) => fakeLayer('cluster', options),
     layerGroup: () => fakeLayer('plain'),
     divIcon: (options: unknown) => options,
     marker: (latLng: [number, number], options: FakeMarker['options']) => {
@@ -100,8 +99,8 @@ const fakeLeaflet = {
 vi.mock('@/util/leaflet', () => ({
     loadLeaflet: async () => fakeLeaflet,
     addTileLayer: () => undefined,
+    createClusterGroup: async (options: Record<string, unknown>) => fakeLayer('cluster', options),
 }))
-vi.mock('leaflet.markercluster', () => ({}))
 vi.mock('@/composables/useMapsConfig', () => ({
     useMapsConfig: () => ({load: async () => ({urlTemplate: null})}),
 }))
