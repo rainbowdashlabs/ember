@@ -15,6 +15,7 @@ import TestAccessGrant from './TestAccessGrant.vue'
 import TestAttemptList from './TestAttemptList.vue'
 import PaperCodeEntry from './PaperCodeEntry.vue'
 import PaperSheetList from './PaperSheetList.vue'
+import TestEvaluation from './testevaluation/TestEvaluation.vue'
 import PracticalSettingsCard from './PracticalSettingsCard.vue'
 import TestDetailHeader from './TestDetailHeader.vue'
 import TestInfoCard from './TestInfoCard.vue'
@@ -178,6 +179,8 @@ function onModeUpdate(mode: RestrictionMode) {
     <TestAttemptList :test-id="test.id" :attempts="attempts" :members="members" :results="practicalResults"
                      :can-release="canConfigure" :on-attempts-changed="onAttemptsChanged" />
   </template>
+
+  <TestEvaluation v-if="activeTab === 'evaluation'" :test-id="test.id" />
 
   <div class="flex justify-start">
     <SecondaryButton :icon="['fas', 'arrow-left']" @click="router.push({ name: 'quiz-tests' })">

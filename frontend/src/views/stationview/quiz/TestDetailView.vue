@@ -38,6 +38,7 @@ const activeTab = ref('test')
 const detailTabs = computed(() => {
   const t_ = [{ key: 'test', label: t('quiz.tests.tabTest') }]
   if (canReadResults()) t_.push({ key: 'results', label: t('quiz.tests.tabResults') })
+  if (canReadResults()) t_.push({ key: 'evaluation', label: t('quiz.tests.tabEvaluation') })
   return t_
 })
 

@@ -25,6 +25,17 @@ export function useQuestionStatistics(questionId: () => number): ComputedRef<Que
     return computed(() => all.value.get(questionId()))
 }
 
+/** The colour a share right is shown in: nearly always right, at least half, or less. */
+export function shareVariant(share: number): 'success' | 'info' | 'error' {
+    if (share >= NEARLY_ALWAYS_RIGHT) return 'success'
+    return share >= 0.5 ? 'info' : 'error'
+}
+
+/** A share as whole percent, or a dash while there is none. */
+export function sharePercent(share: number | null | undefined): string {
+    return share == null ? '–' : `${Math.round(share * 100)} %`
+}
+
 /** The share right once enough graded answers exist to show it, null before. */
 export function measuredShare(statistics: QuestionStatistics | undefined): number | null {
     if (!statistics || statistics.gradedAnswers < MIN_ANSWERS) return null
