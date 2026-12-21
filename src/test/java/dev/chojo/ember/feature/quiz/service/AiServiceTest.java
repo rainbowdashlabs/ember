@@ -185,7 +185,8 @@ class AiServiceTest {
 
         var sent = ArgumentCaptor.forClass(ChatCompletionCreateParams.class);
         verify(client.chat().completions()).create(sent.capture());
-        assertEquals(vendor.defaultModel(), sent.getValue().model().orElseThrow().asString());
+        assertEquals(
+                vendor.defaultModel(), sent.getValue().model().orElseThrow().asString());
         assertOnlyWhatEveryOpenAiCompatibleVendorTakes(sent.getValue());
         verify(client).close();
     }
