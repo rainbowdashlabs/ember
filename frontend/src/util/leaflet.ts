@@ -6,7 +6,8 @@
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
 import markerIcon from 'leaflet/dist/images/marker-icon.png'
 import markerShadow from 'leaflet/dist/images/marker-shadow.png'
-import type {Map as LeafletMap} from 'leaflet'
+import type {LayerGroup, Map as LeafletMap} from 'leaflet'
+import type {MarkerClusterGroupOptions} from 'leaflet.markercluster'
 
 import type {PublicMapsConfig} from '@/api/generated/schema'
 import {browserShallowRef} from '@/util/browserState'
@@ -47,4 +48,14 @@ export function addTileLayer(
         maxZoom: config.maxZoom,
         attribution: config.attribution ?? undefined,
     }).addTo(map)
+}
+
+/**
+ * Loads the marker clustering plugin on demand and creates a group that clusters its markers.
+ * The plugin is typed against Leaflet 2 while the app runs Leaflet 1.9, which the plugin supports
+ * at runtime, so its group is handed on as the Leaflet 1.9 layer group it behaves as.
+ */
+export async function createClusterGroup(options: MarkerClusterGroupOptions): Promise<LayerGroup> {
+    const {MarkerClusterGroup} = await import('leaflet.markercluster')
+    return new MarkerClusterGroup(options) as unknown as LayerGroup
 }

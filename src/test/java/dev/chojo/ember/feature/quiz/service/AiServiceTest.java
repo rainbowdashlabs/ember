@@ -12,6 +12,7 @@ import com.anthropic.models.messages.MessageCreateParams;
 import com.openai.client.OpenAIClient;
 import com.openai.models.chat.completions.ChatCompletion;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
+import com.openai.models.chat.completions.ChatCompletionMessage;
 import com.openai.models.models.Model;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
@@ -184,7 +185,7 @@ class AiServiceTest {
 
         var sent = ArgumentCaptor.forClass(ChatCompletionCreateParams.class);
         verify(client.chat().completions()).create(sent.capture());
-        assertEquals(vendor.defaultModel(), sent.getValue().model().asString());
+        assertEquals(vendor.defaultModel(), sent.getValue().model().orElseThrow().asString());
         assertOnlyWhatEveryOpenAiCompatibleVendorTakes(sent.getValue());
         verify(client).close();
     }
@@ -241,8 +242,8 @@ class AiServiceTest {
         assertEquals("Wasser löscht Fettbrände", first.getFirst().title());
         var sent = ArgumentCaptor.forClass(ChatCompletionCreateParams.class);
         verify(client.chat().completions(), times(2)).create(sent.capture());
-        assertEquals("chosen-model", sent.getValue().model().asString());
-        assertEquals(4, sent.getValue().messages().size(), "system, first ask, the answer, the next ask");
+        assertEquals("chosen-model", sent.getValue().model().orElseThrow().asString());
+        assertEquals(4, sent.getValue().messages().orElseThrow().size(), "system, first ask, the answer, the next ask");
         assertTrue(session.messages().getFirst().content().endsWith("Erste Stufe"));
         assertTrue(session.messages().get(2).content().endsWith("Zweite Stufe"));
         assertOnlyWhatEveryOpenAiCompatibleVendorTakes(sent.getValue());
@@ -254,7 +255,7 @@ class AiServiceTest {
         OpenAIClient client = mock(OpenAIClient.class, RETURNS_DEEP_STUBS);
         when(clients.openAi(AiVendor.DEEPSEEK, "ds-key")).thenReturn(client);
         var listed = List.of(model("deepseek-reasoner"), model("deepseek-chat"), model("text-embedding-x"));
-        when(client.models().list().data()).thenReturn(listed);
+        when(client.models().list().data()).thenReturn(Optional.of(listed));
 
         assertEquals(
                 List.of(
@@ -274,7 +275,7 @@ class AiServiceTest {
                 model("mistral-moderation-latest"),
                 model("mistral-ocr-latest"),
                 model("pixtral-large-latest"));
-        when(client.models().list().data()).thenReturn(listed);
+        when(client.models().list().data()).thenReturn(Optional.of(listed));
 
         assertEquals(
                 List.of(
@@ -289,7 +290,7 @@ class AiServiceTest {
         OpenAIClient client = mock(OpenAIClient.class, RETURNS_DEEP_STUBS);
         when(clients.openAi(AiVendor.OPENAI, "key")).thenReturn(client);
         var listed = List.of(model("gpt-4o-mini"), model("deepseek-chat"));
-        when(client.models().list().data()).thenReturn(listed);
+        when(client.models().list().data()).thenReturn(Optional.of(listed));
 
         assertEquals(
                 List.of(new ModelInfo("gpt-4o-mini", "gpt-4o-mini")),
@@ -342,9 +343,11 @@ class AiServiceTest {
     private static OpenAIClient answering(String text) {
         OpenAIClient client = mock(OpenAIClient.class, RETURNS_DEEP_STUBS);
         ChatCompletion completion = mock(ChatCompletion.class);
-        ChatCompletion.Choice choice = mock(ChatCompletion.Choice.class, RETURNS_DEEP_STUBS);
-        when(choice.message().content()).thenReturn(Optional.of(text));
-        when(completion.choices()).thenReturn(List.of(choice));
+        ChatCompletion.Choice choice = mock(ChatCompletion.Choice.class);
+        ChatCompletionMessage message = mock(ChatCompletionMessage.class);
+        when(message.content()).thenReturn(Optional.of(text));
+        when(choice.message()).thenReturn(Optional.of(message));
+        when(completion.choices()).thenReturn(Optional.of(List.of(choice)));
         when(client.chat().completions().create(any(ChatCompletionCreateParams.class)))
                 .thenReturn(completion);
         return client;
@@ -352,7 +355,7 @@ class AiServiceTest {
 
     private static Model model(String id) {
         Model model = mock(Model.class);
-        when(model.id()).thenReturn(id);
+        when(model.id()).thenReturn(Optional.of(id));
         return model;
     }
 

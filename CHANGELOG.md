@@ -1,5 +1,13 @@
 # Changelog
 
+## v26.28.8
+
+The web interface runs on a Node.js release with the latest security fixes.
+
+### Security
+
+- **Web interface on a patched Node.js.** The image of the web interface is built on Node.js 26.15.1. It closes the vulnerabilities fixed in the Node.js security release of December 2026.
+
 ## v26.28.7
 
 Signing in on a new device asks for consent once.

@@ -2,8 +2,8 @@
 
 let
   playwrightPkgs = import (fetchTarball {
-    url = "https://github.com/NixOS/nixpkgs/archive/ed3ab557c98d46c3678089994f39e6c649d19315.tar.gz";
-    sha256 = "0wqcs14j043mqgch8byfs1mcyl6wrzh834bsh08w4r2z91kv9xkx";
+    url = "https://github.com/NixOS/nixpkgs/archive/987aec033187689d6cf4d15c7709c290340f8978.tar.gz";
+    sha256 = "1v7q5ms8cgfp96r3cw2makm6xhwi62w8nkxc07ig7za0di3vy0xv";
   }) {};
 in
 pkgs.mkShell {

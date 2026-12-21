@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v26.28.8
+
+Die Weboberfläche läuft auf einer Node.js-Version mit den neuesten Sicherheitskorrekturen.
+
+### Sicherheit
+
+- **Weboberfläche auf gepatchtem Node.js.** Das Image der Weboberfläche baut auf Node.js 26.15.1 auf. Damit sind die Lücken geschlossen, die das Node.js-Sicherheitsupdate vom Dezember 2026 behebt.
+
 ## v26.28.7
 
 Beim Anmelden auf einem neuen Gerät wird die Einwilligung nur einmal abgefragt.
