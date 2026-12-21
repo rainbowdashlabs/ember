@@ -10,7 +10,7 @@ import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import type {CategoryStatistics} from '@/api/generated/schema'
-import ShareBar from './ShareBar.vue'
+import ShareBar from '@/components/quiz/ShareBar.vue'
 import OutcomeBar from './OutcomeBar.vue'
 import {categoryKey} from './evaluationFilter'
 

@@ -4,6 +4,8 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import {useI18n} from 'vue-i18n'
+import InfoBadge from '@/components/badge/InfoBadge.vue'
 import QuestionExplanation from '@/components/quiz/QuestionExplanation.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import type {QuestionOrder, QuizQuestion, QuizTestAnswer} from '@/api/generated/schema'
@@ -22,7 +24,11 @@ const props = defineProps<{
   isPartRight: (answerId: number, gapIndex: number) => boolean
   /** The order the attempt showed the options in, null where it gives none. */
   order?: QuestionOrder | null
+  /** Whether the question was changed after the attempt was handed in, so it may differ from what was answered. */
+  changed?: boolean
 }>()
+
+const {t} = useI18n()
 
 const emit = defineEmits<{
   'toggle-part': [answerId: number, gapIndex: number, questionId: number]
@@ -42,6 +48,7 @@ const emit = defineEmits<{
         :index="props.index"
         :points="props.points"
       />
+      <InfoBadge v-if="props.changed" data-testid="question-changed-after-hand-in">{{ t('quiz.results.changedAfterHandIn') }}</InfoBadge>
       <QuestionExplanation :explanation="props.question.explanation" />
       <AnswerReviewSwitch
         :question="props.question"
@@ -49,6 +56,7 @@ const emit = defineEmits<{
         :order="props.order ?? null"
         :points="props.decided === false ? undefined : props.points"
         :is-part-right="props.isPartRight"
+        :read-only="!props.canReview"
         @toggle-part="(answerId, gapIndex, questionId) => emit('toggle-part', answerId, gapIndex, questionId)"
         @mark-correct="(answerId, maxPoints) => emit('mark-correct', answerId, maxPoints)"
         @mark-wrong="(answerId, maxPoints) => emit('mark-wrong', answerId, maxPoints)"

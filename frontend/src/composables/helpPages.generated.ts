@@ -340,6 +340,8 @@ export const HELP_PAGES: HelpPage[] = [
     {route: 'help-quiz-live', path: '/helpcenter/org/quiz/live/0', i18nPrefix: 'helpCenter.quizLive'},
     {route: 'help-quiz-paper-sheets-overview', path: '/helpcenter/org/quiz/paper-sheets', i18nPrefix: 'helpCenter.quizPaperSheets'},
     {route: 'help-quiz-paper-entry', path: '/helpcenter/org/quiz/paper/0', i18nPrefix: 'helpCenter.quizPaperEntry'},
+    {route: 'help-quiz-results', path: '/helpcenter/org/quiz/results', i18nPrefix: 'helpCenter.quizResults'},
+    {route: 'help-quiz-result', path: '/helpcenter/org/quiz/results/0', i18nPrefix: 'helpCenter.quizResult'},
     {route: 'help-quiz-tests', path: '/helpcenter/org/quiz/tests', i18nPrefix: 'helpCenter.quiz'},
     {route: 'help-quiz-test-detail', path: '/helpcenter/org/quiz/tests/0', i18nPrefix: 'helpCenter.quiz'},
     {route: 'help-quiz-test-edit', path: '/helpcenter/org/quiz/tests/0/edit', i18nPrefix: 'helpCenter.quizTestEdit'},

@@ -23,6 +23,8 @@ const props = defineProps<{
   points?: number
   /** The order the attempt showed the options in, null where it gives none. */
   order?: QuestionOrder | null
+  /** Shows the marks without any control, for somebody who does not grade. */
+  readOnly?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -61,6 +63,7 @@ const type = computed(() => props.question.quizQuestionType)
     :question="props.question"
     :answer="props.answer"
     :is-part-right="props.isPartRight"
+    :read-only="props.readOnly"
     @toggle-part="(answerId, gapIndex, questionId) => emit('toggle-part', answerId, gapIndex, questionId)"
   />
   <EnumerationAnswerReview
@@ -68,6 +71,7 @@ const type = computed(() => props.question.quizQuestionType)
     :question="props.question"
     :answer="props.answer"
     :is-part-right="props.isPartRight"
+    :read-only="props.readOnly"
     @toggle-part="(answerId, index, questionId) => emit('toggle-part', answerId, index, questionId)"
   />
   <PictureAnswerReview
@@ -81,6 +85,7 @@ const type = computed(() => props.question.quizQuestionType)
     :question="props.question"
     :answer="props.answer"
     :points="props.points"
+    :read-only="props.readOnly"
     @mark-correct="(answerId, maxPoints) => emit('mark-correct', answerId, maxPoints)"
     @mark-wrong="(answerId, maxPoints) => emit('mark-wrong', answerId, maxPoints)"
   />

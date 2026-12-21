@@ -49,4 +49,30 @@ describe('FreeAnswerReview', () => {
         expect(pressed(1)).toEqual(['false', 'false'])
         expect(pressed(undefined)).toEqual(['false', 'false'])
     })
+
+    it('leaves out the check and the cross for somebody who does not grade', () => {
+        const view = mount(FreeAnswerReview, {
+            props: {question: free, answer: {id: 1, answer: '{"text":"PSA"}'} as unknown as QuizTestAnswer, points: 2, readOnly: true},
+            global: {plugins: [i18n]},
+        })
+
+        expect(view.find('[data-testid="review-mark-correct"]').exists()).toBe(false)
+        expect(view.find('[data-testid="review-mark-wrong"]').exists()).toBe(false)
+        expect(view.find('[data-testid="review-sample"]').exists()).toBe(true)
+    })
+})
+
+describe('EnumerationAnswerReview read only', () => {
+    it('shows the lines with their marks as text, without taking one into the solution', async () => {
+        const view = mount(EnumerationAnswerReview, {
+            props: {question, answer, isPartRight: (_: number, index: number) => index === 0, readOnly: true},
+            global: {plugins: [i18n]},
+        })
+
+        const lines = view.findAll('[data-testid="enumeration-review-line"]')
+        expect(lines.map(line => [line.element.tagName, line.attributes('data-mark')])).toEqual([['SPAN', 'right'], ['SPAN', 'wrong']])
+        expect(view.find('[data-testid="take-into-solution"]').exists()).toBe(false)
+        await lines[0]!.trigger('click')
+        expect(view.emitted('toggle-part')).toBeUndefined()
+    })
 })

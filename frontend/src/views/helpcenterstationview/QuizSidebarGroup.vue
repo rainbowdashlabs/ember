@@ -63,6 +63,9 @@ const {t} = useI18n()
         {{ t('sidebar.quizPaperEntry') }}
       </SidebarLink>
     </SidebarExpandableLink>
+    <SidebarLink :icon="['fas', 'square-poll-vertical']" name="help-quiz-results" to="/helpcenter/org/quiz/results" @navigate="close">
+      {{ t('sidebar.quizResults') }}
+    </SidebarLink>
     <SidebarLink :icon="['fas', 'brain']" name="help-quiz-training" to="/helpcenter/org/quiz/training" @navigate="close">
       {{ t('sidebar.quizTraining') }}
     </SidebarLink>

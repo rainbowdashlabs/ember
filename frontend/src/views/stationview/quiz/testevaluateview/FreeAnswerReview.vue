@@ -15,6 +15,8 @@ const props = defineProps<{
   answer: QuizTestAnswer | undefined
   /** The points the answer holds now: full points outline the check, none the cross. */
   points?: number
+  /** Shows the answer beside the solution without the check and the cross, for somebody who does not grade. */
+  readOnly?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -63,7 +65,7 @@ const showSampleAnswers = computed(() =>
         {{ sampleAnswers || '-' }}
       </p>
     </div>
-    <div v-if="props.answer" class="flex items-center gap-2">
+    <div v-if="props.answer && !props.readOnly" class="flex items-center gap-2">
       <IconButton
         :icon="['fas', 'check']"
         :label="t('quiz.evaluate.markCorrect')"

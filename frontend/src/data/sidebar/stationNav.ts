@@ -145,6 +145,7 @@ function setupPages({setupSteps}: StationNavContext): Page[] {
 const QUIZ_PAGES: Page[] = [
     {kind: 'page', key: 'quiz-catalogs', label: 'sidebar.quizCatalogs', icon: 'book', to: '/org/quiz/catalogs', visible: can(StationPermission.TEST_CATALOG_VIEW)},
     {kind: 'page', key: 'quiz-tests', label: 'sidebar.quizTests', icon: 'file-lines', to: '/org/quiz/tests'},
+    {kind: 'page', key: 'quiz-results', label: 'sidebar.quizResults', icon: 'square-poll-vertical', to: '/org/quiz/results'},
     {kind: 'page', key: 'quiz-training', label: 'sidebar.quizTraining', icon: 'brain', to: '/org/quiz/training', onboarding: 'nav.quiz.training'},
 ]
 

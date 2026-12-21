@@ -23,6 +23,8 @@ const props = defineProps<{
   question: QuizQuestion
   answer: QuizTestAnswer | undefined
   isPartRight: (answerId: number, index: number) => boolean
+  /** Shows the marks without letting them be changed or taken into the solution, for somebody who does not grade. */
+  readOnly?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -64,29 +66,31 @@ function toggle(index: number) {
     <p v-if="lines.length === 0" class="text-sm text-(--text-muted)">{{ t('quiz.noAnswer') }}</p>
     <ul v-else class="space-y-1">
       <li v-for="(line, index) in lines" :key="index" class="flex items-center gap-1">
-        <BareButton
+        <component
+          :is="readOnly ? 'span' : BareButton"
           class="flex-1 rounded-lg border px-2 py-1 text-left text-sm"
           :class="[markClass(right(index) ? 'right' : 'wrong'), right(index) ? 'text-success' : 'text-error']"
-          :aria-pressed="right(index)"
-          :aria-label="t('quiz.evaluate.toggleLine', {line})"
+          :aria-pressed="readOnly ? undefined : right(index)"
+          :aria-label="readOnly ? undefined : t('quiz.evaluate.toggleLine', {line})"
           :data-mark="right(index) ? 'right' : 'wrong'"
           data-testid="enumeration-review-line"
-          @click="toggle(index)"
-        >{{ line }}</BareButton>
-        <TakeIntoSolutionButton v-if="takesAnswers && right(index) && !namesAnAnswer(index)" :question-id="question.id" :answer="line" />
+          @click="readOnly || toggle(index)"
+        >{{ line }}</component>
+        <TakeIntoSolutionButton v-if="!readOnly && takesAnswers && right(index) && !namesAnAnswer(index)" :question-id="question.id" :answer="line" />
       </li>
     </ul>
-    <BareButton
+    <component
+      :is="readOnly ? 'span' : BareButton"
       v-if="orderBonus > 0 && answer"
-      class="rounded-lg border px-2 py-1 text-left text-sm"
+      class="inline-block rounded-lg border px-2 py-1 text-left text-sm"
       :class="[markClass(right(ORDER_PART) ? 'right' : 'wrong'), right(ORDER_PART) ? 'text-success' : 'text-error']"
-      :aria-pressed="right(ORDER_PART)"
+      :aria-pressed="readOnly ? undefined : right(ORDER_PART)"
       :data-mark="right(ORDER_PART) ? 'right' : 'wrong'"
       data-testid="enumeration-review-order"
-      @click="toggle(ORDER_PART)"
+      @click="readOnly || toggle(ORDER_PART)"
     >
       <AppIcon :icon="['fas', right(ORDER_PART) ? 'check' : 'xmark']" class="mr-1" />{{ t('quiz.evaluate.orderBonus', {points: orderBonus}) }}
-    </BareButton>
+    </component>
     <p v-if="unnamed.length > 0" class="text-sm" data-testid="enumeration-review-unnamed">
       <span class="text-xs text-(--text-muted)">{{ t('quiz.evaluate.notNamed') }}:</span>
       <span class="text-(--text-muted)"> {{ unnamed.join(', ') }}</span>

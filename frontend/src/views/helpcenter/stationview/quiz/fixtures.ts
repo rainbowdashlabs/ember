@@ -8,6 +8,7 @@ import type {
     FrozenQuestionDetail,
     QuizCatalog,
     QuizQuestion,
+    QuizResultDetail,
     QuizSectionDetail,
     QuizTest,
     QuizTestAnswer,
@@ -147,6 +148,21 @@ export const sampleAttempts: QuizTestAttempt[] = [
         gradedAt: '2026-03-06T09:00:00Z', gradedBy: 1, totalPoints: 8, maxPoints: 10, onPaper: true, backgroundCount: 0, linkBound: false,
     },
 ]
+
+/** A graded result as its member sees it, with one question changed since the hand-in. */
+export const sampleQuizResult: QuizResultDetail = {
+    attempt: sampleAttempts[1]!,
+    testTitle: 'Grundlehrgang Brandschutz',
+    result: {
+        theory: 8, theoryMax: 10, theoryGraded: true, practical: null, practicalMax: null, total: null, max: null,
+        practicalOpen: false, passed: true, offeredEntry: null,
+    },
+    places: [],
+    answers: [],
+    questions: [],
+    orders: [],
+    changedQuestionIds: [3],
+}
 
 /** A free answer waiting for a grader, with the catalog's sample answers beside it. */
 export const sampleReviewQuestion: QuizQuestion = freeAnswerQuestion

@@ -18,4 +18,18 @@ describe('TestResultSummary', () => {
 
         expect(wrapper.findComponent(PaperAttemptBadge).exists()).toBe(onPaper)
     })
+
+    it('shows the pending hint while the attempt is not graded', () => {
+        const wrapper = shallowMount(TestResultSummary, {props: {testId: 3, attemptId: 9, graded: false}, global: {renderStubDefaultSlot: true}})
+
+        expect(wrapper.find('[data-testid="result-pending"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="result-open"]').exists()).toBe(false)
+    })
+
+    it('opens the result once the attempt is graded', () => {
+        const wrapper = shallowMount(TestResultSummary, {props: {testId: 3, attemptId: 9, graded: true}, global: {renderStubDefaultSlot: true}})
+
+        expect(wrapper.find('[data-testid="result-pending"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="result-open"]').exists()).toBe(true)
+    })
 })

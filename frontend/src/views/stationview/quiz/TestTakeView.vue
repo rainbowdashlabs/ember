@@ -12,6 +12,7 @@ import TestResultSummary from './testtakeview/TestResultSummary.vue'
 import TestTakeRunner from './testtakeview/TestTakeRunner.vue'
 import { sessionSource } from './testtakeview/takeSource'
 import { useSession } from '@/composables/useSession'
+import { QuizAttemptStatus } from '@/api/quiz'
 
 /** The reader writes a test in their own session, starting their attempt on first opening. */
 const { t } = useI18n()
@@ -37,7 +38,9 @@ const pageTitle = computed(() => title.value
     <div class="max-w-3xl">
       <TestTakeRunner v-if="loaded" :key="testId" :source="source" @loaded="sheet => title = sheet.title">
         <template #finished="{ sheet }">
-          <TestResultSummary :test-id="testId" :on-paper="sheet?.detail.attempt.onPaper ?? false" />
+          <TestResultSummary :test-id="testId" :on-paper="sheet?.detail.attempt.onPaper ?? false"
+                             :attempt-id="sheet?.detail.attempt.id ?? null"
+                             :graded="sheet?.detail.attempt.status === QuizAttemptStatus.GRADED" />
         </template>
       </TestTakeRunner>
     </div>

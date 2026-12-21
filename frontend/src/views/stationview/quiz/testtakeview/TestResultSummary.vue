@@ -9,6 +9,8 @@ import { useRouter } from 'vue-router'
 import SuccessContainer from '@/components/container/SuccessContainer.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
+import SecondaryButton from '@/components/button/SecondaryButton.vue'
+import ButtonRow from '@/components/button/ButtonRow.vue'
 import PaperAttemptBadge from '@/components/quiz/PaperAttemptBadge.vue'
 import PracticalNoteCallout from './PracticalNoteCallout.vue'
 
@@ -19,6 +21,9 @@ import PracticalNoteCallout from './PracticalNoteCallout.vue'
 defineProps<{
   testId: number
   onPaper?: boolean
+  /** The handed in attempt, whose result opens from here once it is graded. */
+  attemptId?: number | null
+  graded?: boolean
 }>()
 
 const { t } = useI18n()
@@ -32,10 +37,16 @@ const router = useRouter()
         <font-awesome-icon :icon="['fas', 'check-circle']" class="text-4xl text-success" />
         <SectionHeader>{{ t('quiz.attempt.submitted') }}</SectionHeader>
         <PaperAttemptBadge v-if="onPaper"/>
-        <p class="text-sm text-(--text-muted)">{{ t('quiz.attempt.submittedInfo') }}</p>
-        <PrimaryButton @click="router.push({ name: 'quiz-tests' })">
-          {{ t('quiz.attempt.backToTest') }}
-        </PrimaryButton>
+        <p v-if="!graded" class="text-sm text-(--text-muted)" data-testid="result-pending">{{ t('quiz.attempt.submittedInfo') }}</p>
+        <ButtonRow align="center">
+          <SecondaryButton v-if="graded && attemptId" data-testid="result-open"
+                           @click="router.push({ name: 'quiz-result', params: { attemptId } })">
+            {{ t('quiz.results.open') }}
+          </SecondaryButton>
+          <PrimaryButton @click="router.push({ name: 'quiz-tests' })">
+            {{ t('quiz.attempt.backToTest') }}
+          </PrimaryButton>
+        </ButtonRow>
       </div>
     </SuccessContainer>
     <PracticalNoteCallout :test-id="testId"/>

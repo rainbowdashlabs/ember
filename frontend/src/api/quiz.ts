@@ -19,6 +19,8 @@ import type {
     QuizQuestionTransferRequest,
     QuestionStatistics,
     TestStatistics,
+    QuizResultDetail,
+    QuizResultSummary,
     QuizTestLink,
     CatalogListResponse,
     CatalogSharing,
@@ -674,6 +676,18 @@ export async function addSampleAnswer(questionId: number, answer: string, gapInd
 /** How the questions of a catalog fare in tests and training, each since its content last changed. */
 export async function getCatalogStatistics(catalogId: number): Promise<QuestionStatistics[]> {
     const res = await client.get<QuestionStatistics[]>(`/quiz/catalogs/${catalogId}/statistics`)
+    return res.data
+}
+
+/** The graded test results of a member, the reader's own or those of somebody in their care, the latest first. */
+export async function listResults(memberId: number): Promise<QuizResultSummary[]> {
+    const res = await client.get<QuizResultSummary[]>('/quiz/results', {params: {memberId}})
+    return res.data
+}
+
+/** One graded test result with its questions, the answers given and the solutions. */
+export async function getResult(attemptId: number): Promise<QuizResultDetail> {
+    const res = await client.get<QuizResultDetail>(`/quiz/results/${attemptId}`)
     return res.data
 }
 

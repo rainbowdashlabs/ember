@@ -13,7 +13,7 @@ import InfoBadge from '@/components/badge/InfoBadge.vue'
 import {MIN_ANSWERS} from '@/components/quiz/questionStatistics'
 import type {TestQuestionStatistics} from '@/api/generated/schema'
 import QuestionStatisticsPanel from '../../catalogdetailview/QuestionStatisticsPanel.vue'
-import ShareBar from './ShareBar.vue'
+import ShareBar from '@/components/quiz/ShareBar.vue'
 import OutcomeBar from './OutcomeBar.vue'
 
 /**

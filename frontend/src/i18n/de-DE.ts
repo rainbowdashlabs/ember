@@ -720,6 +720,7 @@ export default {
         quizCatalogs: 'Fragenkataloge',
         quizCatalogDetail: 'Katalog-Details',
         quizTests: 'Tests',
+        quizResults: 'Meine Ergebnisse',
         quizTestDetail: 'Test-Details',
         quizTraining: 'Training',
         quizCatalogGenerate: 'Fragen generieren',
@@ -1596,6 +1597,14 @@ export default {
         'quiz-test-detail': {
             title: 'Test',
             subtitle: 'Test-Details und Ergebnisse',
+        },
+        'quiz-results': {
+            title: 'Meine Ergebnisse',
+            subtitle: 'Bewertete Tests mit Fragen und Lösungen, deine und die deiner Kinder',
+        },
+        'quiz-result': {
+            title: 'Ergebnis',
+            subtitle: 'Deine Antworten neben den richtigen Lösungen',
         },
         'quiz-test-edit': {
             title: 'Test bearbeiten',
@@ -13826,7 +13835,7 @@ export default {
             markAndNext: 'Merken und weiter',
             unmark: 'Nicht mehr merken',
             submitAfterAllSeen: 'Abgeben ist möglich, sobald alle Fragen geöffnet wurden. Noch offen: {count}',
-            submittedInfo: 'Dein Test wurde abgegeben. Das Ergebnis siehst du, sobald er ausgewertet wurde.',
+            submittedInfo: 'Sobald der Test bewertet ist, steht das Ergebnis mit den Lösungen unter „Meine Ergebnisse“.',
         },
         evaluate: {
             title: 'Bewertung',
@@ -14122,6 +14131,15 @@ export default {
             training: 'Im Training',
             true: 'Wahr',
             false: 'Falsch',
+        },
+        results: {
+            handedIn: 'Abgegeben am {date}',
+            points: '{total} / {max} Punkte',
+            none: 'Noch kein bewerteter Test. Ein Ergebnis erscheint hier, sobald die Bewertung abgeschlossen ist.',
+            back: 'Zu den Ergebnissen',
+            changedAfterHandIn: 'Nach der Abgabe geändert',
+            someChanged: '{count} Fragen wurden nach der Abgabe geändert und können vom Geschriebenen abweichen.',
+            open: 'Ergebnis ansehen',
         },
         evaluation: {
             handedIn: 'Abgegeben',
