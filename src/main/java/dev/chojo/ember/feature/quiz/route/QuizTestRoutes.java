@@ -25,6 +25,8 @@ import dev.chojo.ember.feature.quiz.service.QuizPdfService;
 import dev.chojo.ember.feature.quiz.service.QuizPracticalService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionService;
 import dev.chojo.ember.feature.quiz.service.QuizRouteGuards;
+import dev.chojo.ember.feature.quiz.service.QuizStatisticsService;
+import dev.chojo.ember.feature.quiz.service.QuizStatisticsService.TestStatistics;
 import dev.chojo.ember.feature.quiz.service.QuizTestAccessService;
 import dev.chojo.ember.feature.quiz.service.QuizTestService;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
@@ -68,6 +70,7 @@ public class QuizTestRoutes implements Routes {
     private final QuizPdfService pdfService;
     private final QuizPracticalService practicalService;
     private final QuizRouteGuards guards;
+    private final QuizStatisticsService statisticsService;
 
     @Inject
     public QuizTestRoutes(
@@ -77,7 +80,9 @@ public class QuizTestRoutes implements Routes {
             QuizAttemptService attemptService,
             QuizPdfService pdfService,
             QuizRouteGuards guards,
-            QuizPracticalService practicalService) {
+            QuizPracticalService practicalService,
+            QuizStatisticsService statisticsService) {
+        this.statisticsService = statisticsService;
         this.practicalService = practicalService;
         this.testService = testService;
         this.accessService = accessService;
@@ -115,6 +120,11 @@ public class QuizTestRoutes implements Routes {
         routes.get(
                 prefix + "/quiz/tests/{id}/frozen-questions",
                 this::listFrozenQuestions,
+                StationPermission.TEST_RESULT_READ,
+                StationModule.QUIZ);
+        routes.get(
+                prefix + "/quiz/tests/{id}/statistics",
+                this::testStatistics,
                 StationPermission.TEST_RESULT_READ,
                 StationModule.QUIZ);
         routes.put(
@@ -346,6 +356,16 @@ public class QuizTestRoutes implements Routes {
         if (test.status() == TestStatus.ACTIVE) throw QuizRefusal.QUIZ_TEST_RUNNING_CANNOT_REDRAW.raise();
         testService.generateFrozenQuestions(testId);
         ctx.json(buildFrozenQuestionResponse(testId));
+    }
+
+    @OpenApi(
+            path = "/api/v1/quiz/tests/{id}/statistics",
+            methods = HttpMethod.GET,
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = TestStatistics.class)))
+    private void testStatistics(Context ctx) {
+        int testId = pathInt(ctx, "id");
+        var test = guards.requireOwnedTest(ctx, testId);
+        ctx.json(statisticsService.testStatistics(testId, test.stationId()));
     }
 
     @OpenApi(

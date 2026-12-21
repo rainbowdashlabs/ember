@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Statistics count test and training answers only since a question's content last changed. */
@@ -85,5 +86,38 @@ class QuizStatisticsRepositoryTest extends RepositoryTestBase {
         var kept = training.find(member.id(), questionId).orElseThrow();
         assertEquals(2, kept.box());
         assertEquals(0, kept.rightCount());
+    }
+
+    @Test
+    void aTestsAnswersAreMarkedWhetherTheyStillCountAndItsAttemptsAreTallied() {
+        var otherAccount = accountRepo.create("quizstatistics-repo-2@test.com", "Quiz", "Zwei");
+        var other = stationMemberRepo.create(station.id(), otherAccount.id());
+        var thirdAccount = accountRepo.create("quizstatistics-repo-3@test.com", "Quiz", "Drei");
+        var third = stationMemberRepo.create(station.id(), thirdAccount.id());
+        var test = quizTestRepo.create(station.id(), "Auswertung", "", null, false, false, member.id());
+        var graded = quizTestRepo.createAttempt(test.id(), member.id(), 2);
+        quizTestRepo.saveAnswer(graded.id(), questionId, new QuizAnswerValue.TrueFalse(true));
+        quizTestRepo.submitAttempt(graded.id());
+        quizTestRepo.gradeAttempt(graded.id(), 1, member.id());
+        var handedIn = quizTestRepo.createAttempt(test.id(), other.id(), 2);
+        quizTestRepo.saveAnswer(handedIn.id(), questionId, new QuizAnswerValue.TrueFalse(false));
+        quizTestRepo.submitAttempt(handedIn.id());
+        var open = quizTestRepo.createAttempt(test.id(), third.id(), 2);
+        quizTestRepo.saveAnswer(open.id(), questionId, new QuizAnswerValue.TrueFalse(false));
+
+        var answers = repository.testAnswers(test.id());
+        assertEquals(2, answers.size());
+        assertTrue(answers.stream().allMatch(QuizStatisticsRepository.TestAnswer::counts));
+        var tally = repository.attemptTally(test.id());
+        assertEquals(2, tally.handedIn());
+        assertEquals(1, tally.graded());
+        assertEquals(0.5, tally.averageShare());
+
+        quizCatalogRepo.markContentChanged(questionId);
+
+        assertTrue(repository.testAnswers(test.id()).stream().noneMatch(QuizStatisticsRepository.TestAnswer::counts));
+        assertNull(repository.attemptTally(-1).averageShare());
+        accountRepo.delete(otherAccount.id());
+        accountRepo.delete(thirdAccount.id());
     }
 }

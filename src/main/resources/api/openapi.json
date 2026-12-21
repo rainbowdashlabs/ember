@@ -61487,6 +61487,22 @@
         }
       }
     },
+    "/api/v1/quiz/tests/{id}/statistics" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TestStatistics"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quiz/tests/{testId}/access/{memberId}" : {
       "delete" : {
         "responses" : {
@@ -74656,6 +74672,33 @@
             "type" : [ "string", "null" ]
           }
         }
+      },
+      "CategoryStatistics" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "questions" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "gradedAnswers" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "shareRight" : {
+            "type" : [ "number", "null" ]
+          },
+          "outcomes" : {
+            "$ref" : "#/components/schemas/OutcomeTally"
+          }
+        },
+        "required" : [ "categoryId", "name", "questions", "gradedAnswers", "shareRight", "outcomes" ]
       },
       "CategoryUsage" : {
         "type" : "object",
@@ -100374,6 +100417,24 @@
         "type" : "string",
         "enum" : [ "INVITATION_SENT", "CONFIRMATION_SENT", "CONFIRMED" ]
       },
+      "OutcomeTally" : {
+        "type" : "object",
+        "properties" : {
+          "right" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "partly" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "wrong" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "right", "partly", "wrong" ]
+      },
       "OutgoingPairRequestResponse" : {
         "type" : "object",
         "properties" : {
@@ -116597,6 +116658,21 @@
         },
         "required" : [ "id", "protocolId", "parentId", "name", "description", "maxPoints", "passThreshold", "position" ]
       },
+      "TestQuestionStatistics" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "$ref" : "#/components/schemas/QuizQuestion"
+          },
+          "statistics" : {
+            "$ref" : "#/components/schemas/QuestionStatistics"
+          },
+          "outcomes" : {
+            "$ref" : "#/components/schemas/OutcomeTally"
+          }
+        },
+        "required" : [ "question", "statistics", "outcomes" ]
+      },
       "TestResult" : {
         "type" : "object",
         "properties" : {
@@ -116620,6 +116696,39 @@
           }
         },
         "required" : [ "connected", "error", "folders", "folderExists", "writesAuthResult" ]
+      },
+      "TestStatistics" : {
+        "type" : "object",
+        "properties" : {
+          "handedIn" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "graded" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "averageShare" : {
+            "type" : [ "number", "null" ]
+          },
+          "leftOut" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryStatistics"
+            }
+          },
+          "questions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TestQuestionStatistics"
+            }
+          }
+        },
+        "required" : [ "handedIn", "graded", "averageShare", "leftOut", "categories", "questions" ]
       },
       "TestStatus" : {
         "type" : "string",

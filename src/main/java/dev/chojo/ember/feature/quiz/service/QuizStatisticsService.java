@@ -6,10 +6,15 @@
 package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
+import dev.chojo.ember.feature.quiz.entity.QuizCategory;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
+import dev.chojo.ember.feature.quiz.entity.TrainingOutcome;
+import dev.chojo.ember.feature.quiz.repository.QuizCatalogRepository;
 import dev.chojo.ember.feature.quiz.repository.QuizStatisticsRepository;
+import dev.chojo.ember.feature.quiz.repository.QuizStatisticsRepository.AttemptTally;
 import dev.chojo.ember.feature.quiz.repository.QuizStatisticsRepository.ContentSince;
 import dev.chojo.ember.feature.quiz.repository.QuizStatisticsRepository.HandedInAnswer;
+import dev.chojo.ember.feature.quiz.repository.QuizStatisticsRepository.TestAnswer;
 import dev.chojo.ember.feature.quiz.repository.QuizStatisticsRepository.TrainingCounts;
 import dev.chojo.ember.util.Json;
 import jakarta.inject.Inject;
@@ -23,26 +28,47 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * How the questions of a catalog fare: in tests, the share of points reached and what was chosen or written; in
- * training, how often they were known. Everything counts only since a question's content last changed, and is
- * computed when asked for.
+ * How questions fare, for one catalog or one test: in tests, the share of points reached and what was chosen or
+ * written; in training, how often they were known. Everything counts only since a question's content last changed, and
+ * is computed when asked for.
  */
 @Singleton
 public class QuizStatisticsService {
     /** How many of the most frequent wrong entries are named per gap or per question. */
     private static final int WRONG_ENTRIES = 5;
 
+    /** The lowest share first, then the most wrong answers, then the catalog's order, so ties stay put. */
+    private static final Comparator<TestQuestionStatistics> MOST_OFTEN_WRONG_FIRST = Comparator.comparing(
+                    (TestQuestionStatistics entry) -> entry.statistics().shareRight(),
+                    Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(entry -> entry.outcomes().wrong(), Comparator.reverseOrder())
+            .thenComparingInt(entry -> entry.question().catalogId())
+            .thenComparingInt(entry -> entry.question().position())
+            .thenComparingInt(entry -> entry.question().id());
+
+    /** The lowest share first, then by name with the questions without a category last, so ties stay put. */
+    private static final Comparator<CategoryStatistics> WORST_CATEGORY_FIRST = Comparator.comparing(
+                    CategoryStatistics::shareRight, Comparator.nullsLast(Comparator.<Double>naturalOrder()))
+            .thenComparing(CategoryStatistics::name, Comparator.nullsLast(Comparator.<String>naturalOrder()))
+            .thenComparing(CategoryStatistics::categoryId, Comparator.nullsLast(Comparator.<Integer>naturalOrder()));
+
     private final QuizStatisticsRepository repository;
     private final QuizQuestionService questionService;
+    private final QuizCatalogRepository catalogRepository;
 
     @Inject
-    public QuizStatisticsService(QuizStatisticsRepository repository, QuizQuestionService questionService) {
+    public QuizStatisticsService(
+            QuizStatisticsRepository repository,
+            QuizQuestionService questionService,
+            QuizCatalogRepository catalogRepository) {
         this.repository = repository;
         this.questionService = questionService;
+        this.catalogRepository = catalogRepository;
     }
 
     /** The statistics of every question of the catalog, in the catalog's order. */
@@ -62,17 +88,117 @@ public class QuizStatisticsService {
                 .toList();
     }
 
+    /**
+     * How a test went over all its handed in attempts: per question, most often wrong first, and per catalog category,
+     * worst first. Answers handed in before their question's content last changed are left out and counted.
+     */
+    public TestStatistics testStatistics(int testId, int stationId) {
+        var answers = repository.testAnswers(testId);
+        var questionIds = answers.stream()
+                .map(answer -> answer.answer().questionId())
+                .distinct()
+                .toList();
+        return testStatisticsOf(
+                repository.attemptTally(testId),
+                answers,
+                questionService.findQuestionsByIds(questionIds),
+                catalogRepository.findCategoriesByStation(stationId));
+    }
+
+    static TestStatistics testStatisticsOf(
+            AttemptTally attempts,
+            List<TestAnswer> answers,
+            List<QuizQuestion> questions,
+            List<QuizCategory> categories) {
+        var counted = answers.stream()
+                .filter(TestAnswer::counts)
+                .map(TestAnswer::answer)
+                .collect(Collectors.groupingBy(HandedInAnswer::questionId));
+        int leftOut = (int) answers.stream().filter(answer -> !answer.counts()).count();
+        var perQuestion = questions.stream()
+                .filter(question -> counted.containsKey(question.id()))
+                .map(question -> testQuestionOf(question, counted.get(question.id())))
+                .sorted(MOST_OFTEN_WRONG_FIRST)
+                .toList();
+        var names = categories.stream().collect(Collectors.toMap(QuizCategory::id, QuizCategory::name));
+        var perCategory = perQuestion.stream()
+                .collect(Collectors.groupingBy(
+                        question -> Optional.ofNullable(question.question().categoryId()),
+                        LinkedHashMap::new,
+                        Collectors.toList()))
+                .entrySet()
+                .stream()
+                .map(entry -> categoryOf(
+                        entry.getKey().orElse(null),
+                        entry.getKey().map(names::get).orElse(null),
+                        entry.getValue(),
+                        counted))
+                .sorted(WORST_CATEGORY_FIRST)
+                .toList();
+        return new TestStatistics(
+                attempts.handedIn(), attempts.graded(), attempts.averageShare(), leftOut, perCategory, perQuestion);
+    }
+
+    private static TestQuestionStatistics testQuestionOf(QuizQuestion question, List<HandedInAnswer> answers) {
+        return new TestQuestionStatistics(
+                question, statisticsOf(question, null, answers, null), outcomesOf(question, gradedOf(answers)));
+    }
+
+    private static CategoryStatistics categoryOf(
+            @Nullable Integer categoryId,
+            @Nullable String name,
+            List<TestQuestionStatistics> questions,
+            Map<Integer, List<HandedInAnswer>> answers) {
+        double reached = 0;
+        double possible = 0;
+        int graded = 0;
+        var outcomes = new OutcomeTally(0, 0, 0);
+        for (var entry : questions) {
+            var question = entry.question();
+            var gradedAnswers = gradedOf(answers.get(question.id()));
+            graded += gradedAnswers.size();
+            outcomes = outcomes.plus(entry.outcomes());
+            if (question.points() <= 0) continue;
+            possible += gradedAnswers.size() * question.points();
+            reached += reachedOf(question, gradedAnswers);
+        }
+        Double share = possible > 0 ? reached / possible : null;
+        return new CategoryStatistics(categoryId, name, questions.size(), graded, share, outcomes);
+    }
+
+    /** The points graded answers reached, each at most the question's points as they are now. */
+    private static double reachedOf(QuizQuestion question, List<HandedInAnswer> graded) {
+        return graded.stream()
+                .mapToDouble(answer -> Math.min(answer.points(), question.points()))
+                .sum();
+    }
+
+    private static List<HandedInAnswer> gradedOf(List<HandedInAnswer> answers) {
+        return answers.stream()
+                .filter(answer -> answer.graded() && answer.points() != null)
+                .toList();
+    }
+
+    private static OutcomeTally outcomesOf(QuizQuestion question, List<HandedInAnswer> graded) {
+        if (question.points() <= 0) return new OutcomeTally(0, 0, 0);
+        var counts = graded.stream()
+                .collect(Collectors.groupingBy(
+                        answer -> TrainingOutcome.ofShare(answer.points() / question.points()), Collectors.counting()));
+        return new OutcomeTally(
+                counts.getOrDefault(TrainingOutcome.RIGHT, 0L).intValue(),
+                counts.getOrDefault(TrainingOutcome.PARTLY, 0L).intValue(),
+                counts.getOrDefault(TrainingOutcome.WRONG, 0L).intValue());
+    }
+
     static QuestionStatistics statisticsOf(
             QuizQuestion question,
             @Nullable Instant since,
             List<HandedInAnswer> answers,
             @Nullable TrainingCounts training) {
-        var graded = answers.stream()
-                .filter(answer -> answer.graded() && answer.points() != null)
-                .toList();
+        var graded = gradedOf(answers);
         Double share = graded.isEmpty() || question.points() <= 0
                 ? null
-                : graded.stream().mapToDouble(HandedInAnswer::points).sum() / (graded.size() * question.points());
+                : reachedOf(question, graded) / (graded.size() * question.points());
         var choices = new LinkedHashMap<String, Integer>();
         var wrong = new LinkedHashMap<WrongKey, Integer>();
         for (var answer : answers) {
@@ -86,7 +212,7 @@ public class QuizStatisticsService {
                 since,
                 answers.size(),
                 graded.size(),
-                share == null ? null : Math.min(1, share),
+                share,
                 choices.entrySet().stream()
                         .map(entry -> new ChoiceCount(entry.getKey(), entry.getValue()))
                         .toList(),
@@ -200,4 +326,56 @@ public class QuizStatisticsService {
      * @param wrong  training answers that were wrong
      */
     public record TrainingTally(int right, int partly, int wrong) {}
+
+    /**
+     * @param right  graded answers that reached all of the question's points
+     * @param partly graded answers that reached some
+     * @param wrong  graded answers that reached none
+     */
+    public record OutcomeTally(int right, int partly, int wrong) {
+        OutcomeTally plus(OutcomeTally other) {
+            return new OutcomeTally(right + other.right, partly + other.partly, wrong + other.wrong);
+        }
+    }
+
+    /**
+     * How a test went over all its handed in attempts.
+     *
+     * @param handedIn     attempts handed in, graded or not
+     * @param graded       attempts graded
+     * @param averageShare the average share of points of the graded attempts, 0 to 1; absent without any
+     * @param leftOut      answers left out because their question's content changed after they were handed in
+     * @param categories   per catalog category, worst first
+     * @param questions    per question, most often wrong first
+     */
+    public record TestStatistics(
+            int handedIn,
+            int graded,
+            @Nullable Double averageShare,
+            int leftOut,
+            List<CategoryStatistics> categories,
+            List<TestQuestionStatistics> questions) {}
+
+    /**
+     * @param question   the question as it is now
+     * @param statistics what was chosen and written, and the share of points reached
+     * @param outcomes   the graded answers by right, partly and wrong
+     */
+    public record TestQuestionStatistics(QuizQuestion question, QuestionStatistics statistics, OutcomeTally outcomes) {}
+
+    /**
+     * @param categoryId    the catalog category, absent for questions without one
+     * @param name          its name, absent for questions without one
+     * @param questions     how many of the test's questions it holds
+     * @param gradedAnswers graded answers to those questions
+     * @param shareRight    the points reached over the points possible of those answers, 0 to 1; absent without any
+     * @param outcomes      those answers by right, partly and wrong
+     */
+    public record CategoryStatistics(
+            @Nullable Integer categoryId,
+            @Nullable String name,
+            int questions,
+            int gradedAnswers,
+            @Nullable Double shareRight,
+            OutcomeTally outcomes) {}
 }

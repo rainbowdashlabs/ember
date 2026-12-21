@@ -77330,6 +77330,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/tests/{id}/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TestStatistics"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/tests/{testId}/access/{memberId}": {
         parameters: {
             query?: never;
@@ -89412,6 +89447,17 @@ export interface components {
             /** Format: int32 */
             position?: number;
         };
+        CategoryStatistics: {
+            /** Format: int32 */
+            categoryId: number | null;
+            /** Format: int32 */
+            gradedAnswers: number;
+            name: string | null;
+            outcomes: components["schemas"]["OutcomeTally"];
+            /** Format: int32 */
+            questions: number;
+            shareRight: number | null;
+        };
         CategoryUsage: {
             category: components["schemas"]["StorageCategory"];
             /** Format: int32 */
@@ -98294,6 +98340,14 @@ export interface components {
         };
         /** @enum {string} */
         Outcome: "INVITATION_SENT" | "CONFIRMATION_SENT" | "CONFIRMED";
+        OutcomeTally: {
+            /** Format: int32 */
+            partly: number;
+            /** Format: int32 */
+            right: number;
+            /** Format: int32 */
+            wrong: number;
+        };
         OutgoingPairRequestResponse: {
             answeredAt: components["schemas"]["Instant"] | null;
             createdAt: components["schemas"]["Instant"];
@@ -103777,12 +103831,28 @@ export interface components {
             /** Format: int32 */
             protocolId: number;
         };
+        TestQuestionStatistics: {
+            outcomes: components["schemas"]["OutcomeTally"];
+            question: components["schemas"]["QuizQuestion"];
+            statistics: components["schemas"]["QuestionStatistics"];
+        };
         TestResult: {
             connected: boolean;
             error: string | null;
             folderExists: boolean;
             folders: string[];
             writesAuthResult: boolean;
+        };
+        TestStatistics: {
+            averageShare: number | null;
+            categories: components["schemas"]["CategoryStatistics"][];
+            /** Format: int32 */
+            graded: number;
+            /** Format: int32 */
+            handedIn: number;
+            /** Format: int32 */
+            leftOut: number;
+            questions: components["schemas"]["TestQuestionStatistics"][];
         };
         /** @enum {string} */
         TestStatus: "DRAFT" | "ACTIVE" | "CLOSED";
@@ -105128,6 +105198,7 @@ export type CategoryDirection = components['schemas']['CategoryDirection'];
 export type CategoryDraft = components['schemas']['CategoryDraft'];
 export type CategoryManagers = components['schemas']['CategoryManagers'];
 export type CategoryRequest = components['schemas']['CategoryRequest'];
+export type CategoryStatistics = components['schemas']['CategoryStatistics'];
 export type CategoryUsage = components['schemas']['CategoryUsage'];
 export type CategoryUsageResponse = components['schemas']['CategoryUsageResponse'];
 export type CauseCount = components['schemas']['CauseCount'];
@@ -106275,6 +106346,7 @@ export type Ordering = components['schemas']['Ordering'];
 export type OrderingView = components['schemas']['OrderingView'];
 export type OrderRequest = components['schemas']['OrderRequest'];
 export type Outcome = components['schemas']['Outcome'];
+export type OutcomeTally = components['schemas']['OutcomeTally'];
 export type OutgoingPairRequestResponse = components['schemas']['OutgoingPairRequestResponse'];
 export type OutputShape = components['schemas']['OutputShape'];
 export type OverviewResponse = components['schemas']['OverviewResponse'];
@@ -107034,7 +107106,9 @@ export type TestProtocolRun = components['schemas']['TestProtocolRun'];
 export type TestProtocolRunCheck = components['schemas']['TestProtocolRunCheck'];
 export type TestProtocolRunMember = components['schemas']['TestProtocolRunMember'];
 export type TestProtocolSection = components['schemas']['TestProtocolSection'];
+export type TestQuestionStatistics = components['schemas']['TestQuestionStatistics'];
 export type TestResult = components['schemas']['TestResult'];
+export type TestStatistics = components['schemas']['TestStatistics'];
 export type TestStatus = components['schemas']['TestStatus'];
 export type TestTileResult = components['schemas']['TestTileResult'];
 export type Text = components['schemas']['Text'];
