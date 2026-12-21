@@ -51,24 +51,37 @@ class QuizAttemptRoutesTest {
             9, 4, 7, AttemptStatus.IN_PROGRESS, Instant.EPOCH, null, null, null, 0, 1, false, 0, false);
 
     @Test
-    void aReviewerOpensAHandedInAttemptAgainAndDeletesOne() {
+    void aTestManagerOpensAHandedInAttemptAgainAndAReviewerDeletesOne() {
         when(guards.requireOwnedAttempt(any(), anyInt())).thenReturn(reopened);
         when(attempts.reopenAttempt(9)).thenReturn(true);
         when(attempts.findAttemptById(9)).thenReturn(Optional.of(reopened));
 
         harness.run((server, client) -> {
-            var reviewer = harness.as(TestSessions.member(STATION, StationPermission.TEST_REVIEW));
+            var manager = harness.as(TestSessions.member(STATION, StationPermission.TEST_MANAGER));
             assertEquals(
                     "IN_PROGRESS",
-                    json(client.post(PREFIX + "/quiz/attempts/9/reopen", body("{}"), reviewer))
+                    json(client.post(PREFIX + "/quiz/attempts/9/reopen", body("{}"), manager))
                             .get("status")
                             .asString());
+            var reviewer = harness.as(TestSessions.member(STATION, StationPermission.TEST_REVIEW));
             assertEquals(
                     204,
                     client.delete(PREFIX + "/quiz/attempts/9", null, reviewer).code());
         });
 
         verify(attempts).deleteAttempt(9);
+    }
+
+    @Test
+    void aReviewerWithoutTheTestManagerRightCannotReopen() {
+        harness.run((server, client) -> assertEquals(
+                403,
+                client.post(
+                                PREFIX + "/quiz/attempts/9/reopen",
+                                body("{}"),
+                                harness.as(TestSessions.member(STATION, StationPermission.TEST_REVIEW)))
+                        .code()));
+        verify(attempts, never()).reopenAttempt(anyInt());
     }
 
     @Test
@@ -81,7 +94,7 @@ class QuizAttemptRoutesTest {
                 refusalOf(client.post(
                         PREFIX + "/quiz/attempts/9/reopen",
                         body("{}"),
-                        harness.as(TestSessions.member(STATION, StationPermission.TEST_REVIEW))))));
+                        harness.as(TestSessions.member(STATION, StationPermission.TEST_MANAGER))))));
     }
 
     @Test

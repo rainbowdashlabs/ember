@@ -15,6 +15,11 @@ const api = vi.hoisted(() => ({reopenAttempt: vi.fn(), deleteAttempt: vi.fn()}))
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 vi.mock('@/api', () => ({quiz: api}))
 
+const session = vi.hoisted(() => ({manager: true}))
+vi.mock('@/composables/useSession', () => ({
+    useSession: () => ({hasPermission: (permission: string) => permission !== 'TEST_MANAGER' || session.manager}),
+}))
+
 function attempt(status: QuizTestAttempt['status']): QuizTestAttempt {
     return {
         id: 7, testId: 3, memberId: 4, status, startedAt: '2026-03-05T18:00:00Z', submittedAt: null,
@@ -39,7 +44,21 @@ async function choose(testId: string) {
 
 /** A reviewer opens a handed in attempt again or deletes it, each after a question. */
 describe('AttemptActions', () => {
-    afterEach(() => { document.body.innerHTML = '' })
+    afterEach(() => {
+        document.body.innerHTML = ''
+        session.manager = true
+    })
+
+    it('offers reopening only to a test manager', async () => {
+        session.manager = false
+        actions('GRADED')
+
+        document.querySelector<HTMLElement>('[data-testid="attempt-actions-7-trigger"]')?.click()
+        await flushPromises()
+
+        expect(document.querySelector('[data-testid="attempt-reopen"]')).toBeNull()
+        expect(document.querySelector('[data-testid="attempt-delete"]')).not.toBeNull()
+    })
 
     it('opens a handed in attempt again and reads the attempts anew', async () => {
         api.reopenAttempt.mockResolvedValue(attempt('IN_PROGRESS'))

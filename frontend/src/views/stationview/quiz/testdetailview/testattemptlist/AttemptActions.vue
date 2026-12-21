@@ -12,14 +12,16 @@ import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import {quiz} from '@/api'
 import {QuizAttemptStatus} from '@/api/quiz'
-import type {QuizTestAttempt} from '@/api/generated/schema'
+import {StationPermission, type QuizTestAttempt} from '@/api/generated/schema'
 import {useConfirmAction} from '@/composables/useConfirmAction'
+import {useSession} from '@/composables/useSession'
 import type {Failure} from '@/util/failure'
 
 /**
- * What a reviewer can do to one attempt: open a handed in one again, so its member changes the answers and hands
- * it in anew, or delete it, so its member starts the test from the beginning. Both ask first, because opening again
- * drops the grades and deleting drops the answers.
+ * What a reviewer can do to one attempt: delete it, so its member starts the test from the beginning, and for a
+ * test manager open a handed in one again, so its member changes the answers and hands it in anew. Opening again is
+ * kept to test managers because a graded attempt shows its member the solutions. Both ask first, because opening
+ * again drops the grades and deleting drops the answers.
  */
 const props = defineProps<{
   attempt: QuizTestAttempt
@@ -29,6 +31,7 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
+const {hasPermission} = useSession()
 const failure = ref<Failure | null>(null)
 
 const {show: reopenShow, request: requestReopen, confirm: confirmReopen} = useConfirmAction<QuizTestAttempt>({
@@ -47,7 +50,8 @@ const {show: deleteShow, request: requestDelete, confirm: confirmDelete} = useCo
 <template>
   <div class="shrink-0" @click.prevent>
     <ActionsMenu :label="t('quiz.attempt.actions')" :test-id="`attempt-actions-${attempt.id}`">
-      <DropdownMenuItem v-if="attempt.status !== QuizAttemptStatus.IN_PROGRESS" :icon="['fas', 'rotate-left']"
+      <DropdownMenuItem v-if="attempt.status !== QuizAttemptStatus.IN_PROGRESS && hasPermission(StationPermission.TEST_MANAGER)"
+                        :icon="['fas', 'rotate-left']"
                         data-testid="attempt-reopen" @click="requestReopen(attempt)">
         {{ t('quiz.attempt.reopen') }}
       </DropdownMenuItem>

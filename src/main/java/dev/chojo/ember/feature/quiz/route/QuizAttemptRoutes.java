@@ -92,7 +92,7 @@ public class QuizAttemptRoutes implements Routes {
         routes.post(
                 prefix + "/quiz/attempts/{id}/reopen",
                 this::reopenAttempt,
-                StationPermission.TEST_REVIEW,
+                StationPermission.TEST_MANAGER,
                 StationModule.QUIZ);
         routes.delete(
                 prefix + "/quiz/attempts/{id}", this::deleteAttempt, StationPermission.TEST_REVIEW, StationModule.QUIZ);
@@ -258,7 +258,11 @@ public class QuizAttemptRoutes implements Routes {
         });
     }
 
-    /** Opens a handed in attempt again, so its member can change the answers before handing it in anew. */
+    /**
+     * Opens a handed in attempt again, so its member can change the answers before handing it in anew. Only test
+     * managers may, since a graded attempt shows its member the solutions and opening it again would let them be
+     * used.
+     */
     @OpenApi(
             path = "/api/v1/quiz/attempts/{id}/reopen",
             methods = HttpMethod.POST,
