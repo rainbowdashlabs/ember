@@ -21,13 +21,23 @@ import {
   AgentToolset,
   AiVendor,
   QuizQuestionType,
+  AgentActionState,
+  type AgentActionResponse,
   type AgentRunResponse,
   type AgentStepResponse,
 } from '@/api/generated/schema'
 import type { GenPreview } from '@/views/stationview/quiz/cataloggenerateview/GenerationReviewPanel.vue'
+import AgentActionCard from '@/views/stationview/agent/agentrunview/AgentActionCard.vue'
 
-/** How a run of the agent reads: its state, the steps it took, the limits, and the proposals with their sources. */
+/**
+ * How a run of the agent reads: its state, the steps it took, the limits, the proposals with their sources, and the
+ * changes it asks for to confirm.
+ */
 const { t } = useI18n()
+
+const sampleAction: AgentActionResponse = {
+  position: 4, tool: 'sample', payload: {}, state: AgentActionState.PENDING, result: null, decidedAt: null,
+}
 
 const sampleRun: AgentRunResponse = {
   id: 1, toolset: AgentToolset.QUESTIONS, status: AgentRunStatus.RUNNING, limits: [], summary: '',
@@ -102,6 +112,12 @@ const samplePreview: GenPreview = {
       </NeutralContainer>
       <p>{{ t('helpCenter.agentRun.noSavingText') }}</p>
       <Alert variant="info">{{ t('agent.review.noSaving') }}</Alert>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.agentRun.actionsTitle')">
+      <p>{{ t('helpCenter.agentRun.actionsText') }}</p>
+      <p>{{ t('helpCenter.agentRun.actionsText2') }}</p>
+      <AgentActionCard :action="sampleAction" :busy="false" />
     </HelpSection>
 
     <HelpTip>{{ t('helpCenter.agentRun.tip') }}</HelpTip>

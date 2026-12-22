@@ -11,6 +11,7 @@ import java.util.List;
  * A run with the steps of its trace a poll has not seen yet.
  *
  * @param run   the run as it stands
- * @param steps the steps after the position the poll named, in order
+ * @param steps   the steps after the position the poll named, in order
+ * @param actions every change the run asked for, whether it still waits or not, since a decision changes an earlier one
  */
-public record AgentRunView(AgentRun run, List<AgentStep> steps) {}
+public record AgentRunView(AgentRun run, List<AgentStep> steps, List<AgentAction> actions) {}

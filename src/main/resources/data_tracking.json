@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:46d7269ad88da2f1b0aec7a98e140eb829608e665796662aecd1a006a99d4bbb",
-  "generatedAt": "2026-12-22T12:35:23Z",
+  "schemaHash": "sha256:905e35fe7493b175b19e4fa5ed74727a54b750df2ce9aa1f25ec8d7ee9893770",
+  "generatedAt": "2026-12-22T14:25:47Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -1499,6 +1499,83 @@
         "reason": "Time-limited token, no permanent personal data"
       },
       "description": "One-time tokens for email verification, password reset, etc."
+    },
+    "agent_action": {
+      "feature": "agent",
+      "scope": "STATION",
+      "tableHash": "sha256:8d70a1e039d992ed1bcb9e08e5595b05c88a0e50842482707d313a3102154eca",
+      "columns": [
+        {
+          "name": "run_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The run the change was asked for in."
+        },
+        {
+          "name": "position",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The position of the step in the run's trace that holds the change."
+        },
+        {
+          "name": "tool",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The tool that asked for the change, which decides how it is carried out."
+        },
+        {
+          "name": "payload",
+          "type": "jsonb",
+          "nullable": false,
+          "verified": true,
+          "description": "The change as the agent asked for it, replaced by the member's edit when it is confirmed."
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "PENDING until the member decides; CONFIRMED once carried out, REJECTED when turned down."
+        },
+        {
+          "name": "result",
+          "type": "jsonb",
+          "nullable": true,
+          "verified": true,
+          "description": "What carrying out the change produced, such as the id of the created article; null until confirmed."
+        },
+        {
+          "name": "decided_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When the member confirmed or rejected the change; null while it waits."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "run_id",
+          "refTable": "agent_run",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Part of a run's trace, which stays on this instance like the run itself"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "A change the model drafted; what the member confirmed is exported where it was carried out"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Removed with its run, which the member's deletion removes by the foreign key"
+      },
+      "description": "A change a write tool of the agent asked for, such as creating a wiki article. It happens only once the member who started the run confirms it on the run page, possibly edited."
     },
     "agent_run": {
       "feature": "agent",

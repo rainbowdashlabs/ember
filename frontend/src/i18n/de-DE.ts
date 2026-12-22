@@ -13310,6 +13310,20 @@ export default {
             generalKnowledge: 'Allgemeinwissen',
             noSaving: 'In den Katalog übernehmen kann, wer Fragenkataloge bearbeiten darf.',
         },
+        actions: {
+            title: 'Änderungen zum Bestätigen',
+            hint: 'Der Agent ändert nichts selbst. Prüfe jede Änderung, passe sie bei Bedarf an und bestätige sie erst dann.',
+            confirm: 'Bestätigen',
+            reject: 'Verwerfen',
+            change: 'Änderung',
+            noPreview: 'Für diese Änderung gibt es keine Vorschau. Sie wird so ausgeführt, wie der Agent sie angefragt hat.',
+            decidedAt: 'am {at}',
+            states: {
+                PENDING: 'Wartet',
+                CONFIRMED: 'Ausgeführt',
+                REJECTED: 'Verworfen',
+            },
+        },
         status: {
             RUNNING: 'Läuft',
             FINISHED: 'Fertig',
@@ -13329,6 +13343,7 @@ export default {
         steps: {
             thought: '{text}',
             proposal: 'Schlägt vor: {title}',
+            pendingAction: 'Fragt eine Änderung an, die auf deine Bestätigung wartet',
             wikiSearch: 'Sucht im Wiki nach „{query}“: {hits} Treffer',
             wikiList: 'Sieht einen Ordner durch: {folders} Ordner, {documents} Dokumente',
             wikiRead: 'Liest „{title}“, Zeichen {from} bis {to} von {total}',

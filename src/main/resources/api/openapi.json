@@ -5926,6 +5926,135 @@
         } ]
       }
     },
+    "/api/v1/agent/runs/{id}/actions/{position}/confirm" : {
+      "post" : {
+        "summary" : "Carry out a change the AI agent asked for in one of the caller's runs",
+        "tags" : [ "AI agent" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentActionResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "position",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AgentActionConfirmation"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agent/runs/{id}/actions/{position}/reject" : {
+      "post" : {
+        "summary" : "Turn down a change the AI agent asked for in one of the caller's runs",
+        "tags" : [ "AI agent" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentActionResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "position",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/agent/runs/{id}/stop" : {
       "post" : {
         "summary" : "Stop one of the caller's runs at its next step",
@@ -70763,6 +70892,41 @@
         },
         "required" : [ "emailPending", "emailSending", "emailSentToday", "emailFailed", "emailSent", "mailProviderBlocks", "totalAccounts", "totalStations", "totalClusters", "totalMembers", "activeSessions", "pendingApplications", "sessionsThisMonth", "totalInventoryItems", "totalEvents", "totalAttendanceSessions", "totalAttendanceEntries", "totalProfileFields", "totalGroups", "accountsVerified", "accountsUnverified", "stationsSetupComplete", "stationsSetupPending", "accountsWith2fa", "eventsUpcoming", "totalEventRegistrations", "window", "emailByDay", "emailByStatus", "signUpsByDay", "topStationsByMembers", "activeByDay", "growth", "attendanceByMonth", "federation", "peopleByType" ]
       },
+      "AgentActionConfirmation" : {
+        "type" : "object",
+        "properties" : {
+          "payload" : { }
+        }
+      },
+      "AgentActionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tool" : {
+            "type" : "string"
+          },
+          "payload" : { },
+          "state" : {
+            "$ref" : "#/components/schemas/AgentActionState"
+          },
+          "result" : { },
+          "decidedAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "position", "tool", "payload", "state", "result", "decidedAt" ]
+      },
+      "AgentActionState" : {
+        "type" : "string",
+        "enum" : [ "PENDING", "CONFIRMED", "REJECTED" ]
+      },
       "AgentLimit" : {
         "type" : "string",
         "enum" : [ "TURNS", "TIME", "READING" ]
@@ -70779,9 +70943,15 @@
             "items" : {
               "$ref" : "#/components/schemas/AgentStepResponse"
             }
+          },
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AgentActionResponse"
+            }
           }
         },
-        "required" : [ "run", "input", "steps" ]
+        "required" : [ "run", "input", "steps", "actions" ]
       },
       "AgentRunResponse" : {
         "type" : "object",

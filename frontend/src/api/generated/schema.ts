@@ -8328,6 +8328,133 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agent/runs/{id}/actions/{position}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Carry out a change the AI agent asked for in one of the caller's runs */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    position: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AgentActionConfirmation"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentActionResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/runs/{id}/actions/{position}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn down a change the AI agent asked for in one of the caller's runs */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    position: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentActionResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agent/runs/{id}/stop": {
         parameters: {
             query?: never;
@@ -88488,9 +88615,24 @@ export interface components {
             totalStations: number;
             window: components["schemas"]["StatisticsWindow"];
         };
+        AgentActionConfirmation: {
+            payload?: unknown;
+        };
+        AgentActionResponse: {
+            decidedAt: components["schemas"]["Instant"] | null;
+            payload: unknown;
+            /** Format: int32 */
+            position: number;
+            result: unknown;
+            state: components["schemas"]["AgentActionState"];
+            tool: string;
+        };
+        /** @enum {string} */
+        AgentActionState: "PENDING" | "CONFIRMED" | "REJECTED";
         /** @enum {string} */
         AgentLimit: "TURNS" | "TIME" | "READING";
         AgentRunDetailResponse: {
+            actions: components["schemas"]["AgentActionResponse"][];
             input: unknown;
             run: components["schemas"]["AgentRunResponse"];
             steps: components["schemas"]["AgentStepResponse"][];
@@ -105597,6 +105739,9 @@ export type AdminOverview = components['schemas']['AdminOverview'];
 export type AdminStationSummary = components['schemas']['AdminStationSummary'];
 export type AdminStationUsage = components['schemas']['AdminStationUsage'];
 export type AdminStatistics = components['schemas']['AdminStatistics'];
+export type AgentActionConfirmation = components['schemas']['AgentActionConfirmation'];
+export type AgentActionResponse = components['schemas']['AgentActionResponse'];
+export type AgentActionState = components['schemas']['AgentActionState'];
 export type AgentLimit = components['schemas']['AgentLimit'];
 export type AgentRunDetailResponse = components['schemas']['AgentRunDetailResponse'];
 export type AgentRunResponse = components['schemas']['AgentRunResponse'];
@@ -107919,6 +108064,12 @@ export const Actual = {
     INSTANCE_DEFAULT: "INSTANCE_DEFAULT",
     ITS_OWN: "ITS_OWN",
     THE_CLUSTERS: "THE_CLUSTERS",
+} as const;
+
+export const AgentActionState = {
+    CONFIRMED: "CONFIRMED",
+    PENDING: "PENDING",
+    REJECTED: "REJECTED",
 } as const;
 
 export const AgentLimit = {

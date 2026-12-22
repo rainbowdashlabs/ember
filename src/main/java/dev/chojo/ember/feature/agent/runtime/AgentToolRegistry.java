@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.agent.runtime;
 
+import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.feature.station.service.StationService;
 import dev.langchain4j.agent.tool.ToolSpecification;
 import jakarta.inject.Inject;
@@ -14,6 +15,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -59,14 +61,27 @@ public class AgentToolRegistry {
                 .distinct()
                 .filter(name -> !FinishTool.NAME.equals(name))
                 .map(tools::get)
-                .filter(tool -> tool != null && usableBy(tool, context))
+                .filter(tool -> tool != null && usableBy(tool, context.session()))
                 .toList();
         return Stream.concat(offered.stream(), Stream.of(tools.get(FinishTool.NAME)))
                 .toList();
     }
 
-    private boolean usableBy(AgentTool tool, AgentContext context) {
-        var session = context.session();
+    /**
+     * The write tool of a name, when the member of a session may use it now.
+     *
+     * @param name    the tool's name, as a pending action records it
+     * @param session the member about to confirm a change of the tool
+     * @return the tool, or empty when no write tool carries the name or the member lacks its permission or modules
+     */
+    public Optional<WriteTool> writeTool(String name, StationSession session) {
+        return Optional.ofNullable(tools.get(name))
+                .filter(WriteTool.class::isInstance)
+                .map(WriteTool.class::cast)
+                .filter(tool -> usableBy(tool, session));
+    }
+
+    private boolean usableBy(AgentTool tool, StationSession session) {
         boolean permitted = tool.permission().map(session::hasPermission).orElse(true);
         return permitted
                 && tool.modules().stream().allMatch(module -> stations.isModuleEnabled(session.stationId(), module));

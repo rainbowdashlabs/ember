@@ -5,6 +5,7 @@
  */
 import client from './client'
 import type {
+    AgentActionResponse,
     AgentRunDetailResponse,
     AgentRunResponse,
     AgentUsageMonth,
@@ -37,6 +38,26 @@ export async function getRun(runId: number, after = 0): Promise<AgentRunDetailRe
 /** Asks one of the caller's runs to stop at its next step. */
 export async function stopRun(runId: number): Promise<AgentRunResponse> {
     const res = await client.post<AgentRunResponse>(`/agent/runs/${runId}/stop`)
+    return res.data
+}
+
+/**
+ * Carries out a change the agent asked for in one of the caller's runs.
+ *
+ * @param position the position of the step that holds the change
+ * @param payload  the change as the caller edited it, or nothing to carry it out as asked for
+ */
+export async function confirmAction(runId: number, position: number, payload?: unknown): Promise<AgentActionResponse> {
+    const res = await client.post<AgentActionResponse>(
+        `/agent/runs/${runId}/actions/${position}/confirm`,
+        {payload: payload ?? null},
+    )
+    return res.data
+}
+
+/** Turns down a change the agent asked for in one of the caller's runs; nothing happens. */
+export async function rejectAction(runId: number, position: number): Promise<AgentActionResponse> {
+    const res = await client.post<AgentActionResponse>(`/agent/runs/${runId}/actions/${position}/reject`)
     return res.data
 }
 

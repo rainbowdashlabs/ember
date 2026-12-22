@@ -17,4 +17,7 @@ export default {
     'AG-010': 'Diese Kategorie gibt es hier nicht',
     'AG-011': 'Das Thema, der Hinweis oder die Liste der Dokumente ist zu lang',
     'AG-012': 'Wähle den KI-Anbieter, mit dem der Agent arbeitet',
+    'AG-013': 'Diese Änderung des KI-Agenten gibt es hier nicht',
+    'AG-014': 'Über diese Änderung ist schon entschieden',
+    'AG-015': 'Diese Änderung darfst du nicht mehr ausführen',
 }

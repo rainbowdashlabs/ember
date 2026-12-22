@@ -2455,6 +2455,28 @@ COMMENT ON COLUMN ember_schema.agent_step.tool IS 'The tool the step belongs to;
 COMMENT ON COLUMN ember_schema.agent_step.details IS 'What the run page shows of the step: the arguments of a call, a summary of a result, a proposal. Never the full text a tool handed the model.';
 COMMENT ON COLUMN ember_schema.agent_step.created_at IS 'When the step was recorded.';
 
+CREATE TABLE ember_schema.agent_action
+(
+    run_id     INT         NOT NULL REFERENCES ember_schema.agent_run (id) ON DELETE CASCADE,
+    position   INT         NOT NULL,
+    tool       TEXT        NOT NULL,
+    payload    JSONB       NOT NULL,
+    state      TEXT        NOT NULL DEFAULT 'PENDING' CHECK (state IN ('PENDING', 'CONFIRMED', 'REJECTED')),
+    result     JSONB,
+    decided_at TIMESTAMPTZ,
+    PRIMARY KEY (run_id, position)
+);
+
+COMMENT ON TABLE ember_schema.agent_action IS
+    'A change a write tool of the agent asked for, such as creating a wiki article. It happens only once the member who started the run confirms it on the run page, possibly edited.';
+COMMENT ON COLUMN ember_schema.agent_action.run_id IS 'The run the change was asked for in.';
+COMMENT ON COLUMN ember_schema.agent_action.position IS 'The position of the step in the run''s trace that holds the change.';
+COMMENT ON COLUMN ember_schema.agent_action.tool IS 'The tool that asked for the change, which decides how it is carried out.';
+COMMENT ON COLUMN ember_schema.agent_action.payload IS 'The change as the agent asked for it, replaced by the member''s edit when it is confirmed.';
+COMMENT ON COLUMN ember_schema.agent_action.state IS 'PENDING until the member decides; CONFIRMED once carried out, REJECTED when turned down.';
+COMMENT ON COLUMN ember_schema.agent_action.result IS 'What carrying out the change produced, such as the id of the created article; null until confirmed.';
+COMMENT ON COLUMN ember_schema.agent_action.decided_at IS 'When the member confirmed or rejected the change; null while it waits.';
+
 CREATE TABLE ember_schema.agent_usage
 (
     station_id    INT    NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,

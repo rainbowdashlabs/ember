@@ -9,6 +9,8 @@ import dev.chojo.ember.api.RouteHarness;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.GeneralRefusal;
+import dev.chojo.ember.feature.agent.entity.AgentAction;
+import dev.chojo.ember.feature.agent.entity.AgentActionState;
 import dev.chojo.ember.feature.agent.entity.AgentLimit;
 import dev.chojo.ember.feature.agent.entity.AgentRun;
 import dev.chojo.ember.feature.agent.entity.AgentRunStatus;
@@ -79,13 +81,24 @@ class AgentRunRoutesTest {
                 "wiki_search",
                 Json.MAPPER.createObjectNode().put("hits", 8),
                 STARTED);
-        when(runs.view(STATION, TestSessions.MEMBER_ID, 9, 2)).thenReturn(new AgentRunView(RUN, List.of(step)));
+        var action = new AgentAction(
+                9,
+                1,
+                "wiki_draft_article",
+                Json.MAPPER.createObjectNode().put("title", "Atemschutz"),
+                AgentActionState.PENDING,
+                null,
+                null);
+        when(runs.view(STATION, TestSessions.MEMBER_ID, 9, 2))
+                .thenReturn(new AgentRunView(RUN, List.of(step), List.of(action)));
 
         harness.run((server, client) -> {
             var view = json(client.get(PREFIX + "/agent/runs/9?after=2", harness.as(TestSessions.member(STATION))));
             assertEquals("Atemschutz", view.get("input").get("topic").asString());
             assertEquals(3, view.get("steps").get(0).get("position").asInt());
             assertEquals(8, view.get("steps").get(0).get("details").get("hits").asInt());
+            assertEquals(1, view.get("actions").get(0).get("position").asInt());
+            assertEquals("PENDING", view.get("actions").get(0).get("state").asString());
             assertEquals(9, view.get("run").get("id").asInt());
         });
     }

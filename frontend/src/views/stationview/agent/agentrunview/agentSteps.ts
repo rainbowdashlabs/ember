@@ -39,6 +39,8 @@ export function stepLine(step: AgentStepResponse): StepLine | null {
             return {key: 'agent.steps.thought', params: {text: text(details.text)}, tone: 'thought'}
         case AgentStepKind.PROPOSAL:
             return {key: 'agent.steps.proposal', params: {title: text(details.title)}, tone: 'proposal'}
+        case AgentStepKind.PENDING_ACTION:
+            return {key: 'agent.steps.pendingAction', params: {}, tone: 'proposal'}
         case AgentStepKind.ERROR:
             return {key: failureKey(step, details), params: {}, tone: 'failure'}
         case AgentStepKind.TOOL_RESULT:

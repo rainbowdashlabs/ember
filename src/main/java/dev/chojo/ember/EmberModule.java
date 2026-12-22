@@ -55,6 +55,7 @@ import dev.chojo.ember.feature.accountlink.route.AccountLinkRoutes;
 import dev.chojo.ember.feature.accountlink.route.AssociationLinkRoutes;
 import dev.chojo.ember.feature.accountlink.route.MemberLinkRoutes;
 import dev.chojo.ember.feature.accountlink.service.AccountLinkSweeper;
+import dev.chojo.ember.feature.agent.route.AgentActionRoutes;
 import dev.chojo.ember.feature.agent.route.AgentRunRoutes;
 import dev.chojo.ember.feature.agent.route.QuestionAgentRoutes;
 import dev.chojo.ember.feature.agent.runtime.AgentTool;
@@ -872,6 +873,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(PublicLiveQuizRoutes.class);
         routesBinder.addBinding().to(AiRoutes.class);
         routesBinder.addBinding().to(AgentRunRoutes.class);
+        routesBinder.addBinding().to(AgentActionRoutes.class);
         routesBinder.addBinding().to(QuestionAgentRoutes.class);
         routesBinder.addBinding().to(QuizAiGradingRoutes.class);
         routesBinder.addBinding().to(AccountAiCredentialRoutes.class);

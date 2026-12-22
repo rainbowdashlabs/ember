@@ -9,7 +9,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {ref} from 'vue'
 import AgentRunView from './AgentRunView.vue'
 
-const agent = vi.hoisted(() => ({getRun: vi.fn(), stopRun: vi.fn()}))
+const agent = vi.hoisted(() => ({getRun: vi.fn(), stopRun: vi.fn(), confirmAction: vi.fn(), rejectAction: vi.fn()}))
 const quiz = vi.hoisted(() => ({createQuestion: vi.fn(), listQuestions: vi.fn()}))
 const router = vi.hoisted(() => ({push: vi.fn(), back: vi.fn()}))
 const permissions = vi.hoisted(() => ({editsCatalogs: true}))
@@ -29,6 +29,10 @@ function run(status: string) {
     }
 }
 
+function detail(status: string, input: Record<string, unknown>, steps: unknown[], actions: unknown[] = []) {
+    return {run: run(status), input, steps, actions}
+}
+
 function proposal(position: number, title: string, extra: Record<string, unknown> = {}) {
     return {
         position, kind: 'PROPOSAL', tool: 'propose_question', createdAt: '',
@@ -41,7 +45,12 @@ function proposal(position: number, title: string, extra: Record<string, unknown
     }
 }
 
+function action(state: string) {
+    return {position: 2, tool: 'write_note', payload: {text: 'Leitern'}, state, result: null, decidedAt: state === 'PENDING' ? null : '2026-12-22T10:05:00Z'}
+}
+
 const SEARCH = {position: 1, kind: 'TOOL_RESULT', tool: 'wiki_search', createdAt: '', details: {query: 'Atemschutz', hits: 3}}
+const ASKED = {position: 2, kind: 'PENDING_ACTION', tool: 'write_note', createdAt: '', details: {text: 'Leitern'}}
 
 function saveButton(view: ReturnType<typeof mount>) {
     return view.findAll('button').find(button => button.text().includes('quiz.ai.acceptSelected'))
@@ -57,13 +66,11 @@ afterEach(() => {
     vi.useRealTimers()
 })
 
-/** The run page polls the trace, stops a run, and saves the accepted proposals with their sources once. */
+/** The run page polls the trace, stops a run, decides on its changes, and saves the accepted proposals once. */
 describe('AgentRunView', () => {
     it('saves the accepted proposals with their sources, general knowledge without any', async () => {
-        agent.getRun.mockResolvedValue({
-            run: run('FINISHED'), input: {catalogId: 5, count: 3},
-            steps: [SEARCH, proposal(2, 'Erste?'), proposal(3, 'Zweite?'), proposal(4, 'Wissen?', {generalKnowledge: true, sources: []})],
-        })
+        agent.getRun.mockResolvedValue(detail('FINISHED', {catalogId: 5, count: 3},
+            [SEARCH, proposal(2, 'Erste?'), proposal(3, 'Zweite?'), proposal(4, 'Wissen?', {generalKnowledge: true, sources: []})]))
         const view = mount(AgentRunView)
         await flushPromises()
 
@@ -85,8 +92,8 @@ describe('AgentRunView', () => {
     it('polls the steps behind the last one it holds until the run is over', async () => {
         vi.useFakeTimers()
         agent.getRun
-            .mockResolvedValueOnce({run: run('RUNNING'), input: {catalogId: 5, count: 3}, steps: [SEARCH]})
-            .mockResolvedValueOnce({run: run('FINISHED'), input: {catalogId: 5, count: 3}, steps: [proposal(2, 'Erste?')]})
+            .mockResolvedValueOnce(detail('RUNNING', {catalogId: 5, count: 3}, [SEARCH]))
+            .mockResolvedValueOnce(detail('FINISHED', {catalogId: 5, count: 3}, [proposal(2, 'Erste?')]))
         const view = mount(AgentRunView)
         await flushPromises()
 
@@ -100,7 +107,7 @@ describe('AgentRunView', () => {
 
     it('marks proposals the catalog holds already and saves nothing twice', async () => {
         quiz.listQuestions.mockResolvedValue([{title: 'Erste?', quizQuestionType: 'TRUE_FALSE', config: {}}])
-        agent.getRun.mockResolvedValue({run: run('FINISHED'), input: {catalogId: 5, count: 1}, steps: [proposal(2, 'Erste?')]})
+        agent.getRun.mockResolvedValue(detail('FINISHED', {catalogId: 5, count: 1}, [proposal(2, 'Erste?')]))
         const view = mount(AgentRunView)
         await flushPromises()
 
@@ -110,7 +117,7 @@ describe('AgentRunView', () => {
 
     it('keeps the proposals for review when the catalog cannot be read and takes back a failure', async () => {
         quiz.listQuestions.mockRejectedValueOnce(new Error('offline'))
-        agent.getRun.mockResolvedValue({run: run('FINISHED'), input: {catalogId: 5, count: 1}, steps: [proposal(2, 'Erste?')]})
+        agent.getRun.mockResolvedValue(detail('FINISHED', {catalogId: 5, count: 1}, [proposal(2, 'Erste?')]))
         const view = mount(AgentRunView)
         await flushPromises()
 
@@ -120,7 +127,7 @@ describe('AgentRunView', () => {
 
     it('does not select a saved proposal again', async () => {
         quiz.listQuestions.mockResolvedValue([{title: 'Erste?', quizQuestionType: 'TRUE_FALSE', config: {}}])
-        agent.getRun.mockResolvedValue({run: run('FINISHED'), input: {catalogId: 5, count: 1}, steps: [proposal(2, 'Erste?')]})
+        agent.getRun.mockResolvedValue(detail('FINISHED', {catalogId: 5, count: 1}, [proposal(2, 'Erste?')]))
         const view = mount(AgentRunView)
         await flushPromises()
 
@@ -131,7 +138,7 @@ describe('AgentRunView', () => {
 
     it('shows the proposals without saving to a reader who may not edit catalogs', async () => {
         permissions.editsCatalogs = false
-        agent.getRun.mockResolvedValue({run: run('FINISHED'), input: {catalogId: 5, count: 1}, steps: [proposal(2, 'Erste?')]})
+        agent.getRun.mockResolvedValue(detail('FINISHED', {catalogId: 5, count: 1}, [proposal(2, 'Erste?')]))
         const view = mount(AgentRunView)
         await flushPromises()
 
@@ -140,7 +147,7 @@ describe('AgentRunView', () => {
     })
 
     it('stops a running run', async () => {
-        agent.getRun.mockResolvedValue({run: run('RUNNING'), input: {catalogId: 5}, steps: []})
+        agent.getRun.mockResolvedValue(detail('RUNNING', {catalogId: 5}, []))
         agent.stopRun.mockResolvedValue(run('STOPPED'))
         const view = mount(AgentRunView)
         await flushPromises()
@@ -151,5 +158,38 @@ describe('AgentRunView', () => {
         expect(agent.stopRun).toHaveBeenCalledWith(9)
         expect(view.find('[data-testid="agent-run-stop"]').exists()).toBe(false)
         view.unmount()
+    })
+
+    it('confirms a change the run asked for and shows it as carried out', async () => {
+        agent.getRun.mockResolvedValue(detail('FINISHED', {}, [ASKED], [action('PENDING')]))
+        agent.confirmAction.mockResolvedValue(action('CONFIRMED'))
+        const view = mount(AgentRunView)
+        await flushPromises()
+
+        expect(view.get('[data-testid="agent-timeline"]').text()).toContain('agent.steps.pendingAction')
+        await view.get('[data-testid="agent-action-confirm"]').trigger('click')
+        await flushPromises()
+
+        expect(agent.confirmAction).toHaveBeenCalledWith(9, 2, undefined)
+        expect(view.get('[data-testid="agent-action-state"]').text()).toBe('agent.actions.states.CONFIRMED')
+        expect(view.find('[data-testid="agent-action-confirm"]').exists()).toBe(false)
+    })
+
+    it('rejects a change, and a refused decision leaves it waiting', async () => {
+        agent.getRun.mockResolvedValue(detail('FINISHED', {}, [ASKED], [action('PENDING')]))
+        agent.confirmAction.mockRejectedValueOnce(new Error('refused'))
+        agent.rejectAction.mockResolvedValue(action('REJECTED'))
+        const view = mount(AgentRunView)
+        await flushPromises()
+
+        await view.get('[data-testid="agent-action-confirm"]').trigger('click')
+        await flushPromises()
+        expect(view.get('[data-testid="agent-action-state"]').text()).toBe('agent.actions.states.PENDING')
+
+        await view.get('[data-testid="agent-action-reject"]').trigger('click')
+        await flushPromises()
+
+        expect(agent.rejectAction).toHaveBeenCalledWith(9, 2)
+        expect(view.get('[data-testid="agent-action-state"]').text()).toBe('agent.actions.states.REJECTED')
     })
 })

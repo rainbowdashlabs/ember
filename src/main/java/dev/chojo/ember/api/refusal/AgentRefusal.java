@@ -49,7 +49,16 @@ public enum AgentRefusal implements Refusal {
     AGENT_REQUEST_TOO_LONG(11, HttpStatus.BAD_REQUEST, "The topic, the note or the list of documents is too long"),
 
     /** A run started without naming the AI provider to use. */
-    AGENT_NEEDS_A_VENDOR(12, HttpStatus.BAD_REQUEST, "Choose the AI provider the agent works with");
+    AGENT_NEEDS_A_VENDOR(12, HttpStatus.BAD_REQUEST, "Choose the AI provider the agent works with"),
+
+    /** The run holds no change at that position. */
+    AGENT_ACTION_NOT_HERE(13, HttpStatus.NOT_FOUND, "That change of the AI agent is not here"),
+
+    /** The change was already confirmed or rejected. */
+    AGENT_ACTION_DECIDED(14, HttpStatus.CONFLICT, "That change of the AI agent was already decided"),
+
+    /** The tool that asked for the change is not one the member may use any more. */
+    AGENT_ACTION_NOT_ALLOWED(15, HttpStatus.FORBIDDEN, "You may no longer make this change");
 
     private final Definition definition;
 

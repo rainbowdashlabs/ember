@@ -26,6 +26,7 @@ import dev.chojo.ember.lifecycle.ScheduledTask;
 import dev.chojo.ember.lifecycle.TaskScheduler;
 import dev.chojo.ember.lifecycle.TaskSource;
 import dev.chojo.ember.util.Json;
+import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -157,7 +158,7 @@ public class AgentRunService implements TaskSource {
      */
     public AgentRunView view(int stationId, int memberId, int runId, int after) {
         var run = ownRun(stationId, memberId, runId);
-        return new AgentRunView(run, repository.steps(runId, Math.max(0, after)));
+        return new AgentRunView(run, repository.steps(runId, Math.max(0, after)), repository.actions(runId));
     }
 
     /**
@@ -189,7 +190,13 @@ public class AgentRunService implements TaskSource {
         return repository.usage(stationId, USAGE_MONTHS);
     }
 
-    private AgentRun ownRun(int stationId, int memberId, int runId) {
+    /**
+     * A run of the member.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse {@link AgentRefusal#AGENT_RUN_NOT_HERE} for a run that is
+     *                                                     gone or somebody else's
+     */
+    public AgentRun ownRun(int stationId, int memberId, int runId) {
         return repository
                 .find(runId)
                 .filter(run -> run.stationId() == stationId && run.memberId() == memberId)
@@ -234,6 +241,15 @@ public class AgentRunService implements TaskSource {
 
         @Override
         public void step(AgentStepKind kind, @Nullable String tool, JsonNode details) {
+            if (kind == AgentStepKind.PENDING_ACTION) {
+                if (tool == null)
+                    throw new IllegalArgumentException("A pending action needs the tool that asked for it");
+                Transactions.run(() -> {
+                    int position = repository.appendStep(runId, kind, tool, details);
+                    repository.insertAction(runId, position, tool, details);
+                });
+                return;
+            }
             repository.appendStep(runId, kind, tool, details);
         }
 

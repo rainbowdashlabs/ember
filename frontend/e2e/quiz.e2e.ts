@@ -893,6 +893,7 @@ test.describe('Quiz AI agent', () => {
                     }],
                 }},
             ],
+            actions: [],
         }}))
     }
 

@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.agent.entity.AgentStep;
 import dev.chojo.ember.feature.agent.entity.AgentStepKind;
 import dev.chojo.ember.feature.agent.entity.AgentToolset;
 import dev.chojo.ember.feature.agent.entity.AgentUsageMonth;
+import dev.chojo.ember.feature.agent.route.AgentActionRoutes.AgentActionResponse;
 import dev.chojo.ember.feature.agent.service.AgentRunService;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.station.entity.StationModule;
@@ -92,7 +93,8 @@ public class AgentRunRoutes implements Routes {
         ctx.json(new AgentRunDetailResponse(
                 AgentRunResponse.of(view.run()),
                 view.run().input(),
-                view.steps().stream().map(AgentStepResponse::of).toList()));
+                view.steps().stream().map(AgentStepResponse::of).toList(),
+                view.actions().stream().map(AgentActionResponse::of).toList()));
     }
 
     @OpenApi(
@@ -159,9 +161,11 @@ public class AgentRunRoutes implements Routes {
      * A run with what it was asked and the steps a poll has not seen yet.
      *
      * @param input what the member asked for in the start dialog
-     * @param steps the steps after the position the poll named, in order
+     * @param steps   the steps after the position the poll named, in order
+     * @param actions every change the run asked for, in the order of its trace, whatever the poll named
      */
-    public record AgentRunDetailResponse(AgentRunResponse run, JsonNode input, List<AgentStepResponse> steps) {}
+    public record AgentRunDetailResponse(
+            AgentRunResponse run, JsonNode input, List<AgentStepResponse> steps, List<AgentActionResponse> actions) {}
 
     /**
      * One step of a run's trace.
