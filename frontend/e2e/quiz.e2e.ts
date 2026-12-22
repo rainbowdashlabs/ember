@@ -854,3 +854,78 @@ test.describe('Quiz for members in one\'s care', () => {
         await guardianPage.context().close()
     })
 })
+
+/**
+ * The AI agent proposes questions from the wiki. The stack reaches no AI provider, so the agent's own answers are
+ * stubbed in the browser: the run it starts and the trace it wrote. Everything after that goes through the server:
+ * the reviewed question is saved with the wiki passage it rests on, which links back to the wiki document.
+ */
+test.describe('Quiz AI agent', () => {
+    const RUN = 4242
+
+    function run(status: string) {
+        return {
+            id: RUN, toolset: 'QUESTIONS', status, limits: [], summary: status === 'FINISHED' ? 'Abgedeckt: Mindestalter.' : '',
+            vendor: 'CLAUDE', model: 'claude-test', inputTokens: 1200, outputTokens: 300,
+            startedAt: new Date().toISOString(), finishedAt: null,
+        }
+    }
+
+    async function stubAgent(page: Page, catalogueId: number, document: {id: number, name: string}, title: string) {
+        await page.route('**/api/v1/account/ai-credential', route => route.fulfill({
+            json: {provider: 'CLAUDE', model: 'claude-test', usable: true, keyEnding: 'test'},
+        }))
+        await page.route('**/api/v1/agent/questions', route => route.fulfill({status: 201, json: run('RUNNING')}))
+        await page.route('**/api/v1/agent/runs', route => route.fulfill({json: []}))
+        await page.route(`**/api/v1/agent/runs/${RUN}**`, route => route.fulfill({json: {
+            run: run('FINISHED'),
+            input: {catalogId: catalogueId, count: 1},
+            steps: [
+                {position: 1, kind: 'TOOL_RESULT', tool: 'wiki_search', createdAt: '', details: {query: 'Atemschutz', hits: 1}},
+                {position: 2, kind: 'TOOL_RESULT', tool: 'wiki_read', createdAt: '', details: {title: document.name, from: 0, to: 60, total: 60}},
+                {position: 3, kind: 'PROPOSAL', tool: 'propose_question', createdAt: '', details: {
+                    type: 'TRUE_FALSE', title, config: {correctAnswer: false}, difficulty: 3, categoryId: null,
+                    generalKnowledge: false,
+                    sources: [{
+                        ref: `wiki:${document.id}`, fileId: document.id, partnerStationUid: null, partnerFileId: null,
+                        title: document.name, version: null, stationName: null,
+                        excerpt: 'Atemschutzgeräteträger müssen mindestens 18 Jahre alt sein.',
+                    }],
+                }},
+            ],
+        }}))
+    }
+
+    test('a proposal of the agent is reviewed and saved with the wiki passage it rests on', async ({managerPage: page}) => {
+        const title = unique('Agentenfrage')
+        const document = await api<{id: number, name: string}>(page, 'post', '/kb/files/markdown', {
+            name: unique('Merkblatt Atemschutz'),
+            content: 'Atemschutzgeräteträger müssen mindestens 18 Jahre alt sein.',
+        })
+        await openCatalogue(page, await createCatalogue(page))
+        const catalogueId = catalogueIdOf(page)
+        await stubAgent(page, catalogueId, document, title)
+
+        await page.getByTestId('quiz-agent-open').click()
+        await page.waitForURL(/\/org\/quiz\/catalogs\/\d+\/agent/)
+        await expect(page.getByTestId('agent-data-hint')).toBeVisible()
+        await page.getByTestId('agent-topic').fill('Atemschutz')
+        await page.getByTestId('agent-start').click()
+
+        await page.waitForURL(new RegExp(`/org/agent/runs/${RUN}`))
+        await expect(page.getByTestId('agent-timeline')).toContainText('Atemschutz')
+        await expect(page.getByTestId('agent-run-summary')).toHaveText('Abgedeckt: Mindestalter.')
+        await expect(page.getByTestId('question-source-link')).toHaveText(document.name)
+        await page.getByRole('button', {name: 'Ausgewählte übernehmen'}).click()
+
+        await page.waitForURL(new RegExp(`/org/quiz/catalogs/${catalogueId}(\\?|$)`))
+        await expect(page.getByText(title).first()).toBeVisible()
+        const questions = await api<{id: number, title: string}[]>(page, 'get', `/quiz/catalogs/${catalogueId}/questions`)
+        const saved = questions.find(question => question.title === title)!
+        const sources = await api<{fileId: number | null, excerpt: string}[]>(page, 'get', `/quiz/questions/${saved.id}/sources`)
+        expect(sources).toEqual([expect.objectContaining({
+            fileId: document.id,
+            excerpt: 'Atemschutzgeräteträger müssen mindestens 18 Jahre alt sein.',
+        })])
+    })
+})

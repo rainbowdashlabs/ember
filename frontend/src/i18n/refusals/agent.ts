@@ -3,7 +3,6 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-
 /** What the refusals of the AI agent say in German, keyed by their `AG-` code. */
 export default {
     'AG-001': 'Diesen Lauf des KI-Agenten gibt es hier nicht',

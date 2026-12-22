@@ -60,6 +60,10 @@ const { t } = useI18n()
       <p>{{ t('helpCenter.quiz.ai.apiKeyText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.quiz.ai.agentUsageTitle')">
+      <p>{{ t('helpCenter.quiz.ai.agentUsageText') }}</p>
+    </HelpSection>
+
     <HelpTip>{{ t('helpCenter.quiz.ai.tip') }}</HelpTip>
   </HelpArticle>
 </template>

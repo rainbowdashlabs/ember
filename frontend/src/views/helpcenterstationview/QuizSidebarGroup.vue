@@ -31,6 +31,12 @@ const {t} = useI18n()
       <SidebarLink :icon="['fas', 'robot']" name="help-quiz-catalog-generate" to="/helpcenter/org/quiz/catalogs/0/generate" @navigate="close">
         {{ t('sidebar.quizCatalogGenerate') }}
       </SidebarLink>
+      <SidebarLink :icon="['fas', 'robot']" name="help-quiz-catalog-agent" to="/helpcenter/org/quiz/catalogs/0/agent" @navigate="close">
+        {{ t('helpCenter.questionAgent.title') }}
+      </SidebarLink>
+      <SidebarLink :icon="['fas', 'robot']" name="help-agent-run" to="/helpcenter/org/agent/runs/0" @navigate="close">
+        {{ t('helpCenter.agentRun.title') }}
+      </SidebarLink>
       <SidebarLink :icon="['fas', 'file-import']" name="help-quiz-catalog-import" to="/helpcenter/org/quiz/catalogs/0/import" @navigate="close">
         {{ t('sidebar.quizCatalogImport') }}
       </SidebarLink>

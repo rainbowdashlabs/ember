@@ -21,6 +21,11 @@ import { refOfHit, type PickedDocument } from './pickedDocuments'
  */
 const picked = defineModel<PickedDocument[]>({ required: true })
 
+const props = defineProps<{
+  /** Shows the picked documents without a way to search or change them, as a sample does. */
+  disabled?: boolean
+}>()
+
 const { t } = useI18n()
 const query = ref('')
 const hits = ref<PickedDocument[]>([])
@@ -28,7 +33,7 @@ const searching = ref(false)
 const failure = ref<Failure | null>(null)
 
 async function search() {
-  if (!query.value.trim()) return
+  if (!query.value.trim() || props.disabled) return
   searching.value = true
   failure.value = null
   try {
@@ -57,8 +62,8 @@ function remove(ref: string) {
 <template>
   <div class="space-y-2">
     <form class="flex gap-2" @submit.prevent="search">
-      <TextInput v-model="query" class="flex-1" :placeholder="t('agent.start.searchWiki')" data-testid="agent-wiki-search" />
-      <SecondaryButton type="submit" :icon="['fas', 'magnifying-glass']" :disabled="searching">
+      <TextInput v-model="query" class="flex-1" :placeholder="t('agent.start.searchWiki')" :disabled="disabled" data-testid="agent-wiki-search" />
+      <SecondaryButton type="submit" :icon="['fas', 'magnifying-glass']" :disabled="searching || disabled">
         {{ t('agent.start.search') }}
       </SecondaryButton>
     </form>
@@ -75,7 +80,7 @@ function remove(ref: string) {
     <ul v-if="picked.length > 0" class="space-y-1" data-testid="agent-picked-documents">
       <li v-for="document in picked" :key="document.ref" class="flex items-center justify-between gap-2">
         <span class="truncate font-medium">{{ document.title }}</span>
-        <IconButton :icon="['fas', 'xmark']" :label="t('agent.start.removeDocument')" @click="remove(document.ref)" />
+        <IconButton :icon="['fas', 'xmark']" :label="t('agent.start.removeDocument')" :disabled="disabled" @click="remove(document.ref)" />
       </li>
     </ul>
   </div>
