@@ -50,6 +50,8 @@ export interface Cast {
      * settle it between them. The signing stories' guardian has no second factor, so the password
      * confirms a signature: a code from the demo authenticator could be used only once per window.
      * The lost and found guardian keeps the charges the demo seeded, since no story replaces them.
+     * A guardian whose stories only read may be shared: the sidebar spec and the quiz results story
+     * both sign in as the sidebar guardian and change nothing about them or their charges.
      */
     guardians: Record<'guardianSpec' | 'sidebarSpec' | 'passkeySpec' | 'signingSpec' | 'lostFoundSpec', CastMember>
     /**

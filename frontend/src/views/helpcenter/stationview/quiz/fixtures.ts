@@ -5,6 +5,7 @@
  */
 import type {
     CatalogProgress,
+    CategoryStatistics,
     FrozenQuestionDetail,
     QuizCatalog,
     QuizQuestion,
@@ -147,6 +148,13 @@ export const sampleAttempts: QuizTestAttempt[] = [
         startedAt: '2026-03-05T18:02:00Z', submittedAt: '2026-03-05T18:21:00Z',
         gradedAt: '2026-03-06T09:00:00Z', gradedBy: 1, totalPoints: 8, maxPoints: 10, onPaper: true, backgroundCount: 0, linkBound: false,
     },
+]
+
+/** The catalog categories of a test's evaluation, the weakest first. */
+export const sampleEvaluationCategories: CategoryStatistics[] = [
+    {categoryId: 2, name: 'Fahrzeugkunde', questions: 4, gradedAnswers: 24, shareRight: 0.42, outcomes: {right: 8, partly: 4, wrong: 12}},
+    {categoryId: 1, name: 'Brandlehre', questions: 6, gradedAnswers: 36, shareRight: 0.78, outcomes: {right: 26, partly: 4, wrong: 6}},
+    {categoryId: null, name: null, questions: 2, gradedAnswers: 12, shareRight: 0.95, outcomes: {right: 11, partly: 1, wrong: 0}},
 ]
 
 /** A graded result as its member sees it, with one question changed since the hand-in. */
