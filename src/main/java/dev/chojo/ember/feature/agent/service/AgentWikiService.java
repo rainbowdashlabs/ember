@@ -75,7 +75,7 @@ public class AgentWikiService {
                         hit.file().fileType().name(),
                         null,
                         plainSnippet(hit.snippet())));
-        var shared = partners.searchFederatedKb(session.stationId(), query).stream()
+        var shared = partners.searchFederatedKb(session.stationId(), query, session.userType()).stream()
                 .flatMap(hit -> partnerUid(hit.stationUid()).stream()
                         .map(uid -> new WikiHit(
                                 WikiDocumentRef.shared(uid, hit.file().id()),
@@ -181,9 +181,10 @@ public class AgentWikiService {
     }
 
     private WikiDocument sharedDocument(StationSession session, UUID partner, WikiDocumentRef ref) {
-        var file = partners.getFederatedKbFile(session.stationId(), partner, ref.fileId());
+        var file = partners.getFederatedKbFile(session.stationId(), partner, ref.fileId(), session.userType());
         var described = partners.describe(session.stationId(), partner, file);
-        String text = partners.getFederatedKbFileContent(session.stationId(), partner, ref.fileId());
+        String text =
+                partners.getFederatedKbFileContent(session.stationId(), partner, ref.fileId(), session.userType());
         return new WikiDocument(
                 ref, file.name(), "", file.fileType(), described.stationName(), null, MentionInitials.apply(text));
     }

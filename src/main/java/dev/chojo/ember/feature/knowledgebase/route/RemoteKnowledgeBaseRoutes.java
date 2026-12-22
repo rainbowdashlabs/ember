@@ -111,9 +111,14 @@ public class RemoteKnowledgeBaseRoutes implements Routes {
             @Nullable String linkUrl,
             Instant createdAt,
             Instant updatedAt,
-            @Nullable ConversionStatus conversionStatus) {
+            @Nullable ConversionStatus conversionStatus,
+            @Nullable List<String> userTypes) {
 
-        public static RemoteKbFile of(KbFile file, UUID stationUid) {
+        /**
+         * @param userTypes the user types the file and the folders above it are restricted to, which the
+         *                  reading station applies to its reader
+         */
+        public static RemoteKbFile of(KbFile file, UUID stationUid, List<String> userTypes) {
             return new RemoteKbFile(
                     file.id(),
                     stationUid,
@@ -126,7 +131,8 @@ public class RemoteKnowledgeBaseRoutes implements Routes {
                     file.linkUrl(),
                     file.createdAt(),
                     file.updatedAt(),
-                    file.conversionStatus());
+                    file.conversionStatus(),
+                    userTypes);
         }
     }
 

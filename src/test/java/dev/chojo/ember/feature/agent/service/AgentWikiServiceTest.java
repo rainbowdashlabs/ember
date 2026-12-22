@@ -54,6 +54,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -107,7 +108,7 @@ class AgentWikiServiceTest extends RepositoryTestBase {
 
     @BeforeEach
     void setUp() {
-        when(partners.searchFederatedKb(anyInt(), anyString())).thenReturn(List.of());
+        when(partners.searchFederatedKb(anyInt(), anyString(), any())).thenReturn(List.of());
         when(partners.browseFederatedKb(anyInt(), any()))
                 .thenReturn(new FederatedKbBrowse(List.of(), List.of(), List.of()));
         var browse = new KbBrowseService(wiki, access, partners, mock(StationService.class), search);
@@ -140,7 +141,7 @@ class AgentWikiServiceTest extends RepositoryTestBase {
 
     @Test
     void aSearchAddsWhatPartnersShare() {
-        when(partners.searchFederatedKb(station.id(), "Leiter"))
+        when(partners.searchFederatedKb(eq(station.id()), eq("Leiter"), any()))
                 .thenReturn(List.of(new FederatedSearchResult(
                         new KbFileSummary(5, 99, null, "Leiterpark", "", KbFileType.PDF, Instant.now(), false),
                         "die <mark>Leiter</mark> von @[s/m:Anna Beispiel]",
@@ -212,11 +213,14 @@ class AgentWikiServiceTest extends RepositoryTestBase {
                 null,
                 Instant.now(),
                 Instant.now(),
-                null);
-        when(partners.getFederatedKbFile(station.id(), PARTNER, 7)).thenReturn(remote);
+                null,
+                List.of());
+        when(partners.getFederatedKbFile(eq(station.id()), eq(PARTNER), eq(7), any()))
+                .thenReturn(remote);
         when(partners.describe(station.id(), PARTNER, remote))
                 .thenReturn(new PartnerEntry("Hydranten", "MARKDOWN", "Nachbarwache"));
-        when(partners.getFederatedKbFileContent(station.id(), PARTNER, 7)).thenReturn("Text von @[a/b:Eva Ort]");
+        when(partners.getFederatedKbFileContent(eq(station.id()), eq(PARTNER), eq(7), any()))
+                .thenReturn("Text von @[a/b:Eva Ort]");
 
         var document = service.document(session(), WikiDocumentRef.shared(PARTNER, 7));
 
@@ -276,7 +280,7 @@ class AgentWikiServiceTest extends RepositoryTestBase {
     void aSearchPutsTheStationsOwnFirstAndDropsPartnersItCannotAddress() {
         var own = wiki.createMarkdownFile(station.id(), null, "Strahlrohr", "", "Hohlstrahlrohr pflegen", member.id());
         var summary = new KbFileSummary(5, 99, null, "Rohr", "", KbFileType.PDF, Instant.now(), false);
-        when(partners.searchFederatedKb(station.id(), "Hohlstrahlrohr"))
+        when(partners.searchFederatedKb(eq(station.id()), eq("Hohlstrahlrohr"), any()))
                 .thenReturn(List.of(
                         new FederatedSearchResult(summary, "x", "Kaputt", "not-a-uuid", List.of()),
                         new FederatedSearchResult(summary, "y", "Nachbarwache", PARTNER.toString(), List.of()),
@@ -292,7 +296,7 @@ class AgentWikiServiceTest extends RepositoryTestBase {
 
     @Test
     void aPartnersRefusalReachesTheCaller() {
-        when(partners.getFederatedKbFile(station.id(), PARTNER, 9))
+        when(partners.getFederatedKbFile(eq(station.id()), eq(PARTNER), eq(9), any()))
                 .thenThrow(KnowledgeBaseRefusal.KB_ENTRY_NOT_YOURS_TO_OPEN.raise());
 
         assertRefused(

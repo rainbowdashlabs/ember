@@ -1353,13 +1353,13 @@ public class KnowledgeBaseRoutes implements Routes {
 
         var all = new ArrayList<>(localResults);
         if (federated) {
-            all.addAll(searchFederated(session.stationId(), query));
+            all.addAll(searchFederated(session, query));
         }
         ctx.json(all);
     }
 
-    private List<SearchResultResponse> searchFederated(int stationId, String query) {
-        return federationService.searchFederatedKb(stationId, query).stream()
+    private List<SearchResultResponse> searchFederated(StationSession session, String query) {
+        return federationService.searchFederatedKb(session.stationId(), query, session.userType()).stream()
                 .map(r -> new SearchResultResponse(
                         r.file().toKbFile(), r.snippet(), "", r.stationName(), r.stationUid(), r.viaGroups()))
                 .toList();

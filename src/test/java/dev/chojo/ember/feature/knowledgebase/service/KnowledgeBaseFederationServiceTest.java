@@ -56,6 +56,7 @@ import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.api.function.Executable;
 
 import java.time.Instant;
 import java.util.List;
@@ -371,6 +372,121 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
     }
 
     /**
+     * Searching, opening, reading, printing and copying a partner's entry ask the reader's user type the
+     * way browsing does, and a restriction of the folder above counts for what is in it.
+     */
+    @Test
+    @Order(3)
+    void searchAndReadAskTheReadersUserTypeAlongTheFolders() {
+        var folder = knowledgeBaseRepo.createFolder(stationB.id(), null, "Fuehrung", "", member.id());
+        var file = knowledgeBaseRepo.createFile(
+                stationB.id(),
+                folder.id(),
+                "Einsatzleitung",
+                "desc",
+                KbFileType.MARKDOWN,
+                "text/markdown",
+                0,
+                null,
+                member.id());
+        knowledgeBaseRepo.storeTextContent(file.id(), "Abschnitte bilden");
+        knowledgeBaseRepo.updateSearchIndex(file.id(), "Einsatzleitung Abschnitte", "german");
+        var share = federationRepo.createKbShare(stationB.id(), null, folder.id(), ShareScope.ALL_PARTNERS);
+        accessService.setRestrictions(
+                folder.id(),
+                null,
+                new RestrictionSelection(
+                        List.of(StationUserType.TEAM), List.of(), List.of(), List.of(), RestrictionMode.AND));
+
+        assertTrue(service.searchFederatedKb(station.id(), "Einsatzleitung", StationUserType.TEAM).stream()
+                .anyMatch(result -> result.file().id() == file.id()));
+        assertTrue(service.searchFederatedKb(station.id(), "Einsatzleitung", StationUserType.MEMBER).stream()
+                .noneMatch(result -> result.file().id() == file.id()));
+        assertEquals(
+                file.id(),
+                service.getFederatedKbFile(station.id(), stationB.uid(), file.id(), StationUserType.TEAM)
+                        .id());
+        for (var refused : List.<Executable>of(
+                () -> service.getFederatedKbFile(station.id(), stationB.uid(), file.id(), StationUserType.MEMBER),
+                () -> service.getFederatedKbFileContent(
+                        station.id(), stationB.uid(), file.id(), StationUserType.MEMBER),
+                () -> service.renderFederatedKbFilePdf(
+                        station.id(), stationB.uid(), file.id(), "Leser", StationUserType.MEMBER),
+                () -> service.copyKbFile(
+                        station.id(), stationB.uid(), file.id(), member.id(), StationUserType.MEMBER))) {
+            var refusal = assertThrows(RefusalResponse.class, refused);
+            assertEquals(KnowledgeBaseRefusal.KB_ENTRY_NOT_YOURS_TO_OPEN, refusal.refusal());
+        }
+
+        federationRepo.deleteKbShare(share.id(), stationB.id());
+        knowledgeBaseRepo.purgeFile(file.id());
+        knowledgeBaseRepo.purgeFolder(folder.id());
+    }
+
+    /**
+     * A reader has to match every level that restricts: what is left of the types the folder and the file
+     * both name, and nobody when they name none in common.
+     */
+    @Test
+    @Order(3)
+    void theLevelsAboveAnEntryNarrowWhoReadsIt() {
+        var folder = knowledgeBaseRepo.createFolder(stationB.id(), null, "Ausbildung", "", member.id());
+        var file = knowledgeBaseRepo.createFile(
+                stationB.id(),
+                folder.id(),
+                "Pruefung",
+                "desc",
+                KbFileType.MARKDOWN,
+                "text/markdown",
+                0,
+                null,
+                member.id());
+        var share = federationRepo.createKbShare(stationB.id(), file.id(), null, ShareScope.ALL_PARTNERS);
+        accessService.setRestrictions(
+                folder.id(),
+                null,
+                new RestrictionSelection(
+                        List.of(StationUserType.TEAM, StationUserType.MANAGER),
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        RestrictionMode.AND));
+        accessService.setRestrictions(
+                null,
+                file.id(),
+                new RestrictionSelection(
+                        List.of(StationUserType.MANAGER, StationUserType.MEMBER),
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        RestrictionMode.AND));
+
+        assertEquals(
+                List.of("MANAGER"),
+                service.getFederatedKbFile(station.id(), stationB.uid(), file.id(), StationUserType.MANAGER)
+                        .userTypes());
+        assertThrows(
+                RefusalResponse.class,
+                () -> service.getFederatedKbFile(station.id(), stationB.uid(), file.id(), StationUserType.TEAM));
+
+        accessService.setRestrictions(
+                null,
+                file.id(),
+                new RestrictionSelection(
+                        List.of(StationUserType.MEMBER), List.of(), List.of(), List.of(), RestrictionMode.AND));
+        for (var reader : StationUserType.values()) {
+            assertThrows(
+                    RefusalResponse.class,
+                    () -> service.getFederatedKbFile(station.id(), stationB.uid(), file.id(), reader),
+                    reader.name());
+        }
+
+        federationRepo.deleteKbShare(share.id(), stationB.id());
+        knowledgeBaseRepo.purgeFile(file.id());
+        knowledgeBaseRepo.purgeFolder(folder.id());
+    }
+
+    /**
      * Setting who an entry is for replaces what it set before, and the old share goes only once the new
      * one exists: a refusal in between would leave the entry shared with nobody and nobody the wiser.
      */
@@ -453,10 +569,11 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
                 member.id());
         knowledgeBaseRepo.updateSearchIndex(kept.id(), "Loeschangriff intern", "german");
 
-        assertTrue(service.searchFederatedKb(station.id(), "Loeschangriff").isEmpty());
+        assertTrue(
+                service.searchFederatedKb(station.id(), "Loeschangriff", null).isEmpty());
 
         var share = federationRepo.createKbShare(stationB.id(), file.id(), null, ShareScope.ALL_PARTNERS);
-        var results = service.searchFederatedKb(station.id(), "Loeschangriff");
+        var results = service.searchFederatedKb(station.id(), "Loeschangriff", null);
         assertTrue(results.stream().anyMatch(result -> result.file().id() == file.id()));
         assertTrue(results.stream().noneMatch(result -> result.file().id() == kept.id()));
         assertTrue(results.stream().allMatch(result -> result.stationName() != null));
@@ -519,9 +636,9 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
                         eq(station.id()),
                         eq(KnowledgeBaseFederationService.RemoteKbSearchResultItem.class)))
                 .thenReturn(List.of(new KnowledgeBaseFederationService.RemoteKbSearchResultItem(
-                        88, "SearchResult", "found desc", "matched snippet", List.of())));
+                        88, "SearchResult", "found desc", "matched snippet", List.of(), List.of())));
 
-        var results = service.searchFederatedKb(station.id(), "test");
+        var results = service.searchFederatedKb(station.id(), "test", null);
         assertTrue(results.stream().anyMatch(result -> result.file().name().equals("SearchResult")));
         assertTrue(results.stream().anyMatch(result -> "matched snippet".equals(result.snippet())));
     }
@@ -530,7 +647,7 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
     @Order(20)
     void getFederatedKbFileLocal() {
         var file = sharedFile("FedDetail");
-        var result = service.getFederatedKbFile(station.id(), stationB.uid(), file.id());
+        var result = service.getFederatedKbFile(station.id(), stationB.uid(), file.id(), null);
         assertEquals(file.id(), result.id());
         knowledgeBaseRepo.purgeFile(file.id());
     }
@@ -539,7 +656,8 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
     @Order(21)
     void getFederatedKbFileRejectsForeignFile() {
         var file = createFile(station.id(), "OwnFile");
-        assertThrows(RefusalResponse.class, () -> service.getFederatedKbFile(station.id(), stationB.uid(), file.id()));
+        assertThrows(
+                RefusalResponse.class, () -> service.getFederatedKbFile(station.id(), stationB.uid(), file.id(), null));
         knowledgeBaseRepo.purgeFile(file.id());
     }
 
@@ -552,12 +670,14 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
     void anUnsharedFileOfAPartnerHereIsRefused() {
         var file = createFile(stationB.id(), "Private");
         knowledgeBaseRepo.storeTextContent(file.id(), "# Intern");
-        assertThrows(RefusalResponse.class, () -> service.getFederatedKbFile(station.id(), stationB.uid(), file.id()));
+        assertThrows(
+                RefusalResponse.class, () -> service.getFederatedKbFile(station.id(), stationB.uid(), file.id(), null));
         assertThrows(
                 RefusalResponse.class,
-                () -> service.getFederatedKbFileContent(station.id(), stationB.uid(), file.id()));
+                () -> service.getFederatedKbFileContent(station.id(), stationB.uid(), file.id(), null));
         assertThrows(
-                RefusalResponse.class, () -> service.copyKbFile(station.id(), stationB.uid(), file.id(), member.id()));
+                RefusalResponse.class,
+                () -> service.copyKbFile(station.id(), stationB.uid(), file.id(), member.id(), null));
         knowledgeBaseRepo.purgeFile(file.id());
     }
 
@@ -573,7 +693,8 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
         knowledgeBaseRepo.storeTextContent(file.id(), "# Geheim");
 
         assertThrows(
-                RefusalResponse.class, () -> service.copyKbFile(station.id(), stranger.uid(), file.id(), member.id()));
+                RefusalResponse.class,
+                () -> service.copyKbFile(station.id(), stranger.uid(), file.id(), member.id(), null));
         assertTrue(kbService.findFiles(station.id(), null).stream()
                 .noneMatch(found -> found.name().equals("Fremd")));
 
@@ -585,7 +706,7 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
     void getFederatedKbFileContentLocal() {
         var file = sharedFile("FedContent");
         knowledgeBaseRepo.storeTextContent(file.id(), "# Content");
-        assertTrue(service.getFederatedKbFileContent(station.id(), stationB.uid(), file.id())
+        assertTrue(service.getFederatedKbFileContent(station.id(), stationB.uid(), file.id(), null)
                 .contains("Content"));
         knowledgeBaseRepo.purgeFile(file.id());
     }
@@ -605,11 +726,12 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
                 null,
                 Instant.parse("2026-01-01T00:00:00Z"),
                 Instant.parse("2026-01-01T00:00:00Z"),
-                null);
+                null,
+                List.of());
         when(httpClient.get(eq(REMOTE_HOST), pathIs("/remote/kb/files/77"), any(), eq(station.id()), any()))
                 .thenReturn(remoteFile);
 
-        var resolved = service.getFederatedKbFile(station.id(), stationC.uid(), 77);
+        var resolved = service.getFederatedKbFile(station.id(), stationC.uid(), 77, null);
         assertEquals("RemoteDetail", resolved.name());
         assertEquals(stationC.uid(), resolved.stationUid());
     }
@@ -624,8 +746,26 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
                         eq(station.id()),
                         eq(RemoteKnowledgeBaseRoutes.FileContentResponse.class)))
                 .thenReturn(new RemoteKnowledgeBaseRoutes.FileContentResponse(55, "# Remote Content"));
+        var fromAnOlderPartner = new RemoteKnowledgeBaseRoutes.RemoteKbFile(
+                55,
+                stationC.uid(),
+                "Remote",
+                "desc",
+                KbFileType.MARKDOWN,
+                "text/markdown",
+                0,
+                null,
+                null,
+                Instant.parse("2026-01-01T00:00:00Z"),
+                Instant.parse("2026-01-01T00:00:00Z"),
+                null,
+                null);
+        when(httpClient.get(eq(REMOTE_HOST), pathIs("/remote/kb/files/55"), any(), eq(station.id()), any()))
+                .thenReturn(fromAnOlderPartner);
 
-        assertEquals("# Remote Content", service.getFederatedKbFileContent(station.id(), stationC.uid(), 55));
+        assertEquals(
+                "# Remote Content",
+                service.getFederatedKbFileContent(station.id(), stationC.uid(), 55, StationUserType.MEMBER));
     }
 
     @Test
@@ -640,7 +780,7 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
                 .thenReturn(null);
 
         var refused = assertThrows(
-                RefusalResponse.class, () -> service.getFederatedKbFileContent(station.id(), stationC.uid(), 56));
+                RefusalResponse.class, () -> service.getFederatedKbFileContent(station.id(), stationC.uid(), 56, null));
         assertEquals(FederationRefusal.FEDERATION_PARTNER_DID_NOT_ANSWER, refused.refusal());
     }
 
@@ -650,7 +790,7 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
         var file = sharedFile("CopySource");
         knowledgeBaseRepo.storeTextContent(file.id(), "# Copy Me");
 
-        var copied = service.copyKbFile(station.id(), stationB.uid(), file.id(), member.id());
+        var copied = service.copyKbFile(station.id(), stationB.uid(), file.id(), member.id(), null);
         assertEquals("CopySource", copied.name());
         assertEquals(station.id(), copied.stationId());
         assertNotEquals(file.id(), copied.id());
@@ -677,7 +817,7 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
                 "MARKDOWN",
                 "Station B");
 
-        var copied = service.copyKbFile(station.id(), stationB.uid(), file.id(), member.id());
+        var copied = service.copyKbFile(station.id(), stationB.uid(), file.id(), member.id(), null);
         favourites.carryOverToCopy(member.id(), copied.id());
 
         assertTrue(favouriteRepo
@@ -706,7 +846,8 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
                 null,
                 Instant.parse("2026-01-01T00:00:00Z"),
                 Instant.parse("2026-01-01T00:00:00Z"),
-                null);
+                null,
+                List.of());
         when(httpClient.get(eq(REMOTE_HOST), pathIs("/remote/kb/files/78"), any(), eq(station.id()), any()))
                 .thenReturn(remoteFile);
         when(httpClient.get(
@@ -717,7 +858,7 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
                         eq(RemoteKnowledgeBaseRoutes.FileContentResponse.class)))
                 .thenReturn(new RemoteKnowledgeBaseRoutes.FileContentResponse(78, "# From remote"));
 
-        var copied = service.copyKbFile(station.id(), stationC.uid(), 78, member.id());
+        var copied = service.copyKbFile(station.id(), stationC.uid(), 78, member.id(), null);
         assertEquals("RemoteCopySource", copied.name());
         assertTrue(contentService.getMarkdownContent(copied.id()).orElseThrow().contains("From remote"));
 
@@ -1227,8 +1368,8 @@ class KnowledgeBaseFederationServiceTest extends RepositoryTestBase {
         assertEquals("MARKDOWN", served.fileType());
         assertEquals(List.of("TEAM"), served.userTypes());
 
-        var match =
-                new KnowledgeBaseFederationService.RemoteKbSearchResultItem(8, "Name", "Desc", "Snippet", List.of());
+        var match = new KnowledgeBaseFederationService.RemoteKbSearchResultItem(
+                8, "Name", "Desc", "Snippet", List.of(), List.of());
         assertEquals(8, match.id());
         assertEquals("Snippet", match.snippet());
 
