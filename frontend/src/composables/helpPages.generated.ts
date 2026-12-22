@@ -256,6 +256,7 @@ export const HELP_PAGES: HelpPage[] = [
     {route: 'help-kb-versions', path: '/helpcenter/org/knowledge/file/0/versions', i18nPrefix: 'helpCenter.kbVersions'},
     {route: 'help-lost-and-found', path: '/helpcenter/org/lost-and-found', i18nPrefix: 'helpCenter.lostAndFound'},
     {route: 'help-manage-module-overview', path: '/helpcenter/org/manage', i18nPrefix: 'helpCenter.manageOverview'},
+    {route: 'help-station-ai-settings', path: '/helpcenter/org/manage/ai', i18nPrefix: ['helpCenter.stationAi', 'helpCenter.wikiAgent']},
     {route: 'help-station-chats', path: '/helpcenter/org/manage/chats', i18nPrefix: ['helpCenter.stationChats', 'helpCenter.stationChats.example']},
     {route: 'help-station-manage-cluster', path: '/helpcenter/org/manage/cluster', i18nPrefix: 'helpCenter.stationCluster'},
     {route: 'help-station-import', path: '/helpcenter/org/manage/import', i18nPrefix: 'helpCenter.import'},

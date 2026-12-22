@@ -7,11 +7,15 @@ An AI agent reads the wiki and drafts quiz questions and wiki articles, which wa
 ### New Features
 
 - **AI agent for quiz questions.** On a catalog, the AI agent reads the wiki on a topic or in picked documents and proposes questions, each with the passage it rests on. The run page shows every step as it happens, can stop the run and offers the proposals for review before anything is saved. The agent reads only what the person may see in the wiki, partner shares included, and sends that text to the chosen AI provider with members' names cut to initials. Saved questions keep their sources, which the question editor links and the AI check reads. Starting it needs the new permission "Use the AI agent for questions", which comes with editing catalogs, and administrators see the agent's use per month, task and member under Monitoring. Operators limit each run with `agent.maxTurns`, `agent.maxMinutes`, `agent.readBudgetCharacters` and `agent.readPageCharacters`.
-- **AI agent for wiki articles.** From a wiki folder, the AI agent drafts a new article from the wiki's documents; from an article, it drafts a new version. The draft waits on the run page with a preview, its sources and, for a new version, the changes against the current text. It can be edited there and is saved only once confirmed. Such articles carry a mark until someone edits them or marks them as checked. A wiki document with the organisation's writing rules can be picked per run, and wiki managers save one as the default on the start page. Starting it needs the new permission "Use the AI agent for the wiki", which comes with full wiki access.
+- **AI agent for wiki articles.** From a wiki folder, the AI agent drafts a new article from the wiki's documents; from an article, it drafts a new version. The draft waits on the run page with a preview, its sources and, for a new version, the changes against the current text. It can be edited there and is saved only once confirmed. Such articles carry a mark until someone edits them or marks them as checked. A wiki document with the organisation's writing rules can be picked per run, and a default for it is set under Manage → AI. Starting it needs the new permission "Use the AI agent for the wiki", which comes with full wiki access.
 
 ### Security
 
 - **Partner wiki entries keep their audience.** Wiki entries a partner organisation limits to certain user types could show up for everybody in the wiki search, and opening, printing or copying them by address went through. Search and every way of reading now leave such an entry to the user types it names, and a limit on a folder counts for everything in it.
+
+### Changes
+
+- **AI settings in one place.** The AI key, provider and model are set under Manage → AI instead of on the quiz pages, which now link there. Setting or removing the organisation's key and its AI prompt needs the new permission "Organisation AI settings", which comes with the general settings. Everyone who could edit catalogs before keeps this right after the update.
 
 ## v26.29.0
 

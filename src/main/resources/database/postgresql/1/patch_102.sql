@@ -161,3 +161,33 @@ COMMENT ON COLUMN ember_schema.agent_convention.document_ref IS
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('AI_AGENT_WIKI')
 ON CONFLICT (name) DO NOTHING;
+
+-- The station's AI key, provider, model and prompt get a permission of their own. Editing catalogs set them so
+-- far; whoever could is given the new permission, so nothing changes until a station takes it apart.
+INSERT INTO ember_schema.station_permission (name)
+VALUES ('STATION_AI')
+ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO ember_schema.station_user_type_permission (station_id, user_type, permission_id)
+SELECT held.station_id, held.user_type, granted.id
+FROM ember_schema.station_user_type_permission held
+         JOIN ember_schema.station_permission holder ON holder.id = held.permission_id
+         JOIN ember_schema.station_permission granted ON granted.name = 'STATION_AI'
+WHERE holder.name IN ('TEST_CATALOG_EDIT', 'TEST_CONFIGURE', 'TEST_MANAGER')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO ember_schema.member_group_permission (group_id, permission_id)
+SELECT held.group_id, granted.id
+FROM ember_schema.member_group_permission held
+         JOIN ember_schema.station_permission holder ON holder.id = held.permission_id
+         JOIN ember_schema.station_permission granted ON granted.name = 'STATION_AI'
+WHERE holder.name IN ('TEST_CATALOG_EDIT', 'TEST_CONFIGURE', 'TEST_MANAGER')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO ember_schema.station_member_permission (member_id, permission_id)
+SELECT held.member_id, granted.id
+FROM ember_schema.station_member_permission held
+         JOIN ember_schema.station_permission holder ON holder.id = held.permission_id
+         JOIN ember_schema.station_permission granted ON granted.name = 'STATION_AI'
+WHERE holder.name IN ('TEST_CATALOG_EDIT', 'TEST_CONFIGURE', 'TEST_MANAGER')
+ON CONFLICT DO NOTHING;

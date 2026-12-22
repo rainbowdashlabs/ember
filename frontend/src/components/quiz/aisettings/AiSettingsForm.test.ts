@@ -11,6 +11,10 @@ import {followModifierKeys} from '@/util/modifierKeys'
 import AiSettingsForm from './AiSettingsForm.vue'
 
 const deleteAiCredential = vi.fn()
+const permissions = vi.hoisted(() => ({stationAi: false}))
+vi.mock('@/composables/usePermissions', () => ({
+    usePermissions: () => ({hasPermission: () => permissions.stationAi}),
+}))
 vi.mock('@/api', () => ({
     ai: {
         getAiCredential: async () => ({provider: 'OPENAI', model: null, usable: true}),
@@ -58,5 +62,14 @@ describe('AiSettingsForm', () => {
 
         await vi.waitFor(() => expect(deleteAiCredential).toHaveBeenCalledOnce())
         expect(wrapper.findComponent({name: 'ConfirmDeleteModal'}).props('modelValue')).toBe(false)
+    })
+
+    it('offers keeping the key for the organisation only with its AI settings', async () => {
+        permissions.stationAi = false
+        expect((await panelOpened()).find('[data-testid="ai-station-key"]').exists()).toBe(false)
+
+        permissions.stationAi = true
+        expect((await panelOpened()).find('[data-testid="ai-station-key"]').exists()).toBe(true)
+        permissions.stationAi = false
     })
 })

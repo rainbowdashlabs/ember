@@ -796,6 +796,7 @@ export default {
         stationInsights: 'Seiten-Statistik',
         stationFeeds: 'Feeds',
         stationAgentUsage: 'KI-Agent',
+        stationAi: 'KI',
         stationSecurity: 'Sicherheit',
         adminDiscovery: 'Discovery-Netzwerk',
         maps: 'Karten',
@@ -1336,6 +1337,10 @@ export default {
         'station-storage': {
             title: 'Speicher',
             subtitle: 'Speichernutzung dieser Organisation',
+        },
+        'station-ai-settings': {
+            title: 'KI',
+            subtitle: 'Schlüssel, Anbieter und Modell für die KI, für dich und für die ganze Organisation',
         },
         'station-agent-usage': {
             title: 'Verbrauch des KI-Agenten',
@@ -6536,6 +6541,10 @@ export default {
         KNOWLEDGE_MANAGER: {
             label: 'Wiki',
             desc: 'Vollzugriff auf das Wiki.',
+        },
+        STATION_AI: {
+            label: 'KI-Einstellungen der Organisation',
+            desc: 'Kann den KI-Schlüssel, den Anbieter und das Modell festlegen, auf die alle in der Organisation zurückgreifen, und die Vorgaben für Wiki-Artikel des KI-Agenten wählen.',
         },
         AI_AGENT_WIKI: {
             label: 'KI-Agent für das Wiki nutzen',
@@ -13369,8 +13378,9 @@ export default {
             changes: 'Änderungen zur jetzigen Fassung',
             sources: 'Quellen',
             open: 'Artikel öffnen',
-            saveDefault: 'Als Vorauswahl für alle speichern',
-            defaultSaved: 'Gespeichert. Diese Vorgaben sind ab jetzt bei jedem Start vorausgewählt.',
+            defaultConvention: 'Vorgaben für Wiki-Artikel',
+            defaultConventionHint: 'Dieses Dokument wählt der KI-Agent für das Wiki bei jedem Start als Vorgaben vor. Ein Lauf kann ein anderes oder keines nehmen.',
+            noDefaultConvention: 'Keine Vorgaben gewählt.',
         },
         steps: {
             thought: '{text}',

@@ -24,7 +24,7 @@ import {proposeWrongAnswers, saveWrongAnswers, takesWrongAnswers, type WrongAnsw
 import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import {describeFailure} from '@/util/failure'
-import AiSettingsPanel from './cataloggenerateview/AiSettingsPanel.vue'
+import AiSettingsLink from '@/components/quiz/aisettings/AiSettingsLink.vue'
 import {quiz} from '@/api'
 import {ensureAiCredentials} from '@/util/aiCredentials'
 import {useSession} from '@/composables/useSession'
@@ -165,7 +165,7 @@ watch(loaded, v => { if (v) loadData() }, {immediate: true})
     <FailureAlert v-else :failure="failure" class="mb-4"/>
 
     <template v-if="phase === 'config' && !loading">
-      <AiSettingsPanel :catalog-id="catalogId" class="mb-4"/>
+      <AiSettingsLink class="mb-4"/>
 
       <NeutralContainer class="space-y-4 max-w-md">
         <MutedText tag="p">{{ t('quiz.ai.fillMcHint') }}</MutedText>

@@ -18,9 +18,7 @@ function form(updating: string | null) {
         folders: [{id: 4, parentId: null, name: 'Ausbildung', level: 'WRITE' as const}],
         initialFolderId: 4,
         updating,
-        initialConvention: CONVENTION,
-        canSetDefault: false,
-        starting: false,
+        initialConvention: CONVENTION,        starting: false,
         failure: null,
     }})
 }

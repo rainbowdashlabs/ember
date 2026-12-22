@@ -19,21 +19,26 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import AiKeyField from './AiKeyField.vue'
-import {AiVendor, type AiCredentialSummary, type ModelInfo} from '@/api/generated/schema'
+import {AiVendor, StationPermission, type AiCredentialSummary, type ModelInfo} from '@/api/generated/schema'
+import {usePermissions} from '@/composables/usePermissions'
 import {ai as aiApi} from '@/api'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 
 /**
- * The AI provider, model and key a person uses, with the choice to keep the key for the whole station. Signals once
- * a save went through, so a prompt that asked for a key can carry on.
+ * The AI provider, model and key a person uses, with the choice to keep the key for the whole station for whoever
+ * holds the station's AI settings. Signals once a save went through, so a prompt that asked for a key can carry on.
  */
 const emit = defineEmits<{
   saved: []
 }>()
 
 const {t} = useI18n()
+const {hasPermission} = usePermissions()
+
+/** Keeping the key for the whole organisation, or taking it back, needs the organisation's AI settings. */
+const keepsStationKey = computed(() => hasPermission(StationPermission.STATION_AI))
 
 const vendors = Object.values(AiVendor)
 
@@ -85,7 +90,7 @@ const {failure: saveFailure, run: runSave} = useAsyncAction(async () => {
     model: aiModel.value || null,
     apiKey: aiApiKey.value || null,
   })
-  if (saveOnServer.value && aiApiKey.value) {
+  if (keepsStationKey.value && saveOnServer.value && aiApiKey.value) {
     await aiApi.saveProvider(aiProvider.value, aiApiKey.value, aiModel.value || null)
   }
   aiApiKey.value = ''
@@ -107,7 +112,7 @@ async function save() {
 }
 
 watch(saveOnServer, async (val) => {
-  if (val) return
+  if (val || !keepsStationKey.value) return
   try {
     await aiApi.deleteProvider(aiProvider.value)
   } catch { void 0 }
@@ -150,11 +155,13 @@ defineExpose({getProvider, getModel})
 
         <AiKeyField v-model="aiApiKey" :stored="stored" :kept-key="keptKey"/>
 
-        <div class="flex items-center gap-2">
-          <ToggleInput v-model="saveOnServer"/>
-          <span class="text-sm font-medium">{{ t('quiz.ai.saveOnServer') }}</span>
-        </div>
-        <MutedText v-if="saveOnServer" tag="p" class="text-xs">{{ t('quiz.ai.stationKeyHint') }}</MutedText>
+        <template v-if="keepsStationKey">
+          <div class="flex items-center gap-2" data-testid="ai-station-key">
+            <ToggleInput v-model="saveOnServer"/>
+            <span class="text-sm font-medium">{{ t('quiz.ai.saveOnServer') }}</span>
+          </div>
+          <MutedText v-if="saveOnServer" tag="p" class="text-xs">{{ t('quiz.ai.stationKeyHint') }}</MutedText>
+        </template>
 
         <FailureAlert :failure="saveFailure ?? removeFailure"/>
         <ButtonRow pair>

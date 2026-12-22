@@ -93,7 +93,7 @@ class WikiAgentRoutesTest {
             var set = json(client.put(
                     PREFIX + "/agent/conventions/wiki",
                     body("{\"ref\": \"wiki:9\"}"),
-                    harness.as(TestSessions.member(STATION, StationPermission.KNOWLEDGE_MANAGER))));
+                    harness.as(TestSessions.member(STATION, StationPermission.STATION_AI))));
             assertEquals("Schreibregeln", set.get("title").asString());
         });
     }

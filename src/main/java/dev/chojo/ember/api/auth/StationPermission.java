@@ -604,9 +604,15 @@ public enum StationPermission implements RouteRole {
     STATION_LOOK_AND_FEEL,
 
     /**
+     * Allows setting the station's AI: the key, provider and model every member falls back on, the station's AI
+     * prompt, and the wiki writer's default writing-rules document.
+     */
+    STATION_AI,
+
+    /**
      * Allows configuring general station settings.
      */
-    STATION_GENERAL,
+    STATION_GENERAL(STATION_AI),
 
     /**
      * Allows managing the mail settings

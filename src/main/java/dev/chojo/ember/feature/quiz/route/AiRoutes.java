@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.quiz.route;
 import dev.chojo.ember.api.ErrorResponseWrapper;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.auth.ModuleFree;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
@@ -53,6 +54,7 @@ import io.javalin.openapi.OpenApiParam;
 import io.javalin.openapi.OpenApiRequestBody;
 import io.javalin.openapi.OpenApiResponse;
 import io.javalin.router.JavalinDefaultRoutingApi;
+import io.javalin.security.RouteRole;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -68,6 +70,21 @@ import static dev.chojo.ember.api.RouteSupport.pathInt;
 @Singleton
 public class AiRoutes implements Routes {
     private static final Logger log = LoggerFactory.getLogger(AiRoutes.class);
+    /**
+     * Whoever may use AI at the station, and so read which provider the station falls back on and list a provider's
+     * models: the station's AI settings, catalog editors and the agent's users.
+     */
+    /** Why the station's AI settings stay reachable with the quiz off: the wiki writer uses the same key. */
+    private static final String STATION_AI =
+            "The station's AI key, model and prompt serve the wiki writer as well as the"
+                    + " quiz, so they stay while either the quiz or the wiki runs";
+
+    private static final RouteRole[] AI_USERS = {
+        StationPermission.STATION_AI,
+        StationPermission.TEST_CATALOG_EDIT,
+        StationPermission.AI_AGENT_QUESTIONS,
+        StationPermission.AI_AGENT_WIKI
+    };
 
     private final AiService aiService;
     private final QuizGenerationService generationService;
@@ -97,11 +114,11 @@ public class AiRoutes implements Routes {
 
     @Override
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
-        routes.get(prefix + "/ai/settings", this::getSettings, StationPermission.TEST_CATALOG_EDIT);
-        routes.put(prefix + "/ai/settings/prompt", this::savePrompt, StationPermission.TEST_CATALOG_EDIT);
-        routes.put(prefix + "/ai/providers/{provider}", this::saveProvider, StationPermission.TEST_CATALOG_EDIT);
-        routes.delete(prefix + "/ai/providers/{provider}", this::deleteProvider, StationPermission.TEST_CATALOG_EDIT);
-        routes.post(prefix + "/ai/providers/{provider}/models", this::fetchModels, StationPermission.TEST_CATALOG_EDIT);
+        routes.get(prefix + "/ai/settings", this::getSettings, AI_USERS);
+        routes.put(prefix + "/ai/settings/prompt", this::savePrompt, StationPermission.STATION_AI);
+        routes.put(prefix + "/ai/providers/{provider}", this::saveProvider, StationPermission.STATION_AI);
+        routes.delete(prefix + "/ai/providers/{provider}", this::deleteProvider, StationPermission.STATION_AI);
+        routes.post(prefix + "/ai/providers/{provider}/models", this::fetchModels, AI_USERS);
         routes.post(prefix + "/ai/generate", this::generate, StationPermission.TEST_CATALOG_EDIT);
         routes.post(prefix + "/ai/connect-distractors", this::connectDistractors, StationPermission.TEST_CATALOG_EDIT);
         routes.post(prefix + "/ai/generate-questions", this::generateQuestions, StationPermission.TEST_CATALOG_EDIT);
@@ -132,6 +149,7 @@ public class AiRoutes implements Routes {
             summary = "Get AI settings including providers and prompt",
             tags = {"Quiz AI"},
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = AiSettingsResponse.class)))
+    @ModuleFree(STATION_AI)
     private void getSettings(Context ctx) {
         var session = StationSession.from(ctx);
         var providers = aiService.getProviders(session.stationId()).stream()
@@ -148,6 +166,7 @@ public class AiRoutes implements Routes {
             tags = {"Quiz AI"},
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = AiPromptRequest.class)),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = AiSuccessResponse.class)))
+    @ModuleFree(STATION_AI)
     private void savePrompt(Context ctx) {
         var session = StationSession.from(ctx);
         var req = ctx.bodyAsClass(AiPromptRequest.class);
@@ -166,6 +185,7 @@ public class AiRoutes implements Routes {
                 @OpenApiResponse(status = "200", content = @OpenApiContent(from = AiSuccessResponse.class)),
                 @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class))
             })
+    @ModuleFree(STATION_AI)
     private void saveProvider(Context ctx) {
         var session = StationSession.from(ctx);
         AiVendor provider = vendorOf(ctx);
@@ -184,6 +204,7 @@ public class AiRoutes implements Routes {
             tags = {"Quiz AI"},
             pathParams = @OpenApiParam(name = "provider", type = AiVendor.class, required = true),
             responses = @OpenApiResponse(status = "204"))
+    @ModuleFree(STATION_AI)
     private void deleteProvider(Context ctx) {
         var session = StationSession.from(ctx);
         AiVendor provider = vendorOf(ctx);
@@ -202,6 +223,7 @@ public class AiRoutes implements Routes {
                 @OpenApiResponse(status = "200", content = @OpenApiContent(from = ModelInfo[].class)),
                 @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class))
             })
+    @ModuleFree(STATION_AI)
     private void fetchModels(Context ctx) {
         var session = StationSession.from(ctx);
         AiVendor provider = vendorOf(ctx);

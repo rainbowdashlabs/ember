@@ -40,8 +40,6 @@ const props = defineProps<{
   updating: string | null
   /** The station's default convention, preselected. */
   initialConvention: PickedDocument | null
-  /** Whether the reader may save the picked convention as the station's preselection. */
-  canSetDefault: boolean
   starting: boolean
   failure: Failure | null
 }>()
@@ -78,7 +76,7 @@ function start() {
       <FieldLabel>{{ t('agent.start.topic') }}</FieldLabel>
       <TextInput v-model="topic" :placeholder="t('agent.start.topicPlaceholder')" data-testid="agent-topic" />
     </div>
-    <WikiReadingFields v-model:documents="documents" v-model:convention="convention" :can-set-default="canSetDefault" />
+    <WikiReadingFields v-model:documents="documents" v-model:convention="convention" />
     <div class="space-y-1">
       <FieldLabel>{{ t('agent.start.note') }}</FieldLabel>
       <TextAreaInput v-model="note" :placeholder="t('agent.start.notePlaceholder')" />

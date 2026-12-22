@@ -228,6 +228,10 @@ function highlightSnippet(result: (typeof searchResults.value)[number]): string 
                    to="/helpcenter/org/manage/chats" @navigate="close">
         {{ t('sidebar.stationChats') }}
       </SidebarLink>
+      <SidebarLink :icon="['fas', 'brain']" name="help-station-ai-settings"
+                   to="/helpcenter/org/manage/ai" @navigate="close">
+        {{ t('sidebar.stationAi') }}
+      </SidebarLink>
       <SidebarExpandableLink :icon="['fas', 'arrow-right-arrow-left']" name="help-station-federation"
                              to="/helpcenter/org/federate" @navigate="close">
         <template #label>{{ t('helpCenter.federation.sidebarLabel') }}</template>

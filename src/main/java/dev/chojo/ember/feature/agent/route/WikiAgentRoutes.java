@@ -32,7 +32,7 @@ import java.util.Optional;
 
 /**
  * Starts the AI agent that drafts wiki articles, and reads and sets the station's default convention document for
- * it. The default is read by whoever may start the agent and set by whoever manages the wiki.
+ * it. The default is read by whoever may start the agent and set by whoever holds the station's AI settings.
  */
 @Singleton
 public class WikiAgentRoutes implements Routes {
@@ -56,7 +56,7 @@ public class WikiAgentRoutes implements Routes {
         routes.put(
                 prefix + "/agent/conventions/wiki",
                 this::setConvention,
-                StationPermission.KNOWLEDGE_MANAGER,
+                StationPermission.STATION_AI,
                 StationModule.KNOWLEDGE_BASE);
     }
 

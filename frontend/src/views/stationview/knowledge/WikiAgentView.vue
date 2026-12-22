@@ -15,9 +15,8 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import AgentRunList from '@/components/agent/AgentRunList.vue'
 import type { PickedDocument } from '@/components/agent/pickedDocuments'
 import { agent, knowledgeBase } from '@/api'
-import { StationPermission, type FolderTreeEntry, type KbFile } from '@/api/generated/schema'
+import type { FolderTreeEntry, KbFile } from '@/api/generated/schema'
 import { useSession } from '@/composables/useSession'
-import { usePermissions } from '@/composables/usePermissions'
 import { ensureAiCredentials } from '@/util/aiCredentials'
 import { describeFailure, type Failure } from '@/util/failure'
 import WikiAgentForm, { type WikiOrder } from './wikiagentview/WikiAgentForm.vue'
@@ -30,7 +29,6 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { loaded } = useSession()
-const { hasPermission } = usePermissions()
 
 const fileId = computed(() => numberOf(route.query.file))
 const folderId = computed(() => numberOf(route.query.folder))
@@ -114,9 +112,7 @@ watch(loaded, isLoaded => {
           :folders="folders"
           :initial-folder-id="folderId"
           :updating="article?.name ?? null"
-          :initial-convention="convention"
-          :can-set-default="hasPermission(StationPermission.KNOWLEDGE_MANAGER)"
-          :starting="starting"
+          :initial-convention="convention"          :starting="starting"
           :failure="startFailure"
           @start="start"
         />
