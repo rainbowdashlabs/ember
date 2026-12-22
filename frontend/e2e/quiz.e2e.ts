@@ -923,10 +923,12 @@ test.describe('Quiz AI agent', () => {
         await expect(page.getByText(title).first()).toBeVisible()
         const questions = await api<{id: number, title: string}[]>(page, 'get', `/quiz/catalogs/${catalogueId}/questions`)
         const saved = questions.find(question => question.title === title)!
-        const sources = await api<{fileId: number | null, excerpt: string}[]>(page, 'get', `/quiz/questions/${saved.id}/sources`)
+        const {sources, hidden} = await api<{sources: {fileId: number | null, excerpt: string}[], hidden: number}>(
+            page, 'get', `/quiz/questions/${saved.id}/sources`)
         expect(sources).toEqual([expect.objectContaining({
             fileId: document.id,
             excerpt: 'Atemschutzgeräteträger müssen mindestens 18 Jahre alt sein.',
         })])
+        expect(hidden).toBe(0)
     })
 })
