@@ -25,10 +25,15 @@ import {releasesAttempts} from './practicalsettings/practicalSettings'
 /**
  * The practical part of a test, for whoever configures it: the protocol whose run the test starts for itself, which
  * the person is put on when they hand in, and a pass threshold over both parts. Choosing another protocol lets the
- * attempts go of the run entries they counted, so that is asked about first whenever there are any.
+ * attempts go of the run entries they counted, so that is asked about first whenever there are any. The settings are
+ * handed up each time they are read, so the page knows whether the test has a practical part.
  */
 const props = defineProps<{
   testId: number
+}>()
+
+const emit = defineEmits<{
+  loaded: [settings: PracticalSettings]
 }>()
 
 const {t} = useI18n()
@@ -44,6 +49,7 @@ const {loading, failure, reload} = useAsyncLoader(async isCurrent => {
   if (!isCurrent()) return
   settings.value = loaded
   templates.value = offered
+  emit('loaded', loaded)
 }, {autoLoad: canConfigure.value})
 
 async function write(request: PracticalRequest) {

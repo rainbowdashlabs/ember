@@ -163,7 +163,7 @@ export const sampleQuizResult: QuizResultDetail = {
     testTitle: 'Grundlehrgang Brandschutz',
     result: {
         theory: 8, theoryMax: 10, theoryGraded: true, practical: null, practicalMax: null, total: null, max: null,
-        practicalOpen: false, passed: true, offeredEntry: null,
+        practicalOpen: false, passed: true, offeredEntry: null, practicalExempt: false,
     },
     places: [],
     answers: [],

@@ -32,7 +32,7 @@ describe('AttemptListGroup', () => {
     it.each([false, true])('shows the combined result of the attempts that have one with isMobile %s', isMobile => {
         const result = {
             theory: 8, theoryMax: 10, practical: null, practicalMax: null, total: null, max: 30,
-            practicalOpen: true, passed: null, offeredEntry: null, theoryGraded: false,
+            practicalOpen: true, passed: null, offeredEntry: null, theoryGraded: false, practicalExempt: false,
         }
         const wrapper = shallowMount(AttemptListGroup, {
             props: {

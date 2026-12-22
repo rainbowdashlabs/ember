@@ -339,9 +339,17 @@ export async function setRestrictions(testId: number, data: QuizTestRestrictions
     return res.data
 }
 
-export async function grantAccess(testId: number, memberId: number, closesAt?: string | null): Promise<void> {
-    const request: QuizAccessRequest = {memberId, closesAt}
+/** Lets a member into a test, until a time or for good, and waives its practical part for them where asked. */
+export async function grantAccess(testId: number, memberId: number, closesAt?: string | null, withoutPractical = false): Promise<void> {
+    const request: QuizAccessRequest = {memberId, closesAt, withoutPractical}
     await client.post(`/quiz/tests/${testId}/access`, request)
+}
+
+/** Waives a test's practical part for a member, or asks it of them again. */
+export async function setPracticalExemption(testId: number, memberId: number, exempt: boolean): Promise<void> {
+    const path = `/quiz/tests/${testId}/practical-exemptions/${memberId}`
+    if (exempt) await client.put(path)
+    else await client.delete(path)
 }
 
 /** The link a test is taken by without a login; its address is null while the test has none. */

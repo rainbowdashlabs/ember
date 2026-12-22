@@ -59,6 +59,17 @@ describe('PracticalSettingsCard', () => {
         expect(wrapper.findComponent(ConfirmDeleteModal).props('modelValue')).toBe(false)
     })
 
+    it('hands the settings up after the first read and after every save', async () => {
+        api.getPractical.mockResolvedValueOnce(settings(0)).mockResolvedValueOnce({...settings(0), runId: null, run: null})
+        const wrapper = await mounted()
+        expect(wrapper.emitted('loaded')).toEqual([[settings(0)]])
+
+        wrapper.findComponent(PracticalSettingsForm).vm.$emit('save', {protocolId: null, passThreshold: null})
+        await flushPromises()
+
+        expect(wrapper.emitted('loaded')?.[1]?.[0]).toMatchObject({runId: null})
+    })
+
     it('asks first when another protocol would let counted attempts go', async () => {
         api.getPractical.mockResolvedValue(settings(2))
         const wrapper = await mounted()

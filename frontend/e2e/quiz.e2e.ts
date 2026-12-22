@@ -375,6 +375,27 @@ test.describe('Quiz on paper', () => {
 
         await expect(page.getByTestId('practical-result')).toContainText('Offen')
     })
+
+    /**
+     * Somebody who makes a test up at home sits no practical part: a test manager waives it from the attempt's menu,
+     * and the attempt list then marks the attempt as one without practical part instead of waiting for the practice.
+     */
+    test('a waived practical part no longer leaves the attempt waiting for the practice', async ({managerPage: page}) => {
+        const paperTest = await activeTestOfOne(page)
+        await withPracticalRun(page, paperTest.id)
+        const code = await printBlankSheet(page, paperTest.id)
+        const attemptId = await enterSheet(page, code, paperTest.rightAnswer)
+
+        await page.goto(`/org/quiz/tests/${paperTest.id}`)
+        await page.getByRole('tab', {name: 'Ergebnisse'}).click()
+        await expect(page.getByTestId('attempt-result').first()).toContainText('Praxis offen')
+
+        await page.getByTestId(`attempt-actions-${attemptId}-trigger`).click()
+        await page.getByTestId('attempt-waive-practical').click()
+
+        await expect(page.getByTestId('attempt-practical-waived').first()).toBeVisible()
+        await expect(page.getByTestId('attempt-result').first()).not.toContainText('Praxis offen')
+    })
 })
 
 /** The id at the end of a catalogue's address. */

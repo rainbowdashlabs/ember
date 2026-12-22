@@ -19,7 +19,7 @@ vi.mock('@/composables/useSession', () => ({
 function result(overrides: Partial<CombinedResult>): CombinedResult {
     return {
         theory: 18, theoryMax: 20, practical: null, practicalMax: null, total: null, max: null,
-        practicalOpen: false, passed: null, offeredEntry: null, theoryGraded: true, ...overrides,
+        practicalOpen: false, passed: null, offeredEntry: null, theoryGraded: true, practicalExempt: false, ...overrides,
     }
 }
 

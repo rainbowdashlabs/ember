@@ -33,6 +33,9 @@ const route = useRoute()
 const { hasPermission, loaded } = useSession()
 const canConfigure = () => hasPermission(StationPermission.TEST_CONFIGURE)
 const canReadResults = () => hasPermission(StationPermission.TEST_RESULT_READ)
+const canManageTests = () => hasPermission(StationPermission.TEST_MANAGER)
+/** Whether the test has a practical part, as its practical settings were last read on this page. */
+const hasPractical = ref(false)
 
 const activeTab = ref('test')
 const detailTabs = computed(() => {
@@ -274,9 +277,15 @@ async function saveRestrictions() {
   } catch (e) { failure.value = describeFailure(e, t) }
 }
 
-async function grantAccess(memberId: number, closesAt: string | null) {
+async function grantAccess(memberId: number, closesAt: string | null, withoutPractical: boolean) {
   failure.value = null
-  try { await quiz.grantAccess(testId.value, memberId, closesAt) }
+  try { await quiz.grantAccess(testId.value, memberId, closesAt, withoutPractical) }
+  catch (e) {
+    failure.value = describeFailure(e, t)
+    return
+  }
+  if (!withoutPractical) return
+  try { await reloadAttempts() }
   catch (e) { failure.value = describeFailure(e, t) }
 }
 
@@ -298,7 +307,7 @@ watch(loaded, (isLoaded) => { if (isLoaded) reload() })
           :frozen-loading="frozenLoading" :filtered-available-questions="filteredAvailableQuestions"
           :all-groups="allGroups" :all-tags="allTags" :restrictions-dirty="restrictionsDirty"
           :detail-tabs="detailTabs" :times-dirty="timesDirty"
-          :can-configure="canConfigure()" :can-read-results="canReadResults()"
+          :can-configure="canConfigure()" :can-read-results="canReadResults()" :offers-without-practical="canManageTests() && hasPractical"
           :catalog-name="catalogName" :question-type-name="questionTypeName"
           :save-times="saveTimes" :selected-user-types="selectedUserTypes"
           :selected-group-ids="selectedGroupIds" :selected-tag-ids="selectedTagIds" :restriction-mode="restrictionMode"
@@ -307,7 +316,7 @@ watch(loaded, (isLoaded) => { if (isLoaded) reload() })
           @update:selected-group-ids="onGroupIdsUpdate" @update:selected-tag-ids="onTagIdsUpdate"
           @activate="activateTest" @close="closeTest" @mark-times-dirty="markTimesDirty"
           @generate="generateQuestions" @random-replace="randomReplace" @pick-replace="openPickModal"
-          @pick="pickQuestion" @save-restrictions="saveRestrictions" @grant="grantAccess"
+          @pick="pickQuestion" @save-restrictions="saveRestrictions" @grant="grantAccess" @practical-loaded="settings => hasPractical = settings.runId !== null"
       />
 
       <Modal v-model="confirmAction.show.value">

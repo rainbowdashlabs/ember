@@ -23,7 +23,8 @@ import TestSectionsList from './TestSectionsList.vue'
 import FrozenQuestionsList from './FrozenQuestionsList.vue'
 import PickQuestionModal from './PickQuestionModal.vue'
 import type {
-    AttemptResult, FrozenQuestionDetail, MemberGroup, QuizQuestion, QuizTestAttempt, QuizTestDetail, RestrictionMode, UserTag,
+    AttemptResult, FrozenQuestionDetail, MemberGroup, PracticalSettings, QuizQuestion, QuizTestAttempt, QuizTestDetail,
+    RestrictionMode, UserTag,
 } from '@/api/generated/schema'
 import type { MemberLike } from '@/components/input/select/memberOption'
 
@@ -46,6 +47,8 @@ const props = defineProps<{
   timesDirty: boolean
   canConfigure: boolean
   canReadResults: boolean
+  /** Whether letting a member in may waive the practical part: the test has one and the reader manages tests. */
+  offersWithoutPractical: boolean
   catalogName: (catalogId: number) => string
   questionTypeName: (q: QuizQuestion) => string
   saveTimes: () => Promise<void>
@@ -70,7 +73,8 @@ const emit = defineEmits<{
   'pick-replace': [position: number]
   pick: [questionId: number]
   'save-restrictions': []
-  grant: [memberId: number, closesAt: string | null]
+  grant: [memberId: number, closesAt: string | null, withoutPractical: boolean]
+  'practical-loaded': [settings: PracticalSettings]
 }>()
 
 const { t } = useI18n()
@@ -131,7 +135,7 @@ function onModeUpdate(mode: RestrictionMode) {
 
     <TestLinkCard v-if="canConfigure" :test-id="test.id" :open="isOpen" />
 
-    <PracticalSettingsCard :test-id="test.id" />
+    <PracticalSettingsCard :test-id="test.id" @loaded="settings => emit('practical-loaded', settings)" />
 
     <TestSectionsList :sections="sections" :catalog-name="catalogName" />
 
@@ -170,7 +174,8 @@ function onModeUpdate(mode: RestrictionMode) {
         @save="emit('save-restrictions')"
     />
 
-    <TestAccessGrant v-if="canConfigure" :members="members" @grant="(m, c) => emit('grant', m, c)" />
+    <TestAccessGrant v-if="canConfigure" :members="members" :offers-without-practical="offersWithoutPractical"
+                     @grant="(m, c, w) => emit('grant', m, c, w)" />
   </template>
 
   <template v-if="activeTab === 'results'">

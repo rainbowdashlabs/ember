@@ -105,6 +105,7 @@ function questionTypeName(question: QuizQuestion): string {
       <p>{{ t('helpCenter.quiz.practicalText') }}</p>
       <p class="mt-2">{{ t('helpCenter.quiz.practicalThresholdText') }}</p>
       <p class="mt-2">{{ t('helpCenter.quiz.practicalChangeText') }}</p>
+      <p class="mt-2">{{ t('helpCenter.quiz.practicalExemptionText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.quiz.linkTitle')">
