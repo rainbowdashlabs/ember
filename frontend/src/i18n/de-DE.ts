@@ -13393,6 +13393,11 @@ export default {
             noneUsed: 'Keine Frage dieses Katalogs hat eine Kategorie. Kategorien wählst du beim Bearbeiten einer Frage.',
             deleteConfirm: 'Möchtest du diese Kategorie wirklich löschen?',
         },
+        sources: {
+            title: 'Quellen aus dem Wiki',
+            sharedBy: 'geteilt von {name}',
+            version: 'Version {version}',
+        },
         questions: {
             title: 'Fragen',
             create: 'Neue Frage',

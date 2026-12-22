@@ -61005,6 +61005,46 @@
         }
       }
     },
+    "/api/v1/quiz/questions/{id}/sources" : {
+      "get" : {
+        "summary" : "The wiki passages a question rests on",
+        "tags" : [ "Quiz" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/QuizSourceRef"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/quiz/reports/{id}" : {
       "delete" : {
         "responses" : {
@@ -106469,6 +106509,12 @@
           },
           "explanation" : {
             "type" : [ "string", "null" ]
+          },
+          "sources" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/QuizSourceRef"
+            }
           }
         }
       },
@@ -106696,6 +106742,37 @@
             "trueFalse" : "#/components/schemas/SheetTrueFalse"
           }
         }
+      },
+      "QuizSourceRef" : {
+        "type" : "object",
+        "properties" : {
+          "fileId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "partnerStationUid" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "partnerFileId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "stationName" : {
+            "type" : [ "string", "null" ]
+          },
+          "excerpt" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "fileId", "partnerStationUid", "partnerFileId", "title", "version", "stationName", "excerpt" ]
       },
       "QuizSourceRequest" : {
         "type" : "object",

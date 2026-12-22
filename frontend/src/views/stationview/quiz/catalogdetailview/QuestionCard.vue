@@ -111,6 +111,7 @@ const { isMobile } = useBreakpoint()
       :converted="editorConverted"
       :rewritten-from="editorRewrittenFrom"
       :categories="categories"
+      :question-id="question.id"
       @select-image="emit('select-image', $event)"
       @remove-image="emit('remove-image')"
       @save="emit('save')"

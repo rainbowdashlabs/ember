@@ -165,4 +165,6 @@ export default {
     'Q-139': 'Die Frist ist schon vorbei. Es wurde niemand freigegeben.',
     'Q-140': 'Nachschreiber gibt es nur bei einem laufenden Test. Es wurde niemand freigegeben.',
     'Q-141': 'Um dieses Mitglied kümmerst du dich nicht.',
+    'Q-142': 'Eine Quelle nennt ein Wiki-Dokument mit Titel und einer Stelle von höchstens 600 Zeichen, eine Frage behält höchstens 10.',
+    'Q-143': 'Ein Wiki-Dokument, das eine Quelle nennt, gibt es hier nicht.',
 }

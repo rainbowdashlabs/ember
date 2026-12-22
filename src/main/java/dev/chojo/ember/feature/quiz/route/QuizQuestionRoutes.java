@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.quiz.route;
 
+import dev.chojo.ember.api.ErrorResponseWrapper;
 import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.UserSession;
@@ -19,6 +20,7 @@ import dev.chojo.ember.feature.quiz.entity.QuizQuestionRead;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionReport;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
+import dev.chojo.ember.feature.quiz.entity.QuizSourceRef;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionImageService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionMoveService;
@@ -28,12 +30,14 @@ import dev.chojo.ember.feature.quiz.service.QuizQuestionReportService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionSanitizer;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionService;
 import dev.chojo.ember.feature.quiz.service.QuizRouteGuards;
+import dev.chojo.ember.feature.quiz.service.QuizSourceRefService;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.openapi.HttpMethod;
 import io.javalin.openapi.OpenApi;
 import io.javalin.openapi.OpenApiContent;
+import io.javalin.openapi.OpenApiParam;
 import io.javalin.openapi.OpenApiRequestBody;
 import io.javalin.openapi.OpenApiResponse;
 import io.javalin.router.JavalinDefaultRoutingApi;
@@ -70,6 +74,7 @@ public class QuizQuestionRoutes implements Routes {
     private final QuizConversionService conversionService;
     private final Api apiConfig;
     private final QuizQuestionMoveService moveService;
+    private final QuizSourceRefService sources;
 
     @Inject
     public QuizQuestionRoutes(
@@ -81,7 +86,9 @@ public class QuizQuestionRoutes implements Routes {
             QuizRouteGuards guards,
             QuizConversionService conversionService,
             Api apiConfig,
-            QuizQuestionMoveService moveService) {
+            QuizQuestionMoveService moveService,
+            QuizSourceRefService sources) {
+        this.sources = sources;
         this.questionService = questionService;
         this.sanitizer = sanitizer;
         this.imageService = imageService;
@@ -121,6 +128,11 @@ public class QuizQuestionRoutes implements Routes {
                 StationPermission.TEST_CATALOG_EDIT,
                 StationModule.QUIZ);
         routes.get(prefix + "/quiz/questions/{id}", this::getQuestion, StationPermission.USER, StationModule.QUIZ);
+        routes.get(
+                prefix + "/quiz/questions/{id}/sources",
+                this::getSources,
+                StationPermission.TEST_CATALOG_VIEW,
+                StationModule.QUIZ);
         routes.put(
                 prefix + "/quiz/questions/{id}",
                 this::updateQuestion,
@@ -257,6 +269,22 @@ public class QuizQuestionRoutes implements Routes {
         }
     }
 
+    @OpenApi(
+            path = "/api/v1/quiz/questions/{id}/sources",
+            methods = HttpMethod.GET,
+            summary = "The wiki passages a question rests on",
+            tags = {"Quiz"},
+            pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuizSourceRef[].class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void getSources(Context ctx) {
+        int id = pathInt(ctx, "id");
+        guards.requireOwnedQuestion(ctx, id);
+        ctx.json(sources.sourcesOf(id));
+    }
+
     /**
      * Gives the question the type the edit sets when an AI rewrote it as another type, as the editor saves a
      * reviewed conversion. Any other edit keeps the stored type, so a list that has not caught up cannot turn a
@@ -286,7 +314,7 @@ public class QuizQuestionRoutes implements Routes {
             responses = @OpenApiResponse(status = "201", content = @OpenApiContent(from = QuizQuestion.class)))
     private void createQuestion(Context ctx) {
         int catalogId = pathInt(ctx, "id");
-        guards.requireOwnedCatalog(ctx, catalogId);
+        var catalog = guards.requireOwnedCatalog(ctx, catalogId);
         var req = ctx.bodyAsClass(QuizQuestionRequest.class);
         if (req.quizQuestionType() == null) throw QuizRefusal.QUIZ_QUESTION_NEEDS_A_KIND.raise();
         AiDifficulty.checked(req.difficulty());
@@ -294,7 +322,7 @@ public class QuizQuestionRoutes implements Routes {
                 && (req.title() == null || req.title().isBlank())) {
             throw QuizRefusal.QUIZ_QUESTION_NEEDS_A_TITLE.raise();
         }
-        var question = questionService.createNewQuestion(CreateQuestionCommand.builder(
+        var command = CreateQuestionCommand.builder(
                         catalogId, req.quizQuestionType(), Objects.requireNonNullElse(req.title(), ""))
                 .category(req.categoryId())
                 .description(req.description())
@@ -309,8 +337,8 @@ public class QuizQuestionRoutes implements Routes {
                                 : QuizQuestionSource.forCreation(req.source()))
                 .difficulty(req.difficulty())
                 .explanation(req.explanation())
-                .build());
-        ctx.status(HttpStatus.CREATED).json(question);
+                .build();
+        ctx.status(HttpStatus.CREATED).json(sources.create(catalog.stationId(), command, req.sources()));
     }
 
     /**
@@ -583,6 +611,8 @@ public class QuizQuestionRoutes implements Routes {
      * @param clearDifficulty set to take the level away and leave the question unrated
      * @param explanation     why the answer is right, shown once the question is answered; a save without it keeps
      *                        the explanation the question has, an empty one takes it away
+     * @param sources         the wiki passages a new question rests on, as the AI agent proposed it; kept only when the
+     *                        question is created, a save of an existing question leaves its sources as they are
      */
     public record QuizQuestionRequest(
             QuizQuestionType quizQuestionType,
@@ -600,7 +630,8 @@ public class QuizQuestionRoutes implements Routes {
             @Nullable List<Integer> resolvesReports,
             @Nullable Integer difficulty,
             @Nullable Boolean clearDifficulty,
-            @Nullable String explanation) {
+            @Nullable String explanation,
+            @Nullable List<QuizSourceRef> sources) {
 
         public String configString() {
             return config != null ? config.toString() : "{}";

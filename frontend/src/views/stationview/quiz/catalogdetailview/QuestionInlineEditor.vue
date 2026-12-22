@@ -10,6 +10,7 @@ import AppIcon from '@/components/display/AppIcon.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import QuestionEditor from '../QuestionEditor.vue'
+import QuestionSourcesPanel from './QuestionSourcesPanel.vue'
 import QuestionRewriteDiff from '@/components/quiz/QuestionRewriteDiff.vue'
 import type { QuizCategory, QuizQuestion, QuizQuestionSource, QuizQuestionType } from '@/api/generated/schema'
 
@@ -34,7 +35,9 @@ withDefaults(defineProps<{
   authImageSrc: string | null
   hasImage: boolean
   categories: QuizCategory[]
-}>(), {converted: false, rewrittenFrom: null})
+  /** The saved question being edited, whose wiki sources are shown below the editor; none for a new question. */
+  questionId?: number | null
+}>(), {converted: false, rewrittenFrom: null, questionId: null})
 
 const emit = defineEmits<{
   'select-image': [event: Event]
@@ -92,5 +95,6 @@ const { t } = useI18n()
       @save="emit('save')"
       @cancel="emit('cancel')"
     />
+    <QuestionSourcesPanel v-if="questionId != null" :question-id="questionId"/>
   </div>
 </template>

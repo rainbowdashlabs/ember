@@ -2476,3 +2476,31 @@ COMMENT ON COLUMN ember_schema.agent_usage.output_tokens IS 'The tokens models w
 INSERT INTO ember_schema.station_permission (name)
 VALUES ('AI_AGENT_QUESTIONS')
 ON CONFLICT (name) DO NOTHING;
+
+-- A question the AI agent wrote keeps the wiki passages it rests on, so a person checking it sees where it comes from and the AI check reads them too.
+CREATE TABLE ember_schema.quiz_question_source_ref
+(
+    id                  SERIAL PRIMARY KEY,
+    question_id         INT  NOT NULL REFERENCES ember_schema.quiz_question (id) ON DELETE CASCADE,
+    position            INT  NOT NULL,
+    kb_file_id          INT REFERENCES ember_schema.kb_file (id) ON DELETE SET NULL,
+    partner_station_uid UUID,
+    partner_file_id     INT,
+    document_title      TEXT NOT NULL,
+    file_version        INT,
+    station_name        TEXT,
+    excerpt             TEXT NOT NULL,
+    UNIQUE (question_id, position)
+);
+
+COMMENT ON TABLE ember_schema.quiz_question_source_ref IS
+    'The wiki passages a question rests on, kept when a question the AI agent proposed is saved. A source whose document is deleted stays as its title and passage.';
+COMMENT ON COLUMN ember_schema.quiz_question_source_ref.question_id IS 'The question the source belongs to.';
+COMMENT ON COLUMN ember_schema.quiz_question_source_ref.position IS 'Where the source stands among the question''s sources, counted from 1.';
+COMMENT ON COLUMN ember_schema.quiz_question_source_ref.kb_file_id IS 'The station''s own wiki document; null for a partner''s document or once the document is deleted.';
+COMMENT ON COLUMN ember_schema.quiz_question_source_ref.partner_station_uid IS 'The partner station sharing the document; null for one of the station''s own.';
+COMMENT ON COLUMN ember_schema.quiz_question_source_ref.partner_file_id IS 'The document''s number at the partner station; null for one of the station''s own.';
+COMMENT ON COLUMN ember_schema.quiz_question_source_ref.document_title IS 'The document''s title when the question was written.';
+COMMENT ON COLUMN ember_schema.quiz_question_source_ref.file_version IS 'The document''s version when the question was written; null where none is known.';
+COMMENT ON COLUMN ember_schema.quiz_question_source_ref.station_name IS 'The name of the partner station sharing the document; null for one of the station''s own.';
+COMMENT ON COLUMN ember_schema.quiz_question_source_ref.excerpt IS 'The passage of the document the question rests on.';

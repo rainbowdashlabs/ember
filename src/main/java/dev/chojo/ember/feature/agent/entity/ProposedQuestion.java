@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * A question the agent proposes for review, as the trace keeps it and the review shows it. Nothing is saved as a
@@ -35,16 +36,37 @@ public record ProposedQuestion(
     /**
      * A wiki passage a proposed question rests on.
      *
-     * @param ref         the document as the agent named it
-     * @param title       the document's title when it was read
-     * @param version     the document's version when it was read, or {@code null} where none is known
-     * @param stationName the partner sharing it, or {@code null} for one of the station's own
-     * @param excerpt     the passage, as the document holds it
+     * @param ref               the document as the agent named it
+     * @param fileId            the station's own document, or {@code null} for a partner's
+     * @param partnerStationUid the partner sharing it, or {@code null} for one of the station's own
+     * @param partnerFileId     its number at the partner, or {@code null}
+     * @param title             the document's title when it was read
+     * @param version           the document's version when it was read, or {@code null} where none is known
+     * @param stationName       the partner's name, or {@code null} for one of the station's own
+     * @param excerpt           the passage as the model quoted it, with the entities of the page it read undone
      */
     public record Source(
             String ref,
+            @Nullable Integer fileId,
+            @Nullable UUID partnerStationUid,
+            @Nullable Integer partnerFileId,
             String title,
             @Nullable Integer version,
             @Nullable String stationName,
-            String excerpt) {}
+            String excerpt) {
+
+        /** A passage of a document the run read. */
+        public static Source of(WikiDocument document, String excerpt) {
+            var ref = document.ref();
+            return new Source(
+                    ref.text(),
+                    ref.isShared() ? null : ref.fileId(),
+                    ref.partner(),
+                    ref.isShared() ? ref.fileId() : null,
+                    document.title(),
+                    document.version(),
+                    document.stationName(),
+                    excerpt);
+        }
+    }
 }

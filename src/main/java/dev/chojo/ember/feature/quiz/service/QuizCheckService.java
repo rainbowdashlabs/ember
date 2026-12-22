@@ -34,6 +34,7 @@ public class QuizCheckService {
     private final QuizCatalogService catalogService;
     private final QuizQuestionService questionService;
     private final QuizQuestionReportRepository reportRepository;
+    private final QuizSourceRefService sources;
     private final AiJobs<QuestionCheckResult> jobs;
 
     @Inject
@@ -42,7 +43,9 @@ public class QuizCheckService {
             QuizCatalogService catalogService,
             QuizQuestionService questionService,
             QuizQuestionReportRepository reportRepository,
+            QuizSourceRefService sources,
             TaskScheduler scheduler) {
+        this.sources = sources;
         this.aiService = aiService;
         this.catalogService = catalogService;
         this.questionService = questionService;
@@ -107,14 +110,14 @@ public class QuizCheckService {
             int stationId, int accountId, @Nullable AiVendor provider, @Nullable String model, QuizQuestion question) {
         if (!question.quizQuestionType().writtenByAi()) throw QuizRefusal.AI_GENERATION_TYPE_NOT_WRITTEN.raise();
         var catalog = QuizAiSupport.catalogContextOf(catalogService, question);
+        String locale = catalog == null ? "de" : catalog.locale();
         var findings = aiService.checkQuestion(
                 stationId,
                 accountId,
                 QuizAiSupport.providerOf(provider),
                 model,
-                QuizQuestionText.describe(question),
+                QuizQuestionText.describe(question) + sourcesOf(question, locale),
                 catalog);
-        String locale = catalog == null ? "de" : catalog.locale();
         var notes = findings.stream()
                 .limit(MAX_FINDINGS)
                 .map(finding -> cut(finding.note(locale)))
@@ -122,6 +125,14 @@ public class QuizCheckService {
         reportRepository.replaceAiFindings(question.id(), notes);
         log.info("AI check filed {} findings on question {}", notes.size(), question.id());
         return notes.size();
+    }
+
+    /** The wiki passages a question rests on, as context for the check; empty for a question without sources. */
+    private String sourcesOf(QuizQuestion question, String locale) {
+        String passages = sources.passagesOf(question.id());
+        if (passages.isEmpty()) return "";
+        return "\n\n"
+                + aiService.promptTemplate("check_sources", locale).strip().replace("{sources}", passages);
     }
 
     private static String cut(String note) {

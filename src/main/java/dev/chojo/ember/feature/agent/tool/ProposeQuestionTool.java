@@ -194,12 +194,7 @@ public class ProposeQuestionTool extends QuestionTool {
         if (ref.isEmpty() || passage.length() < MIN_PASSAGE || passage.length() > MAX_PASSAGE) return Optional.empty();
         return log.find(ref.get())
                 .filter(read -> normalized(read.readText()).contains(normalized(passage)))
-                .map(read -> new ProposedQuestion.Source(
-                        ref.get().text(),
-                        read.document().title(),
-                        read.document().version(),
-                        read.document().stationName(),
-                        passage));
+                .map(read -> ProposedQuestion.Source.of(read.document(), passage));
     }
 
     private static String problemOf(JsonNode entry, WikiReadLog log) {

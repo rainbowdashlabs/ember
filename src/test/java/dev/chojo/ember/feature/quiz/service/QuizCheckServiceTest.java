@@ -57,11 +57,13 @@ class QuizCheckServiceTest {
     private final QuizQuestionService questions = mock(QuizQuestionService.class);
     private final QuizQuestionReportRepository reports = mock(QuizQuestionReportRepository.class);
     private final TaskScheduler scheduler = mock(TaskScheduler.class);
-    private final QuizCheckService service = new QuizCheckService(ai, catalogs, questions, reports, scheduler);
+    private final QuizSourceRefService sources = mock(QuizSourceRefService.class);
+    private final QuizCheckService service = new QuizCheckService(ai, catalogs, questions, reports, sources, scheduler);
     private final AiCatalogContext context = new AiCatalogContext("Grundwissen", "", DifficultyRange.level(4), "de");
 
     @BeforeEach
     void stationOwnsTheCatalog() {
+        when(sources.passagesOf(anyInt())).thenReturn("");
         var catalog = mock(QuizCatalog.class);
         when(catalog.stationId()).thenReturn(STATION);
         when(catalog.metadata()).thenReturn(CatalogMetadata.none());
@@ -129,6 +131,26 @@ class QuizCheckServiceTest {
                         argThat(notes -> notes.size() == 10
                                 && notes.stream()
                                         .allMatch(note -> note.length() == QuizQuestionReportService.MAX_NOTE_LENGTH)));
+    }
+
+    @Test
+    void theWikiPassagesAQuestionRestsOnAreCheckedWithIt() {
+        when(questions.findQuestion(7)).thenReturn(Optional.of(question(7, QuizQuestionType.FREE_ANSWER)));
+        when(sources.passagesOf(7)).thenReturn("- Schläuche: \"Ein C-Schlauch ist 15 Meter lang.\"");
+        when(ai.promptTemplate("check_sources", "de")).thenReturn("Stellen:\n{sources}\n");
+        when(ai.checkQuestion(anyInt(), anyInt(), any(), any(), anyString(), any()))
+                .thenReturn(List.of());
+
+        service.check(STATION, ACCOUNT, new QuestionCheckRequest(7, AiVendor.CLAUDE, null));
+
+        verify(ai)
+                .checkQuestion(
+                        eq(STATION),
+                        eq(ACCOUNT),
+                        eq(AiVendor.CLAUDE),
+                        any(),
+                        contains("Stellen:\n- Schläuche: \"Ein C-Schlauch ist 15 Meter lang.\""),
+                        eq(context));
     }
 
     @Test

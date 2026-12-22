@@ -106,6 +106,8 @@ class QuestionToolsTest {
         assertEquals("wiki:12", source.path("ref").asString());
         assertEquals("AS-Merkblatt", source.path("title").asString());
         assertEquals(4, source.path("version").asInt());
+        assertEquals(12, source.path("fileId").asInt());
+        assertTrue(source.path("partnerStationUid").isNull());
         assertEquals(
                 "mindestens 18  Jahre alt sein & körperlich geeignet",
                 source.path("excerpt").asString());

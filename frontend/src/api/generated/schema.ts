@@ -76417,6 +76417,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/questions/{id}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The wiki passages a question rests on */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizSourceRef"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/reports/{id}": {
         parameters: {
             query?: never;
@@ -100694,6 +100741,7 @@ export interface components {
             resolvesReports?: number[] | null;
             rewrittenByAi?: boolean | null;
             source?: components["schemas"]["QuizQuestionSource"] | null;
+            sources?: components["schemas"]["QuizSourceRef"][] | null;
             title?: string;
         };
         /** @enum {string} */
@@ -100758,6 +100806,19 @@ export interface components {
             title?: string | null;
         };
         QuizSheetBody: components["schemas"]["SheetChoice"] | components["schemas"]["SheetConnect"] | components["schemas"]["SheetEnumeration"] | components["schemas"]["SheetFreeAnswer"] | components["schemas"]["SheetGaps"] | components["schemas"]["SheetImageText"] | components["schemas"]["SheetLabelling"] | components["schemas"]["SheetMatching"] | components["schemas"]["SheetNone"] | components["schemas"]["SheetOrdering"] | components["schemas"]["SheetTrueFalse"];
+        QuizSourceRef: {
+            excerpt: string;
+            /** Format: int32 */
+            fileId: number | null;
+            /** Format: int32 */
+            partnerFileId: number | null;
+            /** Format: uuid */
+            partnerStationUid: string | null;
+            stationName: string | null;
+            title: string;
+            /** Format: int32 */
+            version: number | null;
+        };
         QuizSourceRequest: {
             /** Format: int32 */
             catalogId?: number;
@@ -107158,6 +107219,7 @@ export type QuizResultSummary = components['schemas']['QuizResultSummary'];
 export type QuizSectionDetail = components['schemas']['QuizSectionDetail'];
 export type QuizSectionRequest = components['schemas']['QuizSectionRequest'];
 export type QuizSheetBody = components['schemas']['QuizSheetBody'];
+export type QuizSourceRef = components['schemas']['QuizSourceRef'];
 export type QuizSourceRequest = components['schemas']['QuizSourceRequest'];
 export type QuizSuccessResponse = components['schemas']['QuizSuccessResponse'];
 export type QuizTeaserConfig = components['schemas']['QuizTeaserConfig'];

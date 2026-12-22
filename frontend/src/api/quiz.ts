@@ -11,6 +11,7 @@ import {documentFrom, type DocumentFile} from '@/util/documentFile'
 import {prepareImageUpload} from '@/util/imageUpload'
 import {QuizQuestionType} from './generated/schema'
 import type {
+    QuizSourceRef,
     GradePollResponse,
     GradeRequest,
     JobIdResponse,
@@ -215,6 +216,12 @@ export const listQuestions = catalogQuestions.list
 export const createQuestion = catalogQuestions.create
 export const getQuestion = questions.get
 export const updateQuestion = questions.update
+
+/** The wiki passages a question rests on, in their order; none for a question written without the AI agent. */
+export async function getQuestionSources(questionId: number): Promise<QuizSourceRef[]> {
+    const res = await client.get<QuizSourceRef[]>(`/quiz/questions/${questionId}/sources`)
+    return res.data
+}
 
 /**
  * Saves why the answer of a question is right and leaves the rest of the question as it is. An explanation an AI

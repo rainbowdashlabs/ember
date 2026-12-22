@@ -12,9 +12,11 @@ import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
+import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
+import dev.chojo.ember.feature.quiz.entity.QuizSourceRef;
 import dev.chojo.ember.feature.quiz.service.QuizConversionService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionImageService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionMoveService;
@@ -23,8 +25,10 @@ import dev.chojo.ember.feature.quiz.service.QuizQuestionReportService;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionSanitizer;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionService;
 import dev.chojo.ember.feature.quiz.service.QuizRouteGuards;
+import dev.chojo.ember.feature.quiz.service.QuizSourceRefService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.time.Instant;
 import java.util.List;
@@ -61,6 +65,7 @@ class QuizQuestionRoutesTest {
     private final QuizQuestionReportService reports = mock(QuizQuestionReportService.class);
     private final QuizRouteGuards guards = mock(QuizRouteGuards.class);
     private final QuizQuestionMoveService move = mock(QuizQuestionMoveService.class);
+    private final QuizSourceRefService sources = mock(QuizSourceRefService.class);
     private final RouteHarness harness = RouteHarness.serving(new QuizQuestionRoutes(
             questions,
             mock(QuizQuestionSanitizer.class),
@@ -70,7 +75,8 @@ class QuizQuestionRoutesTest {
             guards,
             conversion,
             mock(Api.class),
-            move));
+            move,
+            sources));
 
     private final QuizQuestion stored = new QuizQuestion(
             QUESTION,
@@ -126,6 +132,48 @@ class QuizQuestionRoutesTest {
                         anyString(),
                         anyInt());
         verify(questions).applyEditedSource(QUESTION, null, true);
+    }
+
+    @Test
+    void aNewQuestionIsCreatedWithTheSourcesItRestsOn() {
+        var catalog =
+                new QuizCatalog(30, STATION, "Atemschutz", "", false, false, null, null, Instant.EPOCH, Instant.EPOCH);
+        when(guards.requireOwnedCatalog(any(), eq(30))).thenReturn(catalog);
+        when(sources.create(eq(STATION), any(), any())).thenReturn(stored);
+
+        harness.run((server, client) -> {
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            var answer = client.post(PREFIX + "/quiz/catalogs/30/questions", body("""
+                    {"quizQuestionType":"FREE_ANSWER","title":"Wofür steht PSA?","config":{"lines":1},
+                     "sources":[{"fileId":12,"title":"PSA","excerpt":"Persönliche Schutzausrüstung","version":3}]}"""), editor);
+            assertEquals(201, answer.code());
+        });
+
+        var captor = ArgumentCaptor.forClass(List.class);
+        verify(sources).create(eq(STATION), any(), captor.capture());
+        var sent = (QuizSourceRef) captor.getValue().getFirst();
+        assertEquals(12, sent.fileId());
+        assertEquals(3, sent.version());
+        assertEquals("Persönliche Schutzausrüstung", sent.excerpt());
+    }
+
+    @Test
+    void theSourcesOfAQuestionAreReadByCatalogReaders() {
+        when(guards.requireOwnedQuestion(any(), eq(QUESTION))).thenReturn(stored);
+        when(sources.sourcesOf(QUESTION))
+                .thenReturn(List.of(new QuizSourceRef(null, null, null, "Gelöscht", null, null, "Ein Satz")));
+
+        harness.run((server, client) -> {
+            var reader = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_VIEW));
+            var listed = json(client.get(PREFIX + "/quiz/questions/" + QUESTION + "/sources", reader));
+            assertEquals("Gelöscht", listed.get(0).get("title").asString());
+            assertEquals(
+                    403,
+                    client.get(
+                                    PREFIX + "/quiz/questions/" + QUESTION + "/sources",
+                                    harness.as(TestSessions.member(STATION)))
+                            .code());
+        });
     }
 
     @Test
