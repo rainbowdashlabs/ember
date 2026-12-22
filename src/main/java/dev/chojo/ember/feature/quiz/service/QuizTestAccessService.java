@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.QuizRefusal;
+import dev.chojo.ember.feature.members.service.MemberNameResolver;
 import dev.chojo.ember.feature.quiz.entity.QuizTest;
 import dev.chojo.ember.feature.quiz.entity.QuizTestAttempt;
 import dev.chojo.ember.feature.quiz.entity.TestStatus;
@@ -42,11 +43,14 @@ public class QuizTestAccessService {
 
     private final QuizTestRepository testRepository;
     private final RestrictionService restrictionService;
+    private final MemberNameResolver names;
 
     @Inject
-    public QuizTestAccessService(QuizTestRepository testRepository, RestrictionService restrictionService) {
+    public QuizTestAccessService(
+            QuizTestRepository testRepository, RestrictionService restrictionService, MemberNameResolver names) {
         this.testRepository = testRepository;
         this.restrictionService = restrictionService;
+        this.names = names;
     }
 
     /**
@@ -136,8 +140,8 @@ public class QuizTestAccessService {
 
     /**
      * The members who could have written the test and have not: it is meant for them by its restrictions or by a
-     * direct grant, open or run out, and they have no attempt at it in any state. Each comes with the direct grant
-     * they hold already, if any.
+     * direct grant, open or run out, and they have no attempt at it in any state. Each comes with their name, so the
+     * list can be read without the station's member list, and the direct grant they hold already, if any.
      */
     public List<MakeUpCandidate> makeUpCandidates(QuizTest test) {
         var attempted = testRepository.findAttempts(test.id()).stream()
@@ -149,12 +153,16 @@ public class QuizTestAccessService {
                 .forEach(grant -> grants.put(grant.memberId(), grant));
         var could = new HashSet<>(meantFor(test));
         could.addAll(grants.keySet());
-        return could.stream()
+        var writers = could.stream()
                 .filter(memberId -> !attempted.contains(memberId))
                 .sorted()
+                .toList();
+        var nameOf = names.identified(writers);
+        return writers.stream()
                 .map(memberId -> {
                     var grant = grants.get(memberId);
-                    return new MakeUpCandidate(memberId, grant != null, grant != null ? grant.closesAt() : null);
+                    return new MakeUpCandidate(
+                            memberId, nameOf.get(memberId), grant != null, grant != null ? grant.closesAt() : null);
                 })
                 .toList();
     }
@@ -193,11 +201,15 @@ public class QuizTestAccessService {
 
     /**
      * @param memberId the member who could have written the test
+     * @param name     the name that shows who they are, absent where it cannot be read
      * @param granted  whether they hold a direct grant already
      * @param closesAt when that grant ends, absent for never or without a grant
      */
     public record MakeUpCandidate(
-            int memberId, boolean granted, @Nullable Instant closesAt) {}
+            int memberId,
+            @Nullable String name,
+            boolean granted,
+            @Nullable Instant closesAt) {}
 
     /**
      * @param added grants given to members who held none

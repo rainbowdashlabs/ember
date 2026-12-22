@@ -65,7 +65,7 @@ class QuizTestLinkServiceTest extends RepositoryTestBase {
                 new QuizAnswerGrader());
         tests = new QuizTestService(
                 quizTestRepo, new QuizQuestionSelector(quizCatalogRepo, quizTestRepo), restrictionService);
-        access = new QuizTestAccessService(quizTestRepo, restrictionService);
+        access = new QuizTestAccessService(quizTestRepo, restrictionService, memberNameResolver);
         links = new QuizTestLinkService(
                 quizTestRepo, attempts, access, stationMemberRepo, new PublicMemberNames(memberNameResolver), modules);
         station = stationRepo.create("QuizLinkStation");

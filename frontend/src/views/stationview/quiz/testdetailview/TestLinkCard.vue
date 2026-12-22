@@ -28,6 +28,8 @@ const props = defineProps<{
   testId: number
   /** Whether the test runs now; the link only opens it while it does. */
   open: boolean
+  /** Whether the test is still running but its end has passed, when the link takes only make-up writers. */
+  ended?: boolean
 }>()
 
 const {t} = useI18n()
@@ -74,7 +76,8 @@ onMounted(load)
   <NeutralContainer class="space-y-3" data-testid="test-link-card">
     <SubHeader>{{ t('quiz.testLink.title') }}</SubHeader>
     <FieldHint>{{ t('quiz.testLink.hint') }}</FieldHint>
-    <Alert v-if="!open" variant="info">{{ t('quiz.testLink.notOpen') }}</Alert>
+    <Alert v-if="ended" variant="info" data-testid="test-link-make-up-only">{{ t('quiz.testLink.makeUpOnly') }}</Alert>
+    <Alert v-else-if="!open" variant="info">{{ t('quiz.testLink.notOpen') }}</Alert>
     <FailureAlert :failure="loadFailure ?? failure"/>
 
     <template v-if="!loading && url">

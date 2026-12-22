@@ -122,6 +122,7 @@ function questionTypeName(question: QuizQuestion): string {
 
     <HelpSection :title="t('helpCenter.quiz.accessTitle')">
       <p>{{ t('helpCenter.quiz.accessText') }}</p>
+      <p class="mt-2">{{ t('helpCenter.quiz.makeUpText') }}</p>
     </HelpSection>
 
     <HelpTip>{{ t('helpCenter.quiz.testDetailTip') }}</HelpTip>

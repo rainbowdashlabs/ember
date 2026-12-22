@@ -97161,6 +97161,7 @@ export interface components {
             granted: boolean;
             /** Format: int32 */
             memberId: number;
+            name: string | null;
         };
         MakeUpResult: {
             /** Format: int32 */

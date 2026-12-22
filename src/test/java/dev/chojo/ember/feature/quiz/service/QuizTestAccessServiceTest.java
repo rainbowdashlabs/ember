@@ -36,7 +36,7 @@ class QuizTestAccessServiceTest extends RepositoryTestBase {
 
     @BeforeAll
     static void setup() {
-        service = new QuizTestAccessService(quizTestRepo, restrictionService);
+        service = new QuizTestAccessService(quizTestRepo, restrictionService, memberNameResolver);
         station = stationRepo.create("QuizAccessSvcStation");
         account = accountRepo.create("quiz-access-svc@test.com", "Quiz", "Tester");
         member = stationMemberRepo.create(station.id(), account.id());
@@ -182,6 +182,9 @@ class QuizTestAccessServiceTest extends RepositoryTestBase {
                 .map(QuizTestAccessService.MakeUpCandidate::memberId)
                 .toList();
         assertTrue(candidates.contains(member.id()));
+        assertTrue(service.makeUpCandidates(test).stream()
+                .allMatch(candidate ->
+                        candidate.name() != null && !candidate.name().isBlank()));
         assertFalse(candidates.contains(written.id()), "somebody with an attempt writes no make-up");
         assertFalse(candidates.contains(former.id()), "a former member writes no make-up");
 

@@ -19,6 +19,9 @@ import type {
     QuizQuestionTransferRequest,
     QuestionStatistics,
     TestStatistics,
+    MakeUpCandidate,
+    MakeUpResult,
+    QuizMakeUpRequest,
     QuizResultDetail,
     QuizResultSummary,
     QuizTestLink,
@@ -343,6 +346,19 @@ export async function setRestrictions(testId: number, data: QuizTestRestrictions
 export async function grantAccess(testId: number, memberId: number, closesAt?: string | null, withoutPractical = false): Promise<void> {
     const request: QuizAccessRequest = {memberId, closesAt, withoutPractical}
     await client.post(`/quiz/tests/${testId}/access`, request)
+}
+
+/** The members who could have written a test and have not, with the grant they hold already. */
+export async function listMakeUpCandidates(testId: number): Promise<MakeUpCandidate[]> {
+    const res = await client.get<MakeUpCandidate[]>(`/quiz/tests/${testId}/access/make-up`)
+    return res.data
+}
+
+/** Lets every make-up writer of a test in until a time, or moves the end of their grants there. */
+export async function admitMakeUp(testId: number, closesAt: string | null, withoutPractical: boolean): Promise<MakeUpResult> {
+    const request: QuizMakeUpRequest = {closesAt, withoutPractical}
+    const res = await client.post<MakeUpResult>(`/quiz/tests/${testId}/access/make-up`, request)
+    return res.data
 }
 
 /** Waives a test's practical part for a member, or asks it of them again. */

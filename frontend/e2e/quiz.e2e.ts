@@ -744,6 +744,32 @@ async function writtenAndGraded(managerPage: Page, memberPage: Page): Promise<Pa
 }
 
 /**
+ * A test that has ended can still be made up: everybody who has not written it yet is let in at once, and a member
+ * among them then writes and hands it in after the end.
+ */
+test.describe('Quiz make-up writers', () => {
+    test('a test past its end is made up by those let in as make-up writers', async ({managerPage, memberPage}) => {
+        const ended = await activeTestOfOne(managerPage)
+        const dayAgo = new Date(Date.now() - 86_400_000).toISOString()
+        const hourAgo = new Date(Date.now() - 3_600_000).toISOString()
+        await api(managerPage, 'put', `/quiz/tests/${ended.id}`, {title: ended.title, startAt: dayAgo, endAt: hourAgo})
+
+        await managerPage.goto(`/org/quiz/tests/${ended.id}`)
+        await managerPage.getByTestId('make-up-open').click()
+        await expect(managerPage.getByTestId('make-up-candidate').first()).toBeVisible()
+        await managerPage.getByTestId('make-up-without-end').click()
+        await managerPage.getByTestId('make-up-confirm').click()
+        await expect(managerPage.getByTestId('make-up-result')).toBeVisible()
+
+        await memberPage.goto(`/org/quiz/tests/${ended.id}/take`)
+        await memberPage.getByRole('checkbox', {name: ended.rightAnswer}).click()
+        await memberPage.getByRole('button', {name: 'Test abgeben'}).first().click()
+        await memberPage.getByRole('button', {name: 'Test abgeben'}).last().click()
+        await expect(memberPage.getByTestId('result-pending')).toBeVisible()
+    })
+})
+
+/**
  * What comes after the grading: reviewers see how the test went as a whole, and the people who wrote it see their
  * result with the solutions, as do the guardians of the members in their care.
  */

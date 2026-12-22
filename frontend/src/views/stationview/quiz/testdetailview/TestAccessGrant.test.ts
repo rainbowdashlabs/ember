@@ -12,7 +12,7 @@ vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 
 function grantCard(offersWithoutPractical: boolean) {
     return mount(TestAccessGrant, {
-        props: {members: [], offersWithoutPractical},
+        props: {testId: 3, members: [], offersWithoutPractical},
         global: {
             stubs: {
                 MemberSelectInput: {props: ['modelValue'], emits: ['update:modelValue'], template: '<button data-testid="pick" @click="$emit(\'update:modelValue\', \'40\')"/>'},
@@ -29,7 +29,7 @@ describe('TestAccessGrant', () => {
 
         await card.get('[data-testid="pick"]').trigger('click')
         await card.get('[data-testid="grant-without-practical"] input').setValue(true)
-        await card.findAll('button').at(-1)!.trigger('click')
+        await card.get('[data-testid="grant-access"]').trigger('click')
 
         expect(card.emitted('grant')).toEqual([[40, null, true]])
     })
@@ -39,8 +39,18 @@ describe('TestAccessGrant', () => {
 
         expect(card.find('[data-testid="grant-without-practical"]').exists()).toBe(false)
         await card.get('[data-testid="pick"]').trigger('click')
-        await card.findAll('button').at(-1)!.trigger('click')
+        await card.get('[data-testid="grant-access"]').trigger('click')
 
         expect(card.emitted('grant')).toEqual([[40, null, false]])
+    })
+
+    it('offers the make-up writers only while the test is active', async () => {
+        const idle = grantCard(false)
+        expect(idle.get('[data-testid="make-up-open"]').attributes('disabled')).toBeDefined()
+        expect(idle.find('[data-testid="make-up-not-running"]').exists()).toBe(true)
+
+        const running = mount(TestAccessGrant, {props: {testId: 3, members: [], running: true}, global: {stubs: {DateTimeInput: true, MemberSelectInput: true}}})
+        expect(running.get('[data-testid="make-up-open"]').attributes('disabled')).toBeUndefined()
+        expect(running.find('[data-testid="make-up-not-running"]').exists()).toBe(false)
     })
 })

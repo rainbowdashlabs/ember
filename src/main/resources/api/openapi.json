@@ -96498,6 +96498,9 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
           "granted" : {
             "type" : "boolean"
           },
@@ -96509,7 +96512,7 @@
             } ]
           }
         },
-        "required" : [ "memberId", "granted", "closesAt" ]
+        "required" : [ "memberId", "name", "granted", "closesAt" ]
       },
       "MakeUpResult" : {
         "type" : "object",

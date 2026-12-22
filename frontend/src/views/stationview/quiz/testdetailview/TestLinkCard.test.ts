@@ -49,6 +49,16 @@ describe('TestLinkCard', () => {
         expect(view.find('[data-testid="test-link-create"]').exists()).toBe(true)
     })
 
+    it('marks a test past its end as one only make-up writers take by link', async () => {
+        api.getTestLink.mockResolvedValue({url: 'https://ember.test/q/abc'})
+        const ended = mount(TestLinkCard, {props: {testId: 4, open: false, ended: true}})
+        const closed = mount(TestLinkCard, {props: {testId: 4, open: false}})
+        await flushPromises()
+
+        expect(ended.find('[data-testid="test-link-make-up-only"]').exists()).toBe(true)
+        expect(closed.find('[data-testid="test-link-make-up-only"]').exists()).toBe(false)
+    })
+
     it('asks before renewing, then shows the new address', async () => {
         api.getTestLink.mockResolvedValue({url: 'https://ember.test/q/old'})
         api.renewTestLink.mockResolvedValue({url: 'https://ember.test/q/new'})

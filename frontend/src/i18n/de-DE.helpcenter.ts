@@ -5608,6 +5608,7 @@ volumes:
             aiGradingText: 'Unter der Überschrift der Teilnahmen steht „Mit KI bewerten“, solange noch unbewertete Teilnahmen da sind. Die KI schlägt dann für alle offenen Antworten auf Freitext- und „Bild & Text“-Fragen Punkte vor, dazu für getippte Lücken ohne Wortliste und für Aufzählungen, die nicht ganz richtig sind. Bewertet ist damit noch nichts: Die Vorschläge übernimmst du auf der Seite der einzelnen Teilnahme.',
             accessTitle: 'Zugang',
             accessText: 'Du kannst einzelnen Mitgliedern einen Sonderzugang gewähren, z.B. wenn jemand den Test nachholen muss.',
+            makeUpText: 'Ein Sonderzugang gilt bis zu seiner eigenen Frist, auch über das Ende des Tests hinaus, solange der Test aktiv ist. Vor dem Beginn öffnet er den Test nicht. Mit „Nachschreiber zulassen / Frist verlängern“ bekommen alle, für die der Test gedacht ist und die noch keinen Versuch haben, auf einmal einen Sonderzugang. Wer schon einen hat, bekommt die neue Frist. Liegt die neue Frist vor einer schon vergebenen, wird nichts geändert. Ohne Frist gilt der Zugang, bis der Test geschlossen wird, und lässt sich danach nur noch ohne Frist erneuern. Nach dem Ende zeigt der Testlink nur noch die Nachschreiber mit offenem Zugang.',
             testDetailTip: 'Tipp: Schließe den Test erst, wenn alle Teilnahmen bewertet sind.',
             trainingTitle: 'Training',
             trainingSubtitle: 'Fragen üben und Wissen testen',

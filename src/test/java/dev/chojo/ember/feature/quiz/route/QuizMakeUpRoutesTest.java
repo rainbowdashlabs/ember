@@ -63,7 +63,7 @@ class QuizMakeUpRoutesTest {
     @BeforeEach
     void setUp() {
         when(guards.requireOwnedTest(any(), eq(5))).thenReturn(test);
-        when(access.makeUpCandidates(test)).thenReturn(List.of(new MakeUpCandidate(40, false, null)));
+        when(access.makeUpCandidates(test)).thenReturn(List.of(new MakeUpCandidate(40, "Lena Maier", false, null)));
         when(access.admitMakeUp(eq(test), any(), any())).thenReturn(new MakeUpResult(1, 0));
     }
 
