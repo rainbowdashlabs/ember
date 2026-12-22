@@ -76489,6 +76489,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/tests/{id}/access/make-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The members who could have written the test and have not, with the grant they hold already */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MakeUpCandidate"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Lets every member who could have written the test and has not in, or moves the end of their grants */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["QuizMakeUpRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MakeUpResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/tests/{id}/activate": {
         parameters: {
             query?: never;
@@ -97096,6 +97156,18 @@ export interface components {
         };
         /** @enum {string} */
         MailTitleSource: "SUBJECT" | "FILE_NAME";
+        MakeUpCandidate: {
+            closesAt: components["schemas"]["Instant"] | null;
+            granted: boolean;
+            /** Format: int32 */
+            memberId: number;
+        };
+        MakeUpResult: {
+            /** Format: int32 */
+            added: number;
+            /** Format: int32 */
+            moved: number;
+        };
         ManagedAccess: {
             canSignIn: boolean;
             email: string | null;
@@ -100234,6 +100306,10 @@ export interface components {
             /** Format: int32 */
             timeLimit: number | null;
             title: string;
+        };
+        QuizMakeUpRequest: {
+            closesAt?: components["schemas"]["Instant"] | null;
+            withoutPractical?: boolean | null;
         };
         QuizQuestion: {
             autoPoints: boolean;
@@ -106300,6 +106376,8 @@ export type MailRuleTarget = components['schemas']['MailRuleTarget'];
 export type MailSecurity = components['schemas']['MailSecurity'];
 export type MailTestResponse = components['schemas']['MailTestResponse'];
 export type MailTitleSource = components['schemas']['MailTitleSource'];
+export type MakeUpCandidate = components['schemas']['MakeUpCandidate'];
+export type MakeUpResult = components['schemas']['MakeUpResult'];
 export type ManagedAccess = components['schemas']['ManagedAccess'];
 export type ManagedFieldResponse = components['schemas']['ManagedFieldResponse'];
 export type ManagedMember = components['schemas']['ManagedMember'];
@@ -106735,6 +106813,7 @@ export type QuizLinkAttempt = components['schemas']['QuizLinkAttempt'];
 export type QuizLinkClaim = components['schemas']['QuizLinkClaim'];
 export type QuizLinkClaimRequest = components['schemas']['QuizLinkClaimRequest'];
 export type QuizLinkView = components['schemas']['QuizLinkView'];
+export type QuizMakeUpRequest = components['schemas']['QuizMakeUpRequest'];
 export type QuizQuestion = components['schemas']['QuizQuestion'];
 export type QuizQuestionConfigView = components['schemas']['QuizQuestionConfigView'];
 export type QuizQuestionPicture = components['schemas']['QuizQuestionPicture'];

@@ -61029,6 +61029,50 @@
         }
       }
     },
+    "/api/v1/quiz/tests/{id}/access/make-up" : {
+      "post" : {
+        "summary" : "Lets every member who could have written the test and has not in, or moves the end of their grants",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MakeUpResult"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuizMakeUpRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "The members who could have written the test and have not, with the grant they hold already",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MakeUpCandidate"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quiz/tests/{id}/activate" : {
       "post" : {
         "responses" : {
@@ -96447,6 +96491,40 @@
         },
         "required" : [ "notificationDigestIntervalMinutes", "stationShare" ]
       },
+      "MakeUpCandidate" : {
+        "type" : "object",
+        "properties" : {
+          "memberId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "granted" : {
+            "type" : "boolean"
+          },
+          "closesAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "memberId", "granted", "closesAt" ]
+      },
+      "MakeUpResult" : {
+        "type" : "object",
+        "properties" : {
+          "added" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "moved" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "added", "moved" ]
+      },
       "ManagedAccess" : {
         "type" : "object",
         "properties" : {
@@ -105771,6 +105849,21 @@
           }
         },
         "required" : [ "title", "description", "timeLimit", "names" ]
+      },
+      "QuizMakeUpRequest" : {
+        "type" : "object",
+        "properties" : {
+          "closesAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "withoutPractical" : {
+            "type" : [ "boolean", "null" ]
+          }
+        }
       },
       "QuizQuestion" : {
         "type" : "object",

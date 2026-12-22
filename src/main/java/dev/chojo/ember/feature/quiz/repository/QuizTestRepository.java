@@ -111,7 +111,10 @@ public class QuizTestRepository {
                   AND t.forced = TRUE
                   AND t.status = 'ACTIVE'
                   AND (t.start_at IS NULL OR t.start_at <= now())
-                  AND (t.end_at IS NULL OR t.end_at >= now())
+                  AND (t.end_at IS NULL OR t.end_at >= now() OR EXISTS (
+                      SELECT 1 FROM quiz_test_member_access access
+                      WHERE access.test_id = t.id AND access.member_id = :member_id
+                        AND (access.closes_at IS NULL OR access.closes_at > now())))
                   AND NOT exists (
                       SELECT 1 FROM quiz_test_attempt a
                       WHERE a.test_id = t.id AND a.member_id = :member_id
@@ -737,6 +740,23 @@ public class QuizTestRepository {
                         .bind("closes_at", closesAt, INSTANT_TIMESTAMP))
                 .insert();
     }
+
+    /** Every direct grant of a test to a current member of the station, with its closing time, open or run out. */
+    public List<MemberGrant> findMemberGrants(int testId, int stationId) {
+        return query("""
+                        SELECT access.member_id, access.closes_at FROM quiz_test_member_access access
+                        JOIN station_member sm ON sm.id = access.member_id
+                        WHERE access.test_id = :test_id AND sm.station_id = :station_id AND sm.former = FALSE;""")
+                .single(call().bind("test_id", testId).bind("station_id", stationId))
+                .map(row -> new MemberGrant(row.getInt("member_id"), row.get("closes_at", INSTANT_TIMESTAMP)))
+                .all();
+    }
+
+    /**
+     * @param memberId the member let in
+     * @param closesAt when the grant ends, absent for never
+     */
+    public record MemberGrant(int memberId, @Nullable Instant closesAt) {}
 
     /** The current members of a station granted a test directly whose grant is still open. */
     public Set<Integer> findMembersWithAccess(int testId, int stationId) {

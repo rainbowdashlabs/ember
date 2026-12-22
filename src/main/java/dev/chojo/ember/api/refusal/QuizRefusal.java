@@ -507,7 +507,20 @@ public enum QuizRefusal implements Refusal {
 
     /** A run entry to count into an attempt whose person the practical part is waived for. */
     QUIZ_PRACTICAL_WAIVED(
-            137, HttpStatus.CONFLICT, "The practical part is waived for this person, so no run entry counts");
+            137, HttpStatus.CONFLICT, "The practical part is waived for this person, so no run entry counts"),
+
+    /** A closing time for the make-up writers that would end a grant some of them hold sooner. */
+    QUIZ_MAKE_UP_SHORTENS(
+            138,
+            HttpStatus.BAD_REQUEST,
+            "Some make-up writers are let in for longer already, so the closing time was not changed"),
+
+    /** A closing time for the make-up writers that has passed already. */
+    QUIZ_MAKE_UP_IN_THE_PAST(139, HttpStatus.BAD_REQUEST, "The closing time has passed already, so nobody was let in"),
+
+    /** Make-up writers asked for on a test that is not running. */
+    QUIZ_MAKE_UP_TEST_NOT_ACTIVE(
+            140, HttpStatus.CONFLICT, "Only a running test takes make-up writers, so nobody was let in");
 
     private final Definition definition;
 

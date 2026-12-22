@@ -6,14 +6,18 @@
 package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.quiz.entity.QuizTest;
+import dev.chojo.ember.feature.quiz.entity.QuizTestAttempt;
 import dev.chojo.ember.feature.quiz.entity.TestStatus;
 import dev.chojo.ember.feature.quiz.repository.QuizTestRepository;
+import dev.chojo.ember.feature.quiz.repository.QuizTestRepository.MemberGrant;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.restriction.RestrictionSelection;
 import dev.chojo.ember.feature.restriction.RestrictionSet;
 import dev.chojo.ember.feature.restriction.RestrictionType;
 import dev.chojo.ember.feature.restriction.service.RestrictionService;
+import dev.chojo.ember.util.sql.Transactions;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -21,8 +25,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.function.IntConsumer;
+import java.util.stream.Collectors;
 
 /**
  * Decides who may take a test: the role, group and tag restrictions, the per-member access
@@ -42,21 +50,35 @@ public class QuizTestAccessService {
     }
 
     /**
-     * Checks whether a member may take a test right now: it has to be active, inside its
-     * time window and either granted to the member directly or admitted by its restrictions.
+     * Checks whether a member may take a test right now: it has to be active and started, and either granted to the
+     * member directly or admitted by its restrictions inside its time window. An open direct grant reaches past the
+     * test's end, until the grant's own closing time, so somebody can make the test up afterwards.
      */
     public boolean isTestAccessible(QuizTest test, int memberId, Set<StationPermission> memberPermissions) {
-        if (!isOpen(test)) return false;
+        if (!hasStarted(test)) return false;
         if (testRepository.hasMemberAccess(test.id(), memberId)) return true;
-        return canMemberAccess(test.id(), memberId, memberPermissions);
+        return isOpen(test) && canMemberAccess(test.id(), memberId, memberPermissions);
     }
 
-    /** Whether a test can be taken right now: active and inside its time window. */
+    /**
+     * Whether a member may write the test now as far as its time goes: inside its window, or after its end with an
+     * open direct grant. Who the test is meant for is a separate question.
+     */
+    public boolean admitsNow(QuizTest test, int memberId) {
+        if (isOpen(test)) return true;
+        return hasStarted(test) && testRepository.hasMemberAccess(test.id(), memberId);
+    }
+
+    /** Whether a test can be taken right now by everybody it is meant for: active and inside its time window. */
     public static boolean isOpen(QuizTest test) {
+        if (!hasStarted(test)) return false;
+        return test.endAt() == null || !Instant.now().isAfter(test.endAt());
+    }
+
+    /** Whether a test is active and its start has come, whether or not its end has passed. */
+    public static boolean hasStarted(QuizTest test) {
         if (test.status() != TestStatus.ACTIVE) return false;
-        Instant now = Instant.now();
-        if (test.startAt() != null && now.isBefore(test.startAt())) return false;
-        return test.endAt() == null || !now.isAfter(test.endAt());
+        return test.startAt() == null || !Instant.now().isBefore(test.startAt());
     }
 
     /**
@@ -111,4 +133,75 @@ public class QuizTestAccessService {
         testRepository.revokeMemberAccess(testId, memberId);
         log.info("Revoked access to quiz test {} for member {}", testId, memberId);
     }
+
+    /**
+     * The members who could have written the test and have not: it is meant for them by its restrictions or by a
+     * direct grant, open or run out, and they have no attempt at it in any state. Each comes with the direct grant
+     * they hold already, if any.
+     */
+    public List<MakeUpCandidate> makeUpCandidates(QuizTest test) {
+        var attempted = testRepository.findAttempts(test.id()).stream()
+                .map(QuizTestAttempt::memberId)
+                .collect(Collectors.toSet());
+        var grants = new HashMap<Integer, MemberGrant>();
+        testRepository
+                .findMemberGrants(test.id(), test.stationId())
+                .forEach(grant -> grants.put(grant.memberId(), grant));
+        var could = new HashSet<>(meantFor(test));
+        could.addAll(grants.keySet());
+        return could.stream()
+                .filter(memberId -> !attempted.contains(memberId))
+                .sorted()
+                .map(memberId -> {
+                    var grant = grants.get(memberId);
+                    return new MakeUpCandidate(memberId, grant != null, grant != null ? grant.closesAt() : null);
+                })
+                .toList();
+    }
+
+    /**
+     * Lets every member who could have written the test and has not in until the closing time, as make-up writers,
+     * in one transaction. A member who holds a grant already has its closing time moved there. A closing time that
+     * would end any of those grants sooner is refused, so the action never shortens a grant. Only an active test takes
+     * make-up writers, and only until a time still to come.
+     *
+     * @param closesAt  when the grants end, absent for once the test is closed
+     * @param alongside what else happens for each member let in, inside the same transaction
+     * @return how many grants were added and how many moved
+     */
+    public MakeUpResult admitMakeUp(QuizTest test, @Nullable Instant closesAt, IntConsumer alongside) {
+        if (test.status() != TestStatus.ACTIVE) throw QuizRefusal.QUIZ_MAKE_UP_TEST_NOT_ACTIVE.raise();
+        if (closesAt != null && !closesAt.isAfter(Instant.now())) throw QuizRefusal.QUIZ_MAKE_UP_IN_THE_PAST.raise();
+        var candidates = makeUpCandidates(test);
+        if (candidates.stream()
+                .anyMatch(candidate -> candidate.granted() && shortens(candidate.closesAt(), closesAt))) {
+            throw QuizRefusal.QUIZ_MAKE_UP_SHORTENS.raise();
+        }
+        Transactions.run(() -> candidates.forEach(candidate -> {
+            testRepository.grantMemberAccess(test.id(), candidate.memberId(), closesAt);
+            alongside.accept(candidate.memberId());
+        }));
+        int moved = (int) candidates.stream().filter(MakeUpCandidate::granted).count();
+        log.info("Let {} make-up writers into quiz test {}, {} of them moved", candidates.size(), test.id(), moved);
+        return new MakeUpResult(candidates.size() - moved, moved);
+    }
+
+    private static boolean shortens(@Nullable Instant current, @Nullable Instant next) {
+        if (next == null) return false;
+        return current == null || next.isBefore(current);
+    }
+
+    /**
+     * @param memberId the member who could have written the test
+     * @param granted  whether they hold a direct grant already
+     * @param closesAt when that grant ends, absent for never or without a grant
+     */
+    public record MakeUpCandidate(
+            int memberId, boolean granted, @Nullable Instant closesAt) {}
+
+    /**
+     * @param added grants given to members who held none
+     * @param moved grants whose closing time was moved
+     */
+    public record MakeUpResult(int added, int moved) {}
 }

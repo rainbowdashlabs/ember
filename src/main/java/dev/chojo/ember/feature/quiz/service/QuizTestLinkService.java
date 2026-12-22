@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -85,21 +86,23 @@ public class QuizTestLinkService {
     }
 
     /**
-     * The test a link opens, while it runs.
+     * The test a link opens, once it has started. After the test's end the link stays usable for members with an
+     * open direct grant, the make-up writers; {@link #names} and {@link #claim} keep everybody else out.
      *
-     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the link is unknown or the test is not open
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse when the link is unknown or the test has not started
      */
     public QuizTest openTest(String linkToken) {
         var test = testRepository
                 .findByLinkToken(linkToken)
                 .filter(this::quizOn)
                 .orElseThrow(QuizRefusal.QUIZ_LINK_NOT_HERE::raise);
-        if (!QuizTestAccessService.isOpen(test)) throw QuizRefusal.QUIZ_LINK_TEST_NOT_OPEN.raise();
+        if (!QuizTestAccessService.hasStarted(test)) throw QuizRefusal.QUIZ_LINK_TEST_NOT_OPEN.raise();
         return test;
     }
 
     /**
      * The people a test is meant for who have not handed it in yet, as the link page lists them, in name order.
+     * After the test's end only those with an open direct grant are listed.
      */
     public List<LinkName> names(QuizTest test) {
         var meantFor = accessService.meantFor(test);
@@ -110,6 +113,7 @@ public class QuizTestLinkService {
                     var attempt = attempts.get(memberId);
                     return attempt == null || attempt.status() == AttemptStatus.IN_PROGRESS;
                 })
+                .filter(admittedNow(test))
                 .toList();
         return publicNames.of(listed).entrySet().stream()
                 .map(entry -> {
@@ -132,6 +136,7 @@ public class QuizTestLinkService {
                 || !accessService.isMeantFor(test.id(), memberId)) {
             throw QuizRefusal.QUIZ_LINK_NAME_NOT_HERE.raise();
         }
+        if (!accessService.admitsNow(test, memberId)) throw QuizRefusal.QUIZ_LINK_TEST_NOT_OPEN.raise();
         var attempt = testRepository.findAttempt(test.id(), memberId);
         if (attempt.isPresent() && attempt.get().status() != AttemptStatus.IN_PROGRESS) {
             throw QuizRefusal.QUIZ_LINK_ALREADY_HANDED_IN.raise();
@@ -166,7 +171,8 @@ public class QuizTestLinkService {
     }
 
     /**
-     * The attempt a phone holds by its token, while its test is open. A renewed or removed link does not end it.
+     * The attempt a phone holds by its token, while its test is open to its person: inside the test's window, or
+     * after it with an open direct grant. A renewed or removed link does not end it.
      *
      * @throws dev.chojo.ember.api.refusal.RefusalResponse when the token holds no attempt or the test is not open
      */
@@ -178,8 +184,18 @@ public class QuizTestLinkService {
                 .findById(attempt.testId())
                 .filter(this::quizOn)
                 .orElseThrow(QuizRefusal.QUIZ_LINK_ATTEMPT_NOT_HERE::raise);
-        if (!QuizTestAccessService.isOpen(test)) throw QuizRefusal.QUIZ_LINK_TEST_NOT_OPEN.raise();
+        if (!accessService.admitsNow(test, attempt.memberId())) throw QuizRefusal.QUIZ_LINK_TEST_NOT_OPEN.raise();
         return new LinkAttempt(test, attempt);
+    }
+
+    /**
+     * Who may write the test now as far as its time goes: everybody inside its window, after its end only the members
+     * with an open direct grant, read once for the whole list.
+     */
+    private Predicate<Integer> admittedNow(QuizTest test) {
+        if (QuizTestAccessService.isOpen(test)) return memberId -> true;
+        var granted = testRepository.findMembersWithAccess(test.id(), test.stationId());
+        return granted::contains;
     }
 
     /** Whether the test's station has the quiz switched on; with it off, its links lead nowhere. */

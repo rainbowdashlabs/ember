@@ -161,4 +161,7 @@ export default {
     'Q-135': MEMBER_NOT_HERE,
     'Q-136': 'Den Praxisteil erlassen kann nur, wer Tests verwaltet. Es wurde nichts freigegeben.',
     'Q-137': 'Der Praxisteil ist dieser Person erlassen, deshalb zählt kein Eintrag aus dem Durchlauf.',
+    'Q-138': 'Einige Nachschreiber sind schon länger freigegeben. Die Frist wurde deshalb nicht geändert.',
+    'Q-139': 'Die Frist ist schon vorbei. Es wurde niemand freigegeben.',
+    'Q-140': 'Nachschreiber gibt es nur bei einem laufenden Test. Es wurde niemand freigegeben.',
 }

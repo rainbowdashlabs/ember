@@ -28,6 +28,8 @@ import dev.chojo.ember.feature.quiz.service.QuizRouteGuards;
 import dev.chojo.ember.feature.quiz.service.QuizStatisticsService;
 import dev.chojo.ember.feature.quiz.service.QuizStatisticsService.TestStatistics;
 import dev.chojo.ember.feature.quiz.service.QuizTestAccessService;
+import dev.chojo.ember.feature.quiz.service.QuizTestAccessService.MakeUpCandidate;
+import dev.chojo.ember.feature.quiz.service.QuizTestAccessService.MakeUpResult;
 import dev.chojo.ember.feature.quiz.service.QuizTestService;
 import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.restriction.RestrictionSelection;
@@ -51,6 +53,7 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.IntConsumer;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 
@@ -168,6 +171,16 @@ public class QuizTestRoutes implements Routes {
         routes.post(
                 prefix + "/quiz/tests/{id}/access",
                 this::grantAccess,
+                StationPermission.TEST_CONFIGURE,
+                StationModule.QUIZ);
+        routes.get(
+                prefix + "/quiz/tests/{id}/access/make-up",
+                this::listMakeUpCandidates,
+                StationPermission.TEST_CONFIGURE,
+                StationModule.QUIZ);
+        routes.post(
+                prefix + "/quiz/tests/{id}/access/make-up",
+                this::admitMakeUp,
                 StationPermission.TEST_CONFIGURE,
                 StationModule.QUIZ);
         routes.delete(
@@ -515,14 +528,45 @@ public class QuizTestRoutes implements Routes {
         var test = guards.requireOwnedTest(ctx, testId);
         var req = ctx.bodyAsClass(QuizAccessRequest.class);
         if (req.memberId() == null) throw QuizRefusal.QUIZ_TEST_ACCESS_NEEDS_A_MEMBER.raise();
-        boolean waive = Boolean.TRUE.equals(req.withoutPractical());
-        if (waive && !StationSession.from(ctx).hasPermission(StationPermission.TEST_MANAGER)) {
-            throw QuizRefusal.QUIZ_EXEMPTION_NEEDS_TEST_MANAGER.raise();
-        }
+        boolean waive = waives(ctx, req.withoutPractical());
         Runnable grant = () -> accessService.grantMemberAccess(testId, req.memberId(), req.closesAt());
         if (waive) practicalService.grantWithoutPractical(test, req.memberId(), grant);
         else grant.run();
         ctx.json(new QuizSuccessResponse(true));
+    }
+
+    /** Whether a grant asks to waive the practical part, refused for anybody who does not manage tests. */
+    private static boolean waives(Context ctx, @Nullable Boolean withoutPractical) {
+        boolean waive = Boolean.TRUE.equals(withoutPractical);
+        if (waive && !StationSession.from(ctx).hasPermission(StationPermission.TEST_MANAGER)) {
+            throw QuizRefusal.QUIZ_EXEMPTION_NEEDS_TEST_MANAGER.raise();
+        }
+        return waive;
+    }
+
+    @OpenApi(
+            path = "/api/v1/quiz/tests/{id}/access/make-up",
+            methods = HttpMethod.GET,
+            summary = "The members who could have written the test and have not, with the grant they hold already",
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = MakeUpCandidate[].class)))
+    private void listMakeUpCandidates(Context ctx) {
+        ctx.json(accessService.makeUpCandidates(guards.requireOwnedTest(ctx, pathInt(ctx, "id"))));
+    }
+
+    @OpenApi(
+            path = "/api/v1/quiz/tests/{id}/access/make-up",
+            methods = HttpMethod.POST,
+            summary =
+                    "Lets every member who could have written the test and has not in, or moves the end of their grants",
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = QuizMakeUpRequest.class)),
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = MakeUpResult.class)))
+    private void admitMakeUp(Context ctx) {
+        var test = guards.requireOwnedTest(ctx, pathInt(ctx, "id"));
+        var req = ctx.bodyAsClass(QuizMakeUpRequest.class);
+        boolean waive = waives(ctx, req.withoutPractical());
+        IntConsumer alongside =
+                waive ? memberId -> practicalService.setExemption(test, memberId, true) : memberId -> {};
+        ctx.json(accessService.admitMakeUp(test, req.closesAt(), alongside));
     }
 
     @OpenApi(
@@ -629,6 +673,14 @@ public class QuizTestRoutes implements Routes {
             int questionCount,
             @Nullable Integer minDifficulty,
             @Nullable Integer maxDifficulty) {}
+
+    /**
+     * @param closesAt         when the make-up writers' grants end, absent for once the test is closed
+     * @param withoutPractical whether the test's practical part is waived for all of them, which only those who
+     *                         manage tests may ask for
+     */
+    public record QuizMakeUpRequest(
+            @Nullable Instant closesAt, @Nullable Boolean withoutPractical) {}
 
     /**
      * @param memberId         the member let in
