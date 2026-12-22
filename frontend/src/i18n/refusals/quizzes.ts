@@ -164,4 +164,5 @@ export default {
     'Q-138': 'Einige Nachschreiber sind schon länger freigegeben. Die Frist wurde deshalb nicht geändert.',
     'Q-139': 'Die Frist ist schon vorbei. Es wurde niemand freigegeben.',
     'Q-140': 'Nachschreiber gibt es nur bei einem laufenden Test. Es wurde niemand freigegeben.',
+    'Q-141': 'Um dieses Mitglied kümmerst du dich nicht.',
 }

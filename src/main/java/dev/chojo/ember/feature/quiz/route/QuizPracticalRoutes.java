@@ -19,6 +19,7 @@ import io.javalin.http.HttpStatus;
 import io.javalin.openapi.HttpMethod;
 import io.javalin.openapi.OpenApi;
 import io.javalin.openapi.OpenApiContent;
+import io.javalin.openapi.OpenApiParam;
 import io.javalin.openapi.OpenApiRequestBody;
 import io.javalin.openapi.OpenApiResponse;
 import io.javalin.router.JavalinDefaultRoutingApi;
@@ -175,6 +176,11 @@ public class QuizPracticalRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/quiz/tests/{id}/practical-note",
             methods = HttpMethod.GET,
+            queryParams =
+                    @OpenApiParam(
+                            name = "memberId",
+                            type = Integer.class,
+                            description = "A member in the reader's care to act for; the reader where left out"),
             responses = {
                 @OpenApiResponse(status = "200", content = @OpenApiContent(from = PracticalNote.class)),
                 @OpenApiResponse(status = "204")
@@ -183,7 +189,7 @@ public class QuizPracticalRoutes implements Routes {
         var session = StationSession.from(ctx);
         var test = guards.requireOwnedTest(ctx, pathInt(ctx, "id"));
         practicalService
-                .noteFor(test, session.member().id())
+                .noteFor(test, guards.requireActingMember(ctx, session).memberId())
                 .ifPresentOrElse(ctx::json, () -> ctx.status(HttpStatus.NO_CONTENT));
     }
 

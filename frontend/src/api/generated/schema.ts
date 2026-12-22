@@ -77089,7 +77089,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    memberId?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -77288,7 +77290,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    memberId?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -77483,7 +77487,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    memberId?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -77593,7 +77599,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    memberId?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;

@@ -60955,7 +60955,15 @@
               }
             }
           }
-        }
+        },
+        "parameters" : [ {
+          "name" : "memberId",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
       }
     },
     "/api/v1/quiz/tests/{id}" : {
@@ -61357,7 +61365,15 @@
               }
             }
           }
-        }
+        },
+        "parameters" : [ {
+          "name" : "memberId",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
       }
     },
     "/api/v1/quiz/tests/{id}/paper-sheets" : {
@@ -61466,7 +61482,15 @@
           "204" : {
             "description" : "No Content"
           }
-        }
+        },
+        "parameters" : [ {
+          "name" : "memberId",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
       }
     },
     "/api/v1/quiz/tests/{id}/practical-results" : {
@@ -61598,7 +61622,15 @@
               }
             }
           }
-        }
+        },
+        "parameters" : [ {
+          "name" : "memberId",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
       }
     },
     "/api/v1/quiz/tests/{id}/statistics" : {

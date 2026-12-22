@@ -520,7 +520,10 @@ public enum QuizRefusal implements Refusal {
 
     /** Make-up writers asked for on a test that is not running. */
     QUIZ_MAKE_UP_TEST_NOT_ACTIVE(
-            140, HttpStatus.CONFLICT, "Only a running test takes make-up writers, so nobody was let in");
+            140, HttpStatus.CONFLICT, "Only a running test takes make-up writers, so nobody was let in"),
+
+    /** A test written or read for a member who is neither the reader nor in their care. */
+    QUIZ_NOT_IN_YOUR_CARE(141, HttpStatus.FORBIDDEN, "That member is not in your care");
 
     private final Definition definition;
 

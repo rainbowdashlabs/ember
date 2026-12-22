@@ -40,6 +40,7 @@ import io.javalin.http.HttpStatus;
 import io.javalin.openapi.HttpMethod;
 import io.javalin.openapi.OpenApi;
 import io.javalin.openapi.OpenApiContent;
+import io.javalin.openapi.OpenApiParam;
 import io.javalin.openapi.OpenApiRequestBody;
 import io.javalin.openapi.OpenApiResponse;
 import io.javalin.router.JavalinDefaultRoutingApi;
@@ -233,6 +234,11 @@ public class QuizTestRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/quiz/tests/available",
             methods = HttpMethod.GET,
+            queryParams =
+                    @OpenApiParam(
+                            name = "memberId",
+                            type = Integer.class,
+                            description = "A member in the reader's care to act for; the reader where left out"),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuizAvailableTest[].class)))
     private void listAvailableTests(Context ctx) {
         var atStation = StationSession.optional(UserSession.from(ctx));
@@ -241,8 +247,9 @@ public class QuizTestRoutes implements Routes {
             return;
         }
         StationSession session = atStation.get();
-        int memberId = session.member().id();
-        boolean manager = session.hasPermission(RestrictionType.QUIZ_TEST.managerPermission());
+        var acting = guards.requireActingMember(ctx, session);
+        int memberId = acting.memberId();
+        boolean manager = acting.permissions().contains(RestrictionType.QUIZ_TEST.managerPermission());
         var tests = testService.findTestsForMember(session.stationId(), memberId, manager).stream()
                 .filter(t -> t.status() == TestStatus.ACTIVE)
                 .toList();

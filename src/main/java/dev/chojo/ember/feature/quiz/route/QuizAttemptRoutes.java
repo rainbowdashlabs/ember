@@ -28,6 +28,7 @@ import io.javalin.http.HttpStatus;
 import io.javalin.openapi.HttpMethod;
 import io.javalin.openapi.OpenApi;
 import io.javalin.openapi.OpenApiContent;
+import io.javalin.openapi.OpenApiParam;
 import io.javalin.openapi.OpenApiRequestBody;
 import io.javalin.openapi.OpenApiResponse;
 import io.javalin.router.JavalinDefaultRoutingApi;
@@ -111,6 +112,11 @@ public class QuizAttemptRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/quiz/tests/{id}/start",
             methods = HttpMethod.POST,
+            queryParams =
+                    @OpenApiParam(
+                            name = "memberId",
+                            type = Integer.class,
+                            description = "A member in the reader's care to act for; the reader where left out"),
             responses = {
                 @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuizAttemptDetail.class)),
                 @OpenApiResponse(status = "201", content = @OpenApiContent(from = QuizAttemptDetail.class))
@@ -119,28 +125,34 @@ public class QuizAttemptRoutes implements Routes {
         int testId = pathInt(ctx, "id");
         var session = StationSession.from(ctx);
         var test = guards.requireOwnedTest(ctx, testId);
-        int memberId = session.member().id();
-        if (!accessService.isTestAccessible(test, memberId, session.user().permissions())) {
+        var acting = guards.requireActingMember(ctx, session);
+        if (!accessService.isTestAccessible(test, acting.memberId(), acting.permissions())) {
             throw QuizRefusal.QUIZ_TEST_NOT_OPEN_TO_YOU.raise();
         }
-        var existing = attemptService.findAttempt(testId, session.member().id());
+        var existing = attemptService.findAttempt(testId, acting.memberId());
         if (existing.isPresent()) {
             ctx.json(detailFor(existing.get(), false, null));
             return;
         }
-        var attempt = attemptService.startAttempt(testId, session.member().id());
+        var attempt = attemptService.startAttempt(testId, acting.memberId());
         ctx.status(HttpStatus.CREATED).json(detailFor(attempt, false, null));
     }
 
     @OpenApi(
             path = "/api/v1/quiz/tests/{id}/my-attempt",
             methods = HttpMethod.GET,
+            queryParams =
+                    @OpenApiParam(
+                            name = "memberId",
+                            type = Integer.class,
+                            description = "A member in the reader's care to act for; the reader where left out"),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = MyQuizAttempt.class)))
     private void getMyAttempt(Context ctx) {
         int testId = pathInt(ctx, "id");
         var session = StationSession.from(ctx);
         guards.requireOwnedTest(ctx, testId);
-        var attempt = attemptService.findAttempt(testId, session.member().id());
+        var attempt = attemptService.findAttempt(
+                testId, guards.requireActingMember(ctx, session).memberId());
         if (attempt.isEmpty()) {
             ctx.json(new NoQuizAttempt());
             return;
