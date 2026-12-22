@@ -8167,6 +8167,540 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agent/conventions/wiki": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The station's default convention document for the wiki writer, as far as the caller may read it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ConventionResponse"];
+                    };
+                };
+            };
+        };
+        /** Set or clear the station's default convention document for the wiki writer */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ConventionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ConventionResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start the AI agent that proposes questions for a catalog from the wiki */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["QuestionAgentRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentRunResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the caller's latest runs of the AI agent */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentRunResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one of the caller's runs with the steps of its trace */
+        get: {
+            parameters: {
+                query?: {
+                    after?: number;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentRunDetailResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/runs/{id}/actions/{position}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Carry out a change the AI agent asked for in one of the caller's runs */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    position: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AgentActionConfirmation"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentActionResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/runs/{id}/actions/{position}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn down a change the AI agent asked for in one of the caller's runs */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    position: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentActionResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/runs/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop one of the caller's runs at its next step */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentRunResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the AI agent used at the station in its latest months, per kind of task and member */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentUsage"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/wiki": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start the AI agent that drafts a wiki article, new or as an update of one */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["WikiAgentRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentRunResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/batch-convert/{catalogId}": {
         parameters: {
             query?: never;
@@ -53554,6 +54088,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/kb/files/{id}/checked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark an article the AI agent wrote as checked by a person */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kb/files/{id}/content": {
         parameters: {
             query?: never;
@@ -76173,6 +76741,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/questions/{id}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The wiki passages a question rests on, as far as the caller may open their documents */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuestionSources"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/reports/{id}": {
         parameters: {
             query?: never;
@@ -88197,6 +88812,71 @@ export interface components {
             totalStations: number;
             window: components["schemas"]["StatisticsWindow"];
         };
+        AgentActionConfirmation: {
+            payload?: unknown;
+        };
+        AgentActionResponse: {
+            decidedAt: components["schemas"]["Instant"] | null;
+            payload: unknown;
+            /** Format: int32 */
+            position: number;
+            result: unknown;
+            state: components["schemas"]["AgentActionState"];
+            tool: string;
+        };
+        /** @enum {string} */
+        AgentActionState: "PENDING" | "CONFIRMED" | "REJECTED";
+        /** @enum {string} */
+        AgentLimit: "TURNS" | "TIME" | "READING";
+        AgentRunDetailResponse: {
+            actions: components["schemas"]["AgentActionResponse"][];
+            input: unknown;
+            run: components["schemas"]["AgentRunResponse"];
+            steps: components["schemas"]["AgentStepResponse"][];
+        };
+        AgentRunResponse: {
+            finishedAt: components["schemas"]["Instant"] | null;
+            /** Format: int32 */
+            id: number;
+            /** Format: int64 */
+            inputTokens: number;
+            limits: components["schemas"]["AgentLimit"][];
+            model: string;
+            /** Format: int64 */
+            outputTokens: number;
+            startedAt: components["schemas"]["Instant"];
+            status: components["schemas"]["AgentRunStatus"];
+            summary: string;
+            toolset: components["schemas"]["AgentToolset"];
+            vendor: components["schemas"]["AiVendor"] | null;
+        };
+        /** @enum {string} */
+        AgentRunStatus: "RUNNING" | "FINISHED" | "STOPPED" | "CUT_SHORT" | "FAILED" | "BROKEN_OFF";
+        /** @enum {string} */
+        AgentStepKind: "THOUGHT" | "TOOL_CALL" | "TOOL_RESULT" | "PROPOSAL" | "PENDING_ACTION" | "ERROR";
+        AgentStepResponse: {
+            createdAt: components["schemas"]["Instant"];
+            details: unknown;
+            kind: components["schemas"]["AgentStepKind"];
+            /** Format: int32 */
+            position: number;
+            tool: string | null;
+        };
+        /** @enum {string} */
+        AgentToolset: "QUESTIONS" | "WIKI";
+        AgentUsage: {
+            /** Format: int64 */
+            inputTokens: number;
+            /** Format: int32 */
+            memberId: number;
+            memberName: string | null;
+            month: components["schemas"]["LocalDate"];
+            /** Format: int64 */
+            outputTokens: number;
+            /** Format: int32 */
+            runs: number;
+            toolset: components["schemas"]["AgentToolset"];
+        };
         AgreementSigner: {
             documentName: string;
             /** Format: int32 */
@@ -90456,6 +91136,13 @@ export interface components {
         };
         ContentUpdateRequest: {
             content?: string;
+        };
+        ConventionRequest: {
+            ref?: string | null;
+        };
+        ConventionResponse: {
+            ref: string | null;
+            title: string | null;
         };
         /** @enum {string} */
         ConversationKind: "DIRECT" | "GROUP" | "STATION";
@@ -96130,6 +96817,7 @@ export interface components {
         /** @enum {string} */
         KbFavouriteTarget: "FILE" | "FOLDER" | "PARTNER_FILE" | "PARTNER_FOLDER";
         KbFile: {
+            aiGenerated: boolean;
             /** Format: int32 */
             containerId: number | null;
             contentMode: components["schemas"]["ContentMode"];
@@ -100077,6 +100765,25 @@ export interface components {
             /** Format: int32 */
             quantity?: number;
         };
+        QuestionAgentRequest: {
+            /** Format: int32 */
+            catalogId?: number;
+            /** Format: int32 */
+            categoryId?: number | null;
+            /** Format: int32 */
+            count?: number | null;
+            /** Format: int32 */
+            difficultyMax?: number | null;
+            /** Format: int32 */
+            difficultyMin?: number | null;
+            documents?: string[] | null;
+            generalKnowledge?: boolean;
+            model?: string | null;
+            note?: string | null;
+            topic?: string | null;
+            types?: components["schemas"]["QuizQuestionType"][] | null;
+            vendor?: components["schemas"]["AiVendor"] | null;
+        };
         QuestionAnswerCount: {
             /** Format: int32 */
             answers: number;
@@ -100164,6 +100871,11 @@ export interface components {
             failure: string | null;
             /** Format: int32 */
             questionId: number;
+        };
+        QuestionSources: {
+            /** Format: int32 */
+            hidden: number;
+            sources: components["schemas"]["QuizSourceRef"][];
         };
         QuestionStatistics: {
             /** Format: int32 */
@@ -100385,6 +101097,7 @@ export interface components {
             resolvesReports?: number[] | null;
             rewrittenByAi?: boolean | null;
             source?: components["schemas"]["QuizQuestionSource"] | null;
+            sources?: components["schemas"]["QuizSourceRef"][] | null;
             title?: string;
         };
         /** @enum {string} */
@@ -100449,6 +101162,19 @@ export interface components {
             title?: string | null;
         };
         QuizSheetBody: components["schemas"]["SheetChoice"] | components["schemas"]["SheetConnect"] | components["schemas"]["SheetEnumeration"] | components["schemas"]["SheetFreeAnswer"] | components["schemas"]["SheetGaps"] | components["schemas"]["SheetImageText"] | components["schemas"]["SheetLabelling"] | components["schemas"]["SheetMatching"] | components["schemas"]["SheetNone"] | components["schemas"]["SheetOrdering"] | components["schemas"]["SheetTrueFalse"];
+        QuizSourceRef: {
+            excerpt: string;
+            /** Format: int32 */
+            fileId: number | null;
+            /** Format: int32 */
+            partnerFileId: number | null;
+            /** Format: uuid */
+            partnerStationUid: string | null;
+            stationName: string | null;
+            title: string;
+            /** Format: int32 */
+            version: number | null;
+        };
         QuizSourceRequest: {
             /** Format: int32 */
             catalogId?: number;
@@ -101129,6 +101855,7 @@ export interface components {
             /** Format: uuid */
             stationUid: string;
             updatedAt: components["schemas"]["Instant"];
+            userTypes: string[] | null;
             youtubeUrl: string | null;
         };
         RemoteKind: {
@@ -103399,7 +104126,7 @@ export interface components {
             visibility: components["schemas"]["PageVisibility"];
         };
         /** @enum {string} */
-        StationPermission: "USER" | "LOGIN" | "ATTENDANCE_READ" | "ATTENDANCE_EDIT" | "ATTENDANCE_CONFIGURE" | "ATTENDANCE_EXPORT" | "ATTENDANCE_MANAGER" | "INVENTORY_CREATE_EXTERNAL" | "INVENTORY_CREATE_INTERNAL" | "INVENTORY_READ" | "INVENTORY_CREATE" | "INVENTORY_MOVEMENTS" | "INVENTORY_PROCUREMENT" | "INVENTORY_CHECK" | "INVENTORY_LENDING_REQUEST" | "INVENTORY_LENDING_MANAGER" | "INVENTORY_EDIT" | "INVENTORY_ASSIGN" | "INVENTORY_STORAGE" | "INVENTORY_MANAGER" | "EVENT_MANAGE_TEMPLATE" | "EVENT_MANAGE_CATEGORY" | "EVENT_INTERNAL" | "EVENT_REGISTRATION" | "EVENT_EDIT" | "EVENTS_FEDERATE" | "EVENT_CALENDAR_FEEDS" | "EVENT_MANAGER" | "DOCUMENT_READ" | "DOCUMENT_READ_MEMBER" | "DOCUMENT_EDIT" | "DOCUMENT_EDIT_MEMBER" | "DOCUMENT_TEMPLATE_EDIT" | "DOCUMENT_SIGN_OTHERS" | "DOCUMENT_MANAGER" | "MEMBER_LIST" | "MEMBER_READ" | "MEMBER_NOTES" | "MEMBER_GUARDIAN" | "MEMBER_CHANGES" | "MEMBER_MANAGE_GROUP" | "MEMBER_MANAGE_TAGS" | "MEMBER_SELF_UPLOAD" | "MEMBER_EDIT" | "MEMBER_FIELDS" | "MEMBER_EXPORT" | "MEMBER_MANAGER" | "WAITLIST_READ" | "WAITLIST_ADD" | "WAITLIST_EDIT" | "WAITLIST_MANAGER" | "NEWS_EDIT" | "NEWS_FEDERATE" | "NEWS_MANAGER" | "POLL_VIEW_RESULTS" | "POLL_CREATE" | "POLL_MANAGER" | "LOST_AND_FOUND_CREATE" | "LOST_AND_FOUND_MANAGE" | "LOST_AND_FOUND_MANAGER" | "CHECKLIST_READ" | "CHECKLIST_MANAGE" | "CHECKLIST_MANAGER" | "TEST_CATALOG_VIEW" | "TEST_CATALOG_EDIT" | "QUIZ_LIVE_HOST" | "TEST_CONFIGURE" | "TEST_RESULT_READ" | "TEST_REVIEW" | "TEST_CATALOG_SHARE" | "TEST_MANAGER" | "PROTOCOL_TESTER" | "PROTOCOL_CREATE" | "PROTOCOL_CONFIGURE" | "PROTOCOL_SHARE" | "PROTOCOL_MANAGER" | "BOARD_USE" | "BOARD_EDIT" | "BOARD_FEDERATE" | "BOARD_MANAGER" | "PAGE_EDIT" | "PAGE_FORMS_VIEW" | "PAGE_POLLS_VIEW" | "PAGE_MANAGER" | "FINANCE_REIMBURSE" | "FINANCE_BUDGET_READ" | "FINANCE_MANAGER" | "PROCEDURE_READ" | "PROCEDURE_EDIT" | "PROCEDURE_MANAGER" | "KNOWLEDGE_EDIT" | "KNOWLEDGE_FEDERATE" | "KNOWLEDGE_MANAGER" | "MESSAGE_CHAT_EDIT" | "MESSAGE_CHAT_MODERATE" | "MESSAGE_CHAT_MANAGE" | "STATION_LOOK_AND_FEEL" | "STATION_GENERAL" | "STATION_MAIL" | "STATION_FEDERATION" | "STATION_MODULES" | "STATION_IMPORT_EXPORT" | "STATION_STATISTICS" | "STATION_MANAGER" | "STATION_ADMINISTRATOR";
+        StationPermission: "USER" | "LOGIN" | "ATTENDANCE_READ" | "ATTENDANCE_EDIT" | "ATTENDANCE_CONFIGURE" | "ATTENDANCE_EXPORT" | "ATTENDANCE_MANAGER" | "INVENTORY_CREATE_EXTERNAL" | "INVENTORY_CREATE_INTERNAL" | "INVENTORY_READ" | "INVENTORY_CREATE" | "INVENTORY_MOVEMENTS" | "INVENTORY_PROCUREMENT" | "INVENTORY_CHECK" | "INVENTORY_LENDING_REQUEST" | "INVENTORY_LENDING_MANAGER" | "INVENTORY_EDIT" | "INVENTORY_ASSIGN" | "INVENTORY_STORAGE" | "INVENTORY_MANAGER" | "EVENT_MANAGE_TEMPLATE" | "EVENT_MANAGE_CATEGORY" | "EVENT_INTERNAL" | "EVENT_REGISTRATION" | "EVENT_EDIT" | "EVENTS_FEDERATE" | "EVENT_CALENDAR_FEEDS" | "EVENT_MANAGER" | "DOCUMENT_READ" | "DOCUMENT_READ_MEMBER" | "DOCUMENT_EDIT" | "DOCUMENT_EDIT_MEMBER" | "DOCUMENT_TEMPLATE_EDIT" | "DOCUMENT_SIGN_OTHERS" | "DOCUMENT_MANAGER" | "MEMBER_LIST" | "MEMBER_READ" | "MEMBER_NOTES" | "MEMBER_GUARDIAN" | "MEMBER_CHANGES" | "MEMBER_MANAGE_GROUP" | "MEMBER_MANAGE_TAGS" | "MEMBER_SELF_UPLOAD" | "MEMBER_EDIT" | "MEMBER_FIELDS" | "MEMBER_EXPORT" | "MEMBER_MANAGER" | "WAITLIST_READ" | "WAITLIST_ADD" | "WAITLIST_EDIT" | "WAITLIST_MANAGER" | "NEWS_EDIT" | "NEWS_FEDERATE" | "NEWS_MANAGER" | "POLL_VIEW_RESULTS" | "POLL_CREATE" | "POLL_MANAGER" | "LOST_AND_FOUND_CREATE" | "LOST_AND_FOUND_MANAGE" | "LOST_AND_FOUND_MANAGER" | "CHECKLIST_READ" | "CHECKLIST_MANAGE" | "CHECKLIST_MANAGER" | "TEST_CATALOG_VIEW" | "AI_AGENT_QUESTIONS" | "TEST_CATALOG_EDIT" | "QUIZ_LIVE_HOST" | "TEST_CONFIGURE" | "TEST_RESULT_READ" | "TEST_REVIEW" | "TEST_CATALOG_SHARE" | "TEST_MANAGER" | "PROTOCOL_TESTER" | "PROTOCOL_CREATE" | "PROTOCOL_CONFIGURE" | "PROTOCOL_SHARE" | "PROTOCOL_MANAGER" | "BOARD_USE" | "BOARD_EDIT" | "BOARD_FEDERATE" | "BOARD_MANAGER" | "PAGE_EDIT" | "PAGE_FORMS_VIEW" | "PAGE_POLLS_VIEW" | "PAGE_MANAGER" | "FINANCE_REIMBURSE" | "FINANCE_BUDGET_READ" | "FINANCE_MANAGER" | "PROCEDURE_READ" | "PROCEDURE_EDIT" | "PROCEDURE_MANAGER" | "KNOWLEDGE_EDIT" | "KNOWLEDGE_FEDERATE" | "AI_AGENT_WIKI" | "KNOWLEDGE_MANAGER" | "MESSAGE_CHAT_EDIT" | "MESSAGE_CHAT_MODERATE" | "MESSAGE_CHAT_MANAGE" | "STATION_LOOK_AND_FEEL" | "STATION_AI" | "STATION_GENERAL" | "STATION_MAIL" | "STATION_FEDERATION" | "STATION_MODULES" | "STATION_IMPORT_EXPORT" | "STATION_STATISTICS" | "STATION_MANAGER" | "STATION_ADMINISTRATOR";
         StationPermissionsRequest: {
             permissions?: string[];
         };
@@ -105061,6 +105788,18 @@ export interface components {
         };
         /** @enum {string} */
         WhenFull: "QUEUE" | "OVER_LIMIT";
+        WikiAgentRequest: {
+            convention?: string | null;
+            documents?: string[] | null;
+            /** Format: int32 */
+            fileId?: number | null;
+            /** Format: int32 */
+            folderId?: number | null;
+            model?: string | null;
+            note?: string | null;
+            topic?: string | null;
+            vendor?: components["schemas"]["AiVendor"] | null;
+        };
         WikiAudienceRequest: {
             everyStation?: boolean;
             /** Format: int32 */
@@ -105227,6 +105966,17 @@ export type AdminOverview = components['schemas']['AdminOverview'];
 export type AdminStationSummary = components['schemas']['AdminStationSummary'];
 export type AdminStationUsage = components['schemas']['AdminStationUsage'];
 export type AdminStatistics = components['schemas']['AdminStatistics'];
+export type AgentActionConfirmation = components['schemas']['AgentActionConfirmation'];
+export type AgentActionResponse = components['schemas']['AgentActionResponse'];
+export type AgentActionState = components['schemas']['AgentActionState'];
+export type AgentLimit = components['schemas']['AgentLimit'];
+export type AgentRunDetailResponse = components['schemas']['AgentRunDetailResponse'];
+export type AgentRunResponse = components['schemas']['AgentRunResponse'];
+export type AgentRunStatus = components['schemas']['AgentRunStatus'];
+export type AgentStepKind = components['schemas']['AgentStepKind'];
+export type AgentStepResponse = components['schemas']['AgentStepResponse'];
+export type AgentToolset = components['schemas']['AgentToolset'];
+export type AgentUsage = components['schemas']['AgentUsage'];
 export type AgreementSigner = components['schemas']['AgreementSigner'];
 export type AgreementWithdrawalRequest = components['schemas']['AgreementWithdrawalRequest'];
 export type AgreementWithdrawalResponse = components['schemas']['AgreementWithdrawalResponse'];
@@ -105539,6 +106289,8 @@ export type ContentCell = components['schemas']['ContentCell'];
 export type ContentMode = components['schemas']['ContentMode'];
 export type ContentRow = components['schemas']['ContentRow'];
 export type ContentUpdateRequest = components['schemas']['ContentUpdateRequest'];
+export type ConventionRequest = components['schemas']['ConventionRequest'];
+export type ConventionResponse = components['schemas']['ConventionResponse'];
 export type ConversationKind = components['schemas']['ConversationKind'];
 export type ConversationMemberResponse = components['schemas']['ConversationMemberResponse'];
 export type ConversationMessagePage = components['schemas']['ConversationMessagePage'];
@@ -106788,6 +107540,7 @@ export type PublicWaitlistSummary = components['schemas']['PublicWaitlistSummary
 export type PushDevice = components['schemas']['PushDevice'];
 export type PushKey = components['schemas']['PushKey'];
 export type QuantityBody = components['schemas']['QuantityBody'];
+export type QuestionAgentRequest = components['schemas']['QuestionAgentRequest'];
 export type QuestionAnswerCount = components['schemas']['QuestionAnswerCount'];
 export type QuestionBranch = components['schemas']['QuestionBranch'];
 export type QuestionCheckBatchRequest = components['schemas']['QuestionCheckBatchRequest'];
@@ -106801,6 +107554,7 @@ export type QuestionLevelCount = components['schemas']['QuestionLevelCount'];
 export type QuestionLimits = components['schemas']['QuestionLimits'];
 export type QuestionOrder = components['schemas']['QuestionOrder'];
 export type QuestionRating = components['schemas']['QuestionRating'];
+export type QuestionSources = components['schemas']['QuestionSources'];
 export type QuestionStatistics = components['schemas']['QuestionStatistics'];
 export type QueueOrder = components['schemas']['QueueOrder'];
 export type QueueOrderRequest = components['schemas']['QueueOrderRequest'];
@@ -106840,6 +107594,7 @@ export type QuizResultSummary = components['schemas']['QuizResultSummary'];
 export type QuizSectionDetail = components['schemas']['QuizSectionDetail'];
 export type QuizSectionRequest = components['schemas']['QuizSectionRequest'];
 export type QuizSheetBody = components['schemas']['QuizSheetBody'];
+export type QuizSourceRef = components['schemas']['QuizSourceRef'];
 export type QuizSourceRequest = components['schemas']['QuizSourceRequest'];
 export type QuizSuccessResponse = components['schemas']['QuizSuccessResponse'];
 export type QuizTeaserConfig = components['schemas']['QuizTeaserConfig'];
@@ -107484,6 +108239,7 @@ export type WebhookUrl = components['schemas']['WebhookUrl'];
 export type WebhookUrlResponse = components['schemas']['WebhookUrlResponse'];
 export type WeblinkRequest = components['schemas']['WeblinkRequest'];
 export type WhenFull = components['schemas']['WhenFull'];
+export type WikiAgentRequest = components['schemas']['WikiAgentRequest'];
 export type WikiAudienceRequest = components['schemas']['WikiAudienceRequest'];
 export type WithdrawalDeadlineView = components['schemas']['WithdrawalDeadlineView'];
 export type WithdrawalResponse = components['schemas']['WithdrawalResponse'];
@@ -107539,6 +108295,41 @@ export const Actual = {
     INSTANCE_DEFAULT: "INSTANCE_DEFAULT",
     ITS_OWN: "ITS_OWN",
     THE_CLUSTERS: "THE_CLUSTERS",
+} as const;
+
+export const AgentActionState = {
+    CONFIRMED: "CONFIRMED",
+    PENDING: "PENDING",
+    REJECTED: "REJECTED",
+} as const;
+
+export const AgentLimit = {
+    READING: "READING",
+    TIME: "TIME",
+    TURNS: "TURNS",
+} as const;
+
+export const AgentRunStatus = {
+    BROKEN_OFF: "BROKEN_OFF",
+    CUT_SHORT: "CUT_SHORT",
+    FAILED: "FAILED",
+    FINISHED: "FINISHED",
+    RUNNING: "RUNNING",
+    STOPPED: "STOPPED",
+} as const;
+
+export const AgentStepKind = {
+    ERROR: "ERROR",
+    PENDING_ACTION: "PENDING_ACTION",
+    PROPOSAL: "PROPOSAL",
+    THOUGHT: "THOUGHT",
+    TOOL_CALL: "TOOL_CALL",
+    TOOL_RESULT: "TOOL_RESULT",
+} as const;
+
+export const AgentToolset = {
+    QUESTIONS: "QUESTIONS",
+    WIKI: "WIKI",
 } as const;
 
 export const AiVendor = {
@@ -109440,6 +110231,8 @@ export const StationModule = {
 } as const;
 
 export const StationPermission = {
+    AI_AGENT_QUESTIONS: "AI_AGENT_QUESTIONS",
+    AI_AGENT_WIKI: "AI_AGENT_WIKI",
     ATTENDANCE_CONFIGURE: "ATTENDANCE_CONFIGURE",
     ATTENDANCE_EDIT: "ATTENDANCE_EDIT",
     ATTENDANCE_EXPORT: "ATTENDANCE_EXPORT",
@@ -109525,6 +110318,7 @@ export const StationPermission = {
     PROTOCOL_TESTER: "PROTOCOL_TESTER",
     QUIZ_LIVE_HOST: "QUIZ_LIVE_HOST",
     STATION_ADMINISTRATOR: "STATION_ADMINISTRATOR",
+    STATION_AI: "STATION_AI",
     STATION_FEDERATION: "STATION_FEDERATION",
     STATION_GENERAL: "STATION_GENERAL",
     STATION_IMPORT_EXPORT: "STATION_IMPORT_EXPORT",

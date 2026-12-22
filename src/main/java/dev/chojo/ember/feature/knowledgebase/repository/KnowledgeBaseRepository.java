@@ -61,7 +61,7 @@ public class KnowledgeBaseRepository {
     private static final String FOLDER_COLUMNS = SqlSupport.alias("fo", FOLDER_COLUMNS_BARE);
     private static final String FOLDER_RESTRICTED = RestrictionSql.restrictedFlag(RestrictionType.KB_FOLDER, "fo.id");
     private static final String FILE_COLUMNS_BARE =
-            "id, station_id, folder_id, name, description, file_type, mime_type, file_size, icon_url, youtube_url, link_url, position, created_by, created_at, updated_at, source_file_id, source_station_id, restriction_mode, conversion_status, content_mode, container_id";
+            "id, station_id, folder_id, name, description, file_type, mime_type, file_size, icon_url, youtube_url, link_url, position, created_by, created_at, updated_at, source_file_id, source_station_id, restriction_mode, conversion_status, content_mode, container_id, ai_generated";
     private static final String FILE_COLUMNS = SqlSupport.alias("f", FILE_COLUMNS_BARE);
     private static final String FILE_RESTRICTED = RestrictionSql.restrictedFlag(RestrictionType.KB_FILE, "f.id");
     private static final String FILE_VERSION_COLUMNS = "id, file_id, patch, is_full, version, created_by, created_at";
@@ -511,6 +511,18 @@ public class KnowledgeBaseRepository {
                 .changed();
     }
 
+    /**
+     * Marks an article as written by the AI agent, or takes the mark away.
+     *
+     * @return whether the article exists
+     */
+    public boolean setAiGenerated(int fileId, boolean aiGenerated) {
+        return query("UPDATE kb_file SET ai_generated = :ai_generated WHERE id = :id;")
+                .single(call().bind("id", fileId).bind("ai_generated", aiGenerated))
+                .update()
+                .changed();
+    }
+
     public void storeTextContent(int fileId, String textContent) {
         query("""
                 INSERT INTO kb_file_content(file_id, text_content) VALUES (:file_id, :text_content)
@@ -523,6 +535,23 @@ public class KnowledgeBaseRepository {
         return query("SELECT text_content FROM kb_file_content WHERE file_id = :file_id;")
                 .single(call().bind("file_id", fileId))
                 .map(row -> row.getString("text_content"))
+                .first();
+    }
+
+    /**
+     * The number of a file's newest version, without reading the versions themselves.
+     *
+     * @return the number, or empty for a file without versions
+     */
+    public Optional<Integer> findCurrentVersionNumber(int fileId) {
+        return query("""
+                SELECT version
+                FROM kb_file_version
+                WHERE file_id = :file_id
+                ORDER BY version DESC
+                LIMIT 1;""")
+                .single(call().bind("file_id", fileId))
+                .map(row -> row.getInt("version"))
                 .first();
     }
 

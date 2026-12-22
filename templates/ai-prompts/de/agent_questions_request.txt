@@ -1,0 +1,6 @@
+start=Schreibe {count} Fragen für den Katalog „{catalog}“.
+topic=Thema: {topic}
+documents=Lies zuerst diese Dokumente aus dem Wiki:
+note=Hinweis der Person, die den Auftrag gibt: {note}
+wiki_only=Schreibe keine Frage ohne passende Stelle im Wiki. Findet das Wiki zum Thema nichts, nenne das in finish und schlage weniger Fragen vor.
+general=Findet das Wiki zum Thema nichts, darfst du Fragen aus Allgemeinwissen schreiben, mit leeren sources. Nenne das in finish.

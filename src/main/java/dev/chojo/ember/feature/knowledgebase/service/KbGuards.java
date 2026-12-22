@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.knowledgebase.service;
 
+import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.UserSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.KnowledgeBaseRefusal;
@@ -60,6 +61,20 @@ public final class KbGuards {
     }
 
     /**
+     * What a member at a station may reach in its wiki, for work that runs outside a request, such as the AI agent
+     * acting as the member who started it.
+     *
+     * @param session       the member and the permissions they had when the work started
+     * @param accessService resolves the member's groups and grants
+     */
+    public static MemberAccess accessOf(StationSession session, KbAccessService accessService) {
+        boolean canEdit = session.hasPermission(StationPermission.KNOWLEDGE_EDIT);
+        boolean canManage = session.hasPermission(StationPermission.KNOWLEDGE_MANAGER);
+        var member = session.member();
+        return accessService.memberAccess(member.id(), member.userType(), canEdit, canManage);
+    }
+
+    /**
      * Reads the caller's access context, carrying the station-wide knowledge rights so the grant
      * resolution knows what they may do where the tree shows nothing.
      *
@@ -68,13 +83,15 @@ public final class KbGuards {
      */
     public static MemberAccess accessOf(Context ctx, KbAccessService accessService) {
         var session = UserSession.from(ctx);
-        boolean canEdit = session.hasPermission(StationPermission.KNOWLEDGE_EDIT);
-        boolean canManage = session.hasPermission(StationPermission.KNOWLEDGE_MANAGER);
-        var member = session.member();
-        if (member == null) {
-            return new MemberAccess(0, null, List.of(), List.of(), canEdit, canManage);
-        }
-        return accessService.memberAccess(member.id(), member.userType(), canEdit, canManage);
+        return StationSession.optional(session)
+                .map(station -> accessOf(station, accessService))
+                .orElseGet(() -> new MemberAccess(
+                        0,
+                        null,
+                        List.of(),
+                        List.of(),
+                        session.hasPermission(StationPermission.KNOWLEDGE_EDIT),
+                        session.hasPermission(StationPermission.KNOWLEDGE_MANAGER)));
     }
 
     /**

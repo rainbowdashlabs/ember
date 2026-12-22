@@ -141,6 +141,10 @@ const questionTypes = [
 
     <QuestionReportsHelp />
 
+    <HelpSection :title="t('helpCenter.quiz.sourcesTitle')">
+      <p>{{ t('helpCenter.quiz.sourcesText') }}</p>
+    </HelpSection>
+
     <HelpTip>{{ t('helpCenter.quiz.catalogDetailTip') }}</HelpTip>
   </HelpArticle>
 </template>

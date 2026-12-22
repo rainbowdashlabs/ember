@@ -19,6 +19,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -32,17 +33,20 @@ public class KbBrowseService {
     private final KbAccessService access;
     private final KnowledgeBaseFederationService federation;
     private final StationService stations;
+    private final KbSearchService search;
 
     @Inject
     public KbBrowseService(
             KnowledgeBaseService knowledgeBase,
             KbAccessService access,
             KnowledgeBaseFederationService federation,
-            StationService stations) {
+            StationService stations,
+            KbSearchService search) {
         this.knowledgeBase = knowledgeBase;
         this.access = access;
         this.federation = federation;
         this.stations = stations;
+        this.search = search;
     }
 
     /**
@@ -111,6 +115,74 @@ public class KbBrowseService {
                 .collect(Collectors.toSet());
         return new Reach(publicly, federated, narrowly);
     }
+
+    /**
+     * The folders of one level the reader may open.
+     *
+     * @param parentId the folder whose subfolders are listed, or null for the top level
+     */
+    public List<KbFolder> readableFolders(int stationId, @Nullable Integer parentId, MemberAccess reader) {
+        var folders = knowledgeBase.findFolders(stationId, parentId);
+        var levels = access.childLevels(
+                reader,
+                parentId,
+                folders.stream()
+                        .map(folder -> new KbAccessService.ChildNode(folder.id(), folder.restrictionMode()))
+                        .toList(),
+                List.of());
+        return folders.stream()
+                .filter(folder -> levels.folders()
+                        .getOrDefault(folder.id(), KbAccessLevel.NONE)
+                        .covers(KbAccessLevel.READ))
+                .toList();
+    }
+
+    /**
+     * The files of one level the reader may read.
+     *
+     * @param folderId the folder whose files are listed, or null for the top level
+     */
+    public List<KbFile> readableFiles(int stationId, @Nullable Integer folderId, MemberAccess reader) {
+        var files = knowledgeBase.findFiles(stationId, folderId);
+        var readable = access.readableFiles(
+                reader, files.stream().map(KbAccessService.FileNode::of).toList());
+        return files.stream().filter(file -> readable.contains(file.id())).toList();
+    }
+
+    /**
+     * The search hits of the station the reader may read, each with the path of the folder it stands in.
+     *
+     * @param limit how many hits at most
+     */
+    public List<ReadableHit> readableHits(int stationId, String query, MemberAccess reader, int limit) {
+        var hits = search.searchWithSnippets(stationId, query);
+        var readable = access.readableFiles(
+                reader,
+                hits.stream()
+                        .map(hit -> KbAccessService.FileNode.of(hit.file()))
+                        .toList());
+        var visible = hits.stream()
+                .filter(hit -> readable.contains(hit.file().id()))
+                .limit(limit)
+                .toList();
+        var paths = knowledgeBase.findFolderPaths(visible.stream()
+                .map(hit -> hit.file().folderId())
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList());
+        return visible.stream()
+                .map(hit -> new ReadableHit(
+                        hit.file(), hit.snippet(), paths.getOrDefault(hit.file().folderId(), "/")))
+                .toList();
+    }
+
+    /**
+     * A search hit the reader may read.
+     *
+     * @param snippet    the passage that matched, with the match marked
+     * @param folderPath the folders the file stands in, {@code /} for the top level
+     */
+    public record ReadableHit(KbFile file, String snippet, String folderPath) {}
 
     /**
      * A folder's contents together with what the caller may do with each entry, so a listing can

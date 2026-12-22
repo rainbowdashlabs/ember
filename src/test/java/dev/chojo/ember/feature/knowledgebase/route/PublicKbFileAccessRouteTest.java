@@ -131,7 +131,8 @@ class PublicKbFileAccessRouteTest {
                 false,
                 null,
                 ContentMode.SIMPLE,
-                null);
+                null,
+                false);
     }
 
     private StationService stationService;

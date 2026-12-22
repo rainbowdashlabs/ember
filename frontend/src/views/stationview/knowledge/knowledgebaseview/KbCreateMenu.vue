@@ -4,12 +4,23 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import {ref, onMounted, onBeforeUnmount} from 'vue'
+import {computed, ref, onMounted, onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
+import {StationPermission} from '@/api/generated/schema'
+import {usePermissions} from '@/composables/usePermissions'
+
+const props = defineProps<{
+    /** The folder the reader is in, where an article the AI agent drafts goes by default; null for the top. */
+    folderId: number | null
+}>()
 
 const {t} = useI18n()
+const {hasPermission} = usePermissions()
+
+const agentOffered = computed(() => hasPermission(StationPermission.AI_AGENT_WIKI))
+const agentPage = computed(() => ({name: 'kb-agent', query: props.folderId == null ? {} : {folder: String(props.folderId)}}))
 
 const emit = defineEmits<{
     createFolder: []
@@ -78,6 +89,9 @@ function doImportDocument() { closeDropdown(); emit('importDocument') }
                 </DropdownMenuItem>
                 <DropdownMenuItem :icon="['fas', 'file-import']" @click="doImportDocument">
                     {{ t('kb.importDocument') }}
+                </DropdownMenuItem>
+                <DropdownMenuItem v-if="agentOffered" :icon="['fas', 'robot']" :to="agentPage" data-testid="kb-agent-open">
+                    {{ t('kb.draftWithAgent') }}
                 </DropdownMenuItem>
             </div>
         </div>

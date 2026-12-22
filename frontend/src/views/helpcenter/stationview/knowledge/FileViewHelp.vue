@@ -18,8 +18,13 @@ import BulletList from '@/components/typography/BulletList.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import {StationPermission} from '@/api/generated/schema'
+import KbAiNotice from '@/views/stationview/knowledge/kbfileview/KbAiNotice.vue'
 
 const {t} = useI18n()
+
+function nothing() {
+    return undefined
+}
 </script>
 
 <template>
@@ -99,6 +104,12 @@ const {t} = useI18n()
 
     <HelpSection :title="t('helpCenter.kbFileView.editTitle')">
       <p>{{ t('helpCenter.kbFileView.editText') }}</p>
+      <p>{{ t('helpCenter.kbFileView.reviseText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.kbFileView.aiTitle')">
+      <p>{{ t('helpCenter.kbFileView.aiText') }}</p>
+      <KbAiNotice :file-id="0" :can-edit="false" :on-checked="nothing" />
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.kbFileView.shareLinkTitle')">

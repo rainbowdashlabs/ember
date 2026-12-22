@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:a034e303dd3d26123dbf2c5177461692133a221d852a47cf38cc476f1a5db155",
-  "generatedAt": "2026-12-22T00:12:40Z",
+  "schemaHash": "sha256:b2c71a95faf9bf6c06bbf052b754d46b7bdd24118078340dad50578c2355a0d0",
+  "generatedAt": "2026-12-22T18:00:01Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -1499,6 +1499,432 @@
         "reason": "Time-limited token, no permanent personal data"
       },
       "description": "One-time tokens for email verification, password reset, etc."
+    },
+    "agent_action": {
+      "feature": "agent",
+      "scope": "STATION",
+      "tableHash": "sha256:8d70a1e039d992ed1bcb9e08e5595b05c88a0e50842482707d313a3102154eca",
+      "columns": [
+        {
+          "name": "run_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The run the change was asked for in."
+        },
+        {
+          "name": "position",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The position of the step in the run's trace that holds the change."
+        },
+        {
+          "name": "tool",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The tool that asked for the change, which decides how it is carried out."
+        },
+        {
+          "name": "payload",
+          "type": "jsonb",
+          "nullable": false,
+          "verified": true,
+          "description": "The change as the agent asked for it, replaced by the member's edit when it is confirmed."
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "PENDING until the member decides; CONFIRMED once carried out, REJECTED when turned down."
+        },
+        {
+          "name": "result",
+          "type": "jsonb",
+          "nullable": true,
+          "verified": true,
+          "description": "What carrying out the change produced, such as the id of the created article; null until confirmed."
+        },
+        {
+          "name": "decided_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When the member confirmed or rejected the change; null while it waits."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "run_id",
+          "refTable": "agent_run",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Part of a run's trace, which stays on this instance like the run itself"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "A change the model drafted; what the member confirmed is exported where it was carried out"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Removed with its run, which the member's deletion removes by the foreign key"
+      },
+      "description": "A change a write tool of the agent asked for, such as creating a wiki article. It happens only once the member who started the run confirms it on the run page, possibly edited."
+    },
+    "agent_convention": {
+      "feature": "agent",
+      "scope": "STATION",
+      "tableHash": "sha256:7a6740ccf4f15a8864a8c782c9eabeaf3810cf62b4ffa952205bb33538f775f2",
+      "columns": [
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The station the default belongs to."
+        },
+        {
+          "name": "toolset",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The kind of agent task the default is for."
+        },
+        {
+          "name": "document_ref",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The document as the agent names it: wiki:<id> for one of the station's own, partner:<uuid>:<id> for a partner's."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Names a wiki document by its number on this instance, which a transfer does not keep; the station picks it again"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "A station setting that holds no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "A station setting that holds no personal data; removed with the station by the foreign key"
+      },
+      "description": "The wiki document a station preselects as the convention for a kind of agent task, holding its rules for such texts."
+    },
+    "agent_run": {
+      "feature": "agent",
+      "scope": "STATION",
+      "tableHash": "sha256:e8cb884662815a9ffa28359e4d20d900be9a360a8d95b9bed4862e82fa942f33",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The station the run belongs to."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The member who started the run and whose rights the agent acted with."
+        },
+        {
+          "name": "toolset",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Which kind of task the run is, such as QUESTIONS, deciding the tools and instructions it got."
+        },
+        {
+          "name": "input",
+          "type": "jsonb",
+          "nullable": false,
+          "verified": true,
+          "description": "What the member asked for in the start dialog: the topic, the documents and the options."
+        },
+        {
+          "name": "vendor",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The AI provider the run talked to."
+        },
+        {
+          "name": "model",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The model of the provider the run talked to."
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "RUNNING while it goes on; FINISHED, STOPPED by the member, CUT_SHORT by a limit, FAILED at the provider, or BROKEN_OFF by a server restart."
+        },
+        {
+          "name": "limits_reached",
+          "type": "_text",
+          "nullable": false,
+          "verified": true,
+          "description": "The limits the run reached: TURNS, TIME or READING."
+        },
+        {
+          "name": "summary",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What the agent wrote at the end about what it covered and what it left out."
+        },
+        {
+          "name": "input_tokens",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The tokens sent to the model, as the provider reported them."
+        },
+        {
+          "name": "output_tokens",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The tokens the model wrote, as the provider reported them."
+        },
+        {
+          "name": "started_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the run was started."
+        },
+        {
+          "name": "finished_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When the run ended; null while it goes on."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "A working record of this instance's AI agent, deleted after 30 days; a moved station starts without its runs"
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "CASCADE",
+            "reason": "FK ON DELETE CASCADE on member delete"
+          }
+        ]
+      },
+      "description": "One task the AI agent worked through for a member, with how it ended and the tokens it used. A member has at most one run going at a time."
+    },
+    "agent_step": {
+      "feature": "agent",
+      "scope": "STATION",
+      "tableHash": "sha256:0592357cfbbd24735f3dd6b9296fcb0f07f88f4e9ac53c7648941b96c8104ef3",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true
+        },
+        {
+          "name": "run_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The run the step belongs to."
+        },
+        {
+          "name": "position",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Where the step stands in the run, counted from 1."
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "THOUGHT for text of the model, TOOL_CALL and TOOL_RESULT for a tool, PROPOSAL for something to review, PENDING_ACTION for a change waiting for confirmation, ERROR for a failure."
+        },
+        {
+          "name": "tool",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The tool the step belongs to; null for text and failures of the model."
+        },
+        {
+          "name": "details",
+          "type": "jsonb",
+          "nullable": false,
+          "verified": true,
+          "description": "What the run page shows of the step: the arguments of a call, a summary of a result, a proposal. Never the full text a tool handed the model."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the step was recorded."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "run_id",
+          "refTable": "agent_run",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "The trace of a run, which stays on this instance like the run itself"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "The model's text and the tools it called; the member's own request is exported with the run"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Removed with its run, which the member's deletion removes by the foreign key"
+      },
+      "description": "One step in the trace of an agent run, shown as a timeline on the run page while the run goes on."
+    },
+    "agent_usage": {
+      "feature": "agent",
+      "scope": "STATION",
+      "tableHash": "sha256:2751e669bab3bb714214490362631502b0c5571546ff4599bd8c717af56a7e18",
+      "columns": [
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The station the usage belongs to."
+        },
+        {
+          "name": "month",
+          "type": "date",
+          "nullable": false,
+          "verified": true,
+          "description": "The first day of the month the usage falls in."
+        },
+        {
+          "name": "toolset",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The kind of task the runs were, such as QUESTIONS or WIKI."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The member who started the runs. Deliberately no foreign key: once the member is deleted the number points at nobody and the row stays, so the station's sums stay."
+        },
+        {
+          "name": "runs",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How many runs were started in the month."
+        },
+        {
+          "name": "input_tokens",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The tokens sent to models in the month."
+        },
+        {
+          "name": "output_tokens",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The tokens models wrote in the month."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "What the agent used on this instance; a moved station starts counting anew"
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Kept for the station's sums; the member number has no foreign key and points at nobody once the member row is deleted"
+      },
+      "description": "What the AI agent used at a station per month, kind of task and member, kept after the runs themselves are deleted, so a station sees what its agent use costs and where it comes from."
     },
     "api_request_log": {
       "feature": "system",
@@ -27940,7 +28366,7 @@
     "kb_file": {
       "feature": "knowledgebase",
       "scope": "STATION",
-      "tableHash": "sha256:ca3047d22517c3a39aa1eb703a5a3c7097401e025117555173f6f7c896e07480",
+      "tableHash": "sha256:42472b0bc4e12f2d50124fee32146b2c45249badd3beffa2cda22ce85327d950",
       "columns": [
         {
           "name": "id",
@@ -28115,6 +28541,13 @@
           "nullable": false,
           "verified": true,
           "description": "True where the article went to the trash because the folder around it did. Such an article is not its own entry in the trash, and it comes back when that folder comes back rather than on its own."
+        },
+        {
+          "name": "ai_generated",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether the AI agent wrote or last changed the article and no person has edited it or marked it as checked since."
         }
       ],
       "foreignKeys": [
@@ -36772,6 +37205,109 @@
         ]
       },
       "description": "Notes members left on a quiz question while training, saying that something about it is wrong, out of date or ambiguous. Deleted once whoever maintains the catalog has acknowledged the note."
+    },
+    "quiz_question_source_ref": {
+      "feature": "quiz",
+      "scope": "STATION",
+      "tableHash": "sha256:04da841ef093006c3a589d935586a88d37486dfbf1339aac54cee1860cb972ba",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true
+        },
+        {
+          "name": "question_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The question the source belongs to."
+        },
+        {
+          "name": "position",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Where the source stands among the question's sources, counted from 1."
+        },
+        {
+          "name": "kb_file_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The station's own wiki document; null for a partner's document or once the document is deleted."
+        },
+        {
+          "name": "partner_station_uid",
+          "type": "uuid",
+          "nullable": true,
+          "verified": true,
+          "description": "The partner station sharing the document; null for one of the station's own."
+        },
+        {
+          "name": "partner_file_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The document's number at the partner station; null for one of the station's own."
+        },
+        {
+          "name": "document_title",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The document's title when the question was written."
+        },
+        {
+          "name": "file_version",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The document's version when the question was written; null where none is known."
+        },
+        {
+          "name": "station_name",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The name of the partner station sharing the document; null for one of the station's own."
+        },
+        {
+          "name": "excerpt",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The passage of the document the question rests on."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "kb_file_id",
+          "refTable": "kb_file",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
+        {
+          "column": "question_id",
+          "refTable": "quiz_question",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Points at wiki file ids of this instance, which a moved station's wiki does not keep; the questions themselves move without their sources"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Quiz structure data citing wiki documents, not personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Quiz structure data citing wiki documents, not personal data"
+      },
+      "description": "The wiki passages a question rests on, kept when a question the AI agent proposed is saved. A source whose document is deleted stays as its title and passage."
     },
     "quiz_test": {
       "feature": "quiz",

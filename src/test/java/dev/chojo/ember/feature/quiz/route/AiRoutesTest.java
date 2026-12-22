@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.quiz.route;
 
 import dev.chojo.ember.api.RouteHarness;
+import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.BodyRefusal;
@@ -27,6 +28,7 @@ import dev.chojo.ember.feature.quiz.service.QuizGenerationService.GenerationPoll
 import dev.chojo.ember.feature.quiz.service.QuizRatingService;
 import dev.chojo.ember.feature.quiz.service.QuizRegenerationService;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatcher;
 
 import java.util.List;
 
@@ -37,9 +39,12 @@ import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -67,7 +72,7 @@ class AiRoutesTest {
                 .thenReturn(List.of(new StationAiProvider(1, STATION, AiVendor.CLAUDE, "k", null)));
 
         harness.run((server, client) -> {
-            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.STATION_AI));
             assertEquals(
                     200,
                     client.put(PREFIX + "/ai/providers/GEMINI", body("""
@@ -86,6 +91,38 @@ class AiRoutesTest {
     }
 
     @Test
+    void theStationsKeyNeedsTheAiSettingsWhileItsUsersReadWhatItFallsBackOn() {
+        when(ai.getProviders(STATION)).thenReturn(List.of());
+        when(ai.fetchModels(STATION, TestSessions.ACCOUNT_ID, AiVendor.CLAUDE, null))
+                .thenReturn(List.of());
+
+        harness.run((server, client) -> {
+            var catalogEditor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            var wikiWriter = harness.as(TestSessions.member(STATION, StationPermission.AI_AGENT_WIKI));
+            assertEquals(
+                    403,
+                    client.put(PREFIX + "/ai/providers/CLAUDE", body("{\"apiKey\":\"sk\"}"), catalogEditor)
+                            .code());
+            assertEquals(
+                    403,
+                    client.delete(PREFIX + "/ai/providers/CLAUDE", null, catalogEditor)
+                            .code());
+            assertEquals(
+                    403,
+                    client.put(PREFIX + "/ai/settings/prompt", body("{\"prompt\":\"x\"}"), catalogEditor)
+                            .code());
+            assertEquals(200, client.get(PREFIX + "/ai/settings", catalogEditor).code());
+            assertEquals(200, client.get(PREFIX + "/ai/settings", wikiWriter).code());
+            assertEquals(
+                    200,
+                    client.post(PREFIX + "/ai/providers/CLAUDE/models", body("{}"), wikiWriter)
+                            .code());
+        });
+
+        verify(ai, never()).saveProvider(anyInt(), any(), any(), any());
+    }
+
+    @Test
     void deepSeekModelsAreListedWithTheTypedKey() {
         when(ai.fetchModels(STATION, TestSessions.ACCOUNT_ID, AiVendor.DEEPSEEK, "ds-key"))
                 .thenReturn(List.of(new AiService.ModelInfo("deepseek-chat", "deepseek-chat")));
@@ -101,7 +138,7 @@ class AiRoutesTest {
     @Test
     void mistralIsSavedForTheStation() {
         harness.run((server, client) -> {
-            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            var editor = harness.as(TestSessions.member(STATION, StationPermission.STATION_AI));
             assertEquals(
                     200,
                     client.put(PREFIX + "/ai/providers/MISTRAL", body("""
@@ -115,7 +152,8 @@ class AiRoutesTest {
     @Test
     void aProviderThisInstanceCannotCallIsRefused() {
         harness.run((server, client) -> {
-            var editor = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT));
+            var editor = harness.as(
+                    TestSessions.member(STATION, StationPermission.STATION_AI, StationPermission.TEST_CATALOG_EDIT));
             assertEquals(
                     QuizRefusal.AI_KEY_PROVIDER_UNKNOWN,
                     refusalOf(client.put(PREFIX + "/ai/providers/mystery", body("""
@@ -262,19 +300,24 @@ class AiRoutesTest {
         });
     }
 
+    /** The session of the test's member at the station, as the check is handed it. */
+    private static ArgumentMatcher<StationSession> atStation() {
+        return session ->
+                session != null && session.stationId() == STATION && session.accountId() == TestSessions.ACCOUNT_ID;
+    }
+
     /** A check runs for editors of the station, one question or a batch collected by the station that started it. */
     @Test
     void checksRunForEditorsOfTheStation() {
-        when(check.check(STATION, TestSessions.ACCOUNT_ID, new QuizCheckService.QuestionCheckRequest(7, null, null)))
+        when(check.check(argThat(atStation()), eq(new QuizCheckService.QuestionCheckRequest(7, null, null))))
                 .thenReturn(new QuizCheckService.QuestionCheckResult(7, 2, null));
-        when(check.check(STATION, TestSessions.ACCOUNT_ID, new QuizCheckService.QuestionCheckRequest(8, null, null)))
+        when(check.check(argThat(atStation()), eq(new QuizCheckService.QuestionCheckRequest(8, null, null))))
                 .thenThrow(new IllegalArgumentException("No API key available"));
-        when(check.check(STATION, TestSessions.ACCOUNT_ID, new QuizCheckService.QuestionCheckRequest(9, null, null)))
+        when(check.check(argThat(atStation()), eq(new QuizCheckService.QuestionCheckRequest(9, null, null))))
                 .thenThrow(new IllegalStateException("offline"));
         when(check.startBatch(
-                        STATION,
-                        TestSessions.ACCOUNT_ID,
-                        new QuizCheckService.QuestionCheckBatchRequest(List.of(7), null, null)))
+                        argThat(atStation()),
+                        eq(new QuizCheckService.QuestionCheckBatchRequest(List.of(7), null, null))))
                 .thenReturn("check-1");
         when(check.poll(STATION, "check-1"))
                 .thenReturn(new QuizCheckService.QuestionCheckPollResponse(List.of(), true));

@@ -13,7 +13,7 @@ import Spinner from '@/components/feedback/Spinner.vue'
 import GenPreviewCard from './GenPreviewCard.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import type {Failure} from '@/util/failure'
-import type {GenerationShape, QuizQuestionType} from '@/api/generated/schema'
+import type {GenerationShape, QuizQuestionType, QuizSourceRef} from '@/api/generated/schema'
 
 export interface GenPreview {
   title: string
@@ -25,15 +25,25 @@ export interface GenPreview {
   /** The level the question was written at, which it is saved with; none without a range. */
   difficulty: number | null
   accepted: boolean
+  /** The wiki passages the AI agent rested the question on, saved with it. */
+  sources?: QuizSourceRef[]
+  /** Whether the AI agent wrote the question from general knowledge, without a wiki source. */
+  generalKnowledge?: boolean
+  /** Whether the question is in the catalog already, saved from this review or an earlier one. */
+  saved?: boolean
 }
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   previews: GenPreview[]
   generating: boolean
   regeneratingIndex: number | null
   progressTotal: number
   failure: Failure | null
-}>()
+  /** Whether a single question can be written again; the agent's proposals cannot. */
+  regeneratable?: boolean
+  /** Whether the reader may save the accepted questions into the catalog. */
+  savable?: boolean
+}>(), {regeneratable: true, savable: true})
 
 const emit = defineEmits<{
   toggle: [index: number]
@@ -67,6 +77,7 @@ const acceptedCount = computed(() => props.previews.filter(q => q.accepted).leng
           :key="idx"
           :preview="q"
           :regenerating="props.regeneratingIndex === idx"
+          :regeneratable="props.regeneratable"
           @toggle="emit('toggle', idx)"
           @regenerate="emit('regenerate', idx)"
       />
@@ -78,7 +89,7 @@ const acceptedCount = computed(() => props.previews.filter(q => q.accepted).leng
           {{ t('common.back') }}
         </SecondaryButton>
       </div>
-      <ButtonRow align="end">
+      <ButtonRow v-if="props.savable" align="end">
         <span class="text-xs text-(--text-muted)">{{ acceptedCount }} / {{ props.previews.length }}</span>
         <PrimaryButton :disabled="props.generating || acceptedCount === 0" @click="emit('save')">
           <Spinner v-if="props.generating" size="sm" class="mr-1"/>

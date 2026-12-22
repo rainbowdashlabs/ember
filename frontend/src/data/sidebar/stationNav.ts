@@ -96,6 +96,10 @@ const stationAdmin = can(StationPermission.STATION_ADMINISTRATOR)
 /** Reported chat messages, for whoever looks after the station's chats while messaging is on. */
 const managesChatReports = both(messagesOn, can(StationPermission.MESSAGE_CHAT_MODERATE))
 const readsStatistics = can(StationPermission.STATION_STATISTICS)
+/** Whoever may use AI at the station, and so has a key, a model or the organisation's AI settings to look after. */
+const usesAi = either(
+    either(can(StationPermission.STATION_AI), can(StationPermission.TEST_CATALOG_EDIT)),
+    either(can(StationPermission.AI_AGENT_QUESTIONS), can(StationPermission.AI_AGENT_WIKI)))
 
 /**
  * Named after the halves it still carries: a station that runs its tests but no quiz should not read
@@ -390,13 +394,14 @@ export const STATION_NAV: Entry[] = [
     },
     {
         kind: 'group', key: 'manage', label: 'sidebar.manage', icon: 'gears', prefix: ['/org/manage'], onboarding: 'nav.manage',
-        visible: context => context.session.isManager() || managesChats(context),
+        visible: context => context.session.isManager() || managesChats(context) || usesAi(context),
         children: [
             {kind: 'page', key: 'station-manage', label: 'sidebar.general', icon: 'sliders', to: '/org/manage', onboarding: 'nav.manage', visible: can(StationPermission.STATION_GENERAL)},
             {kind: 'page', key: 'station-theme', label: 'sidebar.stationTheme', icon: 'palette', to: '/org/manage/theme', visible: can(StationPermission.STATION_LOOK_AND_FEEL)},
             {kind: 'page', key: 'station-mailing', label: 'sidebar.stationMailing', icon: 'envelope', to: '/org/manage/mailing', onboarding: 'nav.manage.mailing', visible: can(StationPermission.STATION_MAIL)},
             {kind: 'page', key: 'station-mail-import', label: 'sidebar.stationMailImport', icon: 'envelope-open-text', to: '/org/manage/mail-import', visible: both(can(StationPermission.STATION_MAIL), filesMail)},
             {kind: 'page', key: 'station-chats', label: 'sidebar.stationChats', icon: 'comments', to: '/org/manage/chats', visible: managesChats},
+            {kind: 'page', key: 'station-ai-settings', label: 'sidebar.stationAi', icon: 'brain', to: '/org/manage/ai', visible: usesAi},
             {kind: 'page', key: 'station-modules', label: 'sidebar.stationModules', icon: 'puzzle-piece', to: '/org/manage/modules', visible: can(StationPermission.STATION_MODULES)},
             {kind: 'page', key: 'station-manage-cluster', label: 'sidebar.stationCluster', icon: 'sitemap', to: '/org/manage/cluster', visible: can(StationPermission.STATION_GENERAL)},
             {kind: 'page', key: 'station-import', label: 'sidebar.stationImport', icon: 'file-import', to: '/org/manage/import', visible: can(StationPermission.STATION_IMPORT_EXPORT)},
@@ -412,6 +417,7 @@ export const STATION_NAV: Entry[] = [
             {kind: 'page', key: 'station-insights', label: 'sidebar.stationInsights', icon: 'chart-pie', to: '/org/monitoring/insights', visible: stationAdmin},
             {kind: 'page', key: 'station-feeds', label: 'sidebar.stationFeeds', icon: 'rss', to: '/org/monitoring/feeds', visible: stationAdmin},
             {kind: 'page', key: 'station-storage', label: 'sidebar.storage', icon: 'hard-drive', to: '/org/monitoring/storage', visible: stationAdmin},
+            {kind: 'page', key: 'station-agent-usage', label: 'sidebar.stationAgentUsage', icon: 'robot', to: '/org/monitoring/agent', visible: stationAdmin},
             {kind: 'page', key: 'message-reports', label: 'sidebar.messageReports', icon: 'flag', to: '/org/messages/reports', visible: managesChatReports},
             {kind: 'page', key: 'station-statistics', label: 'sidebar.statistics', icon: 'chart-line', to: '/org/monitoring/statistics', visible: readsStatistics},
         ],

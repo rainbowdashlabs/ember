@@ -212,6 +212,9 @@ const {t} = useI18n()
     <SidebarLink :icon="['fas', 'clock-rotate-left']" name="help-kb-versions" to="/helpcenter/org/knowledge/file/0/versions" @navigate="close">
       {{ t('helpCenter.kbVersions.sidebarLabel') }}
     </SidebarLink>
+    <SidebarLink :icon="['fas', 'robot']" name="help-kb-agent" to="/helpcenter/org/knowledge/agent" @navigate="close">
+      {{ t('helpCenter.wikiAgent.title') }}
+    </SidebarLink>
   </SidebarGroup>
 
   <SidebarGroup :icon="['fas', 'file-lines']" :label="t('sidebar.pages')"

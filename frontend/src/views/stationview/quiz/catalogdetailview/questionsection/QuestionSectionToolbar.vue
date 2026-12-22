@@ -4,8 +4,11 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { usePermissions } from '@/composables/usePermissions'
+import { StationModule, StationPermission } from '@/api/generated/schema'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
@@ -20,6 +23,11 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const router = useRouter()
+const { hasPermission, isModuleEnabled } = usePermissions()
+
+/** The agent reads the wiki, so it is offered where the wiki runs and the reader may start it. */
+const agentOffered = computed(() => hasPermission(StationPermission.AI_AGENT_QUESTIONS)
+  && isModuleEnabled(StationModule.KNOWLEDGE_BASE))
 </script>
 
 <template>
@@ -31,6 +39,14 @@ const router = useRouter()
       </SecondaryButton>
       <SecondaryButton :icon="['fas', 'brain']" @click="router.push({ name: 'quiz-catalog-generate', params: { id: catalogId } })">
         {{ t('quiz.ai.generateQuestions') }}
+      </SecondaryButton>
+      <SecondaryButton
+        v-if="agentOffered"
+        :icon="['fas', 'robot']"
+        data-testid="quiz-agent-open"
+        @click="router.push({ name: 'quiz-catalog-agent', params: { id: catalogId } })"
+      >
+        {{ t('agent.start.open') }}
       </SecondaryButton>
       <SecondaryButton :icon="['fas', 'brain']" @click="router.push({name: 'quiz-catalog-mc-fill', params: {id: catalogId}})">
         {{ t('quiz.ai.fillMcAnswers') }}

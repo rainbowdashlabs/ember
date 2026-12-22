@@ -143,7 +143,7 @@ public class FederatedKnowledgeBaseRoutes implements Routes {
         var session = StationSession.from(ctx);
         UUID partner = pathUuid(ctx, "stationuid");
         int fileId = pathInt(ctx, "id");
-        var file = federationService.getFederatedKbFile(session.stationId(), partner, fileId);
+        var file = federationService.getFederatedKbFile(session.stationId(), partner, fileId, session.userType());
         favourites.refreshPartnerFile(partner, fileId, federationService.describe(session.stationId(), partner, file));
         ctx.json(file);
     }
@@ -155,8 +155,8 @@ public class FederatedKnowledgeBaseRoutes implements Routes {
     private void getFileContent(Context ctx) {
         var session = StationSession.from(ctx);
         int fileId = pathInt(ctx, "id");
-        var content =
-                federationService.getFederatedKbFileContent(session.stationId(), pathUuid(ctx, "stationuid"), fileId);
+        var content = federationService.getFederatedKbFileContent(
+                session.stationId(), pathUuid(ctx, "stationuid"), fileId, session.userType());
         ctx.json(new FileContentResponse(fileId, content));
     }
 
@@ -171,7 +171,8 @@ public class FederatedKnowledgeBaseRoutes implements Routes {
                     session.stationId(),
                     pathUuid(ctx, "stationuid"),
                     pathInt(ctx, "id"),
-                    NameParts.of(session.user().account()).called());
+                    NameParts.of(session.user().account()).called(),
+                    session.userType());
             ctx.contentType("application/pdf");
             ctx.header(
                     "Content-Disposition",
@@ -195,7 +196,8 @@ public class FederatedKnowledgeBaseRoutes implements Routes {
                 session.stationId(),
                 pathUuid(ctx, "stationuid"),
                 pathInt(ctx, "id"),
-                session.member().id());
+                session.member().id(),
+                session.userType());
         favourites.carryOverToCopy(session.member().id(), copied.id());
         ctx.status(HttpStatus.CREATED).json(copied);
     }
@@ -206,8 +208,18 @@ public class FederatedKnowledgeBaseRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = CommentResponse[].class)))
     private void listComments(Context ctx) {
         var session = StationSession.from(ctx);
+        requireReadable(ctx, session);
         ctx.json(federationService.listFederatedComments(
                 session.stationId(), pathUuid(ctx, "stationuid"), pathInt(ctx, "fileId")));
+    }
+
+    /**
+     * Refuses the comments of a partner file the reader may not open, the way opening the file refuses: a thread
+     * quotes and discusses what it hangs on.
+     */
+    private void requireReadable(Context ctx, StationSession session) {
+        federationService.getFederatedKbFile(
+                session.stationId(), pathUuid(ctx, "stationuid"), pathInt(ctx, "fileId"), session.userType());
     }
 
     @OpenApi(
@@ -218,6 +230,7 @@ public class FederatedKnowledgeBaseRoutes implements Routes {
     private void createComment(Context ctx) {
         var session = StationSession.from(ctx);
         var req = ctx.bodyAsClass(CreateKbCommentRequest.class);
+        requireReadable(ctx, session);
         var created = federationService.createFederatedComment(
                 session.stationId(),
                 pathUuid(ctx, "stationuid"),

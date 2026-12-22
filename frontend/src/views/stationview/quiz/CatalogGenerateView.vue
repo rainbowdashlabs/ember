@@ -15,16 +15,17 @@ import SectionHeader from '@/components/typography/SectionHeader.vue'
 import type { QuizCatalogDetail } from '@/api/generated/schema'
 import { singleLevel } from '@/components/quiz/difficultyRange'
 import { quiz, ai as aiApi } from '@/api'
-import { AiVendor, QuizQuestionSource } from '@/api/generated/schema'
 import Alert from '@/components/feedback/Alert.vue'
 import { useSession } from '@/composables/useSession'
 import { useConfigPanel } from '@/composables/useConfigPanel'
 import { describeFailure, type Failure } from '@/util/failure'
-import AiSettingsPanel from './cataloggenerateview/AiSettingsPanel.vue'
+import AiSettingsLink from '@/components/quiz/aisettings/AiSettingsLink.vue'
+import { ensureAiCredentials } from '@/util/aiCredentials'
 import GenerationConfigForm from './cataloggenerateview/GenerationConfigForm.vue'
 import GenerationReviewPanel from './cataloggenerateview/GenerationReviewPanel.vue'
 import type { GenEntry } from './cataloggenerateview/GenerationConfigForm.vue'
 import { perCategory, rewriteEntry, shapeOf } from './cataloggenerateview/generationEntries'
+import { saveAcceptedPreviews } from './cataloggenerateview/savePreviews'
 import type { GenPreview } from './cataloggenerateview/GenerationReviewPanel.vue'
 
 const { t } = useI18n()
@@ -57,20 +58,21 @@ const genProgressTotal = ref(0)
 const genRegenerating = ref<number | null>(null)
 const genPreviews = ref<GenPreview[]>([])
 
-const aiSettingsRef = ref<InstanceType<typeof AiSettingsPanel> | null>(null)
-
-function getAiParams() {
-  const panel = aiSettingsRef.value
-  return {
-    provider: panel?.getProvider() ?? AiVendor.OPENAI,
-    model: panel?.getModel() || null,
-  }
+/**
+ * The provider and model the AI works with: the person's own, else the organisation's. Without either, the
+ * missing-key dialog asks for a key; null when it was closed without one.
+ */
+async function aiParams() {
+  const credentials = await ensureAiCredentials()
+  return credentials.available ? {provider: credentials.provider, model: credentials.model || null} : null
 }
 
 /** How many questions the last run asked for but did not get. */
 const genMissing = ref(0)
 
 async function generateQuestions(entries: GenEntry[], userPrompt: string) {
+  const ai = await aiParams()
+  if (!ai) return
   genGenerating.value = true
   genFailure.value = null
   genPreviews.value = []
@@ -81,7 +83,6 @@ async function generateQuestions(entries: GenEntry[], userPrompt: string) {
   genPhase.value = 'review'
 
   try {
-    const ai = getAiParams()
     const jobId = await aiApi.startGenerateQuestions({
       ...ai,
       userPrompt: userPrompt || null,
@@ -112,9 +113,10 @@ async function generateQuestions(entries: GenEntry[], userPrompt: string) {
 async function regenerateQuestion(index: number) {
   const prev = genPreviews.value[index]
   if (!prev) return
+  const ai = await aiParams()
+  if (!ai) return
   genRegenerating.value = index
   try {
-    const ai = getAiParams()
     const generated = await aiApi.generateQuestions({
       ...ai,
       userPrompt: null,
@@ -147,17 +149,7 @@ async function saveGeneratedQuestions() {
   genGenerating.value = true
   genFailure.value = null
   try {
-    const accepted = genPreviews.value.filter(q => q.accepted)
-    for (const q of accepted) {
-      await quiz.createQuestion(catalogId.value, {
-        quizQuestionType: q.quizQuestionType,
-        title: q.title,
-        config: aiApi.generatedConfig(q.config),
-        categoryId: q.categoryId,
-        source: QuizQuestionSource.AI_GENERATED,
-        difficulty: q.difficulty ?? singleLevel(catalog.value?.aiDifficulty),
-      })
-    }
+    await saveAcceptedPreviews(catalogId.value, genPreviews.value, singleLevel(catalog.value?.aiDifficulty))
     router.push({ name: 'quiz-catalog-detail', params: { id: catalogId.value } })
   } catch (e: unknown) {
     genFailure.value = describeFailure(e, t)
@@ -188,7 +180,7 @@ watch(loaded, (isLoaded) => {
       <FailureAlert :failure="failure"/>
 
       <template v-if="!loading && catalog">
-        <AiSettingsPanel ref="aiSettingsRef" :catalog-id="catalogId" />
+        <AiSettingsLink />
 
         <template v-if="genPhase === 'config'">
           <GenerationConfigForm

@@ -429,9 +429,14 @@ public enum StationPermission implements RouteRole {
      */
     TEST_CATALOG_VIEW(StationModule.QUIZ),
     /**
+     * Allows starting the AI agent that reads the wiki and proposes questions for a catalog. Saving the proposals
+     * still needs {@link #TEST_CATALOG_EDIT}; the agent reads only what the member may read in the wiki.
+     */
+    AI_AGENT_QUESTIONS(StationModule.QUIZ, TEST_CATALOG_VIEW),
+    /**
      * Allows editing quizzes
      */
-    TEST_CATALOG_EDIT(StationModule.QUIZ, TEST_CATALOG_VIEW),
+    TEST_CATALOG_EDIT(StationModule.QUIZ, TEST_CATALOG_VIEW, AI_AGENT_QUESTIONS),
     /**
      * Allows hosting a live quiz from a catalog: showing its questions on a projector while members answer on
      * their phones
@@ -568,9 +573,15 @@ public enum StationPermission implements RouteRole {
     KNOWLEDGE_FEDERATE(StationModule.KNOWLEDGE_BASE, KNOWLEDGE_EDIT),
 
     /**
+     * Allows starting the AI agent that drafts wiki articles. Creating or changing an article on confirming the draft
+     * still needs {@link #KNOWLEDGE_EDIT} and write access to the folder or article.
+     */
+    AI_AGENT_WIKI(StationModule.KNOWLEDGE_BASE),
+
+    /**
      * Knowledgebase management
      */
-    KNOWLEDGE_MANAGER(StationModule.KNOWLEDGE_BASE, KNOWLEDGE_FEDERATE),
+    KNOWLEDGE_MANAGER(StationModule.KNOWLEDGE_BASE, KNOWLEDGE_FEDERATE, AI_AGENT_WIKI),
 
     /**
      * Allows opening, renaming, closing and reopening the station's chats and deciding who sees them.
@@ -593,9 +604,15 @@ public enum StationPermission implements RouteRole {
     STATION_LOOK_AND_FEEL,
 
     /**
+     * Allows setting the station's AI: the key, provider and model every member falls back on, the station's AI
+     * prompt, and the wiki writer's default writing-rules document.
+     */
+    STATION_AI,
+
+    /**
      * Allows configuring general station settings.
      */
-    STATION_GENERAL,
+    STATION_GENERAL(STATION_AI),
 
     /**
      * Allows managing the mail settings

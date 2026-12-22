@@ -1,5 +1,22 @@
 # Änderungsprotokoll
 
+## v27.1.0
+
+Ein KI-Agent liest das Wiki und entwirft daraus Quizfragen und Wiki-Artikel, die auf die Prüfung durch eine Person warten.
+
+### Neue Funktionen
+
+- **KI-Agent für Quizfragen.** An einem Katalog liest der KI-Agent das Wiki zu einem Thema oder in ausgewählten Dokumenten und schlägt Fragen vor, jede mit der Stelle, auf der sie beruht. Die Seite des Laufs zeigt jeden Schritt, sobald er passiert, kann den Lauf anhalten und bietet die Vorschläge zur Prüfung an, bevor etwas gespeichert wird. Der Agent liest nur, was die Person im Wiki sehen darf, geteilte Inhalte von Partnern eingeschlossen, und schickt diesen Text an den gewählten KI-Anbieter, Namen von Mitgliedern auf die Initialen gekürzt. Gespeicherte Fragen behalten ihre Quellen; der Frageneditor verlinkt sie, und die KI-Prüfung liest sie mit. Starten lässt er sich mit der neuen Berechtigung „KI-Agent für Fragen nutzen“, die beim Bearbeiten von Katalogen dabei ist, und Administratoren sehen den Verbrauch des Agenten je Monat, Aufgabe und Person unter Monitoring. Betreiber begrenzen jeden Lauf mit `agent.maxTurns`, `agent.maxMinutes`, `agent.readBudgetCharacters` und `agent.readPageCharacters`.
+- **KI-Agent für Wiki-Artikel.** In einem Ordner des Wikis entwirft der KI-Agent aus den Dokumenten des Wikis einen neuen Artikel, an einem Artikel eine neue Fassung. Der Entwurf wartet auf der Seite des Laufs mit Vorschau, Quellen und bei einer neuen Fassung den Änderungen zum jetzigen Text. Dort lässt er sich noch bearbeiten und wird erst nach dem Bestätigen gespeichert. Solche Artikel tragen einen Hinweis, bis jemand sie bearbeitet oder als geprüft markiert. Ein Dokument mit den Schreibregeln der Organisation lässt sich je Lauf wählen, eine Vorauswahl dafür gibt es unter Verwalten → KI. Starten lässt er sich mit der neuen Berechtigung „KI-Agent für das Wiki nutzen“, die beim vollen Zugriff auf das Wiki dabei ist.
+
+### Sicherheit
+
+- **Wiki-Einträge von Partnern behalten ihren Personenkreis.** Wiki-Einträge, die eine Partner-Organisation auf bestimmte Nutzertypen beschränkt, konnten in der Wiki-Suche für alle erscheinen, und über ihre Adresse ließen sie sich öffnen, drucken oder kopieren. Suche und jeder Lesezugriff lassen einen solchen Eintrag jetzt nur den genannten Nutzertypen, und eine Beschränkung auf einem Ordner gilt für alles darin.
+
+### Änderungen
+
+- **KI-Einstellungen an einem Ort.** Schlüssel, Anbieter und Modell der KI stehen unter Verwalten → KI statt auf den Quizseiten, die jetzt dorthin verlinken. Den Schlüssel der Organisation und ihren KI-Prompt festlegen oder entfernen erfordert die neue Berechtigung „KI-Einstellungen der Organisation“, die bei den allgemeinen Einstellungen dabei ist. Wer bisher Kataloge bearbeiten durfte, behält dieses Recht nach dem Update.
+
 ## v26.29.0
 
 Organisationen führen ihre Finanzen in Ember: Konten, Buchungen, Rechnungen und Budgets an einem Ort. Mitglieder beantragen Erstattungen und zahlen ihre Beiträge mit einem Zahlungscode für die Banking-App. Organisationen schließen sich zu Föderationsgruppen zusammen und teilen mit der ganzen Gruppe statt mit jedem Partner einzeln. Ein Fragenkatalog lässt sich live auf dem Beamer spielen, und alle antworten auf dem eigenen Handy.

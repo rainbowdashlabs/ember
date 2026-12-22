@@ -7,6 +7,7 @@ javalin = "7.3.0"
 testcontainers = "2.0.5"
 commonmark = "0.33.0"
 dss = "6.5.1"
+langchain4j = "1.25.0"
 
 [plugins]
 spotless = { id = "com.diffplug.spotless", version = "8.12.0" }
@@ -97,6 +98,11 @@ jsoup = { group = "org.jsoup", name = "jsoup", version = "1.24.1" }
 openai = { group = "com.openai", name = "openai-java", version = "5.0.0" }
 anthropic = { group = "com.anthropic", name = "anthropic-java", version = "3.17.0" }
 google-genai = { group = "com.google.genai", name = "google-genai", version = "2.7.0" }
+langchain4j-core = { group = "dev.langchain4j", name = "langchain4j-core", version.ref = "langchain4j" }
+langchain4j-open-ai = { group = "dev.langchain4j", name = "langchain4j-open-ai", version.ref = "langchain4j" }
+langchain4j-anthropic = { group = "dev.langchain4j", name = "langchain4j-anthropic", version.ref = "langchain4j" }
+langchain4j-gemini = { group = "dev.langchain4j", name = "langchain4j-google-ai-gemini", version.ref = "langchain4j" }
+langchain4j-mistral = { group = "dev.langchain4j", name = "langchain4j-mistral-ai", version.ref = "langchain4j" }
 
 # CSV
 commons-csv = { group = "org.apache.commons", name = "commons-csv", version = "1.14.1" }
@@ -173,6 +179,13 @@ ai = [
     "openai",
     "anthropic",
     "google-genai"
+]
+agent = [
+    "langchain4j-core",
+    "langchain4j-open-ai",
+    "langchain4j-anthropic",
+    "langchain4j-gemini",
+    "langchain4j-mistral"
 ]
 commonmark = [
     "commonmark",

@@ -37,6 +37,7 @@ import maps from './refusals/maps'
 import mail from './refusals/mail'
 import legal from './refusals/legal'
 import feed from './refusals/feed'
+import agent from './refusals/agent'
 import passkeys from './refusals/passkeys'
 import twoFactor from './refusals/twoFactor'
 import quizzes from './refusals/quizzes'
@@ -104,6 +105,7 @@ export default {
     ...mail,
     ...legal,
     ...feed,
+    ...agent,
     ...passkeys,
     ...twoFactor,
     ...quizzes,

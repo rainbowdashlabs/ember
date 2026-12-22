@@ -67,6 +67,7 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -89,6 +90,10 @@ import java.util.stream.Stream;
 @Singleton
 public class KnowledgeBaseFederationService implements FederationServer {
     private static final Logger log = LoggerFactory.getLogger(KnowledgeBaseFederationService.class);
+    /** The user type that travels when the levels above an entry leave no type every one of them names. */
+    static final String NOBODY = "NOBODY";
+    /** How many folders up the restrictions of an entry are gathered, beyond any tree the wiki builds. */
+    private static final int MAX_FOLDER_DEPTH = 64;
 
     private final KnowledgeBaseService knowledgeBaseService;
     private final KbContentService contentService;
@@ -239,7 +244,7 @@ public class KnowledgeBaseFederationService implements FederationServer {
      * at the stations it reached, which is the whole of what a user type means across a share: the type is
      * the reader's, held at their own station.
      */
-    private static boolean mayRead(List<String> userTypes, @Nullable StationUserType readerUserType) {
+    private static boolean mayRead(@Nullable List<String> userTypes, @Nullable StationUserType readerUserType) {
         if (userTypes == null || userTypes.isEmpty()) return true;
         return readerUserType != null && userTypes.contains(readerUserType.name());
     }
@@ -353,32 +358,55 @@ public class KnowledgeBaseFederationService implements FederationServer {
     /**
      * Runs a search across every active partner sharing knowledge-base content.
      *
-     * @param stationId the searching station ID
-     * @param query     the search terms
+     * @param stationId      the searching station ID
+     * @param query          the search terms
+     * @param readerUserType the reader's user type; a match restricted to other types is left out
      * @return the matches of all partners that answered
      */
-    public List<FederatedSearchResult> searchFederatedKb(int stationId, String query) {
+    public List<FederatedSearchResult> searchFederatedKb(
+            int stationId, String query, @Nullable StationUserType readerUserType) {
         if (query == null || query.isBlank()) return List.of();
-        return fanout.fanOut(sharedKbPartners(stationId), partner -> searchPartner(partner, query))
+        return fanout.fanOut(sharedKbPartners(stationId), partner -> searchPartner(partner, query, readerUserType))
                 .items();
     }
 
     /**
-     * Fetches a single knowledge-base file from a federated partner.
+     * Fetches a single knowledge-base file from a federated partner for a reader of this station.
+     *
+     * @param readerUserType the reader's user type at this station, which has to be one the partner's
+     *                       restriction of the file names, if it names any
+     * @throws RefusalResponse when the partner does not share the file with this station, or
+     *                         {@link KnowledgeBaseRefusal#KB_ENTRY_NOT_YOURS_TO_OPEN} when the file is
+     *                         restricted to user types the reader does not have
      */
-    public RemoteKbFile getFederatedKbFile(int localStationId, UUID partnerStationUid, int fileId) {
-        var partner = entityResolver.requireActivePartner(localStationId, partnerStationUid);
-        return transport.get(partner, RemoteKnowledgeBaseRoutes.GET_FILE.at(fileId), RemoteKbFile.class);
+    public RemoteKbFile getFederatedKbFile(
+            int localStationId, UUID partnerStationUid, int fileId, @Nullable StationUserType readerUserType) {
+        var file = fileAt(entityResolver.requireActivePartner(localStationId, partnerStationUid), fileId);
+        if (!mayRead(file.userTypes(), readerUserType)) throw KnowledgeBaseRefusal.KB_ENTRY_NOT_YOURS_TO_OPEN.raise();
+        return file;
+    }
+
+    /**
+     * A partner's file as it answers for it.
+     *
+     * @throws RefusalResponse {@link FederationRefusal#FEDERATION_PARTNER_DID_NOT_ANSWER} for an empty answer
+     */
+    private RemoteKbFile fileAt(FederationPartner partner, int fileId) {
+        RemoteKbFile file = transport.get(partner, RemoteKnowledgeBaseRoutes.GET_FILE.at(fileId), RemoteKbFile.class);
+        if (file == null) throw FederationRefusal.FEDERATION_PARTNER_DID_NOT_ANSWER.raise();
+        return file;
     }
 
     /**
      * What a partner says about one of its files, kept beside a favourite of it so its tile can be
-     * drawn without asking the partner every time.
+     * drawn without asking the partner every time. Only the name and kind are kept, for a member who
+     * opened the file to favourite it, so the reader's user type is not asked; opening it again is.
      *
      * @throws RefusalResponse when the partner does not share the file with this station
      */
     public PartnerEntry describePartnerFile(int stationId, UUID partnerStationUid, int fileId) {
-        return describe(stationId, partnerStationUid, getFederatedKbFile(stationId, partnerStationUid, fileId));
+        var partner = entityResolver.requireActivePartner(stationId, partnerStationUid);
+        return describe(stationId, partnerStationUid, fileAt(partner, fileId));
     }
 
     /** A partner file already fetched, described for keeping beside a favourite of it. */
@@ -424,17 +452,22 @@ public class KnowledgeBaseFederationService implements FederationServer {
      * @param partnerStationUid the partner station UUID
      * @param fileId            the file to render
      * @param generatedBy       the name of the person requesting the export
+     * @param readerUserType    the reader's user type, checked as {@link #getFederatedKbFile} does
      * @return the rendered PDF
-     * @throws RefusalResponse when the file has no written body to render
+     * @throws RefusalResponse when the file has no written body to render or the reader may not open it
      */
     public RenderedPdf renderFederatedKbFilePdf(
-            int localStationId, UUID partnerStationUid, int fileId, String generatedBy)
+            int localStationId,
+            UUID partnerStationUid,
+            int fileId,
+            String generatedBy,
+            @Nullable StationUserType readerUserType)
             throws IOException, InterruptedException {
-        var file = getFederatedKbFile(localStationId, partnerStationUid, fileId);
+        var file = getFederatedKbFile(localStationId, partnerStationUid, fileId, readerUserType);
         if (!KbPdfExportService.isExportable(file.fileType())) {
             throw KnowledgeBaseRefusal.PARTNER_KB_ONLY_WRITTEN_AS_PDF.raise();
         }
-        String content = getFederatedKbFileContent(localStationId, partnerStationUid, fileId);
+        String content = contentAt(entityResolver.requireActivePartner(localStationId, partnerStationUid), fileId);
         var partner = federationRepository
                 .findPartnerByStationAndRemoteUid(localStationId, partnerStationUid)
                 .orElse(null);
@@ -458,14 +491,20 @@ public class KnowledgeBaseFederationService implements FederationServer {
      */
     public RemoteKbFile remoteFileForPartner(FederationPartner partner, int fileId) {
         var file = fileForPartner(partner, fileId);
-        return RemoteKbFile.of(file, stationRepository.requireUid(file.stationId()));
+        return RemoteKbFile.of(
+                file, stationRepository.requireUid(file.stationId()), travellingUserTypes(null, file.id()));
     }
 
     /**
      * Fetches the text content of a knowledge-base file from a federated partner, transparently
-     * handling partners on this instance and on another one.
+     * handling partners on this instance and on another one. The file is asked for first, so a reader
+     * the file is not for gets no text.
+     *
+     * @param readerUserType the reader's user type, checked as {@link #getFederatedKbFile} does
      */
-    public String getFederatedKbFileContent(int localStationId, UUID partnerStationUid, int fileId) {
+    public String getFederatedKbFileContent(
+            int localStationId, UUID partnerStationUid, int fileId, @Nullable StationUserType readerUserType) {
+        getFederatedKbFile(localStationId, partnerStationUid, fileId, readerUserType);
         return contentAt(entityResolver.requireActivePartner(localStationId, partnerStationUid), fileId);
     }
 
@@ -487,11 +526,20 @@ public class KnowledgeBaseFederationService implements FederationServer {
      * @param partnerStationUid the partner station that shares the file
      * @param fileId            the file's number at the partner
      * @param createdBy         the member performing the copy
+     * @param readerUserType    the member's user type, checked as {@link #getFederatedKbFile} does
      * @return the created copy
      */
-    public KbFile copyKbFile(int targetStationId, UUID partnerStationUid, int fileId, int createdBy) {
+    public KbFile copyKbFile(
+            int targetStationId,
+            UUID partnerStationUid,
+            int fileId,
+            int createdBy,
+            @Nullable StationUserType readerUserType) {
         var partner = entityResolver.requireActivePartner(targetStationId, partnerStationUid);
-        var source = transport.get(partner, RemoteKnowledgeBaseRoutes.GET_FILE.at(fileId), RemoteKbFile.class);
+        var source = fileAt(partner, fileId);
+        if (!mayRead(source.userTypes(), readerUserType)) {
+            throw KnowledgeBaseRefusal.KB_ENTRY_NOT_YOURS_TO_OPEN.raise();
+        }
         String content = contentAt(partner, fileId);
         int sourceStationId = partnerStationId(partner);
         var copied = knowledgeBaseService.createMarkdownFile(
@@ -1026,15 +1074,54 @@ public class KnowledgeBaseFederationService implements FederationServer {
      * <p>Only user types travel. A member group and a user tag are one station's own rows with no
      * counterpart at the next, so the receiving station could not apply them.
      *
-     * @return the user types named, or empty when the entry names none and is therefore for everybody
+     * <p>A restriction inherits downwards, as it does at home: a reader has to match the entry and every
+     * folder above it, so the types that travel are those every restricting level names. Levels that name
+     * none leave the set as it is. When no type is left that every level names, {@link #NOBODY} travels,
+     * which no reader's type matches.
+     *
+     * @return the user types named, or empty when no level names any and the entry is therefore for
+     *         everybody
      */
     private List<String> travellingUserTypes(@Nullable Integer folderId, @Nullable Integer fileId) {
+        Set<String> allowed = narrowed(null, ownUserTypes(folderId, fileId));
+        Integer level = fileId != null
+                ? knowledgeBaseService.findFile(fileId).map(KbFile::folderId).orElse(null)
+                : knowledgeBaseService
+                        .findFolder(folderId)
+                        .map(KbFolder::parentId)
+                        .orElse(null);
+        for (int depth = 0; level != null && depth < MAX_FOLDER_DEPTH; depth++) {
+            allowed = narrowed(allowed, ownUserTypes(level, null));
+            level = knowledgeBaseService
+                    .findFolder(level)
+                    .map(KbFolder::parentId)
+                    .orElse(null);
+        }
+        if (allowed == null) return List.of();
+        if (allowed.isEmpty()) return List.of(NOBODY);
+        return allowed.stream().sorted().toList();
+    }
+
+    private Set<String> ownUserTypes(@Nullable Integer folderId, @Nullable Integer fileId) {
         return accessService.findRestrictions(folderId, fileId).stream()
                 .map(KbAccessGrant::userType)
                 .filter(Objects::nonNull)
                 .map(Enum::name)
-                .distinct()
-                .toList();
+                .collect(Collectors.toSet());
+    }
+
+    /**
+     * The types a reader may have after one more level: a level naming none changes nothing, one naming
+     * some keeps only those of them that every level before named as well.
+     *
+     * @param allowed the types so far, or {@code null} while no level restricted
+     */
+    private static @Nullable Set<String> narrowed(@Nullable Set<String> allowed, Set<String> level) {
+        if (level.isEmpty()) return allowed;
+        if (allowed == null) return new HashSet<>(level);
+        var kept = new HashSet<>(allowed);
+        kept.retainAll(level);
+        return kept;
     }
 
     /**
@@ -1055,6 +1142,7 @@ public class KnowledgeBaseFederationService implements FederationServer {
                         result.file().name(),
                         result.file().description() != null ? result.file().description() : "",
                         result.snippet() != null ? result.snippet() : "",
+                        travellingUserTypes(null, result.file().id()),
                         reach.files()
                                 .getOrDefault(
                                         result.file().id(),
@@ -1350,7 +1438,8 @@ public class KnowledgeBaseFederationService implements FederationServer {
     /**
      * Runs a search at one partner, which answers only with what it shares with this station.
      */
-    private List<FederatedSearchResult> searchPartner(FederationPartner partner, String query) {
+    private List<FederatedSearchResult> searchPartner(
+            FederationPartner partner, String query, @Nullable StationUserType readerUserType) {
         int remoteStationId = partnerStationId(partner);
         String stationName = FederationDisplayNames.partnerName(stationRepository, partner, "?");
         String stationUid = partner.partnerStationId().toString();
@@ -1358,6 +1447,8 @@ public class KnowledgeBaseFederationService implements FederationServer {
                 partner, RemoteKnowledgeBaseRoutes.SEARCH_KB.at().query("q", query), RemoteKbSearchResultItem.class);
         var accepted = ReceivedGroups.of(partner.id());
         return results.stream()
+                .filter(Objects::nonNull)
+                .filter(result -> mayRead(result.userTypes(), readerUserType))
                 .map(result -> new FederatedSearchResult(
                         new KbFileSummary(
                                 result.id(),
@@ -1500,11 +1591,15 @@ public class KnowledgeBaseFederationService implements FederationServer {
 
     /**
      * A search match as served to a requesting partner.
+     *
+     * @param userTypes the user types the file and the folders above it are restricted to, for the reading
+     *                  station to apply; {@code null} from a partner on a version that did not send them
      */
     public record RemoteKbSearchResultItem(
             int id,
             String name,
             String description,
             String snippet,
+            @Nullable List<String> userTypes,
             @Nullable List<UUID> viaGroups) {}
 }

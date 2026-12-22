@@ -83,6 +83,7 @@ dependencies {
     implementation(libs.rome)
     implementation(libs.rome.modules)
     implementation(libs.bundles.ai)
+    implementation(libs.bundles.agent)
 
     testRuntimeOnly(libs.junit.platform)
     testImplementation(libs.sadu.testing)

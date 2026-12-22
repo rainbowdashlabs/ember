@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
+import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
@@ -34,6 +35,7 @@ public class QuizCheckService {
     private final QuizCatalogService catalogService;
     private final QuizQuestionService questionService;
     private final QuizQuestionReportRepository reportRepository;
+    private final QuizSourceRefService sources;
     private final AiJobs<QuestionCheckResult> jobs;
 
     @Inject
@@ -42,7 +44,9 @@ public class QuizCheckService {
             QuizCatalogService catalogService,
             QuizQuestionService questionService,
             QuizQuestionReportRepository reportRepository,
+            QuizSourceRefService sources,
             TaskScheduler scheduler) {
+        this.sources = sources;
         this.aiService = aiService;
         this.catalogService = catalogService;
         this.questionService = questionService;
@@ -56,10 +60,11 @@ public class QuizCheckService {
      * @return how many flaws were filed
      * @throws RefusalResponse when the question is not the station's or its type cannot be read by the AI
      */
-    public QuestionCheckResult check(int stationId, int accountId, QuestionCheckRequest request) {
-        var question = QuizAiSupport.ownedQuestion(catalogService, questionService, stationId, request.questionId());
+    public QuestionCheckResult check(StationSession session, QuestionCheckRequest request) {
+        var question =
+                QuizAiSupport.ownedQuestion(catalogService, questionService, session.stationId(), request.questionId());
         return new QuestionCheckResult(
-                question.id(), checkAndFile(stationId, accountId, request.provider(), request.model(), question), null);
+                question.id(), checkAndFile(session, request.provider(), request.model(), question), null);
     }
 
     /**
@@ -69,12 +74,12 @@ public class QuizCheckService {
      * @return the id the results are collected by
      * @throws RefusalResponse when no question is named
      */
-    public String startBatch(int stationId, int accountId, QuestionCheckBatchRequest request) {
+    public String startBatch(StationSession session, QuestionCheckBatchRequest request) {
         var questionIds = request.questionIds() == null ? List.<Integer>of() : List.copyOf(request.questionIds());
         if (questionIds.isEmpty()) throw QuizRefusal.AI_BATCH_NEEDS_QUESTIONS.raise();
-        return jobs.start(stationId, answer -> {
+        return jobs.start(session.stationId(), answer -> {
             for (int questionId : questionIds) {
-                answer.accept(checkOne(stationId, accountId, request, questionId));
+                answer.accept(checkOne(session, request, questionId));
             }
         });
     }
@@ -89,11 +94,11 @@ public class QuizCheckService {
         return new QuestionCheckPollResponse(collected.items(), collected.done());
     }
 
-    private QuestionCheckResult checkOne(
-            int stationId, int accountId, QuestionCheckBatchRequest request, int questionId) {
+    private QuestionCheckResult checkOne(StationSession session, QuestionCheckBatchRequest request, int questionId) {
         try {
-            var question = QuizAiSupport.ownedQuestion(catalogService, questionService, stationId, questionId);
-            int filed = checkAndFile(stationId, accountId, request.provider(), request.model(), question);
+            var question =
+                    QuizAiSupport.ownedQuestion(catalogService, questionService, session.stationId(), questionId);
+            int filed = checkAndFile(session, request.provider(), request.model(), question);
             return new QuestionCheckResult(questionId, filed, null);
         } catch (RefusalResponse e) {
             return new QuestionCheckResult(questionId, 0, e.getMessage());
@@ -104,17 +109,17 @@ public class QuizCheckService {
     }
 
     private int checkAndFile(
-            int stationId, int accountId, @Nullable AiVendor provider, @Nullable String model, QuizQuestion question) {
+            StationSession session, @Nullable AiVendor provider, @Nullable String model, QuizQuestion question) {
         if (!question.quizQuestionType().writtenByAi()) throw QuizRefusal.AI_GENERATION_TYPE_NOT_WRITTEN.raise();
         var catalog = QuizAiSupport.catalogContextOf(catalogService, question);
+        String locale = catalog == null ? "de" : catalog.locale();
         var findings = aiService.checkQuestion(
-                stationId,
-                accountId,
+                session.stationId(),
+                session.accountId(),
                 QuizAiSupport.providerOf(provider),
                 model,
-                QuizQuestionText.describe(question),
+                QuizQuestionText.describe(question) + sourcesOf(session, question, locale),
                 catalog);
-        String locale = catalog == null ? "de" : catalog.locale();
         var notes = findings.stream()
                 .limit(MAX_FINDINGS)
                 .map(finding -> cut(finding.note(locale)))
@@ -122,6 +127,17 @@ public class QuizCheckService {
         reportRepository.replaceAiFindings(question.id(), notes);
         log.info("AI check filed {} findings on question {}", notes.size(), question.id());
         return notes.size();
+    }
+
+    /**
+     * The wiki passages a question rests on, as context for the check: only those of documents the member running
+     * the check may open, so the AI provider gets nothing of the wiki the member could not read; empty without any.
+     */
+    private String sourcesOf(StationSession session, QuizQuestion question, String locale) {
+        String passages = sources.passagesOf(session, question.id());
+        if (passages.isEmpty()) return "";
+        return "\n\n"
+                + aiService.promptTemplate("check_sources", locale).strip().replace("{sources}", passages);
     }
 
     private static String cut(String note) {

@@ -228,6 +228,10 @@ function highlightSnippet(result: (typeof searchResults.value)[number]): string 
                    to="/helpcenter/org/manage/chats" @navigate="close">
         {{ t('sidebar.stationChats') }}
       </SidebarLink>
+      <SidebarLink :icon="['fas', 'brain']" name="help-station-ai-settings"
+                   to="/helpcenter/org/manage/ai" @navigate="close">
+        {{ t('sidebar.stationAi') }}
+      </SidebarLink>
       <SidebarExpandableLink :icon="['fas', 'arrow-right-arrow-left']" name="help-station-federation"
                              to="/helpcenter/org/federate" @navigate="close">
         <template #label>{{ t('helpCenter.federation.sidebarLabel') }}</template>
@@ -259,6 +263,10 @@ function highlightSnippet(result: (typeof searchResults.value)[number]): string 
       <SidebarLink :icon="['fas', 'hard-drive']" name="help-station-storage"
                    to="/helpcenter/org/monitoring/storage" @navigate="close">
         {{ t('sidebar.storage') }}
+      </SidebarLink>
+      <SidebarLink :icon="['fas', 'robot']" name="help-station-agent-usage"
+                   to="/helpcenter/org/monitoring/agent" @navigate="close">
+        {{ t('sidebar.stationAgentUsage') }}
       </SidebarLink>
       <SidebarLink :icon="['fas', 'chart-line']" name="help-station-statistics"
                    to="/helpcenter/org/monitoring/statistics" @navigate="close">

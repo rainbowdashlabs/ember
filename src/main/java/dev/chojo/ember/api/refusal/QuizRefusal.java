@@ -523,7 +523,20 @@ public enum QuizRefusal implements Refusal {
             140, HttpStatus.CONFLICT, "Only a running test takes make-up writers, so nobody was let in"),
 
     /** A test written or read for a member who is neither the reader nor in their care. */
-    QUIZ_NOT_IN_YOUR_CARE(141, HttpStatus.FORBIDDEN, "That member is not in your care");
+    QUIZ_NOT_IN_YOUR_CARE(141, HttpStatus.FORBIDDEN, "That member is not in your care"),
+
+    /**
+     * A source of a question that names neither one document of the station nor one of a partner, has no title or
+     * passage, or comes in greater number or length than a question keeps.
+     */
+    QUIZ_SOURCE_NOT_FITTING(
+            142,
+            HttpStatus.BAD_REQUEST,
+            "A source names one wiki document with its title and a passage of at most 600 characters, and a question"
+                    + " keeps at most 10"),
+
+    /** A source naming a wiki document that is not the station's own. */
+    QUIZ_SOURCE_DOCUMENT_NOT_HERE(143, HttpStatus.NOT_FOUND, "A wiki document a source names is not here");
 
     private final Definition definition;
 

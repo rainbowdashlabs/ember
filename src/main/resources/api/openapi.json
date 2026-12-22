@@ -5794,6 +5794,465 @@
         } ]
       }
     },
+    "/api/v1/agent/conventions/wiki" : {
+      "get" : {
+        "summary" : "The station's default convention document for the wiki writer, as far as the caller may read it",
+        "tags" : [ "AI agent" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConventionResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "summary" : "Set or clear the station's default convention document for the wiki writer",
+        "tags" : [ "AI agent" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConventionResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConventionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agent/questions" : {
+      "post" : {
+        "summary" : "Start the AI agent that proposes questions for a catalog from the wiki",
+        "tags" : [ "AI agent" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentRunResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "Service Unavailable",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuestionAgentRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agent/runs" : {
+      "get" : {
+        "summary" : "List the caller's latest runs of the AI agent",
+        "tags" : [ "AI agent" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AgentRunResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agent/runs/{id}" : {
+      "get" : {
+        "summary" : "Read one of the caller's runs with the steps of its trace",
+        "tags" : [ "AI agent" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentRunDetailResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "after",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/agent/runs/{id}/actions/{position}/confirm" : {
+      "post" : {
+        "summary" : "Carry out a change the AI agent asked for in one of the caller's runs",
+        "tags" : [ "AI agent" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentActionResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "position",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AgentActionConfirmation"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agent/runs/{id}/actions/{position}/reject" : {
+      "post" : {
+        "summary" : "Turn down a change the AI agent asked for in one of the caller's runs",
+        "tags" : [ "AI agent" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentActionResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "position",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/agent/runs/{id}/stop" : {
+      "post" : {
+        "summary" : "Stop one of the caller's runs at its next step",
+        "tags" : [ "AI agent" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentRunResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/agent/usage" : {
+      "get" : {
+        "summary" : "What the AI agent used at the station in its latest months, per kind of task and member",
+        "tags" : [ "AI agent" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AgentUsage"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agent/wiki" : {
+      "post" : {
+        "summary" : "Start the AI agent that drafts a wiki article, new or as an update of one",
+        "tags" : [ "AI agent" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentRunResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "Service Unavailable",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WikiAgentRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai/batch-convert/{catalogId}" : {
       "post" : {
         "summary" : "Rewrite the given questions of a catalog as another question type and save them",
@@ -44968,6 +45427,16 @@
         }
       }
     },
+    "/api/v1/kb/files/{id}/checked" : {
+      "post" : {
+        "summary" : "Mark an article the AI agent wrote as checked by a person",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/kb/files/{id}/content" : {
       "get" : {
         "responses" : {
@@ -60815,6 +61284,43 @@
         }
       }
     },
+    "/api/v1/quiz/questions/{id}/sources" : {
+      "get" : {
+        "summary" : "The wiki passages a question rests on, as far as the caller may open their documents",
+        "tags" : [ "Quiz" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionSources"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/quiz/reports/{id}" : {
       "delete" : {
         "responses" : {
@@ -70533,6 +71039,183 @@
         },
         "required" : [ "emailPending", "emailSending", "emailSentToday", "emailFailed", "emailSent", "mailProviderBlocks", "totalAccounts", "totalStations", "totalClusters", "totalMembers", "activeSessions", "pendingApplications", "sessionsThisMonth", "totalInventoryItems", "totalEvents", "totalAttendanceSessions", "totalAttendanceEntries", "totalProfileFields", "totalGroups", "accountsVerified", "accountsUnverified", "stationsSetupComplete", "stationsSetupPending", "accountsWith2fa", "eventsUpcoming", "totalEventRegistrations", "window", "emailByDay", "emailByStatus", "signUpsByDay", "topStationsByMembers", "activeByDay", "growth", "attendanceByMonth", "federation", "peopleByType" ]
       },
+      "AgentActionConfirmation" : {
+        "type" : "object",
+        "properties" : {
+          "payload" : { }
+        }
+      },
+      "AgentActionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tool" : {
+            "type" : "string"
+          },
+          "payload" : { },
+          "state" : {
+            "$ref" : "#/components/schemas/AgentActionState"
+          },
+          "result" : { },
+          "decidedAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "position", "tool", "payload", "state", "result", "decidedAt" ]
+      },
+      "AgentActionState" : {
+        "type" : "string",
+        "enum" : [ "PENDING", "CONFIRMED", "REJECTED" ]
+      },
+      "AgentLimit" : {
+        "type" : "string",
+        "enum" : [ "TURNS", "TIME", "READING" ]
+      },
+      "AgentRunDetailResponse" : {
+        "type" : "object",
+        "properties" : {
+          "run" : {
+            "$ref" : "#/components/schemas/AgentRunResponse"
+          },
+          "input" : { },
+          "steps" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AgentStepResponse"
+            }
+          },
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AgentActionResponse"
+            }
+          }
+        },
+        "required" : [ "run", "input", "steps", "actions" ]
+      },
+      "AgentRunResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "toolset" : {
+            "$ref" : "#/components/schemas/AgentToolset"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/AgentRunStatus"
+          },
+          "limits" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AgentLimit"
+            }
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "vendor" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : "string"
+          },
+          "inputTokens" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "outputTokens" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "finishedAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "id", "toolset", "status", "limits", "summary", "vendor", "model", "inputTokens", "outputTokens", "startedAt", "finishedAt" ]
+      },
+      "AgentRunStatus" : {
+        "type" : "string",
+        "enum" : [ "RUNNING", "FINISHED", "STOPPED", "CUT_SHORT", "FAILED", "BROKEN_OFF" ]
+      },
+      "AgentStepKind" : {
+        "type" : "string",
+        "enum" : [ "THOUGHT", "TOOL_CALL", "TOOL_RESULT", "PROPOSAL", "PENDING_ACTION", "ERROR" ]
+      },
+      "AgentStepResponse" : {
+        "type" : "object",
+        "properties" : {
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/AgentStepKind"
+          },
+          "tool" : {
+            "type" : [ "string", "null" ]
+          },
+          "details" : { },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "position", "kind", "tool", "details", "createdAt" ]
+      },
+      "AgentToolset" : {
+        "type" : "string",
+        "enum" : [ "QUESTIONS", "WIKI" ]
+      },
+      "AgentUsage" : {
+        "type" : "object",
+        "properties" : {
+          "month" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "toolset" : {
+            "$ref" : "#/components/schemas/AgentToolset"
+          },
+          "memberId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "memberName" : {
+            "type" : [ "string", "null" ]
+          },
+          "runs" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "inputTokens" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "outputTokens" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "month", "toolset", "memberId", "memberName", "runs", "inputTokens", "outputTokens" ]
+      },
       "AgreementSigner" : {
         "type" : "object",
         "properties" : {
@@ -77194,6 +77877,26 @@
             "type" : "string"
           }
         }
+      },
+      "ConventionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "ref" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "ConventionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "ref" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "ref", "title" ]
       },
       "ConversationKind" : {
         "type" : "string",
@@ -93713,9 +94416,12 @@
           "containerId" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "aiGenerated" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "stationId", "folderId", "name", "description", "fileType", "mimeType", "fileSize", "iconUrl", "youtubeUrl", "linkUrl", "position", "createdBy", "createdAt", "updatedAt", "sourceFileId", "sourceStationId", "restrictionMode", "restricted", "conversionStatus", "contentMode", "containerId" ]
+        "required" : [ "id", "stationId", "folderId", "name", "description", "fileType", "mimeType", "fileSize", "iconUrl", "youtubeUrl", "linkUrl", "position", "createdBy", "createdAt", "updatedAt", "sourceFileId", "sourceStationId", "restrictionMode", "restricted", "conversionStatus", "contentMode", "containerId", "aiGenerated" ]
       },
       "KbFileSummary" : {
         "type" : "object",
@@ -105103,6 +105809,62 @@
           }
         }
       },
+      "QuestionAgentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "catalogId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "categoryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "topic" : {
+            "type" : [ "string", "null" ]
+          },
+          "documents" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "count" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "difficultyMin" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "difficultyMax" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "types" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/QuizQuestionType"
+            }
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "generalKnowledge" : {
+            "type" : "boolean"
+          },
+          "vendor" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
       "QuestionAnswerCount" : {
         "type" : "object",
         "properties" : {
@@ -105402,6 +106164,22 @@
           }
         },
         "required" : [ "questionId", "difficulty", "failure" ]
+      },
+      "QuestionSources" : {
+        "type" : "object",
+        "properties" : {
+          "sources" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuizSourceRef"
+            }
+          },
+          "hidden" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "sources", "hidden" ]
       },
       "QuestionStatistics" : {
         "type" : "object",
@@ -106097,6 +106875,12 @@
           },
           "explanation" : {
             "type" : [ "string", "null" ]
+          },
+          "sources" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/QuizSourceRef"
+            }
           }
         }
       },
@@ -106324,6 +107108,37 @@
             "trueFalse" : "#/components/schemas/SheetTrueFalse"
           }
         }
+      },
+      "QuizSourceRef" : {
+        "type" : "object",
+        "properties" : {
+          "fileId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "partnerStationUid" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "partnerFileId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "stationName" : {
+            "type" : [ "string", "null" ]
+          },
+          "excerpt" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "fileId", "partnerStationUid", "partnerFileId", "title", "version", "stationName", "excerpt" ]
       },
       "QuizSourceRequest" : {
         "type" : "object",
@@ -108275,9 +109090,15 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "userTypes" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "id", "stationUid", "name", "description", "fileType", "mimeType", "fileSize", "youtubeUrl", "linkUrl", "createdAt", "updatedAt", "conversionStatus" ]
+        "required" : [ "id", "stationUid", "name", "description", "fileType", "mimeType", "fileSize", "youtubeUrl", "linkUrl", "createdAt", "updatedAt", "conversionStatus", "userTypes" ]
       },
       "RemoteKind" : {
         "type" : "object",
@@ -115076,7 +115897,7 @@
       },
       "StationPermission" : {
         "type" : "string",
-        "enum" : [ "USER", "LOGIN", "ATTENDANCE_READ", "ATTENDANCE_EDIT", "ATTENDANCE_CONFIGURE", "ATTENDANCE_EXPORT", "ATTENDANCE_MANAGER", "INVENTORY_CREATE_EXTERNAL", "INVENTORY_CREATE_INTERNAL", "INVENTORY_READ", "INVENTORY_CREATE", "INVENTORY_MOVEMENTS", "INVENTORY_PROCUREMENT", "INVENTORY_CHECK", "INVENTORY_LENDING_REQUEST", "INVENTORY_LENDING_MANAGER", "INVENTORY_EDIT", "INVENTORY_ASSIGN", "INVENTORY_STORAGE", "INVENTORY_MANAGER", "EVENT_MANAGE_TEMPLATE", "EVENT_MANAGE_CATEGORY", "EVENT_INTERNAL", "EVENT_REGISTRATION", "EVENT_EDIT", "EVENTS_FEDERATE", "EVENT_CALENDAR_FEEDS", "EVENT_MANAGER", "DOCUMENT_READ", "DOCUMENT_READ_MEMBER", "DOCUMENT_EDIT", "DOCUMENT_EDIT_MEMBER", "DOCUMENT_TEMPLATE_EDIT", "DOCUMENT_SIGN_OTHERS", "DOCUMENT_MANAGER", "MEMBER_LIST", "MEMBER_READ", "MEMBER_NOTES", "MEMBER_GUARDIAN", "MEMBER_CHANGES", "MEMBER_MANAGE_GROUP", "MEMBER_MANAGE_TAGS", "MEMBER_SELF_UPLOAD", "MEMBER_EDIT", "MEMBER_FIELDS", "MEMBER_EXPORT", "MEMBER_MANAGER", "WAITLIST_READ", "WAITLIST_ADD", "WAITLIST_EDIT", "WAITLIST_MANAGER", "NEWS_EDIT", "NEWS_FEDERATE", "NEWS_MANAGER", "POLL_VIEW_RESULTS", "POLL_CREATE", "POLL_MANAGER", "LOST_AND_FOUND_CREATE", "LOST_AND_FOUND_MANAGE", "LOST_AND_FOUND_MANAGER", "CHECKLIST_READ", "CHECKLIST_MANAGE", "CHECKLIST_MANAGER", "TEST_CATALOG_VIEW", "TEST_CATALOG_EDIT", "QUIZ_LIVE_HOST", "TEST_CONFIGURE", "TEST_RESULT_READ", "TEST_REVIEW", "TEST_CATALOG_SHARE", "TEST_MANAGER", "PROTOCOL_TESTER", "PROTOCOL_CREATE", "PROTOCOL_CONFIGURE", "PROTOCOL_SHARE", "PROTOCOL_MANAGER", "BOARD_USE", "BOARD_EDIT", "BOARD_FEDERATE", "BOARD_MANAGER", "PAGE_EDIT", "PAGE_FORMS_VIEW", "PAGE_POLLS_VIEW", "PAGE_MANAGER", "FINANCE_REIMBURSE", "FINANCE_BUDGET_READ", "FINANCE_MANAGER", "PROCEDURE_READ", "PROCEDURE_EDIT", "PROCEDURE_MANAGER", "KNOWLEDGE_EDIT", "KNOWLEDGE_FEDERATE", "KNOWLEDGE_MANAGER", "MESSAGE_CHAT_EDIT", "MESSAGE_CHAT_MODERATE", "MESSAGE_CHAT_MANAGE", "STATION_LOOK_AND_FEEL", "STATION_GENERAL", "STATION_MAIL", "STATION_FEDERATION", "STATION_MODULES", "STATION_IMPORT_EXPORT", "STATION_STATISTICS", "STATION_MANAGER", "STATION_ADMINISTRATOR" ]
+        "enum" : [ "USER", "LOGIN", "ATTENDANCE_READ", "ATTENDANCE_EDIT", "ATTENDANCE_CONFIGURE", "ATTENDANCE_EXPORT", "ATTENDANCE_MANAGER", "INVENTORY_CREATE_EXTERNAL", "INVENTORY_CREATE_INTERNAL", "INVENTORY_READ", "INVENTORY_CREATE", "INVENTORY_MOVEMENTS", "INVENTORY_PROCUREMENT", "INVENTORY_CHECK", "INVENTORY_LENDING_REQUEST", "INVENTORY_LENDING_MANAGER", "INVENTORY_EDIT", "INVENTORY_ASSIGN", "INVENTORY_STORAGE", "INVENTORY_MANAGER", "EVENT_MANAGE_TEMPLATE", "EVENT_MANAGE_CATEGORY", "EVENT_INTERNAL", "EVENT_REGISTRATION", "EVENT_EDIT", "EVENTS_FEDERATE", "EVENT_CALENDAR_FEEDS", "EVENT_MANAGER", "DOCUMENT_READ", "DOCUMENT_READ_MEMBER", "DOCUMENT_EDIT", "DOCUMENT_EDIT_MEMBER", "DOCUMENT_TEMPLATE_EDIT", "DOCUMENT_SIGN_OTHERS", "DOCUMENT_MANAGER", "MEMBER_LIST", "MEMBER_READ", "MEMBER_NOTES", "MEMBER_GUARDIAN", "MEMBER_CHANGES", "MEMBER_MANAGE_GROUP", "MEMBER_MANAGE_TAGS", "MEMBER_SELF_UPLOAD", "MEMBER_EDIT", "MEMBER_FIELDS", "MEMBER_EXPORT", "MEMBER_MANAGER", "WAITLIST_READ", "WAITLIST_ADD", "WAITLIST_EDIT", "WAITLIST_MANAGER", "NEWS_EDIT", "NEWS_FEDERATE", "NEWS_MANAGER", "POLL_VIEW_RESULTS", "POLL_CREATE", "POLL_MANAGER", "LOST_AND_FOUND_CREATE", "LOST_AND_FOUND_MANAGE", "LOST_AND_FOUND_MANAGER", "CHECKLIST_READ", "CHECKLIST_MANAGE", "CHECKLIST_MANAGER", "TEST_CATALOG_VIEW", "AI_AGENT_QUESTIONS", "TEST_CATALOG_EDIT", "QUIZ_LIVE_HOST", "TEST_CONFIGURE", "TEST_RESULT_READ", "TEST_REVIEW", "TEST_CATALOG_SHARE", "TEST_MANAGER", "PROTOCOL_TESTER", "PROTOCOL_CREATE", "PROTOCOL_CONFIGURE", "PROTOCOL_SHARE", "PROTOCOL_MANAGER", "BOARD_USE", "BOARD_EDIT", "BOARD_FEDERATE", "BOARD_MANAGER", "PAGE_EDIT", "PAGE_FORMS_VIEW", "PAGE_POLLS_VIEW", "PAGE_MANAGER", "FINANCE_REIMBURSE", "FINANCE_BUDGET_READ", "FINANCE_MANAGER", "PROCEDURE_READ", "PROCEDURE_EDIT", "PROCEDURE_MANAGER", "KNOWLEDGE_EDIT", "KNOWLEDGE_FEDERATE", "AI_AGENT_WIKI", "KNOWLEDGE_MANAGER", "MESSAGE_CHAT_EDIT", "MESSAGE_CHAT_MODERATE", "MESSAGE_CHAT_MANAGE", "STATION_LOOK_AND_FEEL", "STATION_AI", "STATION_GENERAL", "STATION_MAIL", "STATION_FEDERATION", "STATION_MODULES", "STATION_IMPORT_EXPORT", "STATION_STATISTICS", "STATION_MANAGER", "STATION_ADMINISTRATOR" ]
       },
       "StationPermissionsRequest" : {
         "type" : "object",
@@ -119704,6 +120525,44 @@
       "WhenFull" : {
         "type" : "string",
         "enum" : [ "QUEUE", "OVER_LIMIT" ]
+      },
+      "WikiAgentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "topic" : {
+            "type" : [ "string", "null" ]
+          },
+          "documents" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "folderId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "fileId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "convention" : {
+            "type" : [ "string", "null" ]
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "vendor" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          }
+        }
       },
       "WikiAudienceRequest" : {
         "type" : "object",

@@ -1,0 +1,6 @@
+start=Write {count} questions for the catalog "{catalog}".
+topic=Topic: {topic}
+documents=Read these wiki documents first:
+note=Note of the person giving the task: {note}
+wiki_only=Write no question without a fitting passage in the wiki. When the wiki has nothing on the topic, state that in finish and propose fewer questions.
+general=When the wiki has nothing on the topic, you may write questions from general knowledge, with empty sources. State that in finish.

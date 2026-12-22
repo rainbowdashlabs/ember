@@ -170,7 +170,12 @@ public final class TaskScheduler {
         }
     }
 
-    boolean isStopping() {
+    /**
+     * Whether the scheduler is shutting down, so running work that fails now was most likely interrupted by it.
+     *
+     * @return {@code true} once {@link #stop} was called
+     */
+    public boolean isStopping() {
         return stopping;
     }
 

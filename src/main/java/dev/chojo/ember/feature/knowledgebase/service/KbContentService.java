@@ -217,8 +217,27 @@ public class KbContentService {
         repository.storeTextContent(fileId, newContent);
         int nextVersion = repository.getNextVersion(fileId);
         repository.createVersion(fileId, patch, false, nextVersion, updatedBy);
+        repository.setAiGenerated(fileId, false);
         searchService.reindex(fileId, newContent);
         log.info("KB file {} content updated to version {} by member {}", fileId, nextVersion, updatedBy);
+    }
+
+    /**
+     * Marks an article the AI agent wrote or just changed, until a person edits it or marks it as checked.
+     *
+     * @return whether the article exists
+     */
+    public boolean markAiGenerated(int fileId) {
+        return repository.setAiGenerated(fileId, true);
+    }
+
+    /**
+     * Takes the AI mark from an article once a person has checked it.
+     *
+     * @return whether the article exists
+     */
+    public boolean markChecked(int fileId) {
+        return repository.setAiGenerated(fileId, false);
     }
 
     /**
@@ -311,6 +330,15 @@ public class KbContentService {
      */
     public List<KbFileVersion> findVersions(int fileId) {
         return repository.findVersions(fileId);
+    }
+
+    /**
+     * The number of a file's newest version.
+     *
+     * @return the number, or empty for a file without versions
+     */
+    public Optional<Integer> currentVersion(int fileId) {
+        return repository.findCurrentVersionNumber(fileId);
     }
 
     /**

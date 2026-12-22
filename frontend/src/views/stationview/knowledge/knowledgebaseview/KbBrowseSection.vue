@@ -55,6 +55,7 @@ const emit = defineEmits<{
 
             <div v-if="canManage" class="flex flex-wrap items-center gap-2 mb-4">
                 <KbCreateMenu
+                    :folder-id="currentFolder?.id ?? null"
                     @create-folder="emit('createFolder')"
                     @create-markdown="emit('createMarkdown')"
                     @upload="emit('upload')"

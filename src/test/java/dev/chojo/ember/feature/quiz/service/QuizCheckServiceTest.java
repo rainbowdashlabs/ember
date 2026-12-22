@@ -5,6 +5,8 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
+import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
@@ -49,7 +51,8 @@ import static org.mockito.Mockito.when;
  */
 class QuizCheckServiceTest {
     private static final int STATION = 4;
-    private static final int ACCOUNT = 9;
+    private static final int ACCOUNT = TestSessions.ACCOUNT_ID;
+    private static final StationSession SESSION = StationSession.of(TestSessions.member(STATION));
     private static final int CATALOG = 30;
 
     private final AiService ai = mock(AiService.class);
@@ -57,11 +60,13 @@ class QuizCheckServiceTest {
     private final QuizQuestionService questions = mock(QuizQuestionService.class);
     private final QuizQuestionReportRepository reports = mock(QuizQuestionReportRepository.class);
     private final TaskScheduler scheduler = mock(TaskScheduler.class);
-    private final QuizCheckService service = new QuizCheckService(ai, catalogs, questions, reports, scheduler);
+    private final QuizSourceRefService sources = mock(QuizSourceRefService.class);
+    private final QuizCheckService service = new QuizCheckService(ai, catalogs, questions, reports, sources, scheduler);
     private final AiCatalogContext context = new AiCatalogContext("Grundwissen", "", DifficultyRange.level(4), "de");
 
     @BeforeEach
     void stationOwnsTheCatalog() {
+        when(sources.passagesOf(any(), anyInt())).thenReturn("");
         var catalog = mock(QuizCatalog.class);
         when(catalog.stationId()).thenReturn(STATION);
         when(catalog.metadata()).thenReturn(CatalogMetadata.none());
@@ -103,7 +108,7 @@ class QuizCheckServiceTest {
                         new QuizFinding(QuizFinding.Kind.FACTUAL_ERROR, "15 Meter, nicht 20."),
                         new QuizFinding(QuizFinding.Kind.UNCLEAR, "Welcher Schlauch?")));
 
-        var result = service.check(STATION, ACCOUNT, new QuestionCheckRequest(7, AiVendor.CLAUDE, null));
+        var result = service.check(SESSION, new QuestionCheckRequest(7, AiVendor.CLAUDE, null));
 
         assertEquals(new QuestionCheckResult(7, 2, null), result);
         verify(reports)
@@ -121,8 +126,7 @@ class QuizCheckServiceTest {
 
         assertEquals(
                 10,
-                service.check(STATION, ACCOUNT, new QuestionCheckRequest(7, null, null))
-                        .findings());
+                service.check(SESSION, new QuestionCheckRequest(7, null, null)).findings());
         verify(reports)
                 .replaceAiFindings(
                         eq(7),
@@ -132,14 +136,33 @@ class QuizCheckServiceTest {
     }
 
     @Test
+    void theWikiPassagesAQuestionRestsOnAreCheckedWithIt() {
+        when(questions.findQuestion(7)).thenReturn(Optional.of(question(7, QuizQuestionType.FREE_ANSWER)));
+        when(sources.passagesOf(SESSION, 7)).thenReturn("- Schläuche: \"Ein C-Schlauch ist 15 Meter lang.\"");
+        when(ai.promptTemplate("check_sources", "de")).thenReturn("Stellen:\n{sources}\n");
+        when(ai.checkQuestion(anyInt(), anyInt(), any(), any(), anyString(), any()))
+                .thenReturn(List.of());
+
+        service.check(SESSION, new QuestionCheckRequest(7, AiVendor.CLAUDE, null));
+
+        verify(ai)
+                .checkQuestion(
+                        eq(STATION),
+                        eq(ACCOUNT),
+                        eq(AiVendor.CLAUDE),
+                        any(),
+                        contains("Stellen:\n- Schläuche: \"Ein C-Schlauch ist 15 Meter lang.\""),
+                        eq(context));
+    }
+
+    @Test
     void aFailingProviderLeavesTheFormerFindings() {
         when(questions.findQuestion(7)).thenReturn(Optional.of(question(7, QuizQuestionType.FREE_ANSWER)));
         when(ai.checkQuestion(anyInt(), anyInt(), any(), any(), anyString(), any()))
                 .thenThrow(new IllegalStateException("offline"));
 
         assertThrows(
-                IllegalStateException.class,
-                () -> service.check(STATION, ACCOUNT, new QuestionCheckRequest(7, null, null)));
+                IllegalStateException.class, () -> service.check(SESSION, new QuestionCheckRequest(7, null, null)));
         verify(reports, never()).replaceAiFindings(anyInt(), any());
     }
 
@@ -147,8 +170,7 @@ class QuizCheckServiceTest {
     void aPictureQuestionIsRefusedBeforeTheProviderIsAsked() {
         when(questions.findQuestion(8)).thenReturn(Optional.of(question(8, QuizQuestionType.IMAGE_MATCH)));
 
-        assertThrows(
-                RefusalResponse.class, () -> service.check(STATION, ACCOUNT, new QuestionCheckRequest(8, null, null)));
+        assertThrows(RefusalResponse.class, () -> service.check(SESSION, new QuestionCheckRequest(8, null, null)));
         verifyNoInteractions(ai);
         verify(reports, never()).replaceAiFindings(anyInt(), any());
     }
@@ -159,7 +181,7 @@ class QuizCheckServiceTest {
         when(ai.checkQuestion(anyInt(), anyInt(), any(), any(), anyString(), any()))
                 .thenReturn(List.of());
 
-        String job = service.startBatch(STATION, ACCOUNT, new QuestionCheckBatchRequest(List.of(7, 404), null, null));
+        String job = service.startBatch(SESSION, new QuestionCheckBatchRequest(List.of(7, 404), null, null));
 
         var polled = service.poll(STATION, job);
         assertTrue(polled.done());
@@ -167,6 +189,6 @@ class QuizCheckServiceTest {
         assertNotNull(polled.results().get(1).failure());
         assertThrows(
                 RefusalResponse.class,
-                () -> service.startBatch(STATION, ACCOUNT, new QuestionCheckBatchRequest(List.of(), null, null)));
+                () -> service.startBatch(SESSION, new QuestionCheckBatchRequest(List.of(), null, null)));
     }
 }

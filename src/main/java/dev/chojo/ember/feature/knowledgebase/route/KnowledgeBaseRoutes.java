@@ -93,7 +93,6 @@ public class KnowledgeBaseRoutes implements Routes {
 
     private final KnowledgeBaseService service;
     private final KbContentService contentService;
-    private final KbSearchService searchService;
     private final KbAccessService accessService;
     private final KbPresentationService presentationService;
     private final KbAuthorNameService authorNameService;
@@ -111,7 +110,6 @@ public class KnowledgeBaseRoutes implements Routes {
     public KnowledgeBaseRoutes(
             KnowledgeBaseService service,
             KbContentService contentService,
-            KbSearchService searchService,
             KbAccessService accessService,
             KbPresentationService presentationService,
             KbAuthorNameService authorNameService,
@@ -129,7 +127,6 @@ public class KnowledgeBaseRoutes implements Routes {
         this.bulkService = bulkService;
         this.service = service;
         this.contentService = contentService;
-        this.searchService = searchService;
         this.accessService = accessService;
         this.presentationService = presentationService;
         this.authorNameService = authorNameService;
@@ -308,6 +305,11 @@ public class KnowledgeBaseRoutes implements Routes {
                 this::updateMarkdownContent,
                 StationPermission.KNOWLEDGE_EDIT,
                 StationModule.KNOWLEDGE_BASE);
+        routes.post(
+                prefix + "/kb/files/{id}/checked",
+                this::markChecked,
+                StationPermission.KNOWLEDGE_EDIT,
+                StationModule.KNOWLEDGE_BASE);
         routes.get(
                 prefix + "/kb/files/{id}/blocks",
                 this::getBlocks,
@@ -401,19 +403,7 @@ public class KnowledgeBaseRoutes implements Routes {
     private void listFolders(Context ctx) {
         var session = StationSession.from(ctx);
         Integer parentId = optionalFolderId(ctx, "parentId");
-        var folders = service.findFolders(session.stationId(), parentId);
-        var levels = accessService.childLevels(
-                KbGuards.accessOf(ctx, accessService),
-                parentId,
-                folders.stream()
-                        .map(folder -> new KbAccessService.ChildNode(folder.id(), folder.restrictionMode()))
-                        .toList(),
-                List.of());
-        ctx.json(folders.stream()
-                .filter(folder -> levels.folders()
-                        .getOrDefault(folder.id(), KbAccessLevel.NONE)
-                        .covers(KbAccessLevel.READ))
-                .toList());
+        ctx.json(browseService.readableFolders(session.stationId(), parentId, KbGuards.accessOf(ctx, accessService)));
     }
 
     /**
@@ -787,14 +777,9 @@ public class KnowledgeBaseRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = KbFileSummary[].class)))
     private void listFiles(Context ctx) {
         var session = StationSession.from(ctx);
-        var files = service.findFiles(session.stationId(), optionalFolderId(ctx, "folderId"));
-        var readable = accessService.readableFiles(
-                KbGuards.accessOf(ctx, accessService),
-                files.stream().map(KbAccessService.FileNode::of).toList());
-        ctx.json(files.stream()
-                .filter(file -> readable.contains(file.id()))
-                .map(KbFileSummary::of)
-                .toList());
+        var files = browseService.readableFiles(
+                session.stationId(), optionalFolderId(ctx, "folderId"), KbGuards.accessOf(ctx, accessService));
+        ctx.json(files.stream().map(KbFileSummary::of).toList());
     }
 
     @OpenApi(
@@ -1096,6 +1081,20 @@ public class KnowledgeBaseRoutes implements Routes {
         ctx.status(204);
     }
 
+    /** Takes the AI mark from an article the agent wrote, once a person with write access has checked it. */
+    @OpenApi(
+            path = "/api/v1/kb/files/{id}/checked",
+            methods = HttpMethod.POST,
+            summary = "Mark an article the AI agent wrote as checked by a person",
+            responses = @OpenApiResponse(status = "204"))
+    private void markChecked(Context ctx) {
+        int id = pathInt(ctx, "id");
+        requireOwnedFile(ctx, service, id);
+        requireLevel(ctx, accessService, null, id, KbAccessLevel.WRITE);
+        contentService.markChecked(id);
+        ctx.status(204);
+    }
+
     /**
      * The blocks a rich article is built from. Reading them needs only read access to the article,
      * because they are the article: the stored text is a projection of them.
@@ -1344,40 +1343,23 @@ public class KnowledgeBaseRoutes implements Routes {
             return;
         }
 
-        var access = KbGuards.accessOf(ctx, accessService);
-        var hits = searchService.searchWithSnippets(session.stationId(), query);
-        var readable = accessService.readableFiles(
-                access,
-                hits.stream().map(r -> KbAccessService.FileNode.of(r.file())).toList());
-        var visible = hits.stream()
-                .filter(r -> readable.contains(r.file().id()))
-                .limit(KbSearchService.RESULT_LIMIT)
-                .toList();
-        var folderPaths = service.findFolderPaths(visible.stream()
-                .map(r -> r.file().folderId())
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList());
-
-        var localResults = visible.stream()
-                .map(r -> new SearchResultResponse(
-                        r.file(),
-                        r.snippet(),
-                        folderPaths.getOrDefault(r.file().folderId(), "/"),
-                        null,
-                        null,
-                        List.of()))
+        var localResults = browseService
+                .readableHits(
+                        session.stationId(), query, KbGuards.accessOf(ctx, accessService), KbSearchService.RESULT_LIMIT)
+                .stream()
+                .map(hit ->
+                        new SearchResultResponse(hit.file(), hit.snippet(), hit.folderPath(), null, null, List.of()))
                 .toList();
 
         var all = new ArrayList<>(localResults);
         if (federated) {
-            all.addAll(searchFederated(session.stationId(), query));
+            all.addAll(searchFederated(session, query));
         }
         ctx.json(all);
     }
 
-    private List<SearchResultResponse> searchFederated(int stationId, String query) {
-        return federationService.searchFederatedKb(stationId, query).stream()
+    private List<SearchResultResponse> searchFederated(StationSession session, String query) {
+        return federationService.searchFederatedKb(session.stationId(), query, session.userType()).stream()
                 .map(r -> new SearchResultResponse(
                         r.file().toKbFile(), r.snippet(), "", r.stationName(), r.stationUid(), r.viaGroups()))
                 .toList();
