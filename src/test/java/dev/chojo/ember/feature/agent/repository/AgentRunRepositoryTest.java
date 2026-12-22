@@ -9,6 +9,7 @@ import dev.chojo.ember.feature.agent.entity.AgentLimit;
 import dev.chojo.ember.feature.agent.entity.AgentRunStatus;
 import dev.chojo.ember.feature.agent.entity.AgentStepKind;
 import dev.chojo.ember.feature.agent.entity.AgentToolset;
+import dev.chojo.ember.feature.agent.entity.AgentUsage;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -173,6 +174,70 @@ class AgentRunRepositoryTest extends RepositoryTestBase {
         assertEquals(1, usage.getFirst().runs());
         assertEquals(150, usage.getFirst().inputTokens());
         assertEquals(25, usage.getFirst().outputTokens());
+        assertEquals(AgentToolset.QUESTIONS, usage.getFirst().toolset());
+        assertEquals(member.id(), usage.getFirst().memberId());
+        assertEquals("Agent Zähler", usage.getFirst().memberName());
+    }
+
+    @Test
+    void aMemberWhoLeftKeepsTheNameFrozenOnLeaving() {
+        var otherStation = stationRepo.create("AgentUsageLeftStation");
+        var member = stationMemberRepo.create(
+                otherStation.id(),
+                accountRepo
+                        .create("agent-usage-left@test.com", "Alte", "Person")
+                        .id());
+        int id = repository
+                .insert(
+                        otherStation.id(),
+                        member.id(),
+                        AgentToolset.QUESTIONS,
+                        Json.MAPPER.createObjectNode(),
+                        AiVendor.GEMINI,
+                        "g")
+                .orElseThrow()
+                .id();
+        repository.finish(id, AgentRunStatus.FINISHED, Set.of(), "");
+
+        query("UPDATE station_member SET account_id = NULL, display_name = 'Ehemalige Person' WHERE id = :id;")
+                .single(call().bind("id", member.id()))
+                .update();
+
+        assertEquals(
+                "Ehemalige Person",
+                repository.usage(otherStation.id(), 12).getFirst().memberName());
+    }
+
+    @Test
+    void usageIsKeptPerKindOfTaskAndMemberAndOutlivesTheMember() {
+        var otherStation = stationRepo.create("AgentUsageSplitStation");
+        var first = stationMemberRepo.create(
+                otherStation.id(),
+                accountRepo.create("agent-usage-a@test.com", "Erste", "Person").id());
+        var second = stationMemberRepo.create(
+                otherStation.id(),
+                accountRepo.create("agent-usage-b@test.com", "Zweite", "Person").id());
+        for (var member : List.of(first, second)) {
+            int id = repository
+                    .insert(
+                            otherStation.id(),
+                            member.id(),
+                            AgentToolset.WIKI,
+                            Json.MAPPER.createObjectNode(),
+                            AiVendor.GEMINI,
+                            "g")
+                    .orElseThrow()
+                    .id();
+            repository.addUsage(id, 10, 1);
+            repository.finish(id, AgentRunStatus.FINISHED, Set.of(), "");
+        }
+
+        stationMemberRepo.delete(second.id());
+
+        var usage = repository.usage(otherStation.id(), 12);
+        assertEquals(2, usage.size());
+        assertEquals(20, usage.stream().mapToLong(AgentUsage::inputTokens).sum());
+        assertTrue(usage.stream().anyMatch(row -> row.memberId() == second.id() && row.memberName() == null));
     }
 
     @Test

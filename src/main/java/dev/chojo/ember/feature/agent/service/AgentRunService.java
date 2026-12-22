@@ -11,7 +11,7 @@ import dev.chojo.ember.feature.agent.entity.AgentRun;
 import dev.chojo.ember.feature.agent.entity.AgentRunStatus;
 import dev.chojo.ember.feature.agent.entity.AgentRunView;
 import dev.chojo.ember.feature.agent.entity.AgentStepKind;
-import dev.chojo.ember.feature.agent.entity.AgentUsageMonth;
+import dev.chojo.ember.feature.agent.entity.AgentUsage;
 import dev.chojo.ember.feature.agent.repository.AgentRunRepository;
 import dev.chojo.ember.feature.agent.runtime.AgentContext;
 import dev.chojo.ember.feature.agent.runtime.AgentModel;
@@ -185,8 +185,8 @@ public class AgentRunService implements TaskSource {
         return repository.listByMember(memberId, LISTED_RUNS);
     }
 
-    /** What the agent used at the station in its latest months, newest first. */
-    public List<AgentUsageMonth> usage(int stationId) {
+    /** What the agent used at the station in its latest months, per kind of task and member, newest month first. */
+    public List<AgentUsage> usage(int stationId) {
         return repository.usage(stationId, USAGE_MONTHS);
     }
 

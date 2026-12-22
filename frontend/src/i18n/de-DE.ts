@@ -795,6 +795,7 @@ export default {
         stationTraffic: 'Traffic',
         stationInsights: 'Seiten-Statistik',
         stationFeeds: 'Feeds',
+        stationAgentUsage: 'KI-Agent',
         stationSecurity: 'Sicherheit',
         adminDiscovery: 'Discovery-Netzwerk',
         maps: 'Karten',
@@ -1335,6 +1336,10 @@ export default {
         'station-storage': {
             title: 'Speicher',
             subtitle: 'Speichernutzung dieser Organisation',
+        },
+        'station-agent-usage': {
+            title: 'Verbrauch des KI-Agenten',
+            subtitle: 'Läufe und Tokens der letzten zwölf Monate, nach Aufgabe und Person',
         },
         'admin-clusters': {
             title: 'Verbände',
@@ -13384,9 +13389,13 @@ export default {
             internalFailure: 'Der Lauf brach wegen eines internen Fehlers ab',
         },
         usage: {
-            title: 'Verbrauch des KI-Agenten',
             none: 'Der Agent lief in dieser Organisation noch nicht.',
-            month: 'Monat',
+            perMonth: 'Je Monat',
+            perMember: 'Je Person und Aufgabe',
+            member: 'Person',
+            task: 'Aufgabe',
+            deletedMember: 'Gelöschtes Mitglied',
+            tokens: 'Tokens',
             runs: 'Läufe',
             inputTokens: 'Gesendet',
             outputTokens: 'Erhalten',

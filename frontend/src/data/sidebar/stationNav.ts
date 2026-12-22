@@ -412,6 +412,7 @@ export const STATION_NAV: Entry[] = [
             {kind: 'page', key: 'station-insights', label: 'sidebar.stationInsights', icon: 'chart-pie', to: '/org/monitoring/insights', visible: stationAdmin},
             {kind: 'page', key: 'station-feeds', label: 'sidebar.stationFeeds', icon: 'rss', to: '/org/monitoring/feeds', visible: stationAdmin},
             {kind: 'page', key: 'station-storage', label: 'sidebar.storage', icon: 'hard-drive', to: '/org/monitoring/storage', visible: stationAdmin},
+            {kind: 'page', key: 'station-agent-usage', label: 'sidebar.stationAgentUsage', icon: 'robot', to: '/org/monitoring/agent', visible: stationAdmin},
             {kind: 'page', key: 'message-reports', label: 'sidebar.messageReports', icon: 'flag', to: '/org/messages/reports', visible: managesChatReports},
             {kind: 'page', key: 'station-statistics', label: 'sidebar.statistics', icon: 'chart-line', to: '/org/monitoring/statistics', visible: readsStatistics},
         ],

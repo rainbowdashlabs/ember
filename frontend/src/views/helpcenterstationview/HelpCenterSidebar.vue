@@ -260,6 +260,10 @@ function highlightSnippet(result: (typeof searchResults.value)[number]): string 
                    to="/helpcenter/org/monitoring/storage" @navigate="close">
         {{ t('sidebar.storage') }}
       </SidebarLink>
+      <SidebarLink :icon="['fas', 'robot']" name="help-station-agent-usage"
+                   to="/helpcenter/org/monitoring/agent" @navigate="close">
+        {{ t('sidebar.stationAgentUsage') }}
+      </SidebarLink>
       <SidebarLink :icon="['fas', 'chart-line']" name="help-station-statistics"
                    to="/helpcenter/org/monitoring/statistics" @navigate="close">
         {{ t('sidebar.statistics') }}

@@ -85,14 +85,19 @@ CREATE TABLE ember_schema.agent_usage
 (
     station_id    INT    NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
     month         DATE   NOT NULL,
+    toolset       TEXT   NOT NULL,
+    member_id     INT    NOT NULL,
     runs          INT    NOT NULL DEFAULT 0,
     input_tokens  BIGINT NOT NULL DEFAULT 0,
     output_tokens BIGINT NOT NULL DEFAULT 0,
-    PRIMARY KEY (station_id, month)
+    PRIMARY KEY (station_id, month, toolset, member_id)
 );
 
 COMMENT ON TABLE ember_schema.agent_usage IS
-    'What the AI agent used at a station per month, kept after the runs themselves are deleted, so a station sees what its agent use costs.';
+    'What the AI agent used at a station per month, kind of task and member, kept after the runs themselves are deleted, so a station sees what its agent use costs and where it comes from.';
+COMMENT ON COLUMN ember_schema.agent_usage.toolset IS 'The kind of task the runs were, such as QUESTIONS or WIKI.';
+COMMENT ON COLUMN ember_schema.agent_usage.member_id IS
+    'The member who started the runs. Deliberately no foreign key: once the member is deleted the number points at nobody and the row stays, so the station''s sums stay.';
 COMMENT ON COLUMN ember_schema.agent_usage.station_id IS 'The station the usage belongs to.';
 COMMENT ON COLUMN ember_schema.agent_usage.month IS 'The first day of the month the usage falls in.';
 COMMENT ON COLUMN ember_schema.agent_usage.runs IS 'How many runs were started in the month.';

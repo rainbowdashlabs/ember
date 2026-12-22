@@ -14,8 +14,9 @@ import dev.chojo.ember.feature.agent.entity.AgentRunStatus;
 import dev.chojo.ember.feature.agent.entity.AgentStep;
 import dev.chojo.ember.feature.agent.entity.AgentStepKind;
 import dev.chojo.ember.feature.agent.entity.AgentToolset;
-import dev.chojo.ember.feature.agent.entity.AgentUsageMonth;
+import dev.chojo.ember.feature.agent.entity.AgentUsage;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
+import dev.chojo.ember.util.sql.MemberNameSql;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
@@ -53,11 +54,14 @@ public class AgentRunRepository {
                         .bind("model", model))
                 .map(AgentRun.map())
                 .first();
-        run.ifPresent(
-                _ -> query("""
-                INSERT INTO agent_usage(station_id, month, runs)
-                VALUES (:station_id, date_trunc('month', now())::DATE, 1)
-                ON CONFLICT (station_id, month) DO UPDATE SET runs = agent_usage.runs + 1;""").single(call().bind("station_id", stationId)).insert());
+        run.ifPresent(_ -> query("""
+                INSERT INTO agent_usage(station_id, month, toolset, member_id, runs)
+                VALUES (:station_id, date_trunc('month', now())::DATE, :toolset, :member_id, 1)
+                ON CONFLICT (station_id, month, toolset, member_id) DO UPDATE SET runs = agent_usage.runs + 1;""")
+                .single(call().bind("station_id", stationId)
+                        .bind("toolset", toolset)
+                        .bind("member_id", memberId))
+                .insert());
         return run;
     }
 
@@ -139,7 +143,7 @@ public class AgentRunRepository {
                 .update();
     }
 
-    /** Adds what one model turn used to the run and to the station's current month. */
+    /** Adds what one model turn used to the run and to the current month of its station, kind of task and member. */
     public void addUsage(int runId, long inputTokens, long outputTokens) {
         query("""
                 WITH run AS (
@@ -147,11 +151,11 @@ public class AgentRunRepository {
                     SET input_tokens  = input_tokens + :input_tokens,
                         output_tokens = output_tokens + :output_tokens
                     WHERE id = :run_id
-                    RETURNING station_id)
-                INSERT INTO agent_usage(station_id, month, input_tokens, output_tokens)
-                SELECT station_id, date_trunc('month', now())::DATE, :input_tokens, :output_tokens
+                    RETURNING station_id, toolset, member_id)
+                INSERT INTO agent_usage(station_id, month, toolset, member_id, input_tokens, output_tokens)
+                SELECT station_id, date_trunc('month', now())::DATE, toolset, member_id, :input_tokens, :output_tokens
                 FROM run
-                ON CONFLICT (station_id, month) DO UPDATE
+                ON CONFLICT (station_id, month, toolset, member_id) DO UPDATE
                 SET input_tokens  = agent_usage.input_tokens + excluded.input_tokens,
                     output_tokens = agent_usage.output_tokens + excluded.output_tokens;""")
                 .single(call().bind("run_id", runId)
@@ -243,19 +247,22 @@ public class AgentRunRepository {
     }
 
     /**
-     * What the agent used at a station in its latest months, newest first.
+     * What the agent used at a station in its latest months, per month, kind of task and member, newest month first.
      *
-     * @param months how many months at most
+     * @param months how many months back, the current one included
      */
-    public List<AgentUsageMonth> usage(int stationId, int months) {
+    public List<AgentUsage> usage(int stationId, int months) {
         return query("""
-                SELECT month, runs, input_tokens, output_tokens
-                FROM agent_usage
-                WHERE station_id = :station_id
-                ORDER BY month DESC
-                LIMIT :months;""")
+                SELECT u.month, u.toolset, u.member_id, u.runs, u.input_tokens, u.output_tokens,
+                       CASE WHEN sm.id IS NULL THEN NULL ELSE %s END AS member_name
+                FROM agent_usage u
+                         LEFT JOIN station_member sm ON sm.id = u.member_id AND sm.station_id = u.station_id
+                         LEFT JOIN account a ON a.id = sm.account_id
+                WHERE u.station_id = :station_id
+                  AND u.month >= (date_trunc('month', now()) - make_interval(months => :months - 1))::DATE
+                ORDER BY u.month DESC, u.toolset, u.member_id;""", MemberNameSql.ofMember("sm", "a"))
                 .single(call().bind("station_id", stationId).bind("months", months))
-                .map(AgentUsageMonth.map())
+                .map(AgentUsage.map())
                 .all();
     }
 }

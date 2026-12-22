@@ -8,7 +8,7 @@ import type {
     AgentActionResponse,
     AgentRunDetailResponse,
     AgentRunResponse,
-    AgentUsageMonth,
+    AgentUsage,
     ConventionResponse,
     QuestionAgentRequest,
     WikiAgentRequest,
@@ -85,8 +85,8 @@ export async function rejectAction(runId: number, position: number): Promise<Age
     return res.data
 }
 
-/** What the AI agent used at the station in its latest months, newest first. */
-export async function getUsage(): Promise<AgentUsageMonth[]> {
-    const res = await client.get<AgentUsageMonth[]>('/agent/usage')
+/** What the AI agent used at the station in its latest months, per kind of task and member; for administrators. */
+export async function getUsage(): Promise<AgentUsage[]> {
+    const res = await client.get<AgentUsage[]>('/agent/usage')
     return res.data
 }

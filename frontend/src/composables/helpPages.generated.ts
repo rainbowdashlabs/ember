@@ -283,6 +283,7 @@ export const HELP_PAGES: HelpPage[] = [
     {route: 'help-waiting-lists', path: '/helpcenter/org/members/waiting-lists', i18nPrefix: ['helpCenter.sample.members', 'helpCenter.waitingList']},
     {route: 'help-messages', path: '/helpcenter/org/messages', i18nPrefix: 'helpCenter.messages'},
     {route: 'help-message-reports', path: '/helpcenter/org/messages/reports', i18nPrefix: ['helpCenter.messageReports', 'helpCenter.messageReports.example']},
+    {route: 'help-station-agent-usage', path: '/helpcenter/org/monitoring/agent', i18nPrefix: 'helpCenter.agentUsage'},
     {route: 'help-station-feeds', path: '/helpcenter/org/monitoring/feeds', i18nPrefix: 'helpCenter.stationFeeds'},
     {route: 'help-station-insights', path: '/helpcenter/org/monitoring/insights', i18nPrefix: 'helpCenter.stationInsights'},
     {route: 'help-station-statistics', path: '/helpcenter/org/monitoring/statistics', i18nPrefix: 'helpCenter.statistics'},

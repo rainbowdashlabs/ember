@@ -16,11 +16,10 @@ import dev.chojo.ember.feature.agent.entity.AgentRunStatus;
 import dev.chojo.ember.feature.agent.entity.AgentStep;
 import dev.chojo.ember.feature.agent.entity.AgentStepKind;
 import dev.chojo.ember.feature.agent.entity.AgentToolset;
-import dev.chojo.ember.feature.agent.entity.AgentUsageMonth;
+import dev.chojo.ember.feature.agent.entity.AgentUsage;
 import dev.chojo.ember.feature.agent.route.AgentActionRoutes.AgentActionResponse;
 import dev.chojo.ember.feature.agent.service.AgentRunService;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
-import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.openapi.HttpMethod;
 import io.javalin.openapi.OpenApi;
@@ -42,7 +41,8 @@ import static dev.chojo.ember.api.RouteSupport.queryInt;
 
 /**
  * A member's own runs of the AI agent: the list, one run with the steps of its trace as it goes on, stopping one, and
- * what the agent used at the station per month. Starting a run belongs to each toolset's own route.
+ * for administrators what the agent used at the station per month, kind of task and member. Starting a run belongs
+ * to each toolset's own route.
  */
 @Singleton
 public class AgentRunRoutes implements Routes {
@@ -58,7 +58,7 @@ public class AgentRunRoutes implements Routes {
         routes.get(prefix + "/agent/runs", this::list, StationPermission.LOGIN);
         routes.get(prefix + "/agent/runs/{id}", this::view, StationPermission.LOGIN);
         routes.post(prefix + "/agent/runs/{id}/stop", this::stop, StationPermission.LOGIN);
-        routes.get(prefix + "/agent/usage", this::usage, StationPermission.TEST_CATALOG_EDIT, StationModule.QUIZ);
+        routes.get(prefix + "/agent/usage", this::usage, StationPermission.STATION_ADMINISTRATOR);
     }
 
     @OpenApi(
@@ -116,9 +116,9 @@ public class AgentRunRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/agent/usage",
             methods = HttpMethod.GET,
-            summary = "What the AI agent used at the station in its latest months",
+            summary = "What the AI agent used at the station in its latest months, per kind of task and member",
             tags = {"AI agent"},
-            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = AgentUsageMonth[].class)))
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = AgentUsage[].class)))
     private void usage(Context ctx) {
         ctx.json(runs.usage(StationSession.from(ctx).stationId()));
     }

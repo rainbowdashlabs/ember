@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:c98f6aaa5c4361d5388479f6ad056d15aba4c0cec9c244e68c17e0b570ca7045",
-  "generatedAt": "2026-12-22T14:59:04Z",
+  "schemaHash": "sha256:b2c71a95faf9bf6c06bbf052b754d46b7bdd24118078340dad50578c2355a0d0",
+  "generatedAt": "2026-12-22T18:00:01Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -1847,7 +1847,7 @@
     "agent_usage": {
       "feature": "agent",
       "scope": "STATION",
-      "tableHash": "sha256:17949c9b117cc66e4bcbe9a0ab237358b59da814718008e7dd92aaf96e98d1de",
+      "tableHash": "sha256:2751e669bab3bb714214490362631502b0c5571546ff4599bd8c717af56a7e18",
       "columns": [
         {
           "name": "station_id",
@@ -1862,6 +1862,20 @@
           "nullable": false,
           "verified": true,
           "description": "The first day of the month the usage falls in."
+        },
+        {
+          "name": "toolset",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The kind of task the runs were, such as QUESTIONS or WIKI."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The member who started the runs. Deliberately no foreign key: once the member is deleted the number points at nobody and the row stays, so the station's sums stay."
         },
         {
           "name": "runs",
@@ -1898,14 +1912,19 @@
         "reason": "What the agent used on this instance; a moved station starts counting anew"
       },
       "gdprExport": {
-        "status": "IGNORED",
-        "reason": "Station totals per month, not personal data"
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
       },
       "gdprDeletion": {
         "status": "IGNORED",
-        "reason": "Station totals per month, not personal data"
+        "reason": "Kept for the station's sums; the member number has no foreign key and points at nobody once the member row is deleted"
       },
-      "description": "What the AI agent used at a station per month, kept after the runs themselves are deleted, so a station sees what its agent use costs."
+      "description": "What the AI agent used at a station per month, kind of task and member, kept after the runs themselves are deleted, so a station sees what its agent use costs and where it comes from."
     },
     "api_request_log": {
       "feature": "system",

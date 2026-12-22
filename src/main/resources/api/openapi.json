@@ -6157,7 +6157,7 @@
     },
     "/api/v1/agent/usage" : {
       "get" : {
-        "summary" : "What the AI agent used at the station in its latest months",
+        "summary" : "What the AI agent used at the station in its latest months, per kind of task and member",
         "tags" : [ "AI agent" ],
         "responses" : {
           "200" : {
@@ -6167,7 +6167,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/AgentUsageMonth"
+                    "$ref" : "#/components/schemas/AgentUsage"
                   }
                 }
               }
@@ -71185,11 +71185,21 @@
         "type" : "string",
         "enum" : [ "QUESTIONS", "WIKI" ]
       },
-      "AgentUsageMonth" : {
+      "AgentUsage" : {
         "type" : "object",
         "properties" : {
           "month" : {
             "$ref" : "#/components/schemas/LocalDate"
+          },
+          "toolset" : {
+            "$ref" : "#/components/schemas/AgentToolset"
+          },
+          "memberId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "memberName" : {
+            "type" : [ "string", "null" ]
           },
           "runs" : {
             "type" : "integer",
@@ -71204,7 +71214,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "month", "runs", "inputTokens", "outputTokens" ]
+        "required" : [ "month", "toolset", "memberId", "memberName", "runs", "inputTokens", "outputTokens" ]
       },
       "AgreementSigner" : {
         "type" : "object",

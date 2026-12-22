@@ -8587,7 +8587,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What the AI agent used at the station in its latest months */
+        /** What the AI agent used at the station in its latest months, per kind of task and member */
         get: {
             parameters: {
                 query?: never;
@@ -8603,7 +8603,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["AgentUsageMonth"][];
+                        "application/json": components["schemas"]["AgentUsage"][];
                     };
                 };
             };
@@ -88864,14 +88864,18 @@ export interface components {
         };
         /** @enum {string} */
         AgentToolset: "QUESTIONS" | "WIKI";
-        AgentUsageMonth: {
+        AgentUsage: {
             /** Format: int64 */
             inputTokens: number;
+            /** Format: int32 */
+            memberId: number;
+            memberName: string | null;
             month: components["schemas"]["LocalDate"];
             /** Format: int64 */
             outputTokens: number;
             /** Format: int32 */
             runs: number;
+            toolset: components["schemas"]["AgentToolset"];
         };
         AgreementSigner: {
             documentName: string;
@@ -105972,7 +105976,7 @@ export type AgentRunStatus = components['schemas']['AgentRunStatus'];
 export type AgentStepKind = components['schemas']['AgentStepKind'];
 export type AgentStepResponse = components['schemas']['AgentStepResponse'];
 export type AgentToolset = components['schemas']['AgentToolset'];
-export type AgentUsageMonth = components['schemas']['AgentUsageMonth'];
+export type AgentUsage = components['schemas']['AgentUsage'];
 export type AgreementSigner = components['schemas']['AgreementSigner'];
 export type AgreementWithdrawalRequest = components['schemas']['AgreementWithdrawalRequest'];
 export type AgreementWithdrawalResponse = components['schemas']['AgreementWithdrawalResponse'];

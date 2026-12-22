@@ -18,7 +18,7 @@ import dev.chojo.ember.feature.agent.entity.AgentRunView;
 import dev.chojo.ember.feature.agent.entity.AgentStep;
 import dev.chojo.ember.feature.agent.entity.AgentStepKind;
 import dev.chojo.ember.feature.agent.entity.AgentToolset;
-import dev.chojo.ember.feature.agent.entity.AgentUsageMonth;
+import dev.chojo.ember.feature.agent.entity.AgentUsage;
 import dev.chojo.ember.feature.agent.service.AgentRunService;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.util.Json;
@@ -124,18 +124,24 @@ class AgentRunRoutesTest {
     }
 
     @Test
-    void theUsageNeedsTheRightToEditCatalogs() {
-        when(runs.usage(STATION)).thenReturn(List.of(new AgentUsageMonth(LocalDate.of(2026, 12, 1), 2, 1000, 200)));
+    void theUsageIsForAdministrators() {
+        when(runs.usage(STATION))
+                .thenReturn(List.of(
+                        new AgentUsage(LocalDate.of(2026, 12, 1), AgentToolset.WIKI, 11, "Eva Ort", 2, 1000, 200)));
 
         harness.run((server, client) -> {
             assertEquals(
                     403,
-                    client.get(PREFIX + "/agent/usage", harness.as(TestSessions.member(STATION)))
+                    client.get(
+                                    PREFIX + "/agent/usage",
+                                    harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT)))
                             .code());
             var usage = json(client.get(
                     PREFIX + "/agent/usage",
-                    harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_EDIT))));
+                    harness.as(TestSessions.member(STATION, StationPermission.STATION_ADMINISTRATOR))));
             assertEquals(2, usage.get(0).get("runs").asInt());
+            assertEquals("WIKI", usage.get(0).get("toolset").asString());
+            assertEquals("Eva Ort", usage.get(0).get("memberName").asString());
         });
     }
 }
