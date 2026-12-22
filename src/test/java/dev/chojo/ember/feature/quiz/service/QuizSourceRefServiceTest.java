@@ -5,9 +5,15 @@
  */
 package dev.chojo.ember.feature.quiz.service;
 
+import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.auth.StationUserType;
+import dev.chojo.ember.api.refusal.KnowledgeBaseRefusal;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.knowledgebase.entity.KbFile;
 import dev.chojo.ember.feature.knowledgebase.entity.KbFileType;
+import dev.chojo.ember.feature.knowledgebase.service.KbAccessService;
+import dev.chojo.ember.feature.knowledgebase.service.KnowledgeBaseFederationService;
 import dev.chojo.ember.feature.knowledgebase.service.KnowledgeBaseService;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.quiz.entity.CatalogMetadata;
@@ -16,9 +22,12 @@ import dev.chojo.ember.feature.quiz.entity.QuizQuestionSource;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.entity.QuizSourceRef;
 import dev.chojo.ember.feature.quiz.repository.QuizSourceRefRepository;
+import dev.chojo.ember.feature.restriction.RestrictionMode;
+import dev.chojo.ember.feature.restriction.RestrictionSelection;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -30,19 +39,31 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** A question keeps the wiki passages it was saved with; foreign documents and sources out of shape are refused. */
+/**
+ * A question keeps the wiki passages it was saved with; foreign documents and sources out of shape are refused, and a
+ * reader sees only the passages of documents they may open now.
+ */
 class QuizSourceRefServiceTest extends RepositoryTestBase {
     private static final UUID PARTNER = UUID.fromString("0000000a-0000-0000-0000-00000000000b");
 
     private static Station station;
     private static Station otherStation;
     private static StationMember member;
+    private static StationMember reader;
     private static int catalogId;
     private static QuizSourceRefService service;
     private static KnowledgeBaseService wiki;
+    private static KbAccessService access;
+    private static KnowledgeBaseFederationService partners;
 
     @BeforeAll
     static void setup() {
@@ -51,12 +72,34 @@ class QuizSourceRefServiceTest extends RepositoryTestBase {
         member = stationMemberRepo.create(
                 station.id(),
                 accountRepo.create("quiz-source@test.com", "Quelle", "Prüfer").id());
+        reader = stationMemberRepo.create(
+                station.id(),
+                accountRepo
+                        .create("quiz-source-reader@test.com", "Quelle", "Leser")
+                        .id());
         catalogId = quizCatalogRepo
                 .create(station.id(), "Quellen", "", false, CatalogMetadata.none(), null)
                 .id();
         wiki = mock(KnowledgeBaseService.class);
+        partners = mock(KnowledgeBaseFederationService.class);
+        access = new KbAccessService(knowledgeBaseRepo, memberGroupRepo, userTagRepo, privateTags);
         service = new QuizSourceRefService(
-                new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo), new QuizSourceRefRepository(), wiki);
+                new QuizQuestionService(quizCatalogRepo, quizQuestionPictureRepo),
+                new QuizSourceRefRepository(),
+                wiki,
+                access,
+                partners);
+    }
+
+    @BeforeEach
+    void partnersShareWithEverybody() {
+        reset(partners);
+        when(partners.getFederatedKbFile(anyInt(), any(), anyInt(), any())).thenReturn(null);
+    }
+
+    /** A member who manages the wiki, and so may open every document of the station. */
+    private static StationSession manager() {
+        return stationSession(member, StationPermission.KNOWLEDGE_MANAGER);
     }
 
     private static CreateQuestionCommand trueFalse(String title) {
@@ -67,38 +110,135 @@ class QuizSourceRefServiceTest extends RepositoryTestBase {
     }
 
     private static KbFile fileAt(int stationId, int id) {
-        return knowledgeBaseRepo.createFile(
+        var file = knowledgeBaseRepo.createFile(
                 stationId, null, "Doc " + id, "", KbFileType.MARKDOWN, "text/markdown", 0, null, member.id());
+        when(wiki.findFile(file.id())).thenReturn(Optional.of(file));
+        return file;
     }
 
     @Test
     void aQuestionIsCreatedWithItsSourcesInOrder() {
         var file = fileAt(station.id(), 1);
-        when(wiki.findFile(file.id())).thenReturn(Optional.of(file));
         var own = new QuizSourceRef(file.id(), null, null, "Merkblatt", 3, null, "Ein Satz aus dem Merkblatt.");
         var shared = new QuizSourceRef(null, PARTNER, 8, "Hydranten", null, "Nachbarwache", "Ein Satz der Partner.");
 
         var question = service.create(station.id(), trueFalse("Mit Quellen?"), List.of(own, shared));
 
-        assertEquals(List.of(own, shared), service.sourcesOf(question.id()));
-        assertTrue(service.sourcesOf(question.id()).getLast().shared());
+        var read = service.sourcesFor(manager(), question.id());
+        assertEquals(List.of(own, shared), read.sources());
+        assertEquals(0, read.hidden());
+        assertTrue(read.sources().getLast().shared());
         assertEquals(
                 "- Merkblatt: \"Ein Satz aus dem Merkblatt.\"\n- Hydranten: \"Ein Satz der Partner.\"",
-                service.passagesOf(question.id()));
+                service.passagesOf(manager(), question.id()));
     }
 
     @Test
     void aQuestionWithoutSourcesHasNone() {
         var question = service.create(station.id(), trueFalse("Ohne Quellen?"), null);
 
-        assertTrue(service.sourcesOf(question.id()).isEmpty());
-        assertEquals("", service.passagesOf(question.id()));
+        assertTrue(service.sourcesFor(manager(), question.id()).sources().isEmpty());
+        assertEquals("", service.passagesOf(manager(), question.id()));
+    }
+
+    @Test
+    void aPassageOfADocumentTheReaderMayNotOpenStaysHidden() {
+        var open = fileAt(station.id(), 5);
+        var closed = fileAt(station.id(), 6);
+        access.setRestrictions(
+                null,
+                closed.id(),
+                new RestrictionSelection(
+                        List.of(StationUserType.MANAGER), List.of(), List.of(), List.of(), RestrictionMode.AND));
+        var question = service.create(
+                station.id(),
+                trueFalse("Geheim?"),
+                List.of(
+                        new QuizSourceRef(open.id(), null, null, "Offen", 1, null, "Steht für alle da."),
+                        new QuizSourceRef(closed.id(), null, null, "Führung", 1, null, "Nur für die Führung.")));
+        var plain = stationSession(reader, StationPermission.TEST_CATALOG_VIEW);
+
+        var read = service.sourcesFor(plain, question.id());
+
+        assertEquals(
+                List.of("Offen"),
+                read.sources().stream().map(QuizSourceRef::title).toList());
+        assertEquals(1, read.hidden());
+        assertEquals("- Offen: \"Steht für alle da.\"", service.passagesOf(plain, question.id()));
+        assertEquals(2, service.sourcesFor(manager(), question.id()).sources().size());
+    }
+
+    @Test
+    void aRestrictedDocumentInTheTrashStaysHidden() {
+        var closed = fileAt(station.id(), 7);
+        access.setRestrictions(
+                null,
+                closed.id(),
+                new RestrictionSelection(
+                        List.of(StationUserType.MANAGER), List.of(), List.of(), List.of(), RestrictionMode.AND));
+        var question = service.create(
+                station.id(),
+                trueFalse("Im Korb geheim?"),
+                List.of(new QuizSourceRef(closed.id(), null, null, "Führung", 1, null, "Nur für die Führung.")));
+
+        knowledgeBaseRepo.softDeleteFile(closed.id(), member.id());
+
+        var plain = stationSession(reader, StationPermission.TEST_CATALOG_VIEW);
+        assertEquals(1, service.sourcesFor(plain, question.id()).hidden());
+        assertEquals("", service.passagesOf(plain, question.id()));
+        var managed = service.sourcesFor(manager(), question.id()).sources().getFirst();
+        assertNull(managed.fileId());
+        assertEquals("Führung", managed.title());
+    }
+
+    @Test
+    void onePartnerDocumentIsAskedOncePerReading() {
+        var question = service.create(
+                station.id(),
+                trueFalse("Zweimal?"),
+                List.of(
+                        new QuizSourceRef(null, PARTNER, 11, "Doppelt", null, "Nachbarwache", "Erster Satz dazu."),
+                        new QuizSourceRef(null, PARTNER, 11, "Doppelt", null, "Nachbarwache", "Zweiter Satz dazu.")));
+
+        assertEquals(2, service.sourcesFor(manager(), question.id()).sources().size());
+
+        verify(partners, times(1)).getFederatedKbFile(anyInt(), eq(PARTNER), eq(11), any());
+    }
+
+    @Test
+    void aPartnerPassageFollowsWhatThePartnerAllowsTheReader() {
+        var question = service.create(
+                station.id(),
+                trueFalse("Partner?"),
+                List.of(
+                        new QuizSourceRef(null, PARTNER, 8, "Geteilt", null, "Nachbarwache", "Für alle geteilt."),
+                        new QuizSourceRef(null, PARTNER, 9, "Team", null, "Nachbarwache", "Nur für das Team.")));
+        when(partners.getFederatedKbFile(anyInt(), eq(PARTNER), eq(9), any()))
+                .thenThrow(KnowledgeBaseRefusal.KB_ENTRY_NOT_YOURS_TO_OPEN.raise());
+
+        var read = service.sourcesFor(manager(), question.id());
+
+        assertEquals(
+                List.of("Geteilt"),
+                read.sources().stream().map(QuizSourceRef::title).toList());
+        assertEquals(1, read.hidden());
+    }
+
+    @Test
+    void aPartnerThatCannotBeAskedHidesItsPassage() {
+        var question = service.create(
+                station.id(),
+                trueFalse("Offline?"),
+                List.of(new QuizSourceRef(null, PARTNER, 10, "Fern", null, "Nachbarwache", "Ein Satz von fern.")));
+        when(partners.getFederatedKbFile(anyInt(), eq(PARTNER), eq(10), any()))
+                .thenThrow(new IllegalStateException("unreachable"));
+
+        assertEquals(1, service.sourcesFor(manager(), question.id()).hidden());
     }
 
     @Test
     void aDeletedDocumentLeavesItsTitleAndPassage() {
         var file = fileAt(station.id(), 2);
-        when(wiki.findFile(file.id())).thenReturn(Optional.of(file));
         var question = service.create(
                 station.id(),
                 trueFalse("Gelöscht?"),
@@ -106,7 +246,9 @@ class QuizSourceRefServiceTest extends RepositoryTestBase {
 
         knowledgeBaseRepo.purgeFile(file.id());
 
-        var kept = service.sourcesOf(question.id()).getFirst();
+        var kept = service.sourcesFor(stationSession(reader), question.id())
+                .sources()
+                .getFirst();
         assertNull(kept.fileId());
         assertEquals("Weg", kept.title());
         assertEquals("Was einmal da stand.", kept.excerpt());
@@ -115,17 +257,24 @@ class QuizSourceRefServiceTest extends RepositoryTestBase {
     @Test
     void aDocumentInTheTrashIsReadWithoutALinkAndComesBackWithIt() {
         var file = fileAt(station.id(), 4);
-        when(wiki.findFile(file.id())).thenReturn(Optional.of(file));
         var question = service.create(
                 station.id(),
                 trueFalse("Papierkorb?"),
                 List.of(new QuizSourceRef(file.id(), null, null, "Im Korb", 1, null, "Ein Satz im Korb.")));
 
         knowledgeBaseRepo.softDeleteFile(file.id(), member.id());
-        assertNull(service.sourcesOf(question.id()).getFirst().fileId());
+        assertNull(service.sourcesFor(manager(), question.id())
+                .sources()
+                .getFirst()
+                .fileId());
 
         knowledgeBaseRepo.restoreFile(file.id(), false);
-        assertEquals(file.id(), service.sourcesOf(question.id()).getFirst().fileId());
+        assertEquals(
+                file.id(),
+                service.sourcesFor(manager(), question.id())
+                        .sources()
+                        .getFirst()
+                        .fileId());
     }
 
     @Test
@@ -143,7 +292,6 @@ class QuizSourceRefServiceTest extends RepositoryTestBase {
     @Test
     void aDocumentOfAnotherStationIsRefusedBeforeTheQuestionIsCreated() {
         var foreign = fileAt(otherStation.id(), 3);
-        when(wiki.findFile(foreign.id())).thenReturn(Optional.of(foreign));
         int before = quizCatalogRepo.findQuestions(catalogId).size();
 
         assertRefused(

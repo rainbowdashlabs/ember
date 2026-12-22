@@ -11,7 +11,7 @@ import {documentFrom, type DocumentFile} from '@/util/documentFile'
 import {prepareImageUpload} from '@/util/imageUpload'
 import {QuizQuestionType} from './generated/schema'
 import type {
-    QuizSourceRef,
+    QuestionSources,
     GradePollResponse,
     GradeRequest,
     JobIdResponse,
@@ -217,9 +217,12 @@ export const createQuestion = catalogQuestions.create
 export const getQuestion = questions.get
 export const updateQuestion = questions.update
 
-/** The wiki passages a question rests on, in their order; none for a question written without the AI agent. */
-export async function getQuestionSources(questionId: number): Promise<QuizSourceRef[]> {
-    const res = await client.get<QuizSourceRef[]>(`/quiz/questions/${questionId}/sources`)
+/**
+ * The wiki passages a question rests on that the caller may open, in their order, and how many others it rests on;
+ * none for a question written without the AI agent.
+ */
+export async function getQuestionSources(questionId: number): Promise<QuestionSources> {
+    const res = await client.get<QuestionSources>(`/quiz/questions/${questionId}/sources`)
     return res.data
 }
 

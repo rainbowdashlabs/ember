@@ -61286,7 +61286,7 @@
     },
     "/api/v1/quiz/questions/{id}/sources" : {
       "get" : {
-        "summary" : "The wiki passages a question rests on",
+        "summary" : "The wiki passages a question rests on, as far as the caller may open their documents",
         "tags" : [ "Quiz" ],
         "responses" : {
           "200" : {
@@ -61294,10 +61294,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/QuizSourceRef"
-                  }
+                  "$ref" : "#/components/schemas/QuestionSources"
                 }
               }
             }
@@ -106158,6 +106155,22 @@
         },
         "required" : [ "questionId", "difficulty", "failure" ]
       },
+      "QuestionSources" : {
+        "type" : "object",
+        "properties" : {
+          "sources" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuizSourceRef"
+            }
+          },
+          "hidden" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "sources", "hidden" ]
+      },
       "QuestionStatistics" : {
         "type" : "object",
         "properties" : {
@@ -109067,9 +109080,15 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "userTypes" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "id", "stationUid", "name", "description", "fileType", "mimeType", "fileSize", "youtubeUrl", "linkUrl", "createdAt", "updatedAt", "conversionStatus" ]
+        "required" : [ "id", "stationUid", "name", "description", "fileType", "mimeType", "fileSize", "youtubeUrl", "linkUrl", "createdAt", "updatedAt", "conversionStatus", "userTypes" ]
       },
       "RemoteKind" : {
         "type" : "object",

@@ -448,7 +448,7 @@ public class AiRoutes implements Routes {
         var session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(QuestionCheckRequest.class);
         try {
-            ctx.json(checkService.check(session.stationId(), session.accountId(), request));
+            ctx.json(checkService.check(session, request));
         } catch (IllegalArgumentException e) {
             log.warn("AI check was refused", e);
             throw QuizRefusal.AI_GENERATION_REFUSED.raise();
@@ -468,7 +468,7 @@ public class AiRoutes implements Routes {
     private void startCheck(Context ctx) {
         var session = StationSession.from(ctx);
         var request = ctx.bodyAsClass(QuestionCheckBatchRequest.class);
-        ctx.json(new JobIdResponse(checkService.startBatch(session.stationId(), session.accountId(), request)));
+        ctx.json(new JobIdResponse(checkService.startBatch(session, request)));
     }
 
     @OpenApi(

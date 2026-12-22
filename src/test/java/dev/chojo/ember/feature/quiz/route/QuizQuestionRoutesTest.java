@@ -160,13 +160,15 @@ class QuizQuestionRoutesTest {
     @Test
     void theSourcesOfAQuestionAreReadByCatalogReaders() {
         when(guards.requireOwnedQuestion(any(), eq(QUESTION))).thenReturn(stored);
-        when(sources.sourcesOf(QUESTION))
-                .thenReturn(List.of(new QuizSourceRef(null, null, null, "Gelöscht", null, null, "Ein Satz")));
+        when(sources.sourcesFor(any(), eq(QUESTION)))
+                .thenReturn(new QuizSourceRefService.QuestionSources(
+                        List.of(new QuizSourceRef(null, null, null, "Gelöscht", null, null, "Ein Satz")), 2));
 
         harness.run((server, client) -> {
             var reader = harness.as(TestSessions.member(STATION, StationPermission.TEST_CATALOG_VIEW));
             var listed = json(client.get(PREFIX + "/quiz/questions/" + QUESTION + "/sources", reader));
-            assertEquals("Gelöscht", listed.get(0).get("title").asString());
+            assertEquals("Gelöscht", listed.get("sources").get(0).get("title").asString());
+            assertEquals(2, listed.get("hidden").asInt());
             assertEquals(
                     403,
                     client.get(

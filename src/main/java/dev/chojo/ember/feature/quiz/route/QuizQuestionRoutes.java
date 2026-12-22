@@ -31,6 +31,7 @@ import dev.chojo.ember.feature.quiz.service.QuizQuestionSanitizer;
 import dev.chojo.ember.feature.quiz.service.QuizQuestionService;
 import dev.chojo.ember.feature.quiz.service.QuizRouteGuards;
 import dev.chojo.ember.feature.quiz.service.QuizSourceRefService;
+import dev.chojo.ember.feature.quiz.service.QuizSourceRefService.QuestionSources;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -272,17 +273,17 @@ public class QuizQuestionRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/quiz/questions/{id}/sources",
             methods = HttpMethod.GET,
-            summary = "The wiki passages a question rests on",
+            summary = "The wiki passages a question rests on, as far as the caller may open their documents",
             tags = {"Quiz"},
             pathParams = @OpenApiParam(name = "id", type = Integer.class, required = true),
             responses = {
-                @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuizSourceRef[].class)),
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuestionSources.class)),
                 @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
             })
     private void getSources(Context ctx) {
         int id = pathInt(ctx, "id");
         guards.requireOwnedQuestion(ctx, id);
-        ctx.json(sources.sourcesOf(id));
+        ctx.json(sources.sourcesFor(StationSession.from(ctx), id));
     }
 
     /**

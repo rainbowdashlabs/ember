@@ -76748,7 +76748,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The wiki passages a question rests on */
+        /** The wiki passages a question rests on, as far as the caller may open their documents */
         get: {
             parameters: {
                 query?: never;
@@ -76766,7 +76766,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["QuizSourceRef"][];
+                        "application/json": components["schemas"]["QuestionSources"];
                     };
                 };
                 /** @description Not Found */
@@ -100868,6 +100868,11 @@ export interface components {
             /** Format: int32 */
             questionId: number;
         };
+        QuestionSources: {
+            /** Format: int32 */
+            hidden: number;
+            sources: components["schemas"]["QuizSourceRef"][];
+        };
         QuestionStatistics: {
             /** Format: int32 */
             answers: number;
@@ -101846,6 +101851,7 @@ export interface components {
             /** Format: uuid */
             stationUid: string;
             updatedAt: components["schemas"]["Instant"];
+            userTypes: string[] | null;
             youtubeUrl: string | null;
         };
         RemoteKind: {
@@ -107544,6 +107550,7 @@ export type QuestionLevelCount = components['schemas']['QuestionLevelCount'];
 export type QuestionLimits = components['schemas']['QuestionLimits'];
 export type QuestionOrder = components['schemas']['QuestionOrder'];
 export type QuestionRating = components['schemas']['QuestionRating'];
+export type QuestionSources = components['schemas']['QuestionSources'];
 export type QuestionStatistics = components['schemas']['QuestionStatistics'];
 export type QueueOrder = components['schemas']['QueueOrder'];
 export type QueueOrderRequest = components['schemas']['QueueOrderRequest'];

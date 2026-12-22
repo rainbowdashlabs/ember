@@ -13527,6 +13527,7 @@ export default {
             title: 'Quellen aus dem Wiki',
             sharedBy: 'geteilt von {name}',
             version: 'Version {version}',
+            hidden: 'Weitere Quellen in Dokumenten, die du nicht öffnen darfst: {count}',
         },
         questions: {
             title: 'Fragen',

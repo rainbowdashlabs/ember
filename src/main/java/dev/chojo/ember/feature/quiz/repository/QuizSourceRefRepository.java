@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.quiz.repository;
 
 import dev.chojo.ember.feature.quiz.entity.QuizSourceRef;
+import dev.chojo.ember.feature.quiz.entity.StoredQuizSource;
 import jakarta.inject.Singleton;
 
 import java.util.List;
@@ -47,18 +48,19 @@ public class QuizSourceRefRepository {
 
     /**
      * A question's sources in their order. A document of the station that sits in the wiki's trash is read without
-     * its file id, like one that is deleted for good, so nothing links to a page that cannot open it.
+     * its file id, like one that is deleted for good, so nothing links to a page that cannot open it; the document it
+     * still names is kept beside it, so whether a reader may see it can still be asked.
      */
-    public List<QuizSourceRef> findByQuestion(int questionId) {
+    public List<StoredQuizSource> findByQuestion(int questionId) {
         return query("""
-                SELECT f.id AS kb_file_id, s.partner_station_uid, s.partner_file_id, s.document_title, s.file_version,
-                       s.station_name, s.excerpt
+                SELECT f.id AS kb_file_id, s.kb_file_id AS stored_file_id, s.partner_station_uid, s.partner_file_id,
+                       s.document_title, s.file_version, s.station_name, s.excerpt
                 FROM quiz_question_source_ref s
                          LEFT JOIN kb_file f ON f.id = s.kb_file_id AND f.deleted_at IS NULL
                 WHERE s.question_id = :question_id
                 ORDER BY s.position;""")
                 .single(call().bind("question_id", questionId))
-                .map(QuizSourceRef.map())
+                .map(StoredQuizSource.map())
                 .all();
     }
 }

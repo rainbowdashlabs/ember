@@ -37,4 +37,12 @@ describe('QuestionSourceList', () => {
 
         expect(list.find('[data-testid="question-sources"]').exists()).toBe(false)
     })
+
+    it('counts the sources in documents the reader may not open without showing them', () => {
+        const list = mount(QuestionSourceList, {props: {sources: [], hidden: 2}})
+
+        expect(list.find('[data-testid="question-sources"]').exists()).toBe(true)
+        expect(list.get('[data-testid="question-sources-hidden"]').text()).toContain('quiz.sources.hidden')
+        expect(list.find('blockquote').exists()).toBe(false)
+    })
 })

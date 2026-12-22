@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.quiz.route;
 
 import dev.chojo.ember.api.RouteHarness;
+import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.BodyRefusal;
@@ -27,6 +28,7 @@ import dev.chojo.ember.feature.quiz.service.QuizGenerationService.GenerationPoll
 import dev.chojo.ember.feature.quiz.service.QuizRatingService;
 import dev.chojo.ember.feature.quiz.service.QuizRegenerationService;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatcher;
 
 import java.util.List;
 
@@ -37,6 +39,7 @@ import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
@@ -262,19 +265,24 @@ class AiRoutesTest {
         });
     }
 
+    /** The session of the test's member at the station, as the check is handed it. */
+    private static ArgumentMatcher<StationSession> atStation() {
+        return session ->
+                session != null && session.stationId() == STATION && session.accountId() == TestSessions.ACCOUNT_ID;
+    }
+
     /** A check runs for editors of the station, one question or a batch collected by the station that started it. */
     @Test
     void checksRunForEditorsOfTheStation() {
-        when(check.check(STATION, TestSessions.ACCOUNT_ID, new QuizCheckService.QuestionCheckRequest(7, null, null)))
+        when(check.check(argThat(atStation()), eq(new QuizCheckService.QuestionCheckRequest(7, null, null))))
                 .thenReturn(new QuizCheckService.QuestionCheckResult(7, 2, null));
-        when(check.check(STATION, TestSessions.ACCOUNT_ID, new QuizCheckService.QuestionCheckRequest(8, null, null)))
+        when(check.check(argThat(atStation()), eq(new QuizCheckService.QuestionCheckRequest(8, null, null))))
                 .thenThrow(new IllegalArgumentException("No API key available"));
-        when(check.check(STATION, TestSessions.ACCOUNT_ID, new QuizCheckService.QuestionCheckRequest(9, null, null)))
+        when(check.check(argThat(atStation()), eq(new QuizCheckService.QuestionCheckRequest(9, null, null))))
                 .thenThrow(new IllegalStateException("offline"));
         when(check.startBatch(
-                        STATION,
-                        TestSessions.ACCOUNT_ID,
-                        new QuizCheckService.QuestionCheckBatchRequest(List.of(7), null, null)))
+                        argThat(atStation()),
+                        eq(new QuizCheckService.QuestionCheckBatchRequest(List.of(7), null, null))))
                 .thenReturn("check-1");
         when(check.poll(STATION, "check-1"))
                 .thenReturn(new QuizCheckService.QuestionCheckPollResponse(List.of(), true));

@@ -14,11 +14,14 @@ import type { QuizSourceRef } from '@/api/generated/schema'
 /**
  * The wiki passages a question rests on, as a saved question and a proposal of the AI agent both carry them: each
  * document as a link to the wiki, a partner's with the partner's name, and the passage quoted below it. A document
- * that is in the trash or deleted stays as its title without a link.
+ * that is in the trash or deleted stays as its title without a link. Sources in documents the reader may not open are
+ * only counted, so the question shows it is backed without showing the passage.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   sources: readonly QuizSourceRef[]
-}>()
+  /** How many more sources the question rests on, in documents the reader may not open. */
+  hidden?: number
+}>(), {hidden: 0})
 
 const { t } = useI18n()
 
@@ -34,7 +37,7 @@ const rows = computed(() => props.sources.map(source => ({source, link: linkOf(s
 </script>
 
 <template>
-  <div v-if="rows.length > 0" class="space-y-2" data-testid="question-sources">
+  <div v-if="rows.length > 0 || hidden > 0" class="space-y-2" data-testid="question-sources">
     <SectionLabel>{{ t('quiz.sources.title') }}</SectionLabel>
     <ul class="space-y-2">
       <li v-for="(row, index) in rows" :key="index" class="border-l-2 border-(--border) pl-3">
@@ -50,5 +53,9 @@ const rows = computed(() => props.sources.map(source => ({source, link: linkOf(s
         <blockquote class="text-sm italic text-(--text-muted)">„{{ row.source.excerpt }}“</blockquote>
       </li>
     </ul>
+    <MutedText v-if="hidden > 0" tag="p" class="flex items-center gap-2" data-testid="question-sources-hidden">
+      <AppIcon :icon="['fas', 'lock']" aria-hidden="true" />
+      {{ t('quiz.sources.hidden', {count: hidden}) }}
+    </MutedText>
   </div>
 </template>
