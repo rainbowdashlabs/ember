@@ -8167,6 +8167,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agent/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the caller's latest runs of the AI agent */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentRunResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one of the caller's runs with the steps of its trace */
+        get: {
+            parameters: {
+                query?: {
+                    after?: number;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentRunDetailResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/runs/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop one of the caller's runs at its next step */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentRunResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the AI agent used at the station in its latest months */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentUsageMonth"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/batch-convert/{catalogId}": {
         parameters: {
             query?: never;
@@ -88197,6 +88365,52 @@ export interface components {
             totalStations: number;
             window: components["schemas"]["StatisticsWindow"];
         };
+        /** @enum {string} */
+        AgentLimit: "TURNS" | "TIME" | "READING";
+        AgentRunDetailResponse: {
+            input: unknown;
+            run: components["schemas"]["AgentRunResponse"];
+            steps: components["schemas"]["AgentStepResponse"][];
+        };
+        AgentRunResponse: {
+            finishedAt: components["schemas"]["Instant"] | null;
+            /** Format: int32 */
+            id: number;
+            /** Format: int64 */
+            inputTokens: number;
+            limits: components["schemas"]["AgentLimit"][];
+            model: string;
+            /** Format: int64 */
+            outputTokens: number;
+            startedAt: components["schemas"]["Instant"];
+            status: components["schemas"]["AgentRunStatus"];
+            summary: string;
+            toolset: components["schemas"]["AgentToolset"];
+            vendor: components["schemas"]["AiVendor"] | null;
+        };
+        /** @enum {string} */
+        AgentRunStatus: "RUNNING" | "FINISHED" | "STOPPED" | "CUT_SHORT" | "FAILED" | "BROKEN_OFF";
+        /** @enum {string} */
+        AgentStepKind: "THOUGHT" | "TOOL_CALL" | "TOOL_RESULT" | "PROPOSAL" | "PENDING_ACTION" | "ERROR";
+        AgentStepResponse: {
+            createdAt: components["schemas"]["Instant"];
+            details: unknown;
+            kind: components["schemas"]["AgentStepKind"];
+            /** Format: int32 */
+            position: number;
+            tool: string | null;
+        };
+        /** @enum {string} */
+        AgentToolset: "QUESTIONS";
+        AgentUsageMonth: {
+            /** Format: int64 */
+            inputTokens: number;
+            month: components["schemas"]["LocalDate"];
+            /** Format: int64 */
+            outputTokens: number;
+            /** Format: int32 */
+            runs: number;
+        };
         AgreementSigner: {
             documentName: string;
             /** Format: int32 */
@@ -105227,6 +105441,14 @@ export type AdminOverview = components['schemas']['AdminOverview'];
 export type AdminStationSummary = components['schemas']['AdminStationSummary'];
 export type AdminStationUsage = components['schemas']['AdminStationUsage'];
 export type AdminStatistics = components['schemas']['AdminStatistics'];
+export type AgentLimit = components['schemas']['AgentLimit'];
+export type AgentRunDetailResponse = components['schemas']['AgentRunDetailResponse'];
+export type AgentRunResponse = components['schemas']['AgentRunResponse'];
+export type AgentRunStatus = components['schemas']['AgentRunStatus'];
+export type AgentStepKind = components['schemas']['AgentStepKind'];
+export type AgentStepResponse = components['schemas']['AgentStepResponse'];
+export type AgentToolset = components['schemas']['AgentToolset'];
+export type AgentUsageMonth = components['schemas']['AgentUsageMonth'];
 export type AgreementSigner = components['schemas']['AgreementSigner'];
 export type AgreementWithdrawalRequest = components['schemas']['AgreementWithdrawalRequest'];
 export type AgreementWithdrawalResponse = components['schemas']['AgreementWithdrawalResponse'];
@@ -107539,6 +107761,34 @@ export const Actual = {
     INSTANCE_DEFAULT: "INSTANCE_DEFAULT",
     ITS_OWN: "ITS_OWN",
     THE_CLUSTERS: "THE_CLUSTERS",
+} as const;
+
+export const AgentLimit = {
+    READING: "READING",
+    TIME: "TIME",
+    TURNS: "TURNS",
+} as const;
+
+export const AgentRunStatus = {
+    BROKEN_OFF: "BROKEN_OFF",
+    CUT_SHORT: "CUT_SHORT",
+    FAILED: "FAILED",
+    FINISHED: "FINISHED",
+    RUNNING: "RUNNING",
+    STOPPED: "STOPPED",
+} as const;
+
+export const AgentStepKind = {
+    ERROR: "ERROR",
+    PENDING_ACTION: "PENDING_ACTION",
+    PROPOSAL: "PROPOSAL",
+    THOUGHT: "THOUGHT",
+    TOOL_CALL: "TOOL_CALL",
+    TOOL_RESULT: "TOOL_RESULT",
+} as const;
+
+export const AgentToolset = {
+    QUESTIONS: "QUESTIONS",
 } as const;
 
 export const AiVendor = {

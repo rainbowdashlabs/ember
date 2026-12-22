@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:a034e303dd3d26123dbf2c5177461692133a221d852a47cf38cc476f1a5db155",
-  "generatedAt": "2026-12-22T00:12:40Z",
+  "schemaHash": "sha256:746581e6c0b917861e62c4c6bd1bbf2c243d3c20189e79a646f34359f01fb519",
+  "generatedAt": "2026-12-22T11:37:58Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -1499,6 +1499,287 @@
         "reason": "Time-limited token, no permanent personal data"
       },
       "description": "One-time tokens for email verification, password reset, etc."
+    },
+    "agent_run": {
+      "feature": "agent",
+      "scope": "STATION",
+      "tableHash": "sha256:e8cb884662815a9ffa28359e4d20d900be9a360a8d95b9bed4862e82fa942f33",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The station the run belongs to."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The member who started the run and whose rights the agent acted with."
+        },
+        {
+          "name": "toolset",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "Which kind of task the run is, such as QUESTIONS, deciding the tools and instructions it got."
+        },
+        {
+          "name": "input",
+          "type": "jsonb",
+          "nullable": false,
+          "verified": true,
+          "description": "What the member asked for in the start dialog: the topic, the documents and the options."
+        },
+        {
+          "name": "vendor",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The AI provider the run talked to."
+        },
+        {
+          "name": "model",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The model of the provider the run talked to."
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "RUNNING while it goes on; FINISHED, STOPPED by the member, CUT_SHORT by a limit, FAILED at the provider, or BROKEN_OFF by a server restart."
+        },
+        {
+          "name": "limits_reached",
+          "type": "_text",
+          "nullable": false,
+          "verified": true,
+          "description": "The limits the run reached: TURNS, TIME or READING."
+        },
+        {
+          "name": "summary",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What the agent wrote at the end about what it covered and what it left out."
+        },
+        {
+          "name": "input_tokens",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The tokens sent to the model, as the provider reported them."
+        },
+        {
+          "name": "output_tokens",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The tokens the model wrote, as the provider reported them."
+        },
+        {
+          "name": "started_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the run was started."
+        },
+        {
+          "name": "finished_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When the run ended; null while it goes on."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "A working record of this instance's AI agent, deleted after 30 days; a moved station starts without its runs"
+      },
+      "gdprExport": {
+        "status": "TRACKED",
+        "identityColumns": [
+          {
+            "type": "MEMBER_ID",
+            "column": "member_id"
+          }
+        ]
+      },
+      "gdprDeletion": {
+        "status": "TRACKED",
+        "strategies": [
+          {
+            "column": "member_id",
+            "strategy": "CASCADE",
+            "reason": "FK ON DELETE CASCADE on member delete"
+          }
+        ]
+      },
+      "description": "One task the AI agent worked through for a member, with how it ended and the tokens it used. A member has at most one run going at a time."
+    },
+    "agent_step": {
+      "feature": "agent",
+      "scope": "STATION",
+      "tableHash": "sha256:0592357cfbbd24735f3dd6b9296fcb0f07f88f4e9ac53c7648941b96c8104ef3",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true
+        },
+        {
+          "name": "run_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The run the step belongs to."
+        },
+        {
+          "name": "position",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Where the step stands in the run, counted from 1."
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "THOUGHT for text of the model, TOOL_CALL and TOOL_RESULT for a tool, PROPOSAL for something to review, PENDING_ACTION for a change waiting for confirmation, ERROR for a failure."
+        },
+        {
+          "name": "tool",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "The tool the step belongs to; null for text and failures of the model."
+        },
+        {
+          "name": "details",
+          "type": "jsonb",
+          "nullable": false,
+          "verified": true,
+          "description": "What the run page shows of the step: the arguments of a call, a summary of a result, a proposal. Never the full text a tool handed the model."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the step was recorded."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "run_id",
+          "refTable": "agent_run",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "The trace of a run, which stays on this instance like the run itself"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "The model's text and the tools it called; the member's own request is exported with the run"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Removed with its run, which the member's deletion removes by the foreign key"
+      },
+      "description": "One step in the trace of an agent run, shown as a timeline on the run page while the run goes on."
+    },
+    "agent_usage": {
+      "feature": "agent",
+      "scope": "STATION",
+      "tableHash": "sha256:17949c9b117cc66e4bcbe9a0ab237358b59da814718008e7dd92aaf96e98d1de",
+      "columns": [
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The station the usage belongs to."
+        },
+        {
+          "name": "month",
+          "type": "date",
+          "nullable": false,
+          "verified": true,
+          "description": "The first day of the month the usage falls in."
+        },
+        {
+          "name": "runs",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "How many runs were started in the month."
+        },
+        {
+          "name": "input_tokens",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The tokens sent to models in the month."
+        },
+        {
+          "name": "output_tokens",
+          "type": "int8",
+          "nullable": false,
+          "verified": true,
+          "description": "The tokens models wrote in the month."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "What the agent used on this instance; a moved station starts counting anew"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Station totals per month, not personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Station totals per month, not personal data"
+      },
+      "description": "What the AI agent used at a station per month, kept after the runs themselves are deleted, so a station sees what its agent use costs."
     },
     "api_request_log": {
       "feature": "system",

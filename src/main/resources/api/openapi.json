@@ -5794,6 +5794,129 @@
         } ]
       }
     },
+    "/api/v1/agent/runs" : {
+      "get" : {
+        "summary" : "List the caller's latest runs of the AI agent",
+        "tags" : [ "AI agent" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AgentRunResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agent/runs/{id}" : {
+      "get" : {
+        "summary" : "Read one of the caller's runs with the steps of its trace",
+        "tags" : [ "AI agent" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentRunDetailResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "after",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/agent/runs/{id}/stop" : {
+      "post" : {
+        "summary" : "Stop one of the caller's runs at its next step",
+        "tags" : [ "AI agent" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgentRunResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/agent/usage" : {
+      "get" : {
+        "summary" : "What the AI agent used at the station in its latest months",
+        "tags" : [ "AI agent" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AgentUsageMonth"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai/batch-convert/{catalogId}" : {
       "post" : {
         "summary" : "Rewrite the given questions of a catalog as another question type and save them",
@@ -70532,6 +70655,132 @@
           }
         },
         "required" : [ "emailPending", "emailSending", "emailSentToday", "emailFailed", "emailSent", "mailProviderBlocks", "totalAccounts", "totalStations", "totalClusters", "totalMembers", "activeSessions", "pendingApplications", "sessionsThisMonth", "totalInventoryItems", "totalEvents", "totalAttendanceSessions", "totalAttendanceEntries", "totalProfileFields", "totalGroups", "accountsVerified", "accountsUnverified", "stationsSetupComplete", "stationsSetupPending", "accountsWith2fa", "eventsUpcoming", "totalEventRegistrations", "window", "emailByDay", "emailByStatus", "signUpsByDay", "topStationsByMembers", "activeByDay", "growth", "attendanceByMonth", "federation", "peopleByType" ]
+      },
+      "AgentLimit" : {
+        "type" : "string",
+        "enum" : [ "TURNS", "TIME", "READING" ]
+      },
+      "AgentRunDetailResponse" : {
+        "type" : "object",
+        "properties" : {
+          "run" : {
+            "$ref" : "#/components/schemas/AgentRunResponse"
+          },
+          "input" : { },
+          "steps" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AgentStepResponse"
+            }
+          }
+        },
+        "required" : [ "run", "input", "steps" ]
+      },
+      "AgentRunResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "toolset" : {
+            "$ref" : "#/components/schemas/AgentToolset"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/AgentRunStatus"
+          },
+          "limits" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AgentLimit"
+            }
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "vendor" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiVendor"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "model" : {
+            "type" : "string"
+          },
+          "inputTokens" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "outputTokens" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startedAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "finishedAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "id", "toolset", "status", "limits", "summary", "vendor", "model", "inputTokens", "outputTokens", "startedAt", "finishedAt" ]
+      },
+      "AgentRunStatus" : {
+        "type" : "string",
+        "enum" : [ "RUNNING", "FINISHED", "STOPPED", "CUT_SHORT", "FAILED", "BROKEN_OFF" ]
+      },
+      "AgentStepKind" : {
+        "type" : "string",
+        "enum" : [ "THOUGHT", "TOOL_CALL", "TOOL_RESULT", "PROPOSAL", "PENDING_ACTION", "ERROR" ]
+      },
+      "AgentStepResponse" : {
+        "type" : "object",
+        "properties" : {
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/AgentStepKind"
+          },
+          "tool" : {
+            "type" : [ "string", "null" ]
+          },
+          "details" : { },
+          "createdAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        },
+        "required" : [ "position", "kind", "tool", "details", "createdAt" ]
+      },
+      "AgentToolset" : {
+        "type" : "string",
+        "enum" : [ "QUESTIONS" ]
+      },
+      "AgentUsageMonth" : {
+        "type" : "object",
+        "properties" : {
+          "month" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "runs" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "inputTokens" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "outputTokens" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "month", "runs", "inputTokens", "outputTokens" ]
       },
       "AgreementSigner" : {
         "type" : "object",

@@ -2393,3 +2393,82 @@ COMMENT ON TABLE ember_schema.quiz_test_practical_exemption IS
     'The members a test''s practical part is waived for. Their attempt is judged on the theory alone and does not join the practical run.';
 COMMENT ON COLUMN ember_schema.quiz_test_practical_exemption.test_id IS 'The test whose practical part is waived.';
 COMMENT ON COLUMN ember_schema.quiz_test_practical_exemption.member_id IS 'The member it is waived for.';
+
+-- The AI agent works through a task as the member who started it, asking the model and running the tools it calls. A run keeps what it was asked and how it ended, its steps keep the trace shown while it goes on. Runs are deleted after 30 days; what the agent used stays summed per month.
+CREATE TABLE ember_schema.agent_run
+(
+    id             SERIAL PRIMARY KEY,
+    station_id     INT         NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    member_id      INT         NOT NULL REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    toolset        TEXT        NOT NULL,
+    input          JSONB       NOT NULL,
+    vendor         TEXT        NOT NULL,
+    model          TEXT        NOT NULL,
+    status         TEXT        NOT NULL DEFAULT 'RUNNING'
+        CHECK (status IN ('RUNNING', 'FINISHED', 'STOPPED', 'CUT_SHORT', 'FAILED', 'BROKEN_OFF')),
+    limits_reached TEXT[]      NOT NULL DEFAULT '{}',
+    summary        TEXT        NOT NULL DEFAULT '',
+    input_tokens   BIGINT      NOT NULL DEFAULT 0,
+    output_tokens  BIGINT      NOT NULL DEFAULT 0,
+    started_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    finished_at    TIMESTAMPTZ
+);
+
+CREATE UNIQUE INDEX agent_run_one_running_per_member ON ember_schema.agent_run (member_id) WHERE status = 'RUNNING';
+CREATE INDEX agent_run_member_started ON ember_schema.agent_run (member_id, started_at DESC);
+
+COMMENT ON TABLE ember_schema.agent_run IS
+    'One task the AI agent worked through for a member, with how it ended and the tokens it used. A member has at most one run going at a time.';
+COMMENT ON COLUMN ember_schema.agent_run.station_id IS 'The station the run belongs to.';
+COMMENT ON COLUMN ember_schema.agent_run.member_id IS 'The member who started the run and whose rights the agent acted with.';
+COMMENT ON COLUMN ember_schema.agent_run.toolset IS 'Which kind of task the run is, such as QUESTIONS, deciding the tools and instructions it got.';
+COMMENT ON COLUMN ember_schema.agent_run.input IS 'What the member asked for in the start dialog: the topic, the documents and the options.';
+COMMENT ON COLUMN ember_schema.agent_run.vendor IS 'The AI provider the run talked to.';
+COMMENT ON COLUMN ember_schema.agent_run.model IS 'The model of the provider the run talked to.';
+COMMENT ON COLUMN ember_schema.agent_run.status IS 'RUNNING while it goes on; FINISHED, STOPPED by the member, CUT_SHORT by a limit, FAILED at the provider, or BROKEN_OFF by a server restart.';
+COMMENT ON COLUMN ember_schema.agent_run.limits_reached IS 'The limits the run reached: TURNS, TIME or READING.';
+COMMENT ON COLUMN ember_schema.agent_run.summary IS 'What the agent wrote at the end about what it covered and what it left out.';
+COMMENT ON COLUMN ember_schema.agent_run.input_tokens IS 'The tokens sent to the model, as the provider reported them.';
+COMMENT ON COLUMN ember_schema.agent_run.output_tokens IS 'The tokens the model wrote, as the provider reported them.';
+COMMENT ON COLUMN ember_schema.agent_run.started_at IS 'When the run was started.';
+COMMENT ON COLUMN ember_schema.agent_run.finished_at IS 'When the run ended; null while it goes on.';
+
+CREATE TABLE ember_schema.agent_step
+(
+    id         SERIAL PRIMARY KEY,
+    run_id     INT         NOT NULL REFERENCES ember_schema.agent_run (id) ON DELETE CASCADE,
+    position   INT         NOT NULL,
+    kind       TEXT        NOT NULL
+        CHECK (kind IN ('THOUGHT', 'TOOL_CALL', 'TOOL_RESULT', 'PROPOSAL', 'PENDING_ACTION', 'ERROR')),
+    tool       TEXT,
+    details    JSONB       NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (run_id, position)
+);
+
+COMMENT ON TABLE ember_schema.agent_step IS
+    'One step in the trace of an agent run, shown as a timeline on the run page while the run goes on.';
+COMMENT ON COLUMN ember_schema.agent_step.run_id IS 'The run the step belongs to.';
+COMMENT ON COLUMN ember_schema.agent_step.position IS 'Where the step stands in the run, counted from 1.';
+COMMENT ON COLUMN ember_schema.agent_step.kind IS 'THOUGHT for text of the model, TOOL_CALL and TOOL_RESULT for a tool, PROPOSAL for something to review, PENDING_ACTION for a change waiting for confirmation, ERROR for a failure.';
+COMMENT ON COLUMN ember_schema.agent_step.tool IS 'The tool the step belongs to; null for text and failures of the model.';
+COMMENT ON COLUMN ember_schema.agent_step.details IS 'What the run page shows of the step: the arguments of a call, a summary of a result, a proposal. Never the full text a tool handed the model.';
+COMMENT ON COLUMN ember_schema.agent_step.created_at IS 'When the step was recorded.';
+
+CREATE TABLE ember_schema.agent_usage
+(
+    station_id    INT    NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    month         DATE   NOT NULL,
+    runs          INT    NOT NULL DEFAULT 0,
+    input_tokens  BIGINT NOT NULL DEFAULT 0,
+    output_tokens BIGINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (station_id, month)
+);
+
+COMMENT ON TABLE ember_schema.agent_usage IS
+    'What the AI agent used at a station per month, kept after the runs themselves are deleted, so a station sees what its agent use costs.';
+COMMENT ON COLUMN ember_schema.agent_usage.station_id IS 'The station the usage belongs to.';
+COMMENT ON COLUMN ember_schema.agent_usage.month IS 'The first day of the month the usage falls in.';
+COMMENT ON COLUMN ember_schema.agent_usage.runs IS 'How many runs were started in the month.';
+COMMENT ON COLUMN ember_schema.agent_usage.input_tokens IS 'The tokens sent to models in the month.';
+COMMENT ON COLUMN ember_schema.agent_usage.output_tokens IS 'The tokens models wrote in the month.';

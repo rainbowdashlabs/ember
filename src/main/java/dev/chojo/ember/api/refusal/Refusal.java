@@ -42,6 +42,7 @@ import java.util.List;
  */
 public sealed interface Refusal
         permits AdminRefusal,
+                AgentRefusal,
                 AttendanceRefusal,
                 BeaconRefusal,
                 BoardRefusal,
@@ -234,6 +235,8 @@ public sealed interface Refusal
     public enum Area {
         /** Instance administration and the peers an instance knows of. */
         ADMIN("A", "instance administration and peers"),
+        /** The AI agent and the runs it works through. */
+        AGENT("AG", "the AI agent"),
         /** Attendance: who was there, and the sheets it is recorded on. */
         ATTENDANCE("AT", "attendance"),
         /** The request body, before any route has looked at it. */

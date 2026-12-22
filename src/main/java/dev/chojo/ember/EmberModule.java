@@ -55,7 +55,9 @@ import dev.chojo.ember.feature.accountlink.route.AccountLinkRoutes;
 import dev.chojo.ember.feature.accountlink.route.AssociationLinkRoutes;
 import dev.chojo.ember.feature.accountlink.route.MemberLinkRoutes;
 import dev.chojo.ember.feature.accountlink.service.AccountLinkSweeper;
+import dev.chojo.ember.feature.agent.route.AgentRunRoutes;
 import dev.chojo.ember.feature.agent.runtime.AgentTool;
+import dev.chojo.ember.feature.agent.service.AgentRunService;
 import dev.chojo.ember.feature.attendance.handler.EventAnswerRecordedHandler;
 import dev.chojo.ember.feature.attendance.route.AttendanceRoutes;
 import dev.chojo.ember.feature.attendance.route.AttendanceTimeRuleRoutes;
@@ -862,6 +864,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(LiveQuizRoutes.class);
         routesBinder.addBinding().to(PublicLiveQuizRoutes.class);
         routesBinder.addBinding().to(AiRoutes.class);
+        routesBinder.addBinding().to(AgentRunRoutes.class);
         routesBinder.addBinding().to(QuizAiGradingRoutes.class);
         routesBinder.addBinding().to(AccountAiCredentialRoutes.class);
         routesBinder.addBinding().to(KnowledgeBaseRoutes.class);
@@ -1176,6 +1179,7 @@ public class EmberModule extends AbstractModule {
         taskSources.addBinding().to(QuizImportStaging.class);
         taskSources.addBinding().to(OutgoingPairRequestService.class);
         taskSources.addBinding().to(GroupHousekeeping.class);
+        taskSources.addBinding().to(AgentRunService.class);
         taskSources.addBinding().to(GroupSync.class);
         taskSources.addBinding().to(StationTrafficRecorder.class);
         taskSources.addBinding().to(UsageSnapshotTask.class);
