@@ -84,6 +84,27 @@ public class QuizPracticalRoutes implements Routes {
                 this::attemptsOfRun,
                 StationPermission.TEST_RESULT_READ,
                 StationModule.QUIZ);
+        routes.put(
+                prefix + "/quiz/tests/{id}/practical-exemptions/{memberId}",
+                ctx -> setExemption(ctx, true),
+                StationPermission.TEST_MANAGER,
+                StationModule.QUIZ);
+        routes.delete(
+                prefix + "/quiz/tests/{id}/practical-exemptions/{memberId}",
+                ctx -> setExemption(ctx, false),
+                StationPermission.TEST_MANAGER,
+                StationModule.QUIZ);
+    }
+
+    /** Waives the test's practical part for a member of its station, or asks it again. */
+    @OpenApi(
+            path = "/api/v1/quiz/tests/{id}/practical-exemptions/{memberId}",
+            methods = {HttpMethod.PUT, HttpMethod.DELETE},
+            responses = @OpenApiResponse(status = "204"))
+    private void setExemption(Context ctx, boolean exempt) {
+        var test = guards.requireOwnedTest(ctx, pathInt(ctx, "id"));
+        practicalService.setExemption(test, pathInt(ctx, "memberId"), exempt);
+        ctx.status(HttpStatus.NO_CONTENT);
     }
 
     /** The protocols a test can take its practical part from, by name. */

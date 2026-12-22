@@ -512,10 +512,16 @@ public class QuizTestRoutes implements Routes {
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuizSuccessResponse.class)))
     private void grantAccess(Context ctx) {
         int testId = pathInt(ctx, "id");
-        guards.requireOwnedTest(ctx, testId);
+        var test = guards.requireOwnedTest(ctx, testId);
         var req = ctx.bodyAsClass(QuizAccessRequest.class);
         if (req.memberId() == null) throw QuizRefusal.QUIZ_TEST_ACCESS_NEEDS_A_MEMBER.raise();
-        accessService.grantMemberAccess(testId, req.memberId(), req.closesAt());
+        boolean waive = Boolean.TRUE.equals(req.withoutPractical());
+        if (waive && !StationSession.from(ctx).hasPermission(StationPermission.TEST_MANAGER)) {
+            throw QuizRefusal.QUIZ_EXEMPTION_NEEDS_TEST_MANAGER.raise();
+        }
+        Runnable grant = () -> accessService.grantMemberAccess(testId, req.memberId(), req.closesAt());
+        if (waive) practicalService.grantWithoutPractical(test, req.memberId(), grant);
+        else grant.run();
         ctx.json(new QuizSuccessResponse(true));
     }
 
@@ -624,8 +630,16 @@ public class QuizTestRoutes implements Routes {
             @Nullable Integer minDifficulty,
             @Nullable Integer maxDifficulty) {}
 
+    /**
+     * @param memberId         the member let in
+     * @param closesAt         when the grant ends, absent for never
+     * @param withoutPractical whether the test's practical part is waived for the member, which only those who manage
+     *                         tests may ask for
+     */
     public record QuizAccessRequest(
-            Integer memberId, @Nullable Instant closesAt) {}
+            Integer memberId,
+            @Nullable Instant closesAt,
+            @Nullable Boolean withoutPractical) {}
 
     /**
      * Who may take a test, as it is stored.

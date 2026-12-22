@@ -75,7 +75,8 @@ class QuizPaperEntryServiceTest extends RepositoryTestBase {
                 mock(TestProtocolEvaluationService.class),
                 examiners,
                 memberNameResolver,
-                stationRepo);
+                stationRepo,
+                stationMemberRepo);
         entries = new QuizPaperEntryService(
                 quizPaperSheetRepo,
                 quizTestRepo,

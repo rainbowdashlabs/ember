@@ -64,7 +64,7 @@ class QuizResultServiceTest {
         when(test.title()).thenReturn("Grundlehrgang");
         when(tests.findById(6)).thenReturn(Optional.of(test));
         when(practical.resultOf(any()))
-                .thenReturn(new CombinedResult(4, 5, true, null, null, null, null, false, true, 77));
+                .thenReturn(new CombinedResult(4, 5, true, null, null, null, null, false, true, 77, false));
         when(attempts.view(any())).thenReturn(new AttemptView(List.of(), List.of(), List.of()));
     }
 

@@ -55,6 +55,56 @@ public class QuizPracticalRepository {
                 .changed();
     }
 
+    /** Waives the test's practical part for a member; waiving it twice changes nothing. */
+    public void exempt(int testId, int memberId) {
+        query("""
+                        INSERT INTO quiz_test_practical_exemption(test_id, member_id)
+                        VALUES (:test_id, :member_id)
+                        ON CONFLICT DO NOTHING;""")
+                .single(call().bind("test_id", testId).bind("member_id", memberId))
+                .insert();
+    }
+
+    /**
+     * Asks the practical part of a member again.
+     *
+     * @return whether it was waived for them before
+     */
+    public boolean dropExemption(int testId, int memberId) {
+        return query("DELETE FROM quiz_test_practical_exemption WHERE test_id = :test_id AND member_id = :member_id;")
+                .single(call().bind("test_id", testId).bind("member_id", memberId))
+                .delete()
+                .changed();
+    }
+
+    /** The members the test's practical part is waived for. */
+    public Set<Integer> findExemptMembers(int testId) {
+        return new HashSet<>(query("SELECT member_id FROM quiz_test_practical_exemption WHERE test_id = :test_id;")
+                .single(call().bind("test_id", testId))
+                .map(row -> row.getInt("member_id"))
+                .all());
+    }
+
+    /** Whether the test's practical part is waived for the member. */
+    public boolean isExempt(int testId, int memberId) {
+        return query("""
+                        SELECT EXISTS (SELECT 1 FROM quiz_test_practical_exemption
+                                       WHERE test_id = :test_id AND member_id = :member_id) AS exempt;""")
+                .single(call().bind("test_id", testId).bind("member_id", memberId))
+                .map(row -> row.getBoolean("exempt"))
+                .first()
+                .orElse(false);
+    }
+
+    /** Lets go of the run entry a member's attempt at the test counts, once their practical part is waived. */
+    public void unlinkRunMember(int testId, int memberId) {
+        query("""
+                        UPDATE quiz_test_attempt SET run_member_id = NULL
+                         WHERE test_id = :test_id AND member_id = :member_id AND run_member_id IS NOT NULL;""")
+                .single(call().bind("test_id", testId).bind("member_id", memberId))
+                .update();
+    }
+
     /**
      * Lets go of the run entries the attempts of a test count, when the test names another run.
      *

@@ -61390,6 +61390,22 @@
         }
       }
     },
+    "/api/v1/quiz/tests/{id}/practical-exemptions/{memberId}" : {
+      "put" : {
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      },
+      "delete" : {
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/quiz/tests/{id}/practical-note" : {
       "get" : {
         "responses" : {
@@ -76614,9 +76630,12 @@
           "offeredEntry" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          },
+          "practicalExempt" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "theory", "theoryMax", "theoryGraded", "practical", "practicalMax", "total", "max", "practicalOpen", "passed", "offeredEntry" ]
+        "required" : [ "theory", "theoryMax", "theoryGraded", "practical", "practicalMax", "total", "max", "practicalOpen", "passed", "offeredEntry", "practicalExempt" ]
       },
       "CommentRequest" : {
         "type" : "object",
@@ -105364,6 +105383,9 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "withoutPractical" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },

@@ -494,7 +494,20 @@ public enum QuizRefusal implements Refusal {
     QUIZ_RESULT_NOT_GRADED(133, HttpStatus.CONFLICT, "This attempt is not graded yet, so it has no result to show"),
 
     /** A test result of a member who is neither the reader nor in their care. */
-    QUIZ_RESULT_NOT_YOURS(134, HttpStatus.FORBIDDEN, "This result belongs to nobody you look after");
+    QUIZ_RESULT_NOT_YOURS(134, HttpStatus.FORBIDDEN, "This result belongs to nobody you look after"),
+
+    /** A member named for a test who is no current member of the test's station. */
+    QUIZ_MEMBER_NOT_HERE(135, HttpStatus.NOT_FOUND, Sentences.MEMBER_NOT_HERE),
+
+    /** A test grant that waives the practical part, asked by somebody who may not waive it. */
+    QUIZ_EXEMPTION_NEEDS_TEST_MANAGER(
+            136,
+            HttpStatus.FORBIDDEN,
+            "Only those who manage tests can waive the practical part, so nothing was granted"),
+
+    /** A run entry to count into an attempt whose person the practical part is waived for. */
+    QUIZ_PRACTICAL_WAIVED(
+            137, HttpStatus.CONFLICT, "The practical part is waived for this person, so no run entry counts");
 
     private final Definition definition;
 

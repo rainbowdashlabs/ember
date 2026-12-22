@@ -2380,3 +2380,16 @@ COMMENT ON COLUMN ember_schema.profile_field_suggestion_file.suggestion_id IS 'T
 COMMENT ON COLUMN ember_schema.profile_field_suggestion_file.file_name IS 'The name the file arrived under.';
 COMMENT ON COLUMN ember_schema.profile_field_suggestion_file.mime_type IS 'The type the file is kept as.';
 COMMENT ON COLUMN ember_schema.profile_field_suggestion_file.size_bytes IS 'The size of the file in bytes.';
+
+-- A test manager can exempt one person from a test's practical part, for example somebody making the test up at home. The exemption belongs to the person on that test, so it holds before the attempt starts.
+CREATE TABLE ember_schema.quiz_test_practical_exemption
+(
+    test_id   INT NOT NULL REFERENCES ember_schema.quiz_test (id) ON DELETE CASCADE,
+    member_id INT NOT NULL REFERENCES ember_schema.station_member (id) ON DELETE CASCADE,
+    PRIMARY KEY (test_id, member_id)
+);
+
+COMMENT ON TABLE ember_schema.quiz_test_practical_exemption IS
+    'The members a test''s practical part is waived for. Their attempt is judged on the theory alone and does not join the practical run.';
+COMMENT ON COLUMN ember_schema.quiz_test_practical_exemption.test_id IS 'The test whose practical part is waived.';
+COMMENT ON COLUMN ember_schema.quiz_test_practical_exemption.member_id IS 'The member it is waived for.';

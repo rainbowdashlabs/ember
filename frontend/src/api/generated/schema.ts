@@ -77169,6 +77169,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/tests/{id}/practical-exemptions/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/tests/{id}/practical-note": {
         parameters: {
             query?: never;
@@ -90180,6 +90230,7 @@ export interface components {
             offeredEntry: number | null;
             passed: boolean | null;
             practical: number | null;
+            practicalExempt: boolean;
             practicalMax: number | null;
             practicalOpen: boolean;
             theory: number;
@@ -100062,6 +100113,7 @@ export interface components {
             closesAt?: components["schemas"]["Instant"] | null;
             /** Format: int32 */
             memberId?: number;
+            withoutPractical?: boolean | null;
         };
         QuizAnswerRequest: {
             answer?: string;

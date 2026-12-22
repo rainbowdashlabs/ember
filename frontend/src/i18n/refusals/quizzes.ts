@@ -10,6 +10,7 @@ import {
     UPLOAD_NOT_PROCESSED,
     KB_PICTURE_KIND_NOT_TAKEN,
     CATEGORY_NOT_HERE,
+    MEMBER_NOT_HERE,
 } from './shared'
 
 const ATTEMPT_NOT_HERE = 'Diesen Versuch gibt es nicht mehr'
@@ -157,4 +158,7 @@ export default {
     'Q-132': 'Diese Frage ist schon geschlossen oder wurde auf diesem Gerät schon beantwortet.',
     'Q-133': 'Dieser Versuch ist noch nicht bewertet, deshalb gibt es noch kein Ergebnis.',
     'Q-134': 'Dieses Ergebnis gehört niemandem, für den du zuständig bist.',
+    'Q-135': MEMBER_NOT_HERE,
+    'Q-136': 'Den Praxisteil erlassen kann nur, wer Tests verwaltet. Es wurde nichts freigegeben.',
+    'Q-137': 'Der Praxisteil ist dieser Person erlassen, deshalb zählt kein Eintrag aus dem Durchlauf.',
 }
