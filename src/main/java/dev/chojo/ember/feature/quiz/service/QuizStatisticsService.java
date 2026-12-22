@@ -167,23 +167,27 @@ public class QuizStatisticsService {
     }
 
     /** The points graded answers reached, each at most the question's points as they are now. */
-    private static double reachedOf(QuizQuestion question, List<HandedInAnswer> graded) {
+    private static double reachedOf(QuizQuestion question, List<Double> graded) {
         return graded.stream()
-                .mapToDouble(answer -> Math.min(answer.points(), question.points()))
+                .mapToDouble(points -> Math.min(points, question.points()))
                 .sum();
     }
 
-    private static List<HandedInAnswer> gradedOf(List<HandedInAnswer> answers) {
-        return answers.stream()
-                .filter(answer -> answer.graded() && answer.points() != null)
-                .toList();
+    /** The points of the answers that are graded, one entry per graded answer. */
+    private static List<Double> gradedOf(List<HandedInAnswer> answers) {
+        List<Double> points = new ArrayList<>();
+        for (HandedInAnswer answer : answers) {
+            Double earned = answer.points();
+            if (answer.graded() && earned != null) points.add(earned);
+        }
+        return points;
     }
 
-    private static OutcomeTally outcomesOf(QuizQuestion question, List<HandedInAnswer> graded) {
+    private static OutcomeTally outcomesOf(QuizQuestion question, List<Double> graded) {
         if (question.points() <= 0) return new OutcomeTally(0, 0, 0);
         var counts = graded.stream()
                 .collect(Collectors.groupingBy(
-                        answer -> TrainingOutcome.ofShare(answer.points() / question.points()), Collectors.counting()));
+                        points -> TrainingOutcome.ofShare(points / question.points()), Collectors.counting()));
         return new OutcomeTally(
                 counts.getOrDefault(TrainingOutcome.RIGHT, 0L).intValue(),
                 counts.getOrDefault(TrainingOutcome.PARTLY, 0L).intValue(),
