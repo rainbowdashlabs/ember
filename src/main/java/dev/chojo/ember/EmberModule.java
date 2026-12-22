@@ -58,6 +58,9 @@ import dev.chojo.ember.feature.accountlink.service.AccountLinkSweeper;
 import dev.chojo.ember.feature.agent.route.AgentRunRoutes;
 import dev.chojo.ember.feature.agent.runtime.AgentTool;
 import dev.chojo.ember.feature.agent.service.AgentRunService;
+import dev.chojo.ember.feature.agent.tool.WikiListTool;
+import dev.chojo.ember.feature.agent.tool.WikiReadTool;
+import dev.chojo.ember.feature.agent.tool.WikiSearchTool;
 import dev.chojo.ember.feature.attendance.handler.EventAnswerRecordedHandler;
 import dev.chojo.ember.feature.attendance.route.AttendanceRoutes;
 import dev.chojo.ember.feature.attendance.route.AttendanceTimeRuleRoutes;
@@ -1171,7 +1174,10 @@ public class EmberModule extends AbstractModule {
         Multibinder<FormerMemberCheck> formerMemberChecks = Multibinder.newSetBinder(binder(), FormerMemberCheck.class);
         formerMemberChecks.addBinding().to(FinanceLeavingCheck.class);
 
-        Multibinder.newSetBinder(binder(), AgentTool.class);
+        Multibinder<AgentTool> agentTools = Multibinder.newSetBinder(binder(), AgentTool.class);
+        agentTools.addBinding().to(WikiSearchTool.class);
+        agentTools.addBinding().to(WikiListTool.class);
+        agentTools.addBinding().to(WikiReadTool.class);
 
         Multibinder<TaskSource> taskSources = Multibinder.newSetBinder(binder(), TaskSource.class);
         taskSources.addBinding().to(PageHitRecorder.class);

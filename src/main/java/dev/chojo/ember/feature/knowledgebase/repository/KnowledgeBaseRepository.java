@@ -526,6 +526,23 @@ public class KnowledgeBaseRepository {
                 .first();
     }
 
+    /**
+     * The number of a file's newest version, without reading the versions themselves.
+     *
+     * @return the number, or empty for a file without versions
+     */
+    public Optional<Integer> findCurrentVersionNumber(int fileId) {
+        return query("""
+                SELECT version
+                FROM kb_file_version
+                WHERE file_id = :file_id
+                ORDER BY version DESC
+                LIMIT 1;""")
+                .single(call().bind("file_id", fileId))
+                .map(row -> row.getInt("version"))
+                .first();
+    }
+
     public List<KbFileVersion> findVersions(int fileId) {
         return query(
                         "SELECT %s FROM kb_file_version WHERE file_id = :file_id ORDER BY version DESC;",

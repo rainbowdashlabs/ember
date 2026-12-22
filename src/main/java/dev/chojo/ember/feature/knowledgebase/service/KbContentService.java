@@ -314,6 +314,15 @@ public class KbContentService {
     }
 
     /**
+     * The number of a file's newest version.
+     *
+     * @return the number, or empty for a file without versions
+     */
+    public Optional<Integer> currentVersion(int fileId) {
+        return repository.findCurrentVersionNumber(fileId);
+    }
+
+    /**
      * Reads a single version entry of a file.
      *
      * @param fileId  the file the version belongs to

@@ -21,7 +21,6 @@ import dev.chojo.ember.feature.knowledgebase.service.KbImageService;
 import dev.chojo.ember.feature.knowledgebase.service.KbMoveService;
 import dev.chojo.ember.feature.knowledgebase.service.KbPdfExportService;
 import dev.chojo.ember.feature.knowledgebase.service.KbPresentationService;
-import dev.chojo.ember.feature.knowledgebase.service.KbSearchService;
 import dev.chojo.ember.feature.knowledgebase.service.KbTrashService;
 import dev.chojo.ember.feature.knowledgebase.service.KnowledgeBaseFederationService;
 import dev.chojo.ember.feature.knowledgebase.service.KnowledgeBaseFederationService.FederatedSearchResult;
@@ -51,7 +50,6 @@ class KnowledgeBaseSearchRouteTest {
         var harness = RouteHarness.serving(new KnowledgeBaseRoutes(
                 mock(KnowledgeBaseService.class),
                 mock(KbContentService.class),
-                mock(KbSearchService.class),
                 mock(KbAccessService.class),
                 mock(KbPresentationService.class),
                 mock(KbAuthorNameService.class),

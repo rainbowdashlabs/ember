@@ -61,7 +61,7 @@ class KbBrowseServiceTest {
         access = mock(KbAccessService.class);
         federation = mock(KnowledgeBaseFederationService.class);
         stations = mock(StationService.class);
-        browse = new KbBrowseService(knowledgeBase, access, federation, stations);
+        browse = new KbBrowseService(knowledgeBase, access, federation, stations, mock(KbSearchService.class));
         when(access.childLevels(any(), any(), any(), any())).thenReturn(new ChildLevels(Map.of(), Map.of()));
         when(access.findRestrictions(any(), any())).thenReturn(List.of());
         when(federation.narrowlyShared(anyInt(), anyBoolean())).thenReturn(Set.of());
