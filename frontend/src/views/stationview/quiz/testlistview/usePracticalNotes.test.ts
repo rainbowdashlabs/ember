@@ -38,4 +38,21 @@ describe('usePracticalNotes', () => {
 
         expect(api.getPracticalNote).toHaveBeenCalledTimes(2)
     })
+
+    it('asks anew for a member in the reader\'s care and drops what was known for the reader', async () => {
+        api.getPracticalNote.mockImplementation(async (_testId: number, memberId: number | null) =>
+            memberId === 50 ? {run: 'A', date: '2026-04-11', stops: [], complete: false} : {run: 'A', date: '2026-04-11', stops: [], complete: true})
+        const notes = usePracticalNotes()
+        await notes.load([1])
+        expect(notes.stateOf(1)).toBe('complete')
+
+        await notes.load([1], 50)
+
+        expect(api.getPracticalNote).toHaveBeenLastCalledWith(1, 50)
+        expect(notes.stateOf(1)).toBe('open')
+
+        await notes.load([], null)
+
+        expect(notes.stateOf(1)).toBeNull()
+    })
 })

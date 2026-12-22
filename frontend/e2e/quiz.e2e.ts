@@ -827,3 +827,30 @@ test.describe('Quiz results', () => {
         await guardianPage.context().close()
     })
 })
+
+/** A guardian writes a test for a member in their care from that member's tab in the test list. */
+test.describe('Quiz for members in one\'s care', () => {
+    /** The attempt handed in on the ward's tab belongs to the ward, which the reviewer's attempt list shows. */
+    test('a guardian writes and hands in a test for a member in their care', async ({browser, request, managerPage}) => {
+        const guardianPage = await pageAsThrowaway(browser, request, [], (await cast()).guardians.sidebarSpec)
+        const wards = await api<{id: number; name: string}[]>(guardianPage, 'get', '/managed-members')
+        expect(wards.length, 'the guardian looks after somebody').toBeGreaterThan(0)
+        const ward = wards[0]!
+        const written = await activeTestOfOne(managerPage)
+
+        await guardianPage.goto('/org/quiz/tests')
+        await guardianPage.getByTestId('reader-person-tabs').getByRole('tab', {name: ward.name}).click()
+        await guardianPage.getByTestId('test-entry').filter({hasText: written.title}).click()
+        await guardianPage.waitForURL(new RegExp(`/org/quiz/tests/${written.id}/take\\?member=${ward.id}`))
+        await expect(guardianPage.getByTestId('test-written-for')).toContainText(ward.name)
+        await guardianPage.getByRole('checkbox', {name: written.rightAnswer}).click()
+        await guardianPage.getByRole('button', {name: 'Test abgeben'}).first().click()
+        await guardianPage.getByRole('button', {name: 'Test abgeben'}).last().click()
+        await expect(guardianPage.getByTestId('result-pending')).toBeVisible()
+
+        const attempts = await api<{memberId: number}[]>(managerPage, 'get', `/quiz/tests/${written.id}/attempts`)
+        expect(attempts.map(attempt => attempt.memberId)).toContain(ward.id)
+
+        await guardianPage.context().close()
+    })
+})

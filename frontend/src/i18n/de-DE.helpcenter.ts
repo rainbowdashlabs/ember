@@ -5568,6 +5568,8 @@ volumes:
             createTestDesc: 'Beschreibung',
             createTestTime: 'Zeitlimit (optional)',
             createTestShuffle: 'Fragen mischen: Jeder Durchgang und jeder gedruckte Bogen bekommt eine eigene Reihenfolge. Die Abschnitte bleiben in ihrer Reihenfolge, gemischt wird innerhalb eines Abschnitts.',
+            testListWardsTitle: 'Tests für betreute Mitglieder',
+            testListWardsText: 'Wer sich um andere Mitglieder kümmert, sieht über der Liste einen Reiter pro Person. Unter dem Reiter eines betreuten Mitglieds stehen dessen Tests, und ein Test wird für dieses Mitglied geschrieben. Über dem Test steht dann, für wen er geschrieben wird. Ob ein Test offen ist, hängt von den Rechten des Mitglieds ab, nicht von den eigenen.',
             testListTip: 'Tipp: Setze ein Zeitlimit, um echte Prüfungsbedingungen zu simulieren.',
             testDetailTitle: 'Test-Details',
             testDetailSubtitle: 'Test verwalten und Ergebnisse ansehen',

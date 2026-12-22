@@ -239,8 +239,14 @@ export const createTest = tests.create
 export const updateTest = tests.update
 export const deleteTest = tests.remove
 
-export async function listAvailableTests(): Promise<QuizAvailableTest[]> {
-    const res = await client.get<QuizAvailableTest[]>('/quiz/tests/available')
+/** The query that names a member in the reader's care a test is written for; none for the reader. */
+function forMember(memberId?: number | null): {params?: {memberId: number}} {
+    return memberId ? {params: {memberId}} : {}
+}
+
+/** The tests open to the reader, or to a member in their care. */
+export async function listAvailableTests(memberId?: number | null): Promise<QuizAvailableTest[]> {
+    const res = await client.get<QuizAvailableTest[]>('/quiz/tests/available', forMember(memberId))
     return res.data
 }
 
@@ -285,14 +291,15 @@ export async function replaceSections(testId: number, sections: QuizSectionReque
     return res.data
 }
 
-export async function startAttempt(testId: number): Promise<QuizAttemptDetail> {
-    const res = await client.post<QuizAttemptDetail>(`/quiz/tests/${testId}/start`)
+/** Starts the reader's attempt at a test, or that of a member in their care. */
+export async function startAttempt(testId: number, memberId?: number | null): Promise<QuizAttemptDetail> {
+    const res = await client.post<QuizAttemptDetail>(`/quiz/tests/${testId}/start`, undefined, forMember(memberId))
     return res.data
 }
 
-/** The member's attempt at a test, or nothing where they never started one. */
-export async function getMyAttempt(testId: number): Promise<MyQuizAttempt> {
-    const res = await client.get<MyQuizAttempt>(`/quiz/tests/${testId}/my-attempt`)
+/** The attempt at a test of the reader or of a member in their care, or nothing where none was started. */
+export async function getMyAttempt(testId: number, memberId?: number | null): Promise<MyQuizAttempt> {
+    const res = await client.get<MyQuizAttempt>(`/quiz/tests/${testId}/my-attempt`, forMember(memberId))
     return res.data
 }
 
@@ -570,9 +577,9 @@ export async function listPracticalTemplates(): Promise<PracticalTemplate[]> {
     return res.data
 }
 
-/** Where the reader goes for a test's practical part, or null when the test has none. */
-export async function getPracticalNote(testId: number): Promise<PracticalNote | null> {
-    const res = await client.get<PracticalNote | ''>(`/quiz/tests/${testId}/practical-note`)
+/** Where the reader, or a member in their care, goes for a test's practical part, or null when the test has none. */
+export async function getPracticalNote(testId: number, memberId?: number | null): Promise<PracticalNote | null> {
+    const res = await client.get<PracticalNote | ''>(`/quiz/tests/${testId}/practical-note`, forMember(memberId))
     return res.status === 204 || !res.data ? null : res.data
 }
 

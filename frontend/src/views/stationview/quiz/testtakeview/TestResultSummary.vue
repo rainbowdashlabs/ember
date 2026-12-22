@@ -24,6 +24,8 @@ defineProps<{
   /** The handed in attempt, whose result opens from here once it is graded. */
   attemptId?: number | null
   graded?: boolean
+  /** The member in the reader's care the test was written for; the reader where left out. */
+  memberId?: number | null
 }>()
 
 const { t } = useI18n()
@@ -43,12 +45,12 @@ const router = useRouter()
                            @click="router.push({ name: 'quiz-result', params: { attemptId } })">
             {{ t('quiz.results.open') }}
           </SecondaryButton>
-          <PrimaryButton @click="router.push({ name: 'quiz-tests' })">
+          <PrimaryButton @click="router.push({ name: 'quiz-tests', query: memberId ? { member: memberId } : {} })">
             {{ t('quiz.attempt.backToTest') }}
           </PrimaryButton>
         </ButtonRow>
       </div>
     </SuccessContainer>
-    <PracticalNoteCallout :test-id="testId"/>
+    <PracticalNoteCallout :test-id="testId" :member-id="memberId"/>
   </div>
 </template>

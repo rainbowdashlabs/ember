@@ -24,6 +24,8 @@ import {formatDate} from '@/util/format'
 const props = defineProps<{
   /** The test whose note is read; left out where the note comes along with the attempt. */
   testId?: number
+  /** The member in the reader's care the test was written for; the reader where left out. */
+  memberId?: number | null
   /** The note as it came along with the attempt; read by the test where left out. */
   given?: PracticalNote | null
 }>()
@@ -36,7 +38,7 @@ const {failure} = useAsyncLoader(async isCurrent => {
     note.value = props.given ?? null
     return
   }
-  const loaded = await quiz.getPracticalNote(props.testId)
+  const loaded = await quiz.getPracticalNote(props.testId, props.memberId)
   if (isCurrent()) note.value = loaded
 })
 </script>

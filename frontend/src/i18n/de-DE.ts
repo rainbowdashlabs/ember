@@ -13519,6 +13519,7 @@ export default {
             tabTest: 'Test',
             tabTests: 'Tests',
             tabResults: 'Ergebnisse',
+            writtenFor: 'Du schreibst diesen Test für {name}. Antworten und Abgabe zählen für {name}.',
             tabEvaluation: 'Auswertung',
             noResults: 'Noch keine Ergebnisse vorhanden.',
             savedWithoutSections: 'Der Test wurde angelegt, aber seine Abschnitte und die Freigabe konnten nicht gespeichert werden. Lege ihn nicht noch einmal an, sondern öffne ihn und speichere sie dort.',
