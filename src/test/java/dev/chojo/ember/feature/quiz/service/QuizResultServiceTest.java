@@ -96,7 +96,7 @@ class QuizResultServiceTest {
         when(attempts.findOwnAnswers(9)).thenReturn(List.of(answer));
         when(tests.findQuestionsChangedAfterHandIn(9)).thenReturn(List.of(3));
 
-        var result = service.result(reader, 9);
+        var result = service.result(reader.stationId(), reader.user(), 9);
 
         assertEquals("Grundlehrgang", result.testTitle());
         assertEquals(List.of(answer), result.answers());
@@ -111,11 +111,11 @@ class QuizResultServiceTest {
 
         assertEquals(
                 QuizRefusal.QUIZ_RESULT_NOT_GRADED,
-                assertThrows(RefusalResponse.class, () -> service.result(reader, 9))
+                assertThrows(RefusalResponse.class, () -> service.result(reader.stationId(), reader.user(), 9))
                         .refusal());
         assertEquals(
                 QuizRefusal.QUIZ_RESULT_NOT_GRADED,
-                assertThrows(RefusalResponse.class, () -> service.result(reader, 10))
+                assertThrows(RefusalResponse.class, () -> service.result(reader.stationId(), reader.user(), 10))
                         .refusal());
     }
 
@@ -143,15 +143,15 @@ class QuizResultServiceTest {
 
         assertEquals(
                 GeneralRefusal.NOT_HERE_OR_NOT_YOURS,
-                assertThrows(RefusalResponse.class, () -> service.result(reader, 9))
+                assertThrows(RefusalResponse.class, () -> service.result(reader.stationId(), reader.user(), 9))
                         .refusal());
         assertEquals(
                 GeneralRefusal.NOT_HERE_OR_NOT_YOURS,
-                assertThrows(RefusalResponse.class, () -> service.result(reader, 11))
+                assertThrows(RefusalResponse.class, () -> service.result(reader.stationId(), reader.user(), 11))
                         .refusal());
         assertEquals(
                 GeneralRefusal.NOT_HERE_OR_NOT_YOURS,
-                assertThrows(RefusalResponse.class, () -> service.result(reader, 12))
+                assertThrows(RefusalResponse.class, () -> service.result(reader.stationId(), reader.user(), 12))
                         .refusal());
     }
 }

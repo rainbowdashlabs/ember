@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.UserSession;
 import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.api.refusal.QuizRefusal;
 import dev.chojo.ember.feature.members.service.GuardianPolicy;
@@ -62,18 +63,18 @@ public class QuizResultService {
      * One graded attempt with its questions in full, the answers given and the questions changed since it was handed
      * in.
      *
-     * @param session   the reader, who has to be the attempt's member or look after them
+     * @param stationId the station the attempt's test has to belong to
+     * @param reader    the reader, who has to be the attempt's member or look after them
      * @param attemptId the attempt
      */
-    public QuizResultDetail result(StationSession session, int attemptId) {
+    public QuizResultDetail result(int stationId, UserSession reader, int attemptId) {
         var attempt =
                 attemptService.findAttemptById(attemptId).orElseThrow(GeneralRefusal.NOT_HERE_OR_NOT_YOURS::raise);
         var test = testRepository
                 .findById(attempt.testId())
-                .filter(found -> found.stationId() == session.stationId())
+                .filter(found -> found.stationId() == stationId)
                 .orElseThrow(GeneralRefusal.NOT_HERE_OR_NOT_YOURS::raise);
-        if (!guardianPolicy.mayActFor(session.user(), attempt.memberId()))
-            throw GeneralRefusal.NOT_HERE_OR_NOT_YOURS.raise();
+        if (!guardianPolicy.mayActFor(reader, attempt.memberId())) throw GeneralRefusal.NOT_HERE_OR_NOT_YOURS.raise();
         if (attempt.status() != AttemptStatus.GRADED) throw QuizRefusal.QUIZ_RESULT_NOT_GRADED.raise();
         var view = attemptService.view(attempt);
         return new QuizResultDetail(

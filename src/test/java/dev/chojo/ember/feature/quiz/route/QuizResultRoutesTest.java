@@ -18,6 +18,7 @@ import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -49,7 +50,7 @@ class QuizResultRoutesTest {
 
     @Test
     void aRefusedResultReachesTheReader() {
-        when(results.result(any(), eq(9))).thenThrow(QuizRefusal.QUIZ_RESULT_NOT_GRADED.raise());
+        when(results.result(anyInt(), any(), eq(9))).thenThrow(QuizRefusal.QUIZ_RESULT_NOT_GRADED.raise());
 
         harness.run((server, client) -> assertEquals(
                 QuizRefusal.QUIZ_RESULT_NOT_GRADED,

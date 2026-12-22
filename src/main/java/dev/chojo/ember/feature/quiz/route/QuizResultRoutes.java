@@ -65,6 +65,7 @@ public class QuizResultRoutes implements Routes {
             pathParams = @OpenApiParam(name = "attemptId", type = Integer.class, required = true),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = QuizResultDetail.class)))
     private void getResult(Context ctx) {
-        ctx.json(resultService.result(StationSession.from(ctx), pathInt(ctx, "attemptId")));
+        var session = StationSession.from(ctx);
+        ctx.json(resultService.result(session.stationId(), session.user(), pathInt(ctx, "attemptId")));
     }
 }
