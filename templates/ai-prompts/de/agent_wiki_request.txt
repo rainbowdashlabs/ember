@@ -1,0 +1,8 @@
+new=Schreibe einen neuen Artikel für das Wiki.
+update=Überarbeite den Artikel „{title}“ ({ref}). Lies ihn zuerst ganz.
+mode_new=Entwirf einen neuen Artikel mit einem kurzen, treffenden Titel.
+mode_update=Entwirf den ganzen neuen Text des Artikels. Behalte, was weiter stimmt, und ändere, was die Quellen anders zeigen. Der Titel bleibt.
+topic=Thema: {topic}
+documents=Lies zuerst diese Dokumente aus dem Wiki:
+note=Hinweis der Person, die den Auftrag gibt: {note}
+no_convention=Die Organisation hat keine Vorgaben für solche Texte hinterlegt.

@@ -63,7 +63,6 @@ const { t } = useI18n()
     <HelpSection :title="t('helpCenter.quiz.ai.agentUsageTitle')">
       <p>{{ t('helpCenter.quiz.ai.agentUsageText') }}</p>
     </HelpSection>
-
     <HelpTip>{{ t('helpCenter.quiz.ai.tip') }}</HelpTip>
   </HelpArticle>
 </template>

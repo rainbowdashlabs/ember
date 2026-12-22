@@ -221,8 +221,39 @@ class AgentActionServiceTest extends RepositoryTestBase {
         assertTrue(tool.carriedOut.isEmpty());
     }
 
+    @Test
+    void whatAToolWroteBeforeItFailedIsRolledBack() {
+        var session = allowed(newMember());
+        var run = runAskingForANote(session);
+        int position = pendingPosition(session, run);
+        var halfWay = new HalfWayTool();
+        var failing = new AgentActionService(
+                runs, repository, new AgentToolRegistry(Set.of(halfWay), mock(StationService.class)));
+
+        assertRefused(GeneralRefusal.DOES_NOT_FIT, () -> failing.confirm(session, run.id(), position, null));
+
+        assertTrue(stationRepo.findById(halfWay.created).isEmpty());
+        assertEquals(
+                AgentActionState.PENDING,
+                runs.view(station.id(), session.member().id(), run.id(), 0)
+                        .actions()
+                        .getFirst()
+                        .state());
+    }
+
+    /** A write tool under the note tool's name that creates a station and then refuses, as a half-done change. */
+    private static final class HalfWayTool extends NoteTool {
+        private int created;
+
+        @Override
+        public JsonNode carryOut(StationSession session, JsonNode payload) {
+            created = stationRepo.create("AgentActionHalfWayStation").id();
+            throw GeneralRefusal.DOES_NOT_FIT.raise();
+        }
+    }
+
     /** A write tool that asks for a note and, once confirmed, records its text. */
-    private static final class NoteTool implements WriteTool {
+    private static class NoteTool implements WriteTool {
         static final String NAME = "write_note";
         private final List<String> carriedOut = new ArrayList<>();
 

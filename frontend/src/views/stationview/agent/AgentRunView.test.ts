@@ -16,7 +16,11 @@ const permissions = vi.hoisted(() => ({editsCatalogs: true}))
 
 vi.mock('vue-i18n', () => ({useI18n: () => ({t: (key: string) => key})}))
 vi.mock('vue-router', () => ({useRoute: () => ({params: {id: '9'}}), useRouter: () => router}))
-vi.mock('@/api', () => ({agent, quiz, ai: {generatedConfig: (config: string) => JSON.parse(config)}}))
+vi.mock('@/api', () => ({
+    agent, quiz,
+    ai: {generatedConfig: (config: string) => JSON.parse(config)},
+    knowledgeBase: {getTextContent: () => Promise.resolve('## Alt')},
+}))
 vi.mock('@/composables/useSession', () => ({useSession: () => ({loaded: ref(true)})}))
 vi.mock('@/composables/usePermissions', () => ({usePermissions: () => ({hasPermission: () => permissions.editsCatalogs})}))
 vi.mock('@/components/layout/ViewContent.vue', () => ({default: {props: ['title'], template: '<div><slot/></div>'}}))
@@ -173,6 +177,27 @@ describe('AgentRunView', () => {
         expect(agent.confirmAction).toHaveBeenCalledWith(9, 2, undefined)
         expect(view.get('[data-testid="agent-action-state"]').text()).toBe('agent.actions.states.CONFIRMED')
         expect(view.find('[data-testid="agent-action-confirm"]').exists()).toBe(false)
+    })
+
+    it('confirms a wiki draft with the edit, which a poll in between keeps', async () => {
+        vi.useFakeTimers()
+        const draft = {position: 2, tool: 'wiki_draft_article', state: 'PENDING', result: null, decidedAt: null,
+            payload: {title: 'Atemschutz', markdown: '## Alt', folderId: 4, fileId: 7, baseVersion: 3, sources: []}}
+        agent.getRun.mockResolvedValue(detail('RUNNING', {}, [], [draft]))
+        agent.confirmAction.mockResolvedValue({...draft, state: 'CONFIRMED', result: {fileId: 9}})
+        const view = mount(AgentRunView)
+        await flushPromises()
+
+        expect(view.get('[data-testid="wiki-draft-preview"]').html()).toContain('Alt')
+        await view.get('[data-testid="wiki-draft-markdown"]').setValue('## Neu')
+        await vi.advanceTimersByTimeAsync(3000)
+        await view.get('[data-testid="agent-action-confirm"]').trigger('click')
+        await flushPromises()
+
+        expect(agent.getRun.mock.calls.length).toBeGreaterThan(1)
+        expect(agent.confirmAction).toHaveBeenCalledWith(9, 2, expect.objectContaining({markdown: '## Neu', fileId: 7, baseVersion: 3}))
+        expect(view.find('[data-testid="wiki-draft-open"]').exists()).toBe(true)
+        view.unmount()
     })
 
     it('rejects a change, and a refused decision leaves it waiting', async () => {

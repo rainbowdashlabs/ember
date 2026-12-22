@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import type {Component} from 'vue'
+import WikiDraftEditor from './WikiDraftEditor.vue'
 
 /**
  * How the run page shows the change of one write tool.
@@ -13,10 +14,12 @@ import type {Component} from 'vue'
  * and `editable` (whether the change still waits).
  */
 export interface ActionEditor {
-    /** The translation key of what the change is, such as "Wiki-Artikel anlegen". */
+    /** The translation key of what the change is, such as "Wiki-Artikel". */
     label: string
     component: Component
 }
 
 /** The editors of the write tools by tool name. A tool without one is confirmed as the agent asked for it. */
-export const actionEditors: Readonly<Record<string, ActionEditor>> = {}
+export const actionEditors: Readonly<Record<string, ActionEditor>> = {
+    wiki_draft_article: {label: 'agent.wiki.draft', component: WikiDraftEditor},
+}

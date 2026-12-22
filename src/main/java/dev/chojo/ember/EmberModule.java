@@ -58,11 +58,13 @@ import dev.chojo.ember.feature.accountlink.service.AccountLinkSweeper;
 import dev.chojo.ember.feature.agent.route.AgentActionRoutes;
 import dev.chojo.ember.feature.agent.route.AgentRunRoutes;
 import dev.chojo.ember.feature.agent.route.QuestionAgentRoutes;
+import dev.chojo.ember.feature.agent.route.WikiAgentRoutes;
 import dev.chojo.ember.feature.agent.runtime.AgentTool;
 import dev.chojo.ember.feature.agent.service.AgentRunService;
 import dev.chojo.ember.feature.agent.tool.CatalogOverviewTool;
 import dev.chojo.ember.feature.agent.tool.ProposeQuestionTool;
 import dev.chojo.ember.feature.agent.tool.QuestionTypesTool;
+import dev.chojo.ember.feature.agent.tool.WikiDraftTool;
 import dev.chojo.ember.feature.agent.tool.WikiListTool;
 import dev.chojo.ember.feature.agent.tool.WikiReadTool;
 import dev.chojo.ember.feature.agent.tool.WikiSearchTool;
@@ -874,6 +876,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(AiRoutes.class);
         routesBinder.addBinding().to(AgentRunRoutes.class);
         routesBinder.addBinding().to(AgentActionRoutes.class);
+        routesBinder.addBinding().to(WikiAgentRoutes.class);
         routesBinder.addBinding().to(QuestionAgentRoutes.class);
         routesBinder.addBinding().to(QuizAiGradingRoutes.class);
         routesBinder.addBinding().to(AccountAiCredentialRoutes.class);
@@ -1188,6 +1191,7 @@ public class EmberModule extends AbstractModule {
         agentTools.addBinding().to(CatalogOverviewTool.class);
         agentTools.addBinding().to(QuestionTypesTool.class);
         agentTools.addBinding().to(ProposeQuestionTool.class);
+        agentTools.addBinding().to(WikiDraftTool.class);
 
         Multibinder<TaskSource> taskSources = Multibinder.newSetBinder(binder(), TaskSource.class);
         taskSources.addBinding().to(PageHitRecorder.class);

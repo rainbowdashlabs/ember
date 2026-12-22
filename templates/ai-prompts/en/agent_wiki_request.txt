@@ -1,0 +1,8 @@
+new=Write a new article for the wiki.
+update=Revise the article "{title}" ({ref}). Read it in full first.
+mode_new=Draft a new article with a short, fitting title.
+mode_update=Draft the whole new text of the article. Keep what is still right and change what the sources show differently. The title stays.
+topic=Topic: {topic}
+documents=Read these wiki documents first:
+note=Note of the person giving the task: {note}
+no_convention=The organisation has set no rules for such texts.

@@ -18,8 +18,8 @@ import { AI_WRITTEN_TYPES } from '@/components/quiz/aiWrittenTypes'
 import type { DifficultyRange, QuizCategory, QuizQuestionType } from '@/api/generated/schema'
 import type { Failure } from '@/util/failure'
 import AgentScopeFields from './AgentScopeFields.vue'
-import WikiDocumentPicker from './WikiDocumentPicker.vue'
-import type { PickedDocument } from './pickedDocuments'
+import WikiDocumentPicker from '@/components/agent/WikiDocumentPicker.vue'
+import type { PickedDocument } from '@/components/agent/pickedDocuments'
 
 /** What the start dialog asks the agent for, before the AI provider is added. */
 export interface AgentOrder {

@@ -58,7 +58,22 @@ public enum AgentRefusal implements Refusal {
     AGENT_ACTION_DECIDED(14, HttpStatus.CONFLICT, "That change of the AI agent was already decided"),
 
     /** The tool that asked for the change is not one the member may use any more. */
-    AGENT_ACTION_NOT_ALLOWED(15, HttpStatus.FORBIDDEN, "You may no longer make this change");
+    AGENT_ACTION_NOT_ALLOWED(15, HttpStatus.FORBIDDEN, "You may no longer make this change"),
+
+    /** Drafting for the wiki without the right to edit it, which creating the article needs. */
+    AGENT_WIKI_NEEDS_EDIT_RIGHT(16, HttpStatus.FORBIDDEN, "Drafting for the wiki needs the right to edit it"),
+
+    /** A folder or article that is not the station's or that the member may not write in. */
+    AGENT_WIKI_TARGET_NOT_HERE(17, HttpStatus.NOT_FOUND, "That folder or article is not one you may write in"),
+
+    /** An article built from blocks, or a file that is no article, chosen to be updated. */
+    AGENT_WIKI_ARTICLE_NOT_PLAIN(18, HttpStatus.BAD_REQUEST, "Only articles written as plain text can be updated"),
+
+    /** A draft without a title or text, or with one too long. */
+    AGENT_DRAFT_DOES_NOT_FIT(19, HttpStatus.BAD_REQUEST, "The article needs a title and a text within the limits"),
+
+    /** The article was changed after the agent drafted its new version. */
+    AGENT_WIKI_ARTICLE_CHANGED(20, HttpStatus.CONFLICT, "The article was changed after the draft was written");
 
     private final Definition definition;
 

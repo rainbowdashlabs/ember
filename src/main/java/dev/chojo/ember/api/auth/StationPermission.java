@@ -573,9 +573,15 @@ public enum StationPermission implements RouteRole {
     KNOWLEDGE_FEDERATE(StationModule.KNOWLEDGE_BASE, KNOWLEDGE_EDIT),
 
     /**
+     * Allows starting the AI agent that drafts wiki articles. Creating or changing an article on confirming the draft
+     * still needs {@link #KNOWLEDGE_EDIT} and write access to the folder or article.
+     */
+    AI_AGENT_WIKI(StationModule.KNOWLEDGE_BASE),
+
+    /**
      * Knowledgebase management
      */
-    KNOWLEDGE_MANAGER(StationModule.KNOWLEDGE_BASE, KNOWLEDGE_FEDERATE),
+    KNOWLEDGE_MANAGER(StationModule.KNOWLEDGE_BASE, KNOWLEDGE_FEDERATE, AI_AGENT_WIKI),
 
     /**
      * Allows opening, renaming, closing and reopening the station's chats and deciding who sees them.

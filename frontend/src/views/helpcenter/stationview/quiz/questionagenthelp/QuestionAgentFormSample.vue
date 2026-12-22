@@ -14,7 +14,7 @@ import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import FieldHint from '@/components/typography/FieldHint.vue'
 import AgentScopeFields from '@/views/stationview/quiz/questionagentview/AgentScopeFields.vue'
-import WikiDocumentPicker from '@/views/stationview/quiz/questionagentview/WikiDocumentPicker.vue'
+import WikiDocumentPicker from '@/components/agent/WikiDocumentPicker.vue'
 import { QuizQuestionType } from '@/api/generated/schema'
 
 /** The start dialog of the question agent, filled with a sample order, as the help centre shows it. */

@@ -596,3 +596,76 @@ test.describe('Knowledge base', () => {
         await expect(page.getByTestId('kb-trash-entry').filter({hasText: loose})).toHaveCount(1)
     })
 })
+
+/**
+ * The wiki writer. The stack reaches no AI provider, so the agent's own answers are stubbed in the browser: the run
+ * it starts, its trace and the draft waiting in it, and the confirmation, which answers with an article the story
+ * made itself. What the story proves is the path through the pages: from a folder to the start page, the draft
+ * previewed and edited on the run page, the edit sent with the confirmation, and the way on to the article.
+ */
+test.describe('Wiki AI agent', () => {
+    const RUN = 4243
+
+    function run(status: string) {
+        return {
+            id: RUN, toolset: 'WIKI', status, limits: [], summary: status === 'FINISHED' ? 'Ablauf und Voraussetzungen.' : '',
+            vendor: 'CLAUDE', model: 'claude-test', inputTokens: 900, outputTokens: 400,
+            startedAt: new Date().toISOString(), finishedAt: null,
+        }
+    }
+
+    function draft(folderId: number, state: string, fileId: number | null) {
+        return {
+            position: 2, tool: 'wiki_draft_article', state, decidedAt: null,
+            result: fileId == null ? null : {fileId},
+            payload: {title: 'Belastungsübung', markdown: '## Ablauf\n\nEinmal im Jahr.', folderId, fileId: null, sources: []},
+        }
+    }
+
+    test('a drafted article is edited, confirmed and opened', async ({managerPage: page}) => {
+        const folder = unique('Ordner')
+        await page.goto('/org/knowledge')
+        await createFolder(page, folder)
+        const folderId = Number(new URL(await openFolder(page, folder)).searchParams.get('folderId'))
+        const headers = await apiHeaders(page)
+        const written = await page.request.post('/api/v1/kb/files/markdown', {
+            headers, data: {folderId, name: unique('Belastungsübung'), description: '', content: 'Einmal im Jahr.'},
+        })
+        const article = await written.json() as {id: number, name: string}
+        const confirmations: unknown[] = []
+
+        await page.route('**/api/v1/account/ai-credential', route => route.fulfill({
+            json: {provider: 'CLAUDE', model: 'claude-test', usable: true, keyEnding: 'test'},
+        }))
+        await page.route('**/api/v1/agent/wiki', route => route.fulfill({status: 201, json: run('RUNNING')}))
+        await page.route('**/api/v1/agent/runs', route => route.fulfill({json: []}))
+        await page.route(`**/api/v1/agent/runs/${RUN}/actions/2/confirm`, route => {
+            confirmations.push(route.request().postDataJSON())
+            return route.fulfill({json: draft(folderId, 'CONFIRMED', article.id)})
+        })
+        await page.route(`**/api/v1/agent/runs/${RUN}?**`, route => route.fulfill({json: {
+            run: run('FINISHED'),
+            input: {topic: 'Belastungsübung'},
+            steps: [{position: 2, kind: 'PENDING_ACTION', tool: 'wiki_draft_article', createdAt: '', details: {}}],
+            actions: [draft(folderId, 'PENDING', null)],
+        }}))
+
+        await openCreateMenu(page)
+        await page.getByTestId('kb-agent-open').click()
+        await page.waitForURL(/\/org\/knowledge\/agent/)
+        await page.getByTestId('agent-topic').fill('Belastungsübung')
+        await page.getByTestId('agent-start').click()
+
+        await page.waitForURL(new RegExp(`/org/agent/runs/${RUN}`))
+        await expect(page.getByTestId('wiki-draft-preview')).toContainText('Ablauf')
+        await page.getByTestId('wiki-draft-markdown').fill('## Ablauf\n\nZweimal im Jahr.')
+        await expect(page.getByTestId('wiki-draft-preview')).toContainText('Zweimal')
+        await page.getByTestId('agent-action-confirm').click()
+
+        await expect(page.getByTestId('agent-action-state')).toHaveText('Ausgeführt')
+        expect(confirmations).toEqual([{payload: expect.objectContaining({markdown: '## Ablauf\n\nZweimal im Jahr.', folderId})}])
+        await page.getByTestId('wiki-draft-open').click()
+        await page.waitForURL(new RegExp(`/org/knowledge/file/${article.id}`))
+        await expect(page.getByTestId('kb-file-header')).toContainText(article.name)
+    })
+})

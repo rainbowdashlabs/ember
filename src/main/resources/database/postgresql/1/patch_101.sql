@@ -2526,3 +2526,28 @@ COMMENT ON COLUMN ember_schema.quiz_question_source_ref.document_title IS 'The d
 COMMENT ON COLUMN ember_schema.quiz_question_source_ref.file_version IS 'The document''s version when the question was written; null where none is known.';
 COMMENT ON COLUMN ember_schema.quiz_question_source_ref.station_name IS 'The name of the partner station sharing the document; null for one of the station''s own.';
 COMMENT ON COLUMN ember_schema.quiz_question_source_ref.excerpt IS 'The passage of the document the question rests on.';
+
+ALTER TABLE ember_schema.kb_file
+    ADD COLUMN IF NOT EXISTS ai_generated BOOLEAN NOT NULL DEFAULT FALSE;
+
+COMMENT ON COLUMN ember_schema.kb_file.ai_generated IS
+    'Whether the AI agent wrote or last changed the article and no person has edited it or marked it as checked since.';
+
+CREATE TABLE ember_schema.agent_convention
+(
+    station_id   INT  NOT NULL REFERENCES ember_schema.station (id) ON DELETE CASCADE,
+    toolset      TEXT NOT NULL,
+    document_ref TEXT NOT NULL,
+    PRIMARY KEY (station_id, toolset)
+);
+
+COMMENT ON TABLE ember_schema.agent_convention IS
+    'The wiki document a station preselects as the convention for a kind of agent task, holding its rules for such texts.';
+COMMENT ON COLUMN ember_schema.agent_convention.station_id IS 'The station the default belongs to.';
+COMMENT ON COLUMN ember_schema.agent_convention.toolset IS 'The kind of agent task the default is for.';
+COMMENT ON COLUMN ember_schema.agent_convention.document_ref IS
+    'The document as the agent names it: wiki:<id> for one of the station''s own, partner:<uuid>:<id> for a partner''s.';
+
+INSERT INTO ember_schema.station_permission (name)
+VALUES ('AI_AGENT_WIKI')
+ON CONFLICT (name) DO NOTHING;

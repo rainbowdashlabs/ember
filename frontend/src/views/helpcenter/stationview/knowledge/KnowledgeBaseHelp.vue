@@ -56,6 +56,7 @@ provideSampleGroups(t)
 
     <HelpSection :title="t('helpCenter.kb.actionsMenuTitle')">
       <p>{{ t('helpCenter.kb.actionsMenuText') }}</p>
+      <p>{{ t('helpCenter.kb.agentText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.kb.visibilityTitle')">

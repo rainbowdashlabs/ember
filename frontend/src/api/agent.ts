@@ -9,12 +9,36 @@ import type {
     AgentRunDetailResponse,
     AgentRunResponse,
     AgentUsageMonth,
+    ConventionResponse,
     QuestionAgentRequest,
+    WikiAgentRequest,
 } from './generated/schema'
 
 /** Starts the AI agent that reads the wiki and proposes questions for a catalog; the run goes on in the background. */
 export async function startQuestionAgent(request: QuestionAgentRequest): Promise<AgentRunResponse> {
     const res = await client.post<AgentRunResponse>('/agent/questions', request)
+    return res.data
+}
+
+/** Starts the AI agent that drafts a wiki article, new or as an update of one; the draft waits on the run page. */
+export async function startWikiAgent(request: WikiAgentRequest): Promise<AgentRunResponse> {
+    const res = await client.post<AgentRunResponse>('/agent/wiki', request)
+    return res.data
+}
+
+/** The station's default convention document for the wiki writer, as far as the caller may read it. */
+export async function getWikiConvention(): Promise<ConventionResponse> {
+    const res = await client.get<ConventionResponse>('/agent/conventions/wiki')
+    return res.data
+}
+
+/**
+ * Sets the station's default convention document for the wiki writer.
+ *
+ * @param ref the document as a ref like `wiki:12`, or null to clear the default
+ */
+export async function setWikiConvention(ref: string | null): Promise<ConventionResponse> {
+    const res = await client.put<ConventionResponse>('/agent/conventions/wiki', {ref})
     return res.data
 }
 

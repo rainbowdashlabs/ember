@@ -61,7 +61,7 @@ public class KnowledgeBaseRepository {
     private static final String FOLDER_COLUMNS = SqlSupport.alias("fo", FOLDER_COLUMNS_BARE);
     private static final String FOLDER_RESTRICTED = RestrictionSql.restrictedFlag(RestrictionType.KB_FOLDER, "fo.id");
     private static final String FILE_COLUMNS_BARE =
-            "id, station_id, folder_id, name, description, file_type, mime_type, file_size, icon_url, youtube_url, link_url, position, created_by, created_at, updated_at, source_file_id, source_station_id, restriction_mode, conversion_status, content_mode, container_id";
+            "id, station_id, folder_id, name, description, file_type, mime_type, file_size, icon_url, youtube_url, link_url, position, created_by, created_at, updated_at, source_file_id, source_station_id, restriction_mode, conversion_status, content_mode, container_id, ai_generated";
     private static final String FILE_COLUMNS = SqlSupport.alias("f", FILE_COLUMNS_BARE);
     private static final String FILE_RESTRICTED = RestrictionSql.restrictedFlag(RestrictionType.KB_FILE, "f.id");
     private static final String FILE_VERSION_COLUMNS = "id, file_id, patch, is_full, version, created_by, created_at";
@@ -507,6 +507,18 @@ public class KnowledgeBaseRepository {
                 UPDATE kb_file SET content_mode = 'RICH', container_id = :container_id
                 WHERE id = :id AND content_mode = 'SIMPLE' AND file_type = 'MARKDOWN';""")
                 .single(call().bind("id", fileId).bind("container_id", containerId))
+                .update()
+                .changed();
+    }
+
+    /**
+     * Marks an article as written by the AI agent, or takes the mark away.
+     *
+     * @return whether the article exists
+     */
+    public boolean setAiGenerated(int fileId, boolean aiGenerated) {
+        return query("UPDATE kb_file SET ai_generated = :ai_generated WHERE id = :id;")
+                .single(call().bind("id", fileId).bind("ai_generated", aiGenerated))
                 .update()
                 .changed();
     }

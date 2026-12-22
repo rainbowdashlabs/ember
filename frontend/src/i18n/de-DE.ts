@@ -1638,6 +1638,11 @@ export default {
             titleNamed: '{name}: KI-Agent für Fragen',
             subtitle: 'Fragen aus dem Wiki vorschlagen lassen',
         },
+        'kb-agent': {
+            title: 'KI-Agent für das Wiki',
+            titleNamed: '{name}: KI-Agent für das Wiki',
+            subtitle: 'Einen Artikel aus dem Wiki entwerfen lassen',
+        },
         'agent-run': {
             title: 'Lauf des KI-Agenten',
             titleNamed: 'KI-Agent, Lauf vom {started}',
@@ -6526,6 +6531,10 @@ export default {
         KNOWLEDGE_MANAGER: {
             label: 'Wiki',
             desc: 'Vollzugriff auf das Wiki.',
+        },
+        AI_AGENT_WIKI: {
+            label: 'KI-Agent für das Wiki nutzen',
+            desc: 'Kann den KI-Agenten starten, der Artikel für das Wiki entwirft. Anlegen oder ändern kann er einen Artikel erst, wenn die Person den Entwurf bestätigt und dort schreiben darf.',
         },
         KNOWLEDGE_EDIT: {
             label: 'Artikel bearbeiten',
@@ -13339,6 +13348,24 @@ export default {
         },
         toolsets: {
             QUESTIONS: 'Fragen vorschlagen',
+            WIKI: 'Wiki-Artikel entwerfen',
+        },
+        wiki: {
+            folder: 'Ordner für den neuen Artikel',
+            folderHint: 'Hier legt der Agent den Artikel an, sobald du den Entwurf bestätigst.',
+            updating: 'Überarbeitet wird',
+            convention: 'Vorgaben für den Text',
+            conventionHint: 'Ein Dokument aus dem Wiki mit den Regeln eurer Organisation für solche Texte, etwa Aufbau, Überschriften und Begriffe. Der Agent liest es ganz.',
+            dataHint: 'Der Agent liest nur, was du im Wiki sehen darfst, auch was Partner-Organisationen teilen. Was er liest, geht an den gewählten KI-Anbieter. Namen von Mitgliedern werden dabei auf ihre Initialen gekürzt. Angelegt oder geändert wird erst, wenn du den Entwurf bestätigst.',
+            draft: 'Wiki-Artikel',
+            title: 'Titel',
+            text: 'Text',
+            preview: 'Vorschau',
+            changes: 'Änderungen zur jetzigen Fassung',
+            sources: 'Quellen',
+            open: 'Artikel öffnen',
+            saveDefault: 'Als Vorauswahl für alle speichern',
+            defaultSaved: 'Gespeichert. Diese Vorgaben sind ab jetzt bei jedem Start vorausgewählt.',
         },
         steps: {
             thought: '{text}',
@@ -14883,6 +14910,12 @@ export default {
             + 'veröffentlicht, wenn es unter Organisation verwalten eingeschaltet wird.',
         folderIcon: 'Ordner-Bild',
         lastEditedAt: 'Zuletzt bearbeitet',
+        draftWithAgent: 'Mit KI-Agent entwerfen',
+        reviseWithAgent: 'Mit KI-Agent überarbeiten',
+        aiGenerated: {
+            notice: 'Diesen Artikel hat der KI-Agent geschrieben oder zuletzt geändert. Noch hat ihn niemand geprüft.',
+            markChecked: 'Als geprüft markieren',
+        },
         readOnlyHere: 'Diese Datei ist für dich schreibgeschützt.',
         readOnlyFrom: 'Schreibgeschützt - festgelegt im Ordner „{folder}".',
         accessLevel: 'Berechtigung',

@@ -38,22 +38,13 @@ abstract class WikiTool implements AgentTool {
         return false;
     }
 
-    /**
-     * Text from the wiki made safe to stand inside a tag or an attribute: angle brackets and double quotes are
-     * written as entities, so no title, path or passage can close a tag or an attribute.
-     */
+    /** Text from the wiki made safe to stand inside a tag or an attribute, as {@link WikiMarkup#escaped} writes it. */
     static String escaped(String text) {
-        return text.replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;");
+        return WikiMarkup.escaped(text);
     }
 
     /** Text as {@link #escaped} wrote it, with its entities turned back into characters, as a model quotes it. */
     static String unescaped(String text) {
-        return text.replace("&lt;", "<")
-                .replace("&gt;", ">")
-                .replace("&quot;", "\"")
-                .replace("&amp;", "&");
+        return WikiMarkup.unescaped(text);
     }
 }

@@ -17,6 +17,9 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIM
 /**
  * A file in the knowledge base.
  *
+ * <p>{@code aiGenerated} marks an article the AI agent wrote or last changed, until a person edits it or marks it as
+ * checked.
+ *
  * <p>{@code contentMode} shows how a markdown article was written. A rich one is built from blocks
  * and its stored text is a projection of them, which is what lets search, the PDF export and the
  * version history keep reading the same body they always did. The file type stays
@@ -45,7 +48,8 @@ public record KbFile(
         boolean restricted,
         @Nullable ConversionStatus conversionStatus,
         ContentMode contentMode,
-        @Nullable Integer containerId) {
+        @Nullable Integer containerId,
+        boolean aiGenerated) {
 
     public static RowMapping<KbFile> map() {
         return row -> new KbFile(
@@ -70,6 +74,7 @@ public record KbFile(
                 row.getBoolean("restricted"),
                 row.getEnum("conversion_status", ConversionStatus.class),
                 row.getEnum("content_mode", ContentMode.class),
-                row.getObject("container_id", Integer.class));
+                row.getObject("container_id", Integer.class),
+                row.getBoolean("ai_generated"));
     }
 }

@@ -305,6 +305,11 @@ public class KnowledgeBaseRoutes implements Routes {
                 this::updateMarkdownContent,
                 StationPermission.KNOWLEDGE_EDIT,
                 StationModule.KNOWLEDGE_BASE);
+        routes.post(
+                prefix + "/kb/files/{id}/checked",
+                this::markChecked,
+                StationPermission.KNOWLEDGE_EDIT,
+                StationModule.KNOWLEDGE_BASE);
         routes.get(
                 prefix + "/kb/files/{id}/blocks",
                 this::getBlocks,
@@ -1073,6 +1078,20 @@ public class KnowledgeBaseRoutes implements Routes {
         var req = ctx.bodyAsClass(ContentUpdateRequest.class);
         contentService.updateMarkdownContent(
                 id, req.content() != null ? req.content() : "", session.member().id());
+        ctx.status(204);
+    }
+
+    /** Takes the AI mark from an article the agent wrote, once a person with write access has checked it. */
+    @OpenApi(
+            path = "/api/v1/kb/files/{id}/checked",
+            methods = HttpMethod.POST,
+            summary = "Mark an article the AI agent wrote as checked by a person",
+            responses = @OpenApiResponse(status = "204"))
+    private void markChecked(Context ctx) {
+        int id = pathInt(ctx, "id");
+        requireOwnedFile(ctx, service, id);
+        requireLevel(ctx, accessService, null, id, KbAccessLevel.WRITE);
+        contentService.markChecked(id);
         ctx.status(204);
     }
 

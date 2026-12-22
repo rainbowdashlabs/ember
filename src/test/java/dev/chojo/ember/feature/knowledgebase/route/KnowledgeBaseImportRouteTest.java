@@ -135,7 +135,8 @@ class KnowledgeBaseImportRouteTest {
                         false,
                         null,
                         ContentMode.SIMPLE,
-                        null));
+                        null,
+                        false));
         return service;
     }
 

@@ -7,14 +7,12 @@ package dev.chojo.ember.feature.agent.tool;
 
 import dev.chojo.ember.feature.agent.entity.ProposedQuestion;
 import dev.chojo.ember.feature.agent.entity.QuestionBrief;
-import dev.chojo.ember.feature.agent.entity.WikiDocumentRef;
 import dev.chojo.ember.feature.agent.runtime.AgentContext;
 import dev.chojo.ember.feature.agent.runtime.ToolOutcome;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
 import dev.chojo.ember.feature.quiz.service.QuizGapText;
 import dev.chojo.ember.feature.quiz.service.QuizProposalCheck;
 import dev.chojo.ember.util.Json;
-import dev.langchain4j.model.chat.request.json.JsonArraySchema;
 import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -24,8 +22,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -36,8 +32,6 @@ import java.util.Set;
  */
 @Singleton
 public class ProposeQuestionTool extends QuestionTool {
-    static final int MIN_PASSAGE = 10;
-    static final int MAX_PASSAGE = 600;
     static final int MAX_TITLE = 500;
 
     @Override
@@ -55,14 +49,6 @@ public class ProposeQuestionTool extends QuestionTool {
 
     @Override
     public JsonObjectSchema parameters() {
-        var source = JsonObjectSchema.builder()
-                .addStringProperty("ref", "The document's ref, as wiki_read named it")
-                .addStringProperty(
-                        "passage",
-                        "The passage the question rests on, quoted word for word, at most " + MAX_PASSAGE
-                                + " characters")
-                .required("ref", "passage")
-                .build();
         return JsonObjectSchema.builder()
                 .addEnumProperty(
                         "type",
@@ -82,11 +68,8 @@ public class ProposeQuestionTool extends QuestionTool {
                 .addIntegerProperty("categoryId", "The category id from catalog_overview; leave out for the default")
                 .addProperty(
                         "sources",
-                        JsonArraySchema.builder()
-                                .description("The wiki passages the question rests on; empty only for a question "
-                                        + "from general knowledge, where that is allowed")
-                                .items(source)
-                                .build())
+                        WikiSources.parameter("The wiki passages the question rests on; empty only for a question "
+                                + "from general knowledge, where that is allowed"))
                 .required("type", "title", "config", "difficulty", "sources")
                 .build();
     }
@@ -111,7 +94,7 @@ public class ProposeQuestionTool extends QuestionTool {
                     + ".");
         }
         Integer categoryId = categoryOf(arguments.path("categoryId"), brief, problems);
-        var sources = sourcesOf(arguments.path("sources"), context, problems);
+        var sources = WikiSources.of(arguments.path("sources"), context, problems);
         if (sources.isEmpty() && !brief.generalKnowledge()) {
             problems.add("Every question needs at least one wiki passage as its source.");
         }
@@ -174,47 +157,8 @@ public class ProposeQuestionTool extends QuestionTool {
         return id;
     }
 
-    private static List<ProposedQuestion.Source> sourcesOf(JsonNode node, AgentContext context, List<String> problems) {
-        if (node.isMissingNode() || node.isNull()) return List.of();
-        if (!node.isArray()) {
-            problems.add("The sources have to be a list.");
-            return List.of();
-        }
-        var log = context.state(WikiReadLog.class, WikiReadLog::new);
-        var sources = new ArrayList<ProposedQuestion.Source>();
-        for (var entry : node) {
-            sourceOf(entry, log).ifPresentOrElse(sources::add, () -> problems.add(problemOf(entry, log)));
-        }
-        return sources;
-    }
-
-    private static Optional<ProposedQuestion.Source> sourceOf(JsonNode entry, WikiReadLog log) {
-        var ref = WikiDocumentRef.parse(entry.path("ref").asString(""));
-        String passage = decoded(entry.path("passage").asString("")).strip();
-        if (ref.isEmpty() || passage.length() < MIN_PASSAGE || passage.length() > MAX_PASSAGE) return Optional.empty();
-        return log.find(ref.get())
-                .filter(read -> normalized(read.readText()).contains(normalized(passage)))
-                .map(read -> ProposedQuestion.Source.of(read.document(), passage));
-    }
-
-    private static String problemOf(JsonNode entry, WikiReadLog log) {
-        String refText = entry.path("ref").asString("");
-        var ref = WikiDocumentRef.parse(refText);
-        String passage = decoded(entry.path("passage").asString("")).strip();
-        if (ref.isEmpty()) return "The source ref \"" + refText + "\" is not one wiki_read named.";
-        if (log.find(ref.get()).isEmpty()) return "The source " + refText + " was never read; read it first.";
-        if (passage.length() < MIN_PASSAGE || passage.length() > MAX_PASSAGE) {
-            return "A source passage has to be " + MIN_PASSAGE + " to " + MAX_PASSAGE + " characters long.";
-        }
-        return "The passage given for " + refText + " is not in what was read of it; quote it word for word.";
-    }
-
-    private static String decoded(String text) {
-        return WikiTool.unescaped(text);
-    }
-
     private static String normalized(String text) {
-        return text.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").strip();
+        return WikiSources.normalized(text);
     }
 
     /** The names of the questions proposed so far in a run, normalized, so the same one is not proposed twice. */

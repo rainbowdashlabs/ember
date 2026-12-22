@@ -20,4 +20,9 @@ export default {
     'AG-013': 'Diese Änderung des KI-Agenten gibt es hier nicht',
     'AG-014': 'Über diese Änderung ist schon entschieden',
     'AG-015': 'Diese Änderung darfst du nicht mehr ausführen',
+    'AG-016': 'Für Entwürfe im Wiki musst du das Wiki bearbeiten dürfen',
+    'AG-017': 'In diesem Ordner oder Artikel darfst du nicht schreiben',
+    'AG-018': 'Nur Artikel aus reinem Text lassen sich vom Agenten ändern, keine aus Bausteinen',
+    'AG-019': 'Der Artikel braucht einen Titel und einen Text, beide nicht zu lang',
+    'AG-020': 'Jemand hat den Artikel nach dem Entwurf geändert. Verwirf den Entwurf und starte den Agenten neu',
 }

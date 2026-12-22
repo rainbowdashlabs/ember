@@ -201,6 +201,11 @@ export async function updateMarkdownContent(id: number, content: string): Promis
     await client.put(`/kb/files/${id}/content`, {content})
 }
 
+/** Takes the AI mark from an article the agent wrote, once the caller has checked it. */
+export async function markChecked(id: number): Promise<void> {
+    await client.post(`/kb/files/${id}/checked`)
+}
+
 /**
  * Returns the API path (relative to the shared axios client's baseURL) for
  * a knowledge-base file's original-format download. Pass to
@@ -533,6 +538,7 @@ export async function getFederatedFile(stationUid: string, fileId: number): Prom
         ...file,
         stationId: file.stationUid,
         folderId: null,
+        aiGenerated: false,
         iconUrl: null,
         position: 0,
         createdBy: 0,

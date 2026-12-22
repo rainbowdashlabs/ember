@@ -36,7 +36,18 @@ import AgentActionCard from '@/views/stationview/agent/agentrunview/AgentActionC
 const { t } = useI18n()
 
 const sampleAction: AgentActionResponse = {
-  position: 4, tool: 'sample', payload: {}, state: AgentActionState.PENDING, result: null, decidedAt: null,
+  position: 4,
+  tool: 'wiki_draft_article',
+  payload: {
+    title: t('helpCenter.wikiAgent.sampleTitle'),
+    markdown: t('helpCenter.wikiAgent.sampleMarkdown'),
+    folderId: null,
+    fileId: null,
+    sources: [],
+  },
+  state: AgentActionState.PENDING,
+  result: null,
+  decidedAt: null,
 }
 
 const sampleRun: AgentRunResponse = {

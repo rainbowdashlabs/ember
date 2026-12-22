@@ -19,7 +19,7 @@ import { useConfigPanel } from '@/composables/useConfigPanel'
 import { ensureAiCredentials } from '@/util/aiCredentials'
 import { describeFailure, type Failure } from '@/util/failure'
 import QuestionAgentForm, { type AgentOrder } from './questionagentview/QuestionAgentForm.vue'
-import AgentRunList from './questionagentview/AgentRunList.vue'
+import AgentRunList from '@/components/agent/AgentRunList.vue'
 
 /**
  * Starts the AI agent for a catalog: it reads the wiki the reader may see, proposes questions with their sources,

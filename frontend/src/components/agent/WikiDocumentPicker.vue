@@ -24,6 +24,8 @@ const picked = defineModel<PickedDocument[]>({ required: true })
 const props = defineProps<{
   /** Shows the picked documents without a way to search or change them, as a sample does. */
   disabled?: boolean
+  /** Holds one document at most; picking another replaces it. */
+  single?: boolean
 }>()
 
 const { t } = useI18n()
@@ -51,7 +53,7 @@ async function search() {
 
 function add(document: PickedDocument) {
   if (picked.value.some(each => each.ref === document.ref)) return
-  picked.value = [...picked.value, document]
+  picked.value = props.single ? [document] : [...picked.value, document]
 }
 
 function remove(ref: string) {
@@ -62,7 +64,7 @@ function remove(ref: string) {
 <template>
   <div class="space-y-2">
     <form class="flex gap-2" @submit.prevent="search">
-      <TextInput v-model="query" class="flex-1" :placeholder="t('agent.start.searchWiki')" :disabled="disabled" data-testid="agent-wiki-search" />
+      <TextInput v-model="query" class="flex-1" :placeholder="t('agent.start.searchWiki')" :disabled="disabled" :data-testid="single ? 'agent-convention-search' : 'agent-wiki-search'" />
       <SecondaryButton type="submit" :icon="['fas', 'magnifying-glass']" :disabled="searching || disabled">
         {{ t('agent.start.search') }}
       </SecondaryButton>

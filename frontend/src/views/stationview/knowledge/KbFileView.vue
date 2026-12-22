@@ -16,6 +16,7 @@ import {describeFailure} from '@/util/failure'
 import SaveButton from '@/components/button/SaveButton.vue'
 import KbFileHeaderBar from '@/views/stationview/knowledge/kbfileview/KbFileHeaderBar.vue'
 import KbPartnerGoneNotice from '@/views/stationview/knowledge/kbfileview/KbPartnerGoneNotice.vue'
+import KbAiNotice from '@/views/stationview/knowledge/kbfileview/KbAiNotice.vue'
 import {useKbFileFavourite} from '@/views/stationview/knowledge/kbfileview/useKbFileFavourite'
 import KbFileDescription from '@/views/stationview/knowledge/kbfileview/KbFileDescription.vue'
 import KbTagsSection from '@/views/stationview/knowledge/kbfileview/KbTagsSection.vue'
@@ -287,11 +288,18 @@ async function saveContent() {
         }
         hasUnsavedChanges.value = false
         editing.value = false
+        dropAiMark()
     } catch (e) {
         failure.value = {...describeFailure(e, t), message: t('kb.saveContentFailed')}
         throw e
     }
 }
+
+/** Drops the AI mark from the article on the page, as a person's edit or check does on the server. */
+function dropAiMark() {
+    if (file.value) file.value = {...file.value, aiGenerated: false}
+}
+
 function goBack() {
     if (file.value?.folderId) {
         router.push({name: routes.value.browse, query: {folderId: file.value.folderId}})
@@ -366,6 +374,13 @@ watch(() => [props.fileId, props.stationUid], () => {
                 :can-edit="mayEdit"
                 @start="startEditDescription"
                 @save="saveDescription"
+            />
+
+            <KbAiNotice
+                v-if="file.aiGenerated && !isFederated"
+                :file-id="file.id"
+                :can-edit="mayEdit"
+                :on-checked="dropAiMark"
             />
 
             <p v-if="readOnlyReason" class="text-xs text-[var(--text-muted)] mb-3 flex items-center gap-1">

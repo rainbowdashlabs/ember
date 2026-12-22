@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:905e35fe7493b175b19e4fa5ed74727a54b750df2ce9aa1f25ec8d7ee9893770",
-  "generatedAt": "2026-12-22T14:25:47Z",
+  "schemaHash": "sha256:c98f6aaa5c4361d5388479f6ad056d15aba4c0cec9c244e68c17e0b570ca7045",
+  "generatedAt": "2026-12-22T14:59:04Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -1576,6 +1576,55 @@
         "reason": "Removed with its run, which the member's deletion removes by the foreign key"
       },
       "description": "A change a write tool of the agent asked for, such as creating a wiki article. It happens only once the member who started the run confirms it on the run page, possibly edited."
+    },
+    "agent_convention": {
+      "feature": "agent",
+      "scope": "STATION",
+      "tableHash": "sha256:7a6740ccf4f15a8864a8c782c9eabeaf3810cf62b4ffa952205bb33538f775f2",
+      "columns": [
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The station the default belongs to."
+        },
+        {
+          "name": "toolset",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The kind of agent task the default is for."
+        },
+        {
+          "name": "document_ref",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The document as the agent names it: wiki:<id> for one of the station's own, partner:<uuid>:<id> for a partner's."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "IGNORED",
+        "reason": "Names a wiki document by its number on this instance, which a transfer does not keep; the station picks it again"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "A station setting that holds no personal data"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "A station setting that holds no personal data; removed with the station by the foreign key"
+      },
+      "description": "The wiki document a station preselects as the convention for a kind of agent task, holding its rules for such texts."
     },
     "agent_run": {
       "feature": "agent",
@@ -28298,7 +28347,7 @@
     "kb_file": {
       "feature": "knowledgebase",
       "scope": "STATION",
-      "tableHash": "sha256:ca3047d22517c3a39aa1eb703a5a3c7097401e025117555173f6f7c896e07480",
+      "tableHash": "sha256:42472b0bc4e12f2d50124fee32146b2c45249badd3beffa2cda22ce85327d950",
       "columns": [
         {
           "name": "id",
@@ -28473,6 +28522,13 @@
           "nullable": false,
           "verified": true,
           "description": "True where the article went to the trash because the folder around it did. Such an article is not its own entry in the trash, and it comes back when that folder comes back rather than on its own."
+        },
+        {
+          "name": "ai_generated",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether the AI agent wrote or last changed the article and no person has edited it or marked it as checked since."
         }
       ],
       "foreignKeys": [

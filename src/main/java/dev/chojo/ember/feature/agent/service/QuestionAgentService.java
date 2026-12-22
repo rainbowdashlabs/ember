@@ -42,9 +42,6 @@ import java.util.stream.Collectors;
 public class QuestionAgentService {
     static final int DEFAULT_COUNT = 10;
     static final int MAX_COUNT = 30;
-    static final int MAX_DOCUMENTS = 20;
-    static final int MAX_TOPIC = 500;
-    static final int MAX_NOTE = 1000;
 
     private final AgentRunService runs;
     private final QuizGenerationService generation;
@@ -70,11 +67,10 @@ public class QuestionAgentService {
     public AgentRun start(StationSession session, QuestionAgentRequest request) {
         AiVendor vendor = request.vendor();
         if (vendor == null) throw AgentRefusal.AGENT_NEEDS_A_VENDOR.raise();
-        String topic = Objects.requireNonNullElse(request.topic(), "").strip();
-        String note = Objects.requireNonNullElse(request.note(), "").strip();
-        var documents = documentsOf(request.documents());
+        String topic = AgentRequests.text(request.topic(), AgentRequests.MAX_TOPIC);
+        String note = AgentRequests.text(request.note(), AgentRequests.MAX_NOTE);
+        var documents = AgentRequests.documents(request.documents());
         if (topic.isEmpty() && documents.isEmpty()) throw AgentRefusal.AGENT_NEEDS_A_TOPIC_OR_DOCUMENTS.raise();
-        if (topic.length() > MAX_TOPIC || note.length() > MAX_NOTE) throw AgentRefusal.AGENT_REQUEST_TOO_LONG.raise();
         int count = Objects.requireNonNullElse(request.count(), DEFAULT_COUNT);
         if (count < 1 || count > MAX_COUNT) throw AgentRefusal.AGENT_QUESTION_COUNT_OUT_OF_RANGE.raise();
         var types = typesOf(request.types());
@@ -116,15 +112,6 @@ public class QuestionAgentService {
                         catalog.locale(),
                         task,
                         List.of(brief)));
-    }
-
-    private static List<WikiDocumentRef> documentsOf(@Nullable List<String> refs) {
-        if (refs == null) return List.of();
-        if (refs.size() > MAX_DOCUMENTS) throw AgentRefusal.AGENT_REQUEST_TOO_LONG.raise();
-        return refs.stream()
-                .map(ref -> WikiDocumentRef.parse(ref).orElseThrow(AgentRefusal.AGENT_DOCUMENT_NOT_KNOWN::raise))
-                .distinct()
-                .toList();
     }
 
     private static List<QuizQuestionType> typesOf(@Nullable List<QuizQuestionType> asked) {
@@ -183,13 +170,7 @@ public class QuestionAgentService {
     }
 
     private Map<String, String> requestLines(String locale) {
-        return ai.promptTemplate("agent_questions_request", locale)
-                .lines()
-                .filter(line -> line.contains("="))
-                .collect(Collectors.toMap(
-                        line -> line.substring(0, line.indexOf('=')).strip(),
-                        line -> line.substring(line.indexOf('=') + 1).strip(),
-                        (first, second) -> first));
+        return AgentRequests.lines(ai.promptTemplate("agent_questions_request", locale));
     }
 
     private record Range(int min, int max) {}

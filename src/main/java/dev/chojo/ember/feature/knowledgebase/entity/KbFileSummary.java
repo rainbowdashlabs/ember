@@ -64,6 +64,7 @@ public record KbFileSummary(
                 restricted,
                 null,
                 ContentMode.SIMPLE,
-                null);
+                null,
+                false);
     }
 }

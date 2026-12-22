@@ -13,7 +13,8 @@ import IconButton from '@/components/button/IconButton.vue'
 import ActionsMenu from '@/components/button/ActionsMenu.vue'
 import DropdownMenuItem from '@/components/button/DropdownMenuItem.vue'
 import PageHeader from '@/components/typography/PageHeader.vue'
-import {KbFileType, type KbFile} from '@/api/generated/schema'
+import {ContentMode, KbFileType, StationPermission, type KbFile} from '@/api/generated/schema'
+import {usePermissions} from '@/composables/usePermissions'
 
 const props = defineProps<{
     file: KbFile
@@ -44,6 +45,7 @@ defineEmits<{
 }>()
 
 const {t} = useI18n()
+const {hasPermission} = usePermissions()
 
 const isTextFile = computed(() => props.file.fileType === KbFileType.MARKDOWN
     || props.file.fileType === KbFileType.TEXT)
@@ -51,6 +53,8 @@ const canWriteText = computed(() => props.canEdit && isTextFile.value)
 const canPresent = computed(() => props.file.fileType === KbFileType.PDF
     || (props.file.fileType === KbFileType.PRESENTATION && props.file.conversionStatus === 'SUCCESS'))
 const hasVersions = computed(() => props.file.fileType === KbFileType.MARKDOWN)
+const revisable = computed(() => props.canEdit && props.file.fileType === KbFileType.MARKDOWN
+    && props.file.contentMode !== ContentMode.RICH && hasPermission(StationPermission.AI_AGENT_WIKI))
 const hasOriginal = computed(() => props.file.fileType === KbFileType.PRESENTATION)
 /**
  * Whether the share link shows. It keeps its own button rather than a menu entry: the whole answer
@@ -138,6 +142,10 @@ const hasMenu = computed(() => canShareLink.value
                 <DropdownMenuItem v-if="hasVersions" :icon="['fas', 'clock-rotate-left']"
                                   @click="$emit('openVersions')">
                     {{ t('kb.versions') }}
+                </DropdownMenuItem>
+                <DropdownMenuItem v-if="revisable" :icon="['fas', 'robot']"
+                                  :to="{name: 'kb-agent', query: {file: String(file.id)}}" data-testid="kb-agent-revise">
+                    {{ t('kb.reviseWithAgent') }}
                 </DropdownMenuItem>
                 <DropdownMenuItem v-if="canEdit" :icon="['fas', 'eye']" @click="$emit('openShare')">
                     {{ t('kb.share') }}
