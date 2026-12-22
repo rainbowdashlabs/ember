@@ -244,7 +244,7 @@ public class KnowledgeBaseFederationService implements FederationServer {
      * at the stations it reached, which is the whole of what a user type means across a share: the type is
      * the reader's, held at their own station.
      */
-    private static boolean mayRead(List<String> userTypes, @Nullable StationUserType readerUserType) {
+    private static boolean mayRead(@Nullable List<String> userTypes, @Nullable StationUserType readerUserType) {
         if (userTypes == null || userTypes.isEmpty()) return true;
         return readerUserType != null && userTypes.contains(readerUserType.name());
     }
@@ -386,8 +386,15 @@ public class KnowledgeBaseFederationService implements FederationServer {
         return file;
     }
 
+    /**
+     * A partner's file as it answers for it.
+     *
+     * @throws RefusalResponse {@link FederationRefusal#FEDERATION_PARTNER_DID_NOT_ANSWER} for an empty answer
+     */
     private RemoteKbFile fileAt(FederationPartner partner, int fileId) {
-        return transport.get(partner, RemoteKnowledgeBaseRoutes.GET_FILE.at(fileId), RemoteKbFile.class);
+        RemoteKbFile file = transport.get(partner, RemoteKnowledgeBaseRoutes.GET_FILE.at(fileId), RemoteKbFile.class);
+        if (file == null) throw FederationRefusal.FEDERATION_PARTNER_DID_NOT_ANSWER.raise();
+        return file;
     }
 
     /**
@@ -1440,6 +1447,7 @@ public class KnowledgeBaseFederationService implements FederationServer {
                 partner, RemoteKnowledgeBaseRoutes.SEARCH_KB.at().query("q", query), RemoteKbSearchResultItem.class);
         var accepted = ReceivedGroups.of(partner.id());
         return results.stream()
+                .filter(Objects::nonNull)
                 .filter(result -> mayRead(result.userTypes(), readerUserType))
                 .map(result -> new FederatedSearchResult(
                         new KbFileSummary(
