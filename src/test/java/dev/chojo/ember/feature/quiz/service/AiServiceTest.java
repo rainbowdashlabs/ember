@@ -18,6 +18,7 @@ import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
 import dev.chojo.ember.feature.quiz.entity.QuestionConfig;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestionType;
+import dev.chojo.ember.feature.quiz.entity.StationAiProvider;
 import dev.chojo.ember.feature.quiz.repository.AiProviderRepository;
 import dev.chojo.ember.feature.quiz.service.AiService.ModelInfo;
 import org.junit.jupiter.api.BeforeEach;
@@ -93,6 +94,31 @@ class AiServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.fetchModels(1, 7, AiVendor.CLAUDE, null));
 
         verifyNoInteractions(clients);
+    }
+
+    @Test
+    void aConnectionNeedsAKey() {
+        when(credentials.keyFor(7, AiVendor.CLAUDE)).thenReturn(Optional.of(" "));
+
+        assertTrue(service.connection(1, 7, AiVendor.CLAUDE, null).isEmpty());
+    }
+
+    @Test
+    void aConnectionTakesTheModelAskedForThenTheStationsThenTheVendors() {
+        when(credentials.stationKey(1, AiVendor.CLAUDE)).thenReturn(Optional.of("station"));
+        when(stations.findByProvider(1, AiVendor.CLAUDE))
+                .thenReturn(Optional.of(new StationAiProvider(1, 1, AiVendor.CLAUDE, "sealed", "station-model")));
+
+        var asked = service.connection(1, 7, AiVendor.CLAUDE, "asked-model").orElseThrow();
+        var stationModel = service.connection(1, 7, AiVendor.CLAUDE, " ").orElseThrow();
+        when(stations.findByProvider(1, AiVendor.CLAUDE)).thenReturn(Optional.empty());
+        var vendorModel = service.connection(1, 7, AiVendor.CLAUDE, null).orElseThrow();
+
+        assertEquals("asked-model", asked.model());
+        assertEquals("station-model", stationModel.model());
+        assertEquals(AiVendor.CLAUDE.defaultModel(), vendorModel.model());
+        assertEquals("station", vendorModel.apiKey());
+        assertFalse(vendorModel.toString().contains("station"));
     }
 
     @Test

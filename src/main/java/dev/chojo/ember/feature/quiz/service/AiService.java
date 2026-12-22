@@ -16,6 +16,7 @@ import com.openai.client.OpenAIClient;
 import com.openai.models.chat.completions.ChatCompletion;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
 import com.openai.models.chat.completions.ChatCompletionMessage;
+import dev.chojo.ember.feature.quiz.entity.AiConnection;
 import dev.chojo.ember.feature.quiz.entity.AiDifficulty;
 import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import dev.chojo.ember.feature.quiz.entity.DifficultyRange;
@@ -38,6 +39,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -152,16 +154,14 @@ public class AiService {
             @Nullable String categoryDescription,
             List<String> existingTitles,
             @Nullable String firstLevel) {
-        String apiKey = storedKey(stationId, accountId, vendor);
-        if (apiKey == null || apiKey.isBlank()) throw new IllegalArgumentException("No API key available");
-        String resolvedModel = resolveModel(stationId, vendor, model);
+        var connection = requireConnection(stationId, accountId, vendor, model);
         String effectiveLocale = localeOf(catalog, locale);
 
         String systemPrompt = typePrompt(quizQuestionType, shape, effectiveLocale)
                 + difficultyOf(catalog, effectiveLocale)
                 + loadPromptFile("no_repeats", effectiveLocale).stripTrailing();
 
-        var session = new ChatSession(vendor, apiKey, resolvedModel, systemPrompt);
+        var session = new ChatSession(vendor, connection.apiKey(), connection.model(), systemPrompt);
 
         var context = new StringBuilder();
         String effectiveUserPrompt = (userPrompt != null && !userPrompt.isBlank()) ? userPrompt : getPrompt(stationId);
@@ -320,11 +320,9 @@ public class AiService {
             String systemPrompt,
             String userMessage,
             String purpose) {
-        String apiKey = storedKey(stationId, accountId, vendor);
-        if (apiKey == null || apiKey.isBlank()) throw new IllegalArgumentException("No API key available");
-        String resolvedModel = resolveModel(stationId, vendor, model);
+        var connection = requireConnection(stationId, accountId, vendor, model);
         try {
-            return chat(vendor, apiKey, resolvedModel, systemPrompt, userMessage);
+            return chat(vendor, connection.apiKey(), connection.model(), systemPrompt, userMessage);
         } catch (IllegalArgumentException e) {
             throw e;
         } catch (Exception e) {
@@ -665,11 +663,9 @@ public class AiService {
             @Nullable String model,
             String systemPrompt,
             String userMessage) {
-        String apiKey = storedKey(stationId, accountId, vendor);
-        if (apiKey == null || apiKey.isBlank()) throw new IllegalArgumentException("No API key available");
-        String resolvedModel = resolveModel(stationId, vendor, model);
+        var connection = requireConnection(stationId, accountId, vendor, model);
         try {
-            return chat(vendor, apiKey, resolvedModel, systemPrompt, userMessage)
+            return chat(vendor, connection.apiKey(), connection.model(), systemPrompt, userMessage)
                     .lines()
                     .map(String::trim)
                     .filter(line -> !line.isEmpty())
@@ -824,6 +820,28 @@ public class AiService {
             log.warn("Prompt template not found: {}", path);
             return "";
         });
+    }
+
+    /**
+     * The vendor, key and model a call by this caller is made with.
+     *
+     * @param model the model asked for, or none for the station's chosen one
+     * @return the connection, or empty when neither the caller nor the station holds a key for the vendor
+     */
+    public Optional<AiConnection> connection(int stationId, int accountId, AiVendor vendor, @Nullable String model) {
+        String apiKey = storedKey(stationId, accountId, vendor);
+        if (apiKey == null || apiKey.isBlank()) return Optional.empty();
+        return Optional.of(new AiConnection(vendor, apiKey, resolveModel(stationId, vendor, model)));
+    }
+
+    /**
+     * The connection a call by this caller is made with.
+     *
+     * @throws IllegalArgumentException when neither the caller nor the station holds a key for the vendor
+     */
+    private AiConnection requireConnection(int stationId, int accountId, AiVendor vendor, @Nullable String model) {
+        return connection(stationId, accountId, vendor, model)
+                .orElseThrow(() -> new IllegalArgumentException("No API key available"));
     }
 
     /** The key a call is made with: the caller's own, then the station's. */

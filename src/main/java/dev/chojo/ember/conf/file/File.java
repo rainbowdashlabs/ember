@@ -5,6 +5,7 @@
  */
 package dev.chojo.ember.conf.file;
 
+import dev.chojo.ember.conf.file.elements.Agent;
 import dev.chojo.ember.conf.file.elements.Api;
 import dev.chojo.ember.conf.file.elements.Attendance;
 import dev.chojo.ember.conf.file.elements.Auth;
@@ -33,6 +34,7 @@ import dev.chojo.ember.conf.file.elements.Updates;
 public class File {
 
     private Database database = new Database();
+    private Agent agent = new Agent();
     private Api api = new Api();
     private Mailing mailing = new Mailing();
     private Auth auth = new Auth();
@@ -51,6 +53,10 @@ public class File {
     private Documents documents = new Documents();
     private Signing signing = new Signing();
     private Messages messages = new Messages();
+
+    public Agent agent() {
+        return agent;
+    }
 
     public Messages messages() {
         return messages;
@@ -131,7 +137,8 @@ public class File {
     @Override
     public String toString() {
         return "File{" + "database="
-                + database + ", api="
+                + database + ", agent="
+                + agent + ", api="
                 + api + ", mailing="
                 + mailing + ", auth="
                 + auth + ", demo="

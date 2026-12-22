@@ -27,6 +27,22 @@
   "env" : "DB_POOLSIZE",
   "default" : "5"
 }, {
+  "configKey" : "agent.maxTurns",
+  "env" : "AGENT_MAXTURNS",
+  "default" : "40"
+}, {
+  "configKey" : "agent.readBudgetCharacters",
+  "env" : "AGENT_READBUDGETCHARACTERS",
+  "default" : "60000"
+}, {
+  "configKey" : "agent.readPageCharacters",
+  "env" : "AGENT_READPAGECHARACTERS",
+  "default" : "12000"
+}, {
+  "configKey" : "agent.maxMinutes",
+  "env" : "AGENT_MAXMINUTES",
+  "default" : "10"
+}, {
   "configKey" : "api.host",
   "env" : "API_HOST",
   "default" : "0.0.0.0"

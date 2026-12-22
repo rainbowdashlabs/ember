@@ -1113,6 +1113,12 @@ volumes:
                     changelog: {
                         announceUpdates: 'Ob Ember nach einem Update eine Meldung in die Neuigkeiten jeder Organisation schreibt. Das Änderungsprotokoll bleibt auch ohne lesbar.',
                     },
+                    agent: {
+                        maxTurns: 'Wie oft ein Lauf des KI-Agenten das Modell höchstens fragt, 1 bis 200. Danach endet der Lauf mit dem bis dahin Gefundenen.',
+                        readBudgetCharacters: 'Wie viele Zeichen aus Wiki-Dokumenten ein Lauf des KI-Agenten insgesamt lesen darf, 1.000 bis 1.000.000. Danach liest er nichts mehr und arbeitet mit dem Gelesenen weiter.',
+                        readPageCharacters: 'Wie viele Zeichen ein Lesevorgang des KI-Agenten höchstens auf einmal liefert, 1.000 bis 100.000.',
+                        maxMinutes: 'Wie viele Minuten ein Lauf des KI-Agenten höchstens dauert, 1 bis 120. Die Grenze wird vor jeder Anfrage an das Modell geprüft, ein Lauf kann deshalb bis zu einer Anfrage später enden.',
+                    },
                     messages: {
                         digestHour: 'Die Stunde des Tages (0 bis 23), zu der die tägliche E-Mail über ungelesene Nachrichten verschickt wird. Sie gilt in der Zeitzone des Servers; das mitgelieferte Image läuft ohne gesetzte Variable TZ in UTC.',
                     },
