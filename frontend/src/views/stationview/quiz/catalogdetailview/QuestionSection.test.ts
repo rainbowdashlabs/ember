@@ -42,6 +42,9 @@ vi.mock('@/api', () => ({
 }))
 vi.mock('@/util/aiCredentials', () => aiCredentials)
 vi.mock('@/util/toast', () => ({showToast: vi.fn()}))
+vi.mock('@/composables/usePermissions', () => ({
+    usePermissions: () => ({hasPermission: () => true, isModuleEnabled: () => true}),
+}))
 
 const STORAGE_KEY = 'quizCatalog.showAnswers'
 

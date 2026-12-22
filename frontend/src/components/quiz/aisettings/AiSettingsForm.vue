@@ -19,7 +19,9 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import AiKeyField from './AiKeyField.vue'
-import {AiVendor, type AiCredentialSummary, type ModelInfo} from '@/api/generated/schema'
+import AgentUsageSummary from './AgentUsageSummary.vue'
+import {usePermissions} from '@/composables/usePermissions'
+import {AiVendor, StationModule, StationPermission, type AiCredentialSummary, type ModelInfo} from '@/api/generated/schema'
 import {ai as aiApi} from '@/api'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {useConfirmDelete} from '@/composables/useConfirmDelete'
@@ -34,6 +36,15 @@ const emit = defineEmits<{
 }>()
 
 const {t} = useI18n()
+const {hasPermission, isModuleEnabled} = usePermissions()
+
+/**
+ * The agent's usage is the station's cost, shown to whoever edits its catalogs where the quiz and the wiki the agent
+ * reads both run.
+ */
+const showsAgentUsage = computed(() => hasPermission(StationPermission.TEST_CATALOG_EDIT)
+  && isModuleEnabled(StationModule.QUIZ)
+  && isModuleEnabled(StationModule.KNOWLEDGE_BASE))
 
 const vendors = Object.values(AiVendor)
 
@@ -163,6 +174,7 @@ defineExpose({getProvider, getModel})
             {{ t('quiz.ai.removeKey') }}
           </ErrorButton>
         </ButtonRow>
+        <AgentUsageSummary v-if="showsAgentUsage" />
       </div>
     </NeutralContainer>
     <ConfirmDeleteModal

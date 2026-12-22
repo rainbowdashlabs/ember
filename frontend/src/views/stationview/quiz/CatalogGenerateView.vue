@@ -15,7 +15,7 @@ import SectionHeader from '@/components/typography/SectionHeader.vue'
 import type { QuizCatalogDetail } from '@/api/generated/schema'
 import { singleLevel } from '@/components/quiz/difficultyRange'
 import { quiz, ai as aiApi } from '@/api'
-import { AiVendor, QuizQuestionSource } from '@/api/generated/schema'
+import { AiVendor } from '@/api/generated/schema'
 import Alert from '@/components/feedback/Alert.vue'
 import { useSession } from '@/composables/useSession'
 import { useConfigPanel } from '@/composables/useConfigPanel'
@@ -25,6 +25,7 @@ import GenerationConfigForm from './cataloggenerateview/GenerationConfigForm.vue
 import GenerationReviewPanel from './cataloggenerateview/GenerationReviewPanel.vue'
 import type { GenEntry } from './cataloggenerateview/GenerationConfigForm.vue'
 import { perCategory, rewriteEntry, shapeOf } from './cataloggenerateview/generationEntries'
+import { saveAcceptedPreviews } from './cataloggenerateview/savePreviews'
 import type { GenPreview } from './cataloggenerateview/GenerationReviewPanel.vue'
 
 const { t } = useI18n()
@@ -147,17 +148,7 @@ async function saveGeneratedQuestions() {
   genGenerating.value = true
   genFailure.value = null
   try {
-    const accepted = genPreviews.value.filter(q => q.accepted)
-    for (const q of accepted) {
-      await quiz.createQuestion(catalogId.value, {
-        quizQuestionType: q.quizQuestionType,
-        title: q.title,
-        config: aiApi.generatedConfig(q.config),
-        categoryId: q.categoryId,
-        source: QuizQuestionSource.AI_GENERATED,
-        difficulty: q.difficulty ?? singleLevel(catalog.value?.aiDifficulty),
-      })
-    }
+    await saveAcceptedPreviews(catalogId.value, genPreviews.value, singleLevel(catalog.value?.aiDifficulty))
     router.push({ name: 'quiz-catalog-detail', params: { id: catalogId.value } })
   } catch (e: unknown) {
     genFailure.value = describeFailure(e, t)

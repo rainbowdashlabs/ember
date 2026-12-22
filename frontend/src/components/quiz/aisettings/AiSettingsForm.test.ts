@@ -11,6 +11,10 @@ import {followModifierKeys} from '@/util/modifierKeys'
 import AiSettingsForm from './AiSettingsForm.vue'
 
 const deleteAiCredential = vi.fn()
+const permissions = vi.hoisted(() => ({editsCatalogs: false}))
+vi.mock('@/composables/usePermissions', () => ({
+    usePermissions: () => ({hasPermission: () => permissions.editsCatalogs, isModuleEnabled: () => true}),
+}))
 vi.mock('@/api', () => ({
     ai: {
         getAiCredential: async () => ({provider: 'OPENAI', model: null, usable: true}),
@@ -58,5 +62,14 @@ describe('AiSettingsForm', () => {
 
         await vi.waitFor(() => expect(deleteAiCredential).toHaveBeenCalledOnce())
         expect(wrapper.findComponent({name: 'ConfirmDeleteModal'}).props('modelValue')).toBe(false)
+    })
+
+    it('shows the agent usage only to whoever edits catalogs', async () => {
+        permissions.editsCatalogs = false
+        expect((await panelOpened()).findComponent({name: 'AgentUsageSummary'}).exists()).toBe(false)
+
+        permissions.editsCatalogs = true
+        expect((await panelOpened()).findComponent({name: 'AgentUsageSummary'}).exists()).toBe(true)
+        permissions.editsCatalogs = false
     })
 })
