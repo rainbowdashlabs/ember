@@ -2472,3 +2472,7 @@ COMMENT ON COLUMN ember_schema.agent_usage.month IS 'The first day of the month 
 COMMENT ON COLUMN ember_schema.agent_usage.runs IS 'How many runs were started in the month.';
 COMMENT ON COLUMN ember_schema.agent_usage.input_tokens IS 'The tokens sent to models in the month.';
 COMMENT ON COLUMN ember_schema.agent_usage.output_tokens IS 'The tokens models wrote in the month.';
+
+INSERT INTO ember_schema.station_permission (name)
+VALUES ('AI_AGENT_QUESTIONS')
+ON CONFLICT (name) DO NOTHING;

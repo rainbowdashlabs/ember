@@ -48,4 +48,12 @@ abstract class WikiTool implements AgentTool {
                 .replace(">", "&gt;")
                 .replace("\"", "&quot;");
     }
+
+    /** Text as {@link #escaped} wrote it, with its entities turned back into characters, as a model quotes it. */
+    static String unescaped(String text) {
+        return text.replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&quot;", "\"")
+                .replace("&amp;", "&");
+    }
 }

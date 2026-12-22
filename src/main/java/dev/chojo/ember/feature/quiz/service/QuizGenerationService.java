@@ -268,7 +268,7 @@ public class QuizGenerationService {
      * question takes the easiest level and the last the hardest, the ones between spread over the levels between. One
      * question takes the middle of the range. None without a range.
      */
-    static List<Integer> levelsFor(DifficultyRange range, int count) {
+    public static List<Integer> levelsFor(DifficultyRange range, int count) {
         Integer min = range.min();
         Integer max = range.max();
         if (min == null || max == null || count <= 0) return List.of();
@@ -288,8 +288,12 @@ public class QuizGenerationService {
         return request.isEmpty() ? null : request;
     }
 
-    /** The names of the questions already in a catalog whose ownership was checked, none without a catalog. */
-    private List<String> existingTitles(@Nullable Integer catalogId) {
+    /**
+     * The titles of the questions a catalog already holds, as an AI is shown them so it writes none twice.
+     *
+     * @param catalogId the catalog, or none for no titles
+     */
+    public List<String> existingTitles(@Nullable Integer catalogId) {
         if (catalogId == null) return List.of();
         return questionService.findQuestions(catalogId).stream()
                 .map(QuizAiSupport::nameOf)

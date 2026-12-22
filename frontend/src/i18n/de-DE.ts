@@ -6457,6 +6457,10 @@ export default {
             label: 'Testkataloge teilen',
             desc: 'Kann die Testkataloge der Organisation mit Partnerorganisationen teilen.',
         },
+        AI_AGENT_QUESTIONS: {
+            label: 'KI-Agent für Fragen nutzen',
+            desc: 'Kann den KI-Agenten starten, der das Wiki liest und Fragen für einen Katalog vorschlägt. Er liest nur, was die Person selbst im Wiki sehen darf.',
+        },
         QUIZ_LIVE_HOST: {
             label: 'Live-Quiz leiten',
             desc: 'Kann aus einem Fragenkatalog ein Live-Quiz für den Beamer starten, bei dem alle auf dem Handy antworten.',

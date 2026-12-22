@@ -94,7 +94,8 @@ class AgentRunServiceTest extends RepositoryTestBase {
                 AiVendor.CLAUDE,
                 null,
                 "de",
-                new AgentTask("system", "user", List.of()));
+                new AgentTask("system", "user", List.of()),
+                List.of());
     }
 
     private void runQueued() {

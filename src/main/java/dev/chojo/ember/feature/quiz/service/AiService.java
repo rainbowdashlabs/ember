@@ -702,7 +702,7 @@ public class AiService {
     }
 
     /** The prompt describing a question type with the parts the type is written with when nobody chose them. */
-    String typePrompt(QuizQuestionType type, String locale) {
+    public String typePrompt(QuizQuestionType type, String locale) {
         return typePrompt(type, GenerationShape.defaultsFor(type), locale);
     }
 
@@ -747,7 +747,7 @@ public class AiService {
      * The lines telling the AI how hard the questions are meant to be: only the levels of the catalog's range, never
      * the scale around it, the one level alone when both bounds are equal. Empty when the catalog has no difficulty.
      */
-    String difficultyOf(@Nullable AiCatalogContext catalog, String locale) {
+    public String difficultyOf(@Nullable AiCatalogContext catalog, String locale) {
         var range = catalog == null ? DifficultyRange.ANY : catalog.difficulty();
         Integer min = range.min();
         Integer max = range.max();
@@ -801,6 +801,17 @@ public class AiService {
     private static String sideName(boolean left, String locale) {
         if ("en".equals(locale)) return left ? "left" : "right";
         return left ? "linke" : "rechte";
+    }
+
+    /**
+     * A prompt template from {@code templates/ai-prompts}, in the language asked for or in German where that
+     * language has none.
+     *
+     * @param name the template's file name without its extension
+     * @return the template, empty when there is none
+     */
+    public String promptTemplate(String name, String locale) {
+        return loadPromptFile(name, locale);
     }
 
     private String loadPromptFile(String name, String locale) {

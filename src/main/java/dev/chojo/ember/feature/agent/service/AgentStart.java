@@ -11,6 +11,8 @@ import dev.chojo.ember.feature.quiz.entity.AiVendor;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 
+import java.util.List;
+
 /**
  * What a toolset hands over to start a run.
  *
@@ -20,6 +22,7 @@ import tools.jackson.databind.JsonNode;
  * @param model   the model asked for, or {@code null} for the station's chosen one
  * @param locale  the language the prompts and the results are written in
  * @param task    the instructions, the request and the tools of the run
+ * @param kept    what the toolset's tools read from the run's context, such as its brief, each under its own type
  */
 public record AgentStart(
         AgentToolset toolset,
@@ -27,4 +30,5 @@ public record AgentStart(
         AiVendor vendor,
         @Nullable String model,
         String locale,
-        AgentTask task) {}
+        AgentTask task,
+        List<Object> kept) {}

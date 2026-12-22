@@ -25,7 +25,31 @@ public enum AgentRefusal implements Refusal {
     AGENT_NEEDS_A_KEY(3, HttpStatus.BAD_REQUEST, "There is no key for this AI provider"),
 
     /** A run the server could not start, as when it is shutting down. */
-    AGENT_NOT_STARTED(4, HttpStatus.SERVICE_UNAVAILABLE, "The AI agent could not be started. Try again in a moment");
+    AGENT_NOT_STARTED(4, HttpStatus.SERVICE_UNAVAILABLE, "The AI agent could not be started. Try again in a moment"),
+
+    /** A question run started with neither a topic nor a wiki document to work from. */
+    AGENT_NEEDS_A_TOPIC_OR_DOCUMENTS(5, HttpStatus.BAD_REQUEST, "Give the agent a topic or pick wiki documents"),
+
+    /** A picked wiki document named in a form no picker writes. */
+    AGENT_DOCUMENT_NOT_KNOWN(6, HttpStatus.BAD_REQUEST, "One of the picked wiki documents is not known"),
+
+    /** A number of questions outside what one run writes. */
+    AGENT_QUESTION_COUNT_OUT_OF_RANGE(7, HttpStatus.BAD_REQUEST, "The agent writes 1 to 30 questions per run"),
+
+    /** A difficulty range off the scale of 1 to 10 or turned round. */
+    AGENT_DIFFICULTY_OUT_OF_RANGE(8, HttpStatus.BAD_REQUEST, "The difficulty has to be a range within 1 to 10"),
+
+    /** A question type allowed that an AI does not write, such as the picture types. */
+    AGENT_TYPE_NOT_WRITTEN(9, HttpStatus.BAD_REQUEST, "The AI does not write questions of one of the chosen types"),
+
+    /** A category that is not one of the station's. */
+    AGENT_CATEGORY_NOT_HERE(10, HttpStatus.NOT_FOUND, "That category is not here"),
+
+    /** A topic, a note or a list of documents longer than a run takes. */
+    AGENT_REQUEST_TOO_LONG(11, HttpStatus.BAD_REQUEST, "The topic, the note or the list of documents is too long"),
+
+    /** A run started without naming the AI provider to use. */
+    AGENT_NEEDS_A_VENDOR(12, HttpStatus.BAD_REQUEST, "Choose the AI provider the agent works with");
 
     private final Definition definition;
 

@@ -429,9 +429,14 @@ public enum StationPermission implements RouteRole {
      */
     TEST_CATALOG_VIEW(StationModule.QUIZ),
     /**
+     * Allows starting the AI agent that reads the wiki and proposes questions for a catalog. Saving the proposals
+     * still needs {@link #TEST_CATALOG_EDIT}; the agent reads only what the member may read in the wiki.
+     */
+    AI_AGENT_QUESTIONS(StationModule.QUIZ, TEST_CATALOG_VIEW),
+    /**
      * Allows editing quizzes
      */
-    TEST_CATALOG_EDIT(StationModule.QUIZ, TEST_CATALOG_VIEW),
+    TEST_CATALOG_EDIT(StationModule.QUIZ, TEST_CATALOG_VIEW, AI_AGENT_QUESTIONS),
     /**
      * Allows hosting a live quiz from a catalog: showing its questions on a projector while members answer on
      * their phones

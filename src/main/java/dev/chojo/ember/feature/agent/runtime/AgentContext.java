@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.agent.runtime;
 import dev.chojo.ember.api.StationSession;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
@@ -60,5 +61,23 @@ public final class AgentContext {
      */
     public <T> T state(Class<T> type, Supplier<T> initial) {
         return type.cast(state.computeIfAbsent(type, _ -> initial.get()));
+    }
+
+    /**
+     * Keeps an object for the tools of the run under its own type, such as the brief a toolset starts with.
+     *
+     * @param value the object, replacing one of the same type kept before
+     */
+    public void keep(Object value) {
+        state.put(value.getClass(), value);
+    }
+
+    /**
+     * What is kept under a type.
+     *
+     * @return the object, or empty when nothing of that type is kept
+     */
+    public <T> Optional<T> find(Class<T> type) {
+        return Optional.ofNullable(state.get(type)).map(type::cast);
     }
 }

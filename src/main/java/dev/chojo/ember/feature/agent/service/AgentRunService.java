@@ -100,6 +100,7 @@ public class AgentRunService implements TaskSource {
         var control = new AgentRunControl();
         controls.put(run.id(), control);
         var context = new AgentContext(session, start.locale(), runtime.limits().newReadBudget());
+        start.kept().forEach(context::keep);
         boolean started =
                 scheduler.background("agent-run", () -> execute(run.id(), start, context, connection, control));
         if (!started) {

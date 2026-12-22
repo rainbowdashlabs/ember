@@ -10,4 +10,12 @@ export default {
     'AG-002': 'Ein Lauf des KI-Agenten läuft schon. Warte, bis er endet, oder halte ihn an',
     'AG-003': 'Für diesen KI-Anbieter ist kein Schlüssel hinterlegt',
     'AG-004': 'Der KI-Agent ließ sich nicht starten. Versuche es gleich noch einmal',
+    'AG-005': 'Gib dem Agenten ein Thema oder wähle Dokumente aus dem Wiki',
+    'AG-006': 'Eines der gewählten Wiki-Dokumente ist nicht bekannt',
+    'AG-007': 'Der Agent schreibt 1 bis 30 Fragen pro Lauf',
+    'AG-008': 'Die Schwierigkeit muss ein Bereich zwischen 1 und 10 sein',
+    'AG-009': 'Fragen eines der gewählten Typen schreibt die KI nicht',
+    'AG-010': 'Diese Kategorie gibt es hier nicht',
+    'AG-011': 'Das Thema, der Hinweis oder die Liste der Dokumente ist zu lang',
+    'AG-012': 'Wähle den KI-Anbieter, mit dem der Agent arbeitet',
 }
