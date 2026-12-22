@@ -89,7 +89,7 @@ class AgentActionServiceTest extends RepositoryTestBase {
         var runtime = new AgentRuntime(
                 registry, () -> new AgentLimits(10, 1000, 500, Duration.ofMinutes(5)), Clock.systemUTC());
         runs = new AgentRunService(repository, runtime, models, ai, scheduler);
-        actions = new AgentActionService(runs, repository, registry);
+        actions = new AgentActionService(repository, registry);
     }
 
     private static StationMember newMember() {
@@ -143,7 +143,7 @@ class AgentActionServiceTest extends RepositoryTestBase {
         assertEquals(AgentActionState.PENDING, pending.state());
         assertEquals("Leitern prüfen", pending.payload().get("text").asString());
 
-        var confirmed = actions.confirm(session, run.id(), position, null);
+        var confirmed = actions.confirm(session, run, position, null);
 
         assertEquals(AgentActionState.CONFIRMED, confirmed.state());
         assertEquals(List.of("Leitern prüfen"), tool.carriedOut);
@@ -158,7 +158,7 @@ class AgentActionServiceTest extends RepositoryTestBase {
         int position = pendingPosition(session, run);
 
         var confirmed = actions.confirm(
-                session, run.id(), position, Json.MAPPER.createObjectNode().put("text", "Schläuche prüfen"));
+                session, run, position, Json.MAPPER.createObjectNode().put("text", "Schläuche prüfen"));
 
         assertEquals(List.of("Schläuche prüfen"), tool.carriedOut);
         assertEquals("Schläuche prüfen", confirmed.payload().get("text").asString());
@@ -172,7 +172,7 @@ class AgentActionServiceTest extends RepositoryTestBase {
 
         assertRefused(
                 GeneralRefusal.DOES_NOT_FIT,
-                () -> actions.confirm(session, run.id(), position, Json.MAPPER.createObjectNode()));
+                () -> actions.confirm(session, run, position, Json.MAPPER.createObjectNode()));
 
         var action = runs.view(station.id(), session.member().id(), run.id(), 0)
                 .actions()
@@ -187,25 +187,22 @@ class AgentActionServiceTest extends RepositoryTestBase {
         var run = runAskingForANote(session);
         int position = pendingPosition(session, run);
 
-        var rejected = actions.reject(session, run.id(), position);
+        var rejected = actions.reject(run, position);
 
         assertEquals(AgentActionState.REJECTED, rejected.state());
         assertNull(rejected.result());
-        assertRefused(AgentRefusal.AGENT_ACTION_DECIDED, () -> actions.confirm(session, run.id(), position, null));
-        assertRefused(AgentRefusal.AGENT_ACTION_DECIDED, () -> actions.reject(session, run.id(), position));
+        assertRefused(AgentRefusal.AGENT_ACTION_DECIDED, () -> actions.confirm(session, run, position, null));
+        assertRefused(AgentRefusal.AGENT_ACTION_DECIDED, () -> actions.reject(run, position));
         assertTrue(tool.carriedOut.isEmpty());
     }
 
     @Test
-    void onlyTheMemberWhoStartedTheRunDecides() {
+    void aPositionWithoutAChangeIsNotHere() {
         var session = allowed(newMember());
         var run = runAskingForANote(session);
         int position = pendingPosition(session, run);
-        var other = allowed(newMember());
 
-        assertRefused(AgentRefusal.AGENT_RUN_NOT_HERE, () -> actions.confirm(other, run.id(), position, null));
-        assertRefused(AgentRefusal.AGENT_RUN_NOT_HERE, () -> actions.reject(other, run.id(), position));
-        assertRefused(AgentRefusal.AGENT_ACTION_NOT_HERE, () -> actions.reject(session, run.id(), position + 100));
+        assertRefused(AgentRefusal.AGENT_ACTION_NOT_HERE, () -> actions.reject(run, position + 100));
     }
 
     @Test
@@ -217,7 +214,7 @@ class AgentActionServiceTest extends RepositoryTestBase {
 
         assertRefused(
                 AgentRefusal.AGENT_ACTION_NOT_ALLOWED,
-                () -> actions.confirm(stationSession(member), run.id(), position, null));
+                () -> actions.confirm(stationSession(member), run, position, null));
         assertTrue(tool.carriedOut.isEmpty());
     }
 
@@ -227,10 +224,10 @@ class AgentActionServiceTest extends RepositoryTestBase {
         var run = runAskingForANote(session);
         int position = pendingPosition(session, run);
         var halfWay = new HalfWayTool();
-        var failing = new AgentActionService(
-                runs, repository, new AgentToolRegistry(Set.of(halfWay), mock(StationService.class)));
+        var failing =
+                new AgentActionService(repository, new AgentToolRegistry(Set.of(halfWay), mock(StationService.class)));
 
-        assertRefused(GeneralRefusal.DOES_NOT_FIT, () -> failing.confirm(session, run.id(), position, null));
+        assertRefused(GeneralRefusal.DOES_NOT_FIT, () -> failing.confirm(session, run, position, null));
 
         assertTrue(stationRepo.findById(halfWay.created).isEmpty());
         assertEquals(

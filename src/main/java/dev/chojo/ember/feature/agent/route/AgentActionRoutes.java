@@ -11,7 +11,9 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.feature.agent.entity.AgentAction;
 import dev.chojo.ember.feature.agent.entity.AgentActionState;
+import dev.chojo.ember.feature.agent.entity.AgentRun;
 import dev.chojo.ember.feature.agent.service.AgentActionService;
+import dev.chojo.ember.feature.agent.service.AgentRunService;
 import io.javalin.http.Context;
 import io.javalin.openapi.HttpMethod;
 import io.javalin.openapi.OpenApi;
@@ -35,10 +37,12 @@ import static dev.chojo.ember.api.RouteSupport.pathInt;
  */
 @Singleton
 public class AgentActionRoutes implements Routes {
+    private final AgentRunService runs;
     private final AgentActionService actions;
 
     @Inject
-    public AgentActionRoutes(AgentActionService actions) {
+    public AgentActionRoutes(AgentRunService runs, AgentActionService actions) {
+        this.runs = runs;
         this.actions = actions;
     }
 
@@ -66,13 +70,19 @@ public class AgentActionRoutes implements Routes {
                 @OpenApiResponse(status = "409", content = @OpenApiContent(from = ErrorResponseWrapper.class))
             })
     private void confirm(Context ctx) {
+        var session = StationSession.from(ctx);
         var confirmation = ctx.body().isBlank() ? null : ctx.bodyAsClass(AgentActionConfirmation.class);
         var action = actions.confirm(
-                StationSession.from(ctx),
-                pathInt(ctx, "id"),
+                session,
+                ownRun(ctx, session),
                 pathInt(ctx, "position"),
                 confirmation == null ? null : confirmation.payload());
         ctx.json(AgentActionResponse.of(action));
+    }
+
+    /** The caller's own run the address names, refused as not here for a run of another member or station. */
+    private AgentRun ownRun(Context ctx, StationSession session) {
+        return runs.ownRun(session.stationId(), session.member().id(), pathInt(ctx, "id"));
     }
 
     @OpenApi(
@@ -90,7 +100,7 @@ public class AgentActionRoutes implements Routes {
                 @OpenApiResponse(status = "409", content = @OpenApiContent(from = ErrorResponseWrapper.class))
             })
     private void reject(Context ctx) {
-        var action = actions.reject(StationSession.from(ctx), pathInt(ctx, "id"), pathInt(ctx, "position"));
+        var action = actions.reject(ownRun(ctx, StationSession.from(ctx)), pathInt(ctx, "position"));
         ctx.json(AgentActionResponse.of(action));
     }
 
