@@ -53,7 +53,7 @@ const choices = computed(() => {
   <section v-if="statistics && hasAny" class="mt-3 space-y-3 rounded-theme border border-(--border) p-3" data-testid="question-statistics">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <span class="text-sm font-medium">{{ t('quiz.statistics.title') }}</span>
-      <MutedText size="sm">{{ t('quiz.statistics.since', {date: formatDate(statistics.since)}) }}</MutedText>
+      <MutedText v-if="statistics.since" size="sm">{{ t('quiz.statistics.since', {date: formatDate(statistics.since)}) }}</MutedText>
     </div>
 
     <div v-if="statistics.answers > 0" class="space-y-2">

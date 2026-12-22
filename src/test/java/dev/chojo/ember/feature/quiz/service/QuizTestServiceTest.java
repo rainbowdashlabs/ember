@@ -356,6 +356,41 @@ class QuizTestServiceTest extends RepositoryTestBase {
         service.deleteTest(test.id());
     }
 
+    /** After its end a mandatory test is owed only by the make-up writers, those with an open direct grant. */
+    @Test
+    @Order(41)
+    void anEndedForcedTestIsOwedOnlyByMakeUpWriters() {
+        var test = service.createTest(
+                station.id(),
+                "Forced ended",
+                "",
+                null,
+                false,
+                true,
+                Instant.now().minusSeconds(86400),
+                Instant.now().plusSeconds(3600),
+                member.id());
+        service.replaceSections(test.id(), oneSection(categoryId, 1));
+        service.activateTest(test.id());
+        quizTestRepo.update(
+                test.id(),
+                "Forced ended",
+                "",
+                null,
+                false,
+                true,
+                Instant.now().minusSeconds(86400),
+                Instant.now().minusSeconds(3600));
+        assertTrue(service.findForcedPending(station.id(), member.id()).stream()
+                .noneMatch(item -> item.id() == test.id()));
+
+        quizTestRepo.grantMemberAccess(test.id(), member.id(), null);
+
+        assertTrue(
+                service.findForcedPending(station.id(), member.id()).stream().anyMatch(item -> item.id() == test.id()));
+        service.deleteTest(test.id());
+    }
+
     /** A test created with a start and an end keeps both. */
     @Test
     @Order(42)

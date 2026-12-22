@@ -76206,6 +76206,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The graded test results of the reader, or of a member they look after, the latest first */
+        get: {
+            parameters: {
+                query?: {
+                    memberId?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizResultSummary"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/results/{attemptId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One graded test result with its questions, the answers given and the solutions */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attemptId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuizResultDetail"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/runs/{id}/attempts": {
         parameters: {
             query?: never;
@@ -76403,6 +76479,66 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["QuizSuccessResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/tests/{id}/access/make-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The members who could have written the test and have not, with the grant they hold already */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MakeUpCandidate"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Lets every member who could have written the test and has not in, or moves the end of their grants */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["QuizMakeUpRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MakeUpResult"];
                     };
                 };
             };
@@ -76953,7 +77089,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    memberId?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -77093,6 +77231,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quiz/tests/{id}/practical-exemptions/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quiz/tests/{id}/practical-note": {
         parameters: {
             query?: never;
@@ -77102,7 +77290,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    memberId?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -77297,7 +77487,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    memberId?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -77324,6 +77516,41 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quiz/tests/{id}/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TestStatistics"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -77372,7 +77599,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    memberId?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -89412,6 +89641,17 @@ export interface components {
             /** Format: int32 */
             position?: number;
         };
+        CategoryStatistics: {
+            /** Format: int32 */
+            categoryId: number | null;
+            /** Format: int32 */
+            gradedAnswers: number;
+            name: string | null;
+            outcomes: components["schemas"]["OutcomeTally"];
+            /** Format: int32 */
+            questions: number;
+            shareRight: number | null;
+        };
         CategoryUsage: {
             category: components["schemas"]["StorageCategory"];
             /** Format: int32 */
@@ -90058,6 +90298,7 @@ export interface components {
             offeredEntry: number | null;
             passed: boolean | null;
             practical: number | null;
+            practicalExempt: boolean;
             practicalMax: number | null;
             practicalOpen: boolean;
             theory: number;
@@ -96923,6 +97164,19 @@ export interface components {
         };
         /** @enum {string} */
         MailTitleSource: "SUBJECT" | "FILE_NAME";
+        MakeUpCandidate: {
+            closesAt: components["schemas"]["Instant"] | null;
+            granted: boolean;
+            /** Format: int32 */
+            memberId: number;
+            name: string | null;
+        };
+        MakeUpResult: {
+            /** Format: int32 */
+            added: number;
+            /** Format: int32 */
+            moved: number;
+        };
         ManagedAccess: {
             canSignIn: boolean;
             email: string | null;
@@ -98294,6 +98548,14 @@ export interface components {
         };
         /** @enum {string} */
         Outcome: "INVITATION_SENT" | "CONFIRMATION_SENT" | "CONFIRMED";
+        OutcomeTally: {
+            /** Format: int32 */
+            partly: number;
+            /** Format: int32 */
+            right: number;
+            /** Format: int32 */
+            wrong: number;
+        };
         OutgoingPairRequestResponse: {
             answeredAt: components["schemas"]["Instant"] | null;
             createdAt: components["schemas"]["Instant"];
@@ -99932,6 +100194,7 @@ export interface components {
             closesAt?: components["schemas"]["Instant"] | null;
             /** Format: int32 */
             memberId?: number;
+            withoutPractical?: boolean | null;
         };
         QuizAnswerRequest: {
             answer?: string;
@@ -100053,6 +100316,10 @@ export interface components {
             timeLimit: number | null;
             title: string;
         };
+        QuizMakeUpRequest: {
+            closesAt?: components["schemas"]["Instant"] | null;
+            withoutPractical?: boolean | null;
+        };
         QuizQuestion: {
             autoPoints: boolean;
             /** Format: int32 */
@@ -100150,6 +100417,21 @@ export interface components {
         };
         /** @enum {string} */
         QuizReportSource: "MEMBER" | "AI";
+        QuizResultDetail: {
+            answers: components["schemas"]["QuizTestAnswer"][];
+            attempt: components["schemas"]["QuizTestAttempt"];
+            changedQuestionIds: number[];
+            orders: components["schemas"]["QuestionOrder"][];
+            places: components["schemas"]["QuizTestAttemptQuestion"][];
+            questions: components["schemas"]["QuizQuestion"][];
+            result: components["schemas"]["CombinedResult"];
+            testTitle: string;
+        };
+        QuizResultSummary: {
+            attempt: components["schemas"]["QuizTestAttempt"];
+            result: components["schemas"]["CombinedResult"];
+            testTitle: string;
+        };
         QuizSectionDetail: {
             description: string;
             /** Format: int32 */
@@ -103777,12 +104059,28 @@ export interface components {
             /** Format: int32 */
             protocolId: number;
         };
+        TestQuestionStatistics: {
+            outcomes: components["schemas"]["OutcomeTally"];
+            question: components["schemas"]["QuizQuestion"];
+            statistics: components["schemas"]["QuestionStatistics"];
+        };
         TestResult: {
             connected: boolean;
             error: string | null;
             folderExists: boolean;
             folders: string[];
             writesAuthResult: boolean;
+        };
+        TestStatistics: {
+            averageShare: number | null;
+            categories: components["schemas"]["CategoryStatistics"][];
+            /** Format: int32 */
+            graded: number;
+            /** Format: int32 */
+            handedIn: number;
+            /** Format: int32 */
+            leftOut: number;
+            questions: components["schemas"]["TestQuestionStatistics"][];
         };
         /** @enum {string} */
         TestStatus: "DRAFT" | "ACTIVE" | "CLOSED";
@@ -105128,6 +105426,7 @@ export type CategoryDirection = components['schemas']['CategoryDirection'];
 export type CategoryDraft = components['schemas']['CategoryDraft'];
 export type CategoryManagers = components['schemas']['CategoryManagers'];
 export type CategoryRequest = components['schemas']['CategoryRequest'];
+export type CategoryStatistics = components['schemas']['CategoryStatistics'];
 export type CategoryUsage = components['schemas']['CategoryUsage'];
 export type CategoryUsageResponse = components['schemas']['CategoryUsageResponse'];
 export type CauseCount = components['schemas']['CauseCount'];
@@ -106086,6 +106385,8 @@ export type MailRuleTarget = components['schemas']['MailRuleTarget'];
 export type MailSecurity = components['schemas']['MailSecurity'];
 export type MailTestResponse = components['schemas']['MailTestResponse'];
 export type MailTitleSource = components['schemas']['MailTitleSource'];
+export type MakeUpCandidate = components['schemas']['MakeUpCandidate'];
+export type MakeUpResult = components['schemas']['MakeUpResult'];
 export type ManagedAccess = components['schemas']['ManagedAccess'];
 export type ManagedFieldResponse = components['schemas']['ManagedFieldResponse'];
 export type ManagedMember = components['schemas']['ManagedMember'];
@@ -106275,6 +106576,7 @@ export type Ordering = components['schemas']['Ordering'];
 export type OrderingView = components['schemas']['OrderingView'];
 export type OrderRequest = components['schemas']['OrderRequest'];
 export type Outcome = components['schemas']['Outcome'];
+export type OutcomeTally = components['schemas']['OutcomeTally'];
 export type OutgoingPairRequestResponse = components['schemas']['OutgoingPairRequestResponse'];
 export type OutputShape = components['schemas']['OutputShape'];
 export type OverviewResponse = components['schemas']['OverviewResponse'];
@@ -106520,6 +106822,7 @@ export type QuizLinkAttempt = components['schemas']['QuizLinkAttempt'];
 export type QuizLinkClaim = components['schemas']['QuizLinkClaim'];
 export type QuizLinkClaimRequest = components['schemas']['QuizLinkClaimRequest'];
 export type QuizLinkView = components['schemas']['QuizLinkView'];
+export type QuizMakeUpRequest = components['schemas']['QuizMakeUpRequest'];
 export type QuizQuestion = components['schemas']['QuizQuestion'];
 export type QuizQuestionConfigView = components['schemas']['QuizQuestionConfigView'];
 export type QuizQuestionPicture = components['schemas']['QuizQuestionPicture'];
@@ -106532,6 +106835,8 @@ export type QuizQuestionType = components['schemas']['QuizQuestionType'];
 export type QuizQuestionView = components['schemas']['QuizQuestionView'];
 export type QuizReportRequest = components['schemas']['QuizReportRequest'];
 export type QuizReportSource = components['schemas']['QuizReportSource'];
+export type QuizResultDetail = components['schemas']['QuizResultDetail'];
+export type QuizResultSummary = components['schemas']['QuizResultSummary'];
 export type QuizSectionDetail = components['schemas']['QuizSectionDetail'];
 export type QuizSectionRequest = components['schemas']['QuizSectionRequest'];
 export type QuizSheetBody = components['schemas']['QuizSheetBody'];
@@ -107034,7 +107339,9 @@ export type TestProtocolRun = components['schemas']['TestProtocolRun'];
 export type TestProtocolRunCheck = components['schemas']['TestProtocolRunCheck'];
 export type TestProtocolRunMember = components['schemas']['TestProtocolRunMember'];
 export type TestProtocolSection = components['schemas']['TestProtocolSection'];
+export type TestQuestionStatistics = components['schemas']['TestQuestionStatistics'];
 export type TestResult = components['schemas']['TestResult'];
+export type TestStatistics = components['schemas']['TestStatistics'];
 export type TestStatus = components['schemas']['TestStatus'];
 export type TestTileResult = components['schemas']['TestTileResult'];
 export type Text = components['schemas']['Text'];

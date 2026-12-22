@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:1e29d130f95e0b7e3e26ae97e083c469f1345008221663918d1de0fa09fbd405",
-  "generatedAt": "2026-12-16T12:32:54Z",
+  "schemaHash": "sha256:a034e303dd3d26123dbf2c5177461692133a221d852a47cf38cc476f1a5db155",
+  "generatedAt": "2026-12-22T00:12:40Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -37421,6 +37421,54 @@
         "reason": "Quiz structure data — pending detailed review"
       },
       "description": "Per-member access windows for quiz tests (individual deadline overrides)."
+    },
+    "quiz_test_practical_exemption": {
+      "feature": "quiz",
+      "scope": "STATION",
+      "tableHash": "sha256:d36643b72a6d45bd1826900ec913c3f1a7285f7dc4bbd52d5f0bd0d260d41951",
+      "columns": [
+        {
+          "name": "test_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The test whose practical part is waived."
+        },
+        {
+          "name": "member_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The member it is waived for."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "member_id",
+          "refTable": "station_member",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        },
+        {
+          "column": "test_id",
+          "refTable": "quiz_test",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "rationale": "Belongs in station transfer together with the member access grants of a test; handler in StationExportService/StationImportService not yet implemented"
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Quiz test settings per member, reviewed together with the member access grants"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Removed with the member by the foreign key; reviewed together with the member access grants"
+      },
+      "description": "The members a test's practical part is waived for. Their attempt is judged on the theory alone and does not join the practical run."
     },
     "quiz_test_restriction": {
       "feature": "quiz",

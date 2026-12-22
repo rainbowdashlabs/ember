@@ -488,7 +488,42 @@ public enum QuizRefusal implements Refusal {
 
     /** An answer to a live quiz question that is not open any more, or that this phone answered already. */
     QUIZ_LIVE_ANSWER_NOT_TAKEN(
-            132, HttpStatus.CONFLICT, "This question is closed or was answered on this device already");
+            132, HttpStatus.CONFLICT, "This question is closed or was answered on this device already"),
+
+    /** A test result asked for while its attempt is not graded, or was opened again. */
+    QUIZ_RESULT_NOT_GRADED(133, HttpStatus.CONFLICT, "This attempt is not graded yet, so it has no result to show"),
+
+    /** A test result of a member who is neither the reader nor in their care. */
+    QUIZ_RESULT_NOT_YOURS(134, HttpStatus.FORBIDDEN, "This result belongs to nobody you look after"),
+
+    /** A member named for a test who is no current member of the test's station. */
+    QUIZ_MEMBER_NOT_HERE(135, HttpStatus.NOT_FOUND, Sentences.MEMBER_NOT_HERE),
+
+    /** A test grant that waives the practical part, asked by somebody who may not waive it. */
+    QUIZ_EXEMPTION_NEEDS_TEST_MANAGER(
+            136,
+            HttpStatus.FORBIDDEN,
+            "Only those who manage tests can waive the practical part, so nothing was granted"),
+
+    /** A run entry to count into an attempt whose person the practical part is waived for. */
+    QUIZ_PRACTICAL_WAIVED(
+            137, HttpStatus.CONFLICT, "The practical part is waived for this person, so no run entry counts"),
+
+    /** A closing time for the make-up writers that would end a grant some of them hold sooner. */
+    QUIZ_MAKE_UP_SHORTENS(
+            138,
+            HttpStatus.BAD_REQUEST,
+            "Some make-up writers are let in for longer already, so the closing time was not changed"),
+
+    /** A closing time for the make-up writers that has passed already. */
+    QUIZ_MAKE_UP_IN_THE_PAST(139, HttpStatus.BAD_REQUEST, "The closing time has passed already, so nobody was let in"),
+
+    /** Make-up writers asked for on a test that is not running. */
+    QUIZ_MAKE_UP_TEST_NOT_ACTIVE(
+            140, HttpStatus.CONFLICT, "Only a running test takes make-up writers, so nobody was let in"),
+
+    /** A test written or read for a member who is neither the reader nor in their care. */
+    QUIZ_NOT_IN_YOUR_CARE(141, HttpStatus.FORBIDDEN, "That member is not in your care");
 
     private final Definition definition;
 

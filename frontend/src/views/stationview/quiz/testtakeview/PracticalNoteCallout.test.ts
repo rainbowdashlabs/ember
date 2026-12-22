@@ -20,11 +20,11 @@ describe('PracticalNoteCallout', () => {
             run: 'Frühjahr', date: '2026-04-11', complete: false,
             stops: [{section: 'Knoten', examiners: ['Anna Weber', 'Jonas Becker']}, {section: 'Erste Hilfe', examiners: []}],
         })
-        const wrapper = mount(PracticalNoteCallout, {props: {testId: 3}})
+        const wrapper = mount(PracticalNoteCallout, {props: {testId: 3, memberId: 50}})
         await flushPromises()
 
         expect(api.getPracticalNote).toHaveBeenCalledOnce()
-        expect(api.getPracticalNote).toHaveBeenCalledWith(3)
+        expect(api.getPracticalNote).toHaveBeenCalledWith(3, 50)
         const text = wrapper.find('[data-testid="practical-note"]').text()
         expect(text).toContain('Frühjahr')
         expect(text).toContain('11.04.2026')

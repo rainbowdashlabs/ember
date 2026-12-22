@@ -14,12 +14,14 @@ import TestSectionsList from '@/views/stationview/quiz/testdetailview/TestSectio
 import FrozenQuestionsList from '@/views/stationview/quiz/testdetailview/FrozenQuestionsList.vue'
 import TestAttemptList from '@/views/stationview/quiz/testdetailview/TestAttemptList.vue'
 import QuestionEvaluationCard from '@/views/stationview/quiz/testevaluateview/QuestionEvaluationCard.vue'
+import EvaluationCategoryList from '@/views/stationview/quiz/testdetailview/testevaluation/EvaluationCategoryList.vue'
 import HelpPermissionGuard from '@/components/helpcenter/HelpPermissionGuard.vue'
 import {StationPermission, type QuizQuestion} from '@/api/generated/schema'
 import {
   sampleAttempts,
   sampleCatalogName,
   sampleDraftTest,
+  sampleEvaluationCategories,
   sampleFrozenQuestions,
   sampleMembers,
   sampleReviewAnswer,
@@ -85,6 +87,14 @@ function questionTypeName(question: QuizQuestion): string {
       />
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.quiz.evaluationTitle')">
+      <p>{{ t('helpCenter.quiz.evaluationText') }}</p>
+      <p class="mt-2">{{ t('helpCenter.quiz.evaluationQuestionsText') }}</p>
+      <div inert class="mt-3">
+        <EvaluationCategoryList :model-value="null" :categories="sampleEvaluationCategories" />
+      </div>
+    </HelpSection>
+
     <HelpPermissionGuard :permissions="[StationPermission.TEST_REVIEW]" :label="t('helpCenter.permissionLabel.testReview')">
       <HelpSection :title="t('helpCenter.quiz.aiGradingTitle')">
         <p>{{ t('helpCenter.quiz.aiGradingText') }}</p>
@@ -95,6 +105,7 @@ function questionTypeName(question: QuizQuestion): string {
       <p>{{ t('helpCenter.quiz.practicalText') }}</p>
       <p class="mt-2">{{ t('helpCenter.quiz.practicalThresholdText') }}</p>
       <p class="mt-2">{{ t('helpCenter.quiz.practicalChangeText') }}</p>
+      <p class="mt-2">{{ t('helpCenter.quiz.practicalExemptionText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.quiz.linkTitle')">
@@ -111,6 +122,7 @@ function questionTypeName(question: QuizQuestion): string {
 
     <HelpSection :title="t('helpCenter.quiz.accessTitle')">
       <p>{{ t('helpCenter.quiz.accessText') }}</p>
+      <p class="mt-2">{{ t('helpCenter.quiz.makeUpText') }}</p>
     </HelpSection>
 
     <HelpTip>{{ t('helpCenter.quiz.testDetailTip') }}</HelpTip>

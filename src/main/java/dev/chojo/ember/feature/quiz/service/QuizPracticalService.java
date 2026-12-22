@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.refusal.QuizRefusal;
+import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.members.service.MemberNameResolver;
 import dev.chojo.ember.feature.protocol.entity.TestProtocol;
 import dev.chojo.ember.feature.protocol.entity.TestProtocolRun;
@@ -60,6 +61,7 @@ public class QuizPracticalService {
     private final TestProtocolExaminerService examiners;
     private final MemberNameResolver names;
     private final StationRepository stations;
+    private final StationMemberRepository members;
 
     @Inject
     public QuizPracticalService(
@@ -69,8 +71,10 @@ public class QuizPracticalService {
             TestProtocolEvaluationService evaluation,
             TestProtocolExaminerService examiners,
             MemberNameResolver names,
-            StationRepository stations) {
+            StationRepository stations,
+            StationMemberRepository members) {
         this.stations = stations;
+        this.members = members;
         this.repository = repository;
         this.attemptService = attemptService;
         this.protocols = protocols;
@@ -257,12 +261,65 @@ public class QuizPracticalService {
     }
 
     /**
+     * Waives the test's practical part for a member, or asks it again. A waived member's attempt lets go of the run
+     * entry it counts. Asked again, a current member who has handed in already joins the run as on hand-in. Only a current
+     * member of the test's station can be waived; asking again works for anybody, since it only removes the test's
+     * own record.
+     *
+     * @param test     the test
+     * @param memberId the member
+     * @param exempt   whether the practical part is waived for them
+     */
+    public void setExemption(QuizTest test, int memberId, boolean exempt) {
+        if (exempt) {
+            waive(test, memberId, () -> {});
+            return;
+        }
+        if (!repository.dropExemption(test.id(), memberId)) return;
+        if (members.findCurrentAt(test.stationId(), memberId).isPresent()) {
+            attemptService
+                    .findAttempt(test.id(), memberId)
+                    .filter(attempt -> attempt.status() != AttemptStatus.IN_PROGRESS)
+                    .ifPresent(attempt -> joinRun(attempt.id(), test.id(), memberId));
+        }
+        log.info("Quiz test {} asks its practical part of member {} again", test.id(), memberId);
+    }
+
+    /**
+     * Lets a member into a test and waives its practical part for them, both or neither.
+     *
+     * @param test     the test
+     * @param memberId the member let in
+     * @param grant    what lets them in, run in the same transaction
+     */
+    public void grantWithoutPractical(QuizTest test, int memberId, Runnable grant) {
+        waive(test, memberId, grant);
+    }
+
+    /**
+     * Waives the practical part for a current member of the test's station and lets go of the run entry their
+     * attempt counts, together with whatever else has to happen in the same transaction.
+     */
+    private void waive(QuizTest test, int memberId, Runnable alongside) {
+        if (members.findCurrentAt(test.stationId(), memberId).isEmpty()) {
+            throw QuizRefusal.QUIZ_MEMBER_NOT_HERE.raise();
+        }
+        Transactions.run(() -> {
+            repository.exempt(test.id(), memberId);
+            repository.unlinkRunMember(test.id(), memberId);
+            alongside.run();
+        });
+        log.info("Quiz test {} waives its practical part for member {}", test.id(), memberId);
+    }
+
+    /**
      * Puts the person of a handed-in attempt on the test's practical run, where the test has one and it is
-     * open, and counts their run entry into the attempt. A paper sheet entered later joins the same way.
+     * open, and counts their run entry into the attempt. A paper sheet entered later joins the same way. A person
+     * the practical part is waived for does not join.
      */
     public void joinRun(int attemptId, int testId, int memberId) {
         var runId = repository.findPractical(testId).runId();
-        if (runId == null) return;
+        if (runId == null || repository.isExempt(testId, memberId)) return;
         protocols
                 .findRunById(runId)
                 .filter(run -> run.status() == TestProtocolRun.RunStatus.OPEN)
@@ -283,6 +340,7 @@ public class QuizPracticalService {
      */
     public Optional<PracticalNote> noteFor(QuizTest test, int memberId) {
         if (attemptService.findAttempt(test.id(), memberId).isEmpty()) return Optional.empty();
+        if (repository.isExempt(test.id(), memberId)) return Optional.empty();
         return runOf(test)
                 .map(run -> noteOf(
                         run,
@@ -353,8 +411,12 @@ public class QuizPracticalService {
                     repository.findRunMembersOfTest(testId),
                     repository.findCountedRunMembers(run.id()));
         }
+        var exempt = runId != null ? repository.findExemptMembers(testId) : Set.<Integer>of();
         var results = new HashMap<Integer, CombinedResult>();
-        for (var attempt : attempts) results.put(attempt.id(), combine(attempt, practical, state));
+        for (var attempt : attempts) {
+            boolean waived = exempt.contains(attempt.memberId());
+            results.put(attempt.id(), combine(attempt, practical, waived ? null : state, waived));
+        }
         return results;
     }
 
@@ -387,9 +449,14 @@ public class QuizPracticalService {
 
     /**
      * One attempt's result. Nothing is decided and no total is given before the theory is graded, since its
-     * points are only summed up then.
+     * points are only summed up then. A person the practical part is waived for is judged on the theory alone,
+     * against the test's own threshold, as on a test without a practical part.
+     *
+     * @param state  the test's run, null without one or where the practical part is waived
+     * @param waived whether the practical part is waived for the attempt's person
      */
-    private CombinedResult combine(QuizTestAttempt attempt, TestPractical practical, @Nullable RunState state) {
+    private CombinedResult combine(
+            QuizTestAttempt attempt, TestPractical practical, @Nullable RunState state, boolean waived) {
         boolean graded = attempt.status() == AttemptStatus.GRADED;
         double theory = attempt.totalPoints();
         double theoryMax = attempt.maxPoints();
@@ -404,7 +471,8 @@ public class QuizPracticalService {
                     null,
                     false,
                     graded ? passes(practical, theory, theoryMax) : null,
-                    null);
+                    null,
+                    waived);
         }
         double practicalMax = state.evaluated().sectionMaxPoints().values().stream()
                 .mapToDouble(Double::doubleValue)
@@ -415,12 +483,13 @@ public class QuizPracticalService {
         var linked = own != null && linkedId != null && own.id() == linkedId ? own : null;
         Integer offer = linked == null && own != null && !state.counted().contains(own.id()) ? own.id() : null;
         if (linked == null || !linked.completed()) {
-            return new CombinedResult(theory, theoryMax, graded, null, practicalMax, null, max, true, null, offer);
+            return new CombinedResult(
+                    theory, theoryMax, graded, null, practicalMax, null, max, true, null, offer, false);
         }
         double practicalPoints = linked.totalScore();
         if (!graded) {
             return new CombinedResult(
-                    theory, theoryMax, false, practicalPoints, practicalMax, null, max, false, null, null);
+                    theory, theoryMax, false, practicalPoints, practicalMax, null, max, false, null, null, false);
         }
         var scores = state.evaluated().members().stream()
                 .filter(member -> member.memberId() == linked.memberId())
@@ -439,7 +508,8 @@ public class QuizPracticalService {
                 max,
                 false,
                 protocolHolds ? passes(practical, total, max) : Boolean.FALSE,
-                null);
+                null,
+                false);
     }
 
     /**
@@ -447,6 +517,9 @@ public class QuizPracticalService {
      * another attempt.
      */
     public void takeOver(QuizTestAttempt attempt, int runMemberId) {
+        if (repository.isExempt(attempt.testId(), attempt.memberId())) {
+            throw QuizRefusal.QUIZ_PRACTICAL_WAIVED.raise();
+        }
         var runId = repository.findPractical(attempt.testId()).runId();
         var entry = runId == null
                 ? null
@@ -549,6 +622,8 @@ public class QuizPracticalService {
      * @param passed         whether the result passes, null when the test sets no threshold, the practical part is
      *     open or the theory is not graded
      * @param offeredEntry   a run entry of the person that the attempt could count, null when there is none
+     * @param practicalExempt whether the practical part is waived for the person, who is then judged on the theory
+     *     alone
      */
     public record CombinedResult(
             double theory,
@@ -560,5 +635,23 @@ public class QuizPracticalService {
             @Nullable Double max,
             boolean practicalOpen,
             @Nullable Boolean passed,
-            @Nullable Integer offeredEntry) {}
+            @Nullable Integer offeredEntry,
+            boolean practicalExempt) {
+
+        /** The result without a run entry to count, for the person it belongs to, who does not link entries. */
+        public CombinedResult withoutOffer() {
+            return new CombinedResult(
+                    theory,
+                    theoryMax,
+                    theoryGraded,
+                    practical,
+                    practicalMax,
+                    total,
+                    max,
+                    practicalOpen,
+                    passed,
+                    null,
+                    practicalExempt);
+        }
+    }
 }

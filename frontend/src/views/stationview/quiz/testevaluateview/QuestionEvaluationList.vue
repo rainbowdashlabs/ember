@@ -9,7 +9,8 @@ import QuestionEvaluationCard from './QuestionEvaluationCard.vue'
 import {orderOf} from '@/components/quiz/attemptOrder'
 
 const props = defineProps<{
-  attempt: QuizAttemptDetail
+  /** The attempt's questions in their places and the order each showed its options in. */
+  attempt: Pick<QuizAttemptDetail, 'questions' | 'orders'>
   questionsMap: Map<number, QuizQuestion>
   canReview: boolean
   getAnswer: (questionId: number) => QuizTestAnswer | undefined
@@ -17,6 +18,8 @@ const props = defineProps<{
   /** Whether the answer holds points somebody decided on; an undecided one outlines neither check nor cross. */
   isDecided?: (aq: { questionId: number }) => boolean
   isPartRight: (answerId: number, gapIndex: number) => boolean
+  /** The questions changed after the attempt was handed in, each marked so. */
+  changedQuestionIds?: number[]
 }>()
 
 const emit = defineEmits<{
@@ -44,6 +47,7 @@ const emit = defineEmits<{
         :decided="props.isDecided ? props.isDecided(aq) : true"
         :can-review="props.canReview"
         :is-part-right="props.isPartRight"
+        :changed="props.changedQuestionIds?.includes(aq.questionId) ?? false"
         @toggle-part="(answerId, gapIndex, questionId) => emit('toggle-part', answerId, gapIndex, questionId)"
         @mark-correct="(answerId, maxPoints) => emit('mark-correct', answerId, maxPoints)"
         @mark-wrong="(answerId, maxPoints) => emit('mark-wrong', answerId, maxPoints)"

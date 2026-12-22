@@ -74,7 +74,8 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
                 evaluation,
                 examiners,
                 memberNameResolver,
-                stationRepo);
+                stationRepo,
+                stationMemberRepo);
     }
 
     private record Setup(
@@ -519,5 +520,146 @@ class QuizPracticalServiceTest extends RepositoryTestBase {
         assertEquals(8.0, result.practical());
         assertNull(result.total());
         assertNull(result.passed());
+    }
+
+    /** A person the practical part is waived for joins no run, gets no note and passes on the theory alone. */
+    @Test
+    void aWaivedPersonIsJudgedOnTheTheoryAloneAndJoinsNoRun() {
+        var setup = setUp("Praxis waived");
+        practical.linkRun(setup.test(), setup.run().id(), 50);
+        practical.setExemption(setup.test(), setup.person().id(), true);
+        var attempt = attempts.startAttempt(setup.test().id(), setup.person().id());
+
+        assertTrue(practical.submit(attempt));
+        quizTestRepo.gradeAttempt(attempt.id(), 10, setup.person().id());
+
+        assertTrue(testProtocolRepo
+                .findRunMember(setup.run().id(), setup.person().id())
+                .isEmpty());
+        var result =
+                practical.resultOf(quizTestRepo.findAttemptById(attempt.id()).orElseThrow());
+        assertTrue(result.practicalExempt());
+        assertFalse(result.practicalOpen());
+        assertNull(result.total());
+        assertEquals(Boolean.TRUE, result.passed());
+        assertTrue(practical.noteFor(setup.test(), setup.person().id()).isEmpty());
+    }
+
+    /** Waiving lets go of the counted run entry; asking the part again offers that entry to be counted anew. */
+    @Test
+    void waivingLetsGoOfTheEntryAndAskingAgainCountsItAnew() {
+        var setup = setUp("Praxis waived later");
+        practical.linkRun(setup.test(), setup.run().id(), 50);
+        var attempt = attempts.startAttempt(setup.test().id(), setup.person().id());
+        practical.submit(attempt);
+        var entry = testProtocolRepo
+                .findRunMember(setup.run().id(), setup.person().id())
+                .orElseThrow();
+        evaluates(setup, 0);
+        var practicalRepository = new QuizPracticalRepository();
+
+        practical.setExemption(setup.test(), setup.person().id(), true);
+        var waived =
+                practical.resultOf(quizTestRepo.findAttemptById(attempt.id()).orElseThrow());
+        assertTrue(waived.practicalExempt());
+        assertFalse(waived.practicalOpen());
+        assertNull(waived.offeredEntry());
+        assertFalse(practicalRepository.findCountedRunMembers(setup.run().id()).contains(entry.id()));
+
+        practical.setExemption(setup.test(), setup.person().id(), false);
+        var asked =
+                practical.resultOf(quizTestRepo.findAttemptById(attempt.id()).orElseThrow());
+        assertFalse(asked.practicalExempt());
+        assertTrue(asked.practicalOpen());
+        assertTrue(practicalRepository.findCountedRunMembers(setup.run().id()).contains(entry.id()));
+    }
+
+    /** Waived before the hand-in, nobody joins the run; asked again afterwards, the person joins it then. */
+    @Test
+    void aPersonWaivedBeforeHandingInJoinsTheRunOnceAskedAgain() {
+        var setup = setUp("Praxis waived early");
+        practical.linkRun(setup.test(), setup.run().id(), 50);
+        practical.setExemption(setup.test(), setup.person().id(), true);
+        var attempt = attempts.startAttempt(setup.test().id(), setup.person().id());
+        practical.submit(attempt);
+        assertTrue(testProtocolRepo
+                .findRunMember(setup.run().id(), setup.person().id())
+                .isEmpty());
+
+        practical.setExemption(setup.test(), setup.person().id(), false);
+
+        var entry = testProtocolRepo
+                .findRunMember(setup.run().id(), setup.person().id())
+                .orElseThrow();
+        assertTrue(new QuizPracticalRepository()
+                .findCountedRunMembers(setup.run().id())
+                .contains(entry.id()));
+    }
+
+    /** A run entry cannot be counted into the attempt of a person the practical part is waived for. */
+    @Test
+    void noEntryIsTakenOverWhileWaived() {
+        var setup = setUp("Praxis waived take over");
+        var entry =
+                testProtocolRepo.addRunMember(setup.run().id(), setup.person().id());
+        var attempt = attempts.startAttempt(setup.test().id(), setup.person().id());
+        attempts.submitAttempt(attempt.id());
+        practical.linkRun(setup.test(), setup.run().id(), null);
+        practical.setExemption(setup.test(), setup.person().id(), true);
+
+        assertEquals(
+                QuizRefusal.QUIZ_PRACTICAL_WAIVED,
+                assertThrows(RefusalResponse.class, () -> practical.takeOver(attempt, entry.id()))
+                        .refusal());
+    }
+
+    /** Waived, the theory alone decides: the protocol's thresholds no longer count, the test's own threshold does. */
+    @Test
+    void aWaivedPersonPassesOrFailsOnTheTestsThresholdAlone() {
+        var setup = setUp("Praxis waived threshold");
+        practical.linkRun(setup.test(), setup.run().id(), 50);
+        var attempt = attempts.startAttempt(setup.test().id(), setup.person().id());
+        practical.submit(attempt);
+        evaluates(setup, 0);
+        practical.setExemption(setup.test(), setup.person().id(), true);
+
+        quizTestRepo.gradeAttempt(attempt.id(), 10, setup.person().id());
+        var passed =
+                practical.resultOf(quizTestRepo.findAttemptById(attempt.id()).orElseThrow());
+        assertEquals(Boolean.TRUE, passed.passed(), "the protocol's failed threshold no longer counts");
+        assertTrue(passed.withoutOffer().practicalExempt());
+
+        quizTestRepo.gradeAttempt(attempt.id(), 4, setup.person().id());
+        var failed =
+                practical.resultOf(quizTestRepo.findAttemptById(attempt.id()).orElseThrow());
+        assertEquals(Boolean.FALSE, failed.passed(), "4 of 10 stays below the test's threshold of 50 percent");
+    }
+
+    /** Asking the practical part again works for a member who has left, since it only removes the test's record. */
+    @Test
+    void aFormerMembersPracticalPartIsAskedAgain() {
+        var setup = setUp("Praxis waived former");
+        practical.setExemption(setup.test(), setup.person().id(), true);
+        stationMemberRepo.setFormer(setup.person().id(), true);
+
+        practical.setExemption(setup.test(), setup.person().id(), false);
+
+        assertFalse(new QuizPracticalRepository()
+                .isExempt(setup.test().id(), setup.person().id()));
+    }
+
+    /** Only a current member of the test's station can have the practical part waived. */
+    @Test
+    void aMemberOfAnotherStationIsNotWaived() {
+        var setup = setUp("Praxis waived elsewhere");
+        var other = setUp("Praxis waived other");
+
+        assertEquals(
+                QuizRefusal.QUIZ_MEMBER_NOT_HERE,
+                assertThrows(
+                                RefusalResponse.class,
+                                () -> practical.setExemption(
+                                        setup.test(), other.person().id(), true))
+                        .refusal());
     }
 }

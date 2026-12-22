@@ -7,8 +7,11 @@ package dev.chojo.ember.feature.quiz.service;
 
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.UserSession;
+import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.api.refusal.QuizRefusal;
+import dev.chojo.ember.feature.members.service.GuardianPolicy;
+import dev.chojo.ember.feature.members.service.MemberPermissionResolver;
 import dev.chojo.ember.feature.quiz.entity.QuizCatalog;
 import dev.chojo.ember.feature.quiz.entity.QuizCategory;
 import dev.chojo.ember.feature.quiz.entity.QuizQuestion;
@@ -20,9 +23,11 @@ import io.javalin.http.Context;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
+import java.util.Set;
 import java.util.UUID;
 
 import static dev.chojo.ember.api.RouteSupport.pathInt;
+import static dev.chojo.ember.api.RouteSupport.queryInt;
 import static dev.chojo.ember.api.RouteSupport.requireOwnedOrNotFound;
 
 /**
@@ -38,6 +43,8 @@ public class QuizRouteGuards {
     private final QuizTestService testService;
     private final QuizAttemptService attemptService;
     private final QuizQuestionPictureService pictureService;
+    private final GuardianPolicy guardianPolicy;
+    private final MemberPermissionResolver permissions;
 
     @Inject
     public QuizRouteGuards(
@@ -45,13 +52,37 @@ public class QuizRouteGuards {
             QuizQuestionService questionService,
             QuizTestService testService,
             QuizAttemptService attemptService,
-            QuizQuestionPictureService pictureService) {
+            QuizQuestionPictureService pictureService,
+            GuardianPolicy guardianPolicy,
+            MemberPermissionResolver permissions) {
         this.catalogService = catalogService;
         this.questionService = questionService;
         this.testService = testService;
         this.attemptService = attemptService;
         this.pictureService = pictureService;
+        this.guardianPolicy = guardianPolicy;
+        this.permissions = permissions;
     }
+
+    /**
+     * The member a test is written for: the reader, or a member in their care named by the {@code memberId} query, as a
+     * guardian writes a test for a ward. Access is then judged as for that member, with their own permissions, not the
+     * guardian's.
+     */
+    public ActingMember requireActingMember(Context ctx, StationSession session) {
+        Integer memberId = queryInt(ctx, "memberId", QuizRefusal.QUIZ_NOT_IN_YOUR_CARE);
+        int self = session.member().id();
+        if (memberId == null || memberId == self)
+            return new ActingMember(self, session.user().permissions());
+        if (!guardianPolicy.mayActFor(session.user(), memberId)) throw QuizRefusal.QUIZ_NOT_IN_YOUR_CARE.raise();
+        return new ActingMember(memberId, permissions.resolve(memberId));
+    }
+
+    /**
+     * @param memberId    the member the test is written for
+     * @param permissions what that member may do, which decides their access to the test
+     */
+    public record ActingMember(int memberId, Set<StationPermission> permissions) {}
 
     /**
      * Loads a quiz catalog and asserts it belongs to the caller's station, returning it. Answers
@@ -118,15 +149,17 @@ public class QuizRouteGuards {
 
     /**
      * Loads the attempt named by the {@code id} path parameter and asserts it belongs to the
-     * calling member, returning it. Answers 404 when absent and 403 when the attempt belongs to
-     * another member.
+     * calling member or to a member in their care, returning it. Answers 404 when absent and 403
+     * when the attempt belongs to anybody else.
      */
     public QuizTestAttempt requireMemberAttempt(Context ctx, StationSession session) {
         int attemptId = pathInt(ctx, "id");
         var attempt = attemptService
                 .findAttemptById(attemptId)
                 .orElseThrow(QuizRefusal.QUIZ_ATTEMPT_NOT_HERE_FOR_MEMBER::raise);
-        if (attempt.memberId() != session.member().id()) throw QuizRefusal.QUIZ_ATTEMPT_NOT_YOURS.raise();
+        if (!guardianPolicy.mayActFor(session.user(), attempt.memberId())) {
+            throw QuizRefusal.QUIZ_ATTEMPT_NOT_YOURS.raise();
+        }
         return attempt;
     }
 }

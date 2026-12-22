@@ -83,7 +83,8 @@ class QuizPaperSheetServiceTest extends RepositoryTestBase {
                 mock(TestProtocolEvaluationService.class),
                 examiners,
                 memberNameResolver,
-                stationRepo);
+                stationRepo,
+                stationMemberRepo);
         sheets = new QuizPaperSheetService(
                 quizPaperSheetRepo, pdf, stationMemberRepo, memberNameResolver, stationRepo, new Api(), practical);
     }

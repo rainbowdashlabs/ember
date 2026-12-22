@@ -95,7 +95,7 @@ function attemptPage(attemptId: number) {
               <SuccessBadge v-if="graded">{{ attemptStatusLabel(attempt.status) }}</SuccessBadge>
               <InfoBadge v-else-if="attempt.status === QuizAttemptStatus.SUBMITTED">{{ attemptStatusLabel(attempt.status) }}</InfoBadge>
               <SecondaryBadge v-else>{{ attemptStatusLabel(attempt.status) }}</SecondaryBadge>
-              <AttemptActions v-if="canManage" :attempt="attempt" :member-name="memberName(attempt.memberId)"
+              <AttemptActions v-if="canManage" :attempt="attempt" :member-name="memberName(attempt.memberId)" :result="resultOf?.(attempt.id) ?? null"
                               :on-changed="onAttemptsChanged"/>
             </div>
             <PaperAttemptBadge v-if="attempt.onPaper"/>
@@ -155,7 +155,7 @@ function attemptPage(attemptId: number) {
               <span v-if="graded && attempt.gradedBy" class="text-xs">
                 {{ t('quiz.evaluate.gradedBy') }}: {{ memberName(attempt.gradedBy) }}
               </span>
-              <AttemptActions v-if="canManage" :attempt="attempt" :member-name="memberName(attempt.memberId)"
+              <AttemptActions v-if="canManage" :attempt="attempt" :member-name="memberName(attempt.memberId)" :result="resultOf?.(attempt.id) ?? null"
                               :on-changed="onAttemptsChanged"/>
             </div>
           </div>

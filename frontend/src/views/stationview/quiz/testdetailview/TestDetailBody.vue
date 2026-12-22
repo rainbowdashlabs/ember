@@ -15,6 +15,7 @@ import TestAccessGrant from './TestAccessGrant.vue'
 import TestAttemptList from './TestAttemptList.vue'
 import PaperCodeEntry from './PaperCodeEntry.vue'
 import PaperSheetList from './PaperSheetList.vue'
+import TestEvaluation from './testevaluation/TestEvaluation.vue'
 import PracticalSettingsCard from './PracticalSettingsCard.vue'
 import TestDetailHeader from './TestDetailHeader.vue'
 import TestInfoCard from './TestInfoCard.vue'
@@ -22,7 +23,8 @@ import TestSectionsList from './TestSectionsList.vue'
 import FrozenQuestionsList from './FrozenQuestionsList.vue'
 import PickQuestionModal from './PickQuestionModal.vue'
 import type {
-    AttemptResult, FrozenQuestionDetail, MemberGroup, QuizQuestion, QuizTestAttempt, QuizTestDetail, RestrictionMode, UserTag,
+    AttemptResult, FrozenQuestionDetail, MemberGroup, PracticalSettings, QuizQuestion, QuizTestAttempt, QuizTestDetail,
+    RestrictionMode, UserTag,
 } from '@/api/generated/schema'
 import type { MemberLike } from '@/components/input/select/memberOption'
 
@@ -45,6 +47,8 @@ const props = defineProps<{
   timesDirty: boolean
   canConfigure: boolean
   canReadResults: boolean
+  /** Whether letting a member in may waive the practical part: the test has one and the reader manages tests. */
+  offersWithoutPractical: boolean
   catalogName: (catalogId: number) => string
   questionTypeName: (q: QuizQuestion) => string
   saveTimes: () => Promise<void>
@@ -69,18 +73,19 @@ const emit = defineEmits<{
   'pick-replace': [position: number]
   pick: [questionId: number]
   'save-restrictions': []
-  grant: [memberId: number, closesAt: string | null]
+  grant: [memberId: number, closesAt: string | null, withoutPractical: boolean]
+  'practical-loaded': [settings: PracticalSettings]
 }>()
 
 const { t } = useI18n()
 
-/** Whether the test runs now: active and inside its time window, which is when its link opens it. */
-const isOpen = computed(() => {
-  if (props.test.status !== 'ACTIVE') return false
-  const now = Date.now()
-  if (props.test.startAt && now < Date.parse(props.test.startAt)) return false
-  return !props.test.endAt || now <= Date.parse(props.test.endAt)
-})
+/** Whether the test is active and its start has come, whether or not its end has passed. */
+const hasStarted = computed(() => props.test.status === 'ACTIVE'
+    && (!props.test.startAt || Date.now() >= Date.parse(props.test.startAt)))
+/** Whether the test has started and its end has passed, when only make-up writers take it. */
+const hasEnded = computed(() => hasStarted.value && !!props.test.endAt && Date.now() > Date.parse(props.test.endAt))
+/** Whether the test runs now: active and inside its time window, which is when its link opens it to everybody. */
+const isOpen = computed(() => hasStarted.value && !hasEnded.value)
 const router = useRouter()
 
 /** Counts the prints made on this page, so the sheet list reads the new sheets after each. */
@@ -128,9 +133,9 @@ function onModeUpdate(mode: RestrictionMode) {
         @mark-dirty="emit('mark-times-dirty')"
     />
 
-    <TestLinkCard v-if="canConfigure" :test-id="test.id" :open="isOpen" />
+    <TestLinkCard v-if="canConfigure" :test-id="test.id" :open="isOpen" :ended="hasEnded" />
 
-    <PracticalSettingsCard :test-id="test.id" />
+    <PracticalSettingsCard :test-id="test.id" @loaded="settings => emit('practical-loaded', settings)" />
 
     <TestSectionsList :sections="sections" :catalog-name="catalogName" />
 
@@ -169,7 +174,9 @@ function onModeUpdate(mode: RestrictionMode) {
         @save="emit('save-restrictions')"
     />
 
-    <TestAccessGrant v-if="canConfigure" :members="members" @grant="(m, c) => emit('grant', m, c)" />
+    <TestAccessGrant v-if="canConfigure" :test-id="test.id" :members="members" :running="test.status === 'ACTIVE'"
+                     :offers-without-practical="offersWithoutPractical"
+                     @grant="(m, c, w) => emit('grant', m, c, w)" />
   </template>
 
   <template v-if="activeTab === 'results'">
@@ -178,6 +185,8 @@ function onModeUpdate(mode: RestrictionMode) {
     <TestAttemptList :test-id="test.id" :attempts="attempts" :members="members" :results="practicalResults"
                      :can-release="canConfigure" :on-attempts-changed="onAttemptsChanged" />
   </template>
+
+  <TestEvaluation v-if="activeTab === 'evaluation'" :test-id="test.id" />
 
   <div class="flex justify-start">
     <SecondaryButton :icon="['fas', 'arrow-left']" @click="router.push({ name: 'quiz-tests' })">

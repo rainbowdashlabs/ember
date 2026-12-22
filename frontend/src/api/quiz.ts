@@ -18,6 +18,12 @@ import type {
     QuizCopyResponse,
     QuizQuestionTransferRequest,
     QuestionStatistics,
+    TestStatistics,
+    MakeUpCandidate,
+    MakeUpResult,
+    QuizMakeUpRequest,
+    QuizResultDetail,
+    QuizResultSummary,
     QuizTestLink,
     CatalogListResponse,
     CatalogSharing,
@@ -233,8 +239,14 @@ export const createTest = tests.create
 export const updateTest = tests.update
 export const deleteTest = tests.remove
 
-export async function listAvailableTests(): Promise<QuizAvailableTest[]> {
-    const res = await client.get<QuizAvailableTest[]>('/quiz/tests/available')
+/** The query that names a member in the reader's care a test is written for; none for the reader. */
+function forMember(memberId?: number | null): {params?: {memberId: number}} {
+    return memberId ? {params: {memberId}} : {}
+}
+
+/** The tests open to the reader, or to a member in their care. */
+export async function listAvailableTests(memberId?: number | null): Promise<QuizAvailableTest[]> {
+    const res = await client.get<QuizAvailableTest[]>('/quiz/tests/available', forMember(memberId))
     return res.data
 }
 
@@ -279,14 +291,15 @@ export async function replaceSections(testId: number, sections: QuizSectionReque
     return res.data
 }
 
-export async function startAttempt(testId: number): Promise<QuizAttemptDetail> {
-    const res = await client.post<QuizAttemptDetail>(`/quiz/tests/${testId}/start`)
+/** Starts the reader's attempt at a test, or that of a member in their care. */
+export async function startAttempt(testId: number, memberId?: number | null): Promise<QuizAttemptDetail> {
+    const res = await client.post<QuizAttemptDetail>(`/quiz/tests/${testId}/start`, undefined, forMember(memberId))
     return res.data
 }
 
-/** The member's attempt at a test, or nothing where they never started one. */
-export async function getMyAttempt(testId: number): Promise<MyQuizAttempt> {
-    const res = await client.get<MyQuizAttempt>(`/quiz/tests/${testId}/my-attempt`)
+/** The attempt at a test of the reader or of a member in their care, or nothing where none was started. */
+export async function getMyAttempt(testId: number, memberId?: number | null): Promise<MyQuizAttempt> {
+    const res = await client.get<MyQuizAttempt>(`/quiz/tests/${testId}/my-attempt`, forMember(memberId))
     return res.data
 }
 
@@ -336,9 +349,30 @@ export async function setRestrictions(testId: number, data: QuizTestRestrictions
     return res.data
 }
 
-export async function grantAccess(testId: number, memberId: number, closesAt?: string | null): Promise<void> {
-    const request: QuizAccessRequest = {memberId, closesAt}
+/** Lets a member into a test, until a time or for good, and waives its practical part for them where asked. */
+export async function grantAccess(testId: number, memberId: number, closesAt?: string | null, withoutPractical = false): Promise<void> {
+    const request: QuizAccessRequest = {memberId, closesAt, withoutPractical}
     await client.post(`/quiz/tests/${testId}/access`, request)
+}
+
+/** The members who could have written a test and have not, with the grant they hold already. */
+export async function listMakeUpCandidates(testId: number): Promise<MakeUpCandidate[]> {
+    const res = await client.get<MakeUpCandidate[]>(`/quiz/tests/${testId}/access/make-up`)
+    return res.data
+}
+
+/** Lets every make-up writer of a test in until a time, or moves the end of their grants there. */
+export async function admitMakeUp(testId: number, closesAt: string | null, withoutPractical: boolean): Promise<MakeUpResult> {
+    const request: QuizMakeUpRequest = {closesAt, withoutPractical}
+    const res = await client.post<MakeUpResult>(`/quiz/tests/${testId}/access/make-up`, request)
+    return res.data
+}
+
+/** Waives a test's practical part for a member, or asks it of them again. */
+export async function setPracticalExemption(testId: number, memberId: number, exempt: boolean): Promise<void> {
+    const path = `/quiz/tests/${testId}/practical-exemptions/${memberId}`
+    if (exempt) await client.put(path)
+    else await client.delete(path)
 }
 
 /** The link a test is taken by without a login; its address is null while the test has none. */
@@ -543,9 +577,9 @@ export async function listPracticalTemplates(): Promise<PracticalTemplate[]> {
     return res.data
 }
 
-/** Where the reader goes for a test's practical part, or null when the test has none. */
-export async function getPracticalNote(testId: number): Promise<PracticalNote | null> {
-    const res = await client.get<PracticalNote | ''>(`/quiz/tests/${testId}/practical-note`)
+/** Where the reader, or a member in their care, goes for a test's practical part, or null when the test has none. */
+export async function getPracticalNote(testId: number, memberId?: number | null): Promise<PracticalNote | null> {
+    const res = await client.get<PracticalNote | ''>(`/quiz/tests/${testId}/practical-note`, forMember(memberId))
     return res.status === 204 || !res.data ? null : res.data
 }
 
@@ -673,6 +707,24 @@ export async function addSampleAnswer(questionId: number, answer: string, gapInd
 /** How the questions of a catalog fare in tests and training, each since its content last changed. */
 export async function getCatalogStatistics(catalogId: number): Promise<QuestionStatistics[]> {
     const res = await client.get<QuestionStatistics[]>(`/quiz/catalogs/${catalogId}/statistics`)
+    return res.data
+}
+
+/** The graded test results of a member, the reader's own or those of somebody in their care, the latest first. */
+export async function listResults(memberId: number): Promise<QuizResultSummary[]> {
+    const res = await client.get<QuizResultSummary[]>('/quiz/results', {params: {memberId}})
+    return res.data
+}
+
+/** One graded test result with its questions, the answers given and the solutions. */
+export async function getResult(attemptId: number): Promise<QuizResultDetail> {
+    const res = await client.get<QuizResultDetail>(`/quiz/results/${attemptId}`)
+    return res.data
+}
+
+/** How a test went over all its handed in attempts, per question and per catalog category. */
+export async function getTestStatistics(testId: number): Promise<TestStatistics> {
+    const res = await client.get<TestStatistics>(`/quiz/tests/${testId}/statistics`)
     return res.data
 }
 

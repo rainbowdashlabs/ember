@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { measuredShare, NEARLY_ALWAYS_RIGHT, useQuestionStatistics } from './questionStatistics'
+import { measuredShare, sharePercent, shareVariant, useQuestionStatistics } from './questionStatistics'
 
 /**
  * How many of the points a question was answered with in tests, as a small bar beside its difficulty, so the
@@ -21,11 +21,7 @@ const { t } = useI18n()
 const statistics = useQuestionStatistics(() => props.questionId)
 const share = computed(() => measuredShare(statistics.value))
 const percent = computed(() => Math.round((share.value ?? 0) * 100))
-const colour = computed(() => {
-  if (share.value === null) return ''
-  if (share.value >= NEARLY_ALWAYS_RIGHT) return 'bg-success'
-  return share.value >= 0.5 ? 'bg-info' : 'bg-error'
-})
+const colour = computed(() => (share.value === null ? '' : `bg-${shareVariant(share.value)}`))
 </script>
 
 <template>
@@ -38,6 +34,6 @@ const colour = computed(() => {
     <span class="h-1.5 w-10 overflow-hidden rounded-full bg-(--border)">
       <span class="block h-full" :class="colour" :style="{ width: `${percent}%` }" />
     </span>
-    {{ percent }} %
+    {{ sharePercent(share) }}
   </span>
 </template>

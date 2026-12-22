@@ -47,4 +47,18 @@ describe('FillBlankAnswerReview', () => {
         await view.findAll('[data-testid="gap-review-gap"]')[1]!.trigger('click')
         expect(view.emitted('toggle-part')).toEqual([[9, 1, 4]])
     })
+
+    it('shows the marks without any control for somebody who does not grade', async () => {
+        const view = mount(FillBlankAnswerReview, {
+            props: {question, answer, isPartRight: (_: number, gap: number) => gap === 0, readOnly: true},
+            global: {plugins: [i18n]},
+        })
+
+        const gaps = view.findAll('[data-testid="gap-review-gap"]')
+        expect(gaps.map(gap => gap.element.tagName)).toEqual(['SPAN', 'SPAN'])
+        expect(gaps.map(gap => gap.attributes('data-mark'))).toEqual(['right', 'right'])
+        expect(view.find('[data-testid="take-into-solution"]').exists()).toBe(false)
+        await gaps[1]!.trigger('click')
+        expect(view.emitted('toggle-part')).toBeUndefined()
+    })
 })

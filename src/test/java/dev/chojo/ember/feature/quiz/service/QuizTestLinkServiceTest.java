@@ -65,7 +65,7 @@ class QuizTestLinkServiceTest extends RepositoryTestBase {
                 new QuizAnswerGrader());
         tests = new QuizTestService(
                 quizTestRepo, new QuizQuestionSelector(quizCatalogRepo, quizTestRepo), restrictionService);
-        access = new QuizTestAccessService(quizTestRepo, restrictionService);
+        access = new QuizTestAccessService(quizTestRepo, restrictionService, memberNameResolver);
         links = new QuizTestLinkService(
                 quizTestRepo, attempts, access, stationMemberRepo, new PublicMemberNames(memberNameResolver), modules);
         station = stationRepo.create("QuizLinkStation");
@@ -118,7 +118,7 @@ class QuizTestLinkServiceTest extends RepositoryTestBase {
                 test.id(),
                 new RestrictionSelection(
                         null, null, null, List.of(maier.id(), mueller.id(), former.id()), RestrictionMode.OR));
-        return test;
+        return quizTestRepo.findById(test.id()).orElseThrow();
     }
 
     private static void refused(QuizRefusal refusal, Executable call) {
@@ -228,6 +228,39 @@ class QuizTestLinkServiceTest extends RepositoryTestBase {
         access.grantMemberAccess(test.id(), weber.id(), null);
         assertTrue(links.names(test).stream().anyMatch(name -> name.name().equals("Tom W.")));
         assertEquals(weber.id(), links.claim(link, weber.id(), false).attempt().memberId());
+    }
+
+    /** After the test's end the link lists and admits only the make-up writers, those with an open direct grant. */
+    @Test
+    void afterTheEndOnlyMakeUpWritersUseTheLink() {
+        var test = activeTestForTheLenas("Ended");
+        quizTestRepo.update(
+                test.id(),
+                "Ended",
+                "",
+                null,
+                false,
+                false,
+                Instant.now().minusSeconds(86400),
+                Instant.now().minusSeconds(3600));
+        var link = links.renewLink(test.id());
+        var ended = links.openTest(link);
+
+        assertTrue(links.names(ended).isEmpty());
+        refused(QuizRefusal.QUIZ_LINK_TEST_NOT_OPEN, () -> links.claim(link, maier.id(), false));
+
+        access.grantMemberAccess(test.id(), maier.id(), null);
+
+        assertEquals(
+                List.of("Lena M."),
+                links.names(ended).stream()
+                        .map(QuizTestLinkService.LinkName::name)
+                        .toList());
+        var claim = links.claim(link, maier.id(), false);
+        assertEquals(
+                claim.attempt().id(),
+                links.attemptOf(claim.attemptToken()).attempt().id());
+        refused(QuizRefusal.QUIZ_LINK_TEST_NOT_OPEN, () -> links.claim(link, mueller.id(), false));
     }
 
     @Test

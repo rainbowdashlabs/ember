@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
@@ -23,12 +23,20 @@ import ResultsList from './testlistview/ResultsList.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import { useConfirmAction } from '@/composables/useConfirmAction'
 import { usePracticalNotes } from './testlistview/usePracticalNotes'
+import ReaderPersonTabs from '@/components/documents/ReaderPersonTabs.vue'
+import { useReaderPersonChoice } from '@/components/documents/readerPersonChoice'
+import { useReaderPeople } from '@/composables/useReaderPeople'
 
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
 const { hasPermission, loaded } = useSession()
-const canConfigure = () => hasPermission(StationPermission.TEST_CONFIGURE)
-const canReadResults = () => hasPermission(StationPermission.TEST_RESULT_READ)
+const people = useReaderPeople()
+const { selected } = useReaderPersonChoice(people, Number(route.query.member) || null)
+/** The member in the reader's care whose tests are listed, or null while the reader's own are. */
+const ward = computed(() => people.value.find(person => person.id === selected.value && !person.own)?.id ?? null)
+const canConfigure = () => ward.value === null && hasPermission(StationPermission.TEST_CONFIGURE)
+const canReadResults = () => ward.value === null && hasPermission(StationPermission.TEST_RESULT_READ)
 const { isMobile } = useBreakpoint()
 
 const activeTab = ref('tests')
@@ -63,16 +71,22 @@ function isSubmitted(test: QuizTest): boolean {
   return status === 'SUBMITTED' || status === 'GRADED'
 }
 
-const { loading, failure, reload: loadData } = useAsyncLoader(async () => {
+const { loading, failure, reload: loadData } = useAsyncLoader(async isCurrent => {
   if (canReadResults()) {
-    testSummaries.value = await quiz.listTests()
-    tests.value = testSummaries.value.map(s => s.test)
+    const summaries = await quiz.listTests()
+    if (!isCurrent()) return
+    testSummaries.value = summaries
+    tests.value = summaries.map(s => s.test)
     availableTests.value = []
+    void practicalNotes.load([], null)
   } else {
+    const writer = ward.value
+    const available = await quiz.listAvailableTests(writer)
+    if (!isCurrent()) return
     testSummaries.value = []
-    availableTests.value = await quiz.listAvailableTests()
-    tests.value = availableTests.value.map(a => a.test)
-    void practicalNotes.load(tests.value.filter(isSubmitted).map(test => test.id))
+    availableTests.value = available
+    tests.value = available.map(a => a.test)
+    void practicalNotes.load(tests.value.filter(isSubmitted).map(test => test.id), writer)
   }
 }, { autoLoad: false })
 
@@ -112,7 +126,18 @@ function attemptSubmittedAt(test: QuizTest): string | null {
   return available?.submittedAt ?? null
 }
 
+function take(test: QuizTest) {
+  router.push({ name: 'quiz-test-take', params: { id: test.id }, query: ward.value ? { member: ward.value } : {} })
+}
+
 watch(loaded, (v) => { if (v) loadData() }, { immediate: true })
+watch(ward, () => {
+  activeTab.value = 'tests'
+  testSummaries.value = []
+  availableTests.value = []
+  tests.value = []
+  if (loaded.value) loadData()
+})
 </script>
 
 <template>
@@ -127,6 +152,8 @@ watch(loaded, (v) => { if (v) loadData() }, { immediate: true })
             {{ t('quiz.tests.create') }}
           </PrimaryButton>
         </div>
+
+        <ReaderPersonTabs v-model="selected" :people="people" />
 
         <TabBar v-if="tabs.length > 1" v-model="activeTab" :tabs="tabs" linked />
 
@@ -144,7 +171,7 @@ watch(loaded, (v) => { if (v) loadData() }, { immediate: true })
           :attempt-count-for="attemptCount"
           :attempt-started-at-for="attemptStartedAt"
           :attempt-submitted-at-for="attemptSubmittedAt"
-          @take="(test) => router.push({ name: 'quiz-test-take', params: { id: test.id } })"
+          @take="take"
           @edit="(test) => router.push({ name: 'quiz-test-edit', params: { id: test.id } })"
           @remove="deleteTest"
         />

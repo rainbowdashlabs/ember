@@ -5,8 +5,10 @@
  */
 import {below} from './fixtures/address'
 import type {Browser, Page} from '@playwright/test'
-import {apiHeaders, test, expect} from './fixtures/auth'
-import {pickFirstMember} from './fixtures/memberMenu'
+import {apiHeaders, pageAsThrowaway, test, expect} from './fixtures/auth'
+import {cast} from './fixtures/cast'
+import {pickFirstMember, pickMemberByName} from './fixtures/memberMenu'
+import {sidebarEntry} from './fixtures/sidebar'
 import {unique} from './fixtures/unique'
 
 /**
@@ -316,17 +318,20 @@ async function withPracticalRun(page: Page, testId: number): Promise<void> {
 
 /**
  * Enters a blank sheet the way its QR code leads there: the entry page opens by the code, a writer is
- * chosen, the right answer is ticked and the sheet is sent. The grading page of the new attempt opens.
+ * chosen, the right answer is ticked and the sheet is sent. The grading page of the new attempt opens,
+ * and the attempt's id is answered. Without a writer named, the first member offered writes it.
  */
-async function enterSheet(page: Page, code: string, rightAnswer: string): Promise<void> {
+async function enterSheet(page: Page, code: string, rightAnswer: string, writer?: string): Promise<number> {
     await page.goto(`/org/quiz/paper/${code}`)
     await expect(page.getByTestId('paper-entry-form')).toBeVisible()
 
-    await pickFirstMember(page.getByTestId('paper-writer'))
+    if (writer) await pickMemberByName(page.getByTestId('paper-writer'), writer)
+    else await pickFirstMember(page.getByTestId('paper-writer'))
     await page.getByLabel(rightAnswer).check()
     await page.getByRole('button', {name: 'Bogen eintragen'}).click()
 
     await page.waitForURL(/\/org\/quiz\/tests\/\d+\/evaluate\/\d+/)
+    return Number(new URL(page.url()).pathname.split('/').pop())
 }
 
 /**
@@ -369,6 +374,27 @@ test.describe('Quiz on paper', () => {
         await enterSheet(page, code, paperTest.rightAnswer)
 
         await expect(page.getByTestId('practical-result')).toContainText('Offen')
+    })
+
+    /**
+     * Somebody who makes a test up at home sits no practical part: a test manager waives it from the attempt's menu,
+     * and the attempt list then marks the attempt as one without practical part instead of waiting for the practice.
+     */
+    test('a waived practical part no longer leaves the attempt waiting for the practice', async ({managerPage: page}) => {
+        const paperTest = await activeTestOfOne(page)
+        await withPracticalRun(page, paperTest.id)
+        const code = await printBlankSheet(page, paperTest.id)
+        const attemptId = await enterSheet(page, code, paperTest.rightAnswer)
+
+        await page.goto(`/org/quiz/tests/${paperTest.id}`)
+        await page.getByRole('tab', {name: 'Ergebnisse'}).click()
+        await expect(page.getByTestId('attempt-result').first()).toContainText('Praxis offen')
+
+        await page.getByTestId(`attempt-actions-${attemptId}-trigger`).click()
+        await page.getByTestId('attempt-waive-practical').click()
+
+        await expect(page.getByTestId('attempt-practical-waived').first()).toBeVisible()
+        await expect(page.getByTestId('attempt-result').first()).not.toContainText('Praxis offen')
     })
 })
 
@@ -696,5 +722,135 @@ test.describe('Live quiz', () => {
         } finally {
             await phone.context().close()
         }
+    })
+})
+
+/**
+ * A member writes a test of its own on screen, picking the right answer, and hands it in. The attempt then waits
+ * for a reviewer, who finishes its grading through the backend, since grading is a story of its own.
+ */
+async function writtenAndGraded(managerPage: Page, memberPage: Page): Promise<PaperTest> {
+    const written = await activeTestOfOne(managerPage)
+    await memberPage.goto(`/org/quiz/tests/${written.id}/take`)
+    await memberPage.getByRole('checkbox', {name: written.rightAnswer}).click()
+    await memberPage.getByRole('button', {name: 'Test abgeben'}).first().click()
+    await memberPage.getByRole('button', {name: 'Test abgeben'}).last().click()
+    await expect(memberPage.getByTestId('result-pending')).toBeVisible()
+
+    const attempts = await api<{id: number}[]>(managerPage, 'get', `/quiz/tests/${written.id}/attempts`)
+    expect(attempts).toHaveLength(1)
+    await api(managerPage, 'post', `/quiz/attempts/${attempts[0]!.id}/grade`)
+    return written
+}
+
+/**
+ * A test that has ended can still be made up: everybody who has not written it yet is let in at once, and a member
+ * among them then writes and hands it in after the end.
+ */
+test.describe('Quiz make-up writers', () => {
+    test('a test past its end is made up by those let in as make-up writers', async ({managerPage, memberPage}) => {
+        const ended = await activeTestOfOne(managerPage)
+        const dayAgo = new Date(Date.now() - 86_400_000).toISOString()
+        const hourAgo = new Date(Date.now() - 3_600_000).toISOString()
+        await api(managerPage, 'put', `/quiz/tests/${ended.id}`, {title: ended.title, startAt: dayAgo, endAt: hourAgo})
+
+        await managerPage.goto(`/org/quiz/tests/${ended.id}`)
+        await managerPage.getByTestId('make-up-open').click()
+        await expect(managerPage.getByTestId('make-up-candidate').first()).toBeVisible()
+        await managerPage.getByTestId('make-up-without-end').click()
+        await managerPage.getByTestId('make-up-confirm').click()
+        await expect(managerPage.getByTestId('make-up-result')).toBeVisible()
+
+        await memberPage.goto(`/org/quiz/tests/${ended.id}/take`)
+        await memberPage.getByRole('checkbox', {name: ended.rightAnswer}).click()
+        await memberPage.getByRole('button', {name: 'Test abgeben'}).first().click()
+        await memberPage.getByRole('button', {name: 'Test abgeben'}).last().click()
+        await expect(memberPage.getByTestId('result-pending')).toBeVisible()
+    })
+})
+
+/**
+ * What comes after the grading: reviewers see how the test went as a whole, and the people who wrote it see their
+ * result with the solutions, as do the guardians of the members in their care.
+ */
+test.describe('Quiz results', () => {
+    /** The evaluation lists the test's catalog category and its question with the answers counted. */
+    test('a graded test shows its evaluation by category and question', async ({managerPage, memberPage}) => {
+        const written = await writtenAndGraded(managerPage, memberPage)
+
+        await managerPage.goto(`/org/quiz/tests/${written.id}`)
+        await managerPage.getByRole('tab', {name: 'Auswertung'}).click()
+
+        await expect(managerPage.getByTestId('evaluation-question')).toHaveCount(1)
+        await expect(managerPage.getByTestId('evaluation-question').getByTestId('share-bar')).toContainText('100 %')
+    })
+
+    /** The member finds the result under their own results and opens it with the question and its solution. */
+    test('a member opens a graded result with the solution', async ({managerPage, memberPage}) => {
+        const written = await writtenAndGraded(managerPage, memberPage)
+
+        await memberPage.goto('/org/quiz/results')
+        const row = memberPage.getByTestId('quiz-result-row').filter({hasText: written.title})
+        await expect(row).toBeVisible()
+        await row.click()
+
+        await memberPage.waitForURL(/\/org\/quiz\/results\/\d+/)
+        await expect(memberPage.getByTestId('quiz-result-header')).toContainText('1 / 1 Punkte')
+        await expect(memberPage.getByText(written.rightAnswer).first()).toBeVisible()
+        await expect(memberPage.getByRole('spinbutton')).toHaveCount(0)
+    })
+
+    /**
+     * A guardian reaches the results from the sidebar, picks the tab of a member in their care and opens that
+     * member's graded result. The attempt is entered from a paper sheet with the ward as writer and then graded,
+     * so the guardian only reads; the guardian is the read-only one the sidebar spec signs in as too.
+     */
+    test('a guardian opens the graded result of a member in their care', async ({browser, request, managerPage}) => {
+        const guardianPage = await pageAsThrowaway(browser, request, [], (await cast()).guardians.sidebarSpec)
+        const wards = await api<{id: number; name: string}[]>(guardianPage, 'get', '/managed-members')
+        expect(wards.length, 'the guardian looks after somebody').toBeGreaterThan(0)
+        const ward = wards[0]!
+
+        const written = await activeTestOfOne(managerPage)
+        const code = await printBlankSheet(managerPage, written.id)
+        const attemptId = await enterSheet(managerPage, code, written.rightAnswer, ward.name)
+        await api(managerPage, 'post', `/quiz/attempts/${attemptId}/grade`)
+
+        await guardianPage.goto('/org/quiz/tests')
+        await sidebarEntry(guardianPage, 'Meine Ergebnisse').click()
+        await guardianPage.getByTestId('reader-person-tabs').getByRole('tab', {name: ward.name}).click()
+        const row = guardianPage.getByTestId('quiz-result-row').filter({hasText: written.title})
+        await expect(row).toBeVisible()
+        await row.click()
+        await expect(guardianPage.getByTestId('quiz-result-header')).toContainText('1 / 1 Punkte')
+
+        await guardianPage.context().close()
+    })
+})
+
+/** A guardian writes a test for a member in their care from that member's tab in the test list. */
+test.describe('Quiz for members in one\'s care', () => {
+    /** The attempt handed in on the ward's tab belongs to the ward, which the reviewer's attempt list shows. */
+    test('a guardian writes and hands in a test for a member in their care', async ({browser, request, managerPage}) => {
+        const guardianPage = await pageAsThrowaway(browser, request, [], (await cast()).guardians.sidebarSpec)
+        const wards = await api<{id: number; name: string}[]>(guardianPage, 'get', '/managed-members')
+        expect(wards.length, 'the guardian looks after somebody').toBeGreaterThan(0)
+        const ward = wards[0]!
+        const written = await activeTestOfOne(managerPage)
+
+        await guardianPage.goto('/org/quiz/tests')
+        await guardianPage.getByTestId('reader-person-tabs').getByRole('tab', {name: ward.name}).click()
+        await guardianPage.getByTestId('test-entry').filter({hasText: written.title}).click()
+        await guardianPage.waitForURL(new RegExp(`/org/quiz/tests/${written.id}/take\\?member=${ward.id}`))
+        await expect(guardianPage.getByTestId('test-written-for')).toContainText(ward.name)
+        await guardianPage.getByRole('checkbox', {name: written.rightAnswer}).click()
+        await guardianPage.getByRole('button', {name: 'Test abgeben'}).first().click()
+        await guardianPage.getByRole('button', {name: 'Test abgeben'}).last().click()
+        await expect(guardianPage.getByTestId('result-pending')).toBeVisible()
+
+        const attempts = await api<{memberId: number}[]>(managerPage, 'get', `/quiz/tests/${written.id}/attempts`)
+        expect(attempts.map(attempt => attempt.memberId)).toContain(ward.id)
+
+        await guardianPage.context().close()
     })
 })

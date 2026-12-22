@@ -80,7 +80,8 @@ public class QuizTestService {
      *
      * <p>A test is owed by whom it is meant for: granted to them directly or taken in by its
      * restrictions. A manager may open every restricted test, which does not make them one of the
-     * people it is for.
+     * people it is for. After the test's end it is owed only by those with an open direct grant, the
+     * make-up writers.
      *
      * @param stationId the station
      * @param memberId  the member
@@ -89,7 +90,8 @@ public class QuizTestService {
     public List<RequirementsService.RequirementItem> findForcedPending(int stationId, int memberId) {
         return testRepository.findForcedPending(stationId, memberId).stream()
                 .filter(test -> testRepository.hasMemberAccess(test.id(), memberId)
-                        || restrictionService.includes(RestrictionType.QUIZ_TEST, test.id(), memberId))
+                        || (QuizTestAccessService.isOpen(test)
+                                && restrictionService.includes(RestrictionType.QUIZ_TEST, test.id(), memberId)))
                 .map(t -> new RequirementsService.RequirementItem(t.id(), t.title()))
                 .toList();
     }

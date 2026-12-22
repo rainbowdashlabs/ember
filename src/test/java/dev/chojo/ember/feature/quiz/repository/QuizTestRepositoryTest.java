@@ -376,4 +376,33 @@ class QuizTestRepositoryTest extends RepositoryTestBase {
         assertTrue(quizTestRepo.delete(testId));
         assertTrue(quizTestRepo.findById(testId).isEmpty());
     }
+
+    @Test
+    void aMemberSeesOnlyGradedAttemptsOfTheOwnStationAndTheQuestionsChangedSince() {
+        var graded = quizTestRepo.create(station.id(), "Bewertet", "", null, false, false, member.id());
+        var open = quizTestRepo.create(station.id(), "Offen", "", null, false, false, member.id());
+        var gradedAttempt = quizTestRepo.createAttempt(graded.id(), member.id(), 1);
+        quizTestRepo.createAttemptQuestion(gradedAttempt.id(), questionId, null, 0);
+        quizTestRepo.submitAttempt(gradedAttempt.id());
+        quizTestRepo.gradeAttempt(gradedAttempt.id(), 1, member.id());
+        var openAttempt = quizTestRepo.createAttempt(open.id(), member.id(), 1);
+        quizTestRepo.submitAttempt(openAttempt.id());
+        var otherStation = stationRepo.create("QuizTestRepoOtherStation");
+        var foreign = quizTestRepo.create(otherStation.id(), "Fremd", "", null, false, false, member.id());
+        var foreignAttempt = quizTestRepo.createAttempt(foreign.id(), member.id(), 1);
+        quizTestRepo.submitAttempt(foreignAttempt.id());
+        quizTestRepo.gradeAttempt(foreignAttempt.id(), 1, member.id());
+
+        var results = quizTestRepo.findGradedAttempts(member.id(), station.id());
+        assertEquals(1, results.size());
+        assertEquals(gradedAttempt.id(), results.getFirst().attempt().id());
+        assertEquals("Bewertet", results.getFirst().testTitle());
+        assertTrue(
+                quizTestRepo.findQuestionsChangedAfterHandIn(gradedAttempt.id()).isEmpty());
+
+        quizCatalogRepo.markContentChanged(questionId);
+
+        assertEquals(List.of(questionId), quizTestRepo.findQuestionsChangedAfterHandIn(gradedAttempt.id()));
+        stationRepo.delete(otherStation.id());
+    }
 }

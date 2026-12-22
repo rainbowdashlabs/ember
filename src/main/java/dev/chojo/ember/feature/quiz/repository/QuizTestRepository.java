@@ -111,7 +111,10 @@ public class QuizTestRepository {
                   AND t.forced = TRUE
                   AND t.status = 'ACTIVE'
                   AND (t.start_at IS NULL OR t.start_at <= now())
-                  AND (t.end_at IS NULL OR t.end_at >= now())
+                  AND (t.end_at IS NULL OR t.end_at >= now() OR EXISTS (
+                      SELECT 1 FROM quiz_test_member_access access
+                      WHERE access.test_id = t.id AND access.member_id = :member_id
+                        AND (access.closes_at IS NULL OR access.closes_at > now())))
                   AND NOT exists (
                       SELECT 1 FROM quiz_test_attempt a
                       WHERE a.test_id = t.id AND a.member_id = :member_id
@@ -344,6 +347,40 @@ public class QuizTestRepository {
                 .map(QuizTestAttempt.map())
                 .all();
     }
+
+    /** A member's graded attempts at the station's tests, with each test's title, the latest hand-in first. */
+    public List<GradedAttempt> findGradedAttempts(int memberId, int stationId) {
+        return query("""
+                        SELECT %s, (SELECT title FROM quiz_test t WHERE t.id = quiz_test_attempt.test_id) AS test_title
+                        FROM quiz_test_attempt
+                        WHERE member_id = :member_id
+                          AND status = 'GRADED'
+                          AND test_id IN (SELECT id FROM quiz_test WHERE station_id = :station_id)
+                        ORDER BY submitted_at DESC, id DESC;""", QUIZ_TEST_ATTEMPT_COLUMNS)
+                .single(call().bind("member_id", memberId).bind("station_id", stationId))
+                .map(row -> new GradedAttempt(QuizTestAttempt.map().map(row), row.getString("test_title")))
+                .all();
+    }
+
+    /** The questions of an attempt whose content changed after it was handed in. */
+    public List<Integer> findQuestionsChangedAfterHandIn(int attemptId) {
+        return query("""
+                        SELECT aq.question_id
+                        FROM quiz_test_attempt_question aq
+                        JOIN quiz_test_attempt a ON a.id = aq.attempt_id
+                        JOIN quiz_question q ON q.id = aq.question_id
+                        WHERE aq.attempt_id = :attempt_id AND q.content_changed_at > a.submitted_at
+                        ORDER BY aq.position;""")
+                .single(call().bind("attempt_id", attemptId))
+                .map(row -> row.getInt("question_id"))
+                .all();
+    }
+
+    /**
+     * @param attempt   the graded attempt
+     * @param testTitle the title of its test
+     */
+    public record GradedAttempt(QuizTestAttempt attempt, String testTitle) {}
 
     public Optional<QuizTestAttempt> findAttempt(int testId, int memberId) {
         return query(
@@ -703,6 +740,23 @@ public class QuizTestRepository {
                         .bind("closes_at", closesAt, INSTANT_TIMESTAMP))
                 .insert();
     }
+
+    /** Every direct grant of a test to a current member of the station, with its closing time, open or run out. */
+    public List<MemberGrant> findMemberGrants(int testId, int stationId) {
+        return query("""
+                        SELECT access.member_id, access.closes_at FROM quiz_test_member_access access
+                        JOIN station_member sm ON sm.id = access.member_id
+                        WHERE access.test_id = :test_id AND sm.station_id = :station_id AND sm.former = FALSE;""")
+                .single(call().bind("test_id", testId).bind("station_id", stationId))
+                .map(row -> new MemberGrant(row.getInt("member_id"), row.get("closes_at", INSTANT_TIMESTAMP)))
+                .all();
+    }
+
+    /**
+     * @param memberId the member let in
+     * @param closesAt when the grant ends, absent for never
+     */
+    public record MemberGrant(int memberId, @Nullable Instant closesAt) {}
 
     /** The current members of a station granted a test directly whose grant is still open. */
     public Set<Integer> findMembersWithAccess(int testId, int stationId) {

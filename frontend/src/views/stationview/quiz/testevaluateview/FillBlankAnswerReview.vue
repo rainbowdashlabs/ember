@@ -21,6 +21,8 @@ const props = defineProps<{
   question: QuizQuestion
   answer: QuizTestAnswer | undefined
   isPartRight: (answerId: number, gapIndex: number) => boolean
+  /** Shows the marks without letting them be changed or taken into the solution, for somebody who does not grade. */
+  readOnly?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -70,17 +72,18 @@ function toggle(gapIdx: number) {
     <template v-for="(part, index) in parts" :key="index">
       <span v-if="!part.gap" class="whitespace-pre-wrap">{{ part.text }}</span>
       <span v-else class="inline-flex items-baseline gap-1 mx-0.5">
-        <BareButton
+        <component
+          :is="readOnly ? 'span' : BareButton"
           class="rounded border px-1.5 py-0.5 font-medium"
           :class="gapMark(part.number - 1) === 'right' ? 'border-success bg-success/10 text-success' : 'border-error bg-error/10 text-error'"
-          :disabled="!answer"
-          :aria-pressed="gapMark(part.number - 1) === 'right'"
-          :title="t('quiz.evaluate.correct')"
+          :disabled="readOnly ? undefined : !answer"
+          :aria-pressed="readOnly ? undefined : gapMark(part.number - 1) === 'right'"
+          :title="readOnly ? undefined : t('quiz.evaluate.correct')"
           :data-mark="gapMark(part.number - 1)"
           data-testid="gap-review-gap"
-          @click="toggle(part.number - 1)"
-        >{{ gaps[String(part.number - 1)] || '-' }}</BareButton>
-        <TakeIntoSolutionButton v-if="isNewRightWord(part.number - 1, part.answer)" :question-id="question.id"
+          @click="readOnly || toggle(part.number - 1)"
+        >{{ gaps[String(part.number - 1)] || '-' }}</component>
+        <TakeIntoSolutionButton v-if="!readOnly && isNewRightWord(part.number - 1, part.answer)" :question-id="question.id"
                                 :answer="gaps[String(part.number - 1)]!" :gap-index="part.number - 1" />
         <span v-if="gapMark(part.number - 1) !== 'right'" class="text-xs text-success" data-testid="gap-review-expected">{{ gapVariants(part.answer).join(' / ') || correctAnswers[part.number - 1] || shownGapAnswer(part.answer) }}</span>
       </span>

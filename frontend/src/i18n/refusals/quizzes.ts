@@ -10,6 +10,7 @@ import {
     UPLOAD_NOT_PROCESSED,
     KB_PICTURE_KIND_NOT_TAKEN,
     CATEGORY_NOT_HERE,
+    MEMBER_NOT_HERE,
 } from './shared'
 
 const ATTEMPT_NOT_HERE = 'Diesen Versuch gibt es nicht mehr'
@@ -155,4 +156,13 @@ export default {
     'Q-130': 'Keine der gewählten Fragen lässt sich von selbst bewerten, deshalb wurde nichts gestartet.',
     'Q-131': 'Eine Frage läuft 5 bis 300 Sekunden, deshalb wurde nichts gestartet.',
     'Q-132': 'Diese Frage ist schon geschlossen oder wurde auf diesem Gerät schon beantwortet.',
+    'Q-133': 'Dieser Versuch ist noch nicht bewertet, deshalb gibt es noch kein Ergebnis.',
+    'Q-134': 'Dieses Ergebnis gehört niemandem, für den du zuständig bist.',
+    'Q-135': MEMBER_NOT_HERE,
+    'Q-136': 'Den Praxisteil erlassen kann nur, wer Tests verwaltet. Es wurde nichts freigegeben.',
+    'Q-137': 'Der Praxisteil ist dieser Person erlassen, deshalb zählt kein Eintrag aus dem Durchlauf.',
+    'Q-138': 'Einige Nachschreiber sind schon länger freigegeben. Die Frist wurde deshalb nicht geändert.',
+    'Q-139': 'Die Frist ist schon vorbei. Es wurde niemand freigegeben.',
+    'Q-140': 'Nachschreiber gibt es nur bei einem laufenden Test. Es wurde niemand freigegeben.',
+    'Q-141': 'Um dieses Mitglied kümmerst du dich nicht.',
 }

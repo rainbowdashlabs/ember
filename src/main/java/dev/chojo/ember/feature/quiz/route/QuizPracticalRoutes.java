@@ -19,6 +19,7 @@ import io.javalin.http.HttpStatus;
 import io.javalin.openapi.HttpMethod;
 import io.javalin.openapi.OpenApi;
 import io.javalin.openapi.OpenApiContent;
+import io.javalin.openapi.OpenApiParam;
 import io.javalin.openapi.OpenApiRequestBody;
 import io.javalin.openapi.OpenApiResponse;
 import io.javalin.router.JavalinDefaultRoutingApi;
@@ -84,6 +85,27 @@ public class QuizPracticalRoutes implements Routes {
                 this::attemptsOfRun,
                 StationPermission.TEST_RESULT_READ,
                 StationModule.QUIZ);
+        routes.put(
+                prefix + "/quiz/tests/{id}/practical-exemptions/{memberId}",
+                ctx -> setExemption(ctx, true),
+                StationPermission.TEST_MANAGER,
+                StationModule.QUIZ);
+        routes.delete(
+                prefix + "/quiz/tests/{id}/practical-exemptions/{memberId}",
+                ctx -> setExemption(ctx, false),
+                StationPermission.TEST_MANAGER,
+                StationModule.QUIZ);
+    }
+
+    /** Waives the test's practical part for a member of its station, or asks it again. */
+    @OpenApi(
+            path = "/api/v1/quiz/tests/{id}/practical-exemptions/{memberId}",
+            methods = {HttpMethod.PUT, HttpMethod.DELETE},
+            responses = @OpenApiResponse(status = "204"))
+    private void setExemption(Context ctx, boolean exempt) {
+        var test = guards.requireOwnedTest(ctx, pathInt(ctx, "id"));
+        practicalService.setExemption(test, pathInt(ctx, "memberId"), exempt);
+        ctx.status(HttpStatus.NO_CONTENT);
     }
 
     /** The protocols a test can take its practical part from, by name. */
@@ -154,6 +176,11 @@ public class QuizPracticalRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/quiz/tests/{id}/practical-note",
             methods = HttpMethod.GET,
+            queryParams =
+                    @OpenApiParam(
+                            name = "memberId",
+                            type = Integer.class,
+                            description = "A member in the reader's care to act for; the reader where left out"),
             responses = {
                 @OpenApiResponse(status = "200", content = @OpenApiContent(from = PracticalNote.class)),
                 @OpenApiResponse(status = "204")
@@ -162,7 +189,7 @@ public class QuizPracticalRoutes implements Routes {
         var session = StationSession.from(ctx);
         var test = guards.requireOwnedTest(ctx, pathInt(ctx, "id"));
         practicalService
-                .noteFor(test, session.member().id())
+                .noteFor(test, guards.requireActingMember(ctx, session).memberId())
                 .ifPresentOrElse(ctx::json, () -> ctx.status(HttpStatus.NO_CONTENT));
     }
 

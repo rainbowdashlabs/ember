@@ -31,12 +31,12 @@ export interface TakeSource {
     pictureSrcOf?: (pictureKey: string) => string
 }
 
-/** The reader's own attempt at a test, started on first opening. */
-export function sessionSource(testId: number): TakeSource {
+/** The attempt at a test of the reader, or of a member in their care where one is named, started on first opening. */
+export function sessionSource(testId: number, memberId: number | null = null): TakeSource {
     return {
         async load() {
-            const existing = await quiz.getMyAttempt(testId).catch(() => null)
-            const detail = existing && quiz.hasAttempt(existing) ? existing : await quiz.startAttempt(testId)
+            const existing = await quiz.getMyAttempt(testId, memberId).catch(() => null)
+            const detail = existing && quiz.hasAttempt(existing) ? existing : await quiz.startAttempt(testId, memberId)
             const test = (await quiz.getTest(testId)).test
             const questions = new Map<number, QuizQuestionRead>()
             await Promise.all([...new Set(detail.questions.map(q => q.questionId))].map(async id => {

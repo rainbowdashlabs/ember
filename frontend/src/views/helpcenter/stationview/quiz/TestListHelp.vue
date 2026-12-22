@@ -15,6 +15,14 @@ import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import TabBar from '@/components/navigation/TabBar.vue'
 import TestList from '@/views/stationview/quiz/testlistview/TestList.vue'
 import {sampleSubmitted, sampleTests} from '@/views/helpcenter/stationview/quiz/fixtures'
+import ReaderPersonTabs from '@/components/documents/ReaderPersonTabs.vue'
+import type {ReaderPerson} from '@/composables/useReaderPeople'
+
+const samplePeople: ReaderPerson[] = [
+  {id: 1, name: 'Anna Weber', own: true},
+  {id: 2, name: 'Mia Weber', own: false},
+]
+const sampleWard = 2
 
 const {t} = useI18n()
 
@@ -71,6 +79,13 @@ function noDate(): null {
           <li>{{ t('helpCenter.quiz.createTestTime') }}</li>
           <li>{{ t('helpCenter.quiz.createTestShuffle') }}</li>
         </BulletList>
+      </HelpSection>
+    </HelpPermissionGuard>
+
+    <HelpPermissionGuard :permissions="[StationPermission.MEMBER_GUARDIAN]" :label="t('helpCenter.roles.memberManager')">
+      <HelpSection :title="t('helpCenter.quiz.testListWardsTitle')">
+        <ReaderPersonTabs :model-value="sampleWard" :people="samplePeople"/>
+        <p class="mt-2">{{ t('helpCenter.quiz.testListWardsText') }}</p>
       </HelpSection>
     </HelpPermissionGuard>
 

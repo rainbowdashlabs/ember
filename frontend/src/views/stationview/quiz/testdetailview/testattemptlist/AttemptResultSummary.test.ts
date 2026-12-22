@@ -12,12 +12,20 @@ import AttemptResultSummary from './AttemptResultSummary.vue'
 function result(overrides: Partial<CombinedResult>): CombinedResult {
     return {
         theory: 18, theoryMax: 20, practical: null, practicalMax: null, total: null, max: null,
-        practicalOpen: false, passed: null, offeredEntry: null, theoryGraded: true, ...overrides,
+        practicalOpen: false, passed: null, offeredEntry: null, theoryGraded: true, practicalExempt: false, ...overrides,
     }
 }
 
 /** A row of the attempt list shows the total or that the practice is open, and the verdict once decided. */
 describe('AttemptResultSummary', () => {
+    it('marks a waived practical part instead of the practice', () => {
+        const wrapper = mount(AttemptResultSummary, {props: {result: result({practicalExempt: true, passed: true})}})
+
+        expect(wrapper.find('[data-testid="attempt-practical-waived"]').exists()).toBe(true)
+        expect(wrapper.text()).not.toContain('Praxis offen')
+        expect(wrapper.find('[data-testid="result-passed"]').exists()).toBe(true)
+    })
+
     it('shows that the practice is still open', () => {
         const wrapper = mount(AttemptResultSummary, {props: {result: result({practicalOpen: true, max: 50})}})
 
