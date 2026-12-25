@@ -36,6 +36,8 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
+
 import static dev.chojo.ember.api.RouteSupport.pathInt;
 import static dev.chojo.ember.api.RouteSupport.requireOwnedOrNotFound;
 
@@ -76,16 +78,30 @@ public class MemberRuleRoutes implements Routes {
      */
     public record MemberRuleResponse(@Nullable RuleNode rule) {}
 
+    /**
+     * The members a filter rule matches.
+     *
+     * @param memberIds the ids of today's members of the station the rule matches, in id order
+     */
+    public record MemberRuleMatch(List<Integer> memberIds) {}
+
     @Override
     public void register(JavalinDefaultRoutingApi routes, String prefix) {
         routes.get(
                 prefix + "/member-rules/operators",
                 this::operators,
                 StationPermission.MEMBER_MANAGE_GROUP,
-                StationPermission.MEMBER_MANAGE_TAGS);
+                StationPermission.MEMBER_MANAGE_TAGS,
+                StationPermission.MEMBER_LIST,
+                StationPermission.INVENTORY_READ);
 
         routes.get(prefix + "/member-rules", this::owners, StationPermission.USER);
         routes.get(prefix + "/member-rules/fields", this::fields, StationPermission.MEMBER_READ);
+        routes.post(
+                prefix + "/member-rules/match",
+                this::match,
+                StationPermission.MEMBER_LIST,
+                StationPermission.INVENTORY_READ);
         routes.get(prefix + "/groups/{id}/rule", this::getGroupRule, StationPermission.MEMBER_MANAGE_GROUP);
         routes.put(prefix + "/groups/{id}/rule", this::saveGroupRule, StationPermission.MEMBER_MANAGE_GROUP);
         routes.delete(prefix + "/groups/{id}/rule", this::removeGroupRule, StationPermission.MEMBER_MANAGE_GROUP);
@@ -96,6 +112,20 @@ public class MemberRuleRoutes implements Routes {
         routes.put(prefix + "/tags/{id}/rule", this::saveTagRule, StationPermission.MEMBER_MANAGE_TAGS);
         routes.delete(prefix + "/tags/{id}/rule", this::removeTagRule, StationPermission.MEMBER_MANAGE_TAGS);
         routes.post(prefix + "/tags/{id}/rule/preview", this::previewTagRule, StationPermission.MEMBER_MANAGE_TAGS);
+    }
+
+    @OpenApi(
+            path = "/api/v1/member-rules/match",
+            methods = HttpMethod.POST,
+            summary = "Which of today's members a rule matches, to filter a member list by",
+            tags = {"Member Rules"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = MemberRuleRequest.class)),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = MemberRuleMatch.class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void match(Context ctx) {
+        ctx.json(new MemberRuleMatch(ruleEdits.match(StationSession.from(ctx), ruleOf(ctx))));
     }
 
     private RuleOwner group(Context ctx) {
@@ -147,7 +177,7 @@ public class MemberRuleRoutes implements Routes {
     @OpenApi(
             path = "/api/v1/member-rules/operators",
             methods = HttpMethod.GET,
-            summary = "The operators a check of a group or tag rule can use, and how large a rule may grow",
+            summary = "The operators a check of a rule or a member list filter can use, and how large a rule may grow",
             tags = {"Member Rules"},
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = RuleOperatorTable.class)))
     private void operators(Context ctx) {

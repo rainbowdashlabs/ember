@@ -89,7 +89,8 @@ class MemberRuleEditServiceTest extends RepositoryTestBase {
                 rules,
                 () -> names,
                 newSelfAnsweredRules(),
-                () -> fieldAccess);
+                () -> fieldAccess,
+                new PrivateTags(userTagRepo));
         anna = member("Anna");
         ben = member("Ben");
         manager = stationSession(
@@ -478,6 +479,36 @@ class MemberRuleEditServiceTest extends RepositoryTestBase {
         } finally {
             memberRuleRepo.delete(owner);
         }
+    }
+
+    /** A filter rule names today's members it matches and saves nothing. */
+    @Test
+    void aFilterNamesWhoMatchesTodayAndSavesNothing() {
+        var lister = stationSession(ben, StationPermission.MEMBER_LIST);
+        userTagRepo.addMember(tag.id(), ben.id());
+        var gone = member("Gone");
+        userTagRepo.addMember(tag.id(), gone.id());
+        stationMemberRepo.setFormer(gone.id(), true);
+
+        assertEquals(List.of(ben.id()), edits.match(lister, RuleNode.all(RuleNode.tag(RuleOperator.IN, tag.id()))));
+        assertEquals(List.of(anna.id()), edits.match(manager, withJuleica()));
+        verify(rules, never()).stationChanged(anyInt());
+    }
+
+    /**
+     * A filter takes the checks its reader may use: a reader of the list alone neither reads member data nor finds a
+     * private tag, which to them is not there. A reader who may view members filters by both.
+     */
+    @Test
+    void aFilterTakesOnlyTheChecksItsReaderMayUse() {
+        var lister = stationSession(ben, StationPermission.MEMBER_LIST);
+        var hidden = privateTag("Vertraulich");
+        userTagRepo.addMember(hidden, anna.id());
+        var byHidden = RuleNode.all(RuleNode.tag(RuleOperator.IN, hidden));
+
+        refused(MemberRefusal.RULE_READS_MEMBER_DATA, () -> edits.match(lister, withJuleica()));
+        refused(MemberRefusal.RULE_TARGET_NOT_HERE, () -> edits.match(lister, byHidden));
+        assertEquals(List.of(anna.id()), edits.match(manager, byHidden));
     }
 
     private int privateTag(String name) {

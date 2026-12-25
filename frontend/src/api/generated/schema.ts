@@ -58243,6 +58243,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/member-rules/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Which of today's members a rule matches, to filter a member list by */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["MemberRuleRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MemberRuleMatch"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/member-rules/operators": {
         parameters: {
             query?: never;
@@ -58250,7 +58299,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The operators a check of a group or tag rule can use, and how large a rule may grow */
+        /** The operators a check of a rule or a member list filter can use, and how large a rule may grow */
         get: {
             parameters: {
                 query?: never;
@@ -97806,6 +97855,9 @@ export interface components {
                 [key: string]: components["schemas"]["InventoryItem"][];
             };
         };
+        MemberRuleMatch: {
+            memberIds: number[];
+        };
         MemberRuleRequest: {
             rule?: components["schemas"]["RuleNode"];
         };
@@ -106620,6 +106672,7 @@ export type MemberProfileValueResponse = components['schemas']['MemberProfileVal
 export type MemberReceiptRequest = components['schemas']['MemberReceiptRequest'];
 export type MemberRequirement = components['schemas']['MemberRequirement'];
 export type MemberRequirements = components['schemas']['MemberRequirements'];
+export type MemberRuleMatch = components['schemas']['MemberRuleMatch'];
 export type MemberRuleRequest = components['schemas']['MemberRuleRequest'];
 export type MemberRuleResponse = components['schemas']['MemberRuleResponse'];
 export type MemberSearchResult = components['schemas']['MemberSearchResult'];

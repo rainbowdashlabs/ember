@@ -85,6 +85,7 @@ public class MemberRuleEditService {
     private final Provider<MemberNameResolver> names;
     private final SelfAnsweredRules selfAnswered;
     private final Provider<FieldAccess> fieldAccess;
+    private final PrivateTags privateTags;
 
     @Inject
     public MemberRuleEditService(
@@ -98,7 +99,8 @@ public class MemberRuleEditService {
             MemberRuleService rules,
             Provider<MemberNameResolver> names,
             SelfAnsweredRules selfAnswered,
-            Provider<FieldAccess> fieldAccess) {
+            Provider<FieldAccess> fieldAccess,
+            PrivateTags privateTags) {
         this.ruleRepository = ruleRepository;
         this.groupRepository = groupRepository;
         this.tagRepository = tagRepository;
@@ -110,6 +112,7 @@ public class MemberRuleEditService {
         this.names = names;
         this.selfAnswered = selfAnswered;
         this.fieldAccess = fieldAccess;
+        this.privateTags = privateTags;
     }
 
     /** Every operator a check can use, per subject and field type, as the builder offers them. */
@@ -197,7 +200,7 @@ public class MemberRuleEditService {
      */
     public RuleNode save(StationSession session, RuleOwner owner, RuleNode root) {
         int stationId = session.stationId();
-        requireValid(session, root, privateTagsAllowedIn(owner));
+        requireValid(session, root, privateTagsIn(owner));
         if (owner.kind() == RuleOwner.Kind.GROUP) {
             var group = requireGroup(stationId, owner.id());
             if (group.groupSetId() != null) throw MemberRefusal.RULE_GROUP_IN_A_SET.raise();
@@ -242,7 +245,7 @@ public class MemberRuleEditService {
      */
     public RulePreview preview(StationSession session, RuleOwner owner, RuleNode root) {
         int stationId = session.stationId();
-        requireValid(session, root, privateTagsAllowedIn(owner));
+        requireValid(session, root, privateTagsIn(owner));
         List<StationUserType> bound = List.of();
         List<StationMember> current;
         if (owner.kind() == RuleOwner.Kind.GROUP) {
@@ -251,9 +254,7 @@ public class MemberRuleEditService {
         } else {
             current = tagRepository.findMembers(owner.id());
         }
-        var today = LocalDate.now(
-                StationFormat.timezoneOf(stationRepository.findById(stationId).orElse(null)));
-        var matching = ruleRepository.matching(stationId, root, today, bound);
+        var matching = ruleRepository.matching(stationId, root, todayAt(stationId), bound);
         var now = new HashSet<Integer>();
         current.forEach(member -> now.add(member.id()));
         var matched = new HashSet<>(matching);
@@ -261,6 +262,27 @@ public class MemberRuleEditService {
                 named(matching),
                 named(matching.stream().filter(id -> !now.contains(id)).toList()),
                 named(now.stream().filter(id -> !matched.contains(id)).sorted().toList()));
+    }
+
+    /**
+     * The members of the caller's station a rule matches today, to filter a member list by. Nothing is saved and
+     * nobody's membership changes, so only the checks the reader may use count: a private tag needs the right to see
+     * private tags, which for any other reader is not there, and checks on member data need the right to read members.
+     *
+     * @param session who is asking, at their station
+     * @param root    the rule to filter by
+     * @return the ids of today's members the rule matches, in id order
+     */
+    public List<Integer> match(StationSession session, RuleNode root) {
+        var privateTagCheck = privateTags.seenBy(session) ? PrivateTagCheck.ALLOWED : PrivateTagCheck.NOT_THERE;
+        requireValid(session, root, privateTagCheck);
+        int stationId = session.stationId();
+        return ruleRepository.matching(stationId, root, todayAt(stationId), List.of());
+    }
+
+    private LocalDate todayAt(int stationId) {
+        return LocalDate.now(
+                StationFormat.timezoneOf(stationRepository.findById(stationId).orElse(null)));
     }
 
     private List<RuleMember> named(List<Integer> ids) {
@@ -291,19 +313,32 @@ public class MemberRuleEditService {
     private record ReadableFields(Set<Integer> station, Set<Integer> cluster) {}
 
     /**
-     * Whether the rule of this owner may check private tags: only the rule of a private tag may, since whoever sees
-     * its members already sees every private tag. A group or a public tag built from a private tag would show who
-     * carries it to everybody who sees the group or tag.
+     * How the rule of this owner treats a check on a private tag: only the rule of a private tag may hold one, since
+     * whoever sees its members already sees every private tag. A group or a public tag built from a private tag would
+     * show who carries it to everybody who sees the group or tag.
      */
-    private boolean privateTagsAllowedIn(RuleOwner owner) {
-        return owner.kind() == RuleOwner.Kind.TAG
+    private PrivateTagCheck privateTagsIn(RuleOwner owner) {
+        boolean privateOwner = owner.kind() == RuleOwner.Kind.TAG
                 && tagRepository
                         .findById(owner.id())
                         .map(tag -> tag.visibility().restricted())
                         .orElse(false);
+        return privateOwner ? PrivateTagCheck.ALLOWED : PrivateTagCheck.CHOOSES_NOBODY;
     }
 
-    private void requireValid(StationSession session, RuleNode root, boolean privateTagsAllowed) {
+    /**
+     * How a check on a private tag is treated in a rule.
+     */
+    private enum PrivateTagCheck {
+        /** The check is allowed. */
+        ALLOWED,
+        /** The check is refused, because the rule would show who carries the tag. */
+        CHOOSES_NOBODY,
+        /** The tag is not there for this reader, who may not see private tags. */
+        NOT_THERE
+    }
+
+    private void requireValid(StationSession session, RuleNode root, PrivateTagCheck privateTags) {
         int stationId = session.stationId();
         requireWellFormed(root, true);
         if (!root.kind().isBlock()) throw MemberRefusal.RULE_NEEDS_A_BLOCK.raise();
@@ -319,7 +354,7 @@ public class MemberRuleEditService {
                 .map(station -> station.clusterId())
                 .orElse(null);
         var readable = readableFields(session);
-        var scope = new CheckScope(stationId, clusterId, readable, privateTagsAllowed);
+        var scope = new CheckScope(stationId, clusterId, readable, privateTags);
         root.nodes().forEach(node -> requireValidNode(scope, node));
     }
 
@@ -349,10 +384,10 @@ public class MemberRuleEditService {
      * @param stationId          the station of the rule
      * @param clusterId          the association of the station, if any
      * @param readable           the fields the author may read
-     * @param privateTagsAllowed whether a check may name a private tag
+     * @param privateTags        how a check naming a private tag is treated
      */
     private record CheckScope(
-            int stationId, @Nullable Integer clusterId, ReadableFields readable, boolean privateTagsAllowed) {}
+            int stationId, @Nullable Integer clusterId, ReadableFields readable, PrivateTagCheck privateTags) {}
 
     private void requireValidNode(CheckScope scope, RuleNode node) {
         if (node.kind() != RuleNodeKind.CHECK) {
@@ -408,8 +443,12 @@ public class MemberRuleEditService {
                         .findById(tag)
                         .filter(candidate -> candidate.stationId() == stationId)
                         .orElseThrow(MemberRefusal.RULE_TARGET_NOT_HERE::raise);
-                if (found.visibility().restricted() && !scope.privateTagsAllowed()) {
-                    throw MemberRefusal.TAG_PRIVATE_CHOOSES_NOBODY.raise();
+                if (found.visibility().restricted()) {
+                    switch (scope.privateTags()) {
+                        case ALLOWED -> {}
+                        case CHOOSES_NOBODY -> throw MemberRefusal.TAG_PRIVATE_CHOOSES_NOBODY.raise();
+                        case NOT_THERE -> throw MemberRefusal.RULE_TARGET_NOT_HERE.raise();
+                    }
                 }
                 yield null;
             }
