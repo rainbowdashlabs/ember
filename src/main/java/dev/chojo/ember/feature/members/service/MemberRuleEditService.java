@@ -30,6 +30,7 @@ import dev.chojo.ember.feature.members.repository.MemberRuleRepository;
 import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.repository.UserTagRepository;
 import dev.chojo.ember.feature.question.FieldType;
+import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.util.sql.Transactions;
@@ -280,6 +281,64 @@ public class MemberRuleEditService {
         return ruleRepository.matching(stationId, root, todayAt(stationId), List.of());
     }
 
+    /**
+     * The fields a check of an association's member list filter can read: the association's own, in their order,
+     * leaving out those no check reads. An association reads every field it asks of its members.
+     *
+     * @param clusterId the association
+     */
+    public List<RuleField> associationFields(int clusterId) {
+        var fields = new ArrayList<RuleField>();
+        for (var field : clusterFields.get().findByCluster(clusterId)) {
+            if (RuleOperators.readable(field.fieldType())) {
+                fields.add(
+                        RuleField.of(FieldOrigin.CLUSTER, field.id(), field.name(), field.fieldType(), field.config()));
+            }
+        }
+        return List.copyOf(fields);
+    }
+
+    /**
+     * The members of an association's stations a filter rule matches today, to filter the association's member
+     * list by. Groups, tags, station fields and member since belong to one station each, so a rule may only check
+     * the member type and the association's own fields, an age counted from one of them included. The rule runs at
+     * each station on its own and the matches are joined.
+     *
+     * @param clusterId  the association
+     * @param stations   the stations its member list spans
+     * @param root       the rule to filter by
+     * @return the ids of today's members of those stations the rule matches, station by station in id order
+     */
+    public List<Integer> matchAcrossAssociation(int clusterId, List<Station> stations, RuleNode root) {
+        requireShape(root);
+        if (root.checks().stream().anyMatch(check -> check.subject() == null)) {
+            throw MemberRefusal.RULE_CHECK_INCOMPLETE.raise();
+        }
+        if (!root.checks().stream().allMatch(MemberRuleEditService::checksAcrossStations)) {
+            throw MemberRefusal.RULE_STATION_LOCAL_ON_ASSOCIATION.raise();
+        }
+        var associationFieldIds = new HashSet<Integer>();
+        clusterFields.get().findByCluster(clusterId).forEach(field -> associationFieldIds.add(field.id()));
+        var readable = new ReadableFields(Set.of(), Set.copyOf(associationFieldIds));
+        var scope = new CheckScope(0, clusterId, readable, PrivateTagCheck.NOT_THERE);
+        root.nodes().forEach(node -> requireValidNode(scope, node));
+        var matching = new ArrayList<Integer>();
+        for (var station : stations) {
+            var today = LocalDate.now(StationFormat.timezoneOf(station));
+            matching.addAll(ruleRepository.matching(station.id(), root, today, List.of()));
+        }
+        return List.copyOf(matching);
+    }
+
+    /** Whether a check reads only what members of every station of an association share. */
+    private static boolean checksAcrossStations(RuleNode check) {
+        return switch (check.subject()) {
+            case USER_TYPE, CLUSTER_FIELD -> true;
+            case AGE -> check.fieldId() == null && check.clusterFieldId() != null;
+            case GROUP, TAG, FIELD, MEMBER_SINCE -> false;
+        };
+    }
+
     private LocalDate todayAt(int stationId) {
         return LocalDate.now(
                 StationFormat.timezoneOf(stationRepository.findById(stationId).orElse(null)));
@@ -340,15 +399,11 @@ public class MemberRuleEditService {
 
     private void requireValid(StationSession session, RuleNode root, PrivateTagCheck privateTags) {
         int stationId = session.stationId();
-        requireWellFormed(root, true);
-        if (!root.kind().isBlock()) throw MemberRefusal.RULE_NEEDS_A_BLOCK.raise();
+        requireShape(root);
         boolean readsMemberData = root.checks().stream().anyMatch(check -> readsMemberData(check.subject()));
         if (readsMemberData && !session.hasPermission(StationPermission.MEMBER_READ)) {
             throw MemberRefusal.RULE_READS_MEMBER_DATA.raise();
         }
-        int checks = root.checks().size();
-        if (root.depth() > MAX_DEPTH) throw MemberRefusal.RULE_TOO_LARGE.raise(RefusalDetail.count(MAX_DEPTH));
-        if (checks > MAX_CHECKS) throw MemberRefusal.RULE_TOO_LARGE.raise(RefusalDetail.count(MAX_CHECKS));
         Integer clusterId = stationRepository
                 .findById(stationId)
                 .map(station -> station.clusterId())
@@ -356,6 +411,16 @@ public class MemberRuleEditService {
         var readable = readableFields(session);
         var scope = new CheckScope(stationId, clusterId, readable, privateTags);
         root.nodes().forEach(node -> requireValidNode(scope, node));
+    }
+
+    /** Refuses a tree that is malformed, does not start with a block, or grows beyond the limits. */
+    private static void requireShape(RuleNode root) {
+        requireWellFormed(root, true);
+        if (!root.kind().isBlock()) throw MemberRefusal.RULE_NEEDS_A_BLOCK.raise();
+        if (root.depth() > MAX_DEPTH) throw MemberRefusal.RULE_TOO_LARGE.raise(RefusalDetail.count(MAX_DEPTH));
+        if (root.checks().size() > MAX_CHECKS) {
+            throw MemberRefusal.RULE_TOO_LARGE.raise(RefusalDetail.count(MAX_CHECKS));
+        }
     }
 
     /**

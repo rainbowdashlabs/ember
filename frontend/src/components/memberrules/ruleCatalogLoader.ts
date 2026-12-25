@@ -3,8 +3,8 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {memberGroups, memberRules, userTags} from '@/api'
-import {TagVisibility, type UserTag} from '@/api/generated/schema'
+import {clusterMembers, memberGroups, memberRules, userTags} from '@/api'
+import {RuleSubject, TagVisibility, type UserTag} from '@/api/generated/schema'
 import type {RuleCatalog} from './ruleCatalog'
 
 /** What a catalog is loaded for. */
@@ -37,5 +37,23 @@ export async function loadRuleCatalog(request: RuleCatalogRequest): Promise<Rule
         tags: tags.map(tag => ({id: tag.id, name: tagLabel(tag)})),
         readsMembers: request.readsMembers,
         limits: {depth: table.maxDepth, checks: table.maxChecks},
+    }
+}
+
+/**
+ * Loads what the builder of an association's member list offers: the member type and the association's own
+ * fields, an age counted from one of them included. Groups, tags, station fields and member since belong to one
+ * station each, so they are not offered across the association's stations.
+ */
+export async function loadAssociationRuleCatalog(): Promise<RuleCatalog> {
+    const catalog = await clusterMembers.getMemberRuleCatalog()
+    return {
+        options: catalog.operators,
+        fields: catalog.fields,
+        groups: [],
+        tags: [],
+        readsMembers: true,
+        limits: {depth: catalog.maxDepth, checks: catalog.maxChecks},
+        subjects: [RuleSubject.USER_TYPE, RuleSubject.CLUSTER_FIELD, RuleSubject.AGE],
     }
 }

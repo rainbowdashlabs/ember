@@ -15,6 +15,7 @@ import dev.chojo.ember.feature.cluster.route.ClusterInventoryRoutes;
 import dev.chojo.ember.feature.cluster.route.ClusterInventoryTagRoutes;
 import dev.chojo.ember.feature.cluster.route.ClusterMemberManagementRoutes;
 import dev.chojo.ember.feature.cluster.route.ClusterMemberRoutes;
+import dev.chojo.ember.feature.cluster.route.ClusterMemberRuleRoutes;
 import dev.chojo.ember.feature.cluster.route.ClusterNotificationRoutes;
 import dev.chojo.ember.feature.cluster.route.ClusterRoutes;
 import dev.chojo.ember.feature.cluster.route.ClusterStationGroupRoutes;
@@ -43,6 +44,7 @@ public class ClusterModule extends AbstractModule {
         routesBinder.addBinding().to(ClusterStorageRoutes.class);
         routesBinder.addBinding().to(ClusterMemberRoutes.class);
         routesBinder.addBinding().to(ClusterMemberManagementRoutes.class);
+        routesBinder.addBinding().to(ClusterMemberRuleRoutes.class);
         routesBinder.addBinding().to(ClusterFieldRoutes.class);
         routesBinder.addBinding().to(ClusterFieldSetRoutes.class);
         routesBinder.addBinding().to(ClusterInventoryRoutes.class);

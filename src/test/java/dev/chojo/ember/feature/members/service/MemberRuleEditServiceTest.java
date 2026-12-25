@@ -511,6 +511,50 @@ class MemberRuleEditServiceTest extends RepositoryTestBase {
         assertEquals(List.of(anna.id()), edits.match(manager, byHidden));
     }
 
+    /**
+     * An association's member list filters by member type and the association's own fields, run at each of its
+     * stations and joined. Anything that belongs to one station is refused, and so is a field of another
+     * association.
+     */
+    @Test
+    void anAssociationFiltersByMemberTypeAndItsOwnFieldsAcrossItsStations() {
+        var elsewhere = stationMemberRepo.create(other.id(), member("Elsewhere").accountId());
+        var members = RuleNode.all(RuleNode.userType(RuleOperator.ONE_OF, List.of(StationUserType.MEMBER)));
+        clusterProfileFieldRepo.setValue(anna.id(), clusterField, JsonNodeFactory.instance.stringNode("2020-01-01"));
+        var answered = RuleNode.all(RuleNode.clusterField(clusterField, RuleOperator.NOT_EMPTY, RuleValue.empty()));
+
+        assertEquals(
+                List.of(anna.id(), ben.id(), elsewhere.id()),
+                edits.matchAcrossAssociation(clusterId, List.of(station, other), members).stream()
+                        .filter(id -> id == anna.id() || id == ben.id() || id == elsewhere.id())
+                        .toList());
+        assertEquals(List.of(anna.id()), edits.matchAcrossAssociation(clusterId, List.of(station), answered));
+        var joinedLongAgo =
+                RuleNode.all(RuleNode.clusterAge(RuleOperator.AT_LEAST, clusterField, RuleValue.ofYears(1), null));
+        assertEquals(List.of(anna.id()), edits.matchAcrossAssociation(clusterId, List.of(station), joinedLongAgo));
+
+        for (var local : List.of(
+                RuleNode.all(RuleNode.group(RuleOperator.IN, group.id())),
+                RuleNode.all(RuleNode.tag(RuleOperator.IN, tag.id())),
+                withJuleica(),
+                RuleNode.all(RuleNode.memberSince(RuleOperator.AT_LEAST, 1, RuleUnit.DAYS, null)),
+                RuleNode.all(RuleNode.age(RuleOperator.AT_LEAST, birth, RuleValue.ofYears(1), null)))) {
+            refused(
+                    MemberRefusal.RULE_STATION_LOCAL_ON_ASSOCIATION,
+                    () -> edits.matchAcrossAssociation(clusterId, List.of(station), local));
+        }
+        int foreignCluster = clusterRepo
+                .create("Rule Edit Foreign Cluster", null, other.id())
+                .id();
+        try {
+            refused(
+                    MemberRefusal.RULE_TARGET_NOT_HERE,
+                    () -> edits.matchAcrossAssociation(foreignCluster, List.of(other), answered));
+        } finally {
+            clusterRepo.delete(foreignCluster);
+        }
+    }
+
     private int privateTag(String name) {
         return userTagRepo
                 .create(station.id(), name, null, TagVisibility.PRIVATE)

@@ -17,6 +17,7 @@ import {useMemberListConfig, type MemberListPort} from '@/views/stationview/memb
 import {provideMemberRowExtras} from '@/views/stationview/members/listview/memberRowExtras'
 import CreateMemberModal from './clustermembermanagementview/CreateMemberModal.vue'
 import {useClusterMemberSource, MANAGED_MEMBER_CAP} from './clustermembersview/clusterMemberSource'
+import {loadAssociationRuleCatalog} from '@/components/memberrules/ruleCatalogLoader'
 import {clusterMembers} from '@/api'
 import type {ManagedStationResponse} from '@/api/generated/schema'
 import {ClusterPermission} from '@/api/clusters'
@@ -47,6 +48,8 @@ const port: MemberListPort = {
   tableId: 'cluster-members',
   stationLocalColumns: false,
   keeps: member => !stationUid.value || managed.value.get(member.id)?.stationUid === stationUid.value,
+  ruleMatch: clusterMembers.matchMemberRule,
+  ruleCatalog: loadAssociationRuleCatalog,
 }
 
 const config = useMemberListConfig(port)

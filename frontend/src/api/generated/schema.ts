@@ -19564,6 +19564,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cluster/members/manage/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Which of today's members of the association's stations a rule matches */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["MemberRuleRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MemberRuleMatch"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cluster/members/manage/rule-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a filter of the association's member list can check, and how large it may grow */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClusterRuleCatalog"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cluster/members/manage/search": {
         parameters: {
             query?: never;
@@ -90341,6 +90426,14 @@ export interface components {
             uid: string;
             usesInventory: boolean;
         };
+        ClusterRuleCatalog: {
+            fields: components["schemas"]["RuleField"][];
+            /** Format: int32 */
+            maxChecks: number;
+            /** Format: int32 */
+            maxDepth: number;
+            operators: components["schemas"]["RuleOperatorOption"][];
+        };
         ClusterStationResponse: {
             name: string;
             publicSlug: string | null;
@@ -105716,6 +105809,7 @@ export type ClusterProfileFieldAssignment = components['schemas']['ClusterProfil
 export type ClusterQueueResponse = components['schemas']['ClusterQueueResponse'];
 export type ClusterRequest = components['schemas']['ClusterRequest'];
 export type ClusterResponse = components['schemas']['ClusterResponse'];
+export type ClusterRuleCatalog = components['schemas']['ClusterRuleCatalog'];
 export type ClusterStationResponse = components['schemas']['ClusterStationResponse'];
 export type ClusterStepOrderRequest = components['schemas']['ClusterStepOrderRequest'];
 export type ClusterStepRequest = components['schemas']['ClusterStepRequest'];

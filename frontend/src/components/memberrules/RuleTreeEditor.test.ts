@@ -59,4 +59,31 @@ describe('RuleTreeEditor', () => {
         expect(emitted).toHaveLength(1)
         expect((emitted![0]![0] as RuleNode).children).toHaveLength(1)
     })
+
+    it('offers only the subjects a list allows, and starts a new check on the first of them', async () => {
+        const narrowed: RuleCatalog = {
+            ...CATALOG,
+            options: [
+                ...CATALOG.options,
+                {subject: RuleSubject.USER_TYPE, fieldType: null, operator: RuleOperator.ONE_OF, need: RuleNeed.USER_TYPES},
+            ],
+            readsMembers: true,
+            subjects: [RuleSubject.USER_TYPE, RuleSubject.CLUSTER_FIELD, RuleSubject.AGE],
+        }
+        const wrapper = mount(RuleTreeEditor, {props: {modelValue: emptyBlock(), catalog: narrowed}})
+
+        const add = wrapper.findAll('button').find(button => button.text().trim() === 'Bedingung')
+        await add!.trigger('click')
+        const added = wrapper.emitted('update:modelValue')!.at(-1)![0] as RuleNode
+        await wrapper.setProps({modelValue: added})
+        const offered = wrapper.get('select[aria-label="Worauf"]').findAll('option').map(option => option.element.value)
+
+        expect(added.children[0]!.subject).toBe(RuleSubject.USER_TYPE)
+        expect(offered).toContain(RuleSubject.USER_TYPE)
+        expect(offered).toContain(RuleSubject.AGE)
+        expect(offered).not.toContain(RuleSubject.GROUP)
+        expect(offered).not.toContain(RuleSubject.TAG)
+        expect(offered).not.toContain(RuleSubject.FIELD)
+        expect(offered).not.toContain(RuleSubject.MEMBER_SINCE)
+    })
 })

@@ -323,4 +323,5 @@ export default {
     'M-284': 'Die Antwort auf dieses Feld lässt sich für dieses Mitglied nicht mehr schreiben, der Vorschlag bleibt offen',
     'M-285': 'Für dieses Feld wartet kein Vorschlag von dir',
     'M-286': 'Die Regel dieses Tags prüft private Tags. Entferne sie aus der Regel, bevor du das Tag öffentlich machst',
+    'M-287': 'Die Mitgliederliste des Verbands lässt sich nur nach Mitgliedstyp und den Feldern des Verbands filtern',
 }

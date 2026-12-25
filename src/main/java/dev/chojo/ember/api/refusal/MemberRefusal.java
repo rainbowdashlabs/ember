@@ -1066,7 +1066,16 @@ public enum MemberRefusal implements Refusal {
     TAG_RULE_CHECKS_PRIVATE_TAGS(
             286,
             HttpStatus.CONFLICT,
-            "This tag's rule checks private tags. Remove them from the rule before making the tag public");
+            "This tag's rule checks private tags. Remove them from the rule before making the tag public"),
+
+    /**
+     * A filter of an association's member list checking a group, a tag, a station's field or the membership
+     * length, which belong to one station each and mean nothing across the association's stations.
+     */
+    RULE_STATION_LOCAL_ON_ASSOCIATION(
+            287,
+            HttpStatus.BAD_REQUEST,
+            "An association's member list can only be filtered by member type and the association's own fields");
 
     private final Definition definition;
 
