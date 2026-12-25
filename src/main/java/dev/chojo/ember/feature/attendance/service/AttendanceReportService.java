@@ -21,6 +21,7 @@ import dev.chojo.ember.feature.attendance.repository.AttendanceTimeRuleRepositor
 import dev.chojo.ember.feature.media.entity.MediaContent;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
 import dev.chojo.ember.feature.members.entity.NameParts;
+import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.MemberGroupRepository;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.restriction.RestrictionMember;
@@ -790,12 +791,20 @@ public class AttendanceReportService {
         return member == null ? ExtraTime.NONE : ExtraTime.of(rules, member);
     }
 
+    /**
+     * The name a member without an account is kept under: the one written down for somebody still to link
+     * an account, or the one frozen onto the row when they left. Only a row without either shows its number.
+     */
+    private static String frozenOrNumber(StationMember member) {
+        return member.displayName().isBlank() ? "#" + member.id() : member.displayName();
+    }
+
     private String resolveMemberName(int memberId, Map<Integer, String> cache) {
         return cache.computeIfAbsent(memberId, id -> {
             var member = stationMemberRepository.findById(id);
             if (member.isEmpty()) return "#" + id;
             Integer accountId = member.get().accountId();
-            if (accountId == null) return "#" + id;
+            if (accountId == null) return frozenOrNumber(member.get());
             var account = accountRepository.findById(accountId);
             if (account.isEmpty()) return "#" + id;
             Account acc = account.get();

@@ -2,12 +2,16 @@
 
 ## v26.29.1
 
-Procurements can be made for storage, several sizes at once, and one invoice can be given to several procurements.
+Procurements can be made for storage, several sizes at once, and one invoice can be given to several procurements. Attendance keeps the names of members who left.
 
 ### Improvements
 
 - **One invoice for several procurements.** On the procurement page, several procurements can be selected and given one invoice at once, picked from the finances or uploaded into the invoice inbox. Its amount is split evenly as their prices, keeping a price set by hand.
 - **Procurements for storage.** A procurement can be created without naming a member, to buy gear in advance, with several sizes, each with a quantity and a price per piece, entered at once, such as two in XL and one in L. Each piece becomes a procurement of its own and goes into the organisation's storage once it is fulfilled.
+
+### Fixes
+
+- **Members who left shown as numbers in attendance.** In the attendance report, members who had left the organisation appeared as a number instead of their name, and the printed attendance sheet left them out. Both now show them under the name they were known by when they left.
 
 ## v26.29.0
 

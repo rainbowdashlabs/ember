@@ -331,12 +331,12 @@ public class AttendanceExportService {
     }
 
     /**
-     * The printed names of the members that are still there to be named.
+     * The printed names of the members that can be named.
      *
      * <p>A member with an account is named by it. A member still waiting to link one is named as the
-     * station wrote them down. A member who has left the station, whose account is gone or who is
-     * no longer there at all has no name to print and is missing from the result: a sheet is read on
-     * paper, where a bare number means nothing to anybody.
+     * station wrote them down, and a member who has left by the name frozen onto them when they left, so
+     * a sheet keeps everybody who was there. A member with no name kept at all, or no longer there, is
+     * missing from the result: a sheet is read on paper, where a bare number means nothing to anybody.
      */
     private Map<Integer, String> namesOf(Collection<Integer> memberIds) {
         var members = stationMemberRepository.findByIds(List.copyOf(new HashSet<>(memberIds)));
@@ -357,8 +357,7 @@ public class AttendanceExportService {
     private static Optional<String> printedName(StationMember member, Map<Integer, Account> accounts) {
         Integer accountId = member.accountId();
         if (accountId == null) {
-            boolean waitingToLink = !member.former() && !member.displayName().isBlank();
-            return waitingToLink ? Optional.of(member.displayName()) : Optional.empty();
+            return member.displayName().isBlank() ? Optional.empty() : Optional.of(member.displayName());
         }
         return Optional.ofNullable(accounts.get(accountId)).map(account -> {
             String name = NameParts.of(account).official();

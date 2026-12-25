@@ -210,11 +210,11 @@ class AttendanceExportServiceTest extends RepositoryTestBase {
     }
 
     /**
-     * Somebody who left the station has no line, no count and no place in an answer: on paper a bare
-     * number shows nobody who it was. A sheet to sign shows what was recorded only when it is asked to.
+     * Somebody who left the station keeps their line and their count, named as they were known when they
+     * left, and never as a bare number. A sheet to sign shows what was recorded only when it is asked to.
      */
     @Test
-    void aSheetNamesOnlyWhoIsStillThereAndShowsTheStatusWhenAsked() throws Exception {
+    void aSheetNamesWhoLeftAndShowsTheStatusWhenAsked() throws Exception {
         int templateId = attendanceRepo.findSessionById(sessionId).orElseThrow().templateId();
         var own = attendanceRepo.createSession(
                 templateId,
@@ -239,9 +239,9 @@ class AttendanceExportServiceTest extends RepositoryTestBase {
             String plain = textOf(own.id(), AttendanceExportService.SheetOptions.PLAIN);
             assertTrue(plain.contains("Schmidt"), plain);
             assertFalse(plain.contains("#" + left.id()), "no number stands in for who left");
-            assertFalse(plain.contains("Weg"), "who left is not on the sheet");
+            assertTrue(plain.contains("Lars Weg"), "who left is named as they were known: " + plain);
             assertTrue(plain.contains("Wanda Wartend"), "who has yet to link an account is still named: " + plain);
-            assertTrue(plain.contains("Gesamt: 2"), "who left is not in the counts: " + plain);
+            assertTrue(plain.contains("Gesamt: 3"), "who left is in the counts: " + plain);
 
             String signedOnly = textOf(own.id(), new AttendanceExportService.SheetOptions(true, null, 0, null));
             assertTrue(signedOnly.contains("Unterschrift"), signedOnly);
@@ -250,7 +250,7 @@ class AttendanceExportServiceTest extends RepositoryTestBase {
 
             String withStatus = textOf(own.id(), new AttendanceExportService.SheetOptions(true, null, 0, null, true));
             assertTrue(withStatus.contains("Unterschrift"), withStatus);
-            assertTrue(withStatus.contains("Gesamt: 2"), "asked for, the counts are there: " + withStatus);
+            assertTrue(withStatus.contains("Gesamt: 3"), "asked for, the counts are there: " + withStatus);
             assertTrue(withStatus.contains("Status"), withStatus);
         } finally {
             attendanceRepo.deleteSession(own.id());
@@ -281,9 +281,9 @@ class AttendanceExportServiceTest extends RepositoryTestBase {
         assertTrue(export(AttendanceExportService.SheetOptions.PLAIN).length > 0);
     }
 
-    /** An answer naming somebody still waiting to link an account names them as they were written down. */
+    /** An answer names somebody still waiting to link an account, and somebody who left, as they were written down. */
     @Test
-    void anAnswerNamesWhoIsWaitingToLinkAndLeavesOutWhoLeft() throws Exception {
+    void anAnswerNamesWhoIsWaitingToLinkAndWhoLeft() throws Exception {
         int templateId = attendanceRepo.findSessionById(sessionId).orElseThrow().templateId();
         var own = attendanceRepo.createSession(
                 templateId,
@@ -305,7 +305,7 @@ class AttendanceExportServiceTest extends RepositoryTestBase {
         try {
             String text = textOf(own.id(), AttendanceExportService.SheetOptions.PLAIN);
             assertTrue(text.contains("Willi Wartend"), text);
-            assertFalse(text.contains("Gegangen"), text);
+            assertTrue(text.contains("Greta Gegangen"), text);
             assertFalse(text.contains(String.valueOf(gone.id()) + ","), text);
         } finally {
             attendanceRepo.deleteSession(own.id());
