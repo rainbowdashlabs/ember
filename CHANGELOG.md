@@ -2,12 +2,14 @@
 
 ## v26.29.1
 
-Procurements can be made for storage, several sizes at once, and one invoice can be given to several procurements. Attendance keeps the names of members who left.
+Procurements can be made for storage, several sizes at once, and one invoice can be given to several procurements. Attendance keeps the names of members who left. Member lists filter by the same rules that fill groups and tags, and private tags can build on other private tags.
 
 ### Improvements
 
 - **One invoice for several procurements.** On the procurement page, several procurements can be selected and given one invoice at once, picked from the finances or uploaded into the invoice inbox. Its amount is split evenly as their prices, keeping a price set by hand.
 - **Procurements for storage.** A procurement can be created without naming a member, to buy gear in advance, with several sizes, each with a quantity and a price per piece, entered at once, such as two in XL and one in L. Each piece becomes a procurement of its own and goes into the organisation's storage once it is fulfilled.
+- **Member lists filter by a rule.** The member list and the inventory member list can be narrowed with the blocks and checks that fill groups and tags, such as age, membership length or a field's answer, replacing the previous choice of member types, groups and tags, and a saved filter keeps its rule. The association's member list offers the same filter with the member type and the association's own fields.
+- **Private tags in the rules of private tags.** The rule of a private tag can check other private tags. A tag whose rule checks private tags stays private until they are removed from the rule.
 
 ### Fixes
 

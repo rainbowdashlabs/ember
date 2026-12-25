@@ -11,7 +11,7 @@ import HelpTip from '@/components/helpcenter/HelpTip.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
-import SelectInput from '@/components/input/select/SelectInput.vue'
+import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import Th from '@/components/table/Th.vue'
 import Td from '@/components/table/Td.vue'
@@ -37,14 +37,7 @@ const {t} = useI18n()
       <p>{{ t('helpCenter.inventoryMembers.filterText') }}</p>
 
       <NeutralContainer class="flex flex-wrap items-center gap-4">
-        <label class="flex items-center gap-2">
-          <span class="text-sm font-medium">{{ t('inventoryMembers.role') }}</span>
-          <SelectInput class="w-40 text-sm">
-            <option value="">{{ t('inventoryMembers.allRoles') }}</option>
-            <option>{{ t('helpCenter.sample.groups.member') }}</option>
-            <option>{{ t('helpCenter.sample.groups.team') }}</option>
-          </SelectInput>
-        </label>
+        <SecondaryButton :icon="['fas', 'filter']">{{ t('memberRules.filter.toggle') }}</SecondaryButton>
         <label class="flex items-center gap-2">
           <span class="text-sm font-medium">{{ t('inventoryMembers.showEmpty') }}</span>
           <ToggleInput :model-value="false" />

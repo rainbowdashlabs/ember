@@ -11414,8 +11414,6 @@ export default {
     },
     inventoryMembers: {
         title: 'Mitglieder & Inventar',
-        role: 'Rolle',
-        allRoles: 'Alle Rollen',
         showEmpty: 'Ohne Inventar anzeigen',
         displayOptions: 'Angezeigte Informationen',
         optName: 'Name',
