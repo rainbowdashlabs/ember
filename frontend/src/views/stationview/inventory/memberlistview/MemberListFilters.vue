@@ -4,19 +4,17 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
-import { ref, useId } from 'vue'
+import { useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import ToggleInput from '@/components/input/toggle/ToggleInput.vue'
 import CheckboxInput from '@/components/input/toggle/CheckboxInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
-import RestrictionPicker from '@/components/input/RestrictionPicker.vue'
+import MemberRuleFilter from '@/components/memberrules/MemberRuleFilter.vue'
 import TableColumnPicker from '@/components/table/TableColumnPicker.vue'
-import { emptyRestriction } from '@/components/input/restriction'
-import type { RestrictionSelection } from '@/api/types'
 import type { DataTableApi } from '@/composables/useDataTable'
-import type { FilterCriteria } from '@/composables/useMemberFilter'
-import type { MemberGroup, MemberWithName, UserTag } from '@/api/generated/schema'
+import type { RuleFilter } from '@/components/memberrules/useRuleFilter'
+import type { MemberWithName } from '@/api/generated/schema'
 
 const { t } = useI18n()
 
@@ -26,37 +24,18 @@ const showInternalId = defineModel<boolean>('showInternalId', { required: true }
 const showSize = defineModel<boolean>('showSize', { required: true })
 
 defineProps<{
-  groups: MemberGroup[]
-  tags: UserTag[]
+  /** The rule the list is filtered by, built the same way as the rule of a group or tag. */
+  ruleFilter: RuleFilter
   /** The table whose columns, one per inventory, the list offers to show. */
   table: DataTableApi<MemberWithName>
 }>()
 
-const emit = defineEmits<{
-  filter: [criteria: FilterCriteria]
-}>()
-
-const restriction = ref<RestrictionSelection>(emptyRestriction())
 const showEmptyLabelId = useId()
-
-function emitFilter() {
-  emit('filter', {
-    userTypes: restriction.value.userTypes,
-    groupIds: restriction.value.groupIds,
-    tagIds: restriction.value.tagIds,
-    mode: restriction.value.mode,
-  })
-}
 </script>
 
 <template>
   <NeutralContainer class="flex flex-wrap items-center gap-4">
-    <RestrictionPicker
-        v-model="restriction"
-        :groups="groups"
-        :tags="tags"
-        @update:model-value="emitFilter"
-    />
+    <MemberRuleFilter :filter="ruleFilter" class="w-full"/>
     <div class="flex items-center gap-2">
       <span :id="showEmptyLabelId" class="text-sm font-medium">{{ t('inventoryMembers.showEmpty') }}</span>
       <ToggleInput v-model="showEmpty" :aria-labelledby="showEmptyLabelId" />
