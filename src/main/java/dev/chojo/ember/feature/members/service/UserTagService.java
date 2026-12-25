@@ -12,6 +12,7 @@ import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.event.events.MemberDisplayChanged;
 import dev.chojo.ember.event.events.StationAudienceChanged;
+import dev.chojo.ember.feature.members.entity.RuleNode;
 import dev.chojo.ember.feature.members.entity.RuleOwner;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.entity.TagVisibility;
@@ -73,6 +74,14 @@ public class UserTagService {
         return tag;
     }
 
+    private boolean ruleChecksPrivateTags(int tagId) {
+        return ruleRepository.find(RuleOwner.tag(tagId)).map(RuleNode::referencedTags).orElse(List.of()).stream()
+                .anyMatch(checked -> tagRepository
+                        .findById(checked)
+                        .map(tag -> tag.visibility().restricted())
+                        .orElse(false));
+    }
+
     public Optional<UserTag> findById(int id) {
         return tagRepository.findById(id);
     }
@@ -83,7 +92,8 @@ public class UserTagService {
 
     /**
      * Changes a tag. Making a tag private is refused while audiences, restrictions or access rules
-     * still choose people by it, so nothing that relies on it changes silently.
+     * still choose people by it, so nothing that relies on it changes silently. Making a tag public is refused
+     * while its own rule checks private tags, which the public tag would otherwise show to everybody.
      */
     public boolean update(int id, String name, @Nullable String color, TagVisibility visibility, int position) {
         if (visibility.restricted()) {
@@ -91,6 +101,8 @@ public class UserTagService {
             if (uses > 0) {
                 throw MemberRefusal.TAG_PRIVATE_STILL_CHOOSES.raise(RefusalDetail.count(uses));
             }
+        } else if (ruleChecksPrivateTags(id)) {
+            throw MemberRefusal.TAG_RULE_CHECKS_PRIVATE_TAGS.raise();
         }
         boolean updated = tagRepository.update(id, name, color, visibility, position);
         if (updated) {

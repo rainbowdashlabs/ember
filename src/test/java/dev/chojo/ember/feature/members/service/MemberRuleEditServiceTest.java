@@ -11,6 +11,7 @@ import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.MemberRefusal;
 import dev.chojo.ember.api.refusal.Refusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.members.entity.FieldOrigin;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
@@ -404,13 +405,90 @@ class MemberRuleEditServiceTest extends RepositoryTestBase {
         assertEquals(plain, edits.save(tagsOnly, group, plain));
     }
 
-    /** A private tag labels people and never chooses them, not even through a rule. */
+    /**
+     * A private tag chooses nobody through the rule of a group or a public tag, which would show who carries it to
+     * everybody who sees them.
+     */
     @Test
-    void aPrivateTagChoosesNobody() {
-        var hidden = userTagRepo
-                .create(station.id(), "Vertraulich", null, TagVisibility.PRIVATE)
+    void aPrivateTagChoosesNobodyForAGroupOrAPublicTag() {
+        var hidden = privateTag("Vertraulich");
+        var rule = RuleNode.all(RuleNode.tag(RuleOperator.IN, hidden));
+        refusedOnSave(MemberRefusal.TAG_PRIVATE_CHOOSES_NOBODY, rule);
+        refused(MemberRefusal.TAG_PRIVATE_CHOOSES_NOBODY, () -> edits.save(manager, tag, rule));
+        refused(MemberRefusal.TAG_PRIVATE_CHOOSES_NOBODY, () -> edits.preview(manager, tag, rule));
+    }
+
+    /** A private tag may take its members from private tags, which are kept to the same readers. */
+    @Test
+    void aPrivateTagTakesItsMembersFromPrivateTags() {
+        var hidden = privateTag("Vertraulich");
+        var owner = RuleOwner.tag(privateTag("Auch vertraulich"));
+        userTagRepo.addMember(hidden, anna.id());
+        var rule = RuleNode.all(RuleNode.tag(RuleOperator.IN, hidden));
+        try {
+            assertEquals(
+                    List.of(new RuleMember(anna.id(), "#" + anna.id())),
+                    edits.preview(manager, owner, rule).matching());
+            assertEquals(rule, edits.save(manager, owner, rule));
+        } finally {
+            memberRuleRepo.delete(owner);
+        }
+    }
+
+    /** Only the rules of groups and public tags keep a tag from becoming private, not those of private tags. */
+    @Test
+    void aTagCheckedOnlyByPrivateTagsBecomesPrivate() {
+        var tags = tagService();
+        var checked = userTagRepo.create(station.id(), "Geprüft").id();
+        var owner = RuleOwner.tag(privateTag("Privat geprüft"));
+        var rule = RuleNode.all(RuleNode.tag(RuleOperator.IN, checked));
+        try {
+            edits.save(manager, owner, rule);
+            edits.save(manager, group, rule);
+            refused(
+                    MemberRefusal.TAG_PRIVATE_STILL_CHOOSES,
+                    () -> tags.update(checked, "Geprüft", null, TagVisibility.PRIVATE, 0));
+
+            memberRuleRepo.delete(group);
+            assertTrue(tags.update(checked, "Geprüft", null, TagVisibility.PRIVATE, 0));
+        } finally {
+            memberRuleRepo.delete(group);
+            memberRuleRepo.delete(owner);
+        }
+    }
+
+    /** A private tag whose rule checks private tags stays private until they are out of its rule. */
+    @Test
+    void aPrivateTagCheckingPrivateTagsStaysPrivate() {
+        var tags = tagService();
+        var hidden = privateTag("Vertraulich");
+        int ownerId = privateTag("Bleibt privat");
+        var owner = RuleOwner.tag(ownerId);
+        try {
+            edits.save(manager, owner, RuleNode.all(RuleNode.tag(RuleOperator.IN, hidden)));
+            refused(
+                    MemberRefusal.TAG_RULE_CHECKS_PRIVATE_TAGS,
+                    () -> tags.update(ownerId, "Bleibt privat", null, TagVisibility.PLAIN, 0));
+            assertEquals(
+                    TagVisibility.PRIVATE,
+                    userTagRepo.findById(ownerId).orElseThrow().visibility());
+
+            edits.save(manager, owner, withJuleica());
+            assertTrue(tags.update(ownerId, "Bleibt privat", null, TagVisibility.PLAIN, 0));
+        } finally {
+            memberRuleRepo.delete(owner);
+        }
+    }
+
+    private int privateTag(String name) {
+        return userTagRepo
+                .create(station.id(), name, null, TagVisibility.PRIVATE)
                 .id();
-        refusedOnSave(MemberRefusal.TAG_PRIVATE_CHOOSES_NOBODY, RuleNode.all(RuleNode.tag(RuleOperator.IN, hidden)));
+    }
+
+    private static UserTagService tagService() {
+        return new UserTagService(
+                userTagRepo, memberGroupRepo, memberRuleRepo, newGroupMemberships(), new DomainEventBus(Set.of()));
     }
 
     /** Saving the rule of a tag that a permission-granting group's rule asks about needs that group's rights. */
