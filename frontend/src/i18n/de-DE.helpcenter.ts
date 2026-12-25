@@ -4238,8 +4238,9 @@ volumes:
             whatIsText: 'Wenn Ausrüstung fehlt, kaputt oder verloren ist, erstellst du hier eine Beschaffungsanfrage. Das ist wie eine Bestellliste - du notierst, was gebraucht wird.',
             createTitle: 'Beschaffung erstellen',
             createInventory: 'Wähle das Inventar (z.B. „Helme").',
-            createMember: 'Wähle das Mitglied, das den Gegenstand braucht.',
-            createSize: 'Wähle optional eine Größe.',
+            createMember: 'Wähle das Mitglied, das den Gegenstand braucht, oder „Niemand“, um auf Vorrat ins Lager zu kaufen.',
+            createSize: 'Wähle optional eine Größe. Auf Vorrat trägst du stattdessen Zeilen mit Größe, Anzahl und '
+                + 'Stückpreis ein, etwa zwei in XL und eine in L. Jedes Stück wird eine eigene Beschaffung mit seinem Preis.',
             createNotes: 'Füge Notizen hinzu (z.B. „Eilig, alter Helm gerissen").',
             createOwner: 'In einem gemischten Inventar wählst du, wem das Stück gehört: der Organisation oder dem '
                 + 'Träger. In einem internen Inventar gehört es immer der Organisation, in einem externen immer dem Träger.',
@@ -4279,7 +4280,9 @@ volumes:
                 + 'nicht verknüpfen. Eine Rechnung kann mehrere '
                 + 'Beschaffungen abdecken. Ihr Betrag wird dann gleichmäßig auf alle verteilt. Ein von Hand gesetzter '
                 + 'Preis bleibt dabei erhalten, die übrigen Beschaffungen teilen sich den Rest. Wird der Preis geleert, '
-                + 'bekommt die Beschaffung wieder ihren Anteil.',
+                + 'bekommt die Beschaffung wieder ihren Anteil. Für mehrere Beschaffungen auf einmal, etwa die Stücke '
+                + 'einer Bestellung auf Vorrat, hakst du sie in der Liste an und wählst „Rechnung zuordnen“. Dort wählst '
+                + 'du die Rechnung oder lädst sie einmal für alle hoch.',
             handInText: 'Liegt die Rechnung noch nicht in den Finanzen, wird sie hier hochgeladen. Sie kommt in den '
                 + 'Posteingang der Finanzen und wird dort geprüft. Sobald sie geprüft ist, bekommen ihre Beschaffungen '
                 + 'ohne Preis ihren Anteil am Betrag.',

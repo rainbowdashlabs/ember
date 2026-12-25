@@ -53412,6 +53412,104 @@
         }
       }
     },
+    "/api/v1/procurement/invoice" : {
+      "post" : {
+        "summary" : "Hand in one invoice for several procurements: it goes into the finance inbox once and every procurement names it",
+        "tags" : [ "Procurement" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProcurementResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "string"
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "summary" : "Name one incoming invoice as the one several procurements were bought on, sharing its amount out as their prices",
+        "tags" : [ "Procurement" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProcurementResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProcurementsInvoiceRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/procurement/open" : {
       "get" : {
         "summary" : "List open (unfulfilled) procurement requests for the current station",
@@ -53448,6 +53546,46 @@
                     "$ref" : "#/components/schemas/GearReimbursement"
                   }
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/procurement/storage" : {
+      "post" : {
+        "summary" : "Create procurements for storage, one per piece, from sizes, quantities and prices per piece",
+        "tags" : [ "Procurement" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProcurementResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateStorageProcurementRequest"
               }
             }
           }
@@ -78213,6 +78351,31 @@
           },
           "source" : {
             "$ref" : "#/components/schemas/SourceOccurrenceRequest"
+          }
+        }
+      },
+      "CreateStorageProcurementRequest" : {
+        "type" : "object",
+        "properties" : {
+          "inventoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
+          "owner" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ItemOwner"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "lines" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/StorageProcurementLine"
+            }
           }
         }
       },
@@ -103606,6 +103769,22 @@
         "type" : "string",
         "enum" : [ "PLANNED", "ORDERED" ]
       },
+      "ProcurementsInvoiceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "procurementIds" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "invoiceId" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "ProductDetail" : {
         "type" : "object",
         "properties" : {
@@ -115647,6 +115826,23 @@
       "StorageCategory" : {
         "type" : "string",
         "enum" : [ "MEDIA_FILES", "INSTANCE_MEDIA_FILES", "MEDIA_IMAGES", "KB_FILES", "MEMBER_DOCUMENTS", "DOCUMENT_TEMPLATES", "ASSOCIATION_DOCUMENT_TEMPLATES", "FONTS", "ASSOCIATION_FONTS", "INSTANCE_FONTS", "MOVEMENT_DOCUMENTS", "FIELD_SUGGESTION_DOCUMENTS", "BOARD_ATTACHMENTS", "IMAGE_AVATAR", "IMAGE_SIGNATURE", "IMAGE_LOST_AND_FOUND", "IMAGE_INVENTORY", "IMAGE_LOGO_FRAGMENT", "IMAGE_STATION_LOGO", "IMAGE_QUIZ_QUESTION", "IMAGE_QUIZ_QUESTION_PICTURE", "IMAGE_KB_ICON", "IMAGE_KB_IMAGE", "IMAGE_KB_FILE_PICTURE", "IMAGE_DOCUMENT_TEMPLATE_PICTURE", "IMAGE_ASSOCIATION_DOCUMENT_TEMPLATE_PICTURE", "DOCUMENT", "DISCOVERY_KEY", "MAP_TILE_CACHE", "DEMO_AVATAR", "IMAGE_DISCOVERY_LOGO", "IMAGE_PARTNER_LENDING" ]
+      },
+      "StorageProcurementLine" : {
+        "type" : "object",
+        "properties" : {
+          "sizeId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "priceCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          }
+        }
       },
       "StorageQuotaPreset" : {
         "type" : "object",

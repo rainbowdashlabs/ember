@@ -1,5 +1,14 @@
 # Changelog
 
+## v26.29.1
+
+Procurements can be made for storage, several sizes at once, and one invoice can be given to several procurements.
+
+### Improvements
+
+- **One invoice for several procurements.** On the procurement page, several procurements can be selected and given one invoice at once, picked from the finances or uploaded into the invoice inbox. Its amount is split evenly as their prices, keeping a price set by hand.
+- **Procurements for storage.** A procurement can be created without naming a member, to buy gear in advance, with several sizes, each with a quantity and a price per piece, entered at once, such as two in XL and one in L. Each piece becomes a procurement of its own and goes into the organisation's storage once it is fulfilled.
+
 ## v26.29.0
 
 Organisations keep their finances in Ember: accounts, bookings, invoices and budgets in one place. Members request reimbursements and pay their dues with a payment code for their banking app. Organisations join federation groups and share with the whole group instead of with each partner one by one. A quiz catalog can be played live on a projector, with everybody answering on their own phone.

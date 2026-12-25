@@ -1360,6 +1360,49 @@ class FinanceInvoiceServiceTest extends RepositoryTestBase {
     }
 
     /**
+     * One invoice named for several procurements at once is shared out among all of them, a procurement moved off
+     * another invoice leaves that invoice to the procurements still naming it, and naming none is refused.
+     */
+    @Test
+    void severalProcurementsNameOneInvoiceAtOnce() {
+        var boots = inventoryRepo.create(station.id(), "Sammelstiefel A10", InventoryType.INTERNAL, false);
+        var first = procurementRepo.create(station.id(), boots.id(), null, null, null, null, null, null);
+        var second = procurementRepo.create(station.id(), boots.id(), null, null, null, null, null, null);
+        var third = procurementRepo.create(station.id(), boots.id(), null, null, null, null, null, null);
+        var earlier = invoices.approve(
+                financeActor(stationSession(keeper)),
+                invoices.update(
+                        financeActor(stationSession(keeper)),
+                        upload(stationSession(keeper)),
+                        draft(account.id(), gear.id(), 4_000L)));
+        var open = invoices.approve(
+                financeActor(stationSession(keeper)),
+                invoices.update(
+                        financeActor(stationSession(keeper)),
+                        upload(stationSession(keeper)),
+                        draft(account.id(), gear.id(), 9_000L)));
+        procurementInvoices.link(
+                stationSession(keeper), first, earlier.invoice().id());
+        procurementInvoices.link(
+                stationSession(keeper), third, earlier.invoice().id());
+
+        assertRefused(
+                InventoryRefusal.PROCUREMENT_SELECTION_EMPTY,
+                () -> procurementInvoices.linkAll(
+                        stationSession(keeper), List.of(), open.invoice().id()));
+        procurementInvoices.linkAll(
+                stationSession(keeper),
+                List.of(reloaded(first), reloaded(second)),
+                open.invoice().id());
+
+        assertEquals(4500L, reloaded(first).priceCents());
+        assertEquals(4500L, reloaded(second).priceCents());
+        assertEquals(open.invoice().id(), reloaded(second).invoiceId());
+        assertEquals(
+                4000L, reloaded(third).priceCents(), "the earlier invoice is left to the procurement still naming it");
+    }
+
+    /**
      * A price set by hand stays as it is when the invoice is shared out again: the other procurements share what is
      * left of its amount, never less than nothing, and clearing the price by hand gives the procurement its share back.
      */

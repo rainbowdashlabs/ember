@@ -17,7 +17,9 @@ import type { MemberLike } from '@/components/input/select/memberOption'
 import ProcurementOwnerField from './ProcurementOwnerField.vue'
 
 /**
- * What is being ordered, and for whom where there is a whom.
+ * What is being ordered, and for whom where there is a whom. A station may leave the member empty to
+ * order for its storage. The default slot sits between the size and the notes, where an order for storage puts
+ * its lines.
  *
  * <p>An association orders for its own store and hands out afterwards, so it is never asked who, and the
  * question is left out rather than shown with nobody in it.
@@ -36,6 +38,8 @@ const props = defineProps<{
   forSomebody: boolean
   /** Whether the order is asked whose piece it brings, which a station's is and an association's is not. */
   asksOwner: boolean
+  /** Whether the single size menu shows. An order for storage asks sizes per line in the default slot instead. */
+  asksSize?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -69,6 +73,8 @@ const userTypes = computed(() => userTypesOf(options.value))
         :members="options"
         :user-types="userTypes"
         :placeholder="t('procurement.selectMember')"
+        :empty-label="t('procurement.forStorage')"
+        clearable
     />
   </div>
 
@@ -85,13 +91,15 @@ const userTypes = computed(() => userTypesOf(options.value))
 
   <ProcurementOwnerField v-if="asksOwner" v-model="owner" :inventory-type="pickedType"/>
 
-  <div v-if="availableSizes.length > 0" class="space-y-1">
+  <div v-if="asksSize !== false && availableSizes.length > 0" class="space-y-1">
     <FieldLabel>{{ t('procurement.size') }}</FieldLabel>
     <SelectInput v-model="sizeId">
       <option value="">{{ t('procurement.noSize') }}</option>
       <option v-for="size in availableSizes" :key="size.id" :value="String(size.id)">{{ size.label }}</option>
     </SelectInput>
   </div>
+
+  <slot/>
 
   <div class="space-y-1">
     <FieldLabel>{{ t('procurement.notes') }}</FieldLabel>

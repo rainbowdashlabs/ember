@@ -23,7 +23,19 @@ const props = defineProps<{
   withFinances?: boolean
   /** The order the address leads to, or null. */
   highlightId?: number | null
+  /** Whether orders can be chosen for an invoice of several orders. */
+  selectable?: boolean
 }>()
+
+/** The orders chosen for an invoice of several orders. */
+const selected = defineModel<number[]>('selected', {default: () => []})
+
+/** Chooses an order or lets it go. */
+function choose(id: number, chosen: boolean) {
+  selected.value = chosen
+    ? [...selected.value.filter(existing => existing !== id), id]
+    : selected.value.filter(existing => existing !== id)
+}
 
 const emit = defineEmits<{
   fulfill: [id: number]
@@ -53,6 +65,9 @@ const doneEntries = computed(() => props.entries
       :can-manage-procurement="props.canManageProcurement"
       :with-finances="props.withFinances"
       :highlighted="entry.id === props.highlightId"
+      :selectable="props.selectable"
+      :selected="selected.includes(entry.id)"
+      @update:selected="choose(entry.id, $event)"
       @fulfill="emit('fulfill', $event)"
       @ordered="(id, ordered) => emit('ordered', id, ordered)"
       @from-stock="emit('fromStock', $event)"
@@ -73,6 +88,9 @@ const doneEntries = computed(() => props.entries
         :can-manage-procurement="props.canManageProcurement"
         :with-finances="props.withFinances"
         :highlighted="entry.id === props.highlightId"
+        :selectable="props.selectable"
+        :selected="selected.includes(entry.id)"
+        @update:selected="choose(entry.id, $event)"
         @fulfill="emit('fulfill', $event)"
         @ordered="(id, ordered) => emit('ordered', id, ordered)"
         @from-stock="emit('fromStock', $event)"

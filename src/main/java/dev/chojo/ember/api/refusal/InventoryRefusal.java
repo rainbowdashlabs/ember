@@ -1321,7 +1321,17 @@ public enum InventoryRefusal implements Refusal {
     DOCUMENT_NOT_LENDABLE(
             369,
             HttpStatus.BAD_REQUEST,
-            "Only open documents of a kind or a piece can be shown in lending, so nothing was saved");
+            "Only open documents of a kind or a piece can be shown in lending, so nothing was saved"),
+
+    /** Procurements for storage asked for without a single line. */
+    PROCUREMENT_BATCH_EMPTY(370, HttpStatus.BAD_REQUEST, "Add at least one size, so nothing was created"),
+
+    /** A line of procurements for storage asking for fewer than one piece or more than the limit. */
+    PROCUREMENT_BATCH_QUANTITY_INVALID(
+            371, HttpStatus.BAD_REQUEST, "Each quantity has to be between 1 and 100, so nothing was created"),
+
+    /** An invoice for several procurements with none of them chosen. */
+    PROCUREMENT_SELECTION_EMPTY(372, HttpStatus.BAD_REQUEST, "Choose at least one procurement");
 
     private final Definition definition;
 

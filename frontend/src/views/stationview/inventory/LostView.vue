@@ -120,7 +120,7 @@ async function lostIn(inv: Inventory, memberMap: ReadonlyMap<number, MemberWithN
                         :confirm-label="t('inventory.edit.markReplacedAction')" @confirm="confirmReplaced"/>
     <ProcurementCreateModal v-if="replacement.canProcure.value" v-model="replacement.showing.value"
                             :inventories="replacement.inventories.value" :members="replacement.members.value"
-                            :replacing="replacement.seed.value" :member-optional="replacement.seed.value?.memberId == null"
+                            :replacing="replacement.seed.value"
                             @created="reload"/>
   </ViewContent>
 </template>

@@ -66258,6 +66258,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/procurement/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Name one incoming invoice as the one several procurements were bought on, sharing its amount out as their prices */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ProcurementsInvoiceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProcurementResponse"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        /** Hand in one invoice for several procurements: it goes into the finance inbox once and every procurement names it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": string;
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProcurementResponse"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/procurement/open": {
         parameters: {
             query?: never;
@@ -66324,6 +66424,55 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create procurements for storage, one per piece, from sizes, quantities and prices per piece */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreateStorageProcurementRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProcurementResponse"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -90794,6 +90943,13 @@ export interface components {
             restriction?: components["schemas"]["RestrictionRequest"];
             source?: components["schemas"]["SourceOccurrenceRequest"];
         };
+        CreateStorageProcurementRequest: {
+            /** Format: int32 */
+            inventoryId?: number;
+            lines?: components["schemas"]["StorageProcurementLine"][] | null;
+            notes?: string | null;
+            owner?: components["schemas"]["ItemOwner"] | null;
+        };
         CreateTemplateRequest: {
             name?: string;
         };
@@ -99571,6 +99727,11 @@ export interface components {
             sizeLabel: string | null;
             stock: components["schemas"]["StockPiece"][];
         };
+        ProcurementsInvoiceRequest: {
+            /** Format: int32 */
+            invoiceId?: number;
+            procurementIds?: number[] | null;
+        };
         /** @enum {string} */
         ProcurementStage: "PLANNED" | "ORDERED";
         ProductDetail: {
@@ -103615,6 +103776,14 @@ export interface components {
         StorageBackendType: "LOCAL" | "SMB" | "SFTP" | "S3";
         /** @enum {string} */
         StorageCategory: "MEDIA_FILES" | "INSTANCE_MEDIA_FILES" | "MEDIA_IMAGES" | "KB_FILES" | "MEMBER_DOCUMENTS" | "DOCUMENT_TEMPLATES" | "ASSOCIATION_DOCUMENT_TEMPLATES" | "FONTS" | "ASSOCIATION_FONTS" | "INSTANCE_FONTS" | "MOVEMENT_DOCUMENTS" | "FIELD_SUGGESTION_DOCUMENTS" | "BOARD_ATTACHMENTS" | "IMAGE_AVATAR" | "IMAGE_SIGNATURE" | "IMAGE_LOST_AND_FOUND" | "IMAGE_INVENTORY" | "IMAGE_LOGO_FRAGMENT" | "IMAGE_STATION_LOGO" | "IMAGE_QUIZ_QUESTION" | "IMAGE_QUIZ_QUESTION_PICTURE" | "IMAGE_KB_ICON" | "IMAGE_KB_IMAGE" | "IMAGE_KB_FILE_PICTURE" | "IMAGE_DOCUMENT_TEMPLATE_PICTURE" | "IMAGE_ASSOCIATION_DOCUMENT_TEMPLATE_PICTURE" | "DOCUMENT" | "DISCOVERY_KEY" | "MAP_TILE_CACHE" | "DEMO_AVATAR" | "IMAGE_DISCOVERY_LOGO" | "IMAGE_PARTNER_LENDING";
+        StorageProcurementLine: {
+            /** Format: int64 */
+            priceCents?: number | null;
+            /** Format: int32 */
+            quantity?: number;
+            /** Format: int32 */
+            sizeId?: number | null;
+        };
         StorageQuotaPreset: {
             /** Format: int64 */
             board: number;
@@ -105584,6 +105753,7 @@ export type CreateProcedureRequest = components['schemas']['CreateProcedureReque
 export type CreateProceduresRequest = components['schemas']['CreateProceduresRequest'];
 export type CreateProcurementRequest = components['schemas']['CreateProcurementRequest'];
 export type CreateRequest = components['schemas']['CreateRequest'];
+export type CreateStorageProcurementRequest = components['schemas']['CreateStorageProcurementRequest'];
 export type CreateTemplateRequest = components['schemas']['CreateTemplateRequest'];
 export type CreateTicketRequest = components['schemas']['CreateTicketRequest'];
 export type CreationFinishRequest = components['schemas']['CreationFinishRequest'];
@@ -106724,6 +106894,7 @@ export type ProcurementPriceRequest = components['schemas']['ProcurementPriceReq
 export type ProcurementReimbursement = components['schemas']['ProcurementReimbursement'];
 export type ProcurementReimbursementRequest = components['schemas']['ProcurementReimbursementRequest'];
 export type ProcurementResponse = components['schemas']['ProcurementResponse'];
+export type ProcurementsInvoiceRequest = components['schemas']['ProcurementsInvoiceRequest'];
 export type ProcurementStage = components['schemas']['ProcurementStage'];
 export type ProductDetail = components['schemas']['ProductDetail'];
 export type ProductList = components['schemas']['ProductList'];
@@ -107280,6 +107451,7 @@ export type StorageAuditAction = components['schemas']['StorageAuditAction'];
 export type StorageAuditOutcome = components['schemas']['StorageAuditOutcome'];
 export type StorageBackendType = components['schemas']['StorageBackendType'];
 export type StorageCategory = components['schemas']['StorageCategory'];
+export type StorageProcurementLine = components['schemas']['StorageProcurementLine'];
 export type StorageQuotaPreset = components['schemas']['StorageQuotaPreset'];
 export type StoredProblem = components['schemas']['StoredProblem'];
 export type Strategy = components['schemas']['Strategy'];

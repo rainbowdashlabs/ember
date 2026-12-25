@@ -1,5 +1,14 @@
 # Änderungsprotokoll
 
+## v26.29.1
+
+Beschaffungen lassen sich auf Vorrat anlegen, mehrere Größen auf einmal, und eine Rechnung lässt sich mehreren Beschaffungen zuordnen.
+
+### Verbesserungen
+
+- **Eine Rechnung für mehrere Beschaffungen.** Auf der Seite der Beschaffungen lassen sich mehrere Beschaffungen auswählen und auf einmal einer Rechnung zuordnen, aus den Finanzen gewählt oder in den Rechnungseingang hochgeladen. Ihr Betrag wird gleichmäßig als Preis verteilt, ein von Hand gesetzter Preis bleibt erhalten.
+- **Beschaffungen auf Vorrat.** Eine Beschaffung kann ohne Mitglied angelegt werden, um Ausrüstung im Voraus zu kaufen, und mehrere Größen mit Anzahl und Stückpreis werden auf einmal erfasst, etwa zwei in XL und eine in L. Jedes Stück wird eine eigene Beschaffung und kommt ins Lager der Organisation, sobald sie erledigt ist.
+
 ## v26.29.0
 
 Organisationen führen ihre Finanzen in Ember: Konten, Buchungen, Rechnungen und Budgets an einem Ort. Mitglieder beantragen Erstattungen und zahlen ihre Beiträge mit einem Zahlungscode für die Banking-App. Organisationen schließen sich zu Föderationsgruppen zusammen und teilen mit der ganzen Gruppe statt mit jedem Partner einzeln. Ein Fragenkatalog lässt sich live auf dem Beamer spielen, und alle antworten auf dem eigenen Handy.

@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.inventory.service;
 
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.refusal.InventoryRefusal;
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.feature.finance.entity.BudgetLabel;
 import dev.chojo.ember.feature.finance.entity.EventBudgetChoice;
 import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
@@ -26,6 +27,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -109,6 +111,62 @@ public class ProcurementInvoiceService {
         var invoice = invoices.receiveForProcurement(session, file, title);
         Transactions.run(() -> name(procurement, invoice.id()));
         arrivals.arrived(session.stationId(), session.member().id());
+    }
+
+    /**
+     * Names one invoice the caller reads as the one several procurements were bought on, such as the pieces of one
+     * order for storage, and shares its amount out once among every procurement naming it. Invoices and
+     * reimbursements the procurements named before are shared out again among those left. All of it happens in one
+     * transaction.
+     *
+     * @param session      the caller, who manages procurements
+     * @param procurements the procurements, of the caller's station
+     * @param invoiceId    the invoice, an incoming one that is open or paid and no receipt of a reimbursement
+     * @throws RefusalResponse when no procurement is given or the invoice cannot be linked
+     */
+    public void linkAll(StationSession session, List<Procurement> procurements, int invoiceId) {
+        if (procurements.isEmpty()) throw InventoryRefusal.PROCUREMENT_SELECTION_EMPTY.raise();
+        var invoice = invoices.requireLinkable(session, invoiceId);
+        Transactions.run(() -> nameAll(procurements, invoice.id()));
+    }
+
+    /**
+     * Hands in one invoice file for several procurements: it goes into the finance inbox once, every procurement
+     * names it, and whoever sorts the inbox is notified once.
+     *
+     * @param session      the caller, who manages procurements
+     * @param procurements the procurements, of the caller's station
+     * @param file         the uploaded file, or null where the request carried none
+     * @param title        what to call it, or null to call it after its file
+     * @throws RefusalResponse when no procurement is given or the file is refused
+     */
+    public void handInAll(
+            StationSession session,
+            List<Procurement> procurements,
+            @Nullable UploadedFile file,
+            @Nullable String title) {
+        if (procurements.isEmpty()) throw InventoryRefusal.PROCUREMENT_SELECTION_EMPTY.raise();
+        var invoice = invoices.receiveForProcurement(session, file, title);
+        Transactions.run(() -> nameAll(procurements, invoice.id()));
+        arrivals.arrived(session.stationId(), session.member().id());
+    }
+
+    /**
+     * Lets several procurements name one invoice, then shares out every invoice and reimbursement whose procurements
+     * changed, each once and in the same order as every other writer.
+     */
+    private void nameAll(List<Procurement> named, int invoiceId) {
+        List<Integer> touchedInvoices = new ArrayList<>(List.of(invoiceId));
+        List<Integer> touchedReimbursements = new ArrayList<>();
+        for (Procurement procurement : named) {
+            var previous = reread(procurement);
+            procurements.setReimbursement(procurement.id(), null);
+            procurements.setInvoice(procurement.id(), invoiceId);
+            touchedInvoices.add(previous.invoiceId());
+            touchedReimbursements.add(previous.reimbursementId());
+        }
+        shareOutInOrder(touchedInvoices.toArray(Integer[]::new));
+        shareOutReimbursements(touchedReimbursements.toArray(Integer[]::new));
     }
 
     /**
