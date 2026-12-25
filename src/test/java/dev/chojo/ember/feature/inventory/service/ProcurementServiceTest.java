@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.inventory.entity.ItemCustody;
 import dev.chojo.ember.feature.inventory.entity.ItemOwner;
 import dev.chojo.ember.feature.inventory.entity.MovementPurpose;
 import dev.chojo.ember.feature.inventory.entity.MovementState;
+import dev.chojo.ember.feature.inventory.entity.Procurement;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.repository.RepositoryTestBase;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -276,6 +278,111 @@ class ProcurementServiceTest extends RepositoryTestBase {
         inventoryRepo.delete(pool.id());
         clusterRepo.delete(cluster.id());
         stationRepo.delete(home.id());
+    }
+
+    /**
+     * Gear bought in advance comes as lines of sizes, quantities and prices per piece. Each piece becomes an order
+     * for nobody with its line's price, and what arrives against one rests in the station's storage.
+     */
+    @Test
+    @Order(41)
+    void piecesBoughtForStorageBecomeOneOrderEachWithTheirPrice() {
+        int stock = inventoryRepo
+                .create(station.id(), "Vorrat", InventoryType.INTERNAL, false)
+                .id();
+        try {
+            inventoryRepo.createSize(stock, "L", 0, null);
+            inventoryRepo.createSize(stock, "XL", 1, null);
+            var sizes = inventoryRepo.findSizes(stock);
+            int large = sizes.get(0).id();
+            int extraLarge = sizes.get(1).id();
+
+            var created = service.createForStorage(
+                    station.id(),
+                    stock,
+                    List.of(
+                            new ProcurementService.StorageLine(extraLarge, 2, 4500L),
+                            new ProcurementService.StorageLine(large, 1, 4000L)),
+                    "Sammelbestellung",
+                    null);
+
+            assertEquals(3, created.size());
+            assertTrue(created.stream().allMatch(order -> order.memberId() == null), "for nobody");
+            assertTrue(created.stream().allMatch(Procurement::priceSet), "with the price given by hand");
+            assertEquals(
+                    List.of(extraLarge, extraLarge, large),
+                    created.stream().map(Procurement::sizeId).toList());
+            assertEquals(
+                    List.of(4500L, 4500L, 4000L),
+                    created.stream().map(Procurement::priceCents).toList());
+
+            assertTrue(service.fulfill(created.getFirst().id(), new ItemMovementService.Actor(member.id(), true)));
+            var piece = inventoryRepo.findItems(stock).getFirst();
+            assertEquals(ItemOwner.STATION, piece.ownerKind());
+            assertEquals(ItemCustody.WITH_OWNER, piece.custody(), "resting in the station's storage");
+            assertNull(piece.assignedTo(), "and on nobody");
+        } finally {
+            service.findByStation(station.id()).stream()
+                    .filter(order -> order.inventoryId() == stock)
+                    .forEach(order -> service.delete(order.id()));
+            inventoryRepo.findItems(stock).forEach(item -> inventoryRepo.deleteItem(item.id()));
+            inventoryRepo.delete(stock);
+        }
+    }
+
+    /** A refused line leaves nothing behind, not even the orders of the lines before it. */
+    @Test
+    @Order(42)
+    void piecesForStorageAreCreatedAllOrNone() {
+        int stock = inventoryRepo
+                .create(station.id(), "Vorrat leer", InventoryType.INTERNAL, false)
+                .id();
+        try {
+            var empty = assertThrows(
+                    RefusalResponse.class, () -> service.createForStorage(station.id(), stock, List.of(), "", null));
+            assertEquals(InventoryRefusal.PROCUREMENT_BATCH_EMPTY, empty.refusal());
+
+            var tooMany = assertThrows(
+                    RefusalResponse.class,
+                    () -> service.createForStorage(
+                            station.id(),
+                            stock,
+                            List.of(
+                                    new ProcurementService.StorageLine(null, 1, null),
+                                    new ProcurementService.StorageLine(null, 101, null)),
+                            "",
+                            null));
+            assertEquals(InventoryRefusal.PROCUREMENT_BATCH_QUANTITY_INVALID, tooMany.refusal());
+
+            var negative = assertThrows(
+                    RefusalResponse.class,
+                    () -> service.createForStorage(
+                            station.id(), stock, List.of(new ProcurementService.StorageLine(null, 1, -1L)), "", null));
+            assertEquals(InventoryRefusal.PROCUREMENT_PRICE_INVALID, negative.refusal());
+
+            var mixed = inventoryRepo
+                    .create(station.id(), "Vorrat gemischt", InventoryType.MIXED, false)
+                    .id();
+            try {
+                var noOwner = assertThrows(
+                        RefusalResponse.class,
+                        () -> service.createForStorage(
+                                station.id(),
+                                mixed,
+                                List.of(new ProcurementService.StorageLine(null, 2, null)),
+                                "",
+                                null));
+                assertEquals(InventoryRefusal.PROCUREMENT_NEEDS_AN_OWNER, noOwner.refusal());
+                assertTrue(
+                        service.findByStation(station.id()).stream().noneMatch(order -> order.inventoryId() == mixed));
+            } finally {
+                inventoryRepo.delete(mixed);
+            }
+
+            assertTrue(service.findByStation(station.id()).stream().noneMatch(order -> order.inventoryId() == stock));
+        } finally {
+            inventoryRepo.delete(stock);
+        }
     }
 
     /** A piece delivered for nobody: who owns it and where it now rests. */

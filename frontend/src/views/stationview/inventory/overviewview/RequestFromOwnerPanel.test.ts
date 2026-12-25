@@ -46,7 +46,6 @@ describe('RequestFromOwnerPanel', () => {
         const order = panel(null).findComponent(ProcurementCreateModal)
 
         expect(order.props('presetOwner')).toBe('CLUSTER')
-        expect(order.props('memberOptional')).toBe(true)
         expect((order.props('inventories') as Inventory[]).map(inventory => inventory.id)).toEqual([2, 3])
     })
 

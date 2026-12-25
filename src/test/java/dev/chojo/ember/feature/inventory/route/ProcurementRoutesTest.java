@@ -188,6 +188,130 @@ class ProcurementRoutesTest {
         });
     }
 
+    /** Pieces for storage reach the service as lines and come back as one order each, only for whoever may order. */
+    @Test
+    void piecesForStorageAreOrderedOverHttpOnlyByWhoeverMayOrder() {
+        var procurements = mock(ProcurementService.class);
+        var forTheStore = new Procurement(
+                7,
+                STATION,
+                INVENTORY,
+                null,
+                2,
+                "Vorrat",
+                Instant.EPOCH,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                4500L,
+                true,
+                null,
+                null);
+        var lines = List.of(new ProcurementService.StorageLine(2, 2, 4500L));
+        when(procurements.createForStorage(STATION, INVENTORY, lines, "Vorrat", null))
+                .thenReturn(List.of(forTheStore, forTheStore));
+        when(procurements.createForStorage(STATION, INVENTORY, List.of(), null, null))
+                .thenThrow(InventoryRefusal.PROCUREMENT_BATCH_EMPTY.raise());
+        when(procurements.ownerOf(any(), any())).thenReturn(ItemOwner.STATION);
+        var harness = RouteHarness.serving(new ProcurementRoutes(
+                procurements,
+                mock(StationMemberService.class),
+                mock(MemberNameResolver.class),
+                mock(InventoryService.class),
+                mock(MemberIdentityFactory.class),
+                mock(MovementGuards.class),
+                mock(ProcurementInvoiceService.class),
+                mock(FinanceInvoiceGuards.class)));
+        var buyer = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_PROCUREMENT));
+        var reader = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_READ));
+        String request = """
+                {"inventoryId": %d, "notes": "Vorrat", "lines": [{"sizeId": 2, "quantity": 2, "priceCents": 4500}]}""".formatted(INVENTORY);
+
+        harness.run((server, client) -> {
+            var created = client.post(PREFIX + "/procurement/storage", body(request), buyer);
+            assertEquals(201, created.code());
+            var orders = json(created);
+            assertEquals(2, orders.size());
+            assertEquals(4500L, orders.path(0).path("priceCents").asLong());
+            assertEquals(
+                    InventoryRefusal.PROCUREMENT_BATCH_EMPTY,
+                    refusalOf(client.post(
+                            PREFIX + "/procurement/storage",
+                            body("{\"inventoryId\": %d}".formatted(INVENTORY)),
+                            buyer)));
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/procurement/storage", body(request), reader)
+                            .code());
+        });
+    }
+
+    /** One invoice reaches several procurements of the caller's station; one of another station is not found. */
+    @Test
+    void oneInvoiceIsLinkedToSeveralProcurementsOverHttpOnlyAtTheirStation() {
+        var procurements = mock(ProcurementService.class);
+        var procurementInvoices = mock(ProcurementInvoiceService.class);
+        var ours = forStorage(8, STATION);
+        var alsoOurs = forStorage(9, STATION);
+        var foreign = forStorage(10, STATION + 1);
+        when(procurements.findById(8)).thenReturn(Optional.of(ours));
+        when(procurements.findById(9)).thenReturn(Optional.of(alsoOurs));
+        when(procurements.findById(10)).thenReturn(Optional.of(foreign));
+        when(procurements.ownerOf(any(), any())).thenReturn(ItemOwner.STATION);
+        when(procurementInvoices.linkedInvoices(any())).thenReturn(Map.of());
+        var harness = RouteHarness.serving(new ProcurementRoutes(
+                procurements,
+                mock(StationMemberService.class),
+                mock(MemberNameResolver.class),
+                mock(InventoryService.class),
+                mock(MemberIdentityFactory.class),
+                mock(MovementGuards.class),
+                procurementInvoices,
+                mock(FinanceInvoiceGuards.class)));
+        var buyer = harness.as(TestSessions.member(STATION, StationPermission.INVENTORY_PROCUREMENT));
+
+        harness.run((server, client) -> {
+            var linked = client.put(
+                    PREFIX + "/procurement/invoice", body("{\"procurementIds\": [8, 9, 8], \"invoiceId\": 21}"), buyer);
+            assertEquals(200, linked.code());
+            assertEquals(2, json(linked).size());
+            verify(procurementInvoices).linkAll(any(), eq(List.of(ours, alsoOurs)), eq(21));
+            assertEquals(
+                    GeneralRefusal.NOT_HERE_OR_NOT_YOURS,
+                    refusalOf(client.put(
+                            PREFIX + "/procurement/invoice",
+                            body("{\"procurementIds\": [8, 10], \"invoiceId\": 21}"),
+                            buyer)));
+        });
+    }
+
+    /** An open procurement for storage, at the given station. */
+    private static Procurement forStorage(int id, int stationId) {
+        return new Procurement(
+                id,
+                stationId,
+                INVENTORY,
+                null,
+                null,
+                "",
+                Instant.EPOCH,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                false,
+                null,
+                null);
+    }
+
     @Test
     void aSwapIsOrderedForOverHttpOnlyByWhoeverMayOrder() {
         var procurements = mock(ProcurementService.class);

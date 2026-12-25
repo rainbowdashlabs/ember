@@ -6,13 +6,19 @@
 import client from './client'
 import { createCrudResource } from './crud'
 import { uploadFile } from './upload'
-import type { CreateProcurementRequest, EventBudgetChoice, GearReimbursement, InvoiceProcurement, IssueFromStockResponse, ProcurementResponse } from './generated/schema'
+import type { CreateProcurementRequest, CreateStorageProcurementRequest, EventBudgetChoice, GearReimbursement, InvoiceProcurement, IssueFromStockResponse, ProcurementResponse } from './generated/schema'
 
 const procurement = createCrudResource<ProcurementResponse, CreateProcurementRequest>('/procurement')
 
 export const listProcurement = procurement.list
 export const createProcurement = procurement.create
 export const deleteProcurement = procurement.remove
+
+/** Creates procurements for storage, one per piece, from lines of size, quantity and price per piece. */
+export async function createForStorage(request: CreateStorageProcurementRequest): Promise<ProcurementResponse[]> {
+    const res = await client.post<ProcurementResponse[]>('/procurement/storage', request)
+    return res.data
+}
 
 export async function listOpen(): Promise<ProcurementResponse[]> {
     const res = await client.get<ProcurementResponse[]>('/procurement/open')
@@ -59,6 +65,17 @@ export async function linkInvoice(id: number, invoiceId: number): Promise<Procur
 /** Hands in the invoice of an order: it goes into the finance inbox and the order names it. */
 export async function handInInvoice(id: number, file: File, title?: string | null): Promise<ProcurementResponse> {
     return uploadFile<ProcurementResponse>(`/procurement/${id}/invoice`, {file, title: title || null})
+}
+
+/** Names one incoming invoice for several orders at once; its amount is shared out as the prices of every order naming it. */
+export async function linkInvoiceToAll(procurementIds: number[], invoiceId: number): Promise<ProcurementResponse[]> {
+    const res = await client.put<ProcurementResponse[]>('/procurement/invoice', {procurementIds, invoiceId})
+    return res.data
+}
+
+/** Hands in one invoice for several orders: it goes into the finance inbox once and every order names it. */
+export async function handInInvoiceForAll(procurementIds: number[], file: File, title?: string | null): Promise<ProcurementResponse[]> {
+    return uploadFile<ProcurementResponse[]>('/procurement/invoice', {file, title: title || null, procurementIds: procurementIds.join(',')})
 }
 
 /** Lets an order name no invoice any more; its price stays. */

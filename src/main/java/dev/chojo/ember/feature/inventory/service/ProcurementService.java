@@ -13,6 +13,7 @@ import dev.chojo.ember.event.events.ProcurementFulfilled;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
 import dev.chojo.ember.feature.cluster.entity.Cluster;
 import dev.chojo.ember.feature.cluster.repository.ClusterRepository;
+import dev.chojo.ember.feature.finance.entity.FinanceAmounts;
 import dev.chojo.ember.feature.inventory.entity.Inventory;
 import dev.chojo.ember.feature.inventory.entity.InventoryItem;
 import dev.chojo.ember.feature.inventory.entity.InventoryType;
@@ -33,6 +34,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -158,6 +160,67 @@ public class ProcurementService {
                 sizeId,
                 stationId);
         return procurement;
+    }
+
+    /**
+     * Records several pieces bought in advance for storage, one order per piece and for nobody.
+     *
+     * <p>Each line asks for a number of pieces in one size at one price per piece, so two jackets in XL and one in
+     * L are two lines and three orders. Every order carries its line's price as one set by hand. The orders are
+     * written in one transaction: a refused line leaves nothing behind.
+     *
+     * @param stationId   the station ordering
+     * @param inventoryId the inventory the pieces are for
+     * @param lines       the sizes, quantities and prices per piece
+     * @param notes       the note every order carries
+     * @param ownerKind   whose pieces they bring, required for a mixed inventory and optional elsewhere
+     * @return the orders, line by line
+     * @throws RefusalResponse when there is no line, a quantity is out of range, a price is invalid, or a single
+     *                         order would be refused
+     */
+    public List<Procurement> createForStorage(
+            int stationId,
+            int inventoryId,
+            List<StorageLine> lines,
+            @Nullable String notes,
+            @Nullable ItemOwner ownerKind) {
+        if (lines.isEmpty()) throw InventoryRefusal.PROCUREMENT_BATCH_EMPTY.raise();
+        for (StorageLine line : lines) line.requireValid();
+        return Transactions.call(() -> {
+            List<Procurement> created = new ArrayList<>();
+            for (StorageLine line : lines) {
+                for (int piece = 0; piece < line.quantity(); piece++) {
+                    var order = create(stationId, inventoryId, null, line.sizeId(), notes, ownerKind, null);
+                    if (line.priceCents() != null) procurementRepository.setPrice(order.id(), line.priceCents());
+                    created.add(procurementRepository.findById(order.id()).orElseThrow());
+                }
+            }
+            return created;
+        });
+    }
+
+    /**
+     * One line of pieces bought for storage.
+     *
+     * @param sizeId     the size, or {@code null} where the inventory has none
+     * @param quantity   how many pieces, between 1 and {@link #MAX_QUANTITY}
+     * @param priceCents what one piece cost in euro cents, or {@code null} while no price is known
+     */
+    public record StorageLine(
+            @Nullable Integer sizeId,
+            int quantity,
+            @Nullable Long priceCents) {
+        /** The most pieces one line may ask for. */
+        public static final int MAX_QUANTITY = 100;
+
+        private void requireValid() {
+            if (quantity < 1 || quantity > MAX_QUANTITY) {
+                throw InventoryRefusal.PROCUREMENT_BATCH_QUANTITY_INVALID.raise();
+            }
+            if (priceCents != null && (priceCents < 0 || priceCents > FinanceAmounts.LIMIT_CENTS)) {
+                throw InventoryRefusal.PROCUREMENT_PRICE_INVALID.raise();
+            }
+        }
     }
 
     /**

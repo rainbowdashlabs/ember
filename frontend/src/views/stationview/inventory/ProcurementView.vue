@@ -24,6 +24,8 @@ import ProcurementStockModal from './procurementview/ProcurementStockModal.vue'
 import ProcurementTotals from './procurementview/ProcurementTotals.vue'
 import ProcurementCosts from './procurementview/ProcurementCosts.vue'
 import ProcurementInvoiceModal from './procurementview/ProcurementInvoiceModal.vue'
+import ProcurementBulkInvoiceModal from './procurementview/ProcurementBulkInvoiceModal.vue'
+import ProcurementSelectionBar from './procurementview/ProcurementSelectionBar.vue'
 import {costsOf, keptFilter, totalKeyOf, totalsOf, type CostYear} from './procurementview/orderTotals'
 import {financialYearOf} from '@/components/finance/financialYear'
 import {todayIsoDate} from '@/util/format'
@@ -146,6 +148,17 @@ function openPrice(entry: ProcurementResponse) {
   showPriceModal.value = true
 }
 
+/** Whether orders can be chosen to name one invoice together, which takes managing orders and the finances. */
+const selectable = computed(() => canManageProcurement.value && withFinances.value)
+const selectedIds = ref<number[]>([])
+const showBulkInvoiceModal = ref(false)
+
+/** Lets the chosen orders go and reads the orders again once one invoice was named for all of them. */
+function onBulkInvoice() {
+  selectedIds.value = []
+  void reloadEntries()
+}
+
 const totals = computed(() => totalsOf(entries.value))
 const costs = computed(() => costsOf(entries.value, costYear.value))
 const totalFilter = ref<string | null>(null)
@@ -183,7 +196,16 @@ const shownEntries = computed(() => totalFilter.value === null
       >
         <ProcurementTotals v-model="totalFilter" :totals="totals" class="mb-6"/>
         <ProcurementCosts :costs="costs" :year="costYear" class="mb-6"/>
+        <ProcurementSelectionBar
+          v-if="selectable && selectedIds.length > 0"
+          :count="selectedIds.length"
+          class="mb-3"
+          @invoice="showBulkInvoiceModal = true"
+          @clear="selectedIds = []"
+        />
         <ProcurementList
+          v-model:selected="selectedIds"
+          :selectable="selectable"
           :entries="shownEntries"
           :can-manage-procurement="canManageProcurement"
           :with-finances="withFinances"
@@ -210,6 +232,13 @@ const shownEntries = computed(() => totalFilter.value === null
       :entry="priceEntry"
       :with-finances="withFinances"
       @changed="reloadEntries"
+    />
+
+    <ProcurementBulkInvoiceModal
+      v-if="showBulkInvoiceModal"
+      v-model="showBulkInvoiceModal"
+      :procurement-ids="selectedIds"
+      @changed="onBulkInvoice"
     />
 
     <ProcurementCreateModal

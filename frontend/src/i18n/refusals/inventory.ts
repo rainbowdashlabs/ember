@@ -406,4 +406,7 @@ export default {
     'I-367': 'Die Datei dieses Dokuments konnte nicht gelesen werden',
     'I-368': 'Zu diesem Dokument gibt es kein Vorschaubild',
     'I-369': 'Nur offene Dokumente einer Art oder eines Stücks lassen sich im Verleih zeigen, es wurde nichts gespeichert',
+    'I-370': 'Füge mindestens eine Größe hinzu, es wurde nichts angelegt',
+    'I-371': 'Jede Anzahl muss zwischen 1 und 100 liegen, es wurde nichts angelegt',
+    'I-372': 'Wähle mindestens eine Beschaffung aus',
 }

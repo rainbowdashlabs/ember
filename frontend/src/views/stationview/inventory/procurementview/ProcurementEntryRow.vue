@@ -10,6 +10,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import DeleteButton from '@/components/button/DeleteButton.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
+import CheckboxInput from '@/components/input/toggle/CheckboxInput.vue'
 import type { ProcurementResponse } from '@/api/generated/schema'
 import ProcurementEntryDetails from './ProcurementEntryDetails.vue'
 
@@ -23,7 +24,12 @@ defineProps<{
   withFinances?: boolean
   /** Whether the address leads to this order, which then stands out. */
   highlighted?: boolean
+  /** Whether the order can be chosen for an invoice of several orders, which shows its box. */
+  selectable?: boolean
 }>()
+
+/** Whether the order is chosen for an invoice of several orders. */
+const selected = defineModel<boolean>('selected', {default: false})
 
 defineEmits<{
   fulfill: [id: number]
@@ -38,7 +44,16 @@ defineEmits<{
 <template>
   <NeutralContainer :id="`entry-${entry.id}`" :class="{'ring-2 ring-primary': highlighted}" data-testid="procurement-entry">
     <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
-      <ProcurementEntryDetails :entry="entry" :with-finances="withFinances" class="min-w-0"/>
+      <div class="flex items-start gap-3 min-w-0">
+        <CheckboxInput
+            v-if="selectable"
+            v-model="selected"
+            class="mt-1 shrink-0"
+            :aria-label="t('procurement.select')"
+            data-testid="procurement-select"
+        />
+        <ProcurementEntryDetails :entry="entry" :with-finances="withFinances" class="min-w-0"/>
+      </div>
 
       <ButtonRow v-if="canManageProcurement" align="end" class="xl:shrink-0">
         <SecondaryButton

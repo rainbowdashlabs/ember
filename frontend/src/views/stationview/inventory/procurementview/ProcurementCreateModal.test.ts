@@ -10,11 +10,16 @@ import {createI18n} from 'vue-i18n'
 import type {Inventory, ItemOwner} from '@/api/generated/schema'
 import ProcurementCreateModal from './ProcurementCreateModal.vue'
 import ProcurementFields from './ProcurementFields.vue'
+import ProcurementStorageLines from './ProcurementStorageLines.vue'
 import type {ReplacementSeed} from './replacement'
 
 const createProcurement = vi.fn()
+const createForStorage = vi.fn()
 vi.mock('@/api', () => ({
-    procurement: {createProcurement: (request: unknown) => createProcurement(request)},
+    procurement: {
+        createProcurement: (request: unknown) => createProcurement(request),
+        createForStorage: (request: unknown) => createForStorage(request),
+    },
     inventory: {listSizes: vi.fn(async () => [])},
 }))
 
@@ -40,10 +45,10 @@ const STUBS = {
 }
 
 /** Mounts the dialog closed and opens it, as the page does, which is when it starts from its preset. */
-async function dialog(props: {presetOwner?: ItemOwner, memberOptional?: boolean, replacing?: ReplacementSeed} = {}) {
+async function dialog(props: {presetOwner?: ItemOwner, replacing?: ReplacementSeed} = {}) {
     const wrapper = shallowMount(ProcurementCreateModal, {
         props: {modelValue: false, inventories: [MIXED, EXTERNAL], members: [], ...props},
-        global: {plugins: [i18n], stubs: STUBS},
+        global: {plugins: [i18n], stubs: STUBS, renderStubDefaultSlot: true},
     })
     await wrapper.setProps({modelValue: true})
     return wrapper
@@ -69,6 +74,7 @@ describe('ProcurementCreateModal', () => {
     beforeEach(() => {
         routes.member = 'station-member'
         createProcurement.mockReset().mockResolvedValue({})
+        createForStorage.mockReset().mockResolvedValue([])
     })
 
     it('holds back an order in a mixed inventory until it is given its owner', async () => {
@@ -105,11 +111,52 @@ describe('ProcurementCreateModal', () => {
         expect(fields(wrapper).props('owner')).toBe('CLUSTER')
     })
 
-    it('lets a request noted down for the association go without a member', async () => {
-        const wrapper = await dialog({presetOwner: 'CLUSTER', memberOptional: true})
+    it('orders for storage without a member, as lines of pieces, and drops the single size menu', async () => {
+        const wrapper = await dialog()
         await choose(wrapper, {inventoryId: '6'})
 
+        expect(fields(wrapper).props('asksSize')).toBe(false)
+        const lines = wrapper.findComponent(ProcurementStorageLines)
+        expect(lines.exists()).toBe(true)
+        lines.vm.$emit('update:modelValue', [
+            {key: 1, sizeId: '8', quantity: 2, priceCents: 4500, priceInvalid: false},
+            {key: 2, sizeId: '7', quantity: 1, priceCents: null, priceInvalid: false},
+        ])
+        await flushPromises()
+
         expect(submit(wrapper).attributes('disabled')).toBeUndefined()
+        await submit(wrapper).trigger('click')
+        await flushPromises()
+        expect(createProcurement).not.toHaveBeenCalled()
+        expect(createForStorage).toHaveBeenLastCalledWith(expect.objectContaining({
+            inventoryId: 6,
+            lines: [{sizeId: 8, quantity: 2, priceCents: 4500}, {sizeId: 7, quantity: 1, priceCents: undefined}],
+        }))
+    })
+
+    it('holds back an order for storage while a line asks for no piece or holds no amount', async () => {
+        const wrapper = await dialog()
+        await choose(wrapper, {inventoryId: '6'})
+        const lines = wrapper.findComponent(ProcurementStorageLines)
+
+        lines.vm.$emit('update:modelValue', [{key: 1, sizeId: '', quantity: 0, priceCents: null, priceInvalid: false}])
+        await flushPromises()
+        expect(submit(wrapper).attributes('disabled')).toBeDefined()
+
+        lines.vm.$emit('update:modelValue', [{key: 1, sizeId: '', quantity: 1, priceCents: null, priceInvalid: true}])
+        await flushPromises()
+        expect(submit(wrapper).attributes('disabled')).toBeDefined()
+    })
+
+    it('orders one piece for a member the single way', async () => {
+        const wrapper = await dialog()
+        await choose(wrapper, {inventoryId: '6', memberId: '3'})
+
+        expect(wrapper.findComponent(ProcurementStorageLines).exists()).toBe(false)
+        await submit(wrapper).trigger('click')
+        await flushPromises()
+        expect(createForStorage).not.toHaveBeenCalled()
+        expect(createProcurement).toHaveBeenLastCalledWith(expect.objectContaining({inventoryId: 6, memberId: 3}))
     })
 
     it('asks an association nothing, and its mixed order brings its own piece', async () => {
@@ -120,7 +167,7 @@ describe('ProcurementCreateModal', () => {
         expect(fields(wrapper).props('asksOwner')).toBe(false)
         await submit(wrapper).trigger('click')
         await flushPromises()
-        expect(createProcurement).toHaveBeenLastCalledWith(expect.objectContaining({inventoryId: 5, owner: 'CLUSTER'}))
+        expect(createForStorage).toHaveBeenLastCalledWith(expect.objectContaining({inventoryId: 5, owner: 'CLUSTER'}))
     })
 
     it('starts an order that replaces a piece from that piece, offers only its inventory and sends what it replaces', async () => {

@@ -98,7 +98,6 @@ watch(noting, open => {
         :inventories="orderable"
         :members="members"
         :preset-owner="ItemOwner.CLUSTER"
-        member-optional
         @created="noted = true"
     />
   </NeutralContainer>

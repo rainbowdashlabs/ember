@@ -46,6 +46,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -107,6 +108,11 @@ public class ProcurementRoutes implements Routes {
                 this::create,
                 StationPermission.INVENTORY_PROCUREMENT,
                 StationModule.INVENTORY_PROCUREMENT);
+        routes.post(
+                prefix + "/procurement/storage",
+                this::createForStorage,
+                StationPermission.INVENTORY_PROCUREMENT,
+                StationModule.INVENTORY_PROCUREMENT);
         routes.put(
                 prefix + "/procurement/{id}/fulfill",
                 this::fulfill,
@@ -137,6 +143,18 @@ public class ProcurementRoutes implements Routes {
                 this::setPrice,
                 StationPermission.INVENTORY_PROCUREMENT,
                 StationModule.INVENTORY_PROCUREMENT);
+        routes.put(
+                prefix + "/procurement/invoice",
+                this::linkInvoiceToAll,
+                StationPermission.INVENTORY_PROCUREMENT,
+                StationModule.INVENTORY_PROCUREMENT,
+                StationModule.FINANCE);
+        routes.post(
+                prefix + "/procurement/invoice",
+                this::handInInvoiceForAll,
+                StationPermission.INVENTORY_PROCUREMENT,
+                StationModule.INVENTORY_PROCUREMENT,
+                StationModule.FINANCE);
         routes.put(
                 prefix + "/procurement/{id}/invoice",
                 this::linkInvoice,
@@ -238,6 +256,30 @@ public class ProcurementRoutes implements Routes {
                 request.owner(),
                 request.replacesItemId());
         ctx.status(HttpStatus.CREATED).json(toResponse(procurement, Shown.NONE));
+    }
+
+    @OpenApi(
+            path = "/api/v1/procurement/storage",
+            methods = HttpMethod.POST,
+            summary = "Create procurements for storage, one per piece, from sizes, quantities and prices per piece",
+            tags = {"Procurement"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = CreateStorageProcurementRequest.class)),
+            responses = {
+                @OpenApiResponse(status = "201", content = @OpenApiContent(from = ProcurementResponse[].class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void createForStorage(Context ctx) {
+        StationSession session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(CreateStorageProcurementRequest.class);
+        var lines = Objects.requireNonNullElse(request.lines(), List.<StorageProcurementLine>of()).stream()
+                .map(line -> new ProcurementService.StorageLine(line.sizeId(), line.quantity(), line.priceCents()))
+                .toList();
+        var created = procurementService.createForStorage(
+                session.stationId(), request.inventoryId(), lines, request.notes(), request.owner());
+        ctx.status(HttpStatus.CREATED)
+                .json(created.stream()
+                        .map(procurement -> toResponse(procurement, Shown.NONE))
+                        .toList());
     }
 
     @OpenApi(
@@ -416,6 +458,81 @@ public class ProcurementRoutes implements Routes {
                 requireOwnedOrNotFound(ctx, pathInt(ctx, "id"), procurementService::findById, Procurement::stationId);
         procurementInvoices.handIn(session, procurement, ctx.uploadedFile("file"), ctx.formParam("title"));
         ctx.status(HttpStatus.CREATED).json(reloaded(session, procurement.id()));
+    }
+
+    @OpenApi(
+            path = "/api/v1/procurement/invoice",
+            methods = HttpMethod.PUT,
+            summary = "Name one incoming invoice as the one several procurements were bought on, sharing its amount out"
+                    + " as their prices",
+            tags = {"Procurement"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = ProcurementsInvoiceRequest.class)),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = ProcurementResponse[].class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void linkInvoiceToAll(Context ctx) {
+        var session = StationSession.from(ctx);
+        var request = ctx.bodyAsClass(ProcurementsInvoiceRequest.class);
+        var chosen = ownedProcurements(ctx, Objects.requireNonNullElse(request.procurementIds(), List.of()));
+        procurementInvoices.linkAll(session, chosen, request.invoiceId());
+        ctx.json(reloaded(session, chosen));
+    }
+
+    @OpenApi(
+            path = "/api/v1/procurement/invoice",
+            methods = HttpMethod.POST,
+            summary = "Hand in one invoice for several procurements: it goes into the finance inbox once and every"
+                    + " procurement names it",
+            description = "Multipart: file, title (optional), procurementIds (comma separated).",
+            tags = {"Procurement"},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(type = "multipart/form-data")),
+            responses = {
+                @OpenApiResponse(status = "201", content = @OpenApiContent(from = ProcurementResponse[].class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ErrorResponseWrapper.class)),
+                @OpenApiResponse(status = "404", content = @OpenApiContent(from = ErrorResponseWrapper.class))
+            })
+    private void handInInvoiceForAll(Context ctx) {
+        var session = StationSession.from(ctx);
+        var chosen = ownedProcurements(ctx, idsOf(ctx.formParam("procurementIds")));
+        procurementInvoices.handInAll(session, chosen, ctx.uploadedFile("file"), ctx.formParam("title"));
+        ctx.status(HttpStatus.CREATED).json(reloaded(session, chosen));
+    }
+
+    /**
+     * The procurements behind the given ids, each once, answering one that is not the caller's station's as though it
+     * were not there.
+     */
+    private List<Procurement> ownedProcurements(Context ctx, List<Integer> ids) {
+        return ids.stream()
+                .distinct()
+                .map(id -> requireOwnedOrNotFound(ctx, id, procurementService::findById, Procurement::stationId))
+                .toList();
+    }
+
+    /** The ids of a comma separated form field, none where it is missing or blank. */
+    private static List<Integer> idsOf(@Nullable String commaSeparated) {
+        if (commaSeparated == null || commaSeparated.isBlank()) return List.of();
+        try {
+            return Arrays.stream(commaSeparated.split(","))
+                    .map(String::trim)
+                    .filter(part -> !part.isEmpty())
+                    .map(Integer::valueOf)
+                    .toList();
+        } catch (NumberFormatException notAnId) {
+            throw GeneralRefusal.NOT_HERE_OR_NOT_YOURS.raise();
+        }
+    }
+
+    /** The procurements as the API shows them after a change, read again. */
+    private List<ProcurementResponse> reloaded(StationSession session, List<Procurement> changed) {
+        var reread = changed.stream()
+                .map(procurement -> procurementService
+                        .findById(procurement.id())
+                        .orElseThrow(GeneralRefusal.NOT_HERE_OR_NOT_YOURS::raise))
+                .toList();
+        return responses(session, reread);
     }
 
     @OpenApi(
@@ -825,6 +942,12 @@ public class ProcurementRoutes implements Routes {
     public record ProcurementInvoiceRequest(int invoiceId) {}
 
     /**
+     * @param procurementIds the procurements that were bought on the invoice
+     * @param invoiceId      the incoming invoice
+     */
+    public record ProcurementsInvoiceRequest(@Nullable List<Integer> procurementIds, int invoiceId) {}
+
+    /**
      * A lost or damaged piece an order replaces.
      *
      * @param lost whether it is lost; otherwise it is damaged
@@ -853,4 +976,26 @@ public class ProcurementRoutes implements Routes {
             @Nullable String notes,
             @Nullable ItemOwner owner,
             @Nullable Integer replacesItemId) {}
+
+    /**
+     * @param inventoryId the inventory the pieces are for
+     * @param notes       the note every procurement carries
+     * @param owner       whose pieces they bring; required for a mixed inventory, otherwise it follows the type
+     * @param lines       the sizes, quantities and prices per piece
+     */
+    public record CreateStorageProcurementRequest(
+            int inventoryId,
+            @Nullable String notes,
+            @Nullable ItemOwner owner,
+            @Nullable List<StorageProcurementLine> lines) {}
+
+    /**
+     * @param sizeId     the size, or {@code null} where the inventory has none
+     * @param quantity   how many pieces, between 1 and 100
+     * @param priceCents what one piece cost in euro cents, or {@code null} while no price is known
+     */
+    public record StorageProcurementLine(
+            @Nullable Integer sizeId,
+            int quantity,
+            @Nullable Long priceCents) {}
 }
