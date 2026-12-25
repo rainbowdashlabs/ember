@@ -6035,6 +6035,7 @@ export default {
         pickField: 'Feld wählen',
         pickGroup: 'Gruppe wählen',
         pickTag: 'Tag wählen',
+        privateTag: '{name} (privat)',
         fieldGone: 'Das Feld dieser Bedingung gibt es nicht mehr. Die Regel ruht und behält ihre Mitglieder, bis die Bedingung geändert oder entfernt wird.',
         fieldUnreadable: 'Dieses Feld darfst du nicht sehen. Die Regel gilt weiter, gespeichert werden kann sie nur von jemandem, der das Feld sehen darf.',
         subjects: {
@@ -6765,7 +6766,7 @@ export default {
             PRIVATE: {
                 label: 'Privat',
                 hint: 'Nur wer Mitglieder einsehen darf, sieht das Tag. Das Mitglied selbst sieht es nicht. '
-                    + 'Ein privates Tag kann keine Zielgruppe und keinen Zugriff festlegen.',
+                    + 'Ein privates Tag kann keine Zielgruppe und keinen Zugriff festlegen. Prüfen kann es nur die Regel eines anderen privaten Tags.',
             },
         },
         selectHint: 'Tag auswählen, um Mitglieder zu verwalten',

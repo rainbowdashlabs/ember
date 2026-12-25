@@ -18,7 +18,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import {memberGroups, memberRules, userTags} from '@/api'
 import type {RuleOwnerKind} from '@/api/memberRules'
-import {StationPermission, type RuleNode, type RulePreview} from '@/api/generated/schema'
+import {StationPermission, TagVisibility, type RuleNode, type RulePreview, type UserTag} from '@/api/generated/schema'
 import {useSession} from '@/composables/useSession'
 import {useConfirmAction} from '@/composables/useConfirmAction'
 import {describeFailure, type Failure} from '@/util/failure'
@@ -43,12 +43,14 @@ import {
  *
  * <p>Switching to a rule changes nothing until the rule is saved, which asks first, since from then on the rule
  * alone decides. Switching back removes the rule after asking; the members it held stay and are kept by hand.
- * Private tags are never offered, because a rule cannot choose by one, and checks on member data only to a
- * reader who may read members.
+ * Private tags are offered only for the rule of a private tag, marked as private: the rule of a group or a public
+ * tag would show who carries them. Checks on member data are offered only to a reader who may read members.
  */
 const props = defineProps<{
   kind: RuleOwnerKind
   ownerId: number
+  /** Whether the rule belongs to a private tag, the one owner whose rule may check private tags. */
+  privateOwner?: boolean
   /** Called after a rule was saved or removed, so the page can reload members and markers. */
   onChanged?: () => void
 }>()
@@ -59,6 +61,7 @@ const {hasPermission} = useSession()
 const loading = ref(true)
 const failure = ref<Failure | null>(null)
 const catalog = ref<RuleCatalog | null>(null)
+const catalogPrivate = ref(false)
 const saved = ref<RuleNode | null>(null)
 const draft = ref<RuleNode | null>(null)
 const preview = ref<RulePreview | null>(null)
@@ -101,34 +104,52 @@ function edited(next: RuleNode) {
   preview.value = null
 }
 
+function tagLabel(tag: UserTag): string {
+  return tag.visibility === TagVisibility.PRIVATE ? t('memberRules.privateTag', {name: tag.name}) : tag.name
+}
+
 async function loadCatalog(): Promise<RuleCatalog> {
   const readsMembers = hasPermission(StationPermission.MEMBER_READ)
   const [table, fields, groups, tags] = await Promise.all([
     memberRules.listOperators(),
     readsMembers ? memberRules.listFields() : Promise.resolve([]),
     memberGroups.listGroups(),
-    userTags.listChoosableTags(),
+    props.privateOwner ? userTags.listTags() : userTags.listChoosableTags(),
   ])
   return {
     options: table.operators,
     fields,
     groups: groups.map(group => ({id: group.id, name: group.name ?? ''})),
-    tags: tags.map(tag => ({id: tag.id, name: tag.name})),
+    tags: tags.map(tag => ({id: tag.id, name: tagLabel(tag)})),
     readsMembers,
     limits: {depth: table.maxDepth, checks: table.maxChecks},
   }
+}
+
+/** The catalog fitting the current owner: the one loaded for it, or a fresh one where the owner changed privacy. */
+async function catalogForOwner(): Promise<RuleCatalog> {
+  if (catalog.value && catalogPrivate.value === !!props.privateOwner) return catalog.value
+  return loadCatalog()
+}
+
+/** Keeps a catalog only while the owner it was loaded for is still the one shown. */
+function keepCatalog(loaded: RuleCatalog, forPrivate: boolean) {
+  if (forPrivate !== !!props.privateOwner) return
+  catalog.value = loaded
+  catalogPrivate.value = forPrivate
 }
 
 async function load() {
   loading.value = true
   failure.value = null
   preview.value = null
+  const forPrivate = !!props.privateOwner
   try {
     const [loaded, rule] = await Promise.all([
-      catalog.value ? Promise.resolve(catalog.value) : loadCatalog(),
+      catalogForOwner(),
       memberRules.getRule(props.kind, props.ownerId),
     ])
-    catalog.value = loaded
+    keepCatalog(loaded, forPrivate)
     saved.value = rule
     draft.value = rule
   } catch (e) {
@@ -138,8 +159,22 @@ async function load() {
   }
 }
 
+/** The same owner turned private or public: only the tags on offer change, the rule being edited stays. */
+async function reloadCatalog() {
+  const forPrivate = !!props.privateOwner
+  try {
+    keepCatalog(await loadCatalog(), forPrivate)
+  } catch (e) {
+    failure.value = describeFailure(e, t)
+  }
+}
+
 onMounted(load)
-watch(() => [props.kind, props.ownerId], load)
+watch(() => [props.kind, props.ownerId, !!props.privateOwner] as const, (next, previous) => {
+  const sameOwner = next[0] === previous[0] && next[1] === previous[1]
+  if (sameOwner) void reloadCatalog()
+  else void load()
+})
 
 function chooseMode(mode: string | number | null | undefined) {
   if (mode === 'rule') {
