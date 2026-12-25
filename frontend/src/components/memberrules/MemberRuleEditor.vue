@@ -16,26 +16,19 @@ import ButtonRow from '@/components/button/ButtonRow.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
-import {memberGroups, memberRules, userTags} from '@/api'
+import {memberRules} from '@/api'
 import type {RuleOwnerKind} from '@/api/memberRules'
-import {StationPermission, TagVisibility, type RuleNode, type RulePreview, type UserTag} from '@/api/generated/schema'
+import {StationPermission, type RuleNode, type RulePreview} from '@/api/generated/schema'
 import {useSession} from '@/composables/useSession'
 import {useConfirmAction} from '@/composables/useConfirmAction'
 import {describeFailure, type Failure} from '@/util/failure'
 import {showToast} from '@/util/toast'
 import type {RuleCatalog} from './ruleCatalog'
-import RuleBlockEditor from './RuleBlockEditor.vue'
+import RuleTreeEditor from './RuleTreeEditor.vue'
 import RulePreviewPanel from './RulePreviewPanel.vue'
-import {
-  countChecks,
-  countEmptyBlocks,
-  depthOf,
-  emptyBlock,
-  incompleteChecks,
-  LOST_CHECKS,
-  lostChecks,
-  readsMemberData,
-} from './ruleDraft'
+import {countChecks, emptyBlock, LOST_CHECKS, lostChecks, readsMemberData} from './ruleDraft'
+import {loadRuleCatalog} from './ruleCatalogLoader'
+import {ruleStatus} from './ruleStatus'
 
 /**
  * Whether a group or tag is kept by hand or by a rule, and the rule itself: the builder, a preview of who it
@@ -77,26 +70,15 @@ const locked = computed(() => {
   return countChecks(rule, readsMemberData) > 0
 })
 
-const missing = computed(() => {
-  const rule = draft.value
-  const loaded = catalog.value
-  return rule && loaded ? incompleteChecks(rule, loaded.options, loaded.fields) : 0
-})
-
 /** The checks of the stored rule that lost what they asked about; a row shows them as resting until changed. */
 const lost = computed<ReadonlySet<RuleNode>>(() => new Set(saved.value ? lostChecks(saved.value) : []))
 provide(LOST_CHECKS, lost)
 
-const emptyBlocks = computed(() => draft.value ? countEmptyBlocks(draft.value) : 0)
-
-/** A rule that holds nothing yet is plainly unfinished, so only an empty block among others is pointed out. */
-const showEmptyBlocks = computed(() => emptyBlocks.value > 0 && (draft.value?.children.length ?? 0) > 0)
-
-const full = computed(() => draft.value !== null && countChecks(draft.value) >= (catalog.value?.limits.checks ?? 0))
-const fits = computed(() => draft.value !== null
-    && catalog.value !== null
-    && countChecks(draft.value) <= catalog.value.limits.checks && depthOf(draft.value) <= catalog.value.limits.depth)
-const ready = computed(() => !locked.value && missing.value === 0 && emptyBlocks.value === 0 && fits.value)
+const ready = computed(() => {
+  const rule = draft.value
+  const loaded = catalog.value
+  return !locked.value && rule !== null && loaded !== null && ruleStatus(rule, loaded).ready
+})
 
 /** An edit of the draft: the preview showed an older rule, so it goes. */
 function edited(next: RuleNode) {
@@ -104,26 +86,12 @@ function edited(next: RuleNode) {
   preview.value = null
 }
 
-function tagLabel(tag: UserTag): string {
-  return tag.visibility === TagVisibility.PRIVATE ? t('memberRules.privateTag', {name: tag.name}) : tag.name
-}
-
-async function loadCatalog(): Promise<RuleCatalog> {
-  const readsMembers = hasPermission(StationPermission.MEMBER_READ)
-  const [table, fields, groups, tags] = await Promise.all([
-    memberRules.listOperators(),
-    readsMembers ? memberRules.listFields() : Promise.resolve([]),
-    memberGroups.listGroups(),
-    props.privateOwner ? userTags.listTags() : userTags.listChoosableTags(),
-  ])
-  return {
-    options: table.operators,
-    fields,
-    groups: groups.map(group => ({id: group.id, name: group.name ?? ''})),
-    tags: tags.map(tag => ({id: tag.id, name: tagLabel(tag)})),
-    readsMembers,
-    limits: {depth: table.maxDepth, checks: table.maxChecks},
-  }
+function loadCatalog(): Promise<RuleCatalog> {
+  return loadRuleCatalog({
+    readsMembers: hasPermission(StationPermission.MEMBER_READ),
+    privateTags: !!props.privateOwner,
+    privateTagLabel: name => t('memberRules.privateTag', {name}),
+  })
 }
 
 /** The catalog fitting the current owner: the one loaded for it, or a fresh one where the owner changed privacy. */
@@ -259,15 +227,7 @@ const {show: confirmRemove, request: askRemove, confirm: removeConfirmed} = useC
       <template v-if="draft && catalog">
         <MutedText tag="p">{{ t('memberRules.keptByRuleHint') }}</MutedText>
         <MutedText v-if="locked" tag="p">{{ t('memberRules.needsMemberRead') }}</MutedText>
-        <fieldset :disabled="locked" class="min-w-0">
-          <RuleBlockEditor :block="draft" :catalog="catalog" :full="full" root @change="edited"/>
-        </fieldset>
-        <MutedText v-if="missing > 0" tag="p" class="text-error">
-          {{ t('memberRules.incompleteCount', {count: missing}) }}
-        </MutedText>
-        <MutedText v-if="showEmptyBlocks" tag="p" class="text-error">
-          {{ t('memberRules.emptyBlockCount', {count: emptyBlocks}) }}
-        </MutedText>
+        <RuleTreeEditor :model-value="draft" :catalog="catalog" :locked="locked" @update:model-value="edited"/>
         <RulePreviewPanel v-if="preview" :preview="preview"/>
         <ButtonRow v-if="!locked">
           <SecondaryButton :icon="['fas', 'eye']" :disabled="!ready" @click="runPreview">
