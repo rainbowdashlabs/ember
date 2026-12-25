@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import client from './client'
-import type {MemberRuleResponse, RuleField, RuleNode, RuleOperatorTable, RuleOwners, RulePreview} from './generated/schema'
+import type {MemberRuleMatch, MemberRuleResponse, RuleField, RuleNode, RuleOperatorTable, RuleOwners, RulePreview} from './generated/schema'
 
 /** Whether a rule fills a group or a tag; the two live under their own paths. */
 export type RuleOwnerKind = 'group' | 'tag'
@@ -52,4 +52,10 @@ export async function removeRule(kind: RuleOwnerKind, id: number): Promise<void>
 export async function previewRule(kind: RuleOwnerKind, id: number, rule: RuleNode): Promise<RulePreview> {
     const res = await client.post<RulePreview>(`${base(kind, id)}/preview`, {rule})
     return res.data
+}
+
+/** The ids of today's members a rule matches, to filter a member list by. Nothing is saved. */
+export async function matchRule(rule: RuleNode): Promise<number[]> {
+    const res = await client.post<MemberRuleMatch>('/member-rules/match', {rule})
+    return res.data.memberIds
 }

@@ -22,6 +22,7 @@ import type {ColumnChoice} from '@/api/memberTable'
 import {presentFile} from '@/util/documentFile'
 import type {ExportSeparator} from '@/util/exportFormat'
 import {useMemberFilter} from '@/composables/useMemberFilter'
+import {useRuleFilter, type RuleMatcher} from '@/components/memberrules/useRuleFilter'
 
 /**
  * Where a member list's people come from and what may be done with them.
@@ -60,6 +61,11 @@ export interface MemberListPort {
      * wherever the server sent one, since it sends only the answers of members a question is asked of.
      */
     listsOnly?: boolean
+    /**
+     * Asks the server which members a rule matches. A list that names one filters by a rule; one that does not
+     * keeps the filter by member types, groups and tags.
+     */
+    ruleMatch?: RuleMatcher
     /** Narrows the people further than the tabs and filters do, such as to one station. */
     keeps?: (member: RosterMember) => boolean
 }
@@ -84,8 +90,12 @@ export function useMemberListConfig(port: MemberListPort) {
     const {activeTab, tabStates, currentTabState, tabs, tabScopedFields, isAskedOf} =
         useMemberListTabs(fields, assignments)
 
+    const ruleFilter = port.ruleMatch ? useRuleFilter(port.ruleMatch) : null
+
     const {savedFilters, filterFailure, loadSavedFilters, saveCurrentFilter, applyFilter, deleteFilter, clearFilters} =
-        useSavedFilters(tabStates, activeTab)
+        useSavedFilters(tabStates, activeTab, ruleFilter
+            ? {current: () => ruleFilter.rule.value, apply: rule => void ruleFilter.apply(rule, true)}
+            : undefined)
 
     const {
         onFilter: onMemberFilter,
@@ -102,7 +112,7 @@ export function useMemberListConfig(port: MemberListPort) {
         const onTab = activeTab.value === 'ALL'
             ? members.value
             : members.value.filter(m => getMemberType(m.id) === activeTab.value)
-        const restricted = applyMemberFilter(onTab)
+        const restricted = ruleFilter ? ruleFilter.keep(onTab) : applyMemberFilter(onTab)
         return port.keeps ? restricted.filter(port.keeps) : restricted
     })
 
@@ -221,6 +231,7 @@ export function useMemberListConfig(port: MemberListPort) {
         isAskedOf,
         savedFilters, filterFailure, saveCurrentFilter, applyFilter, deleteFilter, clearFilters,
         onMemberFilter,
+        ruleFilter,
         exporting, performExport,
         canExport: port.canExport,
         canEdit: port.canEdit,

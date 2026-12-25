@@ -57,6 +57,6 @@ describe('RuleTreeEditor', () => {
         await add!.trigger('click')
         const emitted = wrapper.emitted('update:modelValue')
         expect(emitted).toHaveLength(1)
-        expect((emitted![0][0] as RuleNode).children).toHaveLength(1)
+        expect((emitted![0]![0] as RuleNode).children).toHaveLength(1)
     })
 })

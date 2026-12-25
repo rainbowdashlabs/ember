@@ -6001,6 +6001,14 @@ export default {
         loadFailed: 'Das Kurzprofil konnte nicht geladen werden.',
     },
     memberRules: {
+        filter: {
+            toggle: 'Nach Regel filtern',
+            summary: 'Regel-Filter, Bedingungen: {count}',
+            hint: 'Zeigt nur Mitglieder, auf die die Regel heute zutrifft. Die Regel wird wie die Regel einer Gruppe oder eines Tags geprüft und gilt, sobald sie vollständig ist.',
+            remove: 'Regel-Filter entfernen',
+            matched: 'Treffer der Regel: {count}',
+            running: 'Regel wird geprüft',
+        },
         keptByRule: 'Wird durch eine Regel gefüllt',
         byRuleShort: 'nach Regel',
         keptByRuleHint: 'Die Mitglieder kommen aus einer Regel und lassen sich hier nicht von Hand ändern.',

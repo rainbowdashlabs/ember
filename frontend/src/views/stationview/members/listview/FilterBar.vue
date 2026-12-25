@@ -11,6 +11,7 @@ import SearchInput from '@/components/input/text/SearchInput.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import RestrictionPicker from '@/components/input/RestrictionPicker.vue'
+import MemberRuleFilter from '@/components/memberrules/MemberRuleFilter.vue'
 import TableColumnPicker from '@/components/table/TableColumnPicker.vue'
 import { emptyRestriction } from '@/components/input/restriction'
 import type { RestrictionSelection } from '@/api/types'
@@ -18,8 +19,8 @@ import { useBreakpoint } from '@/composables/useBreakpoint'
 import type { MemberListConfig } from './useMemberListConfig'
 
 /**
- * Everything above the member table: saved filters, who to show, the search, the columns, and
- * the export. The members chosen for an export can be handed to a run that generates documents, where
+ * Everything above the member table: saved filters, who to show (by a rule where the list filters by one), the
+ * search, the columns, and the export. The members chosen for an export can be handed to a run that generates documents, where
  * the screen offers one.
  */
 const props = defineProps<{
@@ -75,7 +76,8 @@ function submitSaveFilter() {
     </SecondaryButton>
   </div>
 
-  <RestrictionPicker v-model="restriction" :groups="c.allGroups.value" :tags="c.allTags.value" @update:model-value="emitFilter"/>
+  <MemberRuleFilter v-if="c.ruleFilter" :filter="c.ruleFilter"/>
+  <RestrictionPicker v-else v-model="restriction" :groups="c.allGroups.value" :tags="c.allTags.value" @update:model-value="emitFilter"/>
 
   <div class="space-y-2">
     <SearchInput v-model="table.search" :placeholder="t('membersList.filter')"/>
