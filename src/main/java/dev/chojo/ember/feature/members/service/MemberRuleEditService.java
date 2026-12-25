@@ -332,7 +332,9 @@ public class MemberRuleEditService {
 
     /** Whether a check reads only what members of every station of an association share. */
     private static boolean checksAcrossStations(RuleNode check) {
-        return switch (check.subject()) {
+        var subject = check.subject();
+        if (subject == null) return false;
+        return switch (subject) {
             case USER_TYPE, CLUSTER_FIELD -> true;
             case AGE -> check.fieldId() == null && check.clusterFieldId() != null;
             case GROUP, TAG, FIELD, MEMBER_SINCE -> false;
