@@ -2,12 +2,14 @@
 
 ## v26.29.1
 
-Beschaffungen lassen sich auf Vorrat anlegen, mehrere Größen auf einmal, und eine Rechnung lässt sich mehreren Beschaffungen zuordnen. Anwesenheiten behalten die Namen ausgetretener Mitglieder.
+Beschaffungen lassen sich auf Vorrat anlegen, mehrere Größen auf einmal, und eine Rechnung lässt sich mehreren Beschaffungen zuordnen. Anwesenheiten behalten die Namen ausgetretener Mitglieder. Mitgliederlisten filtern nach denselben Regeln, die Gruppen und Tags füllen, und private Tags können auf anderen privaten Tags aufbauen.
 
 ### Verbesserungen
 
 - **Eine Rechnung für mehrere Beschaffungen.** Auf der Seite der Beschaffungen lassen sich mehrere Beschaffungen auswählen und auf einmal einer Rechnung zuordnen, aus den Finanzen gewählt oder in den Rechnungseingang hochgeladen. Ihr Betrag wird gleichmäßig als Preis verteilt, ein von Hand gesetzter Preis bleibt erhalten.
 - **Beschaffungen auf Vorrat.** Eine Beschaffung kann ohne Mitglied angelegt werden, um Ausrüstung im Voraus zu kaufen, und mehrere Größen mit Anzahl und Stückpreis werden auf einmal erfasst, etwa zwei in XL und eine in L. Jedes Stück wird eine eigene Beschaffung und kommt ins Lager der Organisation, sobald sie erledigt ist.
+- **Mitgliederlisten filtern nach einer Regel.** Die Mitgliederliste und die Mitgliederliste im Inventar lassen sich mit den Blöcken und Bedingungen eingrenzen, die Gruppen und Tags füllen, etwa nach Alter, Dauer der Mitgliedschaft oder der Antwort in einem Feld, anstelle der bisherigen Auswahl aus Mitgliedstypen, Gruppen und Tags, und ein gespeicherter Filter behält seine Regel. Die Mitgliederliste des Verbands bietet denselben Filter mit dem Mitgliedstyp und den eigenen Feldern des Verbands an.
+- **Private Tags in den Regeln privater Tags.** Die Regel eines privaten Tags kann andere private Tags prüfen. Ein Tag, dessen Regel private Tags prüft, bleibt privat, bis sie aus der Regel entfernt sind.
 
 ### Fehlerbehebungen
 

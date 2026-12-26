@@ -255,4 +255,48 @@ class MemberRuleRoutesTest {
                 GeneralRefusal.NOT_HERE_OR_NOT_YOURS,
                 refusalOf(client.get(PREFIX + "/tags/5/rule", harness.as(tagManager)))));
     }
+
+    /** A member list is filtered by a rule for readers of either member list, and for nobody else. */
+    @Test
+    void aFilterRuleIsMatchedForReadersOfAMemberList() {
+        when(edits.match(any(), eq(PARSED))).thenReturn(List.of(7, 8));
+        var lister = TestSessions.member(STATION_ID, StationPermission.MEMBER_LIST);
+        var inventory = TestSessions.member(STATION_ID, StationPermission.INVENTORY_READ);
+
+        harness.run((server, client) -> {
+            var matched = json(client.post(PREFIX + "/member-rules/match", body(RULE), harness.as(lister)));
+            assertEquals(
+                    List.of(7, 8),
+                    List.of(
+                            matched.path("memberIds").get(0).asInt(),
+                            matched.path("memberIds").get(1).asInt()));
+            assertEquals(
+                    200,
+                    client.post(PREFIX + "/member-rules/match", body(RULE), harness.as(inventory))
+                            .code());
+            assertEquals(
+                    403,
+                    client.post(PREFIX + "/member-rules/match", body(RULE), harness.as(groupManager()))
+                            .code());
+            assertEquals(
+                    200,
+                    client.get(PREFIX + "/member-rules/operators", harness.as(lister))
+                            .code());
+            assertEquals(
+                    200,
+                    client.get(PREFIX + "/member-rules/operators", harness.as(inventory))
+                            .code());
+        });
+    }
+
+    /** A filter check the reader may not use is refused over HTTP with its reason. */
+    @Test
+    void aFilterCheckTheReaderMayNotUseIsRefused() {
+        when(edits.match(any(), eq(PARSED))).thenThrow(MemberRefusal.RULE_READS_MEMBER_DATA.raise());
+        var lister = TestSessions.member(STATION_ID, StationPermission.MEMBER_LIST);
+
+        harness.run((server, client) -> assertEquals(
+                MemberRefusal.RULE_READS_MEMBER_DATA,
+                refusalOf(client.post(PREFIX + "/member-rules/match", body(RULE), harness.as(lister)))));
+    }
 }

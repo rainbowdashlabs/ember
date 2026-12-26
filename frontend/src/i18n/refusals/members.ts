@@ -263,7 +263,7 @@ export default {
     'M-211': GENDER_ALREADY_ASKED,
     'M-212': GENDER_NOT_FROM_CHOICE,
     'M-213': PRONOUN_TOO_LONG,
-    'M-214': 'Ein privates Tag kann niemanden auswählen, es kennzeichnet Mitglieder nur',
+    'M-214': 'Ein privates Tag kann niemanden auswählen. Prüfen kann es nur die Regel eines anderen privaten Tags',
     'M-215': 'Dieses Tag legt noch Zielgruppen oder Zugriffe fest und kann deshalb noch nicht privat werden',
     'M-216': 'Ein privates Tag kann nicht in eine Gruppe umgewandelt werden',
     'M-217': 'Dieses Konto gehört auch zu einer anderen Organisation, Adresse und Anmeldung kann nur die Person selbst ändern',
@@ -322,4 +322,6 @@ export default {
     'M-283': 'Die Begründung ist zu lang, sie darf höchstens 500 Zeichen haben',
     'M-284': 'Die Antwort auf dieses Feld lässt sich für dieses Mitglied nicht mehr schreiben, der Vorschlag bleibt offen',
     'M-285': 'Für dieses Feld wartet kein Vorschlag von dir',
+    'M-286': 'Die Regel dieses Tags prüft private Tags. Entferne sie aus der Regel, bevor du das Tag öffentlich machst',
+    'M-287': 'Die Mitgliederliste des Verbands lässt sich nur nach Mitgliedstyp und den Feldern des Verbands filtern',
 }

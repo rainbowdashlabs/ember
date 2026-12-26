@@ -15109,6 +15109,61 @@
         } ]
       }
     },
+    "/api/v1/cluster/members/manage/match" : {
+      "post" : {
+        "summary" : "Which of today's members of the association's stations a rule matches",
+        "tags" : [ "Cluster" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MemberRuleMatch"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MemberRuleRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cluster/members/manage/rule-catalog" : {
+      "get" : {
+        "summary" : "What a filter of the association's member list can check, and how large it may grow",
+        "tags" : [ "Cluster" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClusterRuleCatalog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/cluster/members/manage/search" : {
       "get" : {
         "summary" : "Search the people at every station of this cluster",
@@ -47778,9 +47833,46 @@
         }
       }
     },
+    "/api/v1/member-rules/match" : {
+      "post" : {
+        "summary" : "Which of today's members a rule matches, to filter a member list by",
+        "tags" : [ "Member Rules" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MemberRuleMatch"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MemberRuleRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/member-rules/operators" : {
       "get" : {
-        "summary" : "The operators a check of a group or tag rule can use, and how large a rule may grow",
+        "summary" : "The operators a check of a rule or a member list filter can use, and how large a rule may grow",
         "tags" : [ "Member Rules" ],
         "responses" : {
           "200" : {
@@ -76435,6 +76527,32 @@
         },
         "required" : [ "uid", "name", "description", "homeStationId", "autoFederate", "themeLocked", "colorsLocked", "feelLocked", "logoLocked", "storagePoolBytes", "usesInventory" ]
       },
+      "ClusterRuleCatalog" : {
+        "type" : "object",
+        "properties" : {
+          "operators" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RuleOperatorOption"
+            }
+          },
+          "maxDepth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "maxChecks" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fields" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RuleField"
+            }
+          }
+        },
+        "required" : [ "operators", "maxDepth", "maxChecks", "fields" ]
+      },
       "ClusterStationResponse" : {
         "type" : "object",
         "properties" : {
@@ -98118,6 +98236,19 @@
           }
         },
         "required" : [ "required", "unassigned" ]
+      },
+      "MemberRuleMatch" : {
+        "type" : "object",
+        "properties" : {
+          "memberIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        },
+        "required" : [ "memberIds" ]
       },
       "MemberRuleRequest" : {
         "type" : "object",

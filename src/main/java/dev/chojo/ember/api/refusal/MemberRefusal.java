@@ -781,8 +781,9 @@ public enum MemberRefusal implements Refusal {
     PROFILE_PRONOUN_TOO_LONG(213, HttpStatus.BAD_REQUEST, Sentences.PRONOUN_TOO_LONG),
 
     /**
-     * A private tag named to choose people: an audience, a restriction, an access rule or a list of
-     * members to take in. Whoever is chosen by it would show who carries it.
+     * A private tag named to choose people: an audience, a restriction, an access rule, a list of
+     * members to take in or the rule of a group or a public tag. Whoever is chosen by it would show who carries it.
+     * Only the rule of a private tag may check one.
      */
     TAG_PRIVATE_CHOOSES_NOBODY(
             214, HttpStatus.BAD_REQUEST, "A private tag cannot be used to choose people, only to label them"),
@@ -1056,7 +1057,25 @@ public enum MemberRefusal implements Refusal {
             "The answer to this field can no longer be written for this member, so the suggestion stays open"),
 
     /** Taking back a suggested answer when none is waiting. */
-    FIELD_SUGGESTION_NONE_WAITING(285, HttpStatus.NOT_FOUND, "No suggestion for this field is waiting");
+    FIELD_SUGGESTION_NONE_WAITING(285, HttpStatus.NOT_FOUND, "No suggestion for this field is waiting"),
+
+    /**
+     * A private tag to be made public while its own rule checks private tags: the public tag would show who carries
+     * them to everybody who sees it.
+     */
+    TAG_RULE_CHECKS_PRIVATE_TAGS(
+            286,
+            HttpStatus.CONFLICT,
+            "This tag's rule checks private tags. Remove them from the rule before making the tag public"),
+
+    /**
+     * A filter of an association's member list checking a group, a tag, a station's field or the membership
+     * length, which belong to one station each and mean nothing across the association's stations.
+     */
+    RULE_STATION_LOCAL_ON_ASSOCIATION(
+            287,
+            HttpStatus.BAD_REQUEST,
+            "An association's member list can only be filtered by member type and the association's own fields");
 
     private final Definition definition;
 

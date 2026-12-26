@@ -16,10 +16,10 @@ import MemberListHeader from './memberlistview/MemberListHeader.vue'
 import MemberListBody from './memberlistview/MemberListBody.vue'
 import MemberListFilters from './memberlistview/MemberListFilters.vue'
 import SearchInput from '@/components/input/text/SearchInput.vue'
-import { inventory, procurement, stationMembers, memberGroups, userTags } from '@/api'
-import { StationModule, type Inventory, type InventoryItem, type MemberGroup, type MemberWithName, type UserTag } from '@/api/generated/schema'
+import { inventory, memberRules, procurement, stationMembers } from '@/api'
+import { StationModule, type Inventory, type InventoryItem, type MemberWithName } from '@/api/generated/schema'
 import { useSession } from '@/composables/useSession'
-import { useMemberFilter } from '@/composables/useMemberFilter'
+import { useRuleFilter } from '@/components/memberrules/useRuleFilter'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import { useDataTable } from '@/composables/useDataTable'
 import { useInventoryMemberExport } from './memberlistview/useInventoryMemberExport'
@@ -36,10 +36,6 @@ const members = ref<MemberWithName[]>([])
 const inventories = ref<Inventory[]>([])
 const allItems = ref<InventoryItem[]>([])
 const sizeMap = ref<Map<number, string>>(new Map())
-const groups = ref<MemberGroup[]>([])
-const tags = ref<UserTag[]>([])
-const memberGroupNames = ref<Map<number, string[]>>(new Map())
-const memberTagNames = ref<Map<number, string[]>>(new Map())
 const showEmpty = ref(false)
 const procuring = ref<ReadonlySet<string>>(new Set())
 const {isModuleEnabled} = useSession()
@@ -60,19 +56,10 @@ const memberItemMap = computed(() => {
   return map
 })
 
-const {
-  onFilter,
-  applyFilter: applyMemberFilter,
-} = useMemberFilter(
-    () => members.value,
-    () => memberGroupNames.value,
-    () => memberTagNames.value,
-    () => groups.value,
-    () => tags.value,
-)
+const ruleFilter = useRuleFilter(memberRules.matchRule)
 
 const candidates = computed(() => {
-  const result = applyMemberFilter(members.value)
+  const result = ruleFilter.keep(members.value)
   return showEmpty.value ? result : result.filter(m => memberItemMap.value.has(m.id))
 })
 
@@ -131,47 +118,23 @@ const visibleInventoryIds = computed(() => new Set(table.visibleColumns
   .filter((id): id is number => id !== null)))
 
 const {loading, failure} = useAsyncLoader(async () => {
-  const [mems, invs, grps, tgs] = await Promise.all([
+  const [mems, invs] = await Promise.all([
     stationMembers.listMembers(),
     inventory.listInventories(),
-    memberGroups.listGroups(),
-    userTags.listTags(),
   ])
   members.value = mems
   inventories.value = invs
   void loadProcuring()
-  groups.value = grps
-  tags.value = tgs
 
-  const [allItemsRes, allSizesRes, groupDetails, tagDetails] = await Promise.all([
+  const [allItemsRes, allSizesRes] = await Promise.all([
     inventory.listAllItems(),
     inventory.listAllSizes(),
-    Promise.all(grps.map(g => memberGroups.getGroupMembers(g.id))),
-    Promise.all(tgs.map(tg => userTags.getTagMembers(tg.id))),
   ])
   allItems.value = allItemsRes
 
   const sm = new Map<number, string>()
   for (const s of allSizesRes) sm.set(s.id, s.label ?? '')
   sizeMap.value = sm
-
-  const gNames = new Map<number, string[]>()
-  grps.forEach((g, i) => {
-    for (const m of groupDetails[i] ?? []) {
-      if (!gNames.has(m.id)) gNames.set(m.id, [])
-      gNames.get(m.id)!.push(g.name ?? '')
-    }
-  })
-  memberGroupNames.value = gNames
-
-  const tNames = new Map<number, string[]>()
-  tgs.forEach((tg, i) => {
-    for (const m of tagDetails[i] ?? []) {
-      if (!tNames.has(m.id)) tNames.set(m.id, [])
-      tNames.get(m.id)!.push(tg.name)
-    }
-  })
-  memberTagNames.value = tNames
 })
 
 watch(showName, v => setItem('inv-members-show-name', String(v)))
@@ -250,10 +213,8 @@ function goToMember(memberId: number) {
           v-model:show-name="showName"
           v-model:show-internal-id="showInternalId"
           v-model:show-size="showSize"
-          :groups="groups"
-          :tags="tags"
+          :rule-filter="ruleFilter"
           :table="table"
-          @filter="onFilter"
         />
 
         <MemberListBody

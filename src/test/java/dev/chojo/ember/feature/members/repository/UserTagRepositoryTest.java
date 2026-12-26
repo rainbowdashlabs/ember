@@ -172,4 +172,29 @@ class UserTagRepositoryTest extends RepositoryTestBase {
         assertEquals(1, userTagRepo.countSelectingUses(asked.id()));
         memberRuleRepo.delete(RuleOwner.group(group.id()));
     }
+
+    /**
+     * A check counts wherever it sits in the rule of a group or a public tag, nested blocks included, and not in
+     * the rule of a private tag.
+     */
+    @Test
+    void aNestedCheckCountsForAPublicTagAndNotForAPrivateOne() {
+        var asked = userTagRepo.create(station.id(), "Asked Nested");
+        var publicOwner =
+                RuleOwner.tag(userTagRepo.create(station.id(), "Public Asker").id());
+        var privateOwner = RuleOwner.tag(userTagRepo
+                .create(station.id(), "Private Asker", null, TagVisibility.PRIVATE)
+                .id());
+        var nested = RuleNode.all(RuleNode.any(RuleNode.tag(RuleOperator.IN, asked.id())));
+        try {
+            memberRuleRepo.replace(station.id(), privateOwner, nested);
+            assertEquals(0, userTagRepo.countSelectingUses(asked.id()));
+
+            memberRuleRepo.replace(station.id(), publicOwner, nested);
+            assertEquals(1, userTagRepo.countSelectingUses(asked.id()));
+        } finally {
+            memberRuleRepo.delete(publicOwner);
+            memberRuleRepo.delete(privateOwner);
+        }
+    }
 }

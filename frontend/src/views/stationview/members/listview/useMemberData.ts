@@ -8,7 +8,6 @@ import {parseFieldConfig} from '@/api/profileFields'
 import {calculatedAnswer} from '@/util/profileFields'
 import { accountLinks, memberTable, profileFields, stationMembers } from '@/api'
 import type {
-  GroupEntry,
   LinkStatus,
   MemberIdentity,
   MemberWithName,
@@ -16,7 +15,6 @@ import type {
   ProfileField,
   ProfileFieldAssignment,
   RichMember,
-  TagEntry,
 } from '@/api/generated/schema'
 import { useAsyncLoader } from '@/composables/useAsyncLoader'
 import { useI18n } from 'vue-i18n'
@@ -127,8 +125,6 @@ export function useMemberData(source: MemberDataSource = STATION_MEMBER_SOURCE) 
   const members = ref<RosterMember[]>([])
   const fields = ref<ProfileField[]>([])
   const assignments = ref<ProfileFieldAssignment[]>([])
-  const allGroups = ref<GroupEntry[]>([])
-  const allTags = ref<TagEntry[]>([])
   const allRoles = ref<Permission[]>([])
   const memberValues = ref<Map<number, Map<number, string>>>(new Map())
   const memberRolesMap = ref<Map<number, string[]>>(new Map())
@@ -183,8 +179,6 @@ export function useMemberData(source: MemberDataSource = STATION_MEMBER_SOURCE) 
     const rolesMap = new Map<number, string[]>()
     const groupsMap = new Map<number, string[]>()
     const tagsMap = new Map<number, string[]>()
-    const groupSet = new Map<number, GroupEntry>()
-    const tagSet = new Map<number, TagEntry>()
 
     for (const rm of richMembers) {
       rolesMap.set(rm.id, rm.roles)
@@ -196,14 +190,7 @@ export function useMemberData(source: MemberDataSource = STATION_MEMBER_SOURCE) 
       valMap.set(rm.id, fieldMap)
 
       groupsMap.set(rm.id, rm.groups.map(g => g.name))
-      for (const group of rm.groups) {
-        if (!groupSet.has(group.id)) groupSet.set(group.id, group)
-      }
-
       tagsMap.set(rm.id, rm.tags.map(t => t.name))
-      for (const tag of rm.tags) {
-        if (!tagSet.has(tag.id)) tagSet.set(tag.id, tag)
-      }
     }
 
     members.value = richMembers
@@ -211,8 +198,6 @@ export function useMemberData(source: MemberDataSource = STATION_MEMBER_SOURCE) 
     memberRolesMap.value = rolesMap
     memberGroupsMap.value = groupsMap
     memberTagsMap.value = tagsMap
-    allGroups.value = Array.from(groupSet.values())
-    allTags.value = Array.from(tagSet.values())
   })
 
   /**
@@ -238,8 +223,6 @@ export function useMemberData(source: MemberDataSource = STATION_MEMBER_SOURCE) 
     members,
     fields,
     assignments,
-    allGroups,
-    allTags,
     allRoles,
     memberValues,
     memberRolesMap,

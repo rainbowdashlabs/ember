@@ -10,6 +10,7 @@ import dev.chojo.ember.api.TestSessions;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.GeneralRefusal;
+import dev.chojo.ember.api.refusal.MemberRefusal;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
 import dev.chojo.ember.feature.members.entity.MemberWithName;
 import dev.chojo.ember.feature.members.entity.StationMember;
@@ -194,5 +195,20 @@ class MemberGroupingRoutesTest {
         });
 
         verify(tags).findTagsForMember(7);
+    }
+
+    /** A tag whose rule checks private tags is kept private over HTTP, with the reason. */
+    @Test
+    void aTagWhoseRuleChecksPrivateTagsIsNotMadePublic() {
+        var tagManager = TestSessions.member(STATION_ID, StationPermission.MEMBER_MANAGE_TAGS);
+        when(tags.update(eq(5), eq("Atemschutz"), any(), eq(TagVisibility.PLAIN), eq(0)))
+                .thenThrow(MemberRefusal.TAG_RULE_CHECKS_PRIVATE_TAGS.raise());
+
+        harness.run((server, client) -> {
+            var response = client.put(PREFIX + "/tags/5", body("""
+                            {"name": "Atemschutz", "visibility": "PLAIN", "position": 0}"""), harness.as(tagManager));
+            assertEquals(409, response.code());
+            assertEquals(MemberRefusal.TAG_RULE_CHECKS_PRIVATE_TAGS, refusalOf(response));
+        });
     }
 }

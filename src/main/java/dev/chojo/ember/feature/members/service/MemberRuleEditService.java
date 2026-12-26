@@ -30,6 +30,7 @@ import dev.chojo.ember.feature.members.repository.MemberRuleRepository;
 import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
 import dev.chojo.ember.feature.members.repository.UserTagRepository;
 import dev.chojo.ember.feature.question.FieldType;
+import dev.chojo.ember.feature.station.entity.Station;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.util.sql.Transactions;
@@ -85,6 +86,7 @@ public class MemberRuleEditService {
     private final Provider<MemberNameResolver> names;
     private final SelfAnsweredRules selfAnswered;
     private final Provider<FieldAccess> fieldAccess;
+    private final PrivateTags privateTags;
 
     @Inject
     public MemberRuleEditService(
@@ -98,7 +100,8 @@ public class MemberRuleEditService {
             MemberRuleService rules,
             Provider<MemberNameResolver> names,
             SelfAnsweredRules selfAnswered,
-            Provider<FieldAccess> fieldAccess) {
+            Provider<FieldAccess> fieldAccess,
+            PrivateTags privateTags) {
         this.ruleRepository = ruleRepository;
         this.groupRepository = groupRepository;
         this.tagRepository = tagRepository;
@@ -110,6 +113,7 @@ public class MemberRuleEditService {
         this.names = names;
         this.selfAnswered = selfAnswered;
         this.fieldAccess = fieldAccess;
+        this.privateTags = privateTags;
     }
 
     /** Every operator a check can use, per subject and field type, as the builder offers them. */
@@ -197,7 +201,7 @@ public class MemberRuleEditService {
      */
     public RuleNode save(StationSession session, RuleOwner owner, RuleNode root) {
         int stationId = session.stationId();
-        requireValid(session, root);
+        requireValid(session, root, privateTagsIn(owner));
         if (owner.kind() == RuleOwner.Kind.GROUP) {
             var group = requireGroup(stationId, owner.id());
             if (group.groupSetId() != null) throw MemberRefusal.RULE_GROUP_IN_A_SET.raise();
@@ -242,7 +246,7 @@ public class MemberRuleEditService {
      */
     public RulePreview preview(StationSession session, RuleOwner owner, RuleNode root) {
         int stationId = session.stationId();
-        requireValid(session, root);
+        requireValid(session, root, privateTagsIn(owner));
         List<StationUserType> bound = List.of();
         List<StationMember> current;
         if (owner.kind() == RuleOwner.Kind.GROUP) {
@@ -251,9 +255,7 @@ public class MemberRuleEditService {
         } else {
             current = tagRepository.findMembers(owner.id());
         }
-        var today = LocalDate.now(
-                StationFormat.timezoneOf(stationRepository.findById(stationId).orElse(null)));
-        var matching = ruleRepository.matching(stationId, root, today, bound);
+        var matching = ruleRepository.matching(stationId, root, todayAt(stationId), bound);
         var now = new HashSet<Integer>();
         current.forEach(member -> now.add(member.id()));
         var matched = new HashSet<>(matching);
@@ -261,6 +263,87 @@ public class MemberRuleEditService {
                 named(matching),
                 named(matching.stream().filter(id -> !now.contains(id)).toList()),
                 named(now.stream().filter(id -> !matched.contains(id)).sorted().toList()));
+    }
+
+    /**
+     * The members of the caller's station a rule matches today, to filter a member list by. Nothing is saved and
+     * nobody's membership changes, so only the checks the reader may use count: a private tag needs the right to see
+     * private tags, which for any other reader is not there, and checks on member data need the right to read members.
+     *
+     * @param session who is asking, at their station
+     * @param root    the rule to filter by
+     * @return the ids of today's members the rule matches, in id order
+     */
+    public List<Integer> match(StationSession session, RuleNode root) {
+        var privateTagCheck = privateTags.seenBy(session) ? PrivateTagCheck.ALLOWED : PrivateTagCheck.NOT_THERE;
+        requireValid(session, root, privateTagCheck);
+        int stationId = session.stationId();
+        return ruleRepository.matching(stationId, root, todayAt(stationId), List.of());
+    }
+
+    /**
+     * The fields a check of an association's member list filter can read: the association's own, in their order,
+     * leaving out those no check reads. An association reads every field it asks of its members.
+     *
+     * @param clusterId the association
+     */
+    public List<RuleField> associationFields(int clusterId) {
+        var fields = new ArrayList<RuleField>();
+        for (var field : clusterFields.get().findByCluster(clusterId)) {
+            if (RuleOperators.readable(field.fieldType())) {
+                fields.add(
+                        RuleField.of(FieldOrigin.CLUSTER, field.id(), field.name(), field.fieldType(), field.config()));
+            }
+        }
+        return List.copyOf(fields);
+    }
+
+    /**
+     * The members of an association's stations a filter rule matches today, to filter the association's member
+     * list by. Groups, tags, station fields and member since belong to one station each, so a rule may only check
+     * the member type and the association's own fields, an age counted from one of them included. The rule runs at
+     * each station on its own and the matches are joined.
+     *
+     * @param clusterId  the association
+     * @param stations   the stations its member list spans
+     * @param root       the rule to filter by
+     * @return the ids of today's members of those stations the rule matches, station by station in id order
+     */
+    public List<Integer> matchAcrossAssociation(int clusterId, List<Station> stations, RuleNode root) {
+        requireShape(root);
+        if (root.checks().stream().anyMatch(check -> check.subject() == null)) {
+            throw MemberRefusal.RULE_CHECK_INCOMPLETE.raise();
+        }
+        if (!root.checks().stream().allMatch(MemberRuleEditService::checksAcrossStations)) {
+            throw MemberRefusal.RULE_STATION_LOCAL_ON_ASSOCIATION.raise();
+        }
+        var associationFieldIds = new HashSet<Integer>();
+        clusterFields.get().findByCluster(clusterId).forEach(field -> associationFieldIds.add(field.id()));
+        var readable = new ReadableFields(Set.of(), Set.copyOf(associationFieldIds));
+        var scope = new CheckScope(0, clusterId, readable, PrivateTagCheck.NOT_THERE);
+        root.nodes().forEach(node -> requireValidNode(scope, node));
+        var matching = new ArrayList<Integer>();
+        for (var station : stations) {
+            var today = LocalDate.now(StationFormat.timezoneOf(station));
+            matching.addAll(ruleRepository.matching(station.id(), root, today, List.of()));
+        }
+        return List.copyOf(matching);
+    }
+
+    /** Whether a check reads only what members of every station of an association share. */
+    private static boolean checksAcrossStations(RuleNode check) {
+        var subject = check.subject();
+        if (subject == null) return false;
+        return switch (subject) {
+            case USER_TYPE, CLUSTER_FIELD -> true;
+            case AGE -> check.fieldId() == null && check.clusterFieldId() != null;
+            case GROUP, TAG, FIELD, MEMBER_SINCE -> false;
+        };
+    }
+
+    private LocalDate todayAt(int stationId) {
+        return LocalDate.now(
+                StationFormat.timezoneOf(stationRepository.findById(stationId).orElse(null)));
     }
 
     private List<RuleMember> named(List<Integer> ids) {
@@ -290,23 +373,56 @@ public class MemberRuleEditService {
     /** The ids of the station's and of its association's fields a reader may read. */
     private record ReadableFields(Set<Integer> station, Set<Integer> cluster) {}
 
-    private void requireValid(StationSession session, RuleNode root) {
+    /**
+     * How the rule of this owner treats a check on a private tag: only the rule of a private tag may hold one, since
+     * whoever sees its members already sees every private tag. A group or a public tag built from a private tag would
+     * show who carries it to everybody who sees the group or tag.
+     */
+    private PrivateTagCheck privateTagsIn(RuleOwner owner) {
+        boolean privateOwner = owner.kind() == RuleOwner.Kind.TAG
+                && tagRepository
+                        .findById(owner.id())
+                        .map(tag -> tag.visibility().restricted())
+                        .orElse(false);
+        return privateOwner ? PrivateTagCheck.ALLOWED : PrivateTagCheck.CHOOSES_NOBODY;
+    }
+
+    /**
+     * How a check on a private tag is treated in a rule.
+     */
+    private enum PrivateTagCheck {
+        /** The check is allowed. */
+        ALLOWED,
+        /** The check is refused, because the rule would show who carries the tag. */
+        CHOOSES_NOBODY,
+        /** The tag is not there for this reader, who may not see private tags. */
+        NOT_THERE
+    }
+
+    private void requireValid(StationSession session, RuleNode root, PrivateTagCheck privateTags) {
         int stationId = session.stationId();
-        requireWellFormed(root, true);
-        if (!root.kind().isBlock()) throw MemberRefusal.RULE_NEEDS_A_BLOCK.raise();
+        requireShape(root);
         boolean readsMemberData = root.checks().stream().anyMatch(check -> readsMemberData(check.subject()));
         if (readsMemberData && !session.hasPermission(StationPermission.MEMBER_READ)) {
             throw MemberRefusal.RULE_READS_MEMBER_DATA.raise();
         }
-        int checks = root.checks().size();
-        if (root.depth() > MAX_DEPTH) throw MemberRefusal.RULE_TOO_LARGE.raise(RefusalDetail.count(MAX_DEPTH));
-        if (checks > MAX_CHECKS) throw MemberRefusal.RULE_TOO_LARGE.raise(RefusalDetail.count(MAX_CHECKS));
         Integer clusterId = stationRepository
                 .findById(stationId)
                 .map(station -> station.clusterId())
                 .orElse(null);
         var readable = readableFields(session);
-        root.nodes().forEach(node -> requireValidNode(stationId, clusterId, readable, node));
+        var scope = new CheckScope(stationId, clusterId, readable, privateTags);
+        root.nodes().forEach(node -> requireValidNode(scope, node));
+    }
+
+    /** Refuses a tree that is malformed, does not start with a block, or grows beyond the limits. */
+    private static void requireShape(RuleNode root) {
+        requireWellFormed(root, true);
+        if (!root.kind().isBlock()) throw MemberRefusal.RULE_NEEDS_A_BLOCK.raise();
+        if (root.depth() > MAX_DEPTH) throw MemberRefusal.RULE_TOO_LARGE.raise(RefusalDetail.count(MAX_DEPTH));
+        if (root.checks().size() > MAX_CHECKS) {
+            throw MemberRefusal.RULE_TOO_LARGE.raise(RefusalDetail.count(MAX_CHECKS));
+        }
     }
 
     /**
@@ -329,7 +445,18 @@ public class MemberRuleEditService {
                 || subject == RuleSubject.MEMBER_SINCE;
     }
 
-    private void requireValidNode(int stationId, @Nullable Integer clusterId, ReadableFields readable, RuleNode node) {
+    /**
+     * What the checks of one rule are validated against.
+     *
+     * @param stationId          the station of the rule
+     * @param clusterId          the association of the station, if any
+     * @param readable           the fields the author may read
+     * @param privateTags        how a check naming a private tag is treated
+     */
+    private record CheckScope(
+            int stationId, @Nullable Integer clusterId, ReadableFields readable, PrivateTagCheck privateTags) {}
+
+    private void requireValidNode(CheckScope scope, RuleNode node) {
         if (node.kind() != RuleNodeKind.CHECK) {
             boolean bare = node.subject() == null
                     && node.operator() == null
@@ -348,7 +475,7 @@ public class MemberRuleEditService {
         if (subject == null || operator == null || !node.children().isEmpty()) {
             throw MemberRefusal.RULE_CHECK_INCOMPLETE.raise();
         }
-        FieldType type = targetType(stationId, clusterId, readable, subject, node);
+        FieldType type = targetType(scope, subject, node);
         var need = RuleOperators.need(subject, type, operator).orElseThrow(MemberRefusal.RULE_CHECK_INCOMPLETE::raise);
         if (!node.valueOrEmpty().satisfies(need)) throw MemberRefusal.RULE_CHECK_INCOMPLETE.raise();
         if (node.referenceDate() != null && !RuleOperators.countsFromReference(subject, operator)) {
@@ -357,8 +484,10 @@ public class MemberRuleEditService {
     }
 
     /** Checks that a check names exactly the target its subject reads, at this station, and returns its field type. */
-    private @Nullable FieldType targetType(
-            int stationId, @Nullable Integer clusterId, ReadableFields readable, RuleSubject subject, RuleNode node) {
+    private @Nullable FieldType targetType(CheckScope scope, RuleSubject subject, RuleNode node) {
+        int stationId = scope.stationId();
+        Integer clusterId = scope.clusterId();
+        ReadableFields readable = scope.readable();
         Integer field = node.fieldId();
         Integer clusterField = node.clusterFieldId();
         Integer group = node.groupId();
@@ -381,7 +510,13 @@ public class MemberRuleEditService {
                         .findById(tag)
                         .filter(candidate -> candidate.stationId() == stationId)
                         .orElseThrow(MemberRefusal.RULE_TARGET_NOT_HERE::raise);
-                if (found.visibility().restricted()) throw MemberRefusal.TAG_PRIVATE_CHOOSES_NOBODY.raise();
+                if (found.visibility().restricted()) {
+                    switch (scope.privateTags()) {
+                        case ALLOWED -> {}
+                        case CHOOSES_NOBODY -> throw MemberRefusal.TAG_PRIVATE_CHOOSES_NOBODY.raise();
+                        case NOT_THERE -> throw MemberRefusal.RULE_TARGET_NOT_HERE.raise();
+                    }
+                }
                 yield null;
             }
             case USER_TYPE, MEMBER_SINCE -> {

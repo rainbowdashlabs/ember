@@ -11,13 +11,16 @@ import type {
     ClusterGroupUpdateRequest,
     ClusterMemberDetailResponse,
     ClusterMemberResponse,
+    ClusterRuleCatalog,
     ManagedStationResponse,
+    MemberRuleMatch,
     MemberDocumentResponse,
     MemberPageResponse,
     MemberProfileResponse,
     MemberProfileValueRequest,
     NewMemberRequest,
     NewMemberResponse,
+    RuleNode,
 } from './generated/schema'
 import type {PersonIdentity} from '@/util/personIdentity'
 import {uploadFile} from './upload'
@@ -133,6 +136,18 @@ export interface ManagedMemberQuery {
 export async function searchManagedMembers(query: ManagedMemberQuery): Promise<MemberPageResponse> {
     const res = await client.get<MemberPageResponse>('/cluster/members/manage/search', {params: query})
     return res.data
+}
+
+/** What a filter of the association's member list can check: the operators, the limits and its own fields. */
+export async function getMemberRuleCatalog(): Promise<ClusterRuleCatalog> {
+    const res = await client.get<ClusterRuleCatalog>('/cluster/members/manage/rule-catalog')
+    return res.data
+}
+
+/** The ids of today's members of the association's stations a rule matches. Nothing is saved. */
+export async function matchMemberRule(rule: RuleNode): Promise<number[]> {
+    const res = await client.post<MemberRuleMatch>('/cluster/members/manage/match', {rule})
+    return res.data.memberIds
 }
 
 export async function listManagedStations(): Promise<ManagedStationResponse[]> {

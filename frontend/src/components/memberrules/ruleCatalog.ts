@@ -3,7 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import type {RuleField, RuleOperatorOption} from '@/api/generated/schema'
+import type {RuleField, RuleOperatorOption, RuleSubject} from '@/api/generated/schema'
 
 /** Something a check can name by id: a group or a tag of the station. */
 export interface RuleTarget {
@@ -21,4 +21,6 @@ export interface RuleCatalog {
     readsMembers: boolean
     /** How deep a rule may go and how many checks it may hold, as the server keeps them. */
     limits: {depth: number; checks: number}
+    /** The subjects a check may ask about, where a list allows fewer than all; every subject when absent. */
+    subjects?: readonly RuleSubject[]
 }

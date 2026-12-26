@@ -129,6 +129,9 @@ public class UserTagRepository {
      * page member list keeps it inside its configuration instead and is not counted: a private tag
      * there lets nobody through, so it shows nothing.
      *
+     * <p>A check in the rule of a private tag is not counted either: a private tag may take its members from
+     * private tags, since both are kept to the same readers.
+     *
      * @param tagId the tag
      * @return the number of rows naming the tag
      */
@@ -155,7 +158,17 @@ public class UserTagRepository {
                      + (SELECT count(*) FROM procedure_template_restriction WHERE tag_id = :tag_id)
                      + (SELECT count(*) FROM conversation_restriction WHERE tag_id = :tag_id)
                      + (SELECT count(*) FROM event_category_restriction WHERE tag_id = :tag_id)
-                     + (SELECT count(*) FROM member_rule_node WHERE ref_tag_id = :tag_id) AS uses;""")
+                     + (WITH RECURSIVE upward(check_id, node_id, parent_id) AS (
+                            SELECT id, id, parent_id FROM member_rule_node WHERE ref_tag_id = :tag_id
+                            UNION ALL
+                            SELECT upward.check_id, parent.id, parent.parent_id
+                            FROM upward JOIN member_rule_node parent ON parent.id = upward.parent_id)
+                        SELECT count(*)
+                        FROM upward
+                        JOIN member_rule_node root ON root.id = upward.node_id
+                        LEFT JOIN user_tag owner ON owner.id = root.tag_id
+                        WHERE upward.parent_id IS NULL
+                          AND (owner.id IS NULL OR owner.visibility <> 'PRIVATE')) AS uses;""")
                 .single(call().bind("tag_id", tagId))
                 .map(row -> row.getLong("uses"))
                 .first()

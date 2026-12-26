@@ -31,6 +31,10 @@ const {t} = useI18n()
       <p>{{ t('helpCenter.clusterMemberManagement.ceilingText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.clusterMemberManagement.filterTitle')">
+      <p>{{ t('helpCenter.clusterMemberManagement.filterText') }}</p>
+    </HelpSection>
+
     <HelpTip>{{ t('helpCenter.clusterMemberManagement.tip') }}</HelpTip>
   </HelpArticle>
 </template>

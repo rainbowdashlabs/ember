@@ -6001,6 +6001,14 @@ export default {
         loadFailed: 'Das Kurzprofil konnte nicht geladen werden.',
     },
     memberRules: {
+        filter: {
+            toggle: 'Nach Regel filtern',
+            summary: 'Regel-Filter, Bedingungen: {count}',
+            hint: 'Zeigt nur Mitglieder, auf die die Regel heute zutrifft. Die Regel wird wie die Regel einer Gruppe oder eines Tags geprüft und gilt, sobald sie vollständig ist.',
+            remove: 'Regel-Filter entfernen',
+            matched: 'Treffer der Regel: {count}',
+            running: 'Regel wird geprüft',
+        },
         keptByRule: 'Wird durch eine Regel gefüllt',
         byRuleShort: 'nach Regel',
         keptByRuleHint: 'Die Mitglieder kommen aus einer Regel und lassen sich hier nicht von Hand ändern.',
@@ -6035,6 +6043,7 @@ export default {
         pickField: 'Feld wählen',
         pickGroup: 'Gruppe wählen',
         pickTag: 'Tag wählen',
+        privateTag: '{name} (privat)',
         fieldGone: 'Das Feld dieser Bedingung gibt es nicht mehr. Die Regel ruht und behält ihre Mitglieder, bis die Bedingung geändert oder entfernt wird.',
         fieldUnreadable: 'Dieses Feld darfst du nicht sehen. Die Regel gilt weiter, gespeichert werden kann sie nur von jemandem, der das Feld sehen darf.',
         subjects: {
@@ -6765,7 +6774,7 @@ export default {
             PRIVATE: {
                 label: 'Privat',
                 hint: 'Nur wer Mitglieder einsehen darf, sieht das Tag. Das Mitglied selbst sieht es nicht. '
-                    + 'Ein privates Tag kann keine Zielgruppe und keinen Zugriff festlegen.',
+                    + 'Ein privates Tag kann keine Zielgruppe und keinen Zugriff festlegen. Prüfen kann es nur die Regel eines anderen privaten Tags.',
             },
         },
         selectHint: 'Tag auswählen, um Mitglieder zu verwalten',
@@ -11405,8 +11414,6 @@ export default {
     },
     inventoryMembers: {
         title: 'Mitglieder & Inventar',
-        role: 'Rolle',
-        allRoles: 'Alle Rollen',
         showEmpty: 'Ohne Inventar anzeigen',
         displayOptions: 'Angezeigte Informationen',
         optName: 'Name',

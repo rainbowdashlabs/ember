@@ -11,6 +11,7 @@ import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.MemberRefusal;
 import dev.chojo.ember.api.refusal.Refusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.members.entity.FieldOrigin;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
@@ -88,7 +89,8 @@ class MemberRuleEditServiceTest extends RepositoryTestBase {
                 rules,
                 () -> names,
                 newSelfAnsweredRules(),
-                () -> fieldAccess);
+                () -> fieldAccess,
+                new PrivateTags(userTagRepo));
         anna = member("Anna");
         ben = member("Ben");
         manager = stationSession(
@@ -404,13 +406,164 @@ class MemberRuleEditServiceTest extends RepositoryTestBase {
         assertEquals(plain, edits.save(tagsOnly, group, plain));
     }
 
-    /** A private tag labels people and never chooses them, not even through a rule. */
+    /**
+     * A private tag chooses nobody through the rule of a group or a public tag, which would show who carries it to
+     * everybody who sees them.
+     */
     @Test
-    void aPrivateTagChoosesNobody() {
-        var hidden = userTagRepo
-                .create(station.id(), "Vertraulich", null, TagVisibility.PRIVATE)
+    void aPrivateTagChoosesNobodyForAGroupOrAPublicTag() {
+        var hidden = privateTag("Vertraulich");
+        var rule = RuleNode.all(RuleNode.tag(RuleOperator.IN, hidden));
+        refusedOnSave(MemberRefusal.TAG_PRIVATE_CHOOSES_NOBODY, rule);
+        refused(MemberRefusal.TAG_PRIVATE_CHOOSES_NOBODY, () -> edits.save(manager, tag, rule));
+        refused(MemberRefusal.TAG_PRIVATE_CHOOSES_NOBODY, () -> edits.preview(manager, tag, rule));
+    }
+
+    /** A private tag may take its members from private tags, which are kept to the same readers. */
+    @Test
+    void aPrivateTagTakesItsMembersFromPrivateTags() {
+        var hidden = privateTag("Vertraulich");
+        var owner = RuleOwner.tag(privateTag("Auch vertraulich"));
+        userTagRepo.addMember(hidden, anna.id());
+        var rule = RuleNode.all(RuleNode.tag(RuleOperator.IN, hidden));
+        try {
+            assertEquals(
+                    List.of(new RuleMember(anna.id(), "#" + anna.id())),
+                    edits.preview(manager, owner, rule).matching());
+            assertEquals(rule, edits.save(manager, owner, rule));
+        } finally {
+            memberRuleRepo.delete(owner);
+        }
+    }
+
+    /** Only the rules of groups and public tags keep a tag from becoming private, not those of private tags. */
+    @Test
+    void aTagCheckedOnlyByPrivateTagsBecomesPrivate() {
+        var tags = tagService();
+        var checked = userTagRepo.create(station.id(), "Geprüft").id();
+        var owner = RuleOwner.tag(privateTag("Privat geprüft"));
+        var rule = RuleNode.all(RuleNode.tag(RuleOperator.IN, checked));
+        try {
+            edits.save(manager, owner, rule);
+            edits.save(manager, group, rule);
+            refused(
+                    MemberRefusal.TAG_PRIVATE_STILL_CHOOSES,
+                    () -> tags.update(checked, "Geprüft", null, TagVisibility.PRIVATE, 0));
+
+            memberRuleRepo.delete(group);
+            assertTrue(tags.update(checked, "Geprüft", null, TagVisibility.PRIVATE, 0));
+        } finally {
+            memberRuleRepo.delete(group);
+            memberRuleRepo.delete(owner);
+        }
+    }
+
+    /** A private tag whose rule checks private tags stays private until they are out of its rule. */
+    @Test
+    void aPrivateTagCheckingPrivateTagsStaysPrivate() {
+        var tags = tagService();
+        var hidden = privateTag("Vertraulich");
+        int ownerId = privateTag("Bleibt privat");
+        var owner = RuleOwner.tag(ownerId);
+        try {
+            edits.save(manager, owner, RuleNode.all(RuleNode.tag(RuleOperator.IN, hidden)));
+            refused(
+                    MemberRefusal.TAG_RULE_CHECKS_PRIVATE_TAGS,
+                    () -> tags.update(ownerId, "Bleibt privat", null, TagVisibility.PLAIN, 0));
+            assertEquals(
+                    TagVisibility.PRIVATE,
+                    userTagRepo.findById(ownerId).orElseThrow().visibility());
+
+            edits.save(manager, owner, withJuleica());
+            assertTrue(tags.update(ownerId, "Bleibt privat", null, TagVisibility.PLAIN, 0));
+        } finally {
+            memberRuleRepo.delete(owner);
+        }
+    }
+
+    /** A filter rule names today's members it matches and saves nothing. */
+    @Test
+    void aFilterNamesWhoMatchesTodayAndSavesNothing() {
+        var lister = stationSession(ben, StationPermission.MEMBER_LIST);
+        userTagRepo.addMember(tag.id(), ben.id());
+        var gone = member("Gone");
+        userTagRepo.addMember(tag.id(), gone.id());
+        stationMemberRepo.setFormer(gone.id(), true);
+
+        assertEquals(List.of(ben.id()), edits.match(lister, RuleNode.all(RuleNode.tag(RuleOperator.IN, tag.id()))));
+        assertEquals(List.of(anna.id()), edits.match(manager, withJuleica()));
+        verify(rules, never()).stationChanged(anyInt());
+    }
+
+    /**
+     * A filter takes the checks its reader may use: a reader of the list alone neither reads member data nor finds a
+     * private tag, which to them is not there. A reader who may view members filters by both.
+     */
+    @Test
+    void aFilterTakesOnlyTheChecksItsReaderMayUse() {
+        var lister = stationSession(ben, StationPermission.MEMBER_LIST);
+        var hidden = privateTag("Vertraulich");
+        userTagRepo.addMember(hidden, anna.id());
+        var byHidden = RuleNode.all(RuleNode.tag(RuleOperator.IN, hidden));
+
+        refused(MemberRefusal.RULE_READS_MEMBER_DATA, () -> edits.match(lister, withJuleica()));
+        refused(MemberRefusal.RULE_TARGET_NOT_HERE, () -> edits.match(lister, byHidden));
+        assertEquals(List.of(anna.id()), edits.match(manager, byHidden));
+    }
+
+    /**
+     * An association's member list filters by member type and the association's own fields, run at each of its
+     * stations and joined. Anything that belongs to one station is refused, and so is a field of another
+     * association.
+     */
+    @Test
+    void anAssociationFiltersByMemberTypeAndItsOwnFieldsAcrossItsStations() {
+        var elsewhere = stationMemberRepo.create(other.id(), member("Elsewhere").accountId());
+        var members = RuleNode.all(RuleNode.userType(RuleOperator.ONE_OF, List.of(StationUserType.MEMBER)));
+        clusterProfileFieldRepo.setValue(anna.id(), clusterField, JsonNodeFactory.instance.stringNode("2020-01-01"));
+        var answered = RuleNode.all(RuleNode.clusterField(clusterField, RuleOperator.NOT_EMPTY, RuleValue.empty()));
+
+        assertEquals(
+                List.of(anna.id(), ben.id(), elsewhere.id()),
+                edits.matchAcrossAssociation(clusterId, List.of(station, other), members).stream()
+                        .filter(id -> id == anna.id() || id == ben.id() || id == elsewhere.id())
+                        .toList());
+        assertEquals(List.of(anna.id()), edits.matchAcrossAssociation(clusterId, List.of(station), answered));
+        var joinedLongAgo =
+                RuleNode.all(RuleNode.clusterAge(RuleOperator.AT_LEAST, clusterField, RuleValue.ofYears(1), null));
+        assertEquals(List.of(anna.id()), edits.matchAcrossAssociation(clusterId, List.of(station), joinedLongAgo));
+
+        for (var local : List.of(
+                RuleNode.all(RuleNode.group(RuleOperator.IN, group.id())),
+                RuleNode.all(RuleNode.tag(RuleOperator.IN, tag.id())),
+                withJuleica(),
+                RuleNode.all(RuleNode.memberSince(RuleOperator.AT_LEAST, 1, RuleUnit.DAYS, null)),
+                RuleNode.all(RuleNode.age(RuleOperator.AT_LEAST, birth, RuleValue.ofYears(1), null)))) {
+            refused(
+                    MemberRefusal.RULE_STATION_LOCAL_ON_ASSOCIATION,
+                    () -> edits.matchAcrossAssociation(clusterId, List.of(station), local));
+        }
+        int foreignCluster = clusterRepo
+                .create("Rule Edit Foreign Cluster", null, other.id())
                 .id();
-        refusedOnSave(MemberRefusal.TAG_PRIVATE_CHOOSES_NOBODY, RuleNode.all(RuleNode.tag(RuleOperator.IN, hidden)));
+        try {
+            refused(
+                    MemberRefusal.RULE_TARGET_NOT_HERE,
+                    () -> edits.matchAcrossAssociation(foreignCluster, List.of(other), answered));
+        } finally {
+            clusterRepo.delete(foreignCluster);
+        }
+    }
+
+    private int privateTag(String name) {
+        return userTagRepo
+                .create(station.id(), name, null, TagVisibility.PRIVATE)
+                .id();
+    }
+
+    private static UserTagService tagService() {
+        return new UserTagService(
+                userTagRepo, memberGroupRepo, memberRuleRepo, newGroupMemberships(), new DomainEventBus(Set.of()));
     }
 
     /** Saving the rule of a tag that a permission-granting group's rule asks about needs that group's rights. */

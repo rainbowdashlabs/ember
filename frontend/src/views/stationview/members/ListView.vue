@@ -17,7 +17,7 @@ import { useConfirmAction } from '@/composables/useConfirmAction'
 import type {Failure} from '@/util/failure'
 import { useSession } from '@/composables/useSession'
 import { useMemberListConfig, type MemberListPort } from './listview/useMemberListConfig'
-import { stationMembers } from '@/api'
+import { memberRules, stationMembers } from '@/api'
 import BulkGenerateModal from '@/components/documents/bulk/BulkGenerateModal.vue'
 
 const { t } = useI18n()
@@ -36,6 +36,7 @@ const port: MemberListPort = {
   canGenerateDocuments: computed(() => hasPermission(StationPermission.DOCUMENT_EDIT_MEMBER)),
   exportFileName: 'mitglieder',
   tableId: 'members',
+  ruleMatch: memberRules.matchRule,
 }
 
 const config = useMemberListConfig(port)

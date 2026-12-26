@@ -199,7 +199,8 @@ const {
                          :locked="ruleOwners.isTagRuled(selectedTag.id)"
                          @add-member="addMemberToTag" @remove-member="removeMemberFromTag">
           <template #members-source>
-            <MemberRuleEditor kind="tag" :owner-id="selectedTag.id" :on-changed="ruleChanged"/>
+            <MemberRuleEditor kind="tag" :owner-id="selectedTag.id"
+                              :private-owner="selectedTag.visibility === TagVisibility.PRIVATE" :on-changed="ruleChanged"/>
           </template>
         </TagMembersPanel>
         <div v-else class="flex items-center justify-center text-(--text-muted) py-12">

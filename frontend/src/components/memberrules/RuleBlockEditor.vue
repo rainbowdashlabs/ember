@@ -13,7 +13,7 @@ import IconButton from '@/components/button/IconButton.vue'
 import {RuleNodeKind, type RuleNode} from '@/api/generated/schema'
 import type {RuleCatalog} from './ruleCatalog'
 import RuleCheckRow from './RuleCheckRow.vue'
-import {emptyBlock, emptyCheck} from './ruleDraft'
+import {emptyBlock, emptyCheck, withSubject} from './ruleDraft'
 
 /**
  * One block of a rule: whether all, any or none of its children have to hold, the children themselves (checks
@@ -60,6 +60,12 @@ function removeChild(index: number) {
   emit('change', {...props.block, children: props.block.children.filter((_, at) => at !== index)})
 }
 
+/** A new check, on the first subject the catalog allows where it allows fewer than all. */
+function newCheck(): RuleNode {
+  const first = props.catalog.subjects?.[0]
+  return first ? withSubject(emptyCheck(), first, props.catalog.options) : emptyCheck()
+}
+
 function add(child: RuleNode) {
   emit('change', {...props.block, children: [...props.block.children, child]})
 }
@@ -82,7 +88,7 @@ function add(child: RuleNode) {
       </li>
     </ul>
     <ButtonRow v-if="mayAddCheck" pair>
-      <SecondaryButton :icon="['fas', 'plus']" @click="add(emptyCheck())">{{ t('memberRules.addCheck') }}</SecondaryButton>
+      <SecondaryButton :icon="['fas', 'plus']" @click="add(newCheck())">{{ t('memberRules.addCheck') }}</SecondaryButton>
       <SecondaryButton v-if="mayAddBlock" :icon="['fas', 'plus']" @click="add(emptyBlock())">
         {{ t('memberRules.addBlock') }}
       </SecondaryButton>

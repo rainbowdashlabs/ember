@@ -2102,7 +2102,13 @@ volumes:
             searchTitle: 'Suche & Filter',
             searchText: 'Oben gibt es ein Suchfeld - tippe einen Namen oder eine E-Mail ein, um Mitglieder zu finden. Du kannst auch nach bestimmten Spalten filtern.',
             searchDates: 'Datumsspalten filtern über ganze Jahre und Monate, die sich bis auf den Tag aufklappen lassen, dazu ein Zeitraum „Ab" (einschließlich) und „Vor" (ausschließlich). Bei einem Geburtsdatum steht hinter dem Datum das aktuelle Alter, und der Filter grenzt zusätzlich nach aktuellem Alter und nach Kalenderalter ein, dem Alter am 31. Dezember: „Mindestens" schließt den Wert ein, „Unter" schließt ihn aus.',
-            searchSave: 'Häufig genutzte Filter kannst du speichern und später mit einem Klick wieder laden.',
+            ruleFilter: 'Mit „Nach Regel filtern“ grenzt du die Liste mit denselben Blöcken und Bedingungen ein, '
+                + 'mit denen Gruppen und Tags ihre Mitglieder bekommen, etwa nach Alter, Dauer der Mitgliedschaft '
+                + 'oder der Antwort in einem Feld. Die Liste zeigt dann nur, wer heute passt; die Zahl der Treffer '
+                + 'steht darunter. Ohne „Mitglieder einsehen“ bietet der Filter nur Mitgliedstyp, Gruppen und '
+                + 'öffentliche Tags an.',
+            searchSave: 'Häufig genutzte Filter kannst du speichern und später mit einem Klick wieder laden. Ein '
+                + 'gespeicherter Filter behält auch seine Regel.',
             columnsTitle: 'Spalten anpassen',
             columnsText: 'Klicke auf Spalten, um zusätzliche Profilfelder als Spalten in der Tabelle anzuzeigen, auch „Beigetreten am“. Dein Browser merkt sich die Auswahl, für jeden Reiter getrennt. Jede Spalte filtert passend zu ihrem Inhalt: Zahlen über einen Bereich, Auswahlfelder über ihre Optionen, Daten über Jahre, Monate und Tage.',
             exportTitle: 'Export',
@@ -3840,8 +3846,9 @@ volumes:
             rulesTitle: 'Mitglieder nach Regel',
             rulesText: 'Ein Tag kann seine Mitglieder wie eine Gruppe aus einer Regel nehmen, etwa alle, deren '
                 + 'JuLeiCa in den nächsten zehn Monaten abläuft. Wie Regeln aufgebaut sind, steht bei den Gruppen. '
-                + 'Eine Regel kann nicht nach einem privaten Tag fragen, und ein Tag, nach dem eine Regel fragt, '
-                + 'kann nicht privat werden. Ein privater Tag kann seine Mitglieder aber selbst aus einer Regel nehmen.',
+                + 'Private Tags prüfen kann nur die Regel eines anderen privaten Tags. Ein Tag, das die Regel einer '
+                + 'Gruppe oder eines öffentlichen Tags prüft, kann nicht privat werden, und ein Tag, dessen Regel '
+                + 'private Tags prüft, kann nicht öffentlich werden.',
             title: 'Tags',
             subtitle: 'Mitglieder mit Tags markieren.',
             whatIs: 'Was sind Tags?',
@@ -3948,7 +3955,7 @@ volumes:
             openProcurement: 'Offene Beschaffungen - Ausrüstung, die noch bestellt oder besorgt werden muss.',
             requestPanel: 'Material anfragen - hier bittest du den Träger um ein Teil. Führt er sein Material in '
                 + 'Ember, geht die Anfrage als Vorgang an ihn. Sonst notierst du sie als Beschaffung.',
-            tip: 'Diese Seite ist nur für Inventarverwalter sichtbar.',
+            tip: 'Diese Seite sehen alle mit „Inventar einsehen“.',
         },
         inventoryMy: {
             documentsTitle: 'Dokumente zur Ausrüstung',
@@ -4113,13 +4120,15 @@ volumes:
             title: 'Mitglieder & Inventar',
             subtitle: 'Welches Mitglied hat welche Ausrüstung?',
             whatShown: 'Was zeigt diese Seite?',
-            whatShownText: 'Hier siehst du eine Übersicht aller Mitglieder und ihrer zugewiesenen Ausrüstung. Du kannst nach Gruppen und Rollen filtern.',
+            whatShownText: 'Hier siehst du eine Übersicht aller Mitglieder und ihrer zugewiesenen Ausrüstung. Du kannst die Liste nach einer Regel filtern.',
             procuringText: 'Nutzt eure Organisation die Beschaffung, steht „Beschaffung“ in der Spalte eines Inventars, solange für das Mitglied dort eine Beschaffung geplant oder bestellt ist.',
             customizeTitle: 'Anzeige anpassen',
             customizeText: 'Du kannst wählen, welche Inventare als Spalten angezeigt werden und welche Informationen (Name, interne ID, Größe) pro Gegenstand sichtbar sind.',
             filterTitle: 'Filter',
             filterText: 'Nutze die Filter, um die Mitgliederliste einzugrenzen.',
-            restrictionText: 'Über den Einschränkungs-Filter kannst du nach Gruppen, Tags und Mitgliedstypen filtern.',
+            restrictionText: 'Mit „Nach Regel filtern“ grenzt du die Liste wie die Mitgliederliste ein: mit Blöcken '
+                + 'und Bedingungen, etwa auf Mitgliedstyp, Gruppe oder Tag. Ohne „Mitglieder einsehen“ bietet der '
+                + 'Filter nur Mitgliedstyp, Gruppen und öffentliche Tags an.',
             exportTitle: 'Export',
             exportText: 'Exportiere die Übersicht als CSV oder PDF - zum Beispiel für den Druck.',
             exportModeText: 'Im Export-Modus kannst du einzelne Mitglieder auswählen und zusätzliche Profilfelder hinzufügen.',
@@ -7342,6 +7351,12 @@ volumes:
             createNoLoginText: 'Wer sich nicht anmelden soll, bekommt eine Adresse, an die keine Post geht, genau wie in der Organisation selbst. Was der Verband darüber hinaus fragt, wird auf der Seite der Person beantwortet.',
             ceilingTitle: 'Sonst keine Grenze',
             ceilingText: 'Alles andere darf vergeben werden, bis hinauf zur Organisationsadministration. Das Vertrauen liegt bei denen, die diese Rolle vergeben haben.',
+            filterTitle: 'Nach Regel filtern',
+            filterText: 'Die Liste lässt sich mit Blöcken und Bedingungen eingrenzen wie die Mitgliederliste einer '
+                + 'Organisation. Gruppen, Tags, Felder der Organisationen und die Dauer der Mitgliedschaft gehören '
+                + 'jeweils zu einer Organisation, darum prüft der Filter hier nur den Mitgliedstyp und die Felder '
+                + 'des Verbands, auch ein Alter, das von einem Datumsfeld des Verbands an zählt. Er zeigt nur '
+                + 'aktuelle Mitglieder.',
             tip: 'Ehemalige Mitglieder sind ausgeblendet, bis ihr sie ausdrücklich einblendet.',
         },
         clusterModules: {
@@ -9635,7 +9650,6 @@ volumes:
                 advanced: 'Fortgeschritten',
                 supervisors: 'Betreuer',
                 member: 'Mitglied',
-                team: 'Team',
                 competitionGroup: 'Wettkampfgruppe',
                 youthGroup: 'Jugendgruppe',
                 firstAiders: 'Ersthelfer',

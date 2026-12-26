@@ -50,6 +50,7 @@ const {t} = useI18n()
 
 const subjects = computed(() => Object.values(RuleSubject).filter(subject => {
   if (subject === props.check.subject) return true
+  if (props.catalog.subjects && !props.catalog.subjects.includes(subject)) return false
   if (subjectReadsMemberData(subject) && !props.catalog.readsMembers) return false
   if (subject === RuleSubject.CLUSTER_FIELD) {
     return props.catalog.fields.some(field => field.origin === FieldOrigin.CLUSTER)
@@ -57,7 +58,7 @@ const subjects = computed(() => Object.values(RuleSubject).filter(subject => {
   return true
 }))
 
-const subject = computed(() => props.check.subject ?? RuleSubject.GROUP)
+const subject = computed(() => props.check.subject ?? subjects.value[0] ?? RuleSubject.GROUP)
 const field = computed(() => fieldOf(props.check, props.catalog.fields))
 const fieldChoices = computed(() => fieldsFor(subject.value, props.catalog.fields, props.catalog.options))
 const fieldKey = computed(() => field.value ? `${field.value.origin}:${field.value.id}` : null)

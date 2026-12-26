@@ -7,7 +7,7 @@ import {flushPromises, mount} from '@vue/test-utils'
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest'
 import {followModifierKeys} from '@/util/modifierKeys'
 import MemberRuleEditor from './MemberRuleEditor.vue'
-import {RuleNeed, RuleOperator, RuleSubject, type RuleNode} from '@/api/generated/schema'
+import {RuleNeed, RuleOperator, RuleSubject, TagVisibility, type RuleNode, type UserTag} from '@/api/generated/schema'
 import {emptyBlock, emptyCheck} from './ruleDraft'
 
 const getRule = vi.fn()
@@ -15,6 +15,8 @@ const saveRule = vi.fn()
 const removeRule = vi.fn()
 const previewRule = vi.fn()
 const listFields = vi.fn()
+const listChoosableTags = vi.fn()
+const listTags = vi.fn()
 
 vi.mock('@/api', () => ({
     memberRules: {
@@ -32,7 +34,10 @@ vi.mock('@/api', () => ({
         }),
     },
     memberGroups: {listGroups: async () => [{id: 4, name: 'Team'}]},
-    userTags: {listChoosableTags: async () => []},
+    userTags: {
+        listChoosableTags: (...args: unknown[]) => listChoosableTags(...args),
+        listTags: (...args: unknown[]) => listTags(...args),
+    },
 }))
 
 const session = vi.hoisted(() => ({readsMembers: false}))
@@ -44,6 +49,9 @@ vi.mock('@/composables/useSession', () => ({
 function holdShift(held: boolean) {
     window.dispatchEvent(new KeyboardEvent(held ? 'keydown' : 'keyup', {key: 'Shift'}))
 }
+
+const OPEN_TAG: UserTag = {id: 7, stationId: 'station', name: 'Leitung', color: null, visibility: TagVisibility.PLAIN, position: 0}
+const HIDDEN_TAG: UserTag = {id: 8, stationId: 'station', name: 'Vertraulich', color: null, visibility: TagVisibility.PRIVATE, position: 1}
 
 const RULE: RuleNode = {...emptyBlock(), children: [{...emptyCheck(), groupId: 4}]}
 
@@ -59,6 +67,8 @@ describe('MemberRuleEditor', () => {
         vi.clearAllMocks()
         session.readsMembers = false
         listFields.mockResolvedValue([])
+        listChoosableTags.mockResolvedValue([OPEN_TAG])
+        listTags.mockResolvedValue([OPEN_TAG, HIDDEN_TAG])
     })
     afterEach(() => holdShift(false))
 
@@ -255,6 +265,52 @@ describe('MemberRuleEditor', () => {
         expect(removeRule).toHaveBeenCalledWith('group', 4)
         expect(onChanged).toHaveBeenCalled()
         expect(document.body.textContent).not.toContain('Die jetzigen Mitglieder bleiben')
+        wrapper.unmount()
+    })
+
+    /** Mounts the editor of a tag's rule and opens one condition asking about a tag. */
+    async function tagCondition(privateOwner: boolean) {
+        getRule.mockResolvedValue(null)
+        const wrapper = mount(MemberRuleEditor, {
+            attachTo: document.body,
+            props: {kind: 'tag', ownerId: 9, privateOwner},
+        })
+        await flushPromises()
+        await wrapper.find('select').setValue('rule')
+        const add = wrapper.findAll('button').find(button => button.text().trim() === 'Bedingung')
+        await add!.trigger('click')
+        await wrapper.get('select[aria-label="Worauf"]').setValue(RuleSubject.TAG)
+        await flushPromises()
+        return wrapper
+    }
+
+    /** The tags the tag picker of the open condition offers. */
+    function offeredTags(wrapper: Awaited<ReturnType<typeof tagCondition>>): string[] {
+        return wrapper.get('select[aria-label="Tag wählen"]').findAll('option')
+            .filter(option => option.attributes('disabled') === undefined)
+            .map(option => option.text())
+    }
+
+    it('offers private tags, marked as such, only for the rule of a private tag', async () => {
+        const open = await tagCondition(false)
+        expect(offeredTags(open)).toEqual(['Leitung'])
+        expect(listTags).not.toHaveBeenCalled()
+        open.unmount()
+
+        const hidden = await tagCondition(true)
+        expect(offeredTags(hidden)).toEqual(['Leitung', 'Vertraulich (privat)'])
+        hidden.unmount()
+    })
+
+    it('offers private tags once the shown tag turns private, keeping the rule being edited', async () => {
+        const wrapper = await tagCondition(false)
+
+        await wrapper.setProps({privateOwner: true})
+        await flushPromises()
+
+        expect(listTags).toHaveBeenCalledTimes(1)
+        expect(getRule).toHaveBeenCalledTimes(1)
+        expect(offeredTags(wrapper)).toEqual(['Leitung', 'Vertraulich (privat)'])
         wrapper.unmount()
     })
 })

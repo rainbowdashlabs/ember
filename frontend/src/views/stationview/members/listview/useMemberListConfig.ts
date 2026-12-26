@@ -21,7 +21,8 @@ import {memberTable} from '@/api'
 import type {ColumnChoice} from '@/api/memberTable'
 import {presentFile} from '@/util/documentFile'
 import type {ExportSeparator} from '@/util/exportFormat'
-import {useMemberFilter} from '@/composables/useMemberFilter'
+import {useRuleFilter, type RuleMatcher} from '@/components/memberrules/useRuleFilter'
+import type {RuleCatalog} from '@/components/memberrules/ruleCatalog'
 
 /**
  * Where a member list's people come from and what may be done with them.
@@ -60,6 +61,10 @@ export interface MemberListPort {
      * wherever the server sent one, since it sends only the answers of members a question is asked of.
      */
     listsOnly?: boolean
+    /** Asks the server which members of this list a rule matches. */
+    ruleMatch: RuleMatcher
+    /** Loads what the rule builder offers, where the list offers less than a station's member list does. */
+    ruleCatalog?: () => Promise<RuleCatalog>
     /** Narrows the people further than the tabs and filters do, such as to one station. */
     keeps?: (member: RosterMember) => boolean
 }
@@ -74,8 +79,8 @@ export function useMemberListConfig(port: MemberListPort) {
     const {t} = useI18n()
 
     const {
-        members, fields, assignments, allGroups, allTags,
-        memberRolesMap, memberGroupsMap, memberTagsMap, memberManagers,
+        members, fields, assignments,
+        memberRolesMap, memberManagers,
         loading, error, failure, expandedId, overviewFields,
         getFieldValue, getFieldValueAsString, getMemberType, getMemberGroups, getMemberTags,
         toggleExpand, reload,
@@ -84,25 +89,19 @@ export function useMemberListConfig(port: MemberListPort) {
     const {activeTab, tabStates, currentTabState, tabs, tabScopedFields, isAskedOf} =
         useMemberListTabs(fields, assignments)
 
-    const {savedFilters, filterFailure, loadSavedFilters, saveCurrentFilter, applyFilter, deleteFilter, clearFilters} =
-        useSavedFilters(tabStates, activeTab)
+    const ruleFilter = useRuleFilter(port.ruleMatch)
 
-    const {
-        onFilter: onMemberFilter,
-        applyFilter: applyMemberFilter,
-    } = useMemberFilter(
-        () => members.value,
-        () => memberGroupsMap.value,
-        () => memberTagsMap.value,
-        () => allGroups.value,
-        () => allTags.value,
-    )
+    const {savedFilters, filterFailure, loadSavedFilters, saveCurrentFilter, applyFilter, deleteFilter, clearFilters} =
+        useSavedFilters(tabStates, activeTab, {
+            current: () => ruleFilter.rule.value,
+            apply: rule => void ruleFilter.apply(rule, true),
+        })
 
     const tabMembers = computed(() => {
         const onTab = activeTab.value === 'ALL'
             ? members.value
             : members.value.filter(m => getMemberType(m.id) === activeTab.value)
-        const restricted = applyMemberFilter(onTab)
+        const restricted = ruleFilter.keep(onTab)
         return port.keeps ? restricted.filter(port.keeps) : restricted
     })
 
@@ -213,14 +212,15 @@ export function useMemberListConfig(port: MemberListPort) {
     })
 
     return {
-        members, fields, allGroups, allTags,
+        members, fields,
         memberRolesMap, memberManagers,
         loading, error, failure, expandedId, overviewFields,
         getFieldValue, toggleExpand, reload,
         activeTab, tabs, table, answerCells,
         isAskedOf,
         savedFilters, filterFailure, saveCurrentFilter, applyFilter, deleteFilter, clearFilters,
-        onMemberFilter,
+        ruleFilter,
+        ruleCatalog: port.ruleCatalog,
         exporting, performExport,
         canExport: port.canExport,
         canEdit: port.canEdit,
