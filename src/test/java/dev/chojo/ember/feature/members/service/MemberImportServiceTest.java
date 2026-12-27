@@ -13,8 +13,10 @@ import dev.chojo.ember.feature.account.service.AuthService;
 import dev.chojo.ember.feature.account.service.SetupMail;
 import dev.chojo.ember.feature.accountlink.repository.AccountLinkRepository;
 import dev.chojo.ember.feature.accountlink.service.TestAccountLinks;
+import dev.chojo.ember.feature.members.entity.ProfileAuthor;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
 import dev.chojo.ember.feature.members.entity.ProfileFieldScope;
+import dev.chojo.ember.feature.members.entity.ProfileWriter;
 import dev.chojo.ember.feature.members.entity.RuleNode;
 import dev.chojo.ember.feature.members.entity.RuleOwner;
 import dev.chojo.ember.feature.members.service.MemberImportService.ColumnMapping;
@@ -65,7 +67,12 @@ class MemberImportServiceTest extends RepositoryTestBase {
     private static MemberImportService.ImportResult importMembers(
             int stationId, String csv, String separator, List<ColumnMapping> mappings, List<Integer> ignored) {
         return service.importMembers(
-                stationId, csv, separator, WrittenDay.Format.AUTO, mappings, ignored, SetupMail.SEND_NOW);
+                stationId, csv, separator, WrittenDay.Format.AUTO, mappings, ignored, options(SetupMail.SEND_NOW));
+    }
+
+    private static MemberImportService.ImportOptions options(SetupMail setupMail) {
+        return new MemberImportService.ImportOptions(
+                List.of(), false, setupMail, ProfileAuthor.unknown(), ProfileWriter.station(true, Set.of()));
     }
 
     @BeforeAll
@@ -80,6 +87,7 @@ class MemberImportServiceTest extends RepositoryTestBase {
                 TestAccountLinks.inviteService(
                         accountRepo, stationRepo, stationMemberRepo, newGroupMemberships(), authService),
                 new AccountLinkRepository(),
+                profileFieldService,
                 new DomainEventBus(Set.of()));
         station = stationRepo.create("ImportStation");
     }
@@ -210,7 +218,7 @@ class MemberImportServiceTest extends RepositoryTestBase {
                 WrittenDay.Format.AUTO,
                 List.of(map("Vorname", "firstName"), map("Name", "lastName"), map("Mail", "email")),
                 List.of(),
-                SetupMail.LATER);
+                options(SetupMail.LATER));
 
         assertEquals(1, result.membersCreated());
         int accountId = stationMemberRepo.findById(onlyMember()).orElseThrow().accountId();
@@ -237,7 +245,7 @@ class MemberImportServiceTest extends RepositoryTestBase {
                         map("EName", "manager:1:lastName"),
                         map("EMail", "manager:1:email")),
                 List.of(),
-                SetupMail.LATER);
+                options(SetupMail.LATER));
 
         verify(authService, never()).sendPasswordSetup(anyInt());
     }
@@ -287,7 +295,7 @@ class MemberImportServiceTest extends RepositoryTestBase {
                         map("Eintritt", "joinDate"),
                         map("Geburtstag", "field:" + birthday)),
                 List.of(),
-                SetupMail.SEND_NOW);
+                options(SetupMail.SEND_NOW));
 
         int member = onlyMember();
         assertEquals(
@@ -469,7 +477,7 @@ class MemberImportServiceTest extends RepositoryTestBase {
         assertEquals("\"Maxi\"", storedValue(member, nickname));
     }
 
-    /** The same list read twice leaves one of each, matched on the address. */
+    /** The same list read twice leaves one of each, matched on the address, and updates them the second time. */
     @Test
     void aSecondReadingRecognisesPeopleByTheirAddress() {
         String csv = "Vorname;Name;Email\nMax;Müller;max@example.com\n";
@@ -479,8 +487,8 @@ class MemberImportServiceTest extends RepositoryTestBase {
         var again = importMembers(station.id(), csv, ";", mappings, List.of());
 
         assertEquals(0, again.membersCreated(), "nobody new the second time");
+        assertEquals(1, again.membersUpdated(), "the member already here is updated");
         assertEquals(1, stationMemberRepo.findByStation(station.id()).size());
-        assertFalse(again.warnings().isEmpty(), "and it says who was passed over");
     }
 
     /**

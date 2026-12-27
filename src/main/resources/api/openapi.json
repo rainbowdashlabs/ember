@@ -91736,6 +91736,15 @@
           },
           "dateFormat" : {
             "type" : [ "string", "null" ]
+          },
+          "rows" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/RowChoice"
+            }
+          },
+          "overwrite" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },
@@ -91743,6 +91752,14 @@
         "type" : "object",
         "properties" : {
           "membersCreated" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "membersUpdated" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rowsSkipped" : {
             "type" : "integer",
             "format" : "int32"
           },
@@ -91769,7 +91786,7 @@
             }
           }
         },
-        "required" : [ "membersCreated", "managersCreated", "managersLinked", "groupsAssigned", "profileFieldsSet", "warnings" ]
+        "required" : [ "membersCreated", "membersUpdated", "rowsSkipped", "managersCreated", "managersLinked", "groupsAssigned", "profileFieldsSet", "warnings" ]
       },
       "ImportStartResponse" : {
         "type" : "object",
@@ -97365,6 +97382,38 @@
         },
         "required" : [ "id", "pictureKey" ]
       },
+      "MatchedMember" : {
+        "type" : "object",
+        "properties" : {
+          "uid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "former" : {
+            "type" : "boolean"
+          },
+          "joinDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "answers" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "uid", "name", "email", "former", "joinDate", "answers" ]
+      },
       "MediaFileMetaRequest" : {
         "type" : "object",
         "properties" : {
@@ -98079,9 +98128,16 @@
           },
           "ignored" : {
             "type" : "boolean"
+          },
+          "match" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RowMatch"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "firstName", "lastName", "email", "group", "joinDate", "profileFields", "contacts", "row", "ignored" ]
+        "required" : [ "firstName", "lastName", "email", "group", "joinDate", "profileFields", "contacts", "row", "ignored", "match" ]
       },
       "MemberProfile" : {
         "type" : "object",
@@ -110292,6 +110348,68 @@
         },
         "required" : [ "intake" ]
       },
+      "RowAction" : {
+        "type" : "string",
+        "enum" : [ "CREATE", "UPDATE", "SKIP" ]
+      },
+      "RowChoice" : {
+        "type" : "object",
+        "properties" : {
+          "row" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "action" : {
+            "$ref" : "#/components/schemas/RowAction"
+          },
+          "member" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        }
+      },
+      "RowMatch" : {
+        "type" : "object",
+        "properties" : {
+          "state" : {
+            "$ref" : "#/components/schemas/RowState"
+          },
+          "action" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RowAction"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RowAction"
+            }
+          },
+          "candidates" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MatchedMember"
+            }
+          },
+          "byAddress" : {
+            "type" : "boolean"
+          },
+          "sameMemberRows" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        },
+        "required" : [ "state", "action", "actions", "candidates", "byAddress", "sameMemberRows" ]
+      },
+      "RowState" : {
+        "type" : "string",
+        "enum" : [ "NEW", "NEW_ACCOUNT_ASKED", "PRESENT", "MAYBE_SAME", "POSSIBLE", "FORMER" ]
+      },
       "RuleField" : {
         "type" : "object",
         "properties" : {
@@ -116819,6 +116937,14 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "membersUpdated" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rowsSkipped" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "groupsAssigned" : {
             "type" : "integer",
             "format" : "int32"
@@ -116834,7 +116960,7 @@
             }
           }
         },
-        "required" : [ "membersCreated", "groupsAssigned", "profileFieldsSet", "warnings" ]
+        "required" : [ "membersCreated", "membersUpdated", "rowsSkipped", "groupsAssigned", "profileFieldsSet", "warnings" ]
       },
       "TemplateDetail" : {
         "type" : "object",

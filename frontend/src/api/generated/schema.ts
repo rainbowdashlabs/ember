@@ -95640,6 +95640,8 @@ export interface components {
             dateFormat?: string | null;
             ignoredRows?: number[];
             mappings?: components["schemas"]["ColumnMapping"][];
+            overwrite?: boolean | null;
+            rows?: components["schemas"]["RowChoice"][] | null;
             sendSetupMail?: boolean;
             separator?: string;
         };
@@ -95653,7 +95655,11 @@ export interface components {
             /** Format: int32 */
             membersCreated: number;
             /** Format: int32 */
+            membersUpdated: number;
+            /** Format: int32 */
             profileFieldsSet: number;
+            /** Format: int32 */
+            rowsSkipped: number;
             warnings: string[];
         };
         ImportStartResponse: {
@@ -97689,6 +97695,17 @@ export interface components {
         };
         /** @enum {string} */
         Match: "ANY" | "ALL";
+        MatchedMember: {
+            answers: {
+                [key: string]: string;
+            };
+            email: string | null;
+            former: boolean;
+            joinDate: components["schemas"]["LocalDate"] | null;
+            name: string;
+            /** Format: uuid */
+            uid: string;
+        };
         MatchItem: {
             id: string;
             pictureKey: string | null;
@@ -97929,6 +97946,7 @@ export interface components {
             ignored: boolean;
             joinDate: components["schemas"]["LocalDate"] | null;
             lastName: string;
+            match: components["schemas"]["RowMatch"] | null;
             profileFields: {
                 [key: string]: string;
             };
@@ -102024,6 +102042,25 @@ export interface components {
         RosterReceipt: {
             intake: components["schemas"]["RosterIntake"];
         };
+        /** @enum {string} */
+        RowAction: "CREATE" | "UPDATE" | "SKIP";
+        RowChoice: {
+            action?: components["schemas"]["RowAction"];
+            /** Format: uuid */
+            member?: string | null;
+            /** Format: int32 */
+            row?: number;
+        };
+        RowMatch: {
+            action: components["schemas"]["RowAction"] | null;
+            actions: components["schemas"]["RowAction"][];
+            byAddress: boolean;
+            candidates: components["schemas"]["MatchedMember"][];
+            sameMemberRows: number[];
+            state: components["schemas"]["RowState"];
+        };
+        /** @enum {string} */
+        RowState: "NEW" | "NEW_ACCOUNT_ASKED" | "PRESENT" | "MAYBE_SAME" | "POSSIBLE" | "FORMER";
         RuleField: {
             fieldType: components["schemas"]["FieldType"];
             /** Format: int32 */
@@ -104252,7 +104289,11 @@ export interface components {
             /** Format: int32 */
             membersCreated: number;
             /** Format: int32 */
+            membersUpdated: number;
+            /** Format: int32 */
             profileFieldsSet: number;
+            /** Format: int32 */
+            rowsSkipped: number;
             warnings: string[];
         };
         TemplateDetail: {
@@ -106783,6 +106824,7 @@ export type MarkerView = components['schemas']['MarkerView'];
 export type MarkFavouriteRequest = components['schemas']['MarkFavouriteRequest'];
 export type MarkRequest = components['schemas']['MarkRequest'];
 export type Match = components['schemas']['Match'];
+export type MatchedMember = components['schemas']['MatchedMember'];
 export type MatchItem = components['schemas']['MatchItem'];
 export type MatchItemView = components['schemas']['MatchItemView'];
 export type MediaFileMetaRequest = components['schemas']['MediaFileMetaRequest'];
@@ -107382,6 +107424,10 @@ export type RichMember = components['schemas']['RichMember'];
 export type RoomDetail = components['schemas']['RoomDetail'];
 export type RosterIntake = components['schemas']['RosterIntake'];
 export type RosterReceipt = components['schemas']['RosterReceipt'];
+export type RowAction = components['schemas']['RowAction'];
+export type RowChoice = components['schemas']['RowChoice'];
+export type RowMatch = components['schemas']['RowMatch'];
+export type RowState = components['schemas']['RowState'];
 export type RuleField = components['schemas']['RuleField'];
 export type RuleMember = components['schemas']['RuleMember'];
 export type RuleNeed = components['schemas']['RuleNeed'];
@@ -109527,6 +109573,21 @@ export const RosterIntake = {
     HOSTED_HERE: "HOSTED_HERE",
     TAKEN: "TAKEN",
     UNCHANGED: "UNCHANGED",
+} as const;
+
+export const RowAction = {
+    CREATE: "CREATE",
+    SKIP: "SKIP",
+    UPDATE: "UPDATE",
+} as const;
+
+export const RowState = {
+    FORMER: "FORMER",
+    MAYBE_SAME: "MAYBE_SAME",
+    NEW: "NEW",
+    NEW_ACCOUNT_ASKED: "NEW_ACCOUNT_ASKED",
+    POSSIBLE: "POSSIBLE",
+    PRESENT: "PRESENT",
 } as const;
 
 export const RuleNeed = {

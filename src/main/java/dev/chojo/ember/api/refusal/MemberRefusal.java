@@ -1075,7 +1075,23 @@ public enum MemberRefusal implements Refusal {
     RULE_STATION_LOCAL_ON_ASSOCIATION(
             287,
             HttpStatus.BAD_REQUEST,
-            "An association's member list can only be filtered by member type and the association's own fields");
+            "An association's member list can only be filtered by member type and the association's own fields"),
+
+    /**
+     * A row of a member list that may be somebody already at the station, or that shares its person with another row,
+     * reached the import without a choice. The detail holds its line in the file.
+     */
+    IMPORT_ROW_UNDECIDED(288, HttpStatus.BAD_REQUEST, "A row of the import still waits for a choice"),
+
+    /**
+     * A choice for a row of a member list that the row does not take: creating somebody who is already here, or
+     * updating a member the row cannot mean, or a second choice for one row. The detail holds its line in the
+     * file.
+     */
+    IMPORT_ROW_CHOICE_NOT_TAKEN(289, HttpStatus.BAD_REQUEST, "A row of the import does not take that choice"),
+
+    /** Two rows of a member list update the same member. The detail holds the line of the second one. */
+    IMPORT_ROWS_ON_ONE_MEMBER(290, HttpStatus.BAD_REQUEST, "Two rows of the import update the same member");
 
     private final Definition definition;
 

@@ -11,6 +11,9 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.refusal.MemberRefusal;
 import dev.chojo.ember.feature.account.service.SetupMail;
+import dev.chojo.ember.feature.members.entity.ProfileAuthor;
+import dev.chojo.ember.feature.members.entity.ProfileWriter;
+import dev.chojo.ember.feature.members.service.MemberImportRows;
 import dev.chojo.ember.feature.members.service.MemberImportService;
 import dev.chojo.ember.feature.members.service.MemberImportService.ColumnMapping;
 import dev.chojo.ember.util.WrittenDay;
@@ -128,7 +131,7 @@ public class MemberImportRoutes implements Routes {
                         WrittenDay.Format.of(request.dateFormat()),
                         request.mappings(),
                         request.ignoredRows(),
-                        SetupMail.of(request.sendSetupMail())));
+                        options(session, request)));
     }
 
     @OpenApi(
@@ -180,7 +183,21 @@ public class MemberImportRoutes implements Routes {
                         WrittenDay.Format.of(request.dateFormat()),
                         request.mappings(),
                         request.ignoredRows(),
-                        SetupMail.of(request.sendSetupMail())));
+                        options(session, request)));
+    }
+
+    /**
+     * How the import writes beyond the file: the choices per row, and changes to existing members recorded against
+     * the importer, who writes as the member management the route requires.
+     */
+    private static MemberImportService.ImportOptions options(StationSession session, ImportRequest request) {
+        var rows = request.rows();
+        return new MemberImportService.ImportOptions(
+                rows == null ? List.of() : rows,
+                Boolean.TRUE.equals(request.overwrite()),
+                SetupMail.of(request.sendSetupMail()),
+                ProfileAuthor.member(session.member()),
+                ProfileWriter.station(true, session.user().permissions()));
     }
 
     public record CsvRequest(String csv, String separator) {}
@@ -195,6 +212,11 @@ public class MemberImportRoutes implements Routes {
      *                      {@code auto}, {@code day-month-year}, {@code month-day-year} or
      *                      {@code year-month-day}. Absent or unknown is {@code auto}, which works the
      *                      order out for each date column from all of its values.
+     * @param rows          what was chosen per row in the preview, by the row's place in the file. A row without
+     *                      a choice takes the default the preview showed; a row the preview showed without one
+     *                      refuses the import. Ignored by the two preview routes.
+     * @param overwrite     whether an update replaces answers and the join date a member already has. Absent means
+     *                      it only fills what is empty. Ignored by the two preview routes.
      */
     public record ImportRequest(
             String csv,
@@ -202,5 +224,7 @@ public class MemberImportRoutes implements Routes {
             List<ColumnMapping> mappings,
             List<Integer> ignoredRows,
             Boolean sendSetupMail,
-            @Nullable String dateFormat) {}
+            @Nullable String dateFormat,
+            @Nullable List<MemberImportRows.RowChoice> rows,
+            @Nullable Boolean overwrite) {}
 }

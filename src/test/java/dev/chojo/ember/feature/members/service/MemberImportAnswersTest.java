@@ -10,8 +10,10 @@ import dev.chojo.ember.feature.account.service.AuthService;
 import dev.chojo.ember.feature.account.service.SetupMail;
 import dev.chojo.ember.feature.accountlink.repository.AccountLinkRepository;
 import dev.chojo.ember.feature.accountlink.service.TestAccountLinks;
+import dev.chojo.ember.feature.members.entity.ProfileAuthor;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
 import dev.chojo.ember.feature.members.entity.ProfileFieldScope;
+import dev.chojo.ember.feature.members.entity.ProfileWriter;
 import dev.chojo.ember.feature.members.service.MemberImportService.ColumnMapping;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -43,6 +45,11 @@ class MemberImportAnswersTest extends RepositoryTestBase {
     private static MemberImportService service;
     private static Station station;
 
+    private static MemberImportService.ImportOptions options(SetupMail setupMail) {
+        return new MemberImportService.ImportOptions(
+                List.of(), false, setupMail, ProfileAuthor.unknown(), ProfileWriter.station(true, Set.of()));
+    }
+
     @BeforeAll
     static void setup() {
         service = new MemberImportService(
@@ -54,6 +61,7 @@ class MemberImportAnswersTest extends RepositoryTestBase {
                 TestAccountLinks.inviteService(
                         accountRepo, stationRepo, stationMemberRepo, newGroupMemberships(), mock(AuthService.class)),
                 new AccountLinkRepository(),
+                profileFieldService,
                 new DomainEventBus(Set.of()));
         station = stationRepo.create("ImportAnswersStation");
     }
@@ -103,7 +111,7 @@ class MemberImportAnswersTest extends RepositoryTestBase {
                 List.of(map("Vorname", "firstName"), map("Name", "lastName"), map("Wert", "field:" + field.id()));
         var preview = service.preview(station.id(), csv, ";", WrittenDay.Format.AUTO, mappings, List.of());
         var result = service.importMembers(
-                station.id(), csv, ";", WrittenDay.Format.AUTO, mappings, List.of(), SetupMail.SEND_NOW);
+                station.id(), csv, ";", WrittenDay.Format.AUTO, mappings, List.of(), options(SetupMail.SEND_NOW));
         int member = stationMemberRepo.findByStation(station.id()).getFirst().id();
         var stored = profileFieldRepo.findValues(member).stream()
                 .filter(value -> value.fieldId() == field.id())

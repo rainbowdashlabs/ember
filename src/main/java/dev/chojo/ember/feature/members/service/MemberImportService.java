@@ -7,17 +7,23 @@ package dev.chojo.ember.feature.members.service;
 
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
+import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.api.refusal.SystemRefusal;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.event.events.StationAudienceChanged;
+import dev.chojo.ember.feature.account.entity.Account;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
 import dev.chojo.ember.feature.account.service.AccountInviteService;
 import dev.chojo.ember.feature.account.service.SetupMail;
 import dev.chojo.ember.feature.accountlink.entity.AccountLinkRequest;
 import dev.chojo.ember.feature.accountlink.repository.AccountLinkRepository;
+import dev.chojo.ember.feature.members.entity.FieldValueEntry;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
-import dev.chojo.ember.feature.members.entity.NameParts;
+import dev.chojo.ember.feature.members.entity.Permission;
+import dev.chojo.ember.feature.members.entity.ProfileAuthor;
 import dev.chojo.ember.feature.members.entity.ProfileField;
+import dev.chojo.ember.feature.members.entity.ProfileWriter;
+import dev.chojo.ember.feature.members.entity.RichMember;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.repository.MemberGroupRepository;
 import dev.chojo.ember.feature.members.repository.ProfileFieldRepository;
@@ -27,6 +33,7 @@ import dev.chojo.ember.feature.question.QuestionCheck;
 import dev.chojo.ember.feature.question.QuestionKind;
 import dev.chojo.ember.feature.question.QuestionValues;
 import dev.chojo.ember.util.CsvParser;
+import dev.chojo.ember.util.Json;
 import dev.chojo.ember.util.WrittenDay;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -42,8 +49,10 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -64,6 +73,7 @@ public class MemberImportService {
     private final ProfileFieldRepository profileFieldRepository;
     private final StationMemberInviteService inviteService;
     private final AccountLinkRepository linkRepository;
+    private final ProfileFieldService profileFieldService;
 
     private final DomainEventBus eventBus;
 
@@ -76,6 +86,7 @@ public class MemberImportService {
             ProfileFieldRepository profileFieldRepository,
             StationMemberInviteService inviteService,
             AccountLinkRepository linkRepository,
+            ProfileFieldService profileFieldService,
             DomainEventBus eventBus) {
         this.eventBus = eventBus;
         this.accountRepository = accountRepository;
@@ -85,6 +96,7 @@ public class MemberImportService {
         this.profileFieldRepository = profileFieldRepository;
         this.inviteService = inviteService;
         this.linkRepository = linkRepository;
+        this.profileFieldService = profileFieldService;
     }
 
     /**
@@ -130,7 +142,8 @@ public class MemberImportService {
     }
 
     /**
-     * Generates a preview of what the import would create without persisting anything.
+     * Generates a preview of what the import would do without persisting anything: every row read through the
+     * mappings, and where it stands against the people the station already has.
      *
      * @param stationId the target station
      * @param csv       the CSV content
@@ -139,6 +152,7 @@ public class MemberImportService {
      * @param mappings   the column-to-field mappings
      * @param ignored    the rows the reader has struck out, by their place in the file
      * @return the preview with member entries and warnings
+     * @see MemberImportRows
      */
     public PreviewResult preview(
             int stationId,
@@ -147,25 +161,87 @@ public class MemberImportService {
             WrittenDay.Format dateFormat,
             List<ColumnMapping> mappings,
             List<Integer> ignored) {
-        var parsed = parseCsv(csv, separator);
-        var profileFields = valueFields(stationId);
-        var dayColumns = dayColumns(parsed, mappings, profileFields, dateFormat);
         var struckOut = struckOut(ignored);
         var warnings = new ArrayList<String>();
-        var members = new ArrayList<MemberPreview>();
+        var read = read(stationId, csv, separator, dateFormat, mappings, struckOut, warnings);
+        for (var mapped : read.rows()) warnAboutRefusedCells(mapped, read.fields(), mapped.row() + 2, warnings);
 
+        var members = new ArrayList<MemberPreview>();
+        for (int i = 0; i < read.rows().size(); i++) {
+            members.add(read.rows().get(i).matched(read.matches().get(i)));
+        }
+        return new PreviewResult(members, warnings);
+    }
+
+    /**
+     * The rows of a file read through the mappings and matched against the station.
+     *
+     * @param fields  the station's questions that take an answer
+     * @param rows    every row that names somebody, each knowing its place in the file and whether it is struck out
+     * @param matches where each row stands, in the same order
+     * @param people  the station's members as the rows were matched against them
+     */
+    private record ReadRows(
+            List<ProfileField> fields,
+            List<MemberPreview> rows,
+            List<MemberImportRows.RowMatch> matches,
+            MemberImportRows people) {}
+
+    private ReadRows read(
+            int stationId,
+            String csv,
+            String separator,
+            WrittenDay.Format dateFormat,
+            List<ColumnMapping> mappings,
+            Set<Integer> struckOut,
+            List<String> warnings) {
+        var parsed = parseCsv(csv, separator);
+        var fields = valueFields(stationId);
+        var dayColumns = dayColumns(parsed, mappings, fields, dateFormat);
+        var rows = new ArrayList<MemberPreview>();
         for (int i = 0; i < parsed.rows().size(); i++) {
             var row = mapRow(parsed.headers(), parsed.rows().get(i));
-            var mapped = applyMappings(row, mappings, profileFields, dayColumns);
+            var mapped = applyMappings(row, mappings, fields, dayColumns);
             if (mapped.firstName().isEmpty() && mapped.lastName().isEmpty()) {
                 warnings.add("Zeile " + (i + 2) + ": Kein Name, übersprungen");
                 continue;
             }
-            warnAboutRefusedCells(mapped, profileFields, i + 2, warnings);
-            members.add(mapped.at(i, struckOut.contains(i)));
+            rows.add(mapped.at(i, struckOut.contains(i)));
         }
+        var people = people(stationId);
+        var matches = people.match(rows, struckOut, filledFieldIds(mappings));
+        return new ReadRows(fields, rows, matches, people);
+    }
 
-        return new PreviewResult(members, warnings);
+    /** The station's members, former ones and those waiting for their account link included, to match rows on. */
+    private MemberImportRows people(int stationId) {
+        var members = stationMemberRepository.findRichMembers(stationId, true);
+        var waiting = new HashMap<Integer, Integer>();
+        var withoutAccount = members.stream()
+                .filter(member -> member.accountId() == null)
+                .map(RichMember::id)
+                .collect(Collectors.toSet());
+        for (var request : linkRepository.findLatestByStation(stationId).values()) {
+            if (withoutAccount.contains(request.memberId())) waiting.put(request.memberId(), request.accountId());
+        }
+        var addresses = accountRepository.findByIds(waiting.values()).stream()
+                .collect(Collectors.toMap(Account::id, Account::email));
+        var pending = new HashMap<Integer, String>();
+        waiting.forEach((memberId, accountId) -> {
+            String address = addresses.get(accountId);
+            if (address != null) pending.put(memberId, address);
+        });
+        return new MemberImportRows(members, pending, address -> accountRepository
+                .findByEmail(address)
+                .isPresent());
+    }
+
+    /** The questions a mapping fills, by id. */
+    private static Set<String> filledFieldIds(List<ColumnMapping> mappings) {
+        return byTarget(mappings).keySet().stream()
+                .filter(target -> target.startsWith("field:"))
+                .map(target -> target.substring(6))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     /**
@@ -179,8 +255,25 @@ public class MemberImportService {
     }
 
     /**
-     * Imports members from CSV data, creating accounts, assigning roles and groups,
-     * setting profile fields, and linking guardian/manager contacts.
+     * What one import is asked to do beyond reading the file.
+     *
+     * @param choices   what was chosen per row in the preview; a row without one takes its default
+     * @param overwrite whether an update replaces answers a member already has, or only fills empty ones
+     * @param setupMail whether the setup mails leave with the accounts or wait to be sent by hand
+     * @param author    who the changes to existing members are recorded against
+     * @param writer    who writes those changes, which decides the locks they pass
+     */
+    public record ImportOptions(
+            List<MemberImportRows.RowChoice> choices,
+            boolean overwrite,
+            SetupMail setupMail,
+            ProfileAuthor author,
+            ProfileWriter writer) {}
+
+    /**
+     * Imports members from CSV data: creates the rows chosen to be created, with accounts, roles, groups,
+     * answers and guardian contacts, and writes the values of the rows chosen to update a member into that
+     * member.
      *
      * <p>A new contact's phone number lands in the station's one mobile number field, the same one its
      * members answer, since a field is defined once for every audience.
@@ -191,8 +284,10 @@ public class MemberImportService {
      * @param dateFormat how the days in the file are written
      * @param mappings   the column-to-field mappings
      * @param ignored    the rows the reader struck out in the preview, by their place in the file
-     * @param setupMail  whether the setup mails leave with the accounts or wait to be sent by hand
+     * @param options    the choices per row and how updates are written
      * @return the import result with counts and warnings
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse the refusals of {@link MemberImportRows#decide} before
+     *     anything is written
      */
     public ImportResult importMembers(
             int stationId,
@@ -201,153 +296,45 @@ public class MemberImportService {
             WrittenDay.Format dateFormat,
             List<ColumnMapping> mappings,
             List<Integer> ignored,
-            SetupMail setupMail) {
-        var parsed = parseCsv(csv, separator);
-        var struckOut = struckOut(ignored);
-        var profileFields = valueFields(stationId);
-        var dayColumns = dayColumns(parsed, mappings, profileFields, dateFormat);
-        var groups = new ArrayList<>(memberGroupRepository.findByStation(stationId));
-        var loginRole = stationMemberRepository
-                .findPermissionByName(StationPermission.LOGIN)
-                .orElseThrow();
-        var memberRole = stationMemberRepository
-                .findPermissionByName(StationPermission.USER)
-                .orElseThrow();
-        var guardianRole = stationMemberRepository
-                .findPermissionByName(StationPermission.MEMBER_GUARDIAN)
-                .orElseThrow();
-        var warnings = new ArrayList<String>();
-        var managerCache = new HashMap<String, StationMember>();
-        var asked = askedAccounts(stationId);
-        int membersCreated = 0, managersCreated = 0, managersLinked = 0, groupsAssigned = 0, profileFieldsSet = 0;
-
-        for (int i = 0; i < parsed.rows().size(); i++) {
-            if (struckOut.contains(i)) continue;
-            var row = mapRow(parsed.headers(), parsed.rows().get(i));
-            var mapped = applyMappings(row, mappings, profileFields, dayColumns);
-            if (mapped.firstName().isEmpty() && mapped.lastName().isEmpty()) continue;
-
-            var already = whoIsAlreadyHere(stationId, mapped, asked);
-            if (already.isPresent()) {
-                warnings.add(
-                        "Zeile " + (i + 2) + ": " + already.get() + " ist bereits in der Organisation, übersprungen");
-                continue;
-            }
-
-            String email = mapped.email().trim();
-
-            StationMember member;
-            try {
-                member = inviteService.newMember(
-                        stationId, email, mapped.firstName(), mapped.lastName(), setupMail, null);
-                rememberAsked(member, email, asked);
-            } catch (AccountInviteService.EmailInUseException e) {
-                warnings.add("Zeile " + (i + 2) + ": " + email + " gehört bereits jemand anderem, übersprungen");
-                continue;
-            }
-            stationMemberRepository.setUserType(member.id(), StationUserType.MEMBER);
-            stationMemberRepository.grantPermission(member.id(), memberRole.id());
-            membersCreated++;
-
-            if (assignGroup(groups, stationId, member.id(), mapped.group(), i + 2, warnings)) {
-                groupsAssigned++;
-            }
-
-            profileFieldsSet += storeAnswers(member.id(), mapped, profileFields, i + 2, warnings);
-            LocalDate joinDate = mapped.joinDate();
-            if (joinDate != null) stationMemberRepository.setJoinDate(member.id(), joinDate);
-
-            for (var contact : mapped.contacts()) {
-                if (contact.name().isBlank()) continue;
-                String mgrKey =
-                        contact.name().toLowerCase() + "|" + contact.email().toLowerCase();
-                var manager = managerCache.get(mgrKey);
-
-                if (manager == null && !contact.email().isBlank()) {
-                    var existing = accountRepository.findByEmail(contact.email());
-                    if (existing.isPresent()) {
-                        var existingMember = stationMemberRepository.findByStationAndAccount(
-                                stationId, existing.get().id());
-                        if (existingMember.isPresent()) manager = existingMember.get();
-                    }
-                }
-
-                if (manager == null) {
-                    String mgrFirst = contact.firstName().isBlank() ? contact.name() : contact.firstName();
-                    String mgrLast = contact.lastName().isBlank() ? mapped.lastName() : contact.lastName();
-                    String mgrEmail = contact.email().trim();
-
-                    if (!mgrEmail.isBlank()) {
-                        var mgrExisting = accountRepository.findByEmail(mgrEmail);
-                        if (mgrExisting.isPresent()) {
-                            var mgrMember = stationMemberRepository.findByStationAndAccount(
-                                    stationId, mgrExisting.get().id());
-                            if (mgrMember.isPresent()) manager = mgrMember.get();
-                        }
-                    }
-                    if (manager == null) {
-                        manager = stationMemberRepository
-                                .findByStationAndName(stationId, mgrFirst, mgrLast)
-                                .orElse(null);
-                    }
-
-                    if (manager == null) {
-                        try {
-                            manager = inviteService.newMember(stationId, mgrEmail, mgrFirst, mgrLast, setupMail, null);
-                        } catch (AccountInviteService.EmailInUseException e) {
-                            warnings.add("Zeile " + (i + 2) + ": " + mgrEmail
-                                    + " gehört bereits jemand anderem, Kontaktperson übersprungen");
-                            continue;
-                        }
-                        stationMemberRepository.setUserType(manager.id(), StationUserType.GUARDIAN);
-                        stationMemberRepository.grantPermission(manager.id(), loginRole.id());
-                        stationMemberRepository.grantPermission(manager.id(), guardianRole.id());
-                        managersCreated++;
-
-                        if (!contact.phone().isBlank()) {
-                            int mgrId = manager.id();
-                            int line = i + 2;
-                            profileFields.stream()
-                                    .filter(f -> f.name().equals("Mobilnummer"))
-                                    .findFirst()
-                                    .ifPresent(f -> storeAnswer(mgrId, f, contact.phone(), line, warnings));
-                        }
-                    }
-                    managerCache.put(mgrKey, manager);
-                }
-
-                stationMemberRepository.addManager(manager.id(), member.id());
-                Integer managedAccount = member.accountId();
-                if (managedAccount != null) eventBus.publish(StationAudienceChanged.ofAccount(managedAccount));
-                managersLinked++;
-            }
-        }
-
+            ImportOptions options) {
+        var tally = run(stationId, csv, separator, dateFormat, mappings, ignored, options, StationUserType.MEMBER);
         log.info(
-                "Member import completed: station={}, membersCreated={}, managersCreated={}, managersLinked={}, "
-                        + "groupsAssigned={}, profileFieldsSet={}, warnings={}",
+                "Member import completed: station={}, membersCreated={}, membersUpdated={}, rowsSkipped={}, "
+                        + "managersCreated={}, managersLinked={}, groupsAssigned={}, profileFieldsSet={}, warnings={}",
                 stationId,
-                membersCreated,
-                managersCreated,
-                managersLinked,
-                groupsAssigned,
-                profileFieldsSet,
-                warnings.size());
-        eventBus.publish(StationAudienceChanged.at(stationId));
+                tally.created,
+                tally.updated,
+                tally.skipped,
+                tally.managersCreated,
+                tally.managersLinked,
+                tally.groupsAssigned,
+                tally.profileFieldsSet,
+                tally.warnings.size());
         return new ImportResult(
-                membersCreated, managersCreated, managersLinked, groupsAssigned, profileFieldsSet, warnings);
+                tally.created,
+                tally.updated,
+                tally.skipped,
+                tally.managersCreated,
+                tally.managersLinked,
+                tally.groupsAssigned,
+                tally.profileFieldsSet,
+                tally.warnings);
     }
 
     /**
-     * Imports team members (adults) from CSV data with TEAM role instead of MEMBER role.
+     * Imports team members (adults) from CSV data with TEAM role instead of MEMBER role, and writes the values of
+     * the rows chosen to update a member into that member.
      *
      * @param stationId the target station
      * @param csv       the CSV content
      * @param separator  the column separator
      * @param dateFormat how the days in the file are written
      * @param mappings   the column-to-field mappings
-     * @param setupMail  whether the setup mails leave with the accounts or wait to be sent by hand
+     * @param ignored    the rows the reader struck out in the preview, by their place in the file
+     * @param options    the choices per row and how updates are written
      * @return the team import result with counts and warnings
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse the refusals of {@link MemberImportRows#decide} before
+     *     anything is written
      */
     public TeamImportResult importTeamMembers(
             int stationId,
@@ -356,66 +343,298 @@ public class MemberImportService {
             WrittenDay.Format dateFormat,
             List<ColumnMapping> mappings,
             List<Integer> ignored,
-            SetupMail setupMail) {
-        var parsed = parseCsv(csv, separator);
-        var profileFields = valueFields(stationId);
-        var dayColumns = dayColumns(parsed, mappings, profileFields, dateFormat);
+            ImportOptions options) {
+        var tally = run(stationId, csv, separator, dateFormat, mappings, ignored, options, StationUserType.TEAM);
+        log.info(
+                "Team member import completed: station={}, membersCreated={}, membersUpdated={}, rowsSkipped={}, "
+                        + "groupsAssigned={}, profileFieldsSet={}, warnings={}",
+                stationId,
+                tally.created,
+                tally.updated,
+                tally.skipped,
+                tally.groupsAssigned,
+                tally.profileFieldsSet,
+                tally.warnings.size());
+        return new TeamImportResult(
+                tally.created,
+                tally.updated,
+                tally.skipped,
+                tally.groupsAssigned,
+                tally.profileFieldsSet,
+                tally.warnings);
+    }
+
+    /** What an import did, counted as it goes. */
+    private static final class Tally {
+        private final List<String> warnings = new ArrayList<>();
+        private int created;
+        private int updated;
+        private int skipped;
+        private int managersCreated;
+        private int managersLinked;
+        private int groupsAssigned;
+        private int profileFieldsSet;
+    }
+
+    /**
+     * The one import of both kinds: every row decided first, so a refused choice leaves nothing written, then each
+     * created, updated or skipped as decided. A member of the team is created with the right to log in and has no
+     * contacts; any other member is created as a member, and the contacts of their row are linked as guardians.
+     */
+    private Tally run(
+            int stationId,
+            String csv,
+            String separator,
+            WrittenDay.Format dateFormat,
+            List<ColumnMapping> mappings,
+            List<Integer> ignored,
+            ImportOptions options,
+            StationUserType userType) {
         var struckOut = struckOut(ignored);
-        var groups = new ArrayList<>(memberGroupRepository.findByStation(stationId));
-        var loginRole = stationMemberRepository
-                .findPermissionByName(StationPermission.LOGIN)
-                .orElseThrow();
-        var warnings = new ArrayList<String>();
-        var asked = askedAccounts(stationId);
-        int membersCreated = 0, groupsAssigned = 0, profileFieldsSet = 0;
+        var tally = new Tally();
+        var read = read(stationId, csv, separator, dateFormat, mappings, struckOut, new ArrayList<>());
+        var decisions = read.people().decide(read.rows(), read.matches(), struckOut, options.choices());
+        var setup = new Setup(
+                stationId,
+                read.fields(),
+                new ArrayList<>(memberGroupRepository.findByStation(stationId)),
+                askedAccounts(stationId),
+                new HashMap<>(),
+                options);
 
-        for (int i = 0; i < parsed.rows().size(); i++) {
-            if (struckOut.contains(i)) continue;
-            var row = mapRow(parsed.headers(), parsed.rows().get(i));
-            var mapped = applyMappings(row, mappings, profileFields, dayColumns);
-            if (mapped.firstName().isEmpty() && mapped.lastName().isEmpty()) continue;
-
-            var already = whoIsAlreadyHere(stationId, mapped, asked);
-            if (already.isPresent()) {
-                warnings.add(
-                        "Zeile " + (i + 2) + ": " + already.get() + " ist bereits in der Organisation, übersprungen");
-                continue;
+        for (int i = 0; i < read.rows().size(); i++) {
+            var mapped = read.rows().get(i);
+            var decision = decisions.get(i);
+            int line = mapped.row() + 2;
+            switch (decision.action()) {
+                case SKIP -> tally.skipped++;
+                case CREATE -> create(setup, mapped, userType, line, tally);
+                case UPDATE -> update(setup, Objects.requireNonNull(decision.member()), mapped, userType, line, tally);
             }
+        }
+        eventBus.publish(StationAudienceChanged.at(stationId));
+        return tally;
+    }
 
-            String email = mapped.email().trim();
+    /**
+     * What every row of one import shares.
+     *
+     * @param stationId the station imported into
+     * @param fields    its questions that take an answer
+     * @param groups    its groups, growing as rows name new ones
+     * @param asked     the accounts members of the station have asked to link, growing as rows ask more
+     * @param managers  the contacts already found or created, by name and address
+     * @param options   the choices per row and how updates are written
+     */
+    private record Setup(
+            int stationId,
+            List<ProfileField> fields,
+            List<MemberGroup> groups,
+            Set<Integer> asked,
+            Map<String, StationMember> managers,
+            ImportOptions options) {}
 
-            StationMember member;
-            try {
-                member = inviteService.newMember(
-                        stationId, email, mapped.firstName(), mapped.lastName(), setupMail, null);
-                rememberAsked(member, email, asked);
-            } catch (AccountInviteService.EmailInUseException e) {
-                warnings.add("Zeile " + (i + 2) + ": " + email + " gehört bereits jemand anderem, übersprungen");
-                continue;
-            }
-            stationMemberRepository.setUserType(member.id(), StationUserType.TEAM);
-            stationMemberRepository.grantPermission(member.id(), loginRole.id());
-            membersCreated++;
-
-            if (assignGroup(groups, stationId, member.id(), mapped.group(), i + 2, warnings)) {
-                groupsAssigned++;
-            }
-
-            profileFieldsSet += storeAnswers(member.id(), mapped, profileFields, i + 2, warnings);
-            LocalDate joinDate = mapped.joinDate();
-            if (joinDate != null) stationMemberRepository.setJoinDate(member.id(), joinDate);
+    private void create(Setup setup, MemberPreview mapped, StationUserType userType, int line, Tally tally) {
+        int stationId = setup.stationId();
+        String email = mapped.email().trim();
+        if (!email.isBlank() && addressIsHere(stationId, email, setup.asked())) {
+            tally.warnings.add("Zeile " + line + ": " + email + " ist bereits in der Organisation, übersprungen");
+            tally.skipped++;
+            return;
         }
 
-        log.info(
-                "Team member import completed: station={}, membersCreated={}, groupsAssigned={}, "
-                        + "profileFieldsSet={}, warnings={}",
-                stationId,
-                membersCreated,
-                groupsAssigned,
-                profileFieldsSet,
-                warnings.size());
-        eventBus.publish(StationAudienceChanged.at(stationId));
-        return new TeamImportResult(membersCreated, groupsAssigned, profileFieldsSet, warnings);
+        StationMember member;
+        try {
+            member = inviteService.newMember(
+                    stationId,
+                    email,
+                    mapped.firstName(),
+                    mapped.lastName(),
+                    setup.options().setupMail(),
+                    null);
+            rememberAsked(member, email, setup.asked());
+        } catch (AccountInviteService.EmailInUseException e) {
+            tally.warnings.add("Zeile " + line + ": " + email + " gehört bereits jemand anderem, übersprungen");
+            tally.skipped++;
+            return;
+        }
+        stationMemberRepository.setUserType(member.id(), userType);
+        var role = userType == StationUserType.TEAM ? StationPermission.LOGIN : StationPermission.USER;
+        stationMemberRepository.grantPermission(member.id(), permission(role).id());
+        tally.created++;
+
+        if (assignGroup(setup.groups(), stationId, member.id(), mapped.group(), line, tally.warnings)) {
+            tally.groupsAssigned++;
+        }
+        tally.profileFieldsSet += storeAnswers(member.id(), mapped, setup.fields(), line, tally.warnings);
+        LocalDate joinDate = mapped.joinDate();
+        if (joinDate != null) stationMemberRepository.setJoinDate(member.id(), joinDate);
+        if (userType == StationUserType.MEMBER) linkContacts(setup, member, mapped, line, tally);
+    }
+
+    /**
+     * Writes the values of a row into a member already at the station.
+     *
+     * <p>The name and the address are left alone: the name is how the row found the member, and the address
+     * belongs to the member's account, which only they change. Answers and the join date are written where the
+     * member has none, or over the one they have when the import overwrites. A group is added, never taken away,
+     * and in the member import contacts are linked the way a new member's are. A former member gets their answers
+     * and nothing else: no group, no join date and no guardians for somebody who has left.
+     *
+     * <p>Answers go through the profile like any other change by the writer, so the change history records them
+     * and the locks the writer has to pass apply. Where the profile refuses them, the row's answers are left out
+     * with a warning and the rest of the row is still written.
+     */
+    private void update(
+            Setup setup, RichMember member, MemberPreview mapped, StationUserType userType, int line, Tally tally) {
+        var options = setup.options();
+        var entries = new ArrayList<FieldValueEntry>();
+        for (var cell : answeredCells(mapped, setup.fields()).entrySet()) {
+            ProfileField field = cell.getKey();
+            var answer = acceptedAnswer(field, cell.getValue());
+            if (answer.isEmpty()) {
+                tally.warnings.add(refusedCell(line, field, cell.getValue()));
+                continue;
+            }
+            String current = currentAnswer(member, field);
+            if (!options.overwrite() && !current.isEmpty()) continue;
+            JsonNode kept = QuestionValues.write(field.fieldType(), answer.get());
+            if (kept == null || QuestionValues.read(kept).equals(current)) continue;
+            entries.add(new FieldValueEntry(field.id(), kept.toString()));
+        }
+        if (!entries.isEmpty()) {
+            try {
+                var now = profileFieldService.setValues(member.id(), entries, options.author(), options.writer());
+                tally.profileFieldsSet += written(entries, now);
+            } catch (RefusalResponse refused) {
+                log.info("Import left out the answers of member {}: {}", member.id(), refused.getMessage());
+                tally.warnings.add("Zeile " + line + ": Die Werte für " + member.name()
+                        + " ließen sich nicht übernehmen (" + refused.refusal().code() + ")");
+            }
+        }
+
+        tally.updated++;
+        if (member.former()) return;
+
+        LocalDate joinDate = mapped.joinDate();
+        if (joinDate != null
+                && !joinDate.equals(member.joinDate())
+                && (options.overwrite() || member.joinDate() == null)) {
+            stationMemberRepository.setJoinDate(member.id(), joinDate);
+        }
+        boolean inGroup =
+                member.groups().stream().anyMatch(group -> group.name().equalsIgnoreCase(mapped.group()));
+        if (!inGroup
+                && assignGroup(setup.groups(), setup.stationId(), member.id(), mapped.group(), line, tally.warnings)) {
+            tally.groupsAssigned++;
+        }
+        if (userType == StationUserType.MEMBER) {
+            stationMemberRepository
+                    .findById(member.id())
+                    .ifPresent(row -> linkContacts(setup, row, mapped, line, tally));
+        }
+    }
+
+    /**
+     * How many of the answers sent now stand as sent. The profile leaves out an answer the writer may not give, so
+     * only those that landed count.
+     */
+    private static int written(List<FieldValueEntry> entries, List<ProfileFieldService.MergedValue> now) {
+        int written = 0;
+        for (var entry : entries) {
+            String sent = QuestionValues.read(entry.value());
+            boolean landed = now.stream()
+                    .anyMatch(value -> value.origin() == entry.origin()
+                            && value.fieldId() == entry.fieldId()
+                            && QuestionValues.read(value.value()).equals(sent));
+            if (landed) written++;
+        }
+        return written;
+    }
+
+    /** A member's answer to one question as plain text, empty where they gave none. */
+    private static String currentAnswer(RichMember member, ProfileField field) {
+        Object stored = member.profileValues().get(String.valueOf(field.id()));
+        return stored == null ? "" : QuestionValues.read(Json.MAPPER.valueToTree(stored));
+    }
+
+    private Permission permission(StationPermission permission) {
+        return stationMemberRepository.findPermissionByName(permission).orElseThrow();
+    }
+
+    /**
+     * Links the contacts a row names to a member as guardians: one already at the station by their address or, without
+     * one, by their name, otherwise a new guardian, never the same contact twice in one import.
+     */
+    private void linkContacts(Setup setup, StationMember member, MemberPreview mapped, int line, Tally tally) {
+        int stationId = setup.stationId();
+        if (mapped.contacts().isEmpty()) return;
+        var linked = stationMemberRepository.findManagers(member.id()).stream()
+                .map(StationMember::id)
+                .collect(Collectors.toSet());
+        for (var contact : mapped.contacts()) {
+            if (contact.name().isBlank()) continue;
+            String mgrKey = contact.name().toLowerCase() + "|" + contact.email().toLowerCase();
+            var manager = setup.managers().get(mgrKey);
+
+            if (manager == null) {
+                String mgrFirst = contact.firstName().isBlank() ? contact.name() : contact.firstName();
+                String mgrLast = contact.lastName().isBlank() ? mapped.lastName() : contact.lastName();
+                String mgrEmail = contact.email().trim();
+
+                if (!mgrEmail.isBlank()) {
+                    var mgrExisting = accountRepository.findByEmail(mgrEmail);
+                    if (mgrExisting.isPresent()) {
+                        var mgrMember = stationMemberRepository.findByStationAndAccount(
+                                stationId, mgrExisting.get().id());
+                        if (mgrMember.isPresent()) manager = mgrMember.get();
+                    }
+                }
+                if (manager == null) {
+                    manager = stationMemberRepository
+                            .findByStationAndName(stationId, mgrFirst, mgrLast)
+                            .orElse(null);
+                }
+
+                if (manager == null) {
+                    try {
+                        manager = inviteService.newMember(
+                                stationId,
+                                mgrEmail,
+                                mgrFirst,
+                                mgrLast,
+                                setup.options().setupMail(),
+                                null);
+                    } catch (AccountInviteService.EmailInUseException e) {
+                        tally.warnings.add("Zeile " + line + ": " + mgrEmail
+                                + " gehört bereits jemand anderem, Kontaktperson übersprungen");
+                        continue;
+                    }
+                    stationMemberRepository.setUserType(manager.id(), StationUserType.GUARDIAN);
+                    stationMemberRepository.grantPermission(
+                            manager.id(), permission(StationPermission.LOGIN).id());
+                    stationMemberRepository.grantPermission(
+                            manager.id(),
+                            permission(StationPermission.MEMBER_GUARDIAN).id());
+                    tally.managersCreated++;
+
+                    if (!contact.phone().isBlank()) {
+                        int mgrId = manager.id();
+                        setup.fields().stream()
+                                .filter(f -> f.name().equals("Mobilnummer"))
+                                .findFirst()
+                                .ifPresent(f -> storeAnswer(mgrId, f, contact.phone(), line, tally.warnings));
+                    }
+                }
+                setup.managers().put(mgrKey, manager);
+            }
+
+            if (!linked.add(manager.id())) continue;
+            stationMemberRepository.addManager(manager.id(), member.id());
+            Integer managedAccount = member.accountId();
+            if (managedAccount != null) eventBus.publish(StationAudienceChanged.ofAccount(managedAccount));
+            tally.managersLinked++;
+        }
     }
 
     /** The mappings by the target they fill, each target's columns in the order they are merged. */
@@ -597,39 +816,14 @@ public class MemberImportService {
     }
 
     /**
-     * Whether this row is about somebody the station already has, and what to call them if so.
-     *
-     * <p>The address decides where the row carries one, because that is the one thing about a person
-     * that is theirs alone. An account carrying it counts as here when it is a member of this station or
-     * when a member here has asked to link it; an account known only to other stations is somebody new
-     * to this one, who is taken in and asked to link. Where it carries none, the name decides, and only within this station:
-     * two people of that name here cannot be distinguished by anything in the row, and the same list
-     * imported twice should leave one of each rather than a second copy of everybody.
-     *
-     * <p>Trimmed and without regard to case on both sides, so a stray space in a spreadsheet does not
-     * read as a different person.
-     *
-     * <p>Contact persons are matched the same way, for the same reason: one with no address of their
-     * own is the one of that name here, or a list read twice leaves two of them.
-     *
-     * @param stationId the station being imported into
-     * @param mapped    the row as the mappings read it
-     * @param asked     the accounts members of this station have asked to link
-     * @return what to call the person already here, or empty where this row is new
+     * Whether an address belongs to somebody the station already has: an account that is a member here, or one a
+     * member here has asked to link. Asked again for every row created, since a row before it may have taken the
+     * address.
      */
-    private Optional<String> whoIsAlreadyHere(int stationId, MemberPreview mapped, Set<Integer> asked) {
-        if (!mapped.email().isBlank()) {
-            String email = mapped.email().trim();
-            var account = accountRepository.findByEmail(email);
-            if (account.isPresent() && isHere(stationId, account.get().id(), asked)) return Optional.of(email);
-        }
-        return stationMemberRepository
-                .findByStationAndName(stationId, mapped.firstName(), mapped.lastName())
-                .map(member ->
-                        NameParts.of(mapped.firstName(), mapped.lastName()).official());
-    }
-
-    private boolean isHere(int stationId, int accountId, Set<Integer> asked) {
+    private boolean addressIsHere(int stationId, String email, Set<Integer> asked) {
+        var account = accountRepository.findByEmail(email);
+        if (account.isEmpty()) return false;
+        int accountId = account.get().id();
         return asked.contains(accountId)
                 || stationMemberRepository
                         .findByStationAndAccount(stationId, accountId)
@@ -861,7 +1055,9 @@ public class MemberImportService {
             /** Where this came from in the file, so a reader can strike out that one row. */
             int row,
             /** Whether the reader has struck it out, in which case the import walks past it. */
-            boolean ignored) {
+            boolean ignored,
+            /** Where the row stands against the people already at the station, and what may be done with it. */
+            MemberImportRows.@Nullable RowMatch match) {
         public MemberPreview(
                 String firstName,
                 String lastName,
@@ -870,13 +1066,19 @@ public class MemberImportService {
                 @Nullable LocalDate joinDate,
                 Map<String, String> profileFields,
                 List<ContactPreview> contacts) {
-            this(firstName, lastName, email, group, joinDate, profileFields, contacts, -1, false);
+            this(firstName, lastName, email, group, joinDate, profileFields, contacts, -1, false, null);
         }
 
         /** The same row, given where it came from and whether it was struck out. */
         public MemberPreview at(int row, boolean ignored) {
             return new MemberPreview(
-                    firstName, lastName, email, group, joinDate, profileFields, contacts, row, ignored);
+                    firstName, lastName, email, group, joinDate, profileFields, contacts, row, ignored, match);
+        }
+
+        /** The same row, given where it stands against the people of the station. */
+        public MemberPreview matched(MemberImportRows.RowMatch match) {
+            return new MemberPreview(
+                    firstName, lastName, email, group, joinDate, profileFields, contacts, row, ignored, match);
         }
     }
 
@@ -895,6 +1097,8 @@ public class MemberImportService {
      */
     public record ImportResult(
             int membersCreated,
+            int membersUpdated,
+            int rowsSkipped,
             int managersCreated,
             int managersLinked,
             int groupsAssigned,
@@ -905,5 +1109,10 @@ public class MemberImportService {
      * Result of a team member import operation with counts and warnings.
      */
     public record TeamImportResult(
-            int membersCreated, int groupsAssigned, int profileFieldsSet, List<String> warnings) {}
+            int membersCreated,
+            int membersUpdated,
+            int rowsSkipped,
+            int groupsAssigned,
+            int profileFieldsSet,
+            List<String> warnings) {}
 }
