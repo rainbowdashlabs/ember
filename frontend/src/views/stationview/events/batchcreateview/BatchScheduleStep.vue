@@ -17,7 +17,10 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import type {BatchRow, EventFieldEntry} from '@/api/generated/schema'
 import {events} from '@/api'
-import {readCsvText} from '@/util/csvText'
+import {useTableFile} from '@/composables/useTableFile'
+import {SPREADSHEET_ACCEPT} from '@/util/tableFile'
+import SheetSelect from '@/components/csv/SheetSelect.vue'
+import Spinner from '@/components/feedback/Spinner.vue'
 import {describeFailure, type Failure} from '@/util/failure'
 import FileUploadButton from '@/components/button/FileUploadButton.vue'
 import CsvDateFormatSelect from '@/components/csv/CsvDateFormatSelect.vue'
@@ -133,10 +136,33 @@ async function generateScheduleDates() {
   }
 }
 
+const tableFile = useTableFile()
+const {sheetName, sheetNames, spreadsheet} = tableFile
+
+const reading = ref(false)
+
 async function handleCsvUpload(file: File) {
   csvFileName.value = file.name
+  csvEmpty.value = false
+  csvTable.value = {columns: [], lines: []}
+  reading.value = true
+  try {
+    await tableFile.load(file)
+  } catch (e) {
+    csvFileName.value = ''
+    emit('error', describeFailure(e, t))
+    return
+  } finally {
+    reading.value = false
+  }
+  readSheet()
+}
+
+tableFile.onSheetChange(readSheet)
+
+function readSheet() {
   csvProblems.value = []
-  const table = readCsvTable(await readCsvText(file))
+  const table = readCsvTable(tableFile.csv.value)
   csvEmpty.value = table.columns.length === 0 || table.lines.length === 0
   csvTable.value = csvEmpty.value ? {columns: [], lines: []} : table
   columnMapping.value = {}
@@ -239,7 +265,7 @@ function applyCsvToRows() {
 
     <template v-if="mode === 'csv'">
       <div class="flex items-center gap-4 flex-wrap">
-        <FileUploadButton accept=".csv,.txt" @select="handleCsvUpload">
+        <FileUploadButton :accept="`.csv,.txt,${SPREADSHEET_ACCEPT}`" :disabled="reading" @select="handleCsvUpload">
           {{ t('batchCreate.uploadCsv') }}
         </FileUploadButton>
         <span v-if="csvFileName" class="text-sm">
@@ -247,6 +273,9 @@ function applyCsvToRows() {
           {{ csvFileName }}
         </span>
       </div>
+
+      <Spinner v-if="reading"/>
+      <SheetSelect v-if="spreadsheet" v-model="sheetName" :sheets="sheetNames"/>
 
       <Alert v-if="csvEmpty" variant="error">{{ t('batchCreate.emptyFile') }}</Alert>
 

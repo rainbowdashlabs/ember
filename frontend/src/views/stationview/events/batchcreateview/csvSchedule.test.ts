@@ -44,6 +44,11 @@ describe('readCsvTable', () => {
     it('keeps the line number of the file for every line', () => {
         expect(readCsvTable('Datum\r\n\r\n01.01.2026\r\n').lines).toEqual([{line: 3, cells: ['01.01.2026']}])
     })
+
+    it('keeps a quoted cell holding the separator together, as a spreadsheet writes it', () => {
+        expect(readCsvTable('Datum;Titel;Ort\n01.01.2026;"Übung; Teil ""1""";Halle\n').lines)
+            .toEqual([{line: 2, cells: ['01.01.2026', 'Übung; Teil "1"', 'Halle']}])
+    })
 })
 
 describe('guessColumnMapping', () => {

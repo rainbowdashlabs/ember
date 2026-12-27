@@ -3,6 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {splitCsvLine} from '@/util/csvLine'
 import {
     StatementAction,
     type FinanceCsvMapping,
@@ -134,29 +135,6 @@ export function csvHeadings(text: string): CsvHeadings {
         }
     }
     return best.headings.length >= 2 ? best : {delimiter: ';', headings: []}
-}
-
-function splitCsvLine(line: string, delimiter: string): string[] {
-    const cells: string[] = []
-    let value = ''
-    let quoted = false
-    for (let at = 0; at < line.length; at++) {
-        const c = line[at]
-        if (quoted) {
-            if (c === '"' && line[at + 1] === '"') { value += '"'; at++ }
-            else if (c === '"') quoted = false
-            else value += c
-        } else if (c === '"') {
-            quoted = true
-        } else if (c === delimiter) {
-            cells.push(value)
-            value = ''
-        } else {
-            value += c
-        }
-    }
-    cells.push(value)
-    return cells
 }
 
 /**

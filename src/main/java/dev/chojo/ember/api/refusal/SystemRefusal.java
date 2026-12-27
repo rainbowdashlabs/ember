@@ -245,7 +245,25 @@ public enum SystemRefusal implements Refusal {
             58, HttpStatus.BAD_REQUEST, "The stations' share is a percentage from 0 to 100, so nothing was saved"),
 
     /** The instance statistics asked for over a window of time they are not kept for. */
-    STATISTICS_WINDOW_UNKNOWN(59, HttpStatus.BAD_REQUEST, "The statistics are not shown over that span of time");
+    STATISTICS_WINDOW_UNKNOWN(59, HttpStatus.BAD_REQUEST, "The statistics are not shown over that span of time"),
+
+    /** A spreadsheet to be read where the upload carried no file. */
+    SPREADSHEET_UPLOAD_MISSING_FILE(60, HttpStatus.BAD_REQUEST, Sentences.UPLOAD_MISSING_FILE),
+
+    /** A file to be read as a spreadsheet that is none of the kinds read. */
+    SPREADSHEET_KIND_NOT_TAKEN(
+            61, HttpStatus.BAD_REQUEST, "Only spreadsheets as xlsx, xls or ods are read, so the file was not read"),
+
+    /** A spreadsheet larger than one is read at. */
+    SPREADSHEET_TOO_LARGE(62, HttpStatus.BAD_REQUEST, "The spreadsheet is larger than 10 MB, so it was not read"),
+
+    /** A spreadsheet LibreOffice could not read, or one without a single filled cell. */
+    SPREADSHEET_NOT_READ(
+            63, HttpStatus.BAD_REQUEST, "The spreadsheet could not be read, or no sheet holds a filled cell"),
+
+    /** A spreadsheet whose sheets unfold into more cells than one is read to. */
+    SPREADSHEET_TOO_MUCH_CONTENT(
+            64, HttpStatus.BAD_REQUEST, "The spreadsheet holds more cells than are read at once, so it was not read");
 
     private final Definition definition;
 

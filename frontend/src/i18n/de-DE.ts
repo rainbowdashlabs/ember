@@ -9589,8 +9589,10 @@ export default {
         },
     },
     csvImport: {
-        uploadTitle: 'CSV-Datei hochladen',
+        uploadTitle: 'CSV-Datei oder Tabelle hochladen',
         chooseFile: 'Datei auswählen',
+        sheet: 'Tabellenblatt',
+        spreadsheetTooLarge: 'Die Tabelle ist zu groß. Maximale Größe: {size} MB.',
         separator: 'Trennzeichen',
         tab: 'Tab',
         rows: 'Zeilen',

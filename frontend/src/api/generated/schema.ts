@@ -87166,6 +87166,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/util/spreadsheet/sheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read every sheet of a spreadsheet as CSV */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": string;
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SpreadsheetResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/waiting-lists": {
         parameters: {
             query?: never;
@@ -103081,6 +103130,10 @@ export interface components {
             letter: string;
             term: string | null;
         };
+        SheetResponse: {
+            csv: string;
+            name: string;
+        };
         SheetTrueFalse: {
             correct: boolean;
             /**
@@ -103385,6 +103438,9 @@ export interface components {
         SpacerConfig: {
             /** Format: int32 */
             heightPx?: number;
+        };
+        SpreadsheetResponse: {
+            sheets: components["schemas"]["SheetResponse"][];
         };
         StagedCatalog: {
             catalog: components["schemas"]["CatalogTransfer"];
@@ -107477,6 +107533,7 @@ export type SheetOption = components['schemas']['SheetOption'];
 export type SheetOrdering = components['schemas']['SheetOrdering'];
 export type SheetPair = components['schemas']['SheetPair'];
 export type SheetPicture = components['schemas']['SheetPicture'];
+export type SheetResponse = components['schemas']['SheetResponse'];
 export type SheetTrueFalse = components['schemas']['SheetTrueFalse'];
 export type Side = components['schemas']['Side'];
 export type SidebarCounts = components['schemas']['SidebarCounts'];
@@ -107520,6 +107577,7 @@ export type SmtpEncryption = components['schemas']['SmtpEncryption'];
 export type SourceOccurrenceRequest = components['schemas']['SourceOccurrenceRequest'];
 export type SourceOccurrenceResponse = components['schemas']['SourceOccurrenceResponse'];
 export type SpacerConfig = components['schemas']['SpacerConfig'];
+export type SpreadsheetResponse = components['schemas']['SpreadsheetResponse'];
 export type StagedCatalog = components['schemas']['StagedCatalog'];
 export type StartConversationRequest = components['schemas']['StartConversationRequest'];
 export type StatementAction = components['schemas']['StatementAction'];

@@ -135,21 +135,21 @@ jobs:
         if: matrix.tools
         id: tools
         env:
-          PACKAGES: libreoffice-core libreoffice-impress libreoffice-writer pandoc webp qpdf
+          PACKAGES: libreoffice-core libreoffice-calc libreoffice-impress libreoffice-writer pandoc webp qpdf
         run: |
           resolve() {
             sudo apt-get update
             apt-cache policy $PACKAGES | sed -n 's/^  Candidate: //p' | grep -v '(none)' || true
           }
           versions=$(resolve)
-          if [ "$(printf '%s\n' "$versions" | grep -c .)" -ne 6 ]; then
+          if [ "$(printf '%s\n' "$versions" | grep -c .)" -ne 7 ]; then
             echo "::warning::The package lists hold no Ubuntu archive; adding it and trying again"
             codename=$(. /etc/os-release && echo "$VERSION_CODENAME")
             echo "deb http://archive.ubuntu.com/ubuntu $codename main universe" \
               | sudo tee /etc/apt/sources.list.d/ubuntu-archive-fallback.list
             versions=$(resolve)
           fi
-          if [ "$(printf '%s\n' "$versions" | grep -c .)" -eq 6 ]; then
+          if [ "$(printf '%s\n' "$versions" | grep -c .)" -eq 7 ]; then
             echo "key=$(printf '%s\n' "$versions" | tr ':~+' '---' | paste -sd-)" >> "$GITHUB_OUTPUT"
             echo "resolved=true" >> "$GITHUB_OUTPUT"
           else
@@ -168,7 +168,7 @@ jobs:
       - name: Install external tools
         if: matrix.tools
         env:
-          PACKAGES: libreoffice-core libreoffice-impress libreoffice-writer pandoc webp qpdf
+          PACKAGES: libreoffice-core libreoffice-calc libreoffice-impress libreoffice-writer pandoc webp qpdf
           RESOLVED: ${{ steps.tools.outputs.resolved }}
         run: |
           mkdir -p ~/tool-cache/apt

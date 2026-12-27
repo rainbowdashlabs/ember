@@ -20,6 +20,8 @@ import {
 import {createQuizCsvMapping, type ImportDraft} from '../csvimportview/quizCsvImport'
 import {NO_METADATA, isCatalogFile, toTransfer, usedCategories} from './catalogImport'
 import {describeFailure, type Failure} from '@/util/failure'
+import {useTableFile} from '@/composables/useTableFile'
+import {sheetAsFile, SPREADSHEET_SEPARATOR} from '@/util/tableFile'
 
 export type ImportStep = 'source' | 'mapping' | 'preview' | 'done'
 
@@ -78,6 +80,7 @@ export function useCatalogImport(catalogId: () => number | null) {
     const hasAiKey = ref(false)
     loadAiCredentials().then(credentials => hasAiKey.value = credentials.available).catch(() => {})
     const isSheet = computed(() => !!file.value && !isCatalogFile(file.value.name))
+    const table = useTableFile()
     const includedCount = computed(() => drafts.value.filter(draft => draft.included).length)
 
     async function loadCatalogName() {
@@ -101,11 +104,22 @@ export function useCatalogImport(catalogId: () => number | null) {
         failure.value = null
     }
 
-    function selectFile(picked: File) {
+    async function selectFile(picked: File) {
         file.value = picked
         forgetStaging()
         clear()
+        table.clear()
         problems.value = []
+        if (isCatalogFile(picked.name)) return
+        loading.value = true
+        try {
+            await table.load(picked)
+        } catch (cause) {
+            file.value = null
+            fail(cause)
+        } finally {
+            loading.value = false
+        }
     }
 
     function loadFromFile(transfer: CatalogTransfer) {
@@ -137,9 +151,12 @@ export function useCatalogImport(catalogId: () => number | null) {
                 step.value = 'preview'
                 return
             }
-            sheetText.value = await file.value.text()
-            headers.value = (await util.parseCsv(file.value, separator.value)).headers
-            mapping.value = {...createQuizCsvMapping(headers.value), separator: separator.value}
+            const spreadsheet = table.spreadsheet.value
+            const sheetSeparator = spreadsheet ? SPREADSHEET_SEPARATOR : separator.value
+            sheetText.value = spreadsheet ? table.csv.value : await file.value.text()
+            const sheetFile = spreadsheet ? sheetAsFile(file.value, sheetText.value) : file.value
+            headers.value = (await util.parseCsv(sheetFile, sheetSeparator)).headers
+            mapping.value = {...createQuizCsvMapping(headers.value), separator: sheetSeparator}
             step.value = 'mapping'
         } catch (cause) {
             fail(cause)
@@ -292,6 +309,9 @@ export function useCatalogImport(catalogId: () => number | null) {
         aiStatus,
         hasAiKey,
         isSheet,
+        spreadsheet: table.spreadsheet,
+        sheetNames: table.sheetNames,
+        sheetName: table.sheetName,
         includedCount,
         loadCatalogName,
         selectFile,

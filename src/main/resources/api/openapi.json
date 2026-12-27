@@ -69130,6 +69130,43 @@
         }
       }
     },
+    "/api/v1/util/spreadsheet/sheets" : {
+      "post" : {
+        "summary" : "Read every sheet of a spreadsheet as CSV",
+        "tags" : [ "Utilities" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SpreadsheetResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "string"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/waiting-lists" : {
       "post" : {
         "summary" : "Create waiting list",
@@ -113656,6 +113693,18 @@
         },
         "required" : [ "letter", "file", "term", "itemId" ]
       },
+      "SheetResponse" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "csv" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "csv" ]
+      },
       "SheetTrueFalse" : {
         "type" : "object",
         "properties" : {
@@ -114477,6 +114526,18 @@
             "format" : "int32"
           }
         }
+      },
+      "SpreadsheetResponse" : {
+        "type" : "object",
+        "properties" : {
+          "sheets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetResponse"
+            }
+          }
+        },
+        "required" : [ "sheets" ]
       },
       "StagedCatalog" : {
         "type" : "object",

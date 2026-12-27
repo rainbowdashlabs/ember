@@ -3293,7 +3293,9 @@ volumes:
             csvText: 'Eine CSV-Datei der DKB, einer Volksbank, einer Sparkasse oder der ING wird von allein erkannt. Bei '
                 + 'anderen Banken wählst du „Spalten selbst wählen“ und gibst an, welche Spalte den Buchungstag und den '
                 + 'Betrag enthält, und wenn vorhanden den Verwendungszweck, den Namen, die IBAN und die Referenz. Diese '
-                + 'Auswahl merkt sich das Konto für die nächste Datei.',
+                + 'Auswahl merkt sich das Konto für die nächste Datei. Statt einer CSV-Datei geht auch eine Tabelle aus '
+                + 'Excel oder LibreOffice (xlsx, xls oder ods); hat sie mehrere Blätter, wählst du das Blatt mit den '
+                + 'Buchungen aus.',
             knownText: 'Zeilen, die schon einmal eingelesen wurden, werden ausgelassen. Überschneiden sich zwei Dateien, '
                 + 'entsteht also nichts doppelt.',
             reviewTitle: 'Die Zeilen prüfen',
@@ -5198,7 +5200,7 @@ volumes:
             step2Text: 'Lege fest, wann die Termine stattfinden. Dafür gibt es drei Wege: einen Zeitplan, eine CSV-Datei oder eigene Termine.',
             waysTitle: 'Drei Wege zu den Terminen',
             waysSchedule: 'Zeitplan: Wähle ein Intervall wie wöchentlich, dazu einen Zeitraum und die Uhrzeit. Ember erzeugt dann alle Termine darin.',
-            waysCsv: 'CSV-Import: Eine CSV-Datei ist eine Tabelle, die du mit Excel oder Google Sheets speichern kannst. Klicke auf "CSV-Datei hochladen" und ordne die Spalten zu. Das Datumsformat erkennt Ember an allen Daten der Spalte, etwa 13/04/27 als 13. April. Passt es nicht, wählst du es selbst. Kann Ember eine Zeile nicht lesen, nennt es dir die Zeile.',
+            waysCsv: 'CSV-Import: Eine CSV-Datei ist eine Tabelle, die du mit Excel oder Google Sheets speichern kannst. Klicke auf "CSV-Datei hochladen" und ordne die Spalten zu. Das Datumsformat erkennt Ember an allen Daten der Spalte, etwa 13/04/27 als 13. April. Passt es nicht, wählst du es selbst. Kann Ember eine Zeile nicht lesen, zeigt es dir die Zeile an. Statt einer CSV-Datei kannst du auch eine Tabelle aus Excel oder LibreOffice (xlsx, xls oder ods) hochladen; hat sie mehrere Blätter, wählst du das Blatt aus.',
             waysManual: 'Eigene Termine: Trage jeden Termin selbst ein, mit Datum, Start- und Endzeit. Mit "Termin hinzufügen" kommt eine neue Zeile dazu, der Mülleimer entfernt eine.',
             manualExampleTitle: 'Beispiel: Eigene Termine',
             manualExampleName: 'Adventszauber Freitag 1',
@@ -6648,7 +6650,7 @@ volumes:
             formatTitle: 'Welche Dateien gehen?',
             formatJson: 'Eine Katalogdatei bringt Name, Beschreibung, Kategorien und Fragen schon mit. Name und Beschreibung kannst du vor dem Anlegen noch ändern. '
                 + 'Der Export eines Katalogs ist ein ZIP-Archiv, das auch die Bilder der Fragen enthält. Der Import nimmt dieses Archiv ebenso wie eine einfache JSON-Datei, aus dem Archiv kommen die Bilder mit.',
-            formatCsv: 'Eine Tabelle (.csv) enthält nur Fragen. Du gibst dem Katalog dann selbst einen Namen und ordnest im nächsten Schritt die Spalten zu.',
+            formatCsv: 'Eine Tabelle (.csv, .xlsx, .xls oder .ods) enthält nur Fragen. Du gibst dem Katalog dann selbst einen Namen und ordnest im nächsten Schritt die Spalten zu.',
             referenceTitle: 'Aufbau der Dateien',
             referenceText: 'Jedes Feld beider Formate, mit dem was es bedeutet und ob es Pflicht ist. Im Import selbst steht dieselbe Übersicht, dort mit einer Beispieldatei zum Herunterladen.',
             previewTitle: 'Vorschau vor dem Anlegen',
@@ -6664,7 +6666,7 @@ volumes:
             whatIsText: 'Mit dem Import kannst du viele Fragen auf einmal aus einer Tabellendatei oder einer Katalogdatei in diesen Katalog laden. Die Tabelle kannst du z.B. in Excel oder Google Sheets erstellen.',
             stepsTitle: 'So läuft der Import ab',
             step1Title: 'Datei auswählen',
-            step1Text: 'Eine Tabelle (.csv) oder eine Katalogdatei, also eine JSON-Datei oder ein ZIP-Archiv mit Bildern. Bei einer Tabelle stellst du hier auch das Spaltentrennzeichen ein, falls sie Semikolons statt Kommas verwendet.',
+            step1Text: 'Eine Tabelle (.csv, .xlsx, .xls oder .ods) oder eine Katalogdatei, also eine JSON-Datei oder ein ZIP-Archiv mit Bildern. Bei einer CSV-Datei stellst du hier auch das Spaltentrennzeichen ein, falls sie Semikolons statt Kommas verwendet. Hat eine Tabelle aus Excel oder LibreOffice mehrere Blätter, wählst du hier das Blatt aus.',
             step2Title: 'Spalten zuordnen',
             step2Text: 'Nur bei einer Tabelle: du legst fest, welche Spalte was bedeutet. Zugeordnet sein muss allein die Spalte mit den Fragen, alles andere ist freiwillig.',
             step3Title: 'Vorschau und Import',
@@ -7704,11 +7706,11 @@ volumes:
         },
         membersImport: {
             title: 'Mitglieder importieren',
-            subtitle: 'Viele Mitglieder auf einmal per CSV-Datei anlegen.',
+            subtitle: 'Viele Mitglieder auf einmal aus einer CSV-Datei oder Tabelle anlegen.',
             whatIs: 'Was ist der CSV-Import?',
             whatIsText: 'Mit dem CSV-Import kannst du viele Mitglieder gleichzeitig anlegen, anstatt jedes einzeln einzutragen. Du lädst eine Tabelle hoch und ordnest die Spalten den richtigen Feldern zu.',
             step1: 'Schritt 1: Datei hochladen',
-            step1Text: 'Lade eine CSV-Datei hoch (z.B. aus Excel exportiert). Wähle das passende Trennzeichen (Komma, Semikolon oder Tab).',
+            step1Text: 'Lade eine CSV-Datei oder direkt eine Tabelle aus Excel oder LibreOffice (xlsx, xls oder ods) hoch. Bei einer CSV-Datei wählst du das passende Trennzeichen (Komma, Semikolon oder Tab), bei einer Tabelle mit mehreren Blättern das Blatt.',
             step2: 'Schritt 2: Spalten zuordnen',
             step2Text: 'Ordne jede CSV-Spalte einem Zielfeld zu (z.B. „Spalte A" → „Vorname"). Nicht benötigte Spalten auf „Überspringen" setzen. '
                 + 'Eine Spalte mit dem Eintrittsdatum ordnest du „Beigetreten am“ zu. Ohne sie gilt der Tag des Imports. '
@@ -7733,7 +7735,7 @@ volumes:
         },
         membersImportTeam: {
             title: 'Teammitglieder importieren',
-            subtitle: 'Teammitglieder per CSV-Datei anlegen.',
+            subtitle: 'Teammitglieder aus einer CSV-Datei oder Tabelle anlegen.',
             whatIs: 'Was ist der Team-Import?',
             whatIsText: 'Wie der normale Import, aber speziell für Teammitglieder (Betreuer, Trainer). Importierte Personen erhalten automatisch die Team-Rolle.',
             groupsFitText: 'Nimmt eine Gruppe aus der Datei kein Team auf, wird die Person trotzdem angelegt, aber '

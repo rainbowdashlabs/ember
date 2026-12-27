@@ -16,6 +16,8 @@ import SelectInput from '@/components/input/select/SelectInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
+import SheetSelect from './SheetSelect.vue'
+import {SPREADSHEET_ACCEPT} from '@/util/tableFile'
 import {CsvImportSteps, type CsvImportController} from '@/composables/useCsvImport'
 
 const props = defineProps<{
@@ -27,7 +29,7 @@ const {t} = useI18n()
 const slots = useSlots()
 
 const importer = props.importer
-const {step, loading, failure, separator, fileName, lineCount, hasFile} = importer
+const {step, loading, failure, separator, fileName, lineCount, hasFile, spreadsheet, sheetNames, sheetName} = importer
 
 const separatorChoices = computed(() => [
   {label: ';', value: ';'},
@@ -36,6 +38,8 @@ const separatorChoices = computed(() => [
 ])
 
 const hasPreviewStep = computed(() => !!slots.preview)
+
+const accepted = computed(() => `${props.accept ?? '.csv,.tsv,.txt'},${SPREADSHEET_ACCEPT}`)
 
 function advanceFromMapping() {
   if (hasPreviewStep.value) importer.showPreview()
@@ -50,16 +54,17 @@ function advanceFromMapping() {
     <NeutralContainer v-if="step === CsvImportSteps.UPLOAD" class="space-y-4">
       <SubHeader>{{ t('csvImport.uploadTitle') }}</SubHeader>
       <div class="flex items-center gap-4 flex-wrap">
-        <FileUploadButton :accept="accept ?? '.csv,.tsv,.txt'" @select="importer.selectFile">
+        <FileUploadButton :accept="accepted" @select="importer.selectFile">
           {{ t('csvImport.chooseFile') }}
         </FileUploadButton>
-        <span v-if="fileName" class="text-sm">
+        <span v-if="fileName && hasFile" class="text-sm">
           <font-awesome-icon :icon="['fas', 'check']" class="text-success mr-1"/>
           {{ fileName }} ({{ lineCount }} {{ t('csvImport.rows') }})
         </span>
       </div>
       <div class="flex items-center gap-6 flex-wrap">
-        <div class="flex items-center gap-2">
+        <SheetSelect v-if="spreadsheet" v-model="sheetName" :sheets="sheetNames"/>
+        <div v-else class="flex items-center gap-2">
           <FieldLabel hint>{{ t('csvImport.separator') }}</FieldLabel>
           <SelectInput v-model="separator" class="w-24">
             <option v-for="option in separatorChoices" :key="option.label" :value="option.value">{{ option.label }}</option>

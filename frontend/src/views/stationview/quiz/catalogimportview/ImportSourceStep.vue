@@ -16,8 +16,11 @@ import SubHeader from '@/components/typography/SubHeader.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import AiAnswerOptions from '../csvimportview/AiAnswerOptions.vue'
 import CatalogFormatReference from './formatreference/CatalogFormatReference.vue'
+import SheetSelect from '@/components/csv/SheetSelect.vue'
+import {SPREADSHEET_ACCEPT} from '@/util/tableFile'
 
 const separator = defineModel<string>('separator', {required: true})
+const sheet = defineModel<string>('sheet', {required: true})
 const aiEnabled = defineModel<boolean>('aiEnabled', {required: true})
 const aiCount = defineModel<number>('aiCount', {required: true})
 const aiPrompt = defineModel<string>('aiPrompt', {required: true})
@@ -25,6 +28,8 @@ const aiPrompt = defineModel<string>('aiPrompt', {required: true})
 defineProps<{
   fileName: string
   isSheet: boolean
+  spreadsheet: boolean
+  sheets: string[]
   loading: boolean
   offerAi: boolean
 }>()
@@ -45,7 +50,7 @@ const showFormat = ref(false)
     <MutedText>{{ t('quiz.import.sourceHint') }}</MutedText>
 
     <div class="flex items-center gap-4 flex-wrap">
-      <FileUploadButton accept=".json,.zip,.csv,.tsv,.txt" @select="emit('select', $event)">
+      <FileUploadButton :accept="`.json,.zip,.csv,.tsv,.txt,${SPREADSHEET_ACCEPT}`" @select="emit('select', $event)">
         {{ t('csvImport.chooseFile') }}
       </FileUploadButton>
       <span v-if="fileName" class="text-sm">
@@ -54,7 +59,8 @@ const showFormat = ref(false)
       </span>
     </div>
 
-    <div v-if="isSheet" class="flex items-center gap-2">
+    <SheetSelect v-if="spreadsheet" v-model="sheet" :sheets="sheets"/>
+    <div v-else-if="isSheet" class="flex items-center gap-2">
       <FieldLabel hint>{{ t('csvImport.separator') }}</FieldLabel>
       <SelectInput v-model="separator" class="w-24">
         <option value=";">;</option>
