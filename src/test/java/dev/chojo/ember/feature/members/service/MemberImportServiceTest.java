@@ -6,6 +6,8 @@
 package dev.chojo.ember.feature.members.service;
 
 import dev.chojo.ember.api.auth.StationUserType;
+import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.api.refusal.SystemRefusal;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.service.AuthService;
 import dev.chojo.ember.feature.account.service.SetupMail;
@@ -119,6 +121,29 @@ class MemberImportServiceTest extends RepositoryTestBase {
         int accountId = stationMemberRepo.findById(onlyMember()).orElseThrow().accountId();
         assertTrue(accountRepo.findCredential(accountId).isEmpty(), "the import must not set a password nobody knows");
         verify(authService).sendPasswordSetup(accountId);
+    }
+
+    /**
+     * A sheet of a spreadsheet quotes every cell that holds the separator, and a list typed by hand may
+     * break a line inside a quoted cell. Both are one cell, not the start of the next one.
+     */
+    @Test
+    void aQuotedCellHoldingTheSeparatorOrALineBreakStaysOneCell() {
+        var parsed = service.parseCsv(
+                "Vorname;Name;Notiz\r\nHans;\"Müller; geb. Schulz\";\"erste\nzweite\"\r\nErika\r\n;;\r\n", ";");
+
+        assertEquals(List.of("Vorname", "Name", "Notiz"), parsed.headers());
+        assertEquals(
+                List.of(List.of("Hans", "Müller; geb. Schulz", "erste\nzweite"), List.of("Erika", "", "")),
+                parsed.rows());
+    }
+
+    @Test
+    void aQuoteThatNeverClosesIsRefused() {
+        assertEquals(
+                SystemRefusal.CSV_NOT_READ,
+                assertThrows(RefusalResponse.class, () -> service.parseCsv("Vorname\n\"Hans\n", ";"))
+                        .refusal());
     }
 
     /**

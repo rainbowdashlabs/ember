@@ -7,6 +7,7 @@ package dev.chojo.ember.feature.members.service;
 
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
+import dev.chojo.ember.api.refusal.SystemRefusal;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.event.events.StationAudienceChanged;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
@@ -25,6 +26,7 @@ import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.question.QuestionCheck;
 import dev.chojo.ember.feature.question.QuestionKind;
 import dev.chojo.ember.feature.question.QuestionValues;
+import dev.chojo.ember.util.CsvParser;
 import dev.chojo.ember.util.WrittenDay;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -33,6 +35,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 
+import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -87,20 +90,30 @@ public class MemberImportService {
     /**
      * Parses a CSV string into headers and rows using the specified separator.
      *
+     * <p>Quoted cells are read as CSV defines them, so a cell may hold the separator or a line break; a
+     * spreadsheet's sheet quotes every cell that does. Every row has as many cells as the heading, a short
+     * one filled with empty cells, so a column always finds its cell.
+     *
      * @param csv       the CSV content
-     * @param separator the column separator (defaults to ";")
+     * @param separator the column separator, of which only the first character counts (defaults to ";")
      * @return the parsed headers and data rows
      */
     public ParseResult parseCsv(String csv, String separator) {
-        String sep = separator != null && !separator.isBlank() ? separator : ";";
-        var lines = csv.split("\n");
-        if (lines.length < 1) return new ParseResult(List.of(), List.of());
-
-        var headers = parseLine(lines[0], sep);
+        char sep = separator != null && !separator.isEmpty() ? separator.charAt(0) : ';';
+        List<List<String>> records;
+        try {
+            records = CsvParser.records(csv, sep);
+        } catch (IOException e) {
+            throw SystemRefusal.CSV_NOT_READ.raise();
+        }
+        if (records.isEmpty()) return new ParseResult(List.of(), List.of());
+        var headers = records.getFirst();
         var rows = new ArrayList<List<String>>();
-        for (int i = 1; i < lines.length; i++) {
-            if (lines[i].isBlank()) continue;
-            rows.add(parseLine(lines[i], sep));
+        for (var record : records.subList(1, records.size())) {
+            if (record.stream().allMatch(String::isEmpty)) continue;
+            var row = new ArrayList<>(record);
+            while (row.size() < headers.size()) row.add("");
+            rows.add(row);
         }
         return new ParseResult(headers, rows);
     }
@@ -566,14 +579,6 @@ public class MemberImportService {
             }
         }
         return String.join(separator, parts);
-    }
-
-    private List<String> parseLine(String line, String sep) {
-        var result = new ArrayList<String>();
-        for (String col : line.split(Pattern.quote(sep), -1)) {
-            result.add(col.trim());
-        }
-        return result;
     }
 
     /** One row keyed by its headers, a repeated header numbered so it does not overwrite the first. */

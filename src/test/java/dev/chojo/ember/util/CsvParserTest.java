@@ -56,4 +56,17 @@ class CsvParserTest {
         assertTrue(parsed.headers().isEmpty());
         assertTrue(parsed.rows().isEmpty());
     }
+
+    @Test
+    void recordsKeepAnEmptyOrRepeatedHeadingAndQuotedCells() throws IOException {
+        var records = CsvParser.records(BOM + "Name;;Name\n\"Müller; Hans\";\"sagt \"\"hallo\"\"\nweiter\";x\n\n", ';');
+
+        assertEquals(
+                List.of(List.of("Name", "", "Name"), List.of("Müller; Hans", "sagt \"hallo\"\nweiter", "x")), records);
+    }
+
+    @Test
+    void recordsRefuseAQuoteThatNeverCloses() {
+        assertThrows(IOException.class, () -> CsvParser.records("Name\n\"Müller\n", ';'));
+    }
 }
