@@ -48178,6 +48178,118 @@
         }
       }
     },
+    "/api/v1/members/import-update" : {
+      "post" : {
+        "summary" : "Import values into existing members",
+        "tags" : [ "Member Import" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UpdateImportResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImportRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/import-update/fields" : {
+      "get" : {
+        "summary" : "What an import of values may write for the caller",
+        "tags" : [ "Member Import" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UpdateFields"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/import-update/preview" : {
+      "post" : {
+        "summary" : "Preview an import of values into existing members",
+        "tags" : [ "Member Import" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PreviewResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImportRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/members/import/parse" : {
       "post" : {
         "summary" : "Parse CSV and return headers + rows",
@@ -118783,6 +118895,50 @@
             "type" : "string"
           }
         }
+      },
+      "UpdateFields" : {
+        "type" : "object",
+        "properties" : {
+          "editsMembers" : {
+            "type" : "boolean"
+          },
+          "fieldIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        },
+        "required" : [ "editsMembers", "fieldIds" ]
+      },
+      "UpdateImportResult" : {
+        "type" : "object",
+        "properties" : {
+          "membersUpdated" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rowsSkipped" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "groupsAssigned" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "profileFieldsSet" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "warnings" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "membersUpdated", "rowsSkipped", "groupsAssigned", "profileFieldsSet", "warnings" ]
       },
       "UpdateKbCommentRequest" : {
         "type" : "object",

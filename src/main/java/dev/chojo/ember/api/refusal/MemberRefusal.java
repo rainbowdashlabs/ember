@@ -1095,7 +1095,17 @@ public enum MemberRefusal implements Refusal {
      * holds the line of the second one.
      */
     IMPORT_ROWS_ON_ONE_MEMBER(
-            290, HttpStatus.BAD_REQUEST, "Two rows of the import update the same member or invite the same person");
+            290, HttpStatus.BAD_REQUEST, "Two rows of the import update the same member or invite the same person"),
+
+    /** An import of values into existing members by somebody who writes no field of other members. */
+    IMPORT_NOTHING_WRITABLE(291, HttpStatus.FORBIDDEN, "You write no field of other members"),
+
+    /**
+     * An import of values into existing members maps a column to something the importer does not write: a field
+     * they only read or do not look after, an address or contacts, or the join date and group without the right to
+     * edit members. The detail holds the target.
+     */
+    IMPORT_TARGET_NOT_WRITABLE(292, HttpStatus.FORBIDDEN, "A column is mapped to something you do not write");
 
     private final Definition definition;
 

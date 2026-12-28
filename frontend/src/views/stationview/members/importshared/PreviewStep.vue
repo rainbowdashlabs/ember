@@ -38,6 +38,8 @@ const props = defineProps<{
   preview: PreviewResult
   title: string
   showContacts?: boolean
+  /** Whether the rows carry an address, which an import of values never reads. */
+  showEmail?: boolean
   /** What a question is called, since the rows carry its identifier rather than its name. */
   fieldLabel: (fieldId: string) => string
   drafts: RowDrafts
@@ -98,7 +100,7 @@ const updateOffered = computed(() => canUpdateOpen(props.preview.members, props.
       <template #head>
         <Th>{{ t('memberImport.name') }}</Th>
         <Th>{{ t('memberImport.match') }}</Th>
-        <Th>{{ t('memberImport.email') }}</Th>
+        <Th v-if="showEmail !== false">{{ t('memberImport.email') }}</Th>
         <Th>{{ t('memberImport.group') }}</Th>
         <Th v-if="showJoinDate">{{ t('memberImport.targetJoinDate') }}</Th>
         <Th>{{ t('memberImport.fields') }}</Th>
@@ -116,6 +118,7 @@ const updateOffered = computed(() => canUpdateOpen(props.preview.members, props.
           :overwrite="overwrite"
           :show-join-date="showJoinDate"
           :show-contacts="showContacts"
+          :show-email="showEmail !== false"
           :field-label="fieldLabel"
           @toggle="emit('toggleRow', member.row)"
           @decide="draft => emit('decide', member.row, draft)"

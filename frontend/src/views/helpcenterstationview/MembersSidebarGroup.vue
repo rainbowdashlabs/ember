@@ -30,6 +30,10 @@ const {t} = useI18n()
                    to="/helpcenter/org/members/import-team" @navigate="close">
         {{ t('sidebar.membersImportTeam') }}
       </SidebarLink>
+      <SidebarLink :icon="['fas', 'pen-to-square']" name="help-members-import-update"
+                   to="/helpcenter/org/members/import-update" @navigate="close">
+        {{ t('sidebar.membersImportValues') }}
+      </SidebarLink>
     </SidebarExpandableLink>
     <SidebarLink :icon="['fas', 'list']" name="help-members-list" to="/helpcenter/org/members/list"
                  @navigate="close">

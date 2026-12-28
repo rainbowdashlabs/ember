@@ -327,4 +327,6 @@ export default {
     'M-288': 'Für eine Zeile der Liste fehlt noch die Entscheidung, ob sie angelegt, übernommen oder übersprungen wird',
     'M-289': 'Diese Entscheidung passt nicht zu der Zeile, lade die Vorschau neu',
     'M-290': 'Zwei Zeilen der Liste übernehmen Werte in dasselbe Mitglied oder laden dieselbe Person ein',
+    'M-291': 'Du bearbeitest kein Feld anderer Mitglieder',
+    'M-292': 'Eine Spalte ist etwas zugeordnet, das du nicht bearbeitest',
 }

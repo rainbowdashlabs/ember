@@ -58979,6 +58979,158 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/members/import-update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import values into existing members */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ImportRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UpdateImportResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/members/import-update/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What an import of values may write for the caller */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UpdateFields"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/members/import-update/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview an import of values into existing members */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ImportRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PreviewResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/members/import/parse": {
         parameters: {
             query?: never;
@@ -104978,6 +105130,21 @@ export interface components {
         UpdateCommentRequest: {
             content?: string;
         };
+        UpdateFields: {
+            editsMembers: boolean;
+            fieldIds: number[];
+        };
+        UpdateImportResult: {
+            /** Format: int32 */
+            groupsAssigned: number;
+            /** Format: int32 */
+            membersUpdated: number;
+            /** Format: int32 */
+            profileFieldsSet: number;
+            /** Format: int32 */
+            rowsSkipped: number;
+            warnings: string[];
+        };
         UpdateKbCommentRequest: {
             content?: string;
         };
@@ -107852,6 +108019,8 @@ export type UpdateAccountRequest = components['schemas']['UpdateAccountRequest']
 export type UpdateAccountResponse = components['schemas']['UpdateAccountResponse'];
 export type UpdateBoardRequest = components['schemas']['UpdateBoardRequest'];
 export type UpdateCommentRequest = components['schemas']['UpdateCommentRequest'];
+export type UpdateFields = components['schemas']['UpdateFields'];
+export type UpdateImportResult = components['schemas']['UpdateImportResult'];
 export type UpdateKbCommentRequest = components['schemas']['UpdateKbCommentRequest'];
 export type UpdateNoteRequest = components['schemas']['UpdateNoteRequest'];
 export type UpdatePositionRequest = components['schemas']['UpdatePositionRequest'];

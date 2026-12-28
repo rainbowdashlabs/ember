@@ -10,6 +10,7 @@ import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.api.refusal.MemberRefusal;
+import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.api.refusal.SystemRefusal;
 import dev.chojo.ember.event.DomainEventBus;
@@ -71,6 +72,9 @@ import java.util.stream.Collectors;
 @Singleton
 public class MemberImportService {
     private static final Logger log = LoggerFactory.getLogger(MemberImportService.class);
+
+    /** The target of the columns an import of values puts the name to match together from. */
+    public static final String MATCH_NAME = "matchName";
 
     private final AccountRepository accountRepository;
     private final StationMemberRepository stationMemberRepository;
@@ -173,9 +177,21 @@ public class MemberImportService {
             List<ColumnMapping> mappings,
             List<Integer> ignored,
             @Nullable StationSession knownBy) {
+        return previewWith(stationId, csv, separator, dateFormat, mappings, ignored, knownBy, null);
+    }
+
+    private PreviewResult previewWith(
+            int stationId,
+            String csv,
+            String separator,
+            WrittenDay.Format dateFormat,
+            List<ColumnMapping> mappings,
+            List<Integer> ignored,
+            @Nullable StationSession knownBy,
+            @Nullable UpdateScope scope) {
         var struckOut = struckOut(ignored);
         var warnings = new ArrayList<String>();
-        var read = read(stationId, csv, separator, dateFormat, mappings, struckOut, knownBy, false, warnings);
+        var read = read(stationId, csv, separator, dateFormat, mappings, struckOut, knownBy, false, scope, warnings);
         for (var mapped : read.rows()) warnAboutRefusedCells(mapped, read.fields(), mapped.row() + 2, warnings);
 
         var members = new ArrayList<MemberPreview>();
@@ -260,6 +276,7 @@ public class MemberImportService {
             Set<Integer> struckOut,
             @Nullable StationSession knownBy,
             boolean invites,
+            @Nullable UpdateScope scope,
             List<String> warnings) {
         var parsed = parseCsv(csv, separator);
         var fields = valueFields(stationId);
@@ -274,7 +291,7 @@ public class MemberImportService {
             }
             rows.add(mapped.at(i, struckOut.contains(i)));
         }
-        var people = people(stationId);
+        var people = scope == null ? people(stationId) : peopleIn(stationId, scope);
         var matches = match(people, rows, struckOut, filledFieldIds(mappings), knownBy, invites, warnings);
         return new ReadRows(fields, rows, matches, people);
     }
@@ -300,6 +317,26 @@ public class MemberImportService {
         return new MemberImportRows(members, pending, address -> accountRepository
                 .findByEmail(address)
                 .isPresent());
+    }
+
+    /**
+     * The members an import of values may write into: every member for whoever edits members, otherwise those the
+     * importer's written fields are asked of. Nobody is matched by an address, since an import of values creates
+     * nobody and asks nobody.
+     *
+     * <p>Each carries no more than the importer reads on the member list: without the register no address, join
+     * date or former member, and only the answers the import may write. A row is matched among these members
+     * alone, so a namesake the importer cannot write into does not make it ambiguous.
+     */
+    private MemberImportRows peopleIn(int stationId, UpdateScope scope) {
+        var members = stationMemberRepository.findRichMembers(stationId, true).stream()
+                .filter(member ->
+                        scope.editsMembers() || !scope.writesOf(member.id()).isEmpty())
+                .filter(member -> scope.readsRegister() || !member.former())
+                .map(member -> scope.readsRegister() ? member : member.listedOnly())
+                .map(member -> member.withReadableValues(scope.writesOf(member.id())))
+                .toList();
+        return MemberImportRows.updatingOnly(members);
     }
 
     /** The questions a mapping fills, by id. */
@@ -377,7 +414,8 @@ public class MemberImportService {
             List<ColumnMapping> mappings,
             List<Integer> ignored,
             ImportOptions options) {
-        var tally = run(stationId, csv, separator, dateFormat, mappings, ignored, options, StationUserType.MEMBER);
+        var tally =
+                run(stationId, csv, separator, dateFormat, mappings, ignored, options, StationUserType.MEMBER, null);
         log.info(
                 "Member import completed: station={}, membersCreated={}, membersUpdated={}, membersInvited={}, "
                         + "rowsSkipped={}, "
@@ -427,7 +465,7 @@ public class MemberImportService {
             List<ColumnMapping> mappings,
             List<Integer> ignored,
             ImportOptions options) {
-        var tally = run(stationId, csv, separator, dateFormat, mappings, ignored, options, StationUserType.TEAM);
+        var tally = run(stationId, csv, separator, dateFormat, mappings, ignored, options, StationUserType.TEAM, null);
         log.info(
                 "Team member import completed: station={}, membersCreated={}, membersUpdated={}, membersInvited={}, "
                         + "rowsSkipped={}, "
@@ -448,6 +486,154 @@ public class MemberImportService {
                 tally.groupsAssigned,
                 tally.profileFieldsSet,
                 tally.warnings);
+    }
+
+    /**
+     * What an import of values into existing members may write, as the importer's rights decide it.
+     *
+     * @param editsMembers  whether the importer edits members, which opens the join date and the group to the import
+     * @param readsRegister whether the importer reads the register, and so the addresses, join dates and former
+     *                      members the preview shows
+     * @param fieldIds      the station's fields the importer writes of other members
+     * @param asked         the fields among those each member is asked, by member id; null where the importer writes
+     *                      every field of every member
+     */
+    public record UpdateScope(
+            boolean editsMembers,
+            boolean readsRegister,
+            Set<Integer> fieldIds,
+            @Nullable Map<Integer, Set<Integer>> asked) {
+
+        /**
+         * The fields the import writes of one member: those the importer writes that the member is asked.
+         *
+         * @param memberId the member
+         * @return the field ids, empty where the import may write nothing of them
+         */
+        public Set<Integer> writesOf(int memberId) {
+            if (asked == null) return fieldIds;
+            return asked.getOrDefault(memberId, Set.of()).stream()
+                    .filter(fieldIds::contains)
+                    .collect(Collectors.toUnmodifiableSet());
+        }
+
+        /** Whether the import has anything to write at all: a field, or the join date and group of an editor. */
+        private boolean writesAnything() {
+            return editsMembers || !fieldIds.isEmpty();
+        }
+    }
+
+    /**
+     * Previews an import of values into members already at the station: every row matched among the members the
+     * importer may write into, a row nobody fits skipped, and nobody outside the station looked up.
+     *
+     * @param stationId  the target station
+     * @param csv        the CSV content
+     * @param separator  the column separator
+     * @param dateFormat how the days in the file are written
+     * @param mappings   the column-to-field mappings, where {@code matchName} names the columns the name to match
+     *                   is put together from
+     * @param ignored    the rows the reader has struck out, by their place in the file
+     * @param scope      what the importer may write
+     * @return the preview with member entries and warnings
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse {@link MemberRefusal#IMPORT_NOTHING_WRITABLE} for an
+     *     importer who writes no field, {@link MemberRefusal#IMPORT_TARGET_NOT_WRITABLE} for a column mapped to
+     *     something they do not write
+     */
+    public PreviewResult previewUpdate(
+            int stationId,
+            String csv,
+            String separator,
+            WrittenDay.Format dateFormat,
+            List<ColumnMapping> mappings,
+            List<Integer> ignored,
+            UpdateScope scope) {
+        var values = valueMappings(mappings, scope);
+        return previewWith(stationId, csv, separator, dateFormat, values, ignored, null, scope);
+    }
+
+    /**
+     * Writes the values of a list into members already at the station, as decided per row in the preview. Nobody is
+     * created, invited or linked to a contact: the import writes the fields the importer writes that each member is
+     * asked, and for whoever edits members the join date and the group as well.
+     *
+     * @param stationId  the target station
+     * @param csv        the CSV content
+     * @param separator  the column separator
+     * @param dateFormat how the days in the file are written
+     * @param mappings   the column-to-field mappings, as for {@link #previewUpdate}
+     * @param ignored    the rows the reader struck out in the preview, by their place in the file
+     * @param options    the choices per row and how updates are written; nobody outside the station is looked up
+     * @param scope      what the importer may write
+     * @return what the import wrote
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse the refusals of {@link #previewUpdate} and of
+     *     {@link MemberImportRows#decide}, before anything is written
+     */
+    public UpdateImportResult importUpdate(
+            int stationId,
+            String csv,
+            String separator,
+            WrittenDay.Format dateFormat,
+            List<ColumnMapping> mappings,
+            List<Integer> ignored,
+            ImportOptions options,
+            UpdateScope scope) {
+        var values = valueMappings(mappings, scope);
+        var tally = run(stationId, csv, separator, dateFormat, values, ignored, options, StationUserType.MEMBER, scope);
+        log.info(
+                "Value import completed: station={}, membersUpdated={}, rowsSkipped={}, groupsAssigned={}, "
+                        + "profileFieldsSet={}, warnings={}",
+                stationId,
+                tally.updated,
+                tally.skipped,
+                tally.groupsAssigned,
+                tally.profileFieldsSet,
+                tally.warnings.size());
+        return new UpdateImportResult(
+                tally.updated, tally.skipped, tally.groupsAssigned, tally.profileFieldsSet, tally.warnings);
+    }
+
+    /**
+     * The mappings of an import of values, checked against what the importer writes: the name to match, put
+     * together from the {@code matchName} columns or from first and last name, the fields they write, and the join
+     * date and group for whoever edits members. Nothing else, so no address, contact or field they only read.
+     */
+    private static List<ColumnMapping> valueMappings(List<ColumnMapping> mappings, UpdateScope scope) {
+        if (!scope.writesAnything()) throw MemberRefusal.IMPORT_NOTHING_WRITABLE.raise();
+        var checked = new ArrayList<ColumnMapping>();
+        for (ColumnMapping mapping : mappings) {
+            String target = mapping.target();
+            if (!writable(target, scope)) {
+                throw MemberRefusal.IMPORT_TARGET_NOT_WRITABLE.raise(RefusalDetail.text(mapping.csvColumn()));
+            }
+            checked.add(
+                    MATCH_NAME.equals(target)
+                            ? new ColumnMapping(
+                                    mapping.csvColumn(),
+                                    "firstName",
+                                    mapping.mergeOrder(),
+                                    mapping.mergeSeparator(),
+                                    mapping.valueMap(),
+                                    mapping.splitChar(),
+                                    mapping.splitIndex())
+                            : mapping);
+        }
+        return checked;
+    }
+
+    private static boolean writable(String target, UpdateScope scope) {
+        return switch (target) {
+            case "skip", MATCH_NAME, "firstName", "lastName" -> true;
+            case "joinDate", "group" -> scope.editsMembers();
+            default -> {
+                if (!target.startsWith("field:")) yield false;
+                try {
+                    yield scope.fieldIds().contains(Integer.parseInt(target.substring(6)));
+                } catch (NumberFormatException e) {
+                    yield false;
+                }
+            }
+        };
     }
 
     /** What an import did, counted as it goes. */
@@ -476,7 +662,8 @@ public class MemberImportService {
             List<ColumnMapping> mappings,
             List<Integer> ignored,
             ImportOptions options,
-            StationUserType userType) {
+            StationUserType userType,
+            @Nullable UpdateScope scope) {
         var struckOut = struckOut(ignored);
         var tally = new Tally();
         boolean invites =
@@ -490,6 +677,7 @@ public class MemberImportService {
                 struckOut,
                 options.knownBy(),
                 invites,
+                scope,
                 new ArrayList<>());
         var decisions = read.people().decide(read.rows(), read.matches(), struckOut, options.choices());
         var invitable = invitable(read.rows(), decisions, options.knownBy());
@@ -499,7 +687,8 @@ public class MemberImportService {
                 new ArrayList<>(memberGroupRepository.findByStation(stationId)),
                 askedAccounts(stationId),
                 new HashMap<>(),
-                options);
+                options,
+                scope);
 
         for (int i = 0; i < read.rows().size(); i++) {
             var mapped = read.rows().get(i);
@@ -529,6 +718,7 @@ public class MemberImportService {
      * @param asked     the accounts members of the station have asked to link, growing as rows ask more
      * @param managers  the contacts already found or created, by name and address
      * @param options   the choices per row and how updates are written
+     * @param scope     what an import of values may write, or null for the member and team import
      */
     private record Setup(
             int stationId,
@@ -536,7 +726,8 @@ public class MemberImportService {
             List<MemberGroup> groups,
             Set<Integer> asked,
             Map<String, StationMember> managers,
-            ImportOptions options) {}
+            ImportOptions options,
+            @Nullable UpdateScope scope) {}
 
     /**
      * The known people the rows invite, each checked again the way an invitation by name is before anything of the
@@ -667,9 +858,12 @@ public class MemberImportService {
     private void update(
             Setup setup, RichMember member, MemberPreview mapped, StationUserType userType, int line, Tally tally) {
         var options = setup.options();
+        var scope = setup.scope();
+        var writes = scope == null ? null : scope.writesOf(member.id());
         var entries = new ArrayList<FieldValueEntry>();
         for (var cell : answeredCells(mapped, setup.fields()).entrySet()) {
             ProfileField field = cell.getKey();
+            if (writes != null && !writes.contains(field.id())) continue;
             var answer = acceptedAnswer(field, cell.getValue());
             if (answer.isEmpty()) {
                 tally.warnings.add(refusedCell(line, field, cell.getValue()));
@@ -681,10 +875,13 @@ public class MemberImportService {
             if (kept == null || QuestionValues.read(kept).equals(current)) continue;
             entries.add(new FieldValueEntry(field.id(), kept.toString()));
         }
+        boolean changed = false;
         if (!entries.isEmpty()) {
             try {
                 var now = profileFieldService.setValues(member.id(), entries, options.author(), options.writer());
-                tally.profileFieldsSet += written(entries, now);
+                int landed = written(entries, now);
+                tally.profileFieldsSet += landed;
+                changed = landed > 0;
             } catch (RefusalResponse refused) {
                 log.info("Import left out the answers of member {}: {}", member.id(), refused.getMessage());
                 tally.warnings.add("Zeile " + line + ": Die Werte für " + member.name()
@@ -692,26 +889,42 @@ public class MemberImportService {
             }
         }
 
-        tally.updated++;
-        if (member.former()) return;
+        if (!member.former() && (scope == null || scope.editsMembers())) {
+            changed |= updateMembership(setup, member, mapped, line, tally);
+        }
+        if (scope == null || changed) tally.updated++;
+        else tally.skipped++;
+        if (member.former() || scope != null) return;
+        if (userType == StationUserType.MEMBER) {
+            stationMemberRepository
+                    .findById(member.id())
+                    .ifPresent(row -> linkContacts(setup, row, mapped, line, tally));
+        }
+    }
 
+    /**
+     * Writes the join date and the group a row gives an existing member, the date only where the member has none or
+     * the import overwrites.
+     *
+     * @return whether either changed
+     */
+    private boolean updateMembership(Setup setup, RichMember member, MemberPreview mapped, int line, Tally tally) {
+        boolean changed = false;
         LocalDate joinDate = mapped.joinDate();
         if (joinDate != null
                 && !joinDate.equals(member.joinDate())
-                && (options.overwrite() || member.joinDate() == null)) {
+                && (setup.options().overwrite() || member.joinDate() == null)) {
             stationMemberRepository.setJoinDate(member.id(), joinDate);
+            changed = true;
         }
         boolean inGroup =
                 member.groups().stream().anyMatch(group -> group.name().equalsIgnoreCase(mapped.group()));
         if (!inGroup
                 && assignGroup(setup.groups(), setup.stationId(), member.id(), mapped.group(), line, tally.warnings)) {
             tally.groupsAssigned++;
+            changed = true;
         }
-        if (userType == StationUserType.MEMBER) {
-            stationMemberRepository
-                    .findById(member.id())
-                    .ifPresent(row -> linkContacts(setup, row, mapped, line, tally));
-        }
+        return changed;
     }
 
     /**
@@ -1284,6 +1497,18 @@ public class MemberImportService {
             int groupsAssigned,
             int profileFieldsSet,
             List<String> warnings) {}
+
+    /**
+     * Result of an import of values into existing members.
+     *
+     * @param membersUpdated   the members written into
+     * @param rowsSkipped      the rows left alone
+     * @param groupsAssigned   the groups members were added to
+     * @param profileFieldsSet the answers written
+     * @param warnings         what the import points out about single rows
+     */
+    public record UpdateImportResult(
+            int membersUpdated, int rowsSkipped, int groupsAssigned, int profileFieldsSet, List<String> warnings) {}
 
     /**
      * Result of a team member import operation with counts and warnings.

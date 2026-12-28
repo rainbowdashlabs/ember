@@ -65,6 +65,7 @@ public final class MemberImportRows {
     private final Map<Integer, String> pendingAddresses;
     private final Predicate<String> knownAddress;
     private final MemberNameMatcher matcher;
+    private final boolean updateOnly;
 
     /**
      * The rows of one list, matched against one station.
@@ -76,6 +77,27 @@ public final class MemberImportRows {
      */
     public MemberImportRows(
             List<RichMember> members, Map<Integer, String> pendingAddresses, Predicate<String> knownAddress) {
+        this(members, pendingAddresses, knownAddress, false);
+    }
+
+    /**
+     * The rows of one list, matched against one station, for an import that may create nobody: it only writes into
+     * members found, a row nobody fits is skipped, and since no account is created an address neither raises doubt
+     * about a name nor asks anybody.
+     *
+     * @param members the members the list may write into, former ones included
+     * @return the rows' engine
+     */
+    public static MemberImportRows updatingOnly(List<RichMember> members) {
+        return new MemberImportRows(members, Map.of(), _ -> false, true);
+    }
+
+    private MemberImportRows(
+            List<RichMember> members,
+            Map<Integer, String> pendingAddresses,
+            Predicate<String> knownAddress,
+            boolean updateOnly) {
+        this.updateOnly = updateOnly;
         this.pendingAddresses = Map.copyOf(pendingAddresses);
         this.knownAddress = knownAddress;
         this.byId = new HashMap<>();
@@ -384,11 +406,14 @@ public final class MemberImportRows {
         }
         RichMember member = candidates.getFirst();
         if (member.former()) return new Classified(RowState.FORMER, candidates, false);
-        boolean anAddress = !address.isEmpty() || addressOf(member) != null;
+        boolean anAddress = !updateOnly && (!address.isEmpty() || addressOf(member) != null);
         return new Classified(anAddress ? RowState.MAYBE_SAME : RowState.PRESENT, candidates, false);
     }
 
-    private static @Nullable RowAction defaultAction(Classified row) {
+    private @Nullable RowAction defaultAction(Classified row) {
+        if (updateOnly && (row.state() == RowState.NEW || row.state() == RowState.NEW_ACCOUNT_ASKED)) {
+            return RowAction.SKIP;
+        }
         return switch (row.state()) {
             case NEW, NEW_ACCOUNT_ASKED -> RowAction.CREATE;
             case PRESENT -> RowAction.UPDATE;
@@ -397,7 +422,15 @@ public final class MemberImportRows {
         };
     }
 
-    private static List<RowAction> actionsFor(Classified row) {
+    private List<RowAction> actionsFor(Classified row) {
+        var actions = possibleActions(row);
+        if (!updateOnly) return actions;
+        return actions.stream()
+                .filter(action -> action == RowAction.UPDATE || action == RowAction.SKIP)
+                .toList();
+    }
+
+    private static List<RowAction> possibleActions(Classified row) {
         if (row.byAddress()) return List.of(RowAction.UPDATE, RowAction.SKIP);
         return switch (row.state()) {
             case PRESENT, FORMER -> List.of(RowAction.UPDATE, RowAction.SKIP);

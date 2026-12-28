@@ -31,6 +31,7 @@ const props = defineProps<{
   overwrite: boolean
   showJoinDate: boolean
   showContacts?: boolean
+  showEmail: boolean
   fieldLabel: (fieldId: string) => string
 }>()
 
@@ -61,7 +62,7 @@ const target = computed(() => {
     <Td>
       <RowMatchInfo v-if="decides" :member="member" :draft="draft"/>
     </Td>
-    <Td class="text-xs">{{ member.email }}</Td>
+    <Td v-if="showEmail" class="text-xs">{{ member.email }}</Td>
     <Td>{{ member.group }}</Td>
     <Td v-if="showJoinDate" data-testid="preview-join-date">{{ member.joinDate ? formatDate(member.joinDate) : '' }}</Td>
     <Td class="text-xs">

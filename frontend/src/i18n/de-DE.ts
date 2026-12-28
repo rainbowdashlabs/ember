@@ -699,6 +699,7 @@ export default {
         discovery: 'Verzeichnis',
         membersImport: 'CSV Import',
         membersImportTeam: 'Team Import',
+        membersImportValues: 'Werte importieren',
         events: 'Termine',
         upcomingEvents: 'Termine',
         pendingRegistrations: 'Anmeldungen',
@@ -2080,6 +2081,10 @@ export default {
         'members-import-team': {
             title: 'Team importieren',
             subtitle: 'Ganzes Team aus Datei laden',
+        },
+        'members-import-update': {
+            title: 'Werte importieren',
+            subtitle: 'Werte aus einer Liste in bestehende Mitglieder übernehmen',
         },
         'waiting-list-create-entry': {
             title: 'Neuer Eintrag',
@@ -9626,6 +9631,7 @@ export default {
         targetEmail: 'E-Mail',
         targetGroup: 'Gruppe',
         targetJoinDate: 'Beigetreten am',
+        targetMatchName: 'Name zum Abgleich',
         groupMember: 'Mitglied',
         groupManager: 'Betreuer {n}',
         managerFirstName: 'Vorname',
@@ -9715,6 +9721,15 @@ export default {
         linkFromCreate: 'Importiere von CSV',
         modeMembers: 'Mitglieder mit Erziehungsberechtigten',
         modeMembersHint: 'Importiere Mitglieder mit optionalen Erziehungsberechtigtern (Eltern/Betreuer), Gruppen und Profilfeldern.',
+    },
+    valueImport: {
+        title: 'Werte in bestehende Mitglieder importieren',
+        mode: 'Bestehende Mitglieder ergänzen',
+        modeHint: 'Übernimm Werte aus einer Liste, z.B. Größen oder Abzeichen, in Mitglieder, die schon in der Organisation sind. Abgeglichen wird über den Namen, angelegt wird niemand.',
+        groupMember: 'Abgleich und Mitglied',
+        previewTitle: '{count} Zeilen erkannt',
+        listLink: 'Werte importieren',
+        nothingWritable: 'Du bearbeitest kein Feld anderer Mitglieder und kannst deshalb keine Werte importieren.',
     },
     teamImport: {
         title: 'Teammitglieder importieren',

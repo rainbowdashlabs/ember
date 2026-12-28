@@ -20,6 +20,7 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -187,6 +188,22 @@ public class FieldAccess {
      */
     public Set<Integer> caredFieldIdsAskedOf(FieldReader reader, int memberId, boolean writing) {
         return askedOf(memberId, caredFieldIds(reader, writing));
+    }
+
+    /**
+     * The fields the reader's groups look after that each member of the station is asked, for every member at once.
+     *
+     * @param reader  the reader
+     * @param writing whether only the fields looked after with editing count
+     * @return the field ids by member id, missing for a member asked none of them
+     */
+    public Map<Integer, Set<Integer>> caredFieldIdsByMember(FieldReader reader, boolean writing) {
+        var byMember = new HashMap<Integer, Set<Integer>>();
+        care.membersAskedOf(caredFieldIds(reader, writing))
+                .forEach((fieldId, members) ->
+                        members.forEach(memberId -> byMember.computeIfAbsent(memberId, id -> new HashSet<>())
+                                .add(fieldId)));
+        return byMember;
     }
 
     /**
