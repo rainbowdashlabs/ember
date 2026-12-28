@@ -129,7 +129,8 @@ jobs:
       # Some runners come up without the Ubuntu archive in their sources, so `apt-get update` reads
       # only Microsoft's repository and no package resolves. Such a runner tries the plain archive
       # once more, and failing that installs what the newest cache entry holds, by file rather than
-      # by name, which needs no package lists. It never saves, so a broken runner cannot write an
+      # by name, which needs no package lists, plus any package the entry misses where a mirror still
+      # serves it. It never saves, so a broken runner cannot write an
       # entry under an empty key.
       - name: Work out which versions the tools resolve to
         if: matrix.tools
@@ -178,7 +179,8 @@ jobs:
               echo "::error::No package lists and no cached packages: the tools cannot be installed on this runner"
               exit 1
             fi
-            sudo apt-get install -y --no-install-recommends ~/tool-cache/apt/*.deb
+            sudo apt-get install -y --no-install-recommends ~/tool-cache/apt/*.deb $PACKAGES \
+              || sudo apt-get install -y --no-install-recommends ~/tool-cache/apt/*.deb
             exit 0
           fi
 
