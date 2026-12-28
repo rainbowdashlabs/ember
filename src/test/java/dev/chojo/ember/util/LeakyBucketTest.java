@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -31,6 +32,22 @@ class LeakyBucketTest {
         assertTrue(bucket.tryAcquire("k").isEmpty());
         assertTrue(bucket.tryAcquire("k").isEmpty());
         assertTrue(bucket.tryAcquire("k").isPresent(), "4th acquire must be rate-limited");
+    }
+
+    /** Asking how long a key would wait takes no token, and follows the refill. */
+    @Test
+    void askingTakesNoToken() {
+        var clock = new ControllableClock(Instant.parse("2026-06-12T10:00:00Z"));
+        var bucket = new LeakyBucket(1, 60, Duration.ofMinutes(10), clock);
+
+        assertTrue(bucket.waitFor("k").isEmpty(), "a key never seen is admitted");
+        assertTrue(bucket.waitFor("k").isEmpty());
+        assertTrue(bucket.tryAcquire("k").isEmpty(), "asking took nothing");
+        assertEquals(Optional.of(1L), bucket.waitFor("k"));
+
+        clock.advanceSeconds(1);
+        assertTrue(bucket.waitFor("k").isEmpty());
+        assertTrue(bucket.tryAcquire("k").isEmpty());
     }
 
     @Test

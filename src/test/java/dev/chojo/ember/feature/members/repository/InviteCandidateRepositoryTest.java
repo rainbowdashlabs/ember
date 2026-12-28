@@ -21,6 +21,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -305,5 +306,55 @@ class InviteCandidateRepositoryTest extends RepositoryTestBase {
                 candidates
                         .find(manager.id(), inviting.id(), List.of(surname), 2)
                         .size());
+    }
+
+    /**
+     * A list looks people up by any word of its names, folded the way the name matcher folds them, so an umlaut and
+     * its spelling with an e find each other; the reach stays the search's.
+     */
+    @Test
+    void aListLooksPeopleUpByAnyWordFoldedLikeTheMatcher() {
+        String stem = "Lisz" + System.nanoTime();
+        var umlaut = accountRepo.create("umlaut" + System.nanoTime() + "@test.com", "Jörg", stem + "ü");
+        var spelled = accountRepo.create("spelled" + System.nanoTime() + "@test.com", "Joerg", stem + "ue");
+        var stranger = accountRepo.create("stranger" + System.nanoTime() + "@test.com", "Jörg", stem + "u");
+        stationMemberRepo.create(home.id(), umlaut.id());
+        stationMemberRepo.create(home.id(), spelled.id());
+
+        var found = candidates.findHoldingAnyWord(manager.id(), inviting.id(), List.of(stem.toLowerCase() + "u"), 100);
+
+        var uids = found.stream().map(InviteCandidate::accountUid).toList();
+        assertTrue(uids.contains(umlaut.uid()));
+        assertTrue(uids.contains(spelled.uid()));
+        assertFalse(uids.contains(stranger.uid()), "somebody the manager shares nothing with is not found");
+        assertTrue(candidates
+                .findHoldingAnyWord(manager.id(), inviting.id(), List.of(), 100)
+                .isEmpty());
+    }
+
+    /**
+     * A list reaches the people the search reaches, through an association and by their own choice as well, and a
+     * word finds them only where it stands whole in the name.
+     */
+    @Test
+    void aListReachesAsTheSearchDoesAndOnlyByWholeWords() {
+        String stem = "Wort" + System.nanoTime();
+        var association = clusterRepo.create("Verband" + System.nanoTime(), null, home.id());
+        var neighbour = stationRepo.create("Nachbar" + System.nanoTime());
+        stationRepo.setCluster(home.id(), association.id());
+        stationRepo.setCluster(neighbour.id(), association.id());
+        var throughAssociation = accountRepo.create("assoc" + System.nanoTime() + "@test.com", "Ina", stem);
+        stationMemberRepo.create(neighbour.id(), throughAssociation.id());
+        var optedIn = accountRepo.create("opted" + System.nanoTime() + "@test.com", "Ole", stem);
+        preferences.setFindableByName(optedIn.id(), true);
+        var longer = accountRepo.create("longer" + System.nanoTime() + "@test.com", "Uwe", stem + "er");
+        stationMemberRepo.create(home.id(), longer.id());
+
+        var found = candidates.findHoldingAnyWord(manager.id(), inviting.id(), List.of(stem.toLowerCase()), 100);
+
+        var because = found.stream().collect(Collectors.toMap(InviteCandidate::accountUid, InviteCandidate::because));
+        assertEquals(FindableBecause.SHARED_ASSOCIATION, because.get(throughAssociation.uid()));
+        assertEquals(FindableBecause.OPTED_IN, because.get(optedIn.uid()));
+        assertFalse(because.containsKey(longer.uid()), "a word is not found inside a longer one");
     }
 }

@@ -326,5 +326,5 @@ export default {
     'M-287': 'Die Mitgliederliste des Verbands lässt sich nur nach Mitgliedstyp und den Feldern des Verbands filtern',
     'M-288': 'Für eine Zeile der Liste fehlt noch die Entscheidung, ob sie angelegt, übernommen oder übersprungen wird',
     'M-289': 'Diese Entscheidung passt nicht zu der Zeile, lade die Vorschau neu',
-    'M-290': 'Zwei Zeilen der Liste übernehmen Werte in dasselbe Mitglied',
+    'M-290': 'Zwei Zeilen der Liste übernehmen Werte in dasselbe Mitglied oder laden dieselbe Person ein',
 }

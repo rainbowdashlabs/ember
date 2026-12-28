@@ -91,6 +91,27 @@ public final class LeakyBucket {
         return admitted[0] ? Optional.empty() : Optional.of(retryAfterSeconds[0]);
     }
 
+    /**
+     * How long the key would have to wait for a token now, without taking one.
+     *
+     * @param key the key
+     * @return empty where {@link #tryAcquire} would admit the key now, otherwise the whole seconds until it would,
+     *     rounded up and at least one
+     */
+    public Optional<Long> waitFor(String key) {
+        Instant now = clock.instant();
+        var retryAfterSeconds = new long[] {0};
+        buckets.computeIfPresent(key, (_, bucket) -> {
+            bucket.refill(now, refillInterval, capacity);
+            if (bucket.tokens < 1.0) {
+                long millis = (long) Math.ceil((1.0 - bucket.tokens) * refillInterval.toMillis());
+                retryAfterSeconds[0] = Math.max(1L, (millis + 999) / 1000);
+            }
+            return bucket;
+        });
+        return retryAfterSeconds[0] == 0 ? Optional.empty() : Optional.of(retryAfterSeconds[0]);
+    }
+
     private void prune(Instant now) {
         var threshold = now.minus(pruneAfter);
         buckets.entrySet().removeIf(e -> e.getValue().lastRefill.isBefore(threshold));

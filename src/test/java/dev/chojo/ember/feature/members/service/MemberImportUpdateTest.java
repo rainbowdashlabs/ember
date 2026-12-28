@@ -5,11 +5,17 @@
  */
 package dev.chojo.ember.feature.members.service;
 
+import dev.chojo.ember.api.StationSession;
+import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
+import dev.chojo.ember.api.refusal.MemberRefusal;
+import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.service.AuthService;
 import dev.chojo.ember.feature.account.service.SetupMail;
+import dev.chojo.ember.feature.accountlink.entity.LinkAnswer;
+import dev.chojo.ember.feature.accountlink.entity.LinkOrigin;
 import dev.chojo.ember.feature.accountlink.repository.AccountLinkRepository;
 import dev.chojo.ember.feature.accountlink.service.TestAccountLinks;
 import dev.chojo.ember.feature.members.entity.ProfileAuthor;
@@ -17,6 +23,7 @@ import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
 import dev.chojo.ember.feature.members.entity.ProfileFieldScope;
 import dev.chojo.ember.feature.members.entity.ProfileWriter;
 import dev.chojo.ember.feature.members.entity.StationMember;
+import dev.chojo.ember.feature.members.repository.InviteCandidateRepository;
 import dev.chojo.ember.feature.members.service.MemberImportRows.RowAction;
 import dev.chojo.ember.feature.members.service.MemberImportRows.RowChoice;
 import dev.chojo.ember.feature.members.service.MemberImportRows.RowState;
@@ -33,10 +40,15 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,7 +56,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 
 /**
  * Reading a list in over the people a station already has.
@@ -73,6 +91,8 @@ class MemberImportUpdateTest extends RepositoryTestBase {
                         accountRepo, stationRepo, stationMemberRepo, newGroupMemberships(), mock(AuthService.class)),
                 new AccountLinkRepository(),
                 profileFieldService,
+                new InviteCandidateService(
+                        new InviteCandidateRepository(), new InviteCandidateRateLimiter(Clock.systemUTC())),
                 new DomainEventBus(Set.of()));
         station = stationRepo.create("ImportUpdateStation");
     }
@@ -97,7 +117,7 @@ class MemberImportUpdateTest extends RepositoryTestBase {
     }
 
     private static List<MemberPreview> preview(String csv, List<ColumnMapping> mappings) {
-        return service.preview(station.id(), csv, ";", WrittenDay.Format.AUTO, mappings, List.of())
+        return service.preview(station.id(), csv, ";", WrittenDay.Format.AUTO, mappings, List.of(), null)
                 .members();
     }
 
@@ -515,6 +535,394 @@ class MemberImportUpdateTest extends RepositoryTestBase {
             assertTrue(row.candidates().isEmpty());
         } finally {
             accountRepo.delete(account.id());
+        }
+    }
+
+    /** A station the importer belongs to, with a member of the given name there, for people outside to be known. */
+    private record Known(Station home, StationSession importer, StationMember person) {}
+
+    private static Known known(String first, String last) {
+        var home = stationRepo.create("ImportUpdateHome" + NAMES.incrementAndGet());
+        var importerAccount = accountRepo.create("importer" + System.nanoTime() + "@test.example", "Ida", "Import");
+        var importer = stationMemberRepo.create(station.id(), importerAccount.id());
+        stationMemberRepo.create(home.id(), importerAccount.id());
+        var personAccount = accountRepo.create("known" + System.nanoTime() + "@test.example", first, last);
+        var person = stationMemberRepo.create(home.id(), personAccount.id());
+        return new Known(home, StationSession.of(signedIn(importer, StationPermission.MEMBER_EDIT)), person);
+    }
+
+    private static List<MemberPreview> preview(String csv, List<ColumnMapping> mappings, StationSession by) {
+        return service.preview(station.id(), csv, ";", WrittenDay.Format.AUTO, mappings, List.of(), by)
+                .members();
+    }
+
+    private static ImportResult importRows(
+            String csv, List<ColumnMapping> mappings, List<RowChoice> choices, StationSession by) {
+        return service.importMembers(
+                station.id(),
+                csv,
+                ";",
+                WrittenDay.Format.AUTO,
+                mappings,
+                List.of(),
+                new MemberImportService.ImportOptions(
+                        choices,
+                        false,
+                        SetupMail.LATER,
+                        ProfileAuthor.member(by.member()),
+                        ProfileWriter.station(true, Set.of()),
+                        by));
+    }
+
+    private static void forget(Known known) {
+        var personAccount = known.person().accountId();
+        stationRepo.delete(known.home().id());
+        if (personAccount != null) accountRepo.delete(personAccount);
+    }
+
+    /**
+     * Somebody the importer shares a station with and who carries the whole name of a row nobody here fits is
+     * offered by name and through what they share, never by address, and is only invited when chosen; the member
+     * then waits for their link and carries the row's values.
+     */
+    @Test
+    void aKnownPersonIsOfferedAndInvitedWithTheRowsValues() {
+        int shoe = field("Schuhgröße");
+        var known = known("Anna", "Schmidt");
+        var mappings = List.of(map("Vorname", "firstName"), map("Name", "lastName"), map("Schuh", "field:" + shoe));
+        String csv = "Vorname;Name;Schuh\nAnna;Schmidt;38\n";
+        try {
+            var row = preview(csv, mappings, known.importer()).getFirst().match();
+            assertEquals(RowState.KNOWN, row.state());
+            assertNull(row.action(), "nobody is invited unasked");
+            assertTrue(row.actions().contains(RowAction.ASK_KNOWN));
+            var person = row.known().getFirst();
+            assertEquals("Anna Schmidt", person.name());
+            assertEquals(known.home().name(), person.through());
+            assertTrue(person.askable());
+
+            assertEquals(RowState.NEW, preview(csv, mappings).getFirst().match().state(), "nobody outside unasked");
+            assertEquals("M-288", refusalCode(() -> importRows(csv, mappings, List.of(), known.importer())));
+
+            var result =
+                    importRows(csv, mappings, List.of(new RowChoice(0, RowAction.ASK_KNOWN, null)), known.importer());
+
+            assertEquals(1, result.membersInvited());
+            assertEquals(0, result.membersCreated());
+            var waiting = stationMemberRepo.findByStation(station.id(), true).stream()
+                    .filter(member -> member.accountId() == null)
+                    .findFirst()
+                    .orElseThrow();
+            assertEquals("\"38\"", stored(waiting.id(), shoe));
+            var request = new AccountLinkRepository()
+                    .findLatestByStation(station.id())
+                    .get(waiting.id());
+            assertEquals(known.person().accountId(), request.accountId());
+
+            var again = preview(csv, mappings, known.importer()).getFirst().match();
+            assertEquals(RowState.MAYBE_SAME, again.state(), "the waiting member is here now");
+        } finally {
+            forget(known);
+        }
+    }
+
+    /** A part of a name finds nobody outside the station, so a list of fragments cannot list who is here. */
+    @Test
+    void aPartOfANameFindsNobodyOutside() {
+        var known = known("Anna", "Schmidt");
+        var mappings = List.of(map("Vorname", "firstName"), map("Name", "lastName"));
+        try {
+            var rows = preview("Vorname;Name\n;Schmidt\nA.;Schmidt\nAnna Maria;Schmidt\n", mappings, known.importer());
+
+            assertTrue(rows.stream().allMatch(row -> row.match().state() == RowState.NEW));
+            assertTrue(rows.stream().allMatch(row -> row.match().known().isEmpty()));
+        } finally {
+            forget(known);
+        }
+    }
+
+    /** Somebody invited by name within the last day cannot be asked again, and choosing to is refused. */
+    @Test
+    void somebodyInvitedLatelyCannotBeAskedAgain() {
+        var known = known("Ole", "Berg");
+        var mappings = List.of(map("Vorname", "firstName"), map("Name", "lastName"));
+        String csv = "Vorname;Name\nOle;Berg\n";
+        try {
+            importRows(csv, mappings, List.of(new RowChoice(0, RowAction.ASK_KNOWN, null)), known.importer());
+            for (var member : stationMemberRepo.findByStation(station.id(), true)) {
+                if (member.accountId() == null) stationMemberRepo.delete(member.id());
+            }
+
+            var row = preview(csv, mappings, known.importer()).getFirst().match();
+            assertEquals(RowState.KNOWN_NOT_ASKABLE, row.state());
+            assertFalse(row.known().getFirst().askable());
+            assertFalse(row.actions().contains(RowAction.ASK_KNOWN));
+            assertEquals(
+                    "M-289",
+                    refusalCode(() -> importRows(
+                            csv, mappings, List.of(new RowChoice(0, RowAction.ASK_KNOWN, null)), known.importer())));
+        } finally {
+            forget(known);
+        }
+    }
+
+    /** Two rows inviting the same person are refused, and a person not offered for a row cannot be named. */
+    @Test
+    void aKnownPersonIsInvitedOnceAndOnlyWhereOffered() {
+        var known = known("Mia", "Lang");
+        var mappings = List.of(map("Vorname", "firstName"), map("Name", "lastName"));
+        String twice = "Vorname;Name\nMia;Lang\nLang;Mia\n";
+        try {
+            var rows = preview(twice, mappings, known.importer());
+            assertEquals(RowState.KNOWN, rows.get(1).match().state());
+            UUID mia = rows.getFirst().match().known().getFirst().accountUid();
+
+            assertEquals(
+                    "M-290",
+                    refusalCode(() -> importRows(
+                            twice,
+                            mappings,
+                            List.of(
+                                    new RowChoice(0, RowAction.ASK_KNOWN, null, mia),
+                                    new RowChoice(1, RowAction.ASK_KNOWN, null, mia)),
+                            known.importer())));
+            assertEquals(
+                    "M-289",
+                    refusalCode(() -> importRows(
+                            "Vorname;Name\nLena;Fischer\n",
+                            mappings,
+                            List.of(new RowChoice(0, RowAction.ASK_KNOWN, null, mia)),
+                            known.importer())));
+        } finally {
+            forget(known);
+        }
+    }
+
+    /** Somebody who declined the station lately is shown but cannot be asked, and choosing to is refused. */
+    @Test
+    void somebodyWhoDeclinedLatelyCannotBeAsked() {
+        var known = known("Tim", "Kurz");
+        var mappings = List.of(map("Vorname", "firstName"), map("Name", "lastName"));
+        String csv = "Vorname;Name\nTim;Kurz\n";
+        var placeholder =
+                stationMemberRepo.createWithoutAccount(station.id(), "Platzhalter " + NAMES.incrementAndGet());
+        var links = new AccountLinkRepository();
+        var request = links.create(
+                station.id(),
+                placeholder.id(),
+                known.person().accountId(),
+                LinkOrigin.INVITE,
+                null,
+                null,
+                Instant.now().plus(1, ChronoUnit.DAYS));
+        links.answer(request.id(), LinkAnswer.DECLINED);
+        try {
+            var row = preview(csv, mappings, known.importer()).getFirst().match();
+            assertEquals(RowState.KNOWN_NOT_ASKABLE, row.state());
+            assertFalse(row.known().getFirst().askable());
+        } finally {
+            forget(known);
+        }
+    }
+
+    /**
+     * A search budget spent elsewhere leaves the preview with a warning, and refuses an import that invites with the
+     * limit, not with a choice that seems wrong.
+     */
+    @Test
+    void aSpentSearchBudgetWarnsInThePreviewAndRefusesTheInvitation() {
+        var limiter =
+                new InviteCandidateRateLimiter(Clock.fixed(Instant.parse("2026-12-01T12:00:00Z"), ZoneOffset.UTC));
+        var limited = new MemberImportService(
+                accountRepo,
+                stationMemberRepo,
+                memberGroupRepo,
+                newGroupMemberships(),
+                profileFieldRepo,
+                TestAccountLinks.inviteService(
+                        accountRepo, stationRepo, stationMemberRepo, newGroupMemberships(), mock(AuthService.class)),
+                new AccountLinkRepository(),
+                profileFieldService,
+                new InviteCandidateService(new InviteCandidateRepository(), limiter),
+                new DomainEventBus(Set.of()));
+        var known = known("Eva", "Rot");
+        var mappings = List.of(map("Vorname", "firstName"), map("Name", "lastName"));
+        String csv = "Vorname;Name\nEva;Rot\n";
+        try {
+            for (int i = 0; i < InviteCandidateRateLimiter.CAPACITY; i++)
+                limiter.trySearch(known.importer().accountId());
+
+            var preview = limited.preview(
+                    station.id(), csv, ";", WrittenDay.Format.AUTO, mappings, List.of(), known.importer());
+            assertEquals(RowState.NEW, preview.members().getFirst().match().state());
+            assertFalse(preview.warnings().isEmpty());
+
+            var refused = assertThrows(
+                    RefusalResponse.class,
+                    () -> limited.importMembers(
+                            station.id(),
+                            csv,
+                            ";",
+                            WrittenDay.Format.AUTO,
+                            mappings,
+                            List.of(),
+                            new MemberImportService.ImportOptions(
+                                    List.of(new RowChoice(0, RowAction.ASK_KNOWN, null)),
+                                    false,
+                                    SetupMail.LATER,
+                                    ProfileAuthor.member(known.importer().member()),
+                                    ProfileWriter.station(true, Set.of()),
+                                    known.importer())));
+            assertEquals(MemberRefusal.INVITE_SEARCHING_TOO_OFTEN, refused.refusal());
+        } finally {
+            forget(known);
+        }
+    }
+
+    /** A row with the address of an account elsewhere asks that account, whoever else carries its name. */
+    @Test
+    void anAddressOfAnAccountElsewhereDecidesOverAKnownName() {
+        var known = known("Udo", "Hahn");
+        var other = accountRepo.create("udo.other" + System.nanoTime() + "@other.example", "Udo", "Hahn");
+        try {
+            var row = preview("Vorname;Name;Mail\nUdo;Hahn;" + other.email() + "\n", NAME_AND_MAIL, known.importer())
+                    .getFirst()
+                    .match();
+
+            assertEquals(RowState.NEW_ACCOUNT_ASKED, row.state());
+            assertTrue(row.known().isEmpty());
+        } finally {
+            accountRepo.delete(other.id());
+            forget(known);
+        }
+    }
+
+    /** The team import invites known people too, as members of the team. */
+    @Test
+    void theTeamImportInvitesKnownPeopleIntoTheTeam() {
+        var known = known("Kai", "Wolf");
+        var mappings = List.of(map("Vorname", "firstName"), map("Name", "lastName"));
+        try {
+            var result = service.importTeamMembers(
+                    station.id(),
+                    "Vorname;Name\nKai;Wolf\n",
+                    ";",
+                    WrittenDay.Format.AUTO,
+                    mappings,
+                    List.of(),
+                    new MemberImportService.ImportOptions(
+                            List.of(new RowChoice(0, RowAction.ASK_KNOWN, null)),
+                            false,
+                            SetupMail.LATER,
+                            ProfileAuthor.member(known.importer().member()),
+                            ProfileWriter.station(true, Set.of()),
+                            known.importer()));
+
+            assertEquals(1, result.membersInvited());
+            var waiting = stationMemberRepo.findByStation(station.id(), true).stream()
+                    .filter(member -> member.accountId() == null)
+                    .findFirst()
+                    .orElseThrow();
+            assertEquals(StationUserType.TEAM, waiting.userType());
+        } finally {
+            forget(known);
+        }
+    }
+
+    /**
+     * A row asking a known person and an earlier row with that person's address leave one member waiting for them,
+     * not two.
+     */
+    @Test
+    void anAddressRowAndAKnownRowForOnePersonLeaveOneMember() {
+        var known = known("Pia", "Brand");
+        String address =
+                accountRepo.findById(known.person().accountId()).orElseThrow().email();
+        String csv = "Vorname;Name;Mail\nP.;Brand;" + address + "\nPia;Brand;\n";
+        try {
+            var rows = preview(csv, NAME_AND_MAIL, known.importer());
+            assertEquals(RowState.NEW_ACCOUNT_ASKED, rows.get(0).match().state());
+            assertEquals(RowState.KNOWN, rows.get(1).match().state());
+
+            var result = importRows(
+                    csv,
+                    NAME_AND_MAIL,
+                    List.of(new RowChoice(0, RowAction.CREATE, null), new RowChoice(1, RowAction.ASK_KNOWN, null)),
+                    known.importer());
+
+            assertEquals(1, result.membersCreated());
+            assertEquals(0, result.membersInvited());
+            assertFalse(result.warnings().isEmpty());
+            assertEquals(
+                    1,
+                    stationMemberRepo.findByStation(station.id(), true).stream()
+                            .filter(member -> member.accountId() == null)
+                            .count());
+        } finally {
+            forget(known);
+        }
+    }
+
+    /**
+     * Where one invitation of a file is refused at the import, the others are not counted either, so the people they
+     * name can still be asked once the file is put right; and the refusal names the row.
+     */
+    @Test
+    void aRefusedInvitationLeavesTheOthersUncounted() {
+        var limiter = new InviteCandidateRateLimiter(Clock.systemUTC());
+        var candidates = spy(new InviteCandidateService(new InviteCandidateRepository(), limiter));
+        var checking = new MemberImportService(
+                accountRepo,
+                stationMemberRepo,
+                memberGroupRepo,
+                newGroupMemberships(),
+                profileFieldRepo,
+                TestAccountLinks.inviteService(
+                        accountRepo, stationRepo, stationMemberRepo, newGroupMemberships(), mock(AuthService.class)),
+                new AccountLinkRepository(),
+                profileFieldService,
+                candidates,
+                new DomainEventBus(Set.of()));
+        var known = known("Rita", "Feld");
+        var secondAccount = accountRepo.create("known" + System.nanoTime() + "@test.example", "Bert", "Acker");
+        stationMemberRepo.create(known.home().id(), secondAccount.id());
+        var mappings = List.of(map("Vorname", "firstName"), map("Name", "lastName"));
+        String csv = "Vorname;Name\nRita;Feld\nBert;Acker\n";
+        try {
+            doThrow(MemberRefusal.INVITE_ACCOUNT_DECLINED_LATELY.raise())
+                    .when(candidates)
+                    .checkedInvitable(any(), eq(secondAccount.uid()));
+
+            var refused = assertThrows(
+                    RefusalResponse.class,
+                    () -> checking.importMembers(
+                            station.id(),
+                            csv,
+                            ";",
+                            WrittenDay.Format.AUTO,
+                            mappings,
+                            List.of(),
+                            new MemberImportService.ImportOptions(
+                                    List.of(
+                                            new RowChoice(0, RowAction.ASK_KNOWN, null),
+                                            new RowChoice(1, RowAction.ASK_KNOWN, null)),
+                                    false,
+                                    SetupMail.LATER,
+                                    ProfileAuthor.member(known.importer().member()),
+                                    ProfileWriter.station(true, Set.of()),
+                                    known.importer())));
+
+            assertEquals(MemberRefusal.INVITE_ACCOUNT_DECLINED_LATELY, refused.refusal());
+            assertEquals(
+                    RefusalDetail.count(3, RefusalDetail.CountUnit.LINE),
+                    refused.detail(),
+                    "the refusal names the line");
+            verify(candidates, never()).countInvitation(any(), any());
+            assertTrue(limiter.mayInvite(station.id(), known.person().accountId()));
+            assertEquals(1, count(), "nothing but the importer is here");
+        } finally {
+            forget(known);
+            accountRepo.delete(secondAccount.id());
         }
     }
 }

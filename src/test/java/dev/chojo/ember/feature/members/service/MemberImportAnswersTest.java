@@ -14,6 +14,7 @@ import dev.chojo.ember.feature.members.entity.ProfileAuthor;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
 import dev.chojo.ember.feature.members.entity.ProfileFieldScope;
 import dev.chojo.ember.feature.members.entity.ProfileWriter;
+import dev.chojo.ember.feature.members.repository.InviteCandidateRepository;
 import dev.chojo.ember.feature.members.service.MemberImportService.ColumnMapping;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.station.entity.Station;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -62,6 +64,8 @@ class MemberImportAnswersTest extends RepositoryTestBase {
                         accountRepo, stationRepo, stationMemberRepo, newGroupMemberships(), mock(AuthService.class)),
                 new AccountLinkRepository(),
                 profileFieldService,
+                new InviteCandidateService(
+                        new InviteCandidateRepository(), new InviteCandidateRateLimiter(Clock.systemUTC())),
                 new DomainEventBus(Set.of()));
         station = stationRepo.create("ImportAnswersStation");
     }
@@ -109,7 +113,7 @@ class MemberImportAnswersTest extends RepositoryTestBase {
         String csv = "Vorname;Name;Wert\nMax;Muster;" + cell + "\n";
         var mappings =
                 List.of(map("Vorname", "firstName"), map("Name", "lastName"), map("Wert", "field:" + field.id()));
-        var preview = service.preview(station.id(), csv, ";", WrittenDay.Format.AUTO, mappings, List.of());
+        var preview = service.preview(station.id(), csv, ";", WrittenDay.Format.AUTO, mappings, List.of(), null);
         var result = service.importMembers(
                 station.id(), csv, ";", WrittenDay.Format.AUTO, mappings, List.of(), options(SetupMail.SEND_NOW));
         int member = stationMemberRepo.findByStation(station.id()).getFirst().id();

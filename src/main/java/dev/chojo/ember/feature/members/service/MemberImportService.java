@@ -5,8 +5,11 @@
  */
 package dev.chojo.ember.feature.members.service;
 
+import dev.chojo.ember.api.RateLimits;
+import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
+import dev.chojo.ember.api.refusal.MemberRefusal;
 import dev.chojo.ember.api.refusal.RefusalResponse;
 import dev.chojo.ember.api.refusal.SystemRefusal;
 import dev.chojo.ember.event.DomainEventBus;
@@ -18,7 +21,9 @@ import dev.chojo.ember.feature.account.service.SetupMail;
 import dev.chojo.ember.feature.accountlink.entity.AccountLinkRequest;
 import dev.chojo.ember.feature.accountlink.repository.AccountLinkRepository;
 import dev.chojo.ember.feature.members.entity.FieldValueEntry;
+import dev.chojo.ember.feature.members.entity.InviteCandidate;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
+import dev.chojo.ember.feature.members.entity.NameParts;
 import dev.chojo.ember.feature.members.entity.Permission;
 import dev.chojo.ember.feature.members.entity.ProfileAuthor;
 import dev.chojo.ember.feature.members.entity.ProfileField;
@@ -55,6 +60,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -74,6 +80,7 @@ public class MemberImportService {
     private final StationMemberInviteService inviteService;
     private final AccountLinkRepository linkRepository;
     private final ProfileFieldService profileFieldService;
+    private final InviteCandidateService inviteCandidates;
 
     private final DomainEventBus eventBus;
 
@@ -87,6 +94,7 @@ public class MemberImportService {
             StationMemberInviteService inviteService,
             AccountLinkRepository linkRepository,
             ProfileFieldService profileFieldService,
+            InviteCandidateService inviteCandidates,
             DomainEventBus eventBus) {
         this.eventBus = eventBus;
         this.accountRepository = accountRepository;
@@ -97,6 +105,7 @@ public class MemberImportService {
         this.inviteService = inviteService;
         this.linkRepository = linkRepository;
         this.profileFieldService = profileFieldService;
+        this.inviteCandidates = inviteCandidates;
     }
 
     /**
@@ -151,6 +160,8 @@ public class MemberImportService {
      * @param dateFormat how the days in the file are written
      * @param mappings   the column-to-field mappings
      * @param ignored    the rows the reader has struck out, by their place in the file
+     * @param knownBy    the member manager whose reach decides which people outside the station a row nobody here
+     *                   fits is looked up among, or null to look up nobody outside
      * @return the preview with member entries and warnings
      * @see MemberImportRows
      */
@@ -160,10 +171,11 @@ public class MemberImportService {
             String separator,
             WrittenDay.Format dateFormat,
             List<ColumnMapping> mappings,
-            List<Integer> ignored) {
+            List<Integer> ignored,
+            @Nullable StationSession knownBy) {
         var struckOut = struckOut(ignored);
         var warnings = new ArrayList<String>();
-        var read = read(stationId, csv, separator, dateFormat, mappings, struckOut, warnings);
+        var read = read(stationId, csv, separator, dateFormat, mappings, struckOut, knownBy, false, warnings);
         for (var mapped : read.rows()) warnAboutRefusedCells(mapped, read.fields(), mapped.row() + 2, warnings);
 
         var members = new ArrayList<MemberPreview>();
@@ -187,6 +199,58 @@ public class MemberImportService {
             List<MemberImportRows.RowMatch> matches,
             MemberImportRows people) {}
 
+    /**
+     * Matches the rows, and where the manager's reach is given, looks the rows nobody here fits up among the people
+     * outside the station the manager may invite by name, by their whole name, and matches them again with those.
+     */
+    private List<MemberImportRows.RowMatch> match(
+            MemberImportRows people,
+            List<MemberPreview> rows,
+            Set<Integer> struckOut,
+            Set<String> fieldIds,
+            @Nullable StationSession knownBy,
+            boolean invites,
+            List<String> warnings) {
+        var matches = people.match(rows, struckOut, fieldIds, Map.of());
+        if (knownBy == null) return matches;
+        var newRows = new ArrayList<Integer>();
+        for (int i = 0; i < rows.size(); i++) {
+            if (matches.get(i).state() == MemberImportRows.RowState.NEW
+                    && !struckOut.contains(rows.get(i).row())) {
+                newRows.add(i);
+            }
+        }
+        if (newRows.isEmpty()) return matches;
+        var names = newRows.stream()
+                .map(i -> rows.get(i).firstName() + " " + rows.get(i).lastName())
+                .toList();
+        var lookup = inviteCandidates.byWholeName(knownBy, names);
+        if (lookup.retryAfter().isPresent()) {
+            if (invites) RateLimits.enforce(MemberRefusal.INVITE_SEARCHING_TOO_OFTEN, lookup.retryAfter());
+            warnings.add("Bekannte Personen aus anderen Organisationen ließen sich gerade nicht suchen, "
+                    + "lade die Vorschau gleich noch einmal");
+            return matches;
+        }
+        if (lookup.incomplete()) {
+            warnings.add("Die Liste trifft auf mehr bekannte Personen aus anderen Organisationen, als sich auf einmal "
+                    + "abgleichen lassen. Prüfe neu angelegte Zeilen, oder teile die Liste auf");
+        }
+        var known = new HashMap<Integer, List<MemberImportRows.KnownPerson>>();
+        lookup.found()
+                .forEach((at, candidates) -> known.put(
+                        newRows.get(at),
+                        candidates.stream()
+                                .map(candidate -> new MemberImportRows.KnownPerson(
+                                        candidate.accountUid(),
+                                        NameParts.of(candidate.firstName(), candidate.lastName())
+                                                .official(),
+                                        candidate.because(),
+                                        candidate.through(),
+                                        inviteCandidates.mayInviteNow(knownBy, candidate)))
+                                .toList()));
+        return people.match(rows, struckOut, fieldIds, known);
+    }
+
     private ReadRows read(
             int stationId,
             String csv,
@@ -194,6 +258,8 @@ public class MemberImportService {
             WrittenDay.Format dateFormat,
             List<ColumnMapping> mappings,
             Set<Integer> struckOut,
+            @Nullable StationSession knownBy,
+            boolean invites,
             List<String> warnings) {
         var parsed = parseCsv(csv, separator);
         var fields = valueFields(stationId);
@@ -209,7 +275,7 @@ public class MemberImportService {
             rows.add(mapped.at(i, struckOut.contains(i)));
         }
         var people = people(stationId);
-        var matches = people.match(rows, struckOut, filledFieldIds(mappings));
+        var matches = match(people, rows, struckOut, filledFieldIds(mappings), knownBy, invites, warnings);
         return new ReadRows(fields, rows, matches, people);
     }
 
@@ -262,13 +328,27 @@ public class MemberImportService {
      * @param setupMail whether the setup mails leave with the accounts or wait to be sent by hand
      * @param author    who the changes to existing members are recorded against
      * @param writer    who writes those changes, which decides the locks they pass
+     * @param knownBy   the member manager who may invite people outside the station by name for rows nobody here
+     *                  fits, and who invites them; null to look up nobody outside
      */
     public record ImportOptions(
             List<MemberImportRows.RowChoice> choices,
             boolean overwrite,
             SetupMail setupMail,
             ProfileAuthor author,
-            ProfileWriter writer) {}
+            ProfileWriter writer,
+            @Nullable StationSession knownBy) {
+
+        /** Options that look up nobody outside the station. */
+        public ImportOptions(
+                List<MemberImportRows.RowChoice> choices,
+                boolean overwrite,
+                SetupMail setupMail,
+                ProfileAuthor author,
+                ProfileWriter writer) {
+            this(choices, overwrite, setupMail, author, writer, null);
+        }
+    }
 
     /**
      * Imports members from CSV data: creates the rows chosen to be created, with accounts, roles, groups,
@@ -299,11 +379,13 @@ public class MemberImportService {
             ImportOptions options) {
         var tally = run(stationId, csv, separator, dateFormat, mappings, ignored, options, StationUserType.MEMBER);
         log.info(
-                "Member import completed: station={}, membersCreated={}, membersUpdated={}, rowsSkipped={}, "
+                "Member import completed: station={}, membersCreated={}, membersUpdated={}, membersInvited={}, "
+                        + "rowsSkipped={}, "
                         + "managersCreated={}, managersLinked={}, groupsAssigned={}, profileFieldsSet={}, warnings={}",
                 stationId,
                 tally.created,
                 tally.updated,
+                tally.invited,
                 tally.skipped,
                 tally.managersCreated,
                 tally.managersLinked,
@@ -313,6 +395,7 @@ public class MemberImportService {
         return new ImportResult(
                 tally.created,
                 tally.updated,
+                tally.invited,
                 tally.skipped,
                 tally.managersCreated,
                 tally.managersLinked,
@@ -346,11 +429,13 @@ public class MemberImportService {
             ImportOptions options) {
         var tally = run(stationId, csv, separator, dateFormat, mappings, ignored, options, StationUserType.TEAM);
         log.info(
-                "Team member import completed: station={}, membersCreated={}, membersUpdated={}, rowsSkipped={}, "
+                "Team member import completed: station={}, membersCreated={}, membersUpdated={}, membersInvited={}, "
+                        + "rowsSkipped={}, "
                         + "groupsAssigned={}, profileFieldsSet={}, warnings={}",
                 stationId,
                 tally.created,
                 tally.updated,
+                tally.invited,
                 tally.skipped,
                 tally.groupsAssigned,
                 tally.profileFieldsSet,
@@ -358,6 +443,7 @@ public class MemberImportService {
         return new TeamImportResult(
                 tally.created,
                 tally.updated,
+                tally.invited,
                 tally.skipped,
                 tally.groupsAssigned,
                 tally.profileFieldsSet,
@@ -369,6 +455,7 @@ public class MemberImportService {
         private final List<String> warnings = new ArrayList<>();
         private int created;
         private int updated;
+        private int invited;
         private int skipped;
         private int managersCreated;
         private int managersLinked;
@@ -392,8 +479,20 @@ public class MemberImportService {
             StationUserType userType) {
         var struckOut = struckOut(ignored);
         var tally = new Tally();
-        var read = read(stationId, csv, separator, dateFormat, mappings, struckOut, new ArrayList<>());
+        boolean invites =
+                options.choices().stream().anyMatch(choice -> choice.action() == MemberImportRows.RowAction.ASK_KNOWN);
+        var read = read(
+                stationId,
+                csv,
+                separator,
+                dateFormat,
+                mappings,
+                struckOut,
+                options.knownBy(),
+                invites,
+                new ArrayList<>());
         var decisions = read.people().decide(read.rows(), read.matches(), struckOut, options.choices());
+        var invitable = invitable(read.rows(), decisions, options.knownBy());
         var setup = new Setup(
                 stationId,
                 read.fields(),
@@ -410,6 +509,11 @@ public class MemberImportService {
                 case SKIP -> tally.skipped++;
                 case CREATE -> create(setup, mapped, userType, line, tally);
                 case UPDATE -> update(setup, Objects.requireNonNull(decision.member()), mapped, userType, line, tally);
+                case ASK_KNOWN -> {
+                    var candidate = Objects.requireNonNull(invitable.get(decision.account()));
+                    askKnown(
+                            setup, Objects.requireNonNull(options.knownBy()), candidate, mapped, userType, line, tally);
+                }
             }
         }
         eventBus.publish(StationAudienceChanged.at(stationId));
@@ -433,6 +537,71 @@ public class MemberImportService {
             Set<Integer> asked,
             Map<String, StationMember> managers,
             ImportOptions options) {}
+
+    /**
+     * The known people the rows invite, each checked again the way an invitation by name is before anything of the
+     * import is written: the manager may still find them, they are not here or asked meanwhile, did not decline
+     * lately and were not invited by name within the last day. Only once every one of them passes is each counted
+     * as an invitation, so a refusal leaves nobody waiting a day for an invitation that never left.
+     *
+     * @throws dev.chojo.ember.api.refusal.RefusalResponse the refusals of {@link InviteCandidateService#invitable},
+     *     with the row's line in the file
+     */
+    private Map<UUID, InviteCandidate> invitable(
+            List<MemberPreview> rows, List<MemberImportRows.Decision> decisions, @Nullable StationSession knownBy) {
+        var invitable = new LinkedHashMap<UUID, InviteCandidate>();
+        for (int i = 0; i < decisions.size(); i++) {
+            UUID account = decisions.get(i).account();
+            if (account == null) continue;
+            var line = MemberImportRows.line(rows.get(i).row());
+            if (knownBy == null) throw MemberRefusal.IMPORT_ROW_CHOICE_NOT_TAKEN.raise(line);
+            try {
+                invitable.put(account, inviteCandidates.checkedInvitable(knownBy, account));
+            } catch (RateLimits.TooManyRequestsException limited) {
+                throw limited;
+            } catch (RefusalResponse refused) {
+                throw refused.refusal().raise(line);
+            }
+        }
+        for (var candidate : invitable.values())
+            inviteCandidates.countInvitation(Objects.requireNonNull(knownBy), candidate);
+        return invitable;
+    }
+
+    /**
+     * Invites a known person for a row, the way an invitation by name does, and writes the row's values onto the
+     * member that waits for them to link their account. The row's name and address are not used: the member carries
+     * the account's name, and the account its own address. Declining removes the member and the values with it.
+     */
+    private void askKnown(
+            Setup setup,
+            StationSession knownBy,
+            InviteCandidate candidate,
+            MemberPreview mapped,
+            StationUserType userType,
+            int line,
+            Tally tally) {
+        boolean here = setup.asked().contains(candidate.accountId())
+                || stationMemberRepository
+                        .findByStationAndAccount(setup.stationId(), candidate.accountId())
+                        .isPresent();
+        if (here) {
+            tally.warnings.add("Zeile " + line + ": "
+                    + NameParts.of(candidate.firstName(), candidate.lastName()).official()
+                    + " ist durch eine andere Zeile bereits in der Organisation, übersprungen");
+            tally.skipped++;
+            return;
+        }
+        var provisioned = inviteService.inviteFound(
+                setup.stationId(),
+                candidate,
+                knownBy.member().id(),
+                setup.options().setupMail());
+        var member = stationMemberRepository.findById(provisioned.memberId()).orElseThrow();
+        setup.asked().add(candidate.accountId());
+        tally.invited++;
+        fill(setup, member, mapped, userType, line, tally);
+    }
 
     private void create(Setup setup, MemberPreview mapped, StationUserType userType, int line, Tally tally) {
         int stationId = setup.stationId();
@@ -458,10 +627,20 @@ public class MemberImportService {
             tally.skipped++;
             return;
         }
+        tally.created++;
+        fill(setup, member, mapped, userType, line, tally);
+    }
+
+    /**
+     * Sets up a member a row made: their type and the right it carries, the group, the answers and the join date of
+     * the row, and in the member import the row's contacts as guardians.
+     */
+    private void fill(
+            Setup setup, StationMember member, MemberPreview mapped, StationUserType userType, int line, Tally tally) {
+        int stationId = setup.stationId();
         stationMemberRepository.setUserType(member.id(), userType);
         var role = userType == StationUserType.TEAM ? StationPermission.LOGIN : StationPermission.USER;
         stationMemberRepository.grantPermission(member.id(), permission(role).id());
-        tally.created++;
 
         if (assignGroup(setup.groups(), stationId, member.id(), mapped.group(), line, tally.warnings)) {
             tally.groupsAssigned++;
@@ -1098,6 +1277,7 @@ public class MemberImportService {
     public record ImportResult(
             int membersCreated,
             int membersUpdated,
+            int membersInvited,
             int rowsSkipped,
             int managersCreated,
             int managersLinked,
@@ -1111,6 +1291,7 @@ public class MemberImportService {
     public record TeamImportResult(
             int membersCreated,
             int membersUpdated,
+            int membersInvited,
             int rowsSkipped,
             int groupsAssigned,
             int profileFieldsSet,

@@ -104,7 +104,8 @@ public class MemberImportRoutes implements Routes {
                 request.separator(),
                 WrittenDay.Format.of(request.dateFormat()),
                 request.mappings(),
-                request.ignoredRows()));
+                request.ignoredRows(),
+                session));
     }
 
     @OpenApi(
@@ -156,7 +157,8 @@ public class MemberImportRoutes implements Routes {
                 request.separator(),
                 WrittenDay.Format.of(request.dateFormat()),
                 request.mappings(),
-                request.ignoredRows()));
+                request.ignoredRows(),
+                session));
     }
 
     @OpenApi(
@@ -187,8 +189,9 @@ public class MemberImportRoutes implements Routes {
     }
 
     /**
-     * How the import writes beyond the file: the choices per row, and changes to existing members recorded against
-     * the importer, who writes as the member management the route requires.
+     * How the import writes beyond the file: the choices per row, changes to existing members recorded against the
+     * importer, who writes as the member management the route requires, and the importer's reach for people outside
+     * the station they may invite by name, which the same right opens to them.
      */
     private static MemberImportService.ImportOptions options(StationSession session, ImportRequest request) {
         var rows = request.rows();
@@ -197,7 +200,8 @@ public class MemberImportRoutes implements Routes {
                 Boolean.TRUE.equals(request.overwrite()),
                 SetupMail.of(request.sendSetupMail()),
                 ProfileAuthor.member(session.member()),
-                ProfileWriter.station(true, session.user().permissions()));
+                ProfileWriter.station(true, session.user().permissions()),
+                session);
     }
 
     public record CsvRequest(String csv, String separator) {}

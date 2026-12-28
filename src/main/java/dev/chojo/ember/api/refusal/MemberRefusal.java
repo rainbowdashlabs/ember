@@ -1090,8 +1090,12 @@ public enum MemberRefusal implements Refusal {
      */
     IMPORT_ROW_CHOICE_NOT_TAKEN(289, HttpStatus.BAD_REQUEST, "A row of the import does not take that choice"),
 
-    /** Two rows of a member list update the same member. The detail holds the line of the second one. */
-    IMPORT_ROWS_ON_ONE_MEMBER(290, HttpStatus.BAD_REQUEST, "Two rows of the import update the same member");
+    /**
+     * Two rows of a member list update the same member, or invite the same person known from elsewhere. The detail
+     * holds the line of the second one.
+     */
+    IMPORT_ROWS_ON_ONE_MEMBER(
+            290, HttpStatus.BAD_REQUEST, "Two rows of the import update the same member or invite the same person");
 
     private final Definition definition;
 

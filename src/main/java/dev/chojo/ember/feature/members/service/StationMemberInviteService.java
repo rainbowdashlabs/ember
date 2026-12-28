@@ -216,6 +216,20 @@ public class StationMemberInviteService {
      * @return the member, waiting for the link
      */
     public ProvisionedMember inviteFound(int stationId, InviteCandidate candidate, int invitedBy) {
+        return inviteFound(stationId, candidate, invitedBy, SetupMail.SEND_NOW);
+    }
+
+    /**
+     * As {@link #inviteFound(int, InviteCandidate, int)}, with the link request's mail sent now or held back, as an
+     * import holds back the mails of the people it reads in.
+     *
+     * @param stationId the station
+     * @param candidate the account as the manager found it
+     * @param invitedBy the member who invites
+     * @param mail      whether the link request's mail leaves now
+     * @return the member, waiting for the link
+     */
+    public ProvisionedMember inviteFound(int stationId, InviteCandidate candidate, int invitedBy, SetupMail mail) {
         var member = waitingMember(
                 stationId,
                 candidate.accountId(),
@@ -223,7 +237,7 @@ public class StationMemberInviteService {
                 candidate.lastName(),
                 LinkOrigin.NAME_INVITE,
                 invitedBy,
-                SetupMail.SEND_NOW);
+                mail);
         stationMemberRepository.setUserType(member.id(), StationUserType.MEMBER);
         return new ProvisionedMember(
                 member.id(),

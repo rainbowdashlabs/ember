@@ -95655,6 +95655,8 @@ export interface components {
             /** Format: int32 */
             membersCreated: number;
             /** Format: int32 */
+            membersInvited: number;
+            /** Format: int32 */
             membersUpdated: number;
             /** Format: int32 */
             profileFieldsSet: number;
@@ -96650,6 +96652,14 @@ export interface components {
             label?: string;
             /** Format: int32 */
             sortOrder?: number;
+        };
+        KnownPerson: {
+            /** Format: uuid */
+            accountUid: string;
+            askable: boolean;
+            because: components["schemas"]["FindableBecause"];
+            name: string;
+            through: string | null;
         };
         /** @enum {string} */
         LabelMode: "MARKERS" | "ZONES";
@@ -102043,8 +102053,10 @@ export interface components {
             intake: components["schemas"]["RosterIntake"];
         };
         /** @enum {string} */
-        RowAction: "CREATE" | "UPDATE" | "SKIP";
+        RowAction: "CREATE" | "UPDATE" | "ASK_KNOWN" | "SKIP";
         RowChoice: {
+            /** Format: uuid */
+            account?: string | null;
             action?: components["schemas"]["RowAction"];
             /** Format: uuid */
             member?: string | null;
@@ -102056,11 +102068,12 @@ export interface components {
             actions: components["schemas"]["RowAction"][];
             byAddress: boolean;
             candidates: components["schemas"]["MatchedMember"][];
+            known: components["schemas"]["KnownPerson"][];
             sameMemberRows: number[];
             state: components["schemas"]["RowState"];
         };
         /** @enum {string} */
-        RowState: "NEW" | "NEW_ACCOUNT_ASKED" | "PRESENT" | "MAYBE_SAME" | "POSSIBLE" | "FORMER";
+        RowState: "NEW" | "NEW_ACCOUNT_ASKED" | "KNOWN" | "KNOWN_NOT_ASKABLE" | "PRESENT" | "MAYBE_SAME" | "POSSIBLE" | "FORMER";
         RuleField: {
             fieldType: components["schemas"]["FieldType"];
             /** Format: int32 */
@@ -104288,6 +104301,8 @@ export interface components {
             groupsAssigned: number;
             /** Format: int32 */
             membersCreated: number;
+            /** Format: int32 */
+            membersInvited: number;
             /** Format: int32 */
             membersUpdated: number;
             /** Format: int32 */
@@ -106674,6 +106689,7 @@ export type KeepFeeRequest = components['schemas']['KeepFeeRequest'];
 export type KindOffer = components['schemas']['KindOffer'];
 export type KindOffers = components['schemas']['KindOffers'];
 export type KindRequest = components['schemas']['KindRequest'];
+export type KnownPerson = components['schemas']['KnownPerson'];
 export type LabelMode = components['schemas']['LabelMode'];
 export type LabelPlace = components['schemas']['LabelPlace'];
 export type LabelRequest = components['schemas']['LabelRequest'];
@@ -109576,6 +109592,7 @@ export const RosterIntake = {
 } as const;
 
 export const RowAction = {
+    ASK_KNOWN: "ASK_KNOWN",
     CREATE: "CREATE",
     SKIP: "SKIP",
     UPDATE: "UPDATE",
@@ -109583,6 +109600,8 @@ export const RowAction = {
 
 export const RowState = {
     FORMER: "FORMER",
+    KNOWN: "KNOWN",
+    KNOWN_NOT_ASKABLE: "KNOWN_NOT_ASKABLE",
     MAYBE_SAME: "MAYBE_SAME",
     NEW: "NEW",
     NEW_ACCOUNT_ASKED: "NEW_ACCOUNT_ASKED",

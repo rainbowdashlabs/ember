@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.members.service;
 import dev.chojo.ember.api.refusal.MemberRefusal;
 import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.feature.account.entity.Account;
+import dev.chojo.ember.feature.members.entity.FindableBecause;
 import dev.chojo.ember.feature.members.entity.RichMember;
 import dev.chojo.ember.feature.members.service.MemberImportService.MemberPreview;
 import dev.chojo.ember.feature.members.service.MemberNameMatcher.Candidate;
@@ -42,16 +43,18 @@ import java.util.function.Predicate;
  * station, former ones and those still waiting for their account link among them, with {@link MemberNameMatcher}:
  *
  * <ul>
- *   <li>nobody fits: the row is {@link RowState#NEW}, or {@link RowState#NEW_ACCOUNT_ASKED} where its address
- *       belongs to an account at another station, whose owner is asked to link it,
+ *   <li>nobody fits: the row is {@link RowState#NEW_ACCOUNT_ASKED} where its address belongs to an account at
+ *       another station, whose owner is asked to link it; otherwise {@link RowState#KNOWN} where a person the
+ *       importer may invite by name carries its whole name, {@link RowState#KNOWN_NOT_ASKABLE} where every such
+ *       person cannot be asked just now, and {@link RowState#NEW} where nobody does,
  *   <li>exactly one member has the whole name: the row is {@link RowState#PRESENT} where neither side holds an
  *       address, {@link RowState#MAYBE_SAME} where either holds one, since then the two differ or one is missing,
  *       and {@link RowState#FORMER} for a former member, who is not brought back by a list,
  *   <li>anything looser, or several members with the whole name: {@link RowState#POSSIBLE}.
  * </ul>
  *
- * <p>A row of the first kind is created and one already here is updated by default. A former member is skipped, and
- * a row that may or may not be somebody here has no default: the import refuses until it is decided. Two rows on
+ * <p>A new row is created and one already here is updated by default. A former member is skipped, and a row that
+ * may or may not be somebody here or somebody known has no default: the import refuses until it is decided. Two rows on
  * one member, or two new rows of one name and address, lose their default as well, so neither is applied before one
  * of them is changed or struck out.
  */
@@ -93,6 +96,8 @@ public final class MemberImportRows {
     public enum RowState {
         NEW,
         NEW_ACCOUNT_ASKED,
+        KNOWN,
+        KNOWN_NOT_ASKABLE,
         PRESENT,
         MAYBE_SAME,
         POSSIBLE,
@@ -103,8 +108,27 @@ public final class MemberImportRows {
     public enum RowAction {
         CREATE,
         UPDATE,
+        ASK_KNOWN,
         SKIP
     }
+
+    /**
+     * A person outside the station the importer may invite by name, who carries the whole name of a row. Their
+     * address is never shown, as in the search.
+     *
+     * @param accountUid their account
+     * @param name       their name
+     * @param because    how the importer may find them
+     * @param through    the station or association they share with the importer, if that is how
+     * @param askable    whether they can be invited now, which they cannot where they declined the station lately or
+     *                   were invited by name from it within the last day
+     */
+    public record KnownPerson(
+            UUID accountUid,
+            String name,
+            FindableBecause because,
+            @Nullable String through,
+            boolean askable) {}
 
     /**
      * A member a row may mean, as the preview shows them.
@@ -135,6 +159,8 @@ public final class MemberImportRows {
      * @param byAddress      whether its address decided the member, which then is the only one it may update
      * @param sameMemberRows the other rows, by their place in the file, that mean the same member or the same new
      *                       person, which is why this one waits for a choice
+     * @param known          the people outside the station who carry the row's whole name, for a row nobody here
+     *                       fits
      */
     public record RowMatch(
             RowState state,
@@ -142,27 +168,52 @@ public final class MemberImportRows {
             List<RowAction> actions,
             List<MatchedMember> candidates,
             boolean byAddress,
-            List<Integer> sameMemberRows) {}
+            List<Integer> sameMemberRows,
+            List<KnownPerson> known) {}
 
     /**
      * What was chosen for one row in the preview.
      *
      * @param row    the row, by its place in the file counted from the first row after the heading
      * @param action what to do with it
-     * @param member the member to update, or null to take the one the row matches
+     * @param member  the member to update, or null to take the one the row matches
+     * @param account the known person to invite, or null to take the one the row matches
      */
     public record RowChoice(
-            int row, RowAction action, @Nullable UUID member) {}
+            int row,
+            RowAction action,
+            @Nullable UUID member,
+            @Nullable UUID account) {
+
+        /** A choice that names no known person. */
+        public RowChoice(int row, RowAction action, @Nullable UUID member) {
+            this(row, action, member, null);
+        }
+    }
 
     /**
      * What the import does with one row.
      *
-     * @param action what it does
-     * @param member the member it updates, null unless it updates one
+     * @param action  what it does
+     * @param member  the member it updates, null unless it updates one
+     * @param account the known person it invites, null unless it invites one
      */
-    public record Decision(RowAction action, @Nullable RichMember member) {}
+    public record Decision(
+            RowAction action,
+            @Nullable RichMember member,
+            @Nullable UUID account) {
 
-    private record Classified(RowState state, List<RichMember> candidates, boolean byAddress) {}
+        private Decision(RowAction action) {
+            this(action, null, null);
+        }
+    }
+
+    private record Classified(RowState state, List<RichMember> candidates, boolean byAddress, List<KnownPerson> known) {
+
+        private Classified(RowState state, List<RichMember> candidates, boolean byAddress) {
+            this(state, candidates, byAddress, List.of());
+        }
+    }
 
     /**
      * Matches every row of a list.
@@ -170,10 +221,17 @@ public final class MemberImportRows {
      * @param rows      the rows as the mappings read them, each knowing its place in the file
      * @param struckOut the rows struck out, which are matched but take part in no comparison
      * @param fieldIds  the questions the list fills, whose current answers the candidates carry
+     * @param known     the people outside the station who carry a row's whole name, by the row's place in the list
+     *                  given; empty where people outside are not looked up
      * @return the match of each row, in the order given
      */
-    public List<RowMatch> match(List<MemberPreview> rows, Set<Integer> struckOut, Collection<String> fieldIds) {
-        var classified = rows.stream().map(this::classify).toList();
+    public List<RowMatch> match(
+            List<MemberPreview> rows,
+            Set<Integer> struckOut,
+            Collection<String> fieldIds,
+            Map<Integer, List<KnownPerson>> known) {
+        var classified = new ArrayList<Classified>();
+        for (int i = 0; i < rows.size(); i++) classified.add(classify(rows.get(i), known.getOrDefault(i, List.of())));
         var defaults = new ArrayList<@Nullable RowAction>();
         for (Classified row : classified) defaults.add(defaultAction(row));
 
@@ -205,7 +263,8 @@ public final class MemberImportRows {
                             .map(member -> shown(member, fieldIds))
                             .toList(),
                     row.byAddress(),
-                    others));
+                    others,
+                    row.known()));
         }
         return matches;
     }
@@ -220,8 +279,9 @@ public final class MemberImportRows {
      * @return what to do with each row, in the order given
      * @throws dev.chojo.ember.api.refusal.RefusalResponse {@link MemberRefusal#IMPORT_ROW_UNDECIDED} for a row that
      *     waits for a choice and got none, {@link MemberRefusal#IMPORT_ROW_CHOICE_NOT_TAKEN} for a choice the row does
-     *     not take, or a member who is not one the row may mean, and {@link MemberRefusal#IMPORT_ROWS_ON_ONE_MEMBER}
-     *     where two rows update the same member; each with the row's line in the file
+     *     not take, a member who is not one the row may mean or a known person who is not one it may invite, and
+     *     {@link MemberRefusal#IMPORT_ROWS_ON_ONE_MEMBER} where two rows update the same member or invite the same
+     *     person; each with the row's line in the file
      */
     public List<Decision> decide(
             List<MemberPreview> rows, List<RowMatch> matches, Set<Integer> struckOut, List<RowChoice> choices) {
@@ -233,15 +293,20 @@ public final class MemberImportRows {
         }
         var decisions = new ArrayList<Decision>();
         var updated = new HashMap<Integer, Integer>();
+        var invited = new HashMap<UUID, Integer>();
         for (int i = 0; i < rows.size(); i++) {
             int row = rows.get(i).row();
             if (struckOut.contains(row)) {
-                decisions.add(new Decision(RowAction.SKIP, null));
+                decisions.add(new Decision(RowAction.SKIP));
                 continue;
             }
             Decision decision = decide(row, matches.get(i), chosen.get(row));
             RichMember member = decision.member();
             if (member != null && updated.putIfAbsent(member.id(), row) != null) {
+                throw MemberRefusal.IMPORT_ROWS_ON_ONE_MEMBER.raise(line(row));
+            }
+            UUID account = decision.account();
+            if (account != null && invited.putIfAbsent(account, row) != null) {
                 throw MemberRefusal.IMPORT_ROWS_ON_ONE_MEMBER.raise(line(row));
             }
             decisions.add(decision);
@@ -259,7 +324,8 @@ public final class MemberImportRows {
         RowAction action = choice != null ? choice.action() : match.action();
         if (action == null) throw MemberRefusal.IMPORT_ROW_UNDECIDED.raise(line(row));
         if (!match.actions().contains(action)) throw MemberRefusal.IMPORT_ROW_CHOICE_NOT_TAKEN.raise(line(row));
-        if (action != RowAction.UPDATE) return new Decision(action, null);
+        if (action == RowAction.ASK_KNOWN) return new Decision(action, null, knownPerson(row, match, choice));
+        if (action != RowAction.UPDATE) return new Decision(action);
 
         UUID named = choice == null ? null : choice.member();
         RichMember member = named != null ? byUid.get(named) : onlyCandidate(match);
@@ -267,7 +333,21 @@ public final class MemberImportRows {
         if (match.byAddress() && !match.candidates().getFirst().uid().equals(member.uid())) {
             throw MemberRefusal.IMPORT_ROW_CHOICE_NOT_TAKEN.raise(line(row));
         }
-        return new Decision(RowAction.UPDATE, member);
+        return new Decision(RowAction.UPDATE, member, null);
+    }
+
+    /** The known person a choice names, or the row's one askable known person where it names none. */
+    private static UUID knownPerson(int row, RowMatch match, @Nullable RowChoice choice) {
+        UUID named = choice == null ? null : choice.account();
+        var askable = match.known().stream().filter(KnownPerson::askable).toList();
+        if (named == null) {
+            if (askable.size() != 1) throw MemberRefusal.IMPORT_ROW_CHOICE_NOT_TAKEN.raise(line(row));
+            return askable.getFirst().accountUid();
+        }
+        boolean offered =
+                askable.stream().anyMatch(person -> person.accountUid().equals(named));
+        if (!offered) throw MemberRefusal.IMPORT_ROW_CHOICE_NOT_TAKEN.raise(line(row));
+        return named;
     }
 
     private @Nullable RichMember onlyCandidate(RowMatch match) {
@@ -275,7 +355,7 @@ public final class MemberImportRows {
         return byUid.get(match.candidates().getFirst().uid());
     }
 
-    private Classified classify(MemberPreview row) {
+    private Classified classify(MemberPreview row, List<KnownPerson> known) {
         String address = row.email().trim();
         if (!address.isEmpty()) {
             RichMember here = byAddress.get(key(address));
@@ -286,8 +366,13 @@ public final class MemberImportRows {
 
         var result = matcher.match(row.firstName() + " " + row.lastName());
         if (result.level().isEmpty()) {
-            boolean elsewhere = !address.isEmpty() && knownAddress.test(address);
-            return new Classified(elsewhere ? RowState.NEW_ACCOUNT_ASKED : RowState.NEW, List.of(), false);
+            if (!address.isEmpty() && knownAddress.test(address)) {
+                return new Classified(RowState.NEW_ACCOUNT_ASKED, List.of(), false);
+            }
+            if (known.isEmpty()) return new Classified(RowState.NEW, List.of(), false);
+            boolean askable = known.stream().anyMatch(KnownPerson::askable);
+            return new Classified(
+                    askable ? RowState.KNOWN : RowState.KNOWN_NOT_ASKABLE, List.of(), false, List.copyOf(known));
         }
 
         List<RichMember> candidates = result.members().stream()
@@ -308,7 +393,7 @@ public final class MemberImportRows {
             case NEW, NEW_ACCOUNT_ASKED -> RowAction.CREATE;
             case PRESENT -> RowAction.UPDATE;
             case FORMER -> RowAction.SKIP;
-            case MAYBE_SAME, POSSIBLE -> null;
+            case KNOWN, KNOWN_NOT_ASKABLE, MAYBE_SAME, POSSIBLE -> null;
         };
     }
 
@@ -316,7 +401,9 @@ public final class MemberImportRows {
         if (row.byAddress()) return List.of(RowAction.UPDATE, RowAction.SKIP);
         return switch (row.state()) {
             case PRESENT, FORMER -> List.of(RowAction.UPDATE, RowAction.SKIP);
-            case NEW, NEW_ACCOUNT_ASKED -> List.of(RowAction.CREATE, RowAction.UPDATE, RowAction.SKIP);
+            case NEW, NEW_ACCOUNT_ASKED, KNOWN_NOT_ASKABLE ->
+                List.of(RowAction.CREATE, RowAction.UPDATE, RowAction.SKIP);
+            case KNOWN -> List.of(RowAction.ASK_KNOWN, RowAction.CREATE, RowAction.UPDATE, RowAction.SKIP);
             case MAYBE_SAME, POSSIBLE -> List.of(RowAction.UPDATE, RowAction.CREATE, RowAction.SKIP);
         };
     }
@@ -360,7 +447,13 @@ public final class MemberImportRows {
         return address.toLowerCase(Locale.ROOT);
     }
 
-    private static RefusalDetail line(int row) {
+    /**
+     * The line a row stands on in the file, as a refusal names it.
+     *
+     * @param row the row, by its place in the file counted from the first row after the heading
+     * @return the detail
+     */
+    static RefusalDetail line(int row) {
         return RefusalDetail.count(row + 2L, RefusalDetail.CountUnit.LINE);
     }
 }

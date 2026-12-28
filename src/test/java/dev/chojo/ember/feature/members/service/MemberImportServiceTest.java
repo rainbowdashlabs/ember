@@ -19,6 +19,7 @@ import dev.chojo.ember.feature.members.entity.ProfileFieldScope;
 import dev.chojo.ember.feature.members.entity.ProfileWriter;
 import dev.chojo.ember.feature.members.entity.RuleNode;
 import dev.chojo.ember.feature.members.entity.RuleOwner;
+import dev.chojo.ember.feature.members.repository.InviteCandidateRepository;
 import dev.chojo.ember.feature.members.service.MemberImportService.ColumnMapping;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.question.FieldTypes;
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -88,6 +90,8 @@ class MemberImportServiceTest extends RepositoryTestBase {
                         accountRepo, stationRepo, stationMemberRepo, newGroupMemberships(), authService),
                 new AccountLinkRepository(),
                 profileFieldService,
+                new InviteCandidateService(
+                        new InviteCandidateRepository(), new InviteCandidateRateLimiter(Clock.systemUTC())),
                 new DomainEventBus(Set.of()));
         station = stationRepo.create("ImportStation");
     }
@@ -683,7 +687,7 @@ class MemberImportServiceTest extends RepositoryTestBase {
         String csv = "Vorname;Name\nMax;Müller\nLena;Fischer\n";
         var mappings = List.of(map("Vorname", "firstName"), map("Name", "lastName"));
 
-        var preview = service.preview(station.id(), csv, ";", WrittenDay.Format.AUTO, mappings, List.of(1));
+        var preview = service.preview(station.id(), csv, ";", WrittenDay.Format.AUTO, mappings, List.of(1), null);
 
         assertEquals(2, preview.members().size(), "both are shown, one of them struck out");
         assertEquals(0, preview.members().getFirst().row());

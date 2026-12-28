@@ -78,7 +78,7 @@ class MemberImportRoutesTest extends RepositoryTestBase {
     void theChoicesOfThePreviewReachTheImport() {
         var service = mock(MemberImportService.class);
         when(service.importMembers(anyInt(), any(), any(), any(), any(), any(), any()))
-                .thenReturn(new MemberImportService.ImportResult(0, 1, 0, 0, 0, 0, 0, List.of()));
+                .thenReturn(new MemberImportService.ImportResult(0, 1, 0, 0, 0, 0, 0, 0, List.of()));
         var importing = RouteHarness.serving(new MemberImportRoutes(service)).withStations(stationRepo);
         String body = """
                 {"csv":"Name\\nHans\\n","separator":";","mappings":[],"ignoredRows":[],

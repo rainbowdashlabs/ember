@@ -91759,6 +91759,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "membersInvited" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "rowsSkipped" : {
             "type" : "integer",
             "format" : "int32"
@@ -91786,7 +91790,7 @@
             }
           }
         },
-        "required" : [ "membersCreated", "membersUpdated", "rowsSkipped", "managersCreated", "managersLinked", "groupsAssigned", "profileFieldsSet", "warnings" ]
+        "required" : [ "membersCreated", "membersUpdated", "membersInvited", "rowsSkipped", "managersCreated", "managersLinked", "groupsAssigned", "profileFieldsSet", "warnings" ]
       },
       "ImportStartResponse" : {
         "type" : "object",
@@ -94454,6 +94458,28 @@
             "type" : "boolean"
           }
         }
+      },
+      "KnownPerson" : {
+        "type" : "object",
+        "properties" : {
+          "accountUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "because" : {
+            "$ref" : "#/components/schemas/FindableBecause"
+          },
+          "through" : {
+            "type" : [ "string", "null" ]
+          },
+          "askable" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "accountUid", "name", "because", "through", "askable" ]
       },
       "LabelMode" : {
         "type" : "string",
@@ -110350,7 +110376,7 @@
       },
       "RowAction" : {
         "type" : "string",
-        "enum" : [ "CREATE", "UPDATE", "SKIP" ]
+        "enum" : [ "CREATE", "UPDATE", "ASK_KNOWN", "SKIP" ]
       },
       "RowChoice" : {
         "type" : "object",
@@ -110363,6 +110389,10 @@
             "$ref" : "#/components/schemas/RowAction"
           },
           "member" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "account" : {
             "type" : [ "string", "null" ],
             "format" : "uuid"
           }
@@ -110402,13 +110432,19 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "known" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/KnownPerson"
+            }
           }
         },
-        "required" : [ "state", "action", "actions", "candidates", "byAddress", "sameMemberRows" ]
+        "required" : [ "state", "action", "actions", "candidates", "byAddress", "sameMemberRows", "known" ]
       },
       "RowState" : {
         "type" : "string",
-        "enum" : [ "NEW", "NEW_ACCOUNT_ASKED", "PRESENT", "MAYBE_SAME", "POSSIBLE", "FORMER" ]
+        "enum" : [ "NEW", "NEW_ACCOUNT_ASKED", "KNOWN", "KNOWN_NOT_ASKABLE", "PRESENT", "MAYBE_SAME", "POSSIBLE", "FORMER" ]
       },
       "RuleField" : {
         "type" : "object",
@@ -116941,6 +116977,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "membersInvited" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "rowsSkipped" : {
             "type" : "integer",
             "format" : "int32"
@@ -116960,7 +117000,7 @@
             }
           }
         },
-        "required" : [ "membersCreated", "membersUpdated", "rowsSkipped", "groupsAssigned", "profileFieldsSet", "warnings" ]
+        "required" : [ "membersCreated", "membersUpdated", "membersInvited", "rowsSkipped", "groupsAssigned", "profileFieldsSet", "warnings" ]
       },
       "TemplateDetail" : {
         "type" : "object",
