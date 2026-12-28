@@ -19,6 +19,8 @@ import type { MemberListConfig } from './useMemberListConfig'
  * Everything above the member table: saved filters, who to show by a rule, the search, the columns, and the
  * export. The members chosen for an export can be handed to a run that generates documents, where
  * the screen offers one.
+ *
+ * <p>A screen's own buttons, given in the {@code actions} slot, join the row of the list's buttons.
  */
 const props = defineProps<{
   config: MemberListConfig
@@ -90,6 +92,7 @@ function submitSaveFilter() {
           {{ t('membersList.generateDocuments') }}
         </SecondaryButton>
       </template>
+      <slot name="actions"/>
     </template>
   </MemberRuleFilter>
 

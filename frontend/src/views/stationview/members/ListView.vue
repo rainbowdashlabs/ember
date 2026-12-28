@@ -89,8 +89,11 @@ const generatingDocuments = computed({
       :title="t('pages.members-list.title')"
       :subtitle="t('pages.members-list.subtitle')"
   >
-    <ValueImportLink/>
-    <MemberListPanel :config="config" linked-tabs @resend-setup="openResendSetup" @generate-documents="(ids) => documentMembers = ids"/>
+    <MemberListPanel :config="config" linked-tabs @resend-setup="openResendSetup" @generate-documents="(ids) => documentMembers = ids">
+      <template #actions>
+        <ValueImportLink/>
+      </template>
+    </MemberListPanel>
     <BulkGenerateModal v-if="documentMembers" v-model="generatingDocuments" :member-ids="documentMembers"/>
 
     <ConfirmDeleteModal

@@ -11,7 +11,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import { valueImportFields } from '../importshared/memberImport'
 
 /**
- * The way into an import of values for existing members, beside the list they are in: shown to whoever edits
+ * The way into an import of values for existing members, among the buttons of the list they are in: shown to whoever edits
  * members and to a caretaker whose groups look after a field of other members with writing.
  */
 const { t } = useI18n()
@@ -30,9 +30,8 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-if="writesFields" class="flex justify-end mb-4">
-    <SecondaryButton :icon="['fas', 'file-import']" data-testid="value-import-link" @click="router.push({ name: 'members-import-update' })">
-      {{ t('valueImport.listLink') }}
-    </SecondaryButton>
-  </div>
+  <SecondaryButton v-if="writesFields" :icon="['fas', 'file-import']" data-testid="value-import-link"
+                   @click="router.push({ name: 'members-import-update' })">
+    {{ t('valueImport.listLink') }}
+  </SecondaryButton>
 </template>
