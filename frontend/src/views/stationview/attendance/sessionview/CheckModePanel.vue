@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
+import {ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import SectionHeader from '@/components/typography/SectionHeader.vue'
@@ -42,6 +43,16 @@ const emit = defineEmits<{
   dropSwap: [movementId: number]
   signOffFound: [itemId: number]
 }>()
+
+const statusButtons = ref<HTMLElement | null>(null)
+
+/**
+ * Brings the status buttons into view once the check opens. The panel opens above the member list, often far
+ * from the button that started it, and on a phone nothing would seem to happen otherwise.
+ */
+watch(statusButtons, buttons => {
+  buttons?.scrollIntoView?.({behavior: 'smooth', block: isMobile.value ? 'center' : 'nearest'})
+})
 </script>
 
 <template>
@@ -53,7 +64,7 @@ const emit = defineEmits<{
       </p>
       <p class="text-sm text-(--text-muted)">{{ checkIndex + 1 }} / {{ totalUnchecked }}</p>
       <MemberCheckNotes :notes="notes" part="birthday" class="text-left inline-block"/>
-      <div class="flex flex-col sm:flex-row justify-center gap-3 sm:gap-4">
+      <div ref="statusButtons" class="flex flex-col sm:flex-row justify-center gap-3 sm:gap-4" data-testid="check-status-buttons">
         <SuccessButton :icon="['fas', 'check']" :full-width="isMobile" @click="emit('setStatus', 'PRESENT')">
           {{ t('attendanceSession.present') }}
         </SuccessButton>
