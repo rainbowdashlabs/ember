@@ -53,10 +53,13 @@ export function useMemberListTabs(fields: Ref<ProfileField[]>, assignments: Ref<
    * is limited to what that kind is asked. A question put only to a group never appears, because it
    * belongs to a group rather than to a kind of member.
    */
-  const tabScopedFields = computed(() => {
-    const roles = activeTab.value === 'ALL' ? EVERY_KIND : [activeTab.value]
+  const tabScopedFields = computed(() => fieldsOfTab(activeTab.value))
+
+  /** The fields a tab may show, as {@link tabScopedFields} gives them for the active one. */
+  function fieldsOfTab(tab: string): ProfileField[] {
+    const roles = tab === 'ALL' ? EVERY_KIND : [tab]
     return fields.value.filter(f => audiences.isAskedOfAny(f.id, roles))
-  })
+  }
 
   return {
     activeTab,
@@ -64,6 +67,7 @@ export function useMemberListTabs(fields: Ref<ProfileField[]>, assignments: Ref<
     currentTabState,
     tabs,
     tabScopedFields,
+    fieldsOfTab,
     isAskedOf: audiences.isAskedOf,
   }
 }

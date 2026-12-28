@@ -50,6 +50,7 @@ const tabs = [
       <p>{{ t('helpCenter.membersList.tabManager') }}</p>
       <p>{{ t('helpCenter.membersList.tabTeam') }}</p>
       <p>{{ t('helpCenter.membersList.tabManagerRole') }}</p>
+      <p>{{ t('helpCenter.membersList.tabCounts') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.membersList.exampleTitle')">

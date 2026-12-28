@@ -26,7 +26,9 @@ test.describe('Values are read into members the station already has', () => {
 
         try {
             await page.goto('/org/members/import')
-            await page.getByTestId('mode-values').click()
+            await expect(page.getByTestId('mode-values')).toBeVisible()
+            await page.goto('/org/members/list')
+            await page.getByTestId('value-import-link').click()
             await expect(page).toHaveURL(/\/org\/members\/import-update/)
             await readValues(page, member, field, value, true)
 

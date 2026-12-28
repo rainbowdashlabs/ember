@@ -62,38 +62,36 @@ function submitSaveFilter() {
     </SecondaryButton>
   </div>
 
-  <MemberRuleFilter :filter="c.ruleFilter" :load-catalog="c.ruleCatalog"/>
-
-  <div class="space-y-2">
-    <SearchInput v-model="table.search" :placeholder="t('membersList.filter')"/>
-    <div class="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2">
+  <SearchInput v-model="table.search" :placeholder="t('membersList.filter')"/>
+  <MemberRuleFilter :filter="c.ruleFilter" :load-catalog="c.ruleCatalog" pair>
+    <template #actions>
       <TableColumnPicker :empty-label="t('membersList.noExtraColumns')" :full-width="isMobile" :table="table"/>
-      <SecondaryButton :icon="['fas', 'xmark']" :full-width="isMobile" @click="c.clearFilters">
+      <SecondaryButton :icon="['fas', 'xmark']" @click="c.clearFilters">
         {{ t('membersList.clearFilters') }}
       </SecondaryButton>
-      <SecondaryButton :icon="['fas', 'star']" :full-width="isMobile" @click="showSaveFilter = !showSaveFilter">
+      <SecondaryButton :icon="['fas', 'star']" @click="showSaveFilter = !showSaveFilter">
         {{ t('membersList.saveFilter') }}
       </SecondaryButton>
-      <SecondaryButton v-if="c.canExport.value" :icon="['fas', 'file-export']" :full-width="isMobile"
+      <SecondaryButton v-if="c.canExport.value" :icon="['fas', 'file-export']"
                        data-testid="members-export" @click="exporting.toggleExportMode">
         {{ exporting.exportMode.value ? t('membersList.export.cancel') : t('membersList.export.button') }}
       </SecondaryButton>
       <template v-if="exporting.exportMode.value">
-        <span class="col-span-2 sm:col-span-1 text-xs text-(--text-muted)">
+        <span class="col-span-2 text-xs text-(--text-muted)">
           {{ t('membersList.export.selected', { count: exporting.selectedIds.value.size }) }}
         </span>
-        <PrimaryButton :full-width="isMobile" class="col-span-2 sm:col-span-1" :disabled="exporting.selectedIds.value.size === 0"
+        <PrimaryButton :disabled="exporting.selectedIds.value.size === 0"
                        data-testid="members-export-continue" @click="exporting.openExportModal">
           {{ t('membersList.export.continue') }}
         </PrimaryButton>
-        <SecondaryButton v-if="c.canGenerateDocuments.value" :full-width="isMobile" class="col-span-2 sm:col-span-1"
+        <SecondaryButton v-if="c.canGenerateDocuments.value"
                          :icon="['fas', 'file-circle-plus']" :disabled="exporting.selectedIds.value.size === 0"
                          data-testid="members-generate-documents" @click="emit('generateDocuments', [...exporting.selectedIds.value])">
           {{ t('membersList.generateDocuments') }}
         </SecondaryButton>
       </template>
-    </div>
-  </div>
+    </template>
+  </MemberRuleFilter>
 
   <div v-if="showSaveFilter" class="flex items-center gap-2">
     <TextInput v-model="filterPresetName" :placeholder="t('membersList.filterName')" class="flex-1"/>

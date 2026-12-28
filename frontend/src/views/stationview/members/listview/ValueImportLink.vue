@@ -11,8 +11,8 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import { valueImportFields } from '../importshared/memberImport'
 
 /**
- * The way into an import of values for a caretaker, who does not see the member import: shown only where their
- * groups look after a field of other members with writing.
+ * The way into an import of values for existing members, beside the list they are in: shown to whoever edits
+ * members and to a caretaker whose groups look after a field of other members with writing.
  */
 const { t } = useI18n()
 const router = useRouter()
@@ -21,7 +21,8 @@ const writesFields = ref(false)
 
 onMounted(async () => {
   try {
-    writesFields.value = (await valueImportFields()).fieldIds.length > 0
+    const writable = await valueImportFields()
+    writesFields.value = writable.editsMembers || writable.fieldIds.length > 0
   } catch {
     writesFields.value = false
   }

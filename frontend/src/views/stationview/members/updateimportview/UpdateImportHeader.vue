@@ -8,12 +8,10 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import { useSession } from '@/composables/useSession'
 
-/** The heading of an import of values, leading back to the import choice or, for a caretaker, to the member list. */
+/** The heading of an import of values, leading back to the member list it is opened from. */
 const { t } = useI18n()
 const router = useRouter()
-const { canEditMemberAccounts } = useSession()
 </script>
 
 <template>
@@ -21,7 +19,7 @@ const { canEditMemberAccounts } = useSession()
     <SubHeader>{{ t('valueImport.title') }}</SubHeader>
     <SecondaryButton
         :icon="['fas', 'chevron-left']"
-        @click="router.push({ name: canEditMemberAccounts() ? 'members-import' : 'members-list' })"
+        @click="router.push({ name: 'members-list' })"
     >
       {{ t('common.back') }}
     </SecondaryButton>

@@ -16,7 +16,8 @@ import {useAddressFilter} from './useAddressFilter'
 import {cellFields, holdsAnswer, memberColumns, roleOf} from './memberColumns'
 import {toCellValue} from '@/components/table/tableColumn'
 import {useExport, type ExportColumn, type ExportFormatName} from '@/composables/useExport'
-import {useDataTable} from '@/composables/useDataTable'
+import {countMatching, emptyTableState, useColumnChoices, useDataTable, type MatchCount} from '@/composables/useDataTable'
+import type {ProfileField} from '@/api/generated/schema'
 import {memberTable} from '@/api'
 import type {ColumnChoice} from '@/api/memberTable'
 import {presentFile} from '@/util/documentFile'
@@ -86,8 +87,9 @@ export function useMemberListConfig(port: MemberListPort) {
         toggleExpand, reload,
     } = useMemberData(port.source)
 
-    const {activeTab, tabStates, currentTabState, tabs, tabScopedFields, isAskedOf} =
+    const {activeTab, tabStates, currentTabState, tabs: plainTabs, tabScopedFields, fieldsOfTab, isAskedOf} =
         useMemberListTabs(fields, assignments)
+    const columnChoicesOf = useColumnChoices()
 
     const ruleFilter = useRuleFilter(port.ruleMatch)
 
@@ -97,13 +99,13 @@ export function useMemberListConfig(port: MemberListPort) {
             apply: rule => void ruleFilter.apply(rule, true),
         })
 
-    const tabMembers = computed(() => {
-        const onTab = activeTab.value === 'ALL'
-            ? members.value
-            : members.value.filter(m => getMemberType(m.id) === activeTab.value)
-        const restricted = ruleFilter.keep(onTab)
-        return port.keeps ? restricted.filter(port.keeps) : restricted
-    })
+    /** The people a tab holds before any filter: its kind of member, narrowed as the port narrows the list. */
+    function membersOnTab(tab: string): RosterMember[] {
+        const onTab = tab === 'ALL' ? members.value : members.value.filter(m => getMemberType(m.id) === tab)
+        return port.keeps ? onTab.filter(port.keeps) : onTab
+    }
+
+    const tabMembers = computed(() => ruleFilter.keep(membersOnTab(activeTab.value)))
 
     /**
      * Every member's answers as cells, read once per load rather than on every sort and filter. A
@@ -118,14 +120,18 @@ export function useMemberListConfig(port: MemberListPort) {
         return [member.id, new Map(asked.map(field => [field.id, toCellValue(getFieldValue(member.id, field.id))]))]
     })))
 
-    const columns = computed(() => memberColumns(tabScopedFields.value, {
-        t,
-        groupsOf: getMemberGroups,
-        tagsOf: getMemberTags,
-        answerOf: (memberId, fieldId) => answerCells.value.get(memberId)?.get(fieldId) ?? null,
-        stationLocalColumns: port.stationLocalColumns ?? true,
-        registerColumns: !port.listsOnly,
-    }))
+    function columnsOf(tabFields: ProfileField[]) {
+        return memberColumns(tabFields, {
+            t,
+            groupsOf: getMemberGroups,
+            tagsOf: getMemberTags,
+            answerOf: (memberId, fieldId) => answerCells.value.get(memberId)?.get(fieldId) ?? null,
+            stationLocalColumns: port.stationLocalColumns ?? true,
+            registerColumns: !port.listsOnly,
+        })
+    }
+
+    const columns = computed(() => columnsOf(tabScopedFields.value))
 
     const table = useDataTable<RosterMember>({
         id: () => `${port.tableId}:${activeTab.value}`,
@@ -137,6 +143,40 @@ export function useMemberListConfig(port: MemberListPort) {
     })
 
     useAddressFilter(loading, activeTab, table)
+
+    const yesNo = {yes: t('common.yes'), no: t('common.no')}
+
+    /**
+     * How many people a tab that is not open lets through: the rule, which stands on every tab, and the tab's own
+     * search and column filters, counted as its table would. One count per tab, so typing into one tab's search
+     * counts that tab alone.
+     */
+    const otherTabCounts = Object.fromEntries(plainTabs.value.map(tab => [tab.key, computed<MatchCount>(() => {
+        const onTab = membersOnTab(tab.key)
+        const counted = countMatching({
+            rows: ruleFilter.keep(onTab),
+            columns: columnsOf(fieldsOfTab(tab.key)),
+            state: tabStates.value[tab.key] ?? emptyTableState('name'),
+            choices: columnChoicesOf(`${port.tableId}:${tab.key}`),
+        }, yesNo, member => member.email ?? '')
+        return {passing: counted.passing, filtered: counted.filtered || ruleFilter.matched.value !== null}
+    })]))
+
+    /** The open tab's count, taken from its table, so the figure and the rows shown always agree. */
+    const openTabCount = computed<MatchCount>(() => ({
+        passing: table.rows.length,
+        filtered: ruleFilter.matched.value !== null || table.search.trim() !== '' || table.standingFilters.size > 0,
+    }))
+
+    /** Each tab with how many people it holds and, where a filter stands on it, how many of them pass. */
+    const tabs = computed(() => plainTabs.value.map(tab => {
+        const total = membersOnTab(tab.key).length
+        const count = tab.key === activeTab.value ? openTabCount.value : otherTabCounts[tab.key]?.value
+        const shown = count?.filtered
+            ? t('membersList.tabCountFiltered', {passing: count.passing, total})
+            : String(total)
+        return {...tab, count: shown}
+    }))
 
     const exportColumns = computed((): ExportColumn<RosterMember>[] => [
         {key: 'firstName', label: t('membersList.export.colFirstName'), value: getMemberFirstName},
