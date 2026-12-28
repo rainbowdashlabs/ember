@@ -2,10 +2,16 @@
 
 ## v26.29.1
 
-Beschaffungen lassen sich auf Vorrat anlegen, mehrere Größen auf einmal, und eine Rechnung lässt sich mehreren Beschaffungen zuordnen. Anwesenheiten behalten die Namen ausgetretener Mitglieder. Mitgliederlisten filtern nach denselben Regeln, die Gruppen und Tags füllen, und private Tags können auf anderen privaten Tags aufbauen.
+Beschaffungen lassen sich auf Vorrat anlegen, mehrere Größen auf einmal, und eine Rechnung lässt sich mehreren Beschaffungen zuordnen. Anwesenheiten behalten die Namen ausgetretener Mitglieder. Mitgliederlisten filtern nach denselben Regeln, die Gruppen und Tags füllen, und private Tags können auf anderen privaten Tags aufbauen. Werte aus einer Tabelle lassen sich über den Namen in bestehende Mitglieder übernehmen, auch von denen, die ein Feld betreuen.
+
+### Neue Funktionen
+
+- **Werte in bestehende Mitglieder importieren.** Eine Liste mit einem Namen pro Zeile füllt Felder, Eintrittsdaten und Gruppen von Mitgliedern, die schon in der Organisation sind, und legt niemanden an. Namen dürfen anders geordnet sein oder nur teilweise dastehen, etwa „Müller, Hans“ oder „H. Müller“. Zeilen, die nur teilweise oder auf mehrere Mitglieder passen, werden in der Vorschau von Hand zugeordnet. Die Vorschau zeigt bei jedem Feld den alten und den neuen Wert, und vorhandene Antworten bleiben erhalten, solange Überschreiben nicht eingeschaltet ist. Wer ein Feld mit Bearbeiten betreut, öffnet diesen Import aus der Mitgliederliste und erreicht nur die Felder, die die eigene Gruppe betreut, und nur die Mitglieder, denen sie gestellt werden.
 
 ### Verbesserungen
 
+- **Tabellen in jedem Import.** Mitglieder-, Team-, Quizkatalog- und Kontoauszug-Import sowie das Anlegen von Terminen aus einer Datei lesen neben CSV auch Excel- (xlsx, xls) und OpenDocument-Dateien (ods). Enthält eine Datei mehrere Blätter, wird das Blatt ausgewählt.
+- **Mitgliederimport aktualisiert bestehende Mitglieder.** Mitglieder- und Teamimport ordnen jede Zeile den Mitgliedern der Organisation zu und zeigen jede Zeile als neu, vorhanden, möglicherweise dieselbe Person oder ehemaliges Mitglied an. Jede Zeile wird angelegt, aktualisiert oder übersprungen, und der Import wartet, bis jede zweifelhafte Zeile entschieden ist. Eine Zeile mit dem Namen eines vorhandenen Mitglieds, aber anderer E-Mail-Adresse wird nie von selbst angelegt, da Konten nicht zusammengeführt werden können. Passt niemand aus der Organisation, kann eine Person mit demselben vollständigen Namen, bekannt aus einer gemeinsamen Organisation oder einem gemeinsamen Verband, gebeten werden, ihr Konto zu verknüpfen, statt ein zweites anzulegen.
 - **Eine Rechnung für mehrere Beschaffungen.** Auf der Seite der Beschaffungen lassen sich mehrere Beschaffungen auswählen und auf einmal einer Rechnung zuordnen, aus den Finanzen gewählt oder in den Rechnungseingang hochgeladen. Ihr Betrag wird gleichmäßig als Preis verteilt, ein von Hand gesetzter Preis bleibt erhalten.
 - **Beschaffungen auf Vorrat.** Eine Beschaffung kann ohne Mitglied angelegt werden, um Ausrüstung im Voraus zu kaufen, und mehrere Größen mit Anzahl und Stückpreis werden auf einmal erfasst, etwa zwei in XL und eine in L. Jedes Stück wird eine eigene Beschaffung und kommt ins Lager der Organisation, sobald sie erledigt ist.
 - **Mitgliederlisten filtern nach einer Regel.** Die Mitgliederliste und die Mitgliederliste im Inventar lassen sich mit den Blöcken und Bedingungen eingrenzen, die Gruppen und Tags füllen, etwa nach Alter, Dauer der Mitgliedschaft oder der Antwort in einem Feld, anstelle der bisherigen Auswahl aus Mitgliedstypen, Gruppen und Tags, und ein gespeicherter Filter behält seine Regel. Die Mitgliederliste des Verbands bietet denselben Filter mit dem Mitgliedstyp und den eigenen Feldern des Verbands an.
@@ -13,6 +19,7 @@ Beschaffungen lassen sich auf Vorrat anlegen, mehrere Größen auf einmal, und e
 
 ### Fehlerbehebungen
 
+- **Zellen in Anführungszeichen wurden beim Import geteilt.** Beim Mitgliederimport teilte eine Zelle in Anführungszeichen mit Zeilenumbruch ihre Zeile in zwei, und beim Anlegen von Terminen aus einer Datei wurde eine Zelle in Anführungszeichen mit dem Trennzeichen geteilt. In beiden Fällen landeten Werte in falschen Spalten. Solche Zellen werden jetzt als eine gelesen.
 - **Ausgetretene Mitglieder in Anwesenheiten als Nummer.** Im Anwesenheitsbericht standen ausgetretene Mitglieder als Nummer statt mit ihrem Namen, und der gedruckte Anwesenheitsbogen ließ sie weg. Beide zeigen sie jetzt unter dem Namen, unter dem sie beim Austritt bekannt waren.
 
 ## v26.29.0

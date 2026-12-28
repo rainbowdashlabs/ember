@@ -2,10 +2,16 @@
 
 ## v26.29.1
 
-Procurements can be made for storage, several sizes at once, and one invoice can be given to several procurements. Attendance keeps the names of members who left. Member lists filter by the same rules that fill groups and tags, and private tags can build on other private tags.
+Procurements can be made for storage, several sizes at once, and one invoice can be given to several procurements. Attendance keeps the names of members who left. Member lists filter by the same rules that fill groups and tags, and private tags can build on other private tags. Values from a list can be imported into existing members by name, also by groups that look after a field.
+
+### New Features
+
+- **Import values into existing members.** A list with a name per row fills fields, join dates and groups of members already in the organisation, and creates nobody. Names may be written in another order or only in part, such as "Müller, Hans" or "H. Müller". Rows that fit only partly or fit several members are matched by hand in the preview. The preview shows old and new value of every field, and existing answers are kept unless overwriting is switched on. Whoever looks after a field with editing opens this import from the member list and reaches only the fields their group looks after, and only the members those fields are asked of.
 
 ### Improvements
 
+- **Spreadsheets in every import.** The member, team, quiz catalog and bank statement imports and creating appointments from a file read Excel (xlsx, xls) and OpenDocument (ods) files besides CSV. Where a file holds several sheets, the sheet to read is chosen.
+- **Member import updates existing members.** The member and team import match each row to the members of the organisation and show it as new, present, possibly the same person or a former member. Each row is created, updated or skipped, and the import waits until every doubtful row is decided. A row with the name of an existing member but another email address is never created on its own, since accounts cannot be merged. Where nobody in the organisation fits, a person with the same full name, known from a shared organisation or association, can be asked to link their account instead of creating a second one.
 - **One invoice for several procurements.** On the procurement page, several procurements can be selected and given one invoice at once, picked from the finances or uploaded into the invoice inbox. Its amount is split evenly as their prices, keeping a price set by hand.
 - **Procurements for storage.** A procurement can be created without naming a member, to buy gear in advance, with several sizes, each with a quantity and a price per piece, entered at once, such as two in XL and one in L. Each piece becomes a procurement of its own and goes into the organisation's storage once it is fulfilled.
 - **Member lists filter by a rule.** The member list and the inventory member list can be narrowed with the blocks and checks that fill groups and tags, such as age, membership length or a field's answer, replacing the previous choice of member types, groups and tags, and a saved filter keeps its rule. The association's member list offers the same filter with the member type and the association's own fields.
@@ -13,6 +19,7 @@ Procurements can be made for storage, several sizes at once, and one invoice can
 
 ### Fixes
 
+- **Quoted cells in imported files were split.** When importing members, a cell in quotes holding a line break split its row in two, and when creating appointments from a file, a quoted cell holding the separator was split. In both cases values landed in the wrong columns. Such cells are now read as one.
 - **Members who left shown as numbers in attendance.** In the attendance report, members who had left the organisation appeared as a number instead of their name, and the printed attendance sheet left them out. Both now show them under the name they were known by when they left.
 
 ## v26.29.0
