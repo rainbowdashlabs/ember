@@ -6,8 +6,9 @@
 <script lang="ts" setup>
 import {computed, nextTick, ref, useId, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {findableTie} from '../findableTie'
 import * as members from '@/api/members'
-import {FindableBecause, type CandidateResponse} from '@/api/generated/schema'
+import type {CandidateResponse} from '@/api/generated/schema'
 import TextInput from '@/components/input/text/TextInput.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
@@ -61,15 +62,6 @@ const {query, results, searching, onInput} = useDebouncedSearch<CandidateRespons
 const tooShort = computed(() => query.value.trim().length > 0 && !hasSearchableWord(query.value))
 const nobody = computed(() =>
   !searching.value && !failure.value && hasSearchableWord(query.value) && results.value.length === 0)
-
-/** What ties the reader to this person, so two people of one name can be told apart. */
-function tieOf(candidate: CandidateResponse): string {
-  if (candidate.because === FindableBecause.OPTED_IN) return t('membersCreate.findableOptedIn')
-  if (candidate.because === FindableBecause.SHARED_ASSOCIATION) {
-    return t('membersCreate.findableAssociation', {name: candidate.through ?? ''})
-  }
-  return t('membersCreate.findableStation', {name: candidate.through ?? ''})
-}
 
 /** Why this person cannot be picked, or null where they can. */
 function blockedBecause(candidate: CandidateResponse): string | null {
@@ -138,7 +130,7 @@ watch(found, () => {
         >
           <div>
             <p class="text-sm font-medium">{{ candidate.firstName }} {{ candidate.lastName }}</p>
-            <MutedText tag="p" size="xs">{{ blockedBecause(candidate) ?? tieOf(candidate) }}</MutedText>
+            <MutedText tag="p" size="xs">{{ blockedBecause(candidate) ?? findableTie(t, candidate) }}</MutedText>
           </div>
           <SecondaryButton
               :aria-label="t('membersCreate.findPersonPickNamed', {name: `${candidate.firstName} ${candidate.lastName}`})"

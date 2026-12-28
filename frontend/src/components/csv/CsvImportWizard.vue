@@ -23,6 +23,8 @@ import {CsvImportSteps, type CsvImportController} from '@/composables/useCsvImpo
 const props = defineProps<{
   importer: CsvImportController
   accept?: string
+  /** Whether the preview still waits for a decision, in which case the import cannot be started from it. */
+  commitBlocked?: boolean
 }>()
 
 const {t} = useI18n()
@@ -95,7 +97,12 @@ function advanceFromMapping() {
       <slot name="preview"/>
       <ButtonRow pair align="between">
         <SecondaryButton @click="importer.goBack()">{{ t('common.back') }}</SecondaryButton>
-        <PrimaryButton :disabled="loading" :icon="['fas', 'file-import']" @click="importer.commit()">
+        <PrimaryButton
+            :disabled="loading || commitBlocked"
+            :icon="['fas', 'file-import']"
+            data-testid="commit-import"
+            @click="importer.commit()"
+        >
           {{ loading ? t('common.loading') : t('csvImport.import') }}
         </PrimaryButton>
       </ButtonRow>

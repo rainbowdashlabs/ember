@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SuccessContainer from '@/components/container/SuccessContainer.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
@@ -12,17 +13,11 @@ import ButtonRow from '@/components/button/ButtonRow.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import Alert from '@/components/feedback/Alert.vue'
 
-/** What an import reports back: how much of each kind it wrote, and anything it had to point out. */
-export interface ImportResult {
-  membersCreated: number
-  managersCreated: number
-  managersLinked: number
-  groupsAssigned: number
-  profileFieldsSet: number
-  warnings: string[]
-}
+import type {ImportResult} from '@/api/generated/schema'
 
-defineProps<{
+export type {ImportResult} from '@/api/generated/schema'
+
+const props = defineProps<{
   result: ImportResult
 }>()
 
@@ -32,6 +27,18 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+
+/** What the import wrote, one count beside the other. */
+const counts = computed(() => [
+  {key: 'membersCreated', value: props.result.membersCreated, label: 'memberImport.membersCreated', testId: 'done-created'},
+  {key: 'membersUpdated', value: props.result.membersUpdated, label: 'memberImport.membersUpdated', testId: 'done-updated'},
+  {key: 'membersInvited', value: props.result.membersInvited, label: 'memberImport.membersInvited', testId: 'done-invited'},
+  {key: 'rowsSkipped', value: props.result.rowsSkipped, label: 'memberImport.rowsSkipped', testId: 'done-skipped'},
+  {key: 'managersCreated', value: props.result.managersCreated, label: 'memberImport.managersCreated', testId: undefined},
+  {key: 'managersLinked', value: props.result.managersLinked, label: 'memberImport.managersLinked', testId: undefined},
+  {key: 'groupsAssigned', value: props.result.groupsAssigned, label: 'memberImport.groupsAssigned', testId: undefined},
+  {key: 'profileFieldsSet', value: props.result.profileFieldsSet, label: 'memberImport.fieldsSet', testId: undefined},
+])
 </script>
 
 <template>
@@ -40,26 +47,10 @@ const { t } = useI18n()
       <font-awesome-icon :icon="['fas', 'check-circle']" class="text-2xl text-success" />
       <SubHeader>{{ t('memberImport.doneTitle') }}</SubHeader>
     </div>
-    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
-      <div>
-        <p class="text-xl font-bold">{{ result.membersCreated }}</p>
-        <p class="text-xs text-(--text-muted)">{{ t('memberImport.membersCreated') }}</p>
-      </div>
-      <div>
-        <p class="text-xl font-bold">{{ result.managersCreated }}</p>
-        <p class="text-xs text-(--text-muted)">{{ t('memberImport.managersCreated') }}</p>
-      </div>
-      <div>
-        <p class="text-xl font-bold">{{ result.managersLinked }}</p>
-        <p class="text-xs text-(--text-muted)">{{ t('memberImport.managersLinked') }}</p>
-      </div>
-      <div>
-        <p class="text-xl font-bold">{{ result.groupsAssigned }}</p>
-        <p class="text-xs text-(--text-muted)">{{ t('memberImport.groupsAssigned') }}</p>
-      </div>
-      <div>
-        <p class="text-xl font-bold">{{ result.profileFieldsSet }}</p>
-        <p class="text-xs text-(--text-muted)">{{ t('memberImport.fieldsSet') }}</p>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+      <div v-for="count in counts" :key="count.key" :data-testid="count.testId">
+        <p class="text-xl font-bold">{{ count.value }}</p>
+        <p class="text-xs text-(--text-muted)">{{ t(count.label) }}</p>
       </div>
     </div>
     <Alert v-for="warning in result.warnings" :key="warning" variant="info">{{ warning }}</Alert>

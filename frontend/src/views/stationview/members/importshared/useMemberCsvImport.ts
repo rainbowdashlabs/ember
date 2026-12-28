@@ -9,13 +9,14 @@ import client from '@/api/client'
 import {memberGroups as memberGroupsApi, profileFields as profileFieldsApi} from '@/api'
 import {parseFieldConfig} from '@/api/profileFields'
 import {valueFields} from '@/components/profilefields/fieldLayout'
-import {FieldType, type MemberGroup, type ProfileField} from '@/api/generated/schema'
+import {FieldType, type MemberGroup, type ProfileField, type RowAction} from '@/api/generated/schema'
 import {useSession} from '@/composables/useSession'
 import {useCsvImport, type ParsedCsv} from '@/composables/useCsvImport'
 import {useFieldAudiences} from '@/composables/useFieldAudiences'
 import {fieldTypeLabel, isChoiceType} from '@/api/fieldTypes'
 import type {CsvDateFormat} from '@/util/csvDate'
 import {createColumnMapping, SKIP_TARGET, type ColumnMapping, type PreviewResult} from './memberImport'
+import {choicesOf, keepFitting, openRows, settleOpen, type RowDraft, type RowDrafts} from './rowChoices'
 
 /** One answer a target allows: what is stored, and what the reader picks it by. */
 export interface TargetValue {
@@ -73,6 +74,32 @@ export function useMemberCsvImport<TResult>(options: MemberCsvImportOptions) {
      */
     const dateFormat = ref<CsvDateFormat>('auto')
 
+    /**
+     * What the importer picked for each row the preview could not decide on its own, or decided otherwise than
+     * the preview would have, by the row's place in the file.
+     */
+    const drafts = ref<RowDrafts>({})
+
+    /**
+     * Whether an update writes over answers a member already has. Off, it only fills what is empty, so a list
+     * read in again never undoes what was put right on the member's own page since.
+     */
+    const overwrite = ref(false)
+
+    /** The preview the drafts belong to, as the server returned it last. */
+    const shown = ref<PreviewResult | null>(null)
+
+    function decide(row: number, draft: RowDraft) {
+        drafts.value = {...drafts.value, [row]: draft}
+    }
+
+    function settleOpenRows(action: RowAction) {
+        if (!shown.value) return
+        drafts.value = settleOpen(shown.value.members, drafts.value, action)
+    }
+
+    const waiting = computed(() => shown.value ? openRows(shown.value.members, drafts.value) : [])
+
     async function toggleRow(row: number) {
         ignoredRows.value = ignoredRows.value.includes(row)
             ? ignoredRows.value.filter(candidate => candidate !== row)
@@ -88,12 +115,16 @@ export function useMemberCsvImport<TResult>(options: MemberCsvImportOptions) {
                 audiences.load(),
             ])
             fields.value = loadedFields
+            drafts.value = {}
+            shown.value = null
             return parsed.data
         },
         createMapping: headers => headers.map((header, index) => createColumnMapping(header, guessTarget(header), index)),
         loadPreview: async ({text, separator, mapping}) => {
             const response = await client.post<PreviewResult>(options.previewPath,
                 {csv: text, separator, dateFormat: dateFormat.value, mappings: mapping, ignoredRows: ignoredRows.value})
+            drafts.value = keepFitting(response.data.members, drafts.value)
+            shown.value = response.data
             return response.data
         },
         commit: async ({text, separator, mapping}) => {
@@ -104,6 +135,8 @@ export function useMemberCsvImport<TResult>(options: MemberCsvImportOptions) {
                 mappings: mapping,
                 ignoredRows: ignoredRows.value,
                 sendSetupMail: sendSetupMail.value,
+                rows: shown.value ? choicesOf(shown.value.members, drafts.value) : [],
+                overwrite: overwrite.value,
             })
             return response.data
         },
@@ -245,5 +278,10 @@ export function useMemberCsvImport<TResult>(options: MemberCsvImportOptions) {
         fieldLabel,
         sendSetupMail,
         dateFormat,
+        drafts,
+        decide,
+        settleOpenRows,
+        waiting,
+        overwrite,
     }
 }

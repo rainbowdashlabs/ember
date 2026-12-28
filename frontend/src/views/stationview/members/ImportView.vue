@@ -14,8 +14,7 @@ import ImportHeader from './importview/ImportHeader.vue'
 import ModeSelector from './importview/ModeSelector.vue'
 import ManagerCountSelect from './importview/ManagerCountSelect.vue'
 import MappingStep from './importshared/MappingStep.vue'
-import PreviewStep from './importshared/PreviewStep.vue'
-import SetupMailChoice from '@/components/input/toggle/SetupMailChoice.vue'
+import MemberImportPreview from './importshared/MemberImportPreview.vue'
 import { useMemberCsvImport } from './importshared/useMemberCsvImport'
 import DoneStep from './importview/DoneStep.vue'
 import type { ImportResult } from './importview/DoneStep.vue'
@@ -27,13 +26,14 @@ const route = useRoute()
 
 const managerCount = ref(2)
 
-const { importer, targetOptions, fieldScopeGroups, needsValueMap, valuesForTarget, toggleRow, fieldLabel, sendSetupMail, dateFormat } = useMemberCsvImport<ImportResult>({
+const flow = useMemberCsvImport<ImportResult>({
   previewPath: '/members/import/preview',
   importPath: '/members/import',
   defaultScope: 'MEMBER',
   primaryGroup: () => t('memberImport.groupMember'),
   managerCount,
 })
+const { importer, targetOptions, fieldScopeGroups, needsValueMap, valuesForTarget, dateFormat, waiting } = flow
 
 const { step, mapping, headers, rows, preview, result } = importer
 
@@ -53,7 +53,7 @@ function leaveImport() {
       <ImportHeader />
       <ModeSelector v-if="step === CsvImportSteps.UPLOAD" />
 
-      <CsvImportWizard :importer="importer" accept=".csv,.txt">
+      <CsvImportWizard :importer="importer" accept=".csv,.txt" :commit-blocked="waiting.length > 0">
         <template #uploadOptions>
           <ManagerCountSelect v-model="managerCount" />
         </template>
@@ -74,15 +74,7 @@ function leaveImport() {
         </template>
 
         <template #preview>
-          <PreviewStep
-              v-if="preview"
-              :preview="preview"
-              :title="t('memberImport.previewTitle', { count: preview.members.length })"
-              show-contacts
-          :field-label="fieldLabel"
-              @toggle-row="toggleRow"
-              />
-          <SetupMailChoice v-model="sendSetupMail" class="mt-4"/>
+          <MemberImportPreview :flow="flow" :title="t('memberImport.previewTitle', { count: preview?.members.length ?? 0 })" show-contacts/>
         </template>
 
         <template #done>
