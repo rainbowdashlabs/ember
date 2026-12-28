@@ -25,6 +25,9 @@ export interface ExportColumn<T> extends ExportFieldOption {
 
 export type ExportFormatName = 'csv' | 'values' | 'pdf'
 
+/** Starts a UTF-8 text a spreadsheet opens, which without it reads the umlauts in a local encoding. */
+const BYTE_ORDER_MARK = '\uFEFF'
+
 function escapeCsv(value: string): string {
     if (value.includes(';') || value.includes('"') || value.includes('\n')) {
         return `"${value.replace(/"/g, '""')}"`
@@ -67,7 +70,7 @@ export async function downloadExport<T>(
         ? rows.map(row => cellValue(row, singleColumn)).filter(v => v).join('; ')
         : buildCsv(rows, columns)
     const type = asValues ? 'text/plain;charset=utf-8' : 'text/csv;charset=utf-8'
-    await presentDocument(new Blob([content], {type}), `${fileName}.${asValues ? 'txt' : 'csv'}`)
+    await presentDocument(new Blob(asValues ? [content] : [BYTE_ORDER_MARK, content], {type}), `${fileName}.${asValues ? 'txt' : 'csv'}`)
 }
 
 export interface UseExportOptions<T> {

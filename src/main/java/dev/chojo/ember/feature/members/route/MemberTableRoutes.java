@@ -27,6 +27,7 @@ import dev.chojo.ember.util.CsvWriter;
 import dev.chojo.ember.util.DocumentName;
 import dev.chojo.ember.util.DocumentPeriod;
 import dev.chojo.ember.util.DocumentWord;
+import dev.chojo.ember.util.ExportedDocument;
 import dev.chojo.ember.util.SafeContentDisposition;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -157,9 +158,10 @@ public class MemberTableRoutes implements Routes {
                             content = @OpenApiContent(from = String.class, mimeType = "text/csv")))
     private void exportCsv(Context ctx) {
         var station = stationOf(ctx);
-        ctx.contentType("text/csv");
+        ctx.contentType(ExportedDocument.CSV_TYPE);
         ctx.header("Content-Disposition", memberListName(station, "csv"));
-        ctx.result(renderer.toCsv(tableOf(ctx), station, CsvWriter.Separator.of(ctx.queryParam("separator"))));
+        ctx.result(ExportedDocument.textBytes(
+                renderer.toCsv(tableOf(ctx), station, CsvWriter.Separator.of(ctx.queryParam("separator")))));
     }
 
     @OpenApi(

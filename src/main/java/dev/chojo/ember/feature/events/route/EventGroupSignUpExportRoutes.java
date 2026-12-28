@@ -24,6 +24,7 @@ import dev.chojo.ember.feature.station.service.StationService;
 import dev.chojo.ember.util.CsvWriter;
 import dev.chojo.ember.util.DocumentName;
 import dev.chojo.ember.util.DocumentWord;
+import dev.chojo.ember.util.ExportedDocument;
 import dev.chojo.ember.util.SafeContentDisposition;
 import io.javalin.http.Context;
 import io.javalin.openapi.HttpMethod;
@@ -99,9 +100,10 @@ public class EventGroupSignUpExportRoutes implements Routes {
         var eventGroup = eventGroups.requireEventGroup(session.stationId(), pathInt(ctx, "eventGroupId"));
         authority.requireMayHandleGroupSignUps(session, eventGroup);
         var table = tableOf(session, station, eventGroup);
-        ctx.contentType("text/csv");
+        ctx.contentType(ExportedDocument.CSV_TYPE);
         ctx.header("Content-Disposition", fileName(station, eventGroup, "csv"));
-        ctx.result(renderer.toCsv(table, station, CsvWriter.Separator.of(ctx.queryParam("separator"))));
+        ctx.result(ExportedDocument.textBytes(
+                renderer.toCsv(table, station, CsvWriter.Separator.of(ctx.queryParam("separator")))));
     }
 
     @OpenApi(
