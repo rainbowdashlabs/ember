@@ -23,6 +23,7 @@ Procurements can be made for storage, several sizes at once, and one invoice can
 - **Quoted cells in imported files were split.** When importing members, a cell in quotes holding a line break split its row in two, and when creating appointments from a file, a quoted cell holding the separator was split. In both cases values landed in the wrong columns. Such cells are now read as one.
 - **Garbled umlauts in exported spreadsheets.** Excel showed umlauts and other special characters in a CSV export of the member list, of registrations, of event group sign-ups and attendance, and of lists exported in the browser as garbled characters. Every CSV export is now marked as UTF-8.
 - **Members who left shown as numbers in attendance.** In the attendance report, members who had left the organisation appeared as a number instead of their name, and the printed attendance sheet left them out. Both now show them under the name they were known by when they left.
+- **Members in batches of appointments.** When creating several appointments at once, fields asking for members offered nobody to pick. They now offer the members each field allows, for a single appointment and for all of them at once.
 
 ## v26.29.0
 

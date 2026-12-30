@@ -23,6 +23,7 @@ Beschaffungen lassen sich auf Vorrat anlegen, mehrere Größen auf einmal, und e
 - **Zellen in Anführungszeichen wurden beim Import geteilt.** Beim Mitgliederimport teilte eine Zelle in Anführungszeichen mit Zeilenumbruch ihre Zeile in zwei, und beim Anlegen von Terminen aus einer Datei wurde eine Zelle in Anführungszeichen mit dem Trennzeichen geteilt. In beiden Fällen landeten Werte in falschen Spalten. Solche Zellen werden jetzt als eine gelesen.
 - **Kaputte Umlaute in exportierten Tabellen.** Excel zeigte Umlaute und andere Sonderzeichen in einem CSV-Export der Mitgliederliste, von Anmeldungen, von Anmeldungen und Anwesenheiten einer Terminreihe und von im Browser exportierten Listen als fremde Zeichen. Jeder CSV-Export ist jetzt als UTF-8 gekennzeichnet.
 - **Ausgetretene Mitglieder in Anwesenheiten als Nummer.** Im Anwesenheitsbericht standen ausgetretene Mitglieder als Nummer statt mit ihrem Namen, und der gedruckte Anwesenheitsbogen ließ sie weg. Beide zeigen sie jetzt unter dem Namen, unter dem sie beim Austritt bekannt waren.
+- **Mitglieder beim Anlegen mehrerer Termine.** Beim Anlegen mehrerer Termine auf einmal stand in Feldern für Mitglieder niemand zur Auswahl. Jetzt lassen sich dort die Mitglieder wählen, die das Feld zulässt, für einen einzelnen Termin und für alle auf einmal.
 
 ## v26.29.0
 

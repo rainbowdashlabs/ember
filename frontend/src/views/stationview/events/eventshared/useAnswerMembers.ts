@@ -6,7 +6,13 @@
 import {computed, ref, type Ref} from 'vue'
 import {memberGroups, stationMembers as stationMembersApi, userTags} from '@/api'
 import {memberConstraintOf, namesMembers} from '@/api/fieldTypes'
-import type {MemberWithName, EventRegistrationField} from '@/api/generated/schema'
+import type {EventQuestionSettings, MemberWithName} from '@/api/generated/schema'
+
+/** What a question or field has to carry for its members to be found: its type and its settings. */
+interface MemberQuestion {
+    fieldType?: string | null
+    config?: Partial<EventQuestionSettings> | null
+}
 
 /**
  * The members a set of questions needs before it can be answered.
@@ -23,9 +29,9 @@ import type {MemberWithName, EventRegistrationField} from '@/api/generated/schem
  *
  * <p>Nothing is fetched for questions that do not ask for a member, and nothing is fetched twice.
  *
- * @param fields the questions the dialog is showing
+ * @param fields the questions the dialog is showing, or the fields a batch of appointments fills in
  */
-export function useAnswerMembers(fields: Ref<EventRegistrationField[]>) {
+export function useAnswerMembers(fields: Readonly<Ref<readonly MemberQuestion[]>>) {
     const allMembers = ref<MemberWithName[]>([])
     const groupMembers = ref(new Map<number, MemberWithName[]>())
     const tagMembers = ref(new Map<number, MemberWithName[]>())
@@ -37,7 +43,7 @@ export function useAnswerMembers(fields: Ref<EventRegistrationField[]>) {
     function narrowedTo(constraint: 'group' | 'tag'): number[] {
         return fields.value
             .filter(field => memberConstraintOf(field.fieldType) === constraint)
-            .map(field => (constraint === 'group' ? field.config.groupId : field.config.tagId))
+            .map(field => (constraint === 'group' ? field.config?.groupId : field.config?.tagId))
             .filter((id): id is number => id != null)
     }
 
