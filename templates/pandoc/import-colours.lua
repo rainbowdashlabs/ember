@@ -1,39 +1,61 @@
---- Turns the markers an imported OpenDocument text carries around its coloured words into the spans
---- the editor stores colours as, `<span style="color: #rrggbb">`.
+--- Turns the markers an imported Word or OpenDocument text carries around its coloured words into what
+--- the editor stores: `<span style="color: #rrggbb">` for a colour and
+--- `<mark data-color="#rrggbb" style="background-color: #rrggbb">` for a highlight.
 ---
---- The importer writes U+FDD0, the six digits of the colour and U+FDD1 before coloured text and U+FDD2
---- after it, because Pandoc's OpenDocument reader drops colours.
+--- The importer writes them because Pandoc's readers drop colours. Before coloured text stands U+FDD0,
+--- before highlighted text U+FDD3, each followed by the six digits of the colour and U+FDD1. After it
+--- stands U+FDD2 or U+FDD4. Code cannot hold formatting, so the markers are taken out of it and the
+--- words are kept.
 
-local OPEN, OPENED, CLOSE = "\u{FDD0}", "\u{FDD1}", "\u{FDD2}"
-local OPENING = "^" .. OPEN .. "(%x%x%x%x%x%x)" .. OPENED
+local OPENED = "\u{FDD1}"
+local DIGITS = "(%x%x%x%x%x%x)" .. OPENED
 
-local function next_marker(text, from)
-  local opening = text:find(OPEN, from, true)
-  local closing = text:find(CLOSE, from, true)
-  if opening and closing then return math.min(opening, closing) end
-  return opening or closing
+local OPENERS = {
+  ["\u{FDD0}"] = '<span style="color: #%s">',
+  ["\u{FDD3}"] = '<mark data-color="#%s" style="background-color: #%s">',
+}
+
+local CLOSERS = {
+  ["\u{FDD2}"] = "</span>",
+  ["\u{FDD4}"] = "</mark>",
+}
+
+local ANY = "\u{FDD0}"
+local LEAD = ANY:sub(1, 2)
+local MARKER = LEAD .. "[" .. "\x90-\x94" .. "]"
+
+local function without_markers(text)
+  return (text:gsub(MARKER .. DIGITS, ""):gsub(MARKER, ""))
 end
 
 function Str(el)
   local text = el.text
-  local at = next_marker(text, 1)
+  local at = text:find(MARKER)
   if not at then return nil end
   local result, from = pandoc.Inlines{}, 1
   while at do
     if at > from then result:insert(pandoc.Str(text:sub(from, at - 1))) end
-    local rest = text:sub(at)
-    local colour = rest:match(OPENING)
-    if colour then
-      result:insert(pandoc.RawInline("html", '<span style="color: #' .. colour .. '">'))
-      from = at + #OPEN + #colour + #OPENED
-    elseif rest:sub(1, #CLOSE) == CLOSE then
-      result:insert(pandoc.RawInline("html", "</span>"))
-      from = at + #CLOSE
-    else
-      from = at + #OPEN
+    local marker = text:sub(at, at + #ANY - 1)
+    from = at + #marker
+    local digits = OPENERS[marker] and text:match("^" .. DIGITS, from)
+    if digits then
+      result:insert(pandoc.RawInline("html", (OPENERS[marker]:gsub("%%s", digits))))
+      from = from + #digits + #OPENED
+    elseif CLOSERS[marker] then
+      result:insert(pandoc.RawInline("html", CLOSERS[marker]))
     end
-    at = next_marker(text, from)
+    at = text:find(MARKER, from)
   end
   if from <= #text then result:insert(pandoc.Str(text:sub(from))) end
   return result
+end
+
+function Code(el)
+  el.text = without_markers(el.text)
+  return el
+end
+
+function CodeBlock(el)
+  el.text = without_markers(el.text)
+  return el
 end

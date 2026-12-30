@@ -7,13 +7,9 @@ package dev.chojo.ember.util;
 
 import org.junit.jupiter.api.Test;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Objects;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -40,6 +36,14 @@ class PandocOdtColoursTest {
             <style:text-properties fo:color="#0000ff" fo:font-weight="bold"/></style:style>
             <style:style style:name="Black" style:family="text"><style:text-properties fo:color="#000000"/></style:style>
             <style:style style:name="White" style:family="text"><style:text-properties fo:color="#ffffff"/></style:style>
+            <style:style style:name="Marked" style:family="text">
+            <style:text-properties fo:background-color="#FFFF00"/></style:style>
+            <style:style style:name="Inverted" style:family="text">
+            <style:text-properties fo:color="#ffffff" fo:background-color="#000080"/></style:style>
+            <style:style style:name="Unmarked" style:family="text">
+            <style:text-properties fo:background-color="transparent"/></style:style>
+            <style:style style:name="Paper" style:family="text">
+            <style:text-properties fo:background-color="#ffffff"/></style:style>
             <style:style style:name="Automatic" style:family="text">
             <style:text-properties fo:color="#ff0000" style:use-window-font-color="true"/></style:style>
             <style:style style:name="P1" style:family="paragraph" style:parent-style-name="Warning"/>
@@ -55,15 +59,7 @@ class PandocOdtColoursTest {
                 <office:body><office:text>%s</office:text></office:body></office:document-content>""".formatted(NAMESPACES, AUTOMATIC, body));
         parts.put("META-INF/manifest.xml", """
                 <manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"/>""");
-        var out = new ByteArrayOutputStream();
-        try (var zip = new ZipOutputStream(out)) {
-            for (var part : parts.entrySet()) {
-                zip.putNextEntry(new ZipEntry(part.getKey()));
-                zip.write(part.getValue().getBytes(StandardCharsets.UTF_8));
-                zip.closeEntry();
-            }
-        }
-        return PandocConverter.toMarkdown(out.toByteArray(), "odt").strip();
+        return PandocConverter.toMarkdown(ZippedParts.of(parts), "odt").strip();
     }
 
     private static String span(String style, String text) {
@@ -132,6 +128,25 @@ class PandocOdtColoursTest {
                 "eins zwei drei vier",
                 imported("<text:p>" + span("Black", "eins") + " " + span("White", "zwei") + " "
                         + span("Automatic", "drei") + " " + span("Loop", "vier") + "</text:p>"));
+    }
+
+    @Test
+    void highlightedTextStaysHighlighted() throws IOException {
+        assertEquals(
+                "Ein <mark data-color=\"#ffff00\" style=\"background-color: #ffff00\">**wichtiges** Wort</mark>.",
+                imported("<text:p>Ein " + span("Marked", span("Bold", "wichtiges") + " Wort") + ".</text:p>"));
+        assertEquals(
+                "ohne weiß",
+                imported("<text:p>" + span("Marked", span("Unmarked", "ohne")) + " " + span("Paper", "weiß")
+                        + "</text:p>"));
+    }
+
+    @Test
+    void whiteTextKeepsItsColourOnAHighlight() throws IOException {
+        assertEquals(
+                "<mark data-color=\"#000080\" style=\"background-color: #000080\">"
+                        + "<span style=\"color: #ffffff\">hell</span></mark>",
+                imported("<text:p>" + span("Inverted", "hell") + "</text:p>"));
     }
 
     @Test

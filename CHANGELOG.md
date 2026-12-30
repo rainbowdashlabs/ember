@@ -24,7 +24,7 @@ Procurements can be made for storage, several sizes at once, and one invoice can
 - **Garbled umlauts in exported spreadsheets.** Excel showed umlauts and other special characters in a CSV export of the member list, of registrations, of event group sign-ups and attendance, and of lists exported in the browser as garbled characters. Every CSV export is now marked as UTF-8.
 - **Members who left shown as numbers in attendance.** In the attendance report, members who had left the organisation appeared as a number instead of their name, and the printed attendance sheet left them out. Both now show them under the name they were known by when they left.
 - **Members in batches of appointments.** When creating several appointments at once, fields asking for members offered nobody to pick. They now offer the members each field allows, for a single appointment and for all of them at once.
-- **Text colours lost when importing OpenDocument texts.** Coloured text in an OpenDocument file (odt) arrived without its colour in the wiki and in document templates. The colours are now kept, except black and white, which stay plain text so they remain readable in the light and the dark theme.
+- **Colours lost when importing documents.** Coloured and highlighted text in a Word (docx) or OpenDocument (odt) file arrived without its colours in the wiki and in document templates. Text colours and highlights are now kept. Black and white text without a highlight stays plain, so it remains readable in the light and the dark theme. The colours Word gives every heading are left out, while a heading coloured by hand keeps its colour.
 
 ## v26.29.0
 
