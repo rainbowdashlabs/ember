@@ -32,6 +32,7 @@ public final class PandocConverter {
     private static final Logger log = LoggerFactory.getLogger(PandocConverter.class);
     private static final String PANDOC_BIN = System.getenv().getOrDefault("PANDOC_BIN", "pandoc");
     private static final Path PRINT_FILTER = Path.of("templates", "pandoc", "print-markdown.lua");
+    private static final Path COLOUR_FILTER = Path.of("templates", "pandoc", "import-colours.lua");
 
     /** Where in its directory a conversion that keeps the pictures puts them. */
     private static final String EXTRACTED = "extracted";
@@ -220,7 +221,7 @@ public final class PandocConverter {
      *
      * <p>Pandoc reads the body only: headers, footers and anything drawn in them are left out. The
      * pictures come back by the path the markdown names them with, so the caller can store them and
-     * point the markdown at where they went.
+     * point the markdown at where they went. The text colours of an OpenDocument text are kept.
      *
      * @param data       the bytes of the document
      * @param fromFormat the Pandoc input format, as {@link #formatOf} answers it
@@ -228,10 +229,9 @@ public final class PandocConverter {
      * @throws IOException if conversion fails
      */
     public static WithMedia toMarkdownWithMedia(byte[] data, String fromFormat) throws IOException {
-        return run(
+        return readIn(
                 data,
                 fromFormat,
-                "gfm",
                 List.of("--extract-media=" + EXTRACTED),
                 output -> new WithMedia(
                         Files.readString(output),
@@ -252,7 +252,30 @@ public final class PandocConverter {
     }
 
     /**
-     * Converts a document to GitHub-Flavored Markdown.
+     * Runs a document through Pandoc into GitHub-Flavored Markdown, an OpenDocument text with its colours.
+     * One whose colours cannot be marked is read without them.
+     */
+    private static <T> T readIn(byte[] data, String fromFormat, List<String> options, Output<T> output)
+            throws IOException {
+        if (!"odt".equals(fromFormat)) return run(data, fromFormat, "gfm", options, output);
+        if (!Files.isRegularFile(COLOUR_FILTER)) {
+            log.warn("Pandoc colour filter missing at {}; text colours are not imported", COLOUR_FILTER);
+            return run(data, fromFormat, "gfm", options, output);
+        }
+        byte[] marked;
+        try {
+            marked = OdtColours.marked(data);
+        } catch (IOException e) {
+            log.warn("The text colours of an OpenDocument text could not be read", e);
+            return run(data, fromFormat, "gfm", options, output);
+        }
+        var filtered = new ArrayList<>(options);
+        filtered.add("--lua-filter=" + COLOUR_FILTER.toAbsolutePath());
+        return run(marked, fromFormat, "gfm", filtered, output);
+    }
+
+    /**
+     * Converts a document to GitHub-Flavored Markdown. The text colours of an OpenDocument text are kept.
      *
      * @param data       raw file bytes
      * @param fromFormat pandoc input format (e.g. "docx", "html", "odt")
@@ -260,6 +283,6 @@ public final class PandocConverter {
      * @throws IOException if conversion fails
      */
     public static String toMarkdown(byte[] data, String fromFormat) throws IOException {
-        return run(data, fromFormat, "gfm", List.of(), Files::readString);
+        return readIn(data, fromFormat, List.of(), Files::readString);
     }
 }
