@@ -369,7 +369,8 @@ public class EventRoutes implements Routes {
                         description = "Leave out the dates of today that have already begun"),
                 @OpenApiParam(
                         name = "search",
-                        description = "Free-text search over event name and description (case-insensitive)"),
+                        description = "Free-text search over event name, description and field answers, "
+                                + "members by name (case-insensitive)"),
                 @OpenApiParam(
                         name = "limit",
                         type = Integer.class,
@@ -404,7 +405,8 @@ public class EventRoutes implements Routes {
                         description = "Filter by registration requirement"),
                 @OpenApiParam(
                         name = "search",
-                        description = "Free-text search over event name and description (case-insensitive)"),
+                        description = "Free-text search over event name, description and field answers, "
+                                + "members by name (case-insensitive)"),
                 @OpenApiParam(
                         name = "limit",
                         type = Integer.class,
@@ -438,7 +440,8 @@ public class EventRoutes implements Routes {
                         description = "Filter by registration requirement"),
                 @OpenApiParam(
                         name = "search",
-                        description = "Free-text search over event name and description (case-insensitive)"),
+                        description = "Free-text search over event name, description and field answers, "
+                                + "members by name (case-insensitive)"),
                 @OpenApiParam(name = "limit", type = Integer.class, description = "Max number of events (default 10)"),
                 @OpenApiParam(name = "offset", type = Integer.class, description = "Pagination offset (default 0)"),
                 @OpenApiParam(name = "from", description = "Earliest ordering date to list, ISO yyyy-MM-dd"),

@@ -44,15 +44,18 @@ public class EventOccurrenceService {
     private final EventCrudService eventCrudService;
     private final OccurrenceCalendar occurrenceCalendar;
     private final EventGroupRepository eventGroupRepository;
+    private final EventSearch eventSearch;
 
     @Inject
     public EventOccurrenceService(
             EventCrudService eventCrudService,
             OccurrenceCalendar occurrenceCalendar,
-            EventGroupRepository eventGroupRepository) {
+            EventGroupRepository eventGroupRepository,
+            EventSearch eventSearch) {
         this.eventCrudService = eventCrudService;
         this.occurrenceCalendar = occurrenceCalendar;
         this.eventGroupRepository = eventGroupRepository;
+        this.eventSearch = eventSearch;
     }
 
     /**
@@ -117,7 +120,8 @@ public class EventOccurrenceService {
      */
     public List<UpcomingEventOccurrence> findUpcomingOccurrences(
             int stationId, @Nullable List<Integer> memberIds, OccurrenceQuery query) {
-        var events = matchingEvents(stationId, memberIds, query);
+        var found = matchingEvents(stationId, memberIds, query);
+        var events = found.events();
         if (events.isEmpty()) return List.of();
 
         var calendar = occurrenceCalendar.forStation(stationId);
@@ -131,10 +135,11 @@ public class EventOccurrenceService {
         BiFunction<StationEvent, LocalDate, Optional<LocalDate>> next = (event, day) -> {
             LocalDate bound = event.isRecurring() ? seriesLast : last;
             var date = query.registrationOpen() ? nextOpenDate(event, day, bound, calendar) : calendar.next(event, day);
-            return date.filter(found -> !found.isAfter(bound));
+            return date.filter(reached -> !reached.isAfter(bound));
         };
         if (query.notBegun()) next = notBegun(next, calendar, Instant.now());
-        var walk = new Walk(next, day -> day.plusDays(1), day -> !day.isAfter(last), Comparator.naturalOrder());
+        var walk = new Walk(
+                found.forward(next), day -> day.plusDays(1), day -> !day.isAfter(last), Comparator.naturalOrder());
         return withEventGroups(
                 stationId, page(walk.from(first, events, query.offset() + query.limit(), calendar), query));
     }
@@ -190,7 +195,8 @@ public class EventOccurrenceService {
      */
     public List<UpcomingEventOccurrence> findPastOccurrences(
             int stationId, @Nullable List<Integer> memberIds, OccurrenceQuery query) {
-        var events = matchingEvents(stationId, memberIds, query);
+        var found = matchingEvents(stationId, memberIds, query);
+        var events = found.events();
         if (events.isEmpty()) return List.of();
 
         var calendar = occurrenceCalendar.forStation(stationId);
@@ -198,7 +204,7 @@ public class EventOccurrenceService {
         LocalDate oldest = query.from();
 
         var walk = new Walk(
-                (event, day) -> calendar.previous(event, day.plusDays(1)),
+                found.backward((event, day) -> calendar.previous(event, day.plusDays(1))),
                 day -> day.minusDays(1),
                 day -> oldest == null || !day.isBefore(oldest),
                 Comparator.reverseOrder());
@@ -243,7 +249,7 @@ public class EventOccurrenceService {
             int stationId, @Nullable List<Integer> memberIds, EventPageQuery query, Predicate<StationEvent> runs) {
         var filter = query.filter();
         EventKind kind = query.kind();
-        var events = matchingEvents(stationId, memberIds, filter).stream()
+        var events = matchingEvents(stationId, memberIds, filter).events().stream()
                 .filter(ev -> kind == null || kind.covers(ev))
                 .filter(runs)
                 .toList();
@@ -347,21 +353,10 @@ public class EventOccurrenceService {
         return start == null ? LocalTime.MIN : start.atZone(zone).toLocalTime();
     }
 
-    private List<StationEvent> matchingEvents(int stationId, @Nullable List<Integer> memberIds, OccurrenceQuery query) {
+    private EventSearch.Found matchingEvents(int stationId, @Nullable List<Integer> memberIds, OccurrenceQuery query) {
         var events = eventCrudService.findFilteredForMembers(
                 stationId, memberIds, query.categoryId(), query.requiresRegistration());
-        String asked = query.search();
-        if (asked == null || asked.isBlank()) return events;
-
-        String search = asked.toLowerCase();
-        return events.stream()
-                .filter(ev -> {
-                    String name = ev.name() != null ? ev.name().toLowerCase() : "";
-                    String description = ev.description();
-                    String desc = description != null ? description.toLowerCase() : "";
-                    return name.contains(search) || desc.contains(search);
-                })
-                .toList();
+        return eventSearch.find(events, query.search());
     }
 
     /**
@@ -418,7 +413,7 @@ public class EventOccurrenceService {
      * @param requiresRegistration whether to keep only the ones that must be answered, null for all
      * @param registrationOpen     whether the upcoming list keeps only the dates a member can still
      *                             sign up for; the other listings do not read it
-     * @param search              free text matched against name and description, null for all
+     * @param search               free text matched the way {@link EventSearch} does, null for all
      * @param from                 the earliest date to consider, null where the list starts where it
      *                             naturally starts
      * @param to                   the latest date to consider, null where it ends where it naturally

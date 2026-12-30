@@ -25,6 +25,7 @@ Beschaffungen lassen sich auf Vorrat anlegen, mehrere Größen auf einmal, und e
 - **Ausgetretene Mitglieder in Anwesenheiten als Nummer.** Im Anwesenheitsbericht standen ausgetretene Mitglieder als Nummer statt mit ihrem Namen, und der gedruckte Anwesenheitsbogen ließ sie weg. Beide zeigen sie jetzt unter dem Namen, unter dem sie beim Austritt bekannt waren.
 - **Mitglieder beim Anlegen mehrerer Termine.** Beim Anlegen mehrerer Termine auf einmal stand in Feldern für Mitglieder niemand zur Auswahl. Jetzt lassen sich dort die Mitglieder wählen, die das Feld zulässt, für einen einzelnen Termin und für alle auf einmal.
 - **Farben fehlten nach dem Import von Dokumenten.** Farbiger und markierter Text aus einer Word- (docx) oder OpenDocument-Datei (odt) kam im Wiki und in Dokumentvorlagen ohne seine Farben an. Textfarben und Markierungen bleiben jetzt erhalten. Schwarzer und weißer Text ohne Markierung wird zu normalem Text, damit er im hellen und im dunklen Design lesbar bleibt. Die Farben, die Word jeder Überschrift gibt, fallen weg, eine von Hand gefärbte Überschrift behält ihre Farbe.
+- **Terminsuche ließ Felder aus.** Die Suche in den Terminen fand nur Titel und Beschreibungen, obwohl das Suchfeld auch Feldinhalte ankündigt. Jetzt werden auch die Inhalte der Felder durchsucht, Mitglieder über ihren Namen. Ein Inhalt, der nur für ein Datum eines wiederkehrenden Termins gilt, führt zu diesem Datum.
 
 ## v26.29.0
 

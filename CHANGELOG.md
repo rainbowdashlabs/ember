@@ -25,6 +25,7 @@ Procurements can be made for storage, several sizes at once, and one invoice can
 - **Members who left shown as numbers in attendance.** In the attendance report, members who had left the organisation appeared as a number instead of their name, and the printed attendance sheet left them out. Both now show them under the name they were known by when they left.
 - **Members in batches of appointments.** When creating several appointments at once, fields asking for members offered nobody to pick. They now offer the members each field allows, for a single appointment and for all of them at once.
 - **Colours lost when importing documents.** Coloured and highlighted text in a Word (docx) or OpenDocument (odt) file arrived without its colours in the wiki and in document templates. Text colours and highlights are now kept. Black and white text without a highlight stays plain, so it remains readable in the light and the dark theme. The colours Word gives every heading are left out, while a heading coloured by hand keeps its colour.
+- **Appointment search left out the fields.** Searching the appointments found titles and descriptions only, although the search box promises field contents too. The answers of fields are now searched as well, members by their name. An answer given for a single date of a repeating appointment finds that date.
 
 ## v26.29.0
 
