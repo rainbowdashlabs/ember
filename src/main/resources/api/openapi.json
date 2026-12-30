@@ -82012,6 +82012,16 @@
           },
           "to" : {
             "type" : "string"
+          },
+          "audience" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RestrictionAudience"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "openToAll" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },

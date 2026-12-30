@@ -11,13 +11,16 @@ import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
-import type {EventCategory} from '@/api/generated/schema'
-import {events} from '@/api'
+import type {EventCategory, MemberGroup, UserTag} from '@/api/generated/schema'
+import type {RestrictionSelection} from '@/api/types'
+import {emptyRestriction, namesSomebody} from '@/components/input/restriction'
+import {events, memberGroups, userTags} from '@/api'
 import {presentFile} from '@/util/documentFile'
 import {useAsyncAction} from '@/composables/useAsyncAction'
 import {describeFailure, type Failure} from '@/util/failure'
 import TimeRangeSection from './exportmodal/TimeRangeSection.vue'
 import CategoriesSection from './exportmodal/CategoriesSection.vue'
+import AudienceSection from './exportmodal/AudienceSection.vue'
 import ColumnsSection, {type ExportColumn} from './exportmodal/ColumnsSection.vue'
 import {moveWithin} from '@/util/reorder'
 
@@ -38,6 +41,10 @@ const exportYear = ref(String(new Date().getFullYear()))
 const exportMonth = ref(String(new Date().getMonth() + 1))
 const exportCategoryIds = ref<Set<number>>(new Set())
 const availableFieldNames = ref<string[]>([])
+const audience = ref<RestrictionSelection>({...emptyRestriction(), mode: 'OR'})
+const openToAll = ref(true)
+const groups = ref<MemberGroup[]>([])
+const tags = ref<UserTag[]>([])
 
 const builtinColumns: ExportColumn[] = [
   {key: 'name', label: t('events.exportColName')},
@@ -92,6 +99,12 @@ watch(modelValue, (visible) => {
     events.listFieldNames().then(names => {
       availableFieldNames.value = names
     }).catch(() => {})
+    memberGroups.listGroups().then(found => {
+      groups.value = found
+    }).catch(() => {})
+    userTags.listChoosableTags().then(found => {
+      tags.value = found
+    }).catch(() => {})
   }
 })
 
@@ -121,6 +134,7 @@ const {running: exporting, run: doExport} = useAsyncAction(async () => {
       columns,
       from,
       to,
+      ...(namesSomebody(audience.value) ? {audience: audience.value, openToAll: openToAll.value} : {}),
     }))
     modelValue.value = false
   } catch (e) {
@@ -144,6 +158,13 @@ const {running: exporting, run: doExport} = useAsyncAction(async () => {
           :categories="categories"
           :selected-ids="exportCategoryIds"
           @toggle="toggleExportCategory"
+      />
+
+      <AudienceSection
+          v-model:audience="audience"
+          v-model:open-to-all="openToAll"
+          :groups="groups"
+          :tags="tags"
       />
 
       <ColumnsSection

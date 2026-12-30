@@ -7,6 +7,7 @@ import client from './client'
 import {createCrudResource} from './crud'
 import {documentFrom, type DocumentFile} from '@/util/documentFile'
 import {toIsoDate} from '@/util/format'
+import type {RestrictionSelection} from './types'
 import {EventType} from './generated/schema'
 import type {
     AbsentMemberResponse,
@@ -558,6 +559,10 @@ export async function exportEventList(data: {
     columns?: { type: string; key?: string; fieldName?: string; label: string }[]
     from: string
     to: string
+    /** Whom the appointments are meant for, by who may sign up; left out for every appointment. */
+    audience?: RestrictionSelection
+    /** Whether an audience also lists the appointments for everybody. */
+    openToAll?: boolean
 }): Promise<DocumentFile> {
     const res = await client.post('/events/export', data, {responseType: 'blob'})
     return documentFrom(res, 'Termine.pdf')

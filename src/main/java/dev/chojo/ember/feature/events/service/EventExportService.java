@@ -16,6 +16,7 @@ import dev.chojo.ember.feature.media.entity.MediaContent;
 import dev.chojo.ember.feature.members.repository.StationMemberRepository;
 import dev.chojo.ember.feature.question.QuestionText;
 import dev.chojo.ember.feature.question.QuestionValues;
+import dev.chojo.ember.feature.restriction.RestrictionAudience;
 import dev.chojo.ember.feature.station.entity.StationFormat;
 import dev.chojo.ember.feature.station.repository.StationRepository;
 import dev.chojo.ember.feature.station.service.StationLogoService;
@@ -64,6 +65,7 @@ public class EventExportService {
     private final StationMemberRepository memberRepository;
     private final Api apiConfig;
     private final StationLogoService logoService;
+    private final EventAudienceFilter audienceFilter;
 
     @Inject
     public EventExportService(
@@ -74,7 +76,8 @@ public class EventExportService {
             StationRepository stationRepository,
             StationMemberRepository memberRepository,
             Api apiConfig,
-            StationLogoService logoService) {
+            StationLogoService logoService,
+            EventAudienceFilter audienceFilter) {
         this.eventRepository = eventRepository;
         this.categoryRepository = categoryRepository;
         this.occurrenceCalendar = occurrenceCalendar;
@@ -83,11 +86,32 @@ public class EventExportService {
         this.memberRepository = memberRepository;
         this.apiConfig = apiConfig;
         this.logoService = logoService;
+        this.audienceFilter = audienceFilter;
     }
 
+    /**
+     * Which appointments a list is drawn for.
+     *
+     * @param categoryIds the categories to draw, empty for every one; -1 stands for appointments without one
+     * @param audience    whom the appointments are to be meant for; one naming nobody draws them all
+     * @param openToAll   whether an audience also draws the appointments for everybody
+     */
+    public record ExportSelection(List<Integer> categoryIds, RestrictionAudience audience, boolean openToAll) {}
+
+    /**
+     * Draws the list of the appointments taking place in a period.
+     *
+     * @param stationId   the station
+     * @param selection   which of its appointments to draw
+     * @param columns     the columns of the list, in their order
+     * @param from        the first day of the period
+     * @param to          the last day of the period
+     * @param generatedBy the name printed as who drew it
+     * @return the PDF, or empty where it could not be drawn
+     */
     public Optional<ExportedDocument> exportPdf(
             int stationId,
-            List<Integer> categoryIds,
+            ExportSelection selection,
             List<ExportColumn> columns,
             LocalDate from,
             LocalDate to,
@@ -95,13 +119,15 @@ public class EventExportService {
         var station = stationRepository.findById(stationId).orElse(null);
         ZoneId zone = StationFormat.timezoneOf(station);
 
-        var allEvents = eventRepository.findByStation(stationId);
+        var categoryIds = selection.categoryIds();
+        var events = audienceFilter.meantFor(
+                stationId, eventRepository.findByStation(stationId), selection.audience(), selection.openToAll());
         var eventCategories = categoryRepository.findByStation(stationId);
         var calendar = occurrenceCalendar.forStation(stationId);
 
         var columnHeaders = columns.stream().map(ExportColumn::label).toList();
 
-        var expandedEvents = expandEvents(allEvents, from, to, calendar);
+        var expandedEvents = expandEvents(events, from, to, calendar);
 
         String language = StationFormat.languageOf(station);
         var catGroups = new ArrayList<CategoryGroup>();

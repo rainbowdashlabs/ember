@@ -92433,9 +92433,11 @@ export interface components {
         /** @enum {string} */
         EventChangePart: "TIME" | "DATE" | "NAME" | "DESCRIPTION" | "FIELDS" | "REGISTRATION_QUESTIONS" | "ATTACHMENTS";
         EventExportRequest: {
+            audience?: components["schemas"]["RestrictionAudience"] | null;
             categoryIds?: number[];
             columns?: components["schemas"]["ExportColumnRequest"][];
             from?: string;
+            openToAll?: boolean | null;
             to?: string;
         };
         EventFederationRegistration: {

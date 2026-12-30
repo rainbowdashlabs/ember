@@ -1098,7 +1098,10 @@ public class EventRoutes implements Routes {
                 : List.<EventExportService.ExportColumn>of();
         var pdf = eventExportService.exportPdf(
                 session.stationId(),
-                exportedCategories(authority.reachOf(session), req.categoryIds()),
+                new EventExportService.ExportSelection(
+                        exportedCategories(authority.reachOf(session), req.categoryIds()),
+                        Objects.requireNonNullElseGet(req.audience(), RestrictionAudience::empty),
+                        !Boolean.FALSE.equals(req.openToAll())),
                 columns,
                 LocalDate.parse(req.from()),
                 LocalDate.parse(req.to()),
@@ -1206,8 +1209,25 @@ public class EventRoutes implements Routes {
 
     public record SetRemindersRequest(List<Integer> daysBefore) {}
 
+    /**
+     * What an event list is drawn for.
+     *
+     * @param categoryIds the categories to draw, none for every one
+     * @param columns     the columns of the list, in their order
+     * @param from        the first day, ISO yyyy-MM-dd
+     * @param to          the last day, ISO yyyy-MM-dd
+     * @param audience    the member types, groups and tags the appointments are to be meant for, by who may
+     *                    sign up; none for every appointment
+     * @param openToAll   whether an audience also draws the appointments for everybody, which it does
+     *                    unless this is false
+     */
     public record EventExportRequest(
-            List<Integer> categoryIds, List<ExportColumnRequest> columns, String from, String to) {}
+            List<Integer> categoryIds,
+            List<ExportColumnRequest> columns,
+            String from,
+            String to,
+            @Nullable RestrictionAudience audience,
+            @Nullable Boolean openToAll) {}
 
     public record ExportColumnRequest(String type, String key, String fieldName, String label) {}
 
