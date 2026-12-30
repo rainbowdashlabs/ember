@@ -10,6 +10,7 @@ import dev.chojo.ember.feature.events.entity.EventQuestionSettings;
 import dev.chojo.ember.feature.question.FieldType;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -49,6 +50,16 @@ class EventExportFieldCellsTest {
         assertEquals("18:30", cells.get("Beginn"));
         assertEquals("06.03.2026", cells.get("Stichtag"));
         assertEquals("", cells.get("Notiz"));
+    }
+
+    /** A one-time appointment carries no weekday of its own, so the date of the row decides. */
+    @Test
+    void theWeekdayIsReadOffTheDate() {
+        var monday = LocalDate.of(2026, 3, 2);
+
+        assertEquals("Mo", EventExportService.dayName(monday, "de"));
+        assertEquals("So", EventExportService.dayName(monday.plusDays(6), "de"));
+        assertEquals("Mon", EventExportService.dayName(monday, "en"));
     }
 
     @Test

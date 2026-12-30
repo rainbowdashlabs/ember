@@ -231,10 +231,7 @@ public class EventExportService {
                     case YEARLY -> english ? "Yearly" : "Jährlich";
                     case ONE_TIME -> english ? "Once" : "Einmalig";
                 };
-            case "day" -> {
-                Integer dayOfWeek = event.dayOfWeek();
-                yield dayOfWeek != null ? dayName(dayOfWeek, english) : "";
-            }
+            case "day" -> dayName(date, language);
             case "date" -> DATE_FMT.format(date);
             case "time" -> {
                 String start = event.startTime() != null
@@ -250,9 +247,13 @@ public class EventExportService {
         };
     }
 
-    private static String dayName(int dayOfWeek, boolean english) {
-        var names = english ? DAY_NAMES_EN : DAY_NAMES;
-        return dayOfWeek >= 0 && dayOfWeek < names.length ? names[dayOfWeek] : "";
+    /**
+     * The weekday of the date a row stands for. Read off the date and not off the rule the appointment
+     * repeats by, which one-time and yearly appointments have no weekday in.
+     */
+    static String dayName(LocalDate date, String language) {
+        var names = "en".equals(language) ? DAY_NAMES_EN : DAY_NAMES;
+        return names[date.getDayOfWeek().getValue()];
     }
 
     /**

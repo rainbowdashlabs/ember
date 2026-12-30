@@ -26,6 +26,7 @@ Beschaffungen lassen sich auf Vorrat anlegen, mehrere Größen auf einmal, und e
 - **Mitglieder beim Anlegen mehrerer Termine.** Beim Anlegen mehrerer Termine auf einmal stand in Feldern für Mitglieder niemand zur Auswahl. Jetzt lassen sich dort die Mitglieder wählen, die das Feld zulässt, für einen einzelnen Termin und für alle auf einmal.
 - **Farben fehlten nach dem Import von Dokumenten.** Farbiger und markierter Text aus einer Word- (docx) oder OpenDocument-Datei (odt) kam im Wiki und in Dokumentvorlagen ohne seine Farben an. Textfarben und Markierungen bleiben jetzt erhalten. Schwarzer und weißer Text ohne Markierung wird zu normalem Text, damit er im hellen und im dunklen Design lesbar bleibt. Die Farben, die Word jeder Überschrift gibt, fallen weg, eine von Hand gefärbte Überschrift behält ihre Farbe.
 - **Terminsuche ließ Felder aus.** Die Suche in den Terminen fand nur Titel und Beschreibungen, obwohl das Suchfeld auch Feldinhalte ankündigt. Jetzt werden auch die Inhalte der Felder durchsucht, Mitglieder über ihren Namen. Ein Inhalt, der nur für ein Datum eines wiederkehrenden Termins gilt, führt zu diesem Datum.
+- **Wochentag und Spalten der exportierten Terminliste.** Die Spalte mit dem Wochentag blieb bei einmaligen und jährlichen Terminen leer, und alle Spalten waren unabhängig vom Inhalt gleich breit. Der Wochentag steht jetzt bei jedem aufgeführten Datum, und jede Spalte ist so breit wie ihr Inhalt.
 
 ## v26.29.0
 

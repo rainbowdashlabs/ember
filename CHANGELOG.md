@@ -26,6 +26,7 @@ Procurements can be made for storage, several sizes at once, and one invoice can
 - **Members in batches of appointments.** When creating several appointments at once, fields asking for members offered nobody to pick. They now offer the members each field allows, for a single appointment and for all of them at once.
 - **Colours lost when importing documents.** Coloured and highlighted text in a Word (docx) or OpenDocument (odt) file arrived without its colours in the wiki and in document templates. Text colours and highlights are now kept. Black and white text without a highlight stays plain, so it remains readable in the light and the dark theme. The colours Word gives every heading are left out, while a heading coloured by hand keeps its colour.
 - **Appointment search left out the fields.** Searching the appointments found titles and descriptions only, although the search box promises field contents too. The answers of fields are now searched as well, members by their name. An answer given for a single date of a repeating appointment finds that date.
+- **Weekday and columns of the exported appointment list.** The weekday column stayed empty for one-time and yearly appointments, and all columns had the same width whatever they held. The weekday is now shown for every date listed, and each column is as wide as its content.
 
 ## v26.29.0
 

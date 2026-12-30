@@ -55,13 +55,8 @@
     #v(0.4em)
   ]
 
-  #let col-widths = ()
-  #for _ in data.columns {
-    col-widths = col-widths + (1fr,)
-  }
-
   #table(
-    columns: col-widths,
+    columns: data.columns.map(_ => auto),
     stroke: 0.5pt + luma(180),
     inset: 5pt,
     align: center + horizon,
