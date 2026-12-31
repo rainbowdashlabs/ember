@@ -93,7 +93,7 @@ export function useMemberListConfig(port: MemberListPort) {
     const {
         activeTab, tabStates, currentTabState, tabs: plainTabs,
         tabScopedFields, fieldsOfTab, audienceOf, isAskedOfMember,
-    } = useMemberListTabs(fields, assignments)
+    } = useMemberListTabs(fields, assignments, members)
     const columnChoicesOf = useColumnChoices()
 
     const ruleFilter = useRuleFilter(port.ruleMatch)

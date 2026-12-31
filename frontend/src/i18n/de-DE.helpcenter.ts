@@ -2112,9 +2112,10 @@ volumes:
                 + 'gespeicherter Filter behält auch seine Regel.',
             columnsTitle: 'Spalten anpassen',
             columnsText: 'Klicke auf Spalten, um zusätzliche Profilfelder als Spalten in der Tabelle anzuzeigen, auch „Beigetreten am“. Dein Browser merkt sich die Auswahl, für jeden Reiter getrennt. Jede Spalte filtert passend zu ihrem Inhalt: Zahlen über einen Bereich, Auswahlfelder über ihre Optionen, Daten über Jahre, Monate und Tage.',
-            columnsAudience: 'Nicht jedes Feld wird jeder Person gestellt. Im Reiter „Alle“ steht in der Spaltenauswahl '
-                + 'hinter einem Feld, welchen Mitgliedsarten es gestellt wird, etwa „Mobilnummer '
-                + '(Erziehungsberechtigte)“. In der Tabelle ist eine Zelle schraffiert, wenn das Feld dieser Person '
+            columnsAudience: 'Nicht jedes Feld wird jeder Person gestellt. In der Spaltenauswahl steht hinter einem '
+                + 'solchen Feld, welchen Mitgliedsarten und Gruppen es gestellt wird, etwa „Mobilnummer '
+                + '(Erziehungsberechtigte)“. Ein Feld, das nur einer Gruppe gestellt wird, erscheint in den Reitern, '
+                + 'in denen jemand aus der Gruppe steht. In der Tabelle ist eine Zelle schraffiert, wenn das Feld dieser Person '
                 + 'nicht gestellt wird. Ein Strich bedeutet, dass die Antwort noch fehlt.',
             exportTitle: 'Export',
             exportText: 'Du kannst die Mitgliederliste als CSV-Datei oder PDF exportieren. Wähle die Mitglieder und Spalten aus, die du exportieren möchtest. Vorname und Nachname sind eigene Spalten. Eine gewählte Spalte steht auch dann in der Datei, wenn niemand etwas eingetragen hat.',
