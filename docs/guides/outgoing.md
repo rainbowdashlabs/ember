@@ -6,6 +6,8 @@ Everything that leaves the instance on its own: requests to other servers, mail,
 
 `feature/federation/service/OutboundHttp` is the one way Ember calls an address it did not choose itself: a federation partner, a discovery peer, a beacon, a linked page, a transfer source. It resolves the name once, checks every address with `feature/federation/service/RemoteUrlValidator` (no private, loopback or link-local addresses), and connects to that literal address while TLS still checks the original name. This closes DNS rebinding. A new feature that fetches from a user-supplied address goes through it, never through a client of its own.
 
+`feature/events/service/BreakCalendarFetcher` is a small example: it fetches the calendars an organisation takes its breaks from. It follows redirects by hand so that every hop is checked, reads at most one megabyte, and gives the whole fetch 30 seconds, because the timeout of a request only covers the beginning of the answer. `BreakCalendarService` fetches each calendar once a day.
+
 ## Mail
 
 - **Queued, never sent in the request.** `feature/mail/service/EmailService.queueStationEmail(stationId, to, subject, html)` and `queueInstanceEmail(to, subject, html)` write to a queue; a background task sends it every ten seconds. `canStationSend` and `canInstanceSend` show whether anything can go out at all.

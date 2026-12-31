@@ -16,6 +16,9 @@ import type {
     BatchCreateRequest,
     BatchRow,
     BlockAudience,
+    BreakCalendar,
+    BreakCalendarList,
+    BreakCalendarRequest,
     BreakRequest,
     CalendarBreaks,
     CancellationNotice,
@@ -553,6 +556,28 @@ export const deleteBreak = breaks.remove
 /** The breaks a calendar file holds. Nothing is written by reading it. */
 export function readCalendarFile(file: File): Promise<CalendarBreaks> {
     return uploadFile<CalendarBreaks>('/events/breaks/calendar-file', {file})
+}
+
+/** The calendars breaks are taken over from, with the breaks of theirs that are hidden. */
+export async function listBreakCalendars(): Promise<BreakCalendarList> {
+    const res = await client.get<BreakCalendarList>('/events/breaks/calendars')
+    return res.data
+}
+
+/** Adds a calendar by its address. Its breaks are there once this answers. */
+export async function subscribeBreakCalendar(data: BreakCalendarRequest): Promise<BreakCalendar> {
+    const res = await client.post<BreakCalendar>('/events/breaks/calendars', data)
+    return res.data
+}
+
+/** Removes a calendar, with its breaks that are not over unless they are kept. */
+export async function removeBreakCalendar(id: number, keepBreaks: boolean): Promise<void> {
+    await client.delete(`/events/breaks/calendars/${id}`, {params: {keepBreaks}})
+}
+
+/** Hides a break of a calendar, so it suspends nothing, or brings it back. */
+export async function setBreakHidden(id: number, hidden: boolean): Promise<void> {
+    await client.put(`/events/breaks/${id}/hidden`, {hidden})
 }
 
 export async function listFieldNames(): Promise<string[]> {

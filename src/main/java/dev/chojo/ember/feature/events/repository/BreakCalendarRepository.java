@@ -62,7 +62,8 @@ public class BreakCalendarRepository {
      * The calendars nobody asked for since a moment, the longest waiting first.
      *
      * <p>One that was never asked for arrived with a station that moved here, and the breaks it already has
-     * follow a little later. It is left alone for a while, so they are not fetched ahead of them.
+     * follow a little later. It is left alone for a while, so they are not fetched ahead of them. Nobody reads
+     * the breaks of a station that moved away or switched its appointments off, so theirs are not due.
      *
      * @param before       the moment
      * @param arrivedSince calendars that arrived after this moment and were never asked for are left out
@@ -72,8 +73,15 @@ public class BreakCalendarRepository {
         return query("""
                 SELECT %s
                 FROM station_break_calendar
-                WHERE last_attempt_at < :before
-                   OR (last_attempt_at IS NULL AND created_at < :arrived_since)
+                WHERE (last_attempt_at < :before OR (last_attempt_at IS NULL AND created_at < :arrived_since))
+                  AND NOT EXISTS (SELECT 1
+                                  FROM station
+                                  WHERE station.id = station_break_calendar.station_id
+                                    AND station.moved_away_at IS NOT NULL)
+                  AND NOT EXISTS (SELECT 1
+                                  FROM station_disabled_module disabled
+                                  WHERE disabled.station_id = station_break_calendar.station_id
+                                    AND disabled.module = 'EVENTS')
                 ORDER BY last_attempt_at NULLS FIRST, id;""", COLUMNS)
                 .single(call().bind("before", before, INSTANT_TIMESTAMP)
                         .bind("arrived_since", arrivedSince, INSTANT_TIMESTAMP))

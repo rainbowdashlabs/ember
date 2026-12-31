@@ -8,6 +8,7 @@ import {pickMemberByName} from './fixtures/memberMenu'
 import {stationDay, stationDayAhead} from './fixtures/stationDay'
 import {fillMoment, momentFields} from './fixtures/moment'
 import {openFormSection} from './fixtures/formSection'
+import {unique} from './fixtures/unique'
 
 /** What the page managing appointments shows where it has nothing to list. */
 const EMPTY_EVENTS = 'Keine Termine vorhanden.'
@@ -794,6 +795,41 @@ test.describe('Events', () => {
 
         await page.reload()
         await expect(page.getByText(name)).toBeVisible()
+    })
+
+    /**
+     * Holidays from a calendar file: only the ticked entry becomes a break, and one that is there is not
+     * offered again. The days lie years ahead, so no appointment of another story falls into them.
+     */
+    test('breaks are taken over from a calendar file', async ({managerPage: page}) => {
+        const wanted = unique('Ferien')
+        const unwanted = unique('Projekttag')
+        const day = stationDayAhead(900).replaceAll('-', '')
+        const entry = (name: string) => [
+            'BEGIN:VEVENT', `UID:${name}`, `SUMMARY:${name}`, `DTSTART;VALUE=DATE:${day}`, 'END:VEVENT',
+        ]
+        const file = {
+            name: 'ferien.ics',
+            mimeType: 'text/calendar',
+            buffer: Buffer.from(['BEGIN:VCALENDAR', 'VERSION:2.0', ...entry(wanted), ...entry(unwanted), 'END:VCALENDAR', '']
+                .join('\r\n')),
+        }
+
+        await page.goto('/org/events')
+        await page.getByTestId('calendar-file-open').click()
+        const dialog = page.getByRole('dialog')
+        await dialog.locator('input[type="file"]').setInputFiles(file)
+        await dialog.getByLabel(unwanted).uncheck()
+        await dialog.getByTestId('calendar-file-import').click()
+
+        await expect(dialog).toBeHidden()
+        await expect(page.getByTestId('break').filter({hasText: wanted})).toBeVisible()
+        await expect(page.getByTestId('break').filter({hasText: unwanted})).toHaveCount(0)
+
+        await page.getByTestId('calendar-file-open').click()
+        await dialog.locator('input[type="file"]').setInputFiles(file)
+        await expect(dialog.getByLabel(wanted)).toBeDisabled()
+        await expect(dialog.getByLabel(unwanted)).toBeEnabled()
     })
 
     /**

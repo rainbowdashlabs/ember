@@ -13,6 +13,7 @@ import dev.chojo.ember.feature.events.entity.CalendarBreaks;
 import dev.chojo.ember.feature.events.entity.EventBreak;
 import dev.chojo.ember.feature.events.repository.BreakCalendarRepository;
 import dev.chojo.ember.feature.station.entity.Station;
+import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.repository.RepositoryTestBase;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +24,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -265,6 +267,19 @@ class BreakCalendarServiceTest extends RepositoryTestBase {
                 .noneMatch(calendar -> calendar.stationId() == station.id()));
         assertTrue(calendars.findDue(Instant.now(), Instant.now().plus(Duration.ofHours(6))).stream()
                 .anyMatch(calendar -> calendar.stationId() == station.id()));
+    }
+
+    @Test
+    void nothingIsFetchedForAStationThatMovedAwayOrSwitchedItsAppointmentsOff() {
+        subscribe(WINTER);
+
+        stationRepo.setDisabledModules(station.id(), Set.of(StationModule.EVENTS));
+        service.syncDue(NEXT_DAY);
+        stationRepo.setDisabledModules(station.id(), Set.of());
+        stationRepo.markMovedAway(station.id(), "https://elsewhere.example");
+        service.syncDue(NEXT_DAY);
+
+        verify(fetcher, times(1)).fetch(any());
     }
 
     @Test
