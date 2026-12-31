@@ -24,10 +24,9 @@ const props = defineProps<{
   /** Whether rows are being ticked, which takes the place of the ways in. */
   ticking: boolean
   selected: boolean
-  canEdit: boolean
   /** The person's page, or nothing where this reader has none. */
   detailTo: RouteLocationRaw | null
-  /** The page the person is edited on, or nothing where this reader has none. */
+  /** The page the person is edited on, or nothing where this reader may change nothing of them. */
   editTo: RouteLocationRaw | null
 }>()
 
@@ -49,7 +48,7 @@ const blockedReason = computed(() => extras.blockedReason(props.member.id))
     <template v-else>
       <IconButton v-if="detailTo" :icon="['fas', 'eye']" :label="t('membersList.detail')" class="text-primary hover:bg-primary/15"
                   :to="detailTo"/>
-      <EditButton v-if="canEdit && editTo" :to="editTo"/>
+      <EditButton v-if="editTo" :to="editTo"/>
     </template>
   </div>
 </template>

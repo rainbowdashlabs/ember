@@ -2090,7 +2090,7 @@ volumes:
             whatIs: 'Die Mitgliederliste',
             whatIsText: 'Hier siehst du alle Mitglieder deiner Organisation in einer Tabelle. Du kannst sie sortieren, filtern und durchsuchen.',
             listOnlyTitle: 'Wenn du nur die Mitgliederliste siehst',
-            listOnlyText: 'Mit „Mitgliederliste einsehen“ zeigt die Liste Name, Art, Gruppen und öffentliche Tags aller aktuellen Mitglieder. Dazu kommen Spalten für die Felder, die eine deiner Gruppen betreut, mit den Werten der Mitglieder, denen das Feld gestellt wird. E-Mail-Adresse, Eintrittsdatum und ehemalige Mitglieder bleiben dir verborgen. Namen und betreute Felder kannst du auch exportieren. Darfst du ein Feld bearbeiten, änderst du die Werte in der Datei und liest sie über „Werte importieren“ wieder ein.',
+            listOnlyText: 'Mit „Mitgliederliste einsehen“ zeigt die Liste Name, Art, Gruppen und öffentliche Tags aller aktuellen Mitglieder. Dazu kommen Spalten für die Felder, die eine deiner Gruppen betreut, mit den Werten der Mitglieder, denen das Feld gestellt wird. E-Mail-Adresse, Eintrittsdatum und ehemalige Mitglieder bleiben dir verborgen. Namen und betreute Felder kannst du auch exportieren. Darfst du ein Feld bearbeiten, steht am Anfang der Zeile der Stift, der das Mitglied zum Bearbeiten öffnet. Du kannst die Werte auch in der Datei ändern und über „Werte importieren“ wieder einlesen.',
             tabsTitle: 'Tabs',
             tabAll: 'Alle - Zeigt alle Mitglieder.',
             tabTrial: 'Probe - Nur Probemitglieder.',
@@ -2116,7 +2116,8 @@ volumes:
                 + 'solchen Feld, welchen Mitgliedsarten und Gruppen es gestellt wird, etwa „Mobilnummer '
                 + '(Erziehungsberechtigte)“. Ein Feld, das nur einer Gruppe gestellt wird, erscheint in den Reitern, '
                 + 'in denen jemand aus der Gruppe steht. In der Tabelle ist eine Zelle schraffiert, wenn das Feld dieser Person '
-                + 'nicht gestellt wird. Ein Strich bedeutet, dass die Antwort noch fehlt.',
+                + 'nicht gestellt wird. Das gilt auch für ein Feld, das erst nach einer anderen Antwort erscheint, etwa '
+                + 'das Ablaufdatum der JuLeiCa ohne JuLeiCa. Ein Strich bedeutet, dass die Antwort noch fehlt.',
             editTitle: 'Werte vieler Mitglieder bearbeiten',
             editText: 'Mit „Werte bearbeiten“ wird die Tabelle zum Formular: Jede Zelle, die du ändern darfst, ist ein '
                 + 'Eingabefeld. Suche, Filter und Tabs bleiben nutzbar, und deine Änderungen bleiben dabei erhalten. '
@@ -7711,8 +7712,9 @@ volumes:
                 + 'wie bisher mit seiner Adresse an; jeder Name kann nur einmal vergeben werden.',
             caretakerTitle: 'Wenn deine Gruppe Felder betreut',
             caretakerText: 'Darfst du Mitglieder nicht bearbeiten, betreut aber eine deiner Gruppen ein Feld mit „Lesen und '
-                + 'bearbeiten“, öffnet „Bearbeiten“ nur diese Felder. Konto, Gruppen, Berechtigungen und Notizen siehst '
-                + 'du dort nicht. Wartet bei einem der Felder ein Änderungsvorschlag, entscheidest du ihn in dieser Ansicht.',
+                + 'bearbeiten“, kannst du über „Bearbeiten“ nur diese Felder ändern. Die übrigen Felder, die du lesen '
+                + 'darfst, stehen gesperrt daneben, mit dem Hinweis „nur lesbar“. Konto, Gruppen, Berechtigungen und '
+                + 'Notizen siehst du dort nicht. Wartet bei einem der Felder ein Änderungsvorschlag, entscheidest du ihn in dieser Ansicht.',
             fieldsTitle: 'Profil - Profilfelder',
             fieldsText: 'Bearbeite die Profilfelder des Mitglieds. Pflichtfelder sind mit einem Stern markiert.',
             notesTitle: 'Notizen',

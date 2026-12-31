@@ -4752,7 +4752,8 @@ export default {
     },
     memberDetail: {
         caredHint: 'Hier stehen die Felder, die eine deiner Gruppen betreut. Vom übrigen Profil siehst du nichts.',
-        caredWriteHint: 'Diese Felder pflegt eine deiner Gruppen, du kannst sie hier ändern.',
+        caredWriteHint: 'Du kannst die Felder ändern, die eine deiner Gruppen pflegt. Die übrigen sind nur lesbar.',
+        noWritableFields: 'Du kannst bei diesem Mitglied kein Feld ändern.',
         noCaredFields: 'Keine deiner Gruppen betreut ein Feld, das diesem Mitglied gestellt wird.',
         back: 'Zurück',
         edit: 'Bearbeiten',

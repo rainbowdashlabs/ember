@@ -23,6 +23,7 @@ import {memberTable} from '@/api'
 import type {ColumnChoice} from '@/api/memberTable'
 import {presentFile} from '@/util/documentFile'
 import {describeFailure, type Failure} from '@/util/failure'
+import {shownFields} from '@/util/profileFields'
 import type {ExportSeparator} from '@/util/exportFormat'
 import {useRuleFilter, type RuleMatcher} from '@/components/memberrules/useRuleFilter'
 import type {RuleCatalog} from '@/components/memberrules/ruleCatalog'
@@ -46,6 +47,8 @@ export interface MemberListPort {
      */
     exportable?: () => Promise<MemberTableHeader[]>
     canEdit: ComputedRef<boolean>
+    /** The reader's own membership, whose answers they change on their own profile and not as a caretaker. */
+    ownMemberId?: number
     /** Asks the server which fields the reader writes of other members. Absent where answers are not edited in the list. */
     writableFields?: () => Promise<UpdateFields>
     /** Whether the members chosen for an export can also be handed to a run that generates documents. */
@@ -117,11 +120,13 @@ export function useMemberListConfig(port: MemberListPort) {
 
     /**
      * Every member's answers as cells, read once per load rather than on every sort and filter. A
-     * question not put to a member has no entry at all, which distinguishes it from one left open.
+     * question not put to a member, or hidden behind another answer of theirs, has no entry at all, which
+     * distinguishes it from one left open.
      */
     const answerCells = computed(() => new Map(members.value.map(member => {
         const asked = fields.value.filter(field => isAskedOfMember(field.id, member))
-        return [member.id, new Map(asked.map(field => [field.id, toCellValue(getFieldValue(member.id, field.id))]))]
+        const shown = shownFields(asked, field => storedAnswer(member.id, field.id))
+        return [member.id, new Map(shown.map(field => [field.id, toCellValue(getFieldValue(member.id, field.id))]))]
     })))
 
     function columnsOf(tabFields: ProfileField[]) {
@@ -259,7 +264,8 @@ export function useMemberListConfig(port: MemberListPort) {
     }
 
     const editing = useValueEditing({
-        writableFields: port.writableFields, members: () => members.value, isAskedOfMember, storedAnswer, keepAnswer,
+        writableFields: port.writableFields, members: () => members.value, fields: () => fields.value,
+        isAskedOfMember, storedAnswer, keepAnswer,
     })
 
     /** The fields of the open tab the reader writes. */
@@ -286,9 +292,15 @@ export function useMemberListConfig(port: MemberListPort) {
         return port.routes.detail ? {name: port.routes.detail, params: {id: member.id}} : null
     }
 
-    /** The page a person is edited on, or nothing where this reader has no such page. */
+    /** Whether the reader changes something of a person: everything as an editor, or a field a group of theirs looks after. */
+    function changesSomeOf(member: RosterMember): boolean {
+        if (port.canEdit.value) return true
+        return member.id !== port.ownMemberId && fields.value.some(field => editing.writesFieldOf(member, field))
+    }
+
+    /** The page a person is edited on, or nothing where this reader has no such page or may change nothing there. */
     function editRouteOf(member: RosterMember): RouteLocationRaw | null {
-        return port.routes.edit ? {name: port.routes.edit, params: {id: member.id}} : null
+        return port.routes.edit && changesSomeOf(member) ? {name: port.routes.edit, params: {id: member.id}} : null
     }
 
     onMounted(() => {

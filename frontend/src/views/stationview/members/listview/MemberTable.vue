@@ -91,8 +91,7 @@ const marksNotAsked = computed(() => !isMobile.value
     && shownFields.value.some(field => table.rows.some(member => !answersOf(member)?.has(field.id))))
 
 function overviewFieldsOf(memberId: number): ProfileField[] {
-  const member = c.members.value.find(candidate => candidate.id === memberId)
-  return member ? c.overviewFields.value.filter(field => c.isAskedOfMember(field.id, member)) : []
+  return c.overviewFields.value.filter(field => c.answerCells.value.get(memberId)?.has(field.id))
 }
 
 function managerName(manager: MemberWithName): string {
@@ -102,6 +101,12 @@ function managerName(manager: MemberWithName): string {
 
 function answersOf(member: RosterMember): ReadonlyMap<number, CellValue> | undefined {
   return c.answerCells.value.get(member.id)
+}
+
+/** Whether a cell shows an answer, which it does not where a change not saved yet hides its field. */
+function showsAnswer(member: RosterMember, field: ProfileField): boolean {
+  if (editing.active.value && editing.hides(member, field.id)) return false
+  return answersOf(member)?.has(field.id) ?? false
 }
 
 function rowClass(member: RosterMember): string {
@@ -134,7 +139,6 @@ function onRowClick(member: RosterMember) {
     </template>
     <template #lead="{row}">
       <MemberRowLead
-          :can-edit="c.canEdit.value"
           :ticking="ticking"
           :member="row"
           :selected="tickedIds.has(row.id)"
@@ -161,7 +165,7 @@ function onRowClick(member: RosterMember) {
           :problem="editing.problemOf(row.id, field.id)"
           @update:model-value="editing.change(row.id, field, $event)"
       />
-      <QuestionValueDisplay v-else-if="answersOf(row)?.has(field.id)" :config="field.config" :field-type="field.fieldType" :value="answersOf(row)?.get(field.id)"/>
+      <QuestionValueDisplay v-else-if="showsAnswer(row, field)" :config="field.config" :field-type="field.fieldType" :value="answersOf(row)?.get(field.id)"/>
       <NotAskedMark v-else/>
     </template>
     <template #after-row="{row, span}">

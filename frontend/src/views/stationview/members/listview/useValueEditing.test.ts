@@ -20,6 +20,8 @@ const SIZE = {id: 1, fieldType: 'TEXT'} as ProfileField
 const EXPIRY = {id: 2, name: 'Ablaufdatum', fieldType: 'EXPIRY_DATE'} as ProfileField
 const HEADING = {id: 3, fieldType: 'SECTION'} as ProfileField
 const FOREIGN = {id: 4, fieldType: 'TEXT'} as ProfileField
+const LICENCE = {id: 5, fieldType: 'BOOLEAN'} as ProfileField
+const LICENCE_END = {id: 6, fieldType: 'DATE', shownIfFieldId: 5} as ProfileField
 
 function member(id: number): RosterMember {
     return {id} as RosterMember
@@ -29,7 +31,8 @@ function member(id: number): RosterMember {
 async function editing() {
     const answers = new Map([['7:1', '38'], ['8:1', '43']])
     const state = useValueEditing({
-        writableFields: async () => ({editsMembers: false, fieldIds: [1, 2, 3]}),
+        writableFields: async () => ({editsMembers: false, fieldIds: [1, 2, 3, 5, 6]}),
+        fields: () => [SIZE, EXPIRY, HEADING, FOREIGN, LICENCE, LICENCE_END],
         isAskedOfMember: (_, asked) => asked.id !== 9,
         members: () => [7, 8, 9].map(member),
         storedAnswer: (memberId, fieldId) => answers.get(`${memberId}:${fieldId}`) ?? '',
@@ -62,6 +65,21 @@ describe('useValueEditing', () => {
         expect(state.canWrite(member(7), HEADING)).toBe(false)
         expect(state.canWrite(member(7), FOREIGN)).toBe(false)
         expect(state.canWrite(member(9), SIZE)).toBe(false)
+    })
+
+    it('opens a field behind another one with its answer and drops what was typed once it hides again', async () => {
+        const {state} = await editing()
+        expect(state.canWrite(member(7), LICENCE_END)).toBe(false)
+        expect(state.writesFieldOf(member(7), LICENCE_END)).toBe(true)
+
+        state.change(7, LICENCE, 'true')
+        expect(state.canWrite(member(7), LICENCE_END)).toBe(true)
+        expect(state.canWrite(member(8), LICENCE_END)).toBe(false)
+
+        state.change(7, LICENCE_END, '2027-04-01')
+        state.change(7, LICENCE, 'false')
+        expect(state.canWrite(member(7), LICENCE_END)).toBe(false)
+        expect(state.isChanged(7, 6)).toBe(false)
     })
 
     it('counts what changed and takes a value typed back as no change', async () => {

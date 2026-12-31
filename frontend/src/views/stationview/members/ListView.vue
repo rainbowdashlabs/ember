@@ -23,7 +23,7 @@ import { valueImportFields } from './importshared/memberImport'
 import ValueImportLink from './listview/ValueImportLink.vue'
 
 const { t } = useI18n()
-const { hasPermission, canEditMemberAccounts } = useSession()
+const { sessionInfo, hasPermission, canEditMemberAccounts } = useSession()
 
 /** Whether the reader sees who is a member and nothing of the register behind them. */
 const listsOnly = !hasPermission(StationPermission.MEMBER_READ)
@@ -36,6 +36,7 @@ const port: MemberListPort = {
   exportable: memberTable.listExportColumns,
   writableFields: valueImportFields,
   canEdit: computed(() => canEditMemberAccounts()),
+  ownMemberId: sessionInfo.value?.member?.id,
   canGenerateDocuments: computed(() => hasPermission(StationPermission.DOCUMENT_EDIT_MEMBER)),
   exportFileName: 'mitglieder',
   tableId: 'members',

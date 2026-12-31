@@ -9,7 +9,7 @@ import {BatchProblemKind, type BatchProblem, type ProfileField, type UpdateField
 import {inRequests, storeProfileValues, type ProfileValueChange} from '@/api/memberProfiles'
 import {describeFailure, type Failure} from '@/util/failure'
 import {answerText, isWrittenType} from '@/util/questions'
-import {decodeMergedValues, profileKey} from '@/util/profileFields'
+import {decodeMergedValues, hiddenByDependency, profileKey} from '@/util/profileFields'
 import type {RosterMember} from './useMemberData'
 
 type EditedField = Pick<ProfileField, 'id' | 'name' | 'fieldType'>
@@ -25,6 +25,8 @@ interface ValueEdit {
 export interface ValueEditingSources {
     /** Which fields the reader writes, absent on a list nothing is edited in. */
     writableFields?: () => Promise<UpdateFields>
+    /** Every field the reader reads, among them those others are only shown behind. */
+    fields: () => readonly ProfileField[]
     isAskedOfMember: (fieldId: number, member: RosterMember) => boolean
     /** Everybody on the list, whatever tab or filter stands. */
     members: () => readonly RosterMember[]
@@ -82,8 +84,21 @@ export function useValueEditing(sources: ValueEditingSources) {
         return writable.value.has(field.id) && isWrittenType(field.fieldType)
     }
 
-    function canWrite(member: RosterMember, field: EditedField): boolean {
+    /** Whether the reader writes a field of a member, even where it is hidden behind another answer for now. */
+    function writesFieldOf(member: RosterMember, field: EditedField): boolean {
         return writesField(field) && sources.isAskedOfMember(field.id, member)
+    }
+
+    /** Whether a field is hidden for a member behind another one, going by the answers as they are changed here. */
+    function hides(member: RosterMember, fieldId: number): boolean {
+        const dependent = sources.fields().find(field => field.id === fieldId)
+        if (dependent?.shownIfFieldId == null) return false
+        const asked = sources.fields().filter(field => sources.isAskedOfMember(field.id, member))
+        return hiddenByDependency(dependent, asked, field => valueOf(member.id, field.id))
+    }
+
+    function canWrite(member: RosterMember, field: EditedField): boolean {
+        return writesFieldOf(member, field) && !hides(member, field.id)
     }
 
     function valueOf(memberId: number, fieldId: number): string {
@@ -100,13 +115,25 @@ export function useValueEditing(sources: ValueEditingSources) {
 
     /**
      * Changes a cell; back to the stored answer, it is no change any more. While a save runs the stored answer is
-     * about to be another one, so the change stays until the save has settled.
+     * about to be another one, so the change stays until the save has settled. Changes to fields it hides are dropped,
+     * since nobody would see them being saved.
      */
     function change(memberId: number, field: EditedField, value: string) {
         const key = cellKey(memberId, field.id)
         problems.value.delete(key)
         if (!saving.value && value === sources.storedAnswer(memberId, field.id)) edits.value.delete(key)
         else edits.value.set(key, {memberId, field, value})
+        dropHidden(memberId, field.id)
+    }
+
+    function dropHidden(memberId: number, controllerId: number) {
+        const member = sources.members().find(candidate => candidate.id === memberId)
+        if (!member) return
+        for (const dependent of sources.fields().filter(field => field.shownIfFieldId === controllerId)) {
+            if (!hides(member, dependent.id)) continue
+            edits.value.delete(cellKey(memberId, dependent.id))
+            problems.value.delete(cellKey(memberId, dependent.id))
+        }
     }
 
     /** The ticked members whose answer to a field the reader writes. */
@@ -233,7 +260,7 @@ export function useValueEditing(sources: ValueEditingSources) {
     return {
         active, offered, dirty, saving, failure, changedValues, changedMembers, turnedAway,
         load, start, stop, discard, save, change,
-        writesField, canWrite, valueOf, isChanged, problemOf,
+        writesField, writesFieldOf, hides, canWrite, valueOf, isChanged, problemOf,
         ticked, toggleTick, toggleTicks, untickAll, tickedWriting, setForTicked,
     }
 }

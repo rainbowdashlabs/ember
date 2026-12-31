@@ -10,7 +10,7 @@ import {unique} from './fixtures/unique'
 
 /**
  * Somebody whose group looks after a read-only field reads it on the member's page and changes it through the
- * edit button, which opens nothing but that field.
+ * edit button, which opens that field for writing and shows the others they may read locked.
  *
  * <p>The caretaker is a member of the story's own, so the group and the right it hands out reach nobody another
  * story is acting as. Once with the right to list members and once with the right to read them, since the two
@@ -32,6 +32,12 @@ test.describe('Caretakers edit their fields through the edit button', () => {
                 const page = await pageAsThrowaway(browser, request, [], {email: caretaker.email, stationId})
 
                 try {
+                    await page.goto('/org/members/list')
+                    const editLinkOf = (memberId: number) => page.getByTestId('member-table')
+                        .locator(`a[href*="/org/members/edit/${memberId}"]`)
+                    await expect(editLinkOf(member.memberId)).toBeVisible({timeout: 15000})
+                    await expect(editLinkOf(caretaker.memberId)).toHaveCount(0)
+
                     await page.goto(`/org/members/detail/${member.memberId}`)
                     await expect(page.getByTestId('member-edit')).toBeVisible({timeout: 15000})
                     const shown = page.locator(`[data-field="${name}"]`)
@@ -41,8 +47,15 @@ test.describe('Caretakers edit their fields through the edit button', () => {
                     await page.getByTestId('member-edit').click()
                     await expect(page).toHaveURL(new RegExp(`/org/members/edit/${member.memberId}`))
                     const edit = page.getByTestId('cared-edit')
-                    await expect(edit.locator('[data-field]')).toHaveCount(1, {timeout: 15000})
-                    await edit.locator(`[data-field="${name}"] input`).fill('Bronze 2026')
+                    const cared = edit.locator(`[data-field="${name}"] input`)
+                    await expect(cared).toBeEnabled({timeout: 15000})
+                    if (right === 'MEMBER_LIST') {
+                        await expect(edit.locator('[data-field]')).toHaveCount(1)
+                    } else {
+                        await expect(edit.locator('[data-field]').nth(1)).toBeVisible()
+                        await expect(edit.locator('[data-field] input:enabled')).toHaveCount(1)
+                    }
+                    await cared.fill('Bronze 2026')
                     const saved = page.waitForResponse(response => response.request().method() === 'PUT'
                         && response.url().endsWith(`/station-members/${member.memberId}/profile`))
                     await page.getByTestId('cared-save').click()
