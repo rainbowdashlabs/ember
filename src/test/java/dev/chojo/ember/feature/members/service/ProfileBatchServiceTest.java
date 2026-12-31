@@ -114,6 +114,17 @@ class ProfileBatchServiceTest extends RepositoryTestBase {
         assertEquals("2027-04-01", answer(ben, expiry));
     }
 
+    /** A value left empty takes the stored answer away. */
+    @Test
+    void noValueClearsTheAnswer() {
+        profileFieldRepo.setValue(anna.id(), size, StringNode.valueOf("38"));
+
+        var problems = service.write(management, List.of(value(anna, size, "\"38\"", null)));
+
+        assertTrue(problems.isEmpty());
+        assertEquals("", answer(anna, size));
+    }
+
     /** One value the field does not take is turned away alone, and the member's other value is kept. */
     @Test
     void aRefusedValueKeepsNoOtherFromBeingStored() {

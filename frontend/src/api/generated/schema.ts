@@ -93662,7 +93662,7 @@ export interface components {
             /** Format: int32 */
             fieldId?: number;
             origin?: components["schemas"]["FieldOrigin"];
-            value?: string;
+            value?: string | null;
         };
         FileContentResponse: {
             content: string;

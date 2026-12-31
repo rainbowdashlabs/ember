@@ -85505,7 +85505,7 @@
             "format" : "int32"
           },
           "value" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "origin" : {
             "$ref" : "#/components/schemas/FieldOrigin"
