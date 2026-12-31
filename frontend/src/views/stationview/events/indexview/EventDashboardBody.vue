@@ -51,6 +51,7 @@ defineEmits<{
   editBreak: [entry: EventBreak]
   deleteBreak: [entry: EventBreak]
   importHolidays: []
+  breaksChanged: []
   openExport: []
   loadMoreDates: []
   loadMoreSeries: []
@@ -107,6 +108,7 @@ const emptyMessage = computed(() => props.isPast ? t('events.noPastEvents') : t(
         @delete="entry => $emit('deleteBreak', entry)"
         @edit="entry => $emit('editBreak', entry)"
         @import-holidays="$emit('importHolidays')"
+        @changed="$emit('breaksChanged')"
     />
 
     <EventExportPanel @open="$emit('openExport')"/>

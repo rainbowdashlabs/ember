@@ -198,6 +198,7 @@ async function catchUp() {
           @edit-break="openEditBreak"
           @delete-break="requestDeleteBreak"
           @import-holidays="showHolidayModal = true"
+          @breaks-changed="catchUp"
           @open-export="showExportModal = true"
           @load-more-dates="loadMore(EventKinds.ONE_TIME)"
           @load-more-series="loadMore(EventKinds.REPEATING)"

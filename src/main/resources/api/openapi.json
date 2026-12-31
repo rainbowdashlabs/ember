@@ -19780,6 +19780,53 @@
         }
       }
     },
+    "/api/v1/events/breaks/calendar-file" : {
+      "post" : {
+        "summary" : "Read the breaks a calendar file holds",
+        "tags" : [ "Events" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CalendarBreaks"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "413" : {
+            "description" : "Content Too Large",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "string"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/events/breaks/{id}" : {
       "put" : {
         "summary" : "Update a break",
@@ -74063,6 +74110,40 @@
           }
         },
         "required" : [ "id", "scope", "inventoryId", "artId", "pieces", "quantity", "from", "to", "reason" ]
+      },
+      "CalendarBreak" : {
+        "type" : "object",
+        "properties" : {
+          "uid" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "startDate" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "endDate" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          }
+        },
+        "required" : [ "uid", "name", "startDate", "endDate" ]
+      },
+      "CalendarBreaks" : {
+        "type" : "object",
+        "properties" : {
+          "entries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CalendarBreak"
+            }
+          },
+          "leftOut" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "entries", "leftOut" ]
       },
       "CalendarFeedRequest" : {
         "type" : "object",

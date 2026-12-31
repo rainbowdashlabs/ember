@@ -1020,7 +1020,17 @@ public enum EventRefusal implements Refusal {
     WITHDRAWAL_DEADLINE_INVALID(
             257,
             HttpStatus.BAD_REQUEST,
-            "This withdrawal deadline is incomplete or fixed to one moment on a template, so nothing was saved");
+            "This withdrawal deadline is incomplete or fixed to one moment on a template, so nothing was saved"),
+
+    /** A calendar file asked to be read without sending one. */
+    BREAK_CALENDAR_FILE_MISSING(258, HttpStatus.BAD_REQUEST, "Choose a calendar file first"),
+
+    /** A calendar that is not written in the iCalendar format, such as a web page in its place. */
+    BREAK_CALENDAR_UNREADABLE(259, HttpStatus.BAD_REQUEST, "This is not a calendar in the ICS format"),
+
+    /** A calendar that weighs more or holds more entries than one of holidays ever does. */
+    BREAK_CALENDAR_TOO_LARGE(
+            260, HttpStatus.CONTENT_TOO_LARGE, "A calendar may be at most 1 MB and hold at most 500 entries");
 
     private final Definition definition;
 

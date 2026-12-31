@@ -284,4 +284,7 @@ export default {
     'E-255': MEMBER_NOT_HERE,
     'E-256': 'Die Abmeldefrist ist vorbei. Wende dich an die Organisatoren, damit sie dich abmelden',
     'E-257': 'Diese Abmeldefrist ist unvollständig oder an einer Vorlage auf einen festen Zeitpunkt gesetzt, es wurde nichts gespeichert',
+    'E-258': 'Wähle zuerst eine Kalenderdatei aus',
+    'E-259': 'Das ist kein Kalender im ICS-Format',
+    'E-260': 'Ein Kalender darf höchstens 1 MB groß sein und höchstens 500 Einträge haben',
 }

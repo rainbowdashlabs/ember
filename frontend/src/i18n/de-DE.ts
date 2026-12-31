@@ -5551,6 +5551,16 @@ export default {
         holidayYear: 'Jahr',
         importHolidaysSubmit: 'Importieren',
         importHolidaysUnreachable: 'Das Ferienverzeichnis ist gerade nicht erreichbar.',
+        calendarFile: {
+            open: 'ICS-Datei importieren',
+            title: 'Pausen aus einer Kalenderdatei',
+            hint: 'Übernimmt ganztägige Einträge einer ICS-Datei einmalig als Pausen, zum Beispiel die Schulferien, die dein Bundesland veröffentlicht.',
+            choose: 'Datei auswählen',
+            empty: 'Die Datei enthält keine ganztägigen Einträge.',
+            present: 'schon eingetragen',
+            leftOut: 'Nicht übernommen, etwa weil sie eine Uhrzeit haben oder sich wiederholen: {count}',
+            submit: 'Übernehmen ({count})',
+        },
         cancelDate: 'Diesen Termin absagen',
         cancelDateConfirm: 'Nur der Termin am {date} wird abgesagt, alle anderen Termine bleiben bestehen. '
             + 'Wer dafür angemeldet ist, wird benachrichtigt. Die Anmeldungen bleiben erhalten, falls du den Termin wiederherstellst.',

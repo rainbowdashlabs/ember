@@ -28850,6 +28850,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/breaks/calendar-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read the breaks a calendar file holds */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": string;
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CalendarBreaks"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Content Too Large */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/cancellations": {
         parameters: {
             query?: never;
@@ -89399,6 +89457,17 @@ export interface components {
             scope: components["schemas"]["BlockScope"];
             to: components["schemas"]["LocalDate"];
         };
+        CalendarBreak: {
+            endDate: components["schemas"]["LocalDate"];
+            name: string;
+            startDate: components["schemas"]["LocalDate"];
+            uid: string;
+        };
+        CalendarBreaks: {
+            entries: components["schemas"]["CalendarBreak"][];
+            /** Format: int32 */
+            leftOut: number;
+        };
         CalendarFeedRequest: {
             hiddenCategories?: number[] | null;
             level?: components["schemas"]["StationFeedLevel"] | null;
@@ -105387,6 +105456,8 @@ export type BulkTagsRequest = components['schemas']['BulkTagsRequest'];
 export type CacheStats = components['schemas']['CacheStats'];
 export type CalendarBar = components['schemas']['CalendarBar'];
 export type CalendarBlock = components['schemas']['CalendarBlock'];
+export type CalendarBreak = components['schemas']['CalendarBreak'];
+export type CalendarBreaks = components['schemas']['CalendarBreaks'];
 export type CalendarFeedRequest = components['schemas']['CalendarFeedRequest'];
 export type CalendarFeedResponse = components['schemas']['CalendarFeedResponse'];
 export type CalendarKind = components['schemas']['CalendarKind'];

@@ -4,8 +4,9 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
-import {computed} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
+import CalendarFileModal from './CalendarFileModal.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
@@ -34,7 +35,11 @@ const emit = defineEmits<{
   edit: [eventBreak: EventBreak]
   delete: [eventBreak: EventBreak]
   importHolidays: []
+  /** Breaks were written here, so the page has to read them again. */
+  changed: []
 }>()
+
+const showCalendarFile = ref(false)
 </script>
 
 <template>
@@ -44,6 +49,9 @@ const emit = defineEmits<{
       <ButtonRow v-if="editsBreaks" align="end">
         <SecondaryButton :icon="['fas', 'download']" @click="emit('importHolidays')">
           {{ t('events.importHolidays') }}
+        </SecondaryButton>
+        <SecondaryButton :icon="['fas', 'upload']" data-testid="calendar-file-open" @click="showCalendarFile = true">
+          {{ t('events.calendarFile.open') }}
         </SecondaryButton>
         <PrimaryButton :icon="['fas', 'plus']" @click="emit('add')">
           {{ t('events.addBreak') }}
@@ -67,5 +75,7 @@ const emit = defineEmits<{
         </div>
       </NeutralContainer>
     </div>
+
+    <CalendarFileModal v-model="showCalendarFile" :breaks="breaks" @imported="emit('changed')"/>
   </NeutralContainer>
 </template>

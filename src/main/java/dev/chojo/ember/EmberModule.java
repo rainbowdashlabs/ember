@@ -133,6 +133,7 @@ import dev.chojo.ember.feature.events.handler.EventsBatchCreatedHandler;
 import dev.chojo.ember.feature.events.handler.PartnerRegistrationStatusHandler;
 import dev.chojo.ember.feature.events.handler.RegistrationDeadlineExpiredHandler;
 import dev.chojo.ember.feature.events.handler.RegistrationPlacesFreedHandler;
+import dev.chojo.ember.feature.events.route.BreakCalendarRoutes;
 import dev.chojo.ember.feature.events.route.EventAttachmentRoutes;
 import dev.chojo.ember.feature.events.route.EventCancellationRoutes;
 import dev.chojo.ember.feature.events.route.EventEmbedRoutes;
@@ -737,6 +738,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(EquipmentNeedRoutes.class);
         routesBinder.addBinding().to(EquipmentBrowseRoutes.class);
         routesBinder.addBinding().to(EventStructureRoutes.class);
+        routesBinder.addBinding().to(BreakCalendarRoutes.class);
         routesBinder.addBinding().to(EventPlaceRoutes.class);
         routesBinder.addBinding().to(EventAttachmentRoutes.class);
         routesBinder.addBinding().to(EventTemplateAttachmentRoutes.class);

@@ -1,0 +1,111 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//hacksw/handcal//NONSGML v1.0//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+CREATED:20261231T033000Z
+LAST-MODIFIED:20261231T033000Z
+DTSTAMP:20261231T033000Z
+SUMMARY:Winterferien / Halbjahresferien Niedersachsen 2026
+DTSTART;VALUE=DATE:20260202
+DTEND;VALUE=DATE:20260204
+URL;VALUE=URI:https://www.schulferien.eu/niedersachsen/ferienkalender-ni/?
+ utm_source=ical&utm_campaign=kalender-abo
+DESCRIPTION: Alle Ferientermine, Brueckentage und Ausflugsziele: https://w
+ ww.schulferien.eu/niedersachsen/ferienkalender-ni/?utm_source=ical&utm_ca
+ mpaign=kalender-abo (Alle Angaben ohne Gewähr.)
+TRANSP:TRANSPARENT
+UID:Winterferien---Halbjahresferien-Niedersachsen-2026-20260202-schulferie
+ n.eu
+END:VEVENT
+BEGIN:VEVENT
+CREATED:20261231T033000Z
+LAST-MODIFIED:20261231T033000Z
+DTSTAMP:20261231T033000Z
+SUMMARY:Osterferien Niedersachsen 2026
+DTSTART;VALUE=DATE:20260323
+DTEND;VALUE=DATE:20260408
+URL;VALUE=URI:https://www.schulferien.eu/niedersachsen/ferienkalender-ni/?
+ utm_source=ical&utm_campaign=kalender-abo
+DESCRIPTION: Alle Ferientermine, Brueckentage und Ausflugsziele: https://w
+ ww.schulferien.eu/niedersachsen/ferienkalender-ni/?utm_source=ical&utm_ca
+ mpaign=kalender-abo (Alle Angaben ohne Gewähr.)
+TRANSP:TRANSPARENT
+UID:Osterferien-Niedersachsen-2026-20260323-schulferien.eu
+END:VEVENT
+BEGIN:VEVENT
+CREATED:20261231T033000Z
+LAST-MODIFIED:20261231T033000Z
+DTSTAMP:20261231T033000Z
+SUMMARY:Himmelfahrt Niedersachsen 2026
+DTSTART;VALUE=DATE:20260515
+DTEND;VALUE=DATE:20260516
+URL;VALUE=URI:https://www.schulferien.eu/niedersachsen/ferienkalender-ni/?
+ utm_source=ical&utm_campaign=kalender-abo
+DESCRIPTION: Alle Ferientermine, Brueckentage und Ausflugsziele: https://w
+ ww.schulferien.eu/niedersachsen/ferienkalender-ni/?utm_source=ical&utm_ca
+ mpaign=kalender-abo (Alle Angaben ohne Gewähr.)
+TRANSP:TRANSPARENT
+UID:Himmelfahrt-Niedersachsen-2026-20260515-schulferien.eu
+END:VEVENT
+BEGIN:VEVENT
+CREATED:20261231T033000Z
+LAST-MODIFIED:20261231T033000Z
+DTSTAMP:20261231T033000Z
+SUMMARY:Pfingstferien Niedersachsen 2026
+DTSTART;VALUE=DATE:20260526
+DTEND;VALUE=DATE:20260527
+URL;VALUE=URI:https://www.schulferien.eu/niedersachsen/ferienkalender-ni/?
+ utm_source=ical&utm_campaign=kalender-abo
+DESCRIPTION: Alle Ferientermine, Brueckentage und Ausflugsziele: https://w
+ ww.schulferien.eu/niedersachsen/ferienkalender-ni/?utm_source=ical&utm_ca
+ mpaign=kalender-abo (Alle Angaben ohne Gewähr.)
+TRANSP:TRANSPARENT
+UID:Pfingstferien-Niedersachsen-2026-20260526-schulferien.eu
+END:VEVENT
+BEGIN:VEVENT
+CREATED:20261231T033000Z
+LAST-MODIFIED:20261231T033000Z
+DTSTAMP:20261231T033000Z
+SUMMARY:Sommerferien Niedersachsen 2026
+DTSTART;VALUE=DATE:20260702
+DTEND;VALUE=DATE:20260813
+URL;VALUE=URI:https://www.schulferien.eu/niedersachsen/ferienkalender-ni/?
+ utm_source=ical&utm_campaign=kalender-abo
+DESCRIPTION: Alle Ferientermine, Brueckentage und Ausflugsziele: https://w
+ ww.schulferien.eu/niedersachsen/ferienkalender-ni/?utm_source=ical&utm_ca
+ mpaign=kalender-abo (Alle Angaben ohne Gewähr.)
+TRANSP:TRANSPARENT
+UID:Sommerferien-Niedersachsen-2026-20260702-schulferien.eu
+END:VEVENT
+BEGIN:VEVENT
+CREATED:20261231T033000Z
+LAST-MODIFIED:20261231T033000Z
+DTSTAMP:20261231T033000Z
+SUMMARY:Herbstferien Niedersachsen 2026
+DTSTART;VALUE=DATE:20261012
+DTEND;VALUE=DATE:20261025
+URL;VALUE=URI:https://www.schulferien.eu/niedersachsen/ferienkalender-ni/?
+ utm_source=ical&utm_campaign=kalender-abo
+DESCRIPTION: Alle Ferientermine, Brueckentage und Ausflugsziele: https://w
+ ww.schulferien.eu/niedersachsen/ferienkalender-ni/?utm_source=ical&utm_ca
+ mpaign=kalender-abo (Alle Angaben ohne Gewähr.)
+TRANSP:TRANSPARENT
+UID:Herbstferien-Niedersachsen-2026-20261012-schulferien.eu
+END:VEVENT
+BEGIN:VEVENT
+CREATED:20261231T033000Z
+LAST-MODIFIED:20261231T033000Z
+DTSTAMP:20261231T033000Z
+SUMMARY:Weihnachtsferien Niedersachsen 2026/2027
+DTSTART;VALUE=DATE:20261223
+DTEND;VALUE=DATE:20270110
+URL;VALUE=URI:https://www.schulferien.eu/niedersachsen/ferienkalender-ni/?
+ utm_source=ical&utm_campaign=kalender-abo
+DESCRIPTION: Alle Ferientermine, Brueckentage und Ausflugsziele: https://w
+ ww.schulferien.eu/niedersachsen/ferienkalender-ni/?utm_source=ical&utm_ca
+ mpaign=kalender-abo (Alle Angaben ohne Gewähr.)
+TRANSP:TRANSPARENT
+UID:Weihnachtsferien-Niedersachsen-2026-2027-20261223-schulferien.eu
+END:VEVENT
+END:VCALENDAR

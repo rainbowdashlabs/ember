@@ -5,6 +5,7 @@
  */
 import client from './client'
 import {createCrudResource} from './crud'
+import {uploadFile} from './upload'
 import {documentFrom, type DocumentFile} from '@/util/documentFile'
 import {toIsoDate} from '@/util/format'
 import {EventType} from './generated/schema'
@@ -16,6 +17,7 @@ import type {
     BatchRow,
     BlockAudience,
     BreakRequest,
+    CalendarBreaks,
     CancellationNotice,
     CancelledEventDate,
     CategoryManagers,
@@ -547,6 +549,11 @@ export const listBreaks = breaks.list
 export const createBreak = breaks.create
 export const updateBreak = breaks.update
 export const deleteBreak = breaks.remove
+
+/** The breaks a calendar file holds. Nothing is written by reading it. */
+export function readCalendarFile(file: File): Promise<CalendarBreaks> {
+    return uploadFile<CalendarBreaks>('/events/breaks/calendar-file', {file})
+}
 
 export async function listFieldNames(): Promise<string[]> {
     const res = await client.get<string[]>('/events/field-names')
