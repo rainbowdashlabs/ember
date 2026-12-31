@@ -56,8 +56,22 @@ const shownFields = computed(() => table.visibleColumns
     .map(column => fieldsById.value.get(column.key))
     .filter((field): field is ProfileField => field !== undefined))
 
-const allSelected = computed(() =>
-    table.rows.length > 0 && table.rows.every(member => exporting.selectedIds.value.has(member.id)))
+/** Whether rows are ticked, for an export or to set one value for all of them. */
+const ticking = computed(() => exportMode.value || editing.active.value)
+
+const tickedIds = computed(() => editing.active.value ? editing.ticked.value : exporting.selectedIds.value)
+
+const allTicked = computed(() => table.rows.length > 0 && table.rows.every(member => tickedIds.value.has(member.id)))
+
+function toggleTick(member: RosterMember) {
+  if (editing.active.value) editing.toggleTick(member.id)
+  else exporting.toggleRow(member.id)
+}
+
+function toggleAllTicks() {
+  if (editing.active.value) editing.toggleTicks(table.rows.map(member => member.id))
+  else exporting.toggleAllRows()
+}
 
 /** Whether a cell on screen is marked as not asked, which the legend under the table then explains. */
 const marksNotAsked = computed(() => !isMobile.value
@@ -78,7 +92,7 @@ function answersOf(member: RosterMember): ReadonlyMap<number, CellValue> | undef
 }
 
 function rowClass(member: RosterMember): string {
-  if (exportMode.value) return exporting.selectedIds.value.has(member.id) ? 'bg-primary/5' : ''
+  if (ticking.value) return tickedIds.value.has(member.id) ? 'bg-primary/5' : ''
   return c.expandedId.value === member.id ? 'bg-bg-light-accent/30 dark:bg-bg-dark-accent/30' : ''
 }
 
@@ -100,17 +114,17 @@ function onRowClick(member: RosterMember) {
 <template>
   <RecordTable :row-class="rowClass" :table="table" :clickable="!editing.active.value" row-test-id="member-row" test-id="member-table" @row-click="onRowClick">
     <template #lead-head>
-      <CheckboxInput v-if="exportMode" :model-value="allSelected" data-testid="member-select-all" @update:model-value="exporting.toggleAllRows"/>
+      <CheckboxInput v-if="ticking" :model-value="allTicked" data-testid="member-select-all" @update:model-value="toggleAllTicks"/>
     </template>
     <template #lead="{row}">
       <MemberRowLead
           :can-edit="c.canEdit.value"
-          :export-mode="exportMode"
+          :ticking="ticking"
           :member="row"
-          :selected="exporting.selectedIds.value.has(row.id)"
+          :selected="tickedIds.has(row.id)"
           :detail-to="c.detailRouteOf(row)"
           :edit-to="c.editRouteOf(row)"
-          @toggle-select="exporting.toggleRow(row.id)"
+          @toggle-select="toggleTick(row)"
       />
     </template>
     <template #cell-name="{row}">

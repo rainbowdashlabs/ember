@@ -26,6 +26,8 @@ export interface ValueEditingSources {
     /** Which fields the reader writes, absent on a list nothing is edited in. */
     writableFields?: () => Promise<UpdateFields>
     isAskedOfMember: (fieldId: number, member: RosterMember) => boolean
+    /** Everybody on the list, whatever tab or filter stands. */
+    members: () => readonly RosterMember[]
     /** An answer as plain text, empty where there is none. */
     storedAnswer: (memberId: number, fieldId: number) => string
     /** Takes over what the server holds for an answer now. */
@@ -52,6 +54,8 @@ export function useValueEditing(sources: ValueEditingSources) {
     const failure = ref<Failure | null>(null)
     const edits = ref<Map<string, ValueEdit>>(new Map())
     const problems = ref<Map<string, string>>(new Map())
+    /** The members one value is set for at once. Ticks stand across tabs and filters, as the changes do. */
+    const ticked = ref<Set<number>>(new Set())
 
     const offered = computed(() => writable.value.size > 0)
     const dirty = computed(() => edits.value.size > 0)
@@ -105,6 +109,34 @@ export function useValueEditing(sources: ValueEditingSources) {
         else edits.value.set(key, {memberId, field, value})
     }
 
+    /** The ticked members whose answer to a field the reader writes. */
+    function tickedWriting(field: EditedField): RosterMember[] {
+        return sources.members().filter(member => ticked.value.has(member.id) && canWrite(member, field))
+    }
+
+    /** Puts one value into a field of every ticked member it is asked of, as if typed into each cell. */
+    function setForTicked(field: EditedField, value: string) {
+        for (const member of tickedWriting(field)) change(member.id, field, value)
+    }
+
+    function toggleTick(memberId: number) {
+        if (!ticked.value.delete(memberId)) ticked.value.add(memberId)
+    }
+
+    /** Takes back every tick, also those on rows a tab or a filter hides. */
+    function untickAll() {
+        ticked.value.clear()
+    }
+
+    /** Ticks every one of these members, or none of them where all are ticked already. */
+    function toggleTicks(memberIds: readonly number[]) {
+        const all = memberIds.every(id => ticked.value.has(id))
+        for (const id of memberIds) {
+            if (all) ticked.value.delete(id)
+            else ticked.value.add(id)
+        }
+    }
+
     /** Drops the changes that come to what is stored by now. */
     function dropSettled() {
         for (const [key, {memberId, field, value}] of edits.value) {
@@ -125,6 +157,7 @@ export function useValueEditing(sources: ValueEditingSources) {
 
     function stop() {
         discard()
+        untickAll()
         active.value = false
     }
 
@@ -201,6 +234,7 @@ export function useValueEditing(sources: ValueEditingSources) {
         active, offered, dirty, saving, failure, changedValues, changedMembers, turnedAway,
         load, start, stop, discard, save, change,
         writesField, canWrite, valueOf, isChanged, problemOf,
+        ticked, toggleTick, toggleTicks, untickAll, tickedWriting, setForTicked,
     }
 }
 

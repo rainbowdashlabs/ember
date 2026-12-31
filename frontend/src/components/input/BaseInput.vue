@@ -61,12 +61,16 @@ let openedAt = 0
  * <p>showPicker throws without a transient user activation, which is exactly what tabbing into the
  * field is. That is the browser's answer rather than a fault: the field then behaves as it always
  * did, and its own icon still opens the picker.
+ *
+ * <p>Inside an element marked {@code data-typed-entry} it stays closed too: there the reader goes from field to field
+ * with the keys, and a calendar opening on each one would take the typing.
  */
 function openPicker(event: Event) {
   if (props.disabled || !PICKER_TYPES.includes(props.type ?? 'text')) return
   const now = Date.now()
   if (now - openedAt < 500) return
   const input = event.target as HTMLInputElement & {showPicker?: () => void}
+  if (input.closest('[data-typed-entry]')) return
   try {
     input.showPicker?.()
     openedAt = now

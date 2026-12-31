@@ -31,6 +31,7 @@ async function editing() {
     const state = useValueEditing({
         writableFields: async () => ({editsMembers: false, fieldIds: [1, 2, 3]}),
         isAskedOfMember: (_, asked) => asked.id !== 9,
+        members: () => [7, 8, 9].map(member),
         storedAnswer: (memberId, fieldId) => answers.get(`${memberId}:${fieldId}`) ?? '',
         keepAnswer: (memberId, fieldId, answer) => { answers.set(`${memberId}:${fieldId}`, answer) },
     })
@@ -142,6 +143,33 @@ describe('useValueEditing', () => {
         expect(state.valueOf(7, 1), 'still what was typed last').toBe('38')
         expect(state.isChanged(7, 1)).toBe(true)
         expect(state.isChanged(8, 1), 'never sent and back to what is stored').toBe(false)
+    })
+
+    it('sets one value for the ticked members the field is asked of', async () => {
+        const {state} = await editing()
+        state.toggleTicks([7, 8, 9])
+        state.toggleTick(8)
+
+        expect(state.tickedWriting(SIZE).map(ticked => ticked.id)).toEqual([7])
+        state.setForTicked(SIZE, '40')
+
+        expect(state.valueOf(7, 1)).toBe('40')
+        expect(state.isChanged(8, 1), 'not ticked any more').toBe(false)
+        expect(state.isChanged(9, 1), 'not asked').toBe(false)
+        expect(put, 'nothing is stored before the save').not.toHaveBeenCalled()
+    })
+
+    it('ticks all of the rows on screen, takes them back when all are ticked and forgets them when it ends', async () => {
+        const {state} = await editing()
+        state.toggleTick(9)
+        state.toggleTicks([7, 8])
+        expect([...state.ticked.value].sort()).toEqual([7, 8, 9])
+
+        state.toggleTicks([7, 8])
+        expect([...state.ticked.value], 'a tick outside the rows stays').toEqual([9])
+
+        state.stop()
+        expect(state.ticked.value.size).toBe(0)
     })
 
     it('sends many members in several requests and keeps what a failed one did not store', async () => {

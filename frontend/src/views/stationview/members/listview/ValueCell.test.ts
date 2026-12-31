@@ -28,6 +28,13 @@ describe('ValueCell', () => {
         expect(wrapper.emitted('update:modelValue')).toEqual([['39']])
     })
 
+    it.each([['', ''], ['1', 'true'], ['false', 'false']])('shows a yes or no stored as "%s" as "%s"', async (stored, shown) => {
+        const wrapper = await cell('BOOLEAN')
+        await wrapper.setProps({modelValue: stored})
+
+        expect((wrapper.get('select').element as HTMLSelectElement).value).toBe(shown)
+    })
+
     it('shows why a value was turned away', async () => {
         expect((await cell('TEXT')).find('[data-testid="value-problem"]').exists()).toBe(false)
         expect((await cell('TEXT', 'Passt nicht')).get('[data-testid="value-problem"]').text()).toBe('Passt nicht')

@@ -4,12 +4,12 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
-import {computed} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {ProfileField} from '@/api/generated/schema'
-import {parseFieldConfig} from '@/api/profileFields'
-import FieldAnswerInput from '@/components/input/FieldAnswerInput.vue'
 import MutedText from '@/components/typography/MutedText.vue'
+import {moveInColumn} from './columnNavigation'
+import ProfileValueInput from './ProfileValueInput.vue'
 
 /** One answer of one member in the edit mode of the list: its box, whether it changed and why it was turned away. */
 const value = defineModel<string>({required: true})
@@ -24,6 +24,12 @@ const props = defineProps<{
 
 const {t} = useI18n()
 
+const cell = ref<HTMLElement | null>(null)
+
+function onKey(event: KeyboardEvent) {
+  if (cell.value) moveInColumn(event, cell.value)
+}
+
 const mark = computed(() => {
   if (props.problem) return 'ring-2 ring-error'
   return props.changed ? 'ring-2 ring-primary' : ''
@@ -31,13 +37,13 @@ const mark = computed(() => {
 </script>
 
 <template>
-  <div class="min-w-36" data-testid="value-cell" :data-changed="changed" @click.stop>
+  <div ref="cell" class="min-w-36" data-testid="value-cell" :data-changed="changed" :data-value-column="field.id" data-typed-entry @click.stop>
     <div :class="mark" class="rounded-lg">
-      <FieldAnswerInput
+      <ProfileValueInput
           v-model="value"
           :aria-label="t('membersList.edit.cell', {field: field.name, member: memberName})"
-          :field-type="field.fieldType"
-          :options="parseFieldConfig(field.config).options ?? []"
+          :field="field"
+          @keydown="onKey"
       />
     </div>
     <MutedText v-if="problem" class="text-error" data-testid="value-problem" size="xs" tag="p">{{ problem }}</MutedText>

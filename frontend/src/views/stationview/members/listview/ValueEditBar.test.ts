@@ -22,6 +22,7 @@ function editing(changedValues: number) {
         active: ref(true), saving: ref(false), failure: ref(null), dirty: ref(changedValues > 0),
         changedValues: ref(changedValues), changedMembers: ref(changedValues),
         turnedAway: ref([] as {key: string, memberId: number, fieldName: string, reason: string}[]),
+        ticked: ref(new Set<number>()), tickedWriting: () => [],
         save: vi.fn(), stop: vi.fn(), discard: vi.fn(),
     }
 }
@@ -30,7 +31,7 @@ async function bar(state: ReturnType<typeof editing>, showsWritableColumn = true
     const showWritableColumns = vi.fn()
     const config = {
         editing: state, members: ref([{id: 7, name: 'Tim Berger'}]), showsWritableColumn: ref(showsWritableColumn),
-        showWritableColumns,
+        showWritableColumns, writableTabFields: ref([]),
     } as unknown as MemberListConfig
     return {wrapper: await mountSuspended(ValueEditBar, {props: {config}}), showWritableColumns}
 }
@@ -65,6 +66,17 @@ describe('ValueEditBar', () => {
         await wrapper.get('[data-testid="value-edit-show-columns"]').trigger('click')
 
         expect(showWritableColumns).toHaveBeenCalledOnce()
+    })
+
+    it('offers to set one value only once somebody is ticked', async () => {
+        const state = editing(0)
+        const {wrapper} = await bar(state)
+        expect(wrapper.find('[data-testid="value-set-open"]').exists()).toBe(false)
+
+        state.ticked.value = new Set([7, 8])
+        await nextTick()
+
+        expect(wrapper.get('[data-testid="value-set-open"]').text()).toContain('2')
     })
 
     it('asks before the page is left with changes', async () => {

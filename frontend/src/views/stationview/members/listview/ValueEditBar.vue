@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
+import {ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRouter} from 'vue-router'
 import ButtonRow from '@/components/button/ButtonRow.vue'
@@ -15,6 +16,7 @@ import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import MutedText from '@/components/typography/MutedText.vue'
 import {useConfirmAction} from '@/composables/useConfirmAction'
 import {useLeaveGuard} from '@/composables/useLeaveGuard'
+import SetValueModal from './SetValueModal.vue'
 import {memberDisplayName} from './useMemberData'
 import type {MemberListConfig} from './useMemberListConfig'
 
@@ -30,6 +32,7 @@ const {t} = useI18n()
 const router = useRouter()
 
 const editing = props.config.editing
+const settingValue = ref(false)
 const {askingToLeave, leaveAnyway} = useLeaveGuard(editing.dirty)
 
 const {show: confirmingDiscard, request: requestDiscard, confirm: confirmDiscard} = useConfirmAction<number>({
@@ -69,6 +72,13 @@ function leave() {
                          @click="config.showWritableColumns">
           {{ t('membersList.edit.showColumns') }}
         </SecondaryButton>
+        <SecondaryButton v-if="editing.ticked.value.size > 0" :icon="['fas', 'pen-to-square']" data-testid="value-set-open"
+                         @click="settingValue = true">
+          {{ t('membersList.edit.setOpen', {count: editing.ticked.value.size}) }}
+        </SecondaryButton>
+        <SecondaryButton v-if="editing.ticked.value.size > 0" data-testid="value-untick" @click="editing.untickAll">
+          {{ t('membersList.edit.untick') }}
+        </SecondaryButton>
         <SecondaryButton v-if="editing.dirty.value" :disabled="editing.saving.value" :icon="['fas', 'xmark']"
                          data-testid="value-edit-discard" @click="requestDiscard(editing.changedValues.value)">
           {{ t('membersList.edit.discard') }}
@@ -81,6 +91,7 @@ function leave() {
       </ButtonRow>
     </NeutralContainer>
 
+    <SetValueModal v-model="settingValue" :config="config"/>
     <ConfirmDeleteModal
         v-model="confirmingDiscard"
         :confirm-label="t('membersList.edit.discard')"

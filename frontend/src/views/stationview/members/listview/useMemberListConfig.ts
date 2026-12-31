@@ -258,10 +258,13 @@ export function useMemberListConfig(port: MemberListPort) {
         exporting.cancelExport()
     }
 
-    const editing = useValueEditing({writableFields: port.writableFields, isAskedOfMember, storedAnswer, keepAnswer})
+    const editing = useValueEditing({
+        writableFields: port.writableFields, members: () => members.value, isAskedOfMember, storedAnswer, keepAnswer,
+    })
 
-    /** The columns of the open tab that hold a field the reader writes. */
-    const writableColumnKeys = computed(() => tabScopedFields.value.filter(editing.writesField).map(field => String(field.id)))
+    /** The fields of the open tab the reader writes. */
+    const writableTabFields = computed(() => tabScopedFields.value.filter(editing.writesField))
+    const writableColumnKeys = computed(() => writableTabFields.value.map(field => String(field.id)))
 
     const showsWritableColumn = computed(() =>
         table.visibleColumns.some(column => writableColumnKeys.value.includes(column.key)))
@@ -304,7 +307,7 @@ export function useMemberListConfig(port: MemberListPort) {
         ruleFilter,
         ruleCatalog: port.ruleCatalog,
         exporting, performExport, exportFailure,
-        editing, startEditing, showsWritableColumn, showWritableColumns,
+        editing, startEditing, writableTabFields, showsWritableColumn, showWritableColumns,
         canExport,
         canEdit: port.canEdit,
         canGenerateDocuments: port.canGenerateDocuments ?? computed(() => false),
