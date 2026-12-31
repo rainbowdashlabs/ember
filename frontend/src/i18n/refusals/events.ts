@@ -287,4 +287,12 @@ export default {
     'E-258': 'Wähle zuerst eine Kalenderdatei aus',
     'E-259': 'Das ist kein Kalender im ICS-Format',
     'E-260': 'Ein Kalender darf höchstens 1 MB groß sein und höchstens 500 Einträge haben',
+    'E-261': 'Ein Kalender braucht einen Namen und eine Adresse',
+    'E-262': 'Die Adresse eines Kalenders muss öffentlich erreichbar sein und mit https:// beginnen',
+    'E-263': 'Unter dieser Adresse ließ sich der Kalender nicht abrufen',
+    'E-264': 'Der Kalender enthält keine ganztägigen Einträge',
+    'E-265': 'Dieser Kalender ist schon eingetragen',
+    'E-266': 'Es lassen sich höchstens 10 Kalender eintragen',
+    'E-267': 'Diese Pause kommt aus einem Kalender und lässt sich nur ausblenden, nicht ändern',
+    'E-268': 'Nur eine Pause aus einem Kalender lässt sich ausblenden',
 }

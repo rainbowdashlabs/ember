@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "schemaHash": "sha256:a034e303dd3d26123dbf2c5177461692133a221d852a47cf38cc476f1a5db155",
-  "generatedAt": "2026-12-22T00:12:40Z",
+  "schemaHash": "sha256:3d8dd664dd1e7d1b52155e43b48962d37fedd0690e87de2b07d17683d8d23c70",
+  "generatedAt": "2026-12-31T03:02:29Z",
   "tables": {
     "account": {
       "feature": "account",
@@ -39926,6 +39926,96 @@
       },
       "description": "Applications to create a new station (admin approval workflow)."
     },
+    "station_break_calendar": {
+      "feature": "events",
+      "scope": "STATION",
+      "tableHash": "sha256:5243dabc9c059c41133152654e079d317b3e8d87dc7a9291733f27724ca1e60b",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "Auto-generated primary key."
+        },
+        {
+          "name": "station_id",
+          "type": "int4",
+          "nullable": false,
+          "verified": true,
+          "description": "The station that takes the breaks over."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "What the station calls the calendar."
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "nullable": false,
+          "verified": true,
+          "description": "The HTTPS address of the calendar. It can hold a private token of the publisher, so it is shown only to whoever edits breaks and never logged."
+        },
+        {
+          "name": "last_attempt_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When the calendar was last asked for, whatever came of it."
+        },
+        {
+          "name": "last_success_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "verified": true,
+          "description": "When its entries were last taken over."
+        },
+        {
+          "name": "failure",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "Why the last attempt failed, NULL after a success."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "verified": true,
+          "description": "When the station added the calendar."
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "station_id",
+          "refTable": "station",
+          "refColumn": "id",
+          "onDelete": "CASCADE"
+        }
+      ],
+      "stationTransfer": {
+        "status": "TRACKED",
+        "ignoredColumns": [
+          "station_id",
+          "last_attempt_at",
+          "last_success_at",
+          "failure",
+          "created_at"
+        ]
+      },
+      "gdprExport": {
+        "status": "IGNORED",
+        "reason": "Holds the station's own calendar setup, with no member in it"
+      },
+      "gdprDeletion": {
+        "status": "IGNORED",
+        "reason": "Holds the station's own calendar setup, with no member in it"
+      },
+      "description": "Calendars published elsewhere whose all-day entries a station takes over as breaks, fetched once a day."
+    },
     "station_calendar_feed": {
       "feature": "events",
       "scope": "STATION",
@@ -40438,7 +40528,7 @@
     "station_event_break": {
       "feature": "events",
       "scope": "STATION",
-      "tableHash": "sha256:5502b67b572418221f658521e81e5dc34ef99c50d5ad080546a9cc11ae45bc65",
+      "tableHash": "sha256:06831ed35d5e2ba7d426f8d2034b57c6f26863e5707244981fe58723f791a22f",
       "columns": [
         {
           "name": "id",
@@ -40474,9 +40564,36 @@
           "nullable": false,
           "verified": true,
           "description": "Last day of the break."
+        },
+        {
+          "name": "calendar_id",
+          "type": "int4",
+          "nullable": true,
+          "verified": true,
+          "description": "The calendar the break comes from and is kept in step with, NULL for a break the station wrote itself."
+        },
+        {
+          "name": "external_uid",
+          "type": "text",
+          "nullable": true,
+          "verified": true,
+          "description": "What the calendar recognises the entry by."
+        },
+        {
+          "name": "hidden",
+          "type": "bool",
+          "nullable": false,
+          "verified": true,
+          "description": "Whether the station set a break of a calendar aside: it no longer suspends anything, and the calendar does not bring it back."
         }
       ],
       "foreignKeys": [
+        {
+          "column": "calendar_id",
+          "refTable": "station_break_calendar",
+          "refColumn": "id",
+          "onDelete": "SET NULL"
+        },
         {
           "column": "station_id",
           "refTable": "station",

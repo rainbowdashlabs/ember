@@ -15,4 +15,15 @@ import java.time.LocalDate;
  * @param startDate its first day
  * @param endDate   its last day, inclusive, unlike the end a calendar file writes
  */
-public record CalendarBreak(String uid, String name, LocalDate startDate, LocalDate endDate) {}
+public record CalendarBreak(String uid, String name, LocalDate startDate, LocalDate endDate) {
+
+    /**
+     * Whether another entry stands for the same break, whatever its identifier.
+     *
+     * @param other the other entry
+     * @return true for the same name and days
+     */
+    public boolean isSameBreak(CalendarBreak other) {
+        return name.equals(other.name) && startDate.equals(other.startDate) && endDate.equals(other.endDate);
+    }
+}

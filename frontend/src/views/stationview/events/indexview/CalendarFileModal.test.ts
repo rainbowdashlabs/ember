@@ -32,7 +32,7 @@ async function mountDialog() {
     const wrapper: VueWrapper = await mountSuspended(CalendarFileModal, {
         props: {
             modelValue: true,
-            breaks: [{id: 1, name, startDate, endDate, stationId: 's'}],
+            breaks: [{id: 1, name, startDate, endDate, stationId: 's', calendarId: null}],
             'onUpdate:modelValue': (shown: boolean) => wrapper.setProps({modelValue: shown}),
         },
         global: {stubs: {Modal: {template: '<div><slot/></div>'}}},

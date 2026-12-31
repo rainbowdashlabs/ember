@@ -368,7 +368,7 @@ public class EventStructureRoutes implements Routes {
             })
     private void updateBreak(Context ctx) {
         int id = pathInt(ctx, "id");
-        requireOwnedOrNotFound(ctx, id, breakService::findById, EventBreak::stationId);
+        requireOwnBreak(ctx, id);
         var req = ctx.bodyAsClass(BreakRequest.class);
         breakService.update(id, req.name(), req.startDate(), req.endDate()).ifPresentOrElse(ctx::json, () -> {
             throw EventRefusal.EVENT_BREAK_NOT_CHANGED.raise();
@@ -387,12 +387,18 @@ public class EventStructureRoutes implements Routes {
             })
     private void deleteBreak(Context ctx) {
         int id = pathInt(ctx, "id");
-        requireOwnedOrNotFound(ctx, id, breakService::findById, EventBreak::stationId);
+        requireOwnBreak(ctx, id);
         if (breakService.delete(id)) {
             ctx.status(HttpStatus.NO_CONTENT);
         } else {
             throw EventRefusal.EVENT_BREAK_NOT_DELETED.raise();
         }
+    }
+
+    /** A break of the station that it wrote itself; one from a calendar is changed where it is published. */
+    private void requireOwnBreak(Context ctx, int id) {
+        var entry = requireOwnedOrNotFound(ctx, id, breakService::findById, EventBreak::stationId);
+        if (entry.calendarId() != null) throw EventRefusal.EVENT_BREAK_FROM_CALENDAR.raise();
     }
 
     @OpenApi(

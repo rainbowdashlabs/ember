@@ -160,6 +160,7 @@ import dev.chojo.ember.feature.events.route.PublicEventRoutes;
 import dev.chojo.ember.feature.events.route.RemoteEventGroupRoutes;
 import dev.chojo.ember.feature.events.route.RemoteEventRoutes;
 import dev.chojo.ember.feature.events.route.WithdrawalDeadlineRoutes;
+import dev.chojo.ember.feature.events.service.BreakCalendarService;
 import dev.chojo.ember.feature.events.service.EventBlockReferences;
 import dev.chojo.ember.feature.events.service.EventChangeNotifier;
 import dev.chojo.ember.feature.events.service.EventCommentFederation;
@@ -1175,6 +1176,7 @@ public class EmberModule extends AbstractModule {
         taskSources.addBinding().to(QuizImportStaging.class);
         taskSources.addBinding().to(OutgoingPairRequestService.class);
         taskSources.addBinding().to(GroupHousekeeping.class);
+        taskSources.addBinding().to(BreakCalendarService.class);
         taskSources.addBinding().to(GroupSync.class);
         taskSources.addBinding().to(StationTrafficRecorder.class);
         taskSources.addBinding().to(UsageSnapshotTask.class);

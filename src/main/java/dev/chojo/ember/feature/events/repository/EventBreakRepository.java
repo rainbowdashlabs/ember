@@ -23,10 +23,10 @@ import static de.chojo.sadu.queries.api.query.Query.query;
 @Singleton
 public class EventBreakRepository {
 
-    private static final String COLUMNS = "id, station_id, name, start_date, end_date";
+    static final String COLUMNS = "id, station_id, name, start_date, end_date, calendar_id";
 
     /**
-     * Retrieves all event breaks for a station, ordered by start date.
+     * Retrieves the breaks a station keeps, ordered by start date, without those from a calendar it set aside.
      *
      * @param stationId the station ID
      * @return the list of event breaks
@@ -35,7 +35,7 @@ public class EventBreakRepository {
         return query("""
                 SELECT %s
                 FROM station_event_break
-                WHERE station_id = :station_id
+                WHERE station_id = :station_id AND NOT hidden
                 ORDER BY start_date;""", COLUMNS)
                 .single(call().bind("station_id", stationId))
                 .map(EventBreak.map())
@@ -124,6 +124,7 @@ public class EventBreakRepository {
                 WHERE station_id = :station_id
                   AND start_date <= :date
                   AND end_date >= :date
+                  AND NOT hidden
                 LIMIT 1;""", call().bind("station_id", stationId).bind("date", date));
     }
 }
