@@ -29,11 +29,12 @@ async function enter(testId: string, value: string) {
 }
 
 /** The dialog opened over three ticked members, of whom each field reaches as many as given. */
-async function openDialog(reached: number) {
+async function openDialog(reachedBy: number | ((field: ProfileField) => number)) {
+    const reached = (field: ProfileField) => typeof reachedBy === 'number' ? reachedBy : reachedBy(field)
     const setForTicked = vi.fn()
     const setColumnsVisible = vi.fn()
     const config = {
-        editing: {ticked: ref(new Set([7, 8, 9])), tickedWriting: () => Array.from({length: reached}), setForTicked},
+        editing: {ticked: ref(new Set([7, 8, 9])), tickedWriting: (field: ProfileField) => Array.from({length: reached(field)}), setForTicked},
         writableTabFields: ref([SIZE, SWIMS]),
         table: {setColumnsVisible},
     } as unknown as MemberListConfig
@@ -68,6 +69,12 @@ describe('SetValueModal', () => {
         inPage('value-set-submit').click()
 
         expect(setForTicked).toHaveBeenCalledWith(SWIMS, 'false')
+    })
+
+    it('starts with the first field that is asked of somebody ticked', async () => {
+        await openDialog(field => field.id === SWIMS.id ? 1 : 0)
+
+        expect(inPage<HTMLSelectElement>('value-set-field').value).toBe('2')
     })
 
     it('holds back where the field is asked of nobody ticked', async () => {

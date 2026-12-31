@@ -9,6 +9,7 @@ import RecordTableCards from './RecordTableCards.vue'
 import RecordTableDesktop from './RecordTableDesktop.vue'
 import TableFilterDialog from './TableFilterDialog.vue'
 import {useBreakpoint} from '@/composables/useBreakpoint'
+import type {TableColumn} from './tableColumn'
 import type {DataTableApi} from '@/composables/useDataTable'
 
 /**
@@ -37,6 +38,11 @@ const props = withDefaults(defineProps<{
   clickable?: boolean
   rowClass?: (row: Row) => string
   /**
+   * The columns the wide table draws, for a mode that needs only some of those that show. Search and filters go on
+   * reading every column that shows, so the rows stay the same.
+   */
+  drawnColumns?: readonly TableColumn<Row>[]
+  /**
    * Whether a row's actions are one menu button, which fits beside the heading of a phone card
    * rather than taking a line of its own at its foot.
    */
@@ -48,6 +54,7 @@ const props = withDefaults(defineProps<{
   plain: false,
   clickable: false,
   rowClass: undefined,
+  drawnColumns: undefined,
   menuActions: false,
 })
 
@@ -82,6 +89,7 @@ const whole = computed(() => props.subset === undefined)
     <RecordTableDesktop
         v-else
         :clickable="clickable"
+        :drawn-columns="drawnColumns"
         :plain="plain"
         :row-class="rowClass"
         :row-test-id="rowTestId"

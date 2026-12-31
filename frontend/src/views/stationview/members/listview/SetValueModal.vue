@@ -35,7 +35,8 @@ const reached = computed(() => field.value ? editing.tickedWriting(field.value).
 
 watch(open, (isOpen) => {
   if (!isOpen) return
-  fieldId.value = String(fields.value[0]?.id ?? '')
+  const reaching = fields.value.find(candidate => editing.tickedWriting(candidate).length > 0)
+  fieldId.value = String((reaching ?? fields.value[0])?.id ?? '')
   value.value = ''
 })
 watch(fieldId, () => { value.value = '' })

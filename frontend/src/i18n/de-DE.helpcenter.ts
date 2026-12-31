@@ -2117,6 +2117,19 @@ volumes:
                 + '(Erziehungsberechtigte)“. Ein Feld, das nur einer Gruppe gestellt wird, erscheint in den Reitern, '
                 + 'in denen jemand aus der Gruppe steht. In der Tabelle ist eine Zelle schraffiert, wenn das Feld dieser Person '
                 + 'nicht gestellt wird. Ein Strich bedeutet, dass die Antwort noch fehlt.',
+            editTitle: 'Werte vieler Mitglieder bearbeiten',
+            editText: 'Mit „Werte bearbeiten“ wird die Tabelle zum Formular: Jede Zelle, die du ändern darfst, ist ein '
+                + 'Eingabefeld. Suche, Filter und Tabs bleiben nutzbar, und deine Änderungen bleiben dabei erhalten. '
+                + 'Geänderte Zellen sind umrandet, und unten steht, wie viele es sind. Gespeichert wird alles '
+                + 'zusammen mit „Speichern“. Den Knopf gibt es, sobald du mindestens ein Feld bearbeiten darfst, also '
+                + 'auch, wenn du nur ein Feld betreust.',
+            editTicked: 'Für denselben Wert bei mehreren Personen kreuzt du die Zeilen an und wählst „Für Auswahl '
+                + 'setzen“. Der Wert wird bei allen eingetragen, denen das Feld gestellt wird, und ersetzt dort die '
+                + 'vorhandene Antwort. Bis zum Speichern kannst du ihn noch ändern.',
+            editKeys: 'Mit Enter springst du in derselben Spalte zur nächsten Person, mit Umschalt und Enter zurück.',
+            editProblems: 'Passt ein Wert nicht oder hat jemand die Antwort inzwischen geändert, bleibt die Zelle '
+                + 'markiert und der Grund steht dabei. Alle anderen Werte sind dann schon gespeichert.',
+            editPhone: 'Auf dem Handy wählst du ein Feld und bekommst eine Liste der Namen mit je einem Eingabefeld.',
             exportTitle: 'Export',
             exportText: 'Du kannst die Mitgliederliste als CSV-Datei oder PDF exportieren. Wähle die Mitglieder und Spalten aus, die du exportieren möchtest. Vorname und Nachname sind eigene Spalten. Eine gewählte Spalte steht auch dann in der Datei, wenn niemand etwas eingetragen hat.',
             tip: 'Klicke auf einen Namen, um die Detailseite des Mitglieds zu öffnen.',

@@ -2,10 +2,11 @@
 
 ## v26.29.1
 
-Procurements can be made for storage, several sizes at once, and one invoice can be given to several procurements. Attendance keeps the names of members who left. Member lists filter by the same rules that fill groups and tags, and private tags can build on other private tags. Values from a list can be imported into existing members by name, also by groups that look after a field.
+Procurements can be made for storage, several sizes at once, and one invoice can be given to several procurements. Attendance keeps the names of members who left. Member lists filter by the same rules that fill groups and tags, and private tags can build on other private tags. Values of many members are edited together in the member list or imported by name, also by groups that look after a field.
 
 ### New Features
 
+- **Edit values of many members in the list.** "Edit values" turns the member list into a table of input fields, and all changes are saved together. One value can be set for several ticked members at once, and Enter moves to the next person in the same column. A value that does not fit, or that somebody else changed meanwhile, stays marked with the reason, while the others are saved. Whoever only looks after a field with editing gets input fields for just that field. On a phone, one field at a time is filled in for a list of names. A save over several members sends one notification instead of one per member, or one per hundred members for large saves.
 - **Import values into existing members.** A list with a name per row fills fields, join dates and groups of members already in the organisation, and creates nobody. Names may be written in another order or only in part, such as "Müller, Hans" or "H. Müller". Rows that fit only partly or fit several members are matched by hand in the preview. The preview shows old and new value of every field, and existing answers are kept unless overwriting is switched on. It opens from the member list. Whoever only looks after a field with editing reaches just the fields their group looks after, and only the members those fields are asked of.
 
 ### Improvements

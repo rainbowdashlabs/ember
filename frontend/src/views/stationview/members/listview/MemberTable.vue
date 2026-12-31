@@ -51,8 +51,21 @@ const editing = c.editing
 const exportMode = computed(() => exporting.exportMode.value)
 const fieldsById = computed(() => new Map(c.fields.value.map(field => [String(field.id), field])))
 
+function holdsWritable(columnKey: string): boolean {
+  const field = fieldsById.value.get(columnKey)
+  return field !== undefined && editing.writesField(field)
+}
+
+/**
+ * Every column that shows, and while editing only the name and what the reader writes, so the boxes are at hand. A
+ * column with a filter stays, or nothing would show why rows are missing.
+ */
+const drawnColumns = computed(() => editing.active.value
+    ? table.visibleColumns.filter(column => column.pinned || holdsWritable(column.key) || table.hasFilter(column.key))
+    : table.visibleColumns)
+
 /** The questions that show as columns, which are the ones whose cells draw an answer. */
-const shownFields = computed(() => table.visibleColumns
+const shownFields = computed(() => drawnColumns.value
     .map(column => fieldsById.value.get(column.key))
     .filter((field): field is ProfileField => field !== undefined))
 
@@ -112,7 +125,10 @@ function onRowClick(member: RosterMember) {
 </script>
 
 <template>
-  <RecordTable :row-class="rowClass" :table="table" :clickable="!editing.active.value" row-test-id="member-row" test-id="member-table" @row-click="onRowClick">
+  <RecordTable
+      :clickable="!editing.active.value" :drawn-columns="drawnColumns" :row-class="rowClass" :table="table"
+      row-test-id="member-row" test-id="member-table" @row-click="onRowClick"
+  >
     <template #lead-head>
       <CheckboxInput v-if="ticking" :model-value="allTicked" data-testid="member-select-all" @update:model-value="toggleAllTicks"/>
     </template>

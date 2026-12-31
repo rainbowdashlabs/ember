@@ -11,7 +11,10 @@ import MutedText from '@/components/typography/MutedText.vue'
 import {moveInColumn} from './columnNavigation'
 import ProfileValueInput from './ProfileValueInput.vue'
 
-/** One answer of one member in the edit mode of the list: its box, whether it changed and why it was turned away. */
+/**
+ * One answer of one member in the edit mode of the list: its box, whether it changed and why it was turned away. The
+ * box keeps a distance from the edges when it is scrolled to, where the page's header and the bar of the mode are.
+ */
 const value = defineModel<string>({required: true})
 
 const props = defineProps<{
@@ -37,7 +40,7 @@ const mark = computed(() => {
 </script>
 
 <template>
-  <div ref="cell" class="min-w-36" data-testid="value-cell" :data-changed="changed" :data-value-column="field.id" data-typed-entry @click.stop>
+  <div ref="cell" class="min-w-36 [&_input]:scroll-mb-48 [&_input]:scroll-mt-24 [&_select]:scroll-mb-48 [&_select]:scroll-mt-24" data-testid="value-cell" :data-changed="changed" :data-value-column="field.id" data-typed-entry @click.stop>
     <div :class="mark" class="rounded-lg">
       <ProfileValueInput
           v-model="value"

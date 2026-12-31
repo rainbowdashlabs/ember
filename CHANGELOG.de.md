@@ -2,10 +2,11 @@
 
 ## v26.29.1
 
-Beschaffungen lassen sich auf Vorrat anlegen, mehrere Größen auf einmal, und eine Rechnung lässt sich mehreren Beschaffungen zuordnen. Anwesenheiten behalten die Namen ausgetretener Mitglieder. Mitgliederlisten filtern nach denselben Regeln, die Gruppen und Tags füllen, und private Tags können auf anderen privaten Tags aufbauen. Werte aus einer Tabelle lassen sich über den Namen in bestehende Mitglieder übernehmen, auch von denen, die ein Feld betreuen.
+Beschaffungen lassen sich auf Vorrat anlegen, mehrere Größen auf einmal, und eine Rechnung lässt sich mehreren Beschaffungen zuordnen. Anwesenheiten behalten die Namen ausgetretener Mitglieder. Mitgliederlisten filtern nach denselben Regeln, die Gruppen und Tags füllen, und private Tags können auf anderen privaten Tags aufbauen. Werte vieler Mitglieder lassen sich gemeinsam in der Mitgliederliste bearbeiten oder über den Namen importieren, auch von denen, die ein Feld betreuen.
 
 ### Neue Funktionen
 
+- **Werte vieler Mitglieder in der Liste bearbeiten.** „Werte bearbeiten“ macht aus der Mitgliederliste eine Tabelle mit Eingabefeldern, und alle Änderungen werden zusammen gespeichert. Ein Wert lässt sich für mehrere angekreuzte Mitglieder auf einmal setzen, und Enter springt in derselben Spalte zur nächsten Person. Ein Wert, der nicht passt oder den inzwischen jemand anderes geändert hat, bleibt mit dem Grund markiert, die übrigen werden gespeichert. Wer nur ein Feld mit Bearbeiten betreut, bekommt Eingabefelder nur für dieses Feld. Auf dem Handy wird ein Feld nach dem anderen in einer Liste der Namen ausgefüllt. Beim Speichern für mehrere Mitglieder kommt eine Benachrichtigung statt einer je Mitglied, bei großen Mengen eine je hundert Mitglieder.
 - **Werte in bestehende Mitglieder importieren.** Eine Liste mit einem Namen pro Zeile füllt Felder, Eintrittsdaten und Gruppen von Mitgliedern, die schon in der Organisation sind, und legt niemanden an. Namen dürfen anders geordnet sein oder nur teilweise dastehen, etwa „Müller, Hans“ oder „H. Müller“. Zeilen, die nur teilweise oder auf mehrere Mitglieder passen, werden in der Vorschau von Hand zugeordnet. Die Vorschau zeigt bei jedem Feld den alten und den neuen Wert, und vorhandene Antworten bleiben erhalten, solange Überschreiben nicht eingeschaltet ist. Der Import öffnet sich aus der Mitgliederliste. Wer nur ein Feld mit Bearbeiten betreut, erreicht dabei nur die Felder, die die eigene Gruppe betreut, und nur die Mitglieder, denen sie gestellt werden.
 
 ### Verbesserungen

@@ -10,7 +10,7 @@ import {useRouter} from 'vue-router'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
-import NeutralContainer from '@/components/container/NeutralContainer.vue'
+import BaseContainer from '@/components/container/BaseContainer.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import MutedText from '@/components/typography/MutedText.vue'
@@ -58,7 +58,7 @@ function leave() {
 <template>
   <div class="sticky bottom-20 z-10" data-testid="value-edit-bar">
     <FailureAlert :failure="editing.failure.value" class="mb-2"/>
-    <NeutralContainer class="flex flex-wrap items-center justify-between gap-2 shadow-lg">
+    <BaseContainer class="flex flex-wrap items-center justify-between gap-2 border-bg-light-accent bg-(--bg) shadow-lg dark:border-bg-dark-accent">
       <div class="min-w-0">
         <p class="text-sm font-medium" data-testid="value-edit-count">
           {{ editing.dirty.value
@@ -94,7 +94,7 @@ function leave() {
           {{ editing.saving.value ? t('common.loading') : t('common.save') }}
         </PrimaryButton>
       </ButtonRow>
-    </NeutralContainer>
+    </BaseContainer>
 
     <SetValueModal v-model="settingValue" :config="config"/>
     <ConfirmDeleteModal

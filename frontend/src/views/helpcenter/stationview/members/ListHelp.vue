@@ -104,6 +104,14 @@ const tabs = [
       </HelpSection>
     </HelpPermissionGuard>
 
+    <HelpSection :title="t('helpCenter.membersList.editTitle')">
+      <p>{{ t('helpCenter.membersList.editText') }}</p>
+      <p>{{ t('helpCenter.membersList.editTicked') }}</p>
+      <p>{{ t('helpCenter.membersList.editKeys') }}</p>
+      <p>{{ t('helpCenter.membersList.editProblems') }}</p>
+      <p>{{ t('helpCenter.membersList.editPhone') }}</p>
+    </HelpSection>
+
     <HelpPermissionGuard :permissions="[StationPermission.MEMBER_EXPORT]" :label="t('helpCenter.permissionLabel.memberExport')">
       <HelpSection :title="t('helpCenter.membersList.exportTitle')">
         <p>{{ t('helpCenter.membersList.exportText') }}</p>
