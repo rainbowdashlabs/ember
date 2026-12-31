@@ -13,15 +13,17 @@ import {
 import {useSavedFilters} from './useSavedFilters'
 import {useMemberListTabs} from './useMemberListTabs'
 import {useAddressFilter} from './useAddressFilter'
+import {useValueEditing} from './useValueEditing'
 import {holdsAnswer, memberColumns} from './memberColumns'
 import {toCellValue} from '@/components/table/tableColumn'
 import {useExport, type ExportColumn, type ExportFormatName} from '@/composables/useExport'
 import {countMatching, emptyTableState, useColumnChoices, useDataTable, type MatchCount} from '@/composables/useDataTable'
-import type {MemberTableHeader, ProfileField} from '@/api/generated/schema'
+import type {MemberTableHeader, ProfileField, UpdateFields} from '@/api/generated/schema'
 import {memberTable} from '@/api'
 import type {ColumnChoice} from '@/api/memberTable'
 import {presentFile} from '@/util/documentFile'
 import {describeFailure, type Failure} from '@/util/failure'
+import {shownFields} from '@/util/profileFields'
 import type {ExportSeparator} from '@/util/exportFormat'
 import {useRuleFilter, type RuleMatcher} from '@/components/memberrules/useRuleFilter'
 import type {RuleCatalog} from '@/components/memberrules/ruleCatalog'
@@ -45,6 +47,10 @@ export interface MemberListPort {
      */
     exportable?: () => Promise<MemberTableHeader[]>
     canEdit: ComputedRef<boolean>
+    /** The reader's own membership, whose answers they change on their own profile and not as a caretaker. */
+    ownMemberId?: number
+    /** Asks the server which fields the reader writes of other members. Absent where answers are not edited in the list. */
+    writableFields?: () => Promise<UpdateFields>
     /** Whether the members chosen for an export can also be handed to a run that generates documents. */
     canGenerateDocuments?: ComputedRef<boolean>
     /** The name of the file an export produces, without an extension. */
@@ -87,13 +93,13 @@ export function useMemberListConfig(port: MemberListPort) {
         members, fields, assignments, memberManagers,
         loading, error, failure, expandedId, overviewFields,
         getFieldValue, getFieldValueAsString, getMemberType, getMemberGroups, getMemberTags,
-        toggleExpand, reload,
+        storedAnswer, keepAnswer, toggleExpand, reload,
     } = useMemberData(port.source)
 
     const {
         activeTab, tabStates, currentTabState, tabs: plainTabs,
         tabScopedFields, fieldsOfTab, audienceOf, isAskedOfMember,
-    } = useMemberListTabs(fields, assignments)
+    } = useMemberListTabs(fields, assignments, members)
     const columnChoicesOf = useColumnChoices()
 
     const ruleFilter = useRuleFilter(port.ruleMatch)
@@ -114,11 +120,13 @@ export function useMemberListConfig(port: MemberListPort) {
 
     /**
      * Every member's answers as cells, read once per load rather than on every sort and filter. A
-     * question not put to a member has no entry at all, which distinguishes it from one left open.
+     * question not put to a member, or hidden behind another answer of theirs, has no entry at all, which
+     * distinguishes it from one left open.
      */
     const answerCells = computed(() => new Map(members.value.map(member => {
         const asked = fields.value.filter(field => isAskedOfMember(field.id, member))
-        return [member.id, new Map(asked.map(field => [field.id, toCellValue(getFieldValue(member.id, field.id))]))]
+        const shown = shownFields(asked, field => storedAnswer(member.id, field.id))
+        return [member.id, new Map(shown.map(field => [field.id, toCellValue(getFieldValue(member.id, field.id))]))]
     })))
 
     function columnsOf(tabFields: ProfileField[]) {
@@ -255,19 +263,50 @@ export function useMemberListConfig(port: MemberListPort) {
         exporting.cancelExport()
     }
 
+    const editing = useValueEditing({
+        writableFields: port.writableFields, members: () => members.value, fields: () => fields.value,
+        isAskedOfMember, storedAnswer, keepAnswer,
+    })
+
+    /** The fields of the open tab the reader writes. */
+    const writableTabFields = computed(() => tabScopedFields.value.filter(editing.writesField))
+    const writableColumnKeys = computed(() => writableTabFields.value.map(field => String(field.id)))
+
+    const showsWritableColumn = computed(() =>
+        table.visibleColumns.some(column => writableColumnKeys.value.includes(column.key)))
+
+    /** Brings every field the reader writes into view, for a list that shows none of them yet. */
+    function showWritableColumns() {
+        table.setColumnsVisible(writableColumnKeys.value, true)
+    }
+
+    /** Starts editing the answers, which is one mode of the list and the export another. */
+    function startEditing() {
+        exporting.cancelExport()
+        expandedId.value = null
+        editing.start()
+    }
+
     /** The page a person's name leads to, or nothing where this reader has no such page. */
     function detailRouteOf(member: RosterMember): RouteLocationRaw | null {
         return port.routes.detail ? {name: port.routes.detail, params: {id: member.id}} : null
     }
 
-    /** The page a person is edited on, or nothing where this reader has no such page. */
+    /** Whether the reader changes something of a person: everything as an editor, or a field a group of theirs looks after. */
+    function changesSomeOf(member: RosterMember): boolean {
+        if (port.canEdit.value) return true
+        return member.id !== port.ownMemberId && fields.value.some(field => editing.writesFieldOf(member, field))
+    }
+
+    /** The page a person is edited on, or nothing where this reader has no such page or may change nothing there. */
     function editRouteOf(member: RosterMember): RouteLocationRaw | null {
-        return port.routes.edit ? {name: port.routes.edit, params: {id: member.id}} : null
+        return port.routes.edit && changesSomeOf(member) ? {name: port.routes.edit, params: {id: member.id}} : null
     }
 
     onMounted(() => {
         loadSavedFilters()
         void loadExportable()
+        void editing.load()
     })
 
     return {
@@ -280,6 +319,7 @@ export function useMemberListConfig(port: MemberListPort) {
         ruleFilter,
         ruleCatalog: port.ruleCatalog,
         exporting, performExport, exportFailure,
+        editing, startEditing, writableTabFields, showsWritableColumn, showWritableColumns,
         canExport,
         canEdit: port.canEdit,
         canGenerateDocuments: port.canGenerateDocuments ?? computed(() => false),

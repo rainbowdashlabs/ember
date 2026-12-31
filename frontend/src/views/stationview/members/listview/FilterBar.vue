@@ -74,7 +74,11 @@ function submitSaveFilter() {
       <SecondaryButton :icon="['fas', 'star']" @click="showSaveFilter = !showSaveFilter">
         {{ t('membersList.saveFilter') }}
       </SecondaryButton>
-      <SecondaryButton v-if="c.canExport.value" :icon="['fas', 'file-export']"
+      <SecondaryButton v-if="c.editing.offered.value && !c.editing.active.value" :icon="['fas', 'pen-to-square']"
+                       data-testid="value-edit-start" @click="c.startEditing">
+        {{ t('membersList.edit.start') }}
+      </SecondaryButton>
+      <SecondaryButton v-if="c.canExport.value && !c.editing.active.value" :icon="['fas', 'file-export']"
                        data-testid="members-export" @click="exporting.toggleExportMode">
         {{ exporting.exportMode.value ? t('membersList.export.cancel') : t('membersList.export.button') }}
       </SecondaryButton>

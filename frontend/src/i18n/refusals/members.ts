@@ -329,4 +329,6 @@ export default {
     'M-290': 'Zwei Zeilen der Liste übernehmen Werte in dasselbe Mitglied oder laden dieselbe Person ein',
     'M-291': 'Du bearbeitest kein Feld anderer Mitglieder',
     'M-292': 'Eine Spalte ist etwas zugeordnet, das du nicht bearbeitest',
+    'M-293': 'Du kannst dieses Feld bei diesem Mitglied nicht bearbeiten, oder es wird ihm nicht gestellt',
+    'M-294': 'Das sind zu viele Änderungen auf einmal, höchstens 500 Mitglieder und 5000 Werte gehen in einem Schritt. Es wurde nichts gespeichert',
 }

@@ -19,6 +19,7 @@ import type {MemberWithName, ProfileField} from '@/api/generated/schema'
 import {memberDisplayName, type RosterMember} from './useMemberData'
 import MemberExpansion from './MemberExpansion.vue'
 import NotAskedMark from './NotAskedMark.vue'
+import ValueCell from './ValueCell.vue'
 import MemberNameCell from './MemberNameCell.vue'
 import MemberRowLead from './MemberRowLead.vue'
 import MemberTypeBadge from './MemberTypeBadge.vue'
@@ -27,7 +28,8 @@ import type {MemberListConfig} from './useMemberListConfig'
 
 /**
  * The member list's table. A press on a row opens it up to show the person's overview and who
- * manages them, or ticks it while choosing whom to export.
+ * manages them, or ticks it while choosing whom to export. While values are edited, the answers the reader
+ * writes are boxes and a press on a row does nothing.
  */
 const props = defineProps<{
   config: MemberListConfig
@@ -44,25 +46,61 @@ const {isMobile} = useBreakpoint()
 const c = props.config
 const table = c.table
 const exporting = c.exporting
+const editing = c.editing
 
 const exportMode = computed(() => exporting.exportMode.value)
 const fieldsById = computed(() => new Map(c.fields.value.map(field => [String(field.id), field])))
 
+/** The columns a box in view hangs on, whose answers open and close it. */
+const conditionColumns = computed(() => new Set(table.visibleColumns
+    .map(column => fieldsById.value.get(column.key))
+    .filter(field => field !== undefined && editing.writesField(field))
+    .map(field => String(field?.shownIfFieldId))))
+
+function drawnWhileEditing(columnKey: string): boolean {
+  return fieldsById.value.has(columnKey) || table.hasFilter(columnKey)
+}
+
+/**
+ * Every column that shows. While editing, the profile fields stay, those the reader only reads among them, and the
+ * other columns make room, so the boxes are at hand. A field a box hangs on is drawn even where it was not chosen,
+ * and a column with a filter stays, or nothing would show why rows are missing.
+ */
+const drawnColumns = computed(() => {
+  if (!editing.active.value) return table.visibleColumns
+  const shown = new Set(table.visibleColumns.map(column => column.key))
+  return table.columns.filter(column => conditionColumns.value.has(column.key)
+      || (shown.has(column.key) && (column.pinned || drawnWhileEditing(column.key))))
+})
+
 /** The questions that show as columns, which are the ones whose cells draw an answer. */
-const shownFields = computed(() => table.visibleColumns
+const shownFields = computed(() => drawnColumns.value
     .map(column => fieldsById.value.get(column.key))
     .filter((field): field is ProfileField => field !== undefined))
 
-const allSelected = computed(() =>
-    table.rows.length > 0 && table.rows.every(member => exporting.selectedIds.value.has(member.id)))
+/** Whether rows are ticked, for an export or to set one value for all of them. */
+const ticking = computed(() => exportMode.value || editing.active.value)
+
+const tickedIds = computed(() => editing.active.value ? editing.ticked.value : exporting.selectedIds.value)
+
+const allTicked = computed(() => table.rows.length > 0 && table.rows.every(member => tickedIds.value.has(member.id)))
+
+function toggleTick(member: RosterMember) {
+  if (editing.active.value) editing.toggleTick(member.id)
+  else exporting.toggleRow(member.id)
+}
+
+function toggleAllTicks() {
+  if (editing.active.value) editing.toggleTicks(table.rows.map(member => member.id))
+  else exporting.toggleAllRows()
+}
 
 /** Whether a cell on screen is marked as not asked, which the legend under the table then explains. */
 const marksNotAsked = computed(() => !isMobile.value
     && shownFields.value.some(field => table.rows.some(member => !answersOf(member)?.has(field.id))))
 
 function overviewFieldsOf(memberId: number): ProfileField[] {
-  const member = c.members.value.find(candidate => candidate.id === memberId)
-  return member ? c.overviewFields.value.filter(field => c.isAskedOfMember(field.id, member)) : []
+  return c.overviewFields.value.filter(field => c.answerCells.value.get(memberId)?.has(field.id))
 }
 
 function managerName(manager: MemberWithName): string {
@@ -74,8 +112,14 @@ function answersOf(member: RosterMember): ReadonlyMap<number, CellValue> | undef
   return c.answerCells.value.get(member.id)
 }
 
+/** Whether a cell shows an answer, which it does not where a change not saved yet hides its field. */
+function showsAnswer(member: RosterMember, field: ProfileField): boolean {
+  if (editing.active.value && editing.hides(member, field.id)) return false
+  return answersOf(member)?.has(field.id) ?? false
+}
+
 function rowClass(member: RosterMember): string {
-  if (exportMode.value) return exporting.selectedIds.value.has(member.id) ? 'bg-primary/5' : ''
+  if (ticking.value) return tickedIds.value.has(member.id) ? 'bg-primary/5' : ''
   return c.expandedId.value === member.id ? 'bg-bg-light-accent/30 dark:bg-bg-dark-accent/30' : ''
 }
 
@@ -95,19 +139,21 @@ function onRowClick(member: RosterMember) {
 </script>
 
 <template>
-  <RecordTable :row-class="rowClass" :table="table" clickable row-test-id="member-row" test-id="member-table" @row-click="onRowClick">
+  <RecordTable
+      :clickable="!editing.active.value" :drawn-columns="drawnColumns" :row-class="rowClass" :table="table"
+      row-test-id="member-row" test-id="member-table" @row-click="onRowClick"
+  >
     <template #lead-head>
-      <CheckboxInput v-if="exportMode" :model-value="allSelected" data-testid="member-select-all" @update:model-value="exporting.toggleAllRows"/>
+      <CheckboxInput v-if="ticking" :model-value="allTicked" data-testid="member-select-all" @update:model-value="toggleAllTicks"/>
     </template>
     <template #lead="{row}">
       <MemberRowLead
-          :can-edit="c.canEdit.value"
-          :export-mode="exportMode"
+          :ticking="ticking"
           :member="row"
-          :selected="exporting.selectedIds.value.has(row.id)"
+          :selected="tickedIds.has(row.id)"
           :detail-to="c.detailRouteOf(row)"
           :edit-to="c.editRouteOf(row)"
-          @toggle-select="exporting.toggleRow(row.id)"
+          @toggle-select="toggleTick(row)"
       />
     </template>
     <template #cell-name="{row}">
@@ -119,7 +165,16 @@ function onRowClick(member: RosterMember) {
       <MemberTypeBadge :user-type="row.userType"/>
     </template>
     <template v-for="field in shownFields" :key="field.id" #[`cell-${field.id}`]="{row}">
-      <QuestionValueDisplay v-if="answersOf(row)?.has(field.id)" :config="field.config" :field-type="field.fieldType" :value="answersOf(row)?.get(field.id)"/>
+      <ValueCell
+          v-if="editing.active.value && editing.canWrite(row, field)"
+          :changed="editing.isChanged(row.id, field.id)"
+          :field="field"
+          :member-name="memberDisplayName(row)"
+          :model-value="editing.valueOf(row.id, field.id)"
+          :problem="editing.problemOf(row.id, field.id)"
+          @update:model-value="editing.change(row.id, field, $event)"
+      />
+      <QuestionValueDisplay v-else-if="showsAnswer(row, field)" :config="field.config" :field-type="field.fieldType" :value="answersOf(row)?.get(field.id)"/>
       <NotAskedMark v-else/>
     </template>
     <template #after-row="{row, span}">

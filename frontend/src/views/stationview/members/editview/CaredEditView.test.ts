@@ -28,7 +28,7 @@ function question(id: number, name: string, readonly: boolean) {
     }
 }
 
-/** Somebody whose groups look after some of a member's answers changes those and sees nothing else of the member. */
+/** Somebody whose groups look after some of a member's answers changes those and reads the others they may read. */
 describe('CaredEditView', () => {
     beforeEach(() => {
         vi.clearAllMocks()
@@ -41,17 +41,43 @@ describe('CaredEditView', () => {
         calls.listOpenOf.mockResolvedValue([])
     })
 
-    it('offers only the questions left open and saves only those', async () => {
+    it('shows every readable question, locks those not left open and saves only the open ones', async () => {
         const wrapper = await mountSuspended(CaredEditView, {props: {memberId: 7}})
         await flushPromises()
 
-        expect(wrapper.text()).toContain('Leistungsspange')
-        expect(wrapper.text()).not.toContain('Geburtstag')
+        expect(wrapper.get('[data-field="Leistungsspange"] input').attributes('disabled')).toBeUndefined()
+        const locked = wrapper.get<HTMLInputElement>('[data-field="Geburtstag"] input')
+        expect(locked.attributes('disabled')).toBeDefined()
+        expect(locked.element.value).toBe('2000-05-05')
         await wrapper.get('[data-testid="cared-save"]').trigger('click')
         await flushPromises()
 
         expect(calls.setValues).toHaveBeenCalledWith(7, {values: [{fieldId: 21, value: '"2027-01-01"', origin: 'STATION'}]})
         expect(calls.getMemberFields).toHaveBeenCalledTimes(2)
+    })
+
+    it('shows the locked questions without a save where none is left open', async () => {
+        calls.getMemberFields.mockResolvedValue([question(22, 'Geburtstag', true)])
+        const wrapper = await mountSuspended(CaredEditView, {props: {memberId: 7}})
+        await flushPromises()
+
+        expect(wrapper.find('[data-field="Geburtstag"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="cared-edit-empty"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="cared-save"]').exists()).toBe(false)
+    })
+
+    it.each([['true', true], ['false', false]])('with the question it hangs on answered %s, shows the open one: %s', async (answer, visible) => {
+        calls.getMemberFields.mockResolvedValue([
+            {...question(31, 'JuLeiCa', true), fieldType: FieldType.BOOLEAN},
+            {...question(32, 'Ablaufdatum', false), shownIfFieldId: 31},
+        ])
+        calls.getValues.mockResolvedValue([{fieldId: 31, value: answer, origin: 'STATION'}])
+        const wrapper = await mountSuspended(CaredEditView, {props: {memberId: 7}})
+        await flushPromises()
+
+        expect(wrapper.find('[data-field="JuLeiCa"]').exists()).toBe(true)
+        expect(wrapper.find('[data-field="Ablaufdatum"]').exists()).toBe(visible)
+        expect(wrapper.find('[data-testid="cared-save"]').exists()).toBe(visible)
     })
 
     it('shows that nothing of this member is theirs to change, without a save and without the answers', async () => {

@@ -88,18 +88,17 @@ function write(next: unknown) {
       @update:model-value="write($event)"
   />
 
-  <template v-else-if="kind === Kinds.NUMBER || kind === Kinds.DECIMAL">
-    <DecimalInput
-        v-if="kind === Kinds.DECIMAL && step < 1"
-        :disabled="disabled" :max="max" :min="min" :model-value="asNumber"
-        @update:model-value="write($event)"
-    />
-    <NumberInput
-        v-else
-        :disabled="disabled" :max="max" :min="min" :model-value="asNumber"
-        @update:model-value="write($event)"
-    />
-  </template>
+  <DecimalInput
+      v-else-if="kind === Kinds.DECIMAL && step < 1"
+      :disabled="disabled" :max="max" :min="min" :model-value="asNumber"
+      @update:model-value="write($event)"
+  />
+
+  <NumberInput
+      v-else-if="kind === Kinds.NUMBER || kind === Kinds.DECIMAL"
+      :disabled="disabled" :max="max" :min="min" :model-value="asNumber"
+      @update:model-value="write($event)"
+  />
 
   <DateInput
       v-else-if="kind === Kinds.DATE"

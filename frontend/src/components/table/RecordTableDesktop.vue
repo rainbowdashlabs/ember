@@ -11,6 +11,7 @@ import RecordCell from './RecordCell.vue'
 import Td from './Td.vue'
 import Th from './Th.vue'
 import TRow from './TRow.vue'
+import type {TableColumn} from './tableColumn'
 import type {DataTableApi} from '@/composables/useDataTable'
 
 /**
@@ -26,6 +27,8 @@ const props = defineProps<{
   plain: boolean
   clickable: boolean
   rowClass?: (row: Row) => string
+  /** The columns drawn, where they are not simply the ones that show. */
+  drawnColumns?: readonly TableColumn<Row>[]
 }>()
 
 const emit = defineEmits<{
@@ -34,8 +37,10 @@ const emit = defineEmits<{
 
 const slots = useSlots()
 
+const columns = computed(() => props.drawnColumns ?? props.table.visibleColumns)
+
 const span = computed(() =>
-    props.table.visibleColumns.length + (slots.lead ? 1 : 0) + (slots.actions ? 1 : 0))
+    columns.value.length + (slots.lead ? 1 : 0) + (slots.actions ? 1 : 0))
 
 function rowClasses(row: Row): string[] {
   return [
@@ -49,7 +54,7 @@ function rowClasses(row: Row): string[] {
   <DataTable :data-testid="testId" :plain="plain">
     <template #head>
       <Th v-if="$slots.lead"><slot name="lead-head"/></Th>
-      <Th v-for="column in table.visibleColumns" :key="column.key" :align="column.align" :aria-sort="table.ariaSort(column.key)">
+      <Th v-for="column in columns" :key="column.key" :align="column.align" :aria-sort="table.ariaSort(column.key)">
         <HeaderFilterCell :column="column" :table="table"/>
       </Th>
       <Th v-if="$slots.actions" align="right"><slot name="actions-head"/></Th>
@@ -57,7 +62,7 @@ function rowClasses(row: Row): string[] {
     <template v-for="row in rows" :key="table.rowKey(row)">
       <TRow :class="rowClasses(row)" :data-testid="rowTestId" @click="clickable && emit('row-click', row)">
         <Td v-if="$slots.lead" @click.stop><slot :row="row" name="lead"/></Td>
-        <Td v-for="column in table.visibleColumns" :key="column.key" :align="column.align">
+        <Td v-for="column in columns" :key="column.key" :align="column.align">
           <RecordCell v-slot="{text}" :column="column" :row="row" :table="table">
             <slot :name="`cell-${column.key}`" :row="row" :text="text">{{ text }}</slot>
           </RecordCell>

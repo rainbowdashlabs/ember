@@ -15,13 +15,15 @@ import DecidingFieldsLayout from '../fieldsuggestions/DecidingFieldsLayout.vue'
 import {useProfileAnswers} from '@/composables/useProfileAnswers'
 import {caretakerAnswers} from '@/composables/profileAnswerPorts'
 import {describeFailure, type Failure} from '@/util/failure'
+import {shownFields} from '@/util/profileFields'
 import type {FieldSuggestionView} from '@/api/generated/schema'
 import {decodedAnswer} from '@/views/stationview/profile/fieldsuggestions/suggestedAnswer'
 
 /**
  * A member's answers as somebody who may not edit members changes them: the questions a group of theirs looks
- * after with writing, and the changes suggested for those. The server leaves exactly those open, so whatever is
- * open is shown and sent back, and nothing of the account, groups or permissions is reached.
+ * after with writing, and the changes suggested for those. The server leaves exactly those open, and only they are
+ * sent back. The other questions the reader may read stand locked in their place, so the form matches the member's
+ * page. Nothing of the account, groups or permissions is reached.
  */
 const props = defineProps<{
   memberId: number
@@ -34,7 +36,8 @@ const {fields, valueOf, update} = answers
 const failure = ref<Failure | null>(null)
 const loaded = ref(false)
 
-const writable = computed(() => fields.value.filter(field => caretakerAnswers.canEdit(field)))
+/** Whether a question on screen is open, which one hidden behind another answer is not. */
+const writesSome = computed(() => shownFields(fields.value, valueOf).some(field => caretakerAnswers.canEdit(field)))
 
 async function loadAnswers() {
   await answers.load(props.memberId)
@@ -71,16 +74,16 @@ onMounted(async () => {
     <FailureAlert :failure="failure"/>
     <NeutralContainer class="space-y-4" data-testid="cared-edit">
       <SubHeader class="text-sm">{{ t('memberEdit.fields') }}</SubHeader>
-      <MutedText v-if="writable.length > 0" tag="p" size="sm" data-testid="cared-edit-hint">
+      <MutedText v-if="writesSome" tag="p" size="sm" data-testid="cared-edit-hint">
         {{ t('memberDetail.caredWriteHint') }}
       </MutedText>
-      <MutedText v-if="loaded && writable.length === 0" tag="p" size="sm" data-testid="cared-edit-empty">
-        {{ t('memberDetail.noCaredFields') }}
+      <MutedText v-else-if="loaded" tag="p" size="sm" data-testid="cared-edit-empty">
+        {{ t('memberDetail.noWritableFields') }}
       </MutedText>
-      <DecidingFieldsLayout v-else-if="loaded" :member-id="memberId" :fields="writable" :get-value="valueOf"
-                            :on-decided="rereadAnswers" @update="update"/>
+      <DecidingFieldsLayout v-if="loaded && fields.length > 0" :member-id="memberId" :fields="fields"
+                            :get-value="valueOf" :on-decided="rereadAnswers" @update="update"/>
     </NeutralContainer>
-    <div v-if="writable.length > 0" class="flex items-center">
+    <div v-if="writesSome" class="flex items-center">
       <SaveButton data-testid="cared-save" :action="save"/>
     </div>
   </div>

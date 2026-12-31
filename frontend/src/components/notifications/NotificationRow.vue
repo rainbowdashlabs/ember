@@ -36,6 +36,7 @@ const typeIcons: Partial<Record<NotificationType, string>> = {
   NEW_EVENTS_BATCH: 'calendar-plus',
   MEMBER_ADDED_TO_GROUP: 'layer-group',
   PROFILE_FIELD_CHANGED: 'user',
+  PROFILE_FIELDS_CHANGED: 'users',
   PROCUREMENT_REQUESTED: 'box-open',
   PROCUREMENT_FULFILLED: 'box-open',
   PIECE_DAMAGED: 'screwdriver-wrench',

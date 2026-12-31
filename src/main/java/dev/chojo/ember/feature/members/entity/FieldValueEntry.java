@@ -5,10 +5,19 @@
  */
 package dev.chojo.ember.feature.members.entity;
 
-public record FieldValueEntry(int fieldId, String value, FieldOrigin origin) {
+import org.jspecify.annotations.Nullable;
+
+/**
+ * One answer to store.
+ *
+ * @param fieldId the field it answers
+ * @param value   the answer as its JSON document, or null to clear it
+ * @param origin  whose field it is
+ */
+public record FieldValueEntry(int fieldId, @Nullable String value, FieldOrigin origin) {
 
     /** An entry that names no origin is the station's own, which is what every caller but the profile is. */
-    public FieldValueEntry(int fieldId, String value) {
+    public FieldValueEntry(int fieldId, @Nullable String value) {
         this(fieldId, value, FieldOrigin.STATION);
     }
 }

@@ -19,10 +19,11 @@ import { useSession } from '@/composables/useSession'
 import { useMemberListConfig, type MemberListPort } from './listview/useMemberListConfig'
 import { memberRules, memberTable, stationMembers } from '@/api'
 import BulkGenerateModal from '@/components/documents/bulk/BulkGenerateModal.vue'
+import { valueImportFields } from './importshared/memberImport'
 import ValueImportLink from './listview/ValueImportLink.vue'
 
 const { t } = useI18n()
-const { hasPermission, canEditMemberAccounts } = useSession()
+const { sessionInfo, hasPermission, canEditMemberAccounts } = useSession()
 
 /** Whether the reader sees who is a member and nothing of the register behind them. */
 const listsOnly = !hasPermission(StationPermission.MEMBER_READ)
@@ -33,7 +34,9 @@ const port: MemberListPort = {
   listsOnly,
   routes: {detail: 'members-detail', edit: 'members-edit'},
   exportable: memberTable.listExportColumns,
+  writableFields: valueImportFields,
   canEdit: computed(() => canEditMemberAccounts()),
+  ownMemberId: sessionInfo.value?.member?.id,
   canGenerateDocuments: computed(() => hasPermission(StationPermission.DOCUMENT_EDIT_MEMBER)),
   exportFileName: 'mitglieder',
   tableId: 'members',

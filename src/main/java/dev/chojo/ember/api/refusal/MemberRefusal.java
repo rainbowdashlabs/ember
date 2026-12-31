@@ -1105,7 +1105,17 @@ public enum MemberRefusal implements Refusal {
      * they only read or do not look after, an address or contacts, or the join date and group without the right to
      * edit members. The detail holds the target.
      */
-    IMPORT_TARGET_NOT_WRITABLE(292, HttpStatus.FORBIDDEN, "A column is mapped to something you do not write");
+    IMPORT_TARGET_NOT_WRITABLE(292, HttpStatus.FORBIDDEN, "A column is mapped to something you do not write"),
+
+    /** One value of a batch for a field the writer does not write of this member, or that the member is not asked. */
+    PROFILE_FIELD_NOT_WRITABLE(
+            293, HttpStatus.FORBIDDEN, "You cannot write this field of this member, or it is not asked of them"),
+
+    /** More members or values than one batch of answers takes. */
+    PROFILE_BATCH_TOO_LARGE(
+            294,
+            HttpStatus.BAD_REQUEST,
+            "Those are too many changes at once, at most 500 members and 5000 values, so nothing was saved");
 
     private final Definition definition;
 

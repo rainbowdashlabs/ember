@@ -34,8 +34,13 @@ export function fieldAudiences(assignments: Ref<ProfileFieldAssignment[]>) {
 
     /** Whether one question is put to this member, by their kind or through a group they are in. */
     function isAskedOfMember(fieldId: number, member: AskedMember): boolean {
-        return isAskedOf(fieldId, member.userType) || assignments.value.some(a =>
-            a.fieldId === fieldId && a.targetKind === 'GROUP' && member.groups.some(group => group.id === a.groupId))
+        return isAskedOf(fieldId, member.userType) || groupsAsking(fieldId, member.groups).length > 0
+    }
+
+    /** Those of these groups one question is put to. */
+    function groupsAsking<G extends {id: number}>(fieldId: number, groups: readonly G[]): G[] {
+        const asked = assignments.value.filter(a => a.fieldId === fieldId && a.targetKind === 'GROUP')
+        return groups.filter(group => asked.some(a => a.groupId === group.id))
     }
 
     /** The questions of one kind of member, in the order that audience sees them. */
@@ -55,7 +60,7 @@ export function fieldAudiences(assignments: Ref<ProfileFieldAssignment[]>) {
             .flatMap(a => a.role ? [a.role] : [])
     }
 
-    return {isAskedOf, isAskedOfAny, isAskedOfMember, fieldsFor, rolesOf}
+    return {isAskedOf, isAskedOfAny, isAskedOfMember, groupsAsking, fieldsFor, rolesOf}
 }
 
 /** The same, for a screen that has to fetch the station's assignments itself. */

@@ -44,6 +44,7 @@ public enum NotificationType {
     NEW_EVENTS_BATCH(NotificationParams.NewEventsBatch.class, "notification.newEventsBatch", StationModule.EVENTS),
     MEMBER_ADDED_TO_GROUP(NotificationParams.MemberAddedToGroup.class, "notification.memberAddedToGroup"),
     PROFILE_FIELD_CHANGED(NotificationParams.ProfileFieldChanged.class, "notification.profileFieldChanged"),
+    PROFILE_FIELDS_CHANGED(NotificationParams.ProfileFieldsChanged.class, "notification.profileFieldsChanged"),
     PROCUREMENT_REQUESTED(
             NotificationParams.ProcurementRequested.class,
             "notification.procurementRequested",

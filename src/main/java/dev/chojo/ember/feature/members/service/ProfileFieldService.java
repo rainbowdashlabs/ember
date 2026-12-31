@@ -905,6 +905,26 @@ public class ProfileFieldService {
         return core.write(memberId, entries, author, writer);
     }
 
+    /**
+     * Saves answers as {@link #setValues} does and notifies nobody.
+     *
+     * @return the names of the fields whose answer changed
+     * @see ProfileFieldCore#writeUnannounced
+     */
+    public List<String> setValuesUnannounced(
+            int memberId, List<FieldValueEntry> entries, ProfileAuthor author, ProfileWriter writer) {
+        return core.writeUnannounced(memberId, entries, author, writer);
+    }
+
+    /**
+     * Notifies about answers of one member saved with {@link #setValuesUnannounced}.
+     *
+     * @see ProfileFieldCore#announce
+     */
+    public void announceChange(int memberId, List<String> fieldNames, ProfileAuthor author, ProfileWriter writer) {
+        core.announce(memberId, fieldNames, author, writer);
+    }
+
     public boolean deleteValue(int memberId, int fieldId) {
         boolean deleted = profileFieldRepository.deleteValue(memberId, fieldId);
         if (deleted) {

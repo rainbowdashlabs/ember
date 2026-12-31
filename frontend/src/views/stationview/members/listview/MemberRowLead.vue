@@ -15,18 +15,18 @@ import {useMemberRowExtras} from './memberRowExtras'
 import type {RosterMember} from './useMemberData'
 
 /**
- * The start of a member's row: a tick while choosing whom to export, otherwise the ways into the
+ * The start of a member's row: a tick while choosing whom to export or to edit at once, otherwise the ways into the
  * person's own screens, or a lock where this reader may not touch them. The ways in are links, so a
  * person's page opens in a new tab like any other link.
  */
 const props = defineProps<{
   member: RosterMember
-  exportMode: boolean
+  /** Whether rows are being ticked, which takes the place of the ways in. */
+  ticking: boolean
   selected: boolean
-  canEdit: boolean
   /** The person's page, or nothing where this reader has none. */
   detailTo: RouteLocationRaw | null
-  /** The page the person is edited on, or nothing where this reader has none. */
+  /** The page the person is edited on, or nothing where this reader may change nothing of them. */
   editTo: RouteLocationRaw | null
 }>()
 
@@ -41,14 +41,14 @@ const blockedReason = computed(() => extras.blockedReason(props.member.id))
 
 <template>
   <div class="flex items-center gap-0.5" @click.stop>
-    <CheckboxInput v-if="exportMode" :model-value="selected" @update:model-value="emit('toggleSelect')"/>
+    <CheckboxInput v-if="ticking" :model-value="selected" data-testid="member-select" @update:model-value="emit('toggleSelect')"/>
     <MutedText v-else-if="blockedReason" size="sm" :title="blockedReason">
       <font-awesome-icon :icon="['fas', 'lock']" class="h-3 w-3"/>
     </MutedText>
     <template v-else>
       <IconButton v-if="detailTo" :icon="['fas', 'eye']" :label="t('membersList.detail')" class="text-primary hover:bg-primary/15"
                   :to="detailTo"/>
-      <EditButton v-if="canEdit && editTo" :to="editTo"/>
+      <EditButton v-if="editTo" :to="editTo"/>
     </template>
   </div>
 </template>
