@@ -47998,6 +47998,27 @@
         }
       }
     },
+    "/api/v1/member-table/export/columns" : {
+      "get" : {
+        "summary" : "List the columns this reader may export, none where they may not export at all",
+        "tags" : [ "Member Table" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MemberTableHeader"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/member-table/presets" : {
       "get" : {
         "summary" : "List the saved column selections of the station",

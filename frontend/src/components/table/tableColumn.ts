@@ -50,6 +50,8 @@ export interface TableColumn<Row> {
     /** Stable across reloads and releases: remembered column choices and saved filters name it. */
     key: string
     label: string
+    /** A few words beside the label in the column list, such as whom a question is asked of. */
+    hint?: string
     type: ColumnType
     /** The raw value, which is what the column sorts and filters by. */
     value: (row: Row) => CellValue

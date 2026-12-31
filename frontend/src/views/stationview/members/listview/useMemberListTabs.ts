@@ -61,6 +61,17 @@ export function useMemberListTabs(fields: Ref<ProfileField[]>, assignments: Ref<
     return fields.value.filter(f => audiences.isAskedOfAny(f.id, roles))
   }
 
+  /**
+   * The kinds of member a field is asked of, in words. Only on the "all" tab, where the people differ, and only
+   * for a field some of them are not asked.
+   */
+  function audienceOf(fieldId: number): string | undefined {
+    if (activeTab.value !== 'ALL') return undefined
+    const asked = EVERY_KIND.filter(kind => audiences.isAskedOf(fieldId, kind))
+    if (asked.length === EVERY_KIND.length) return undefined
+    return asked.map(kind => t(`membersConfig.roles.${kind}`)).join(', ')
+  }
+
   return {
     activeTab,
     tabStates,
@@ -68,6 +79,7 @@ export function useMemberListTabs(fields: Ref<ProfileField[]>, assignments: Ref<
     tabs,
     tabScopedFields,
     fieldsOfTab,
-    isAskedOf: audiences.isAskedOf,
+    audienceOf,
+    isAskedOfMember: audiences.isAskedOfMember,
   }
 }

@@ -2710,6 +2710,7 @@ export default {
         tabManager: 'Leitung',
         filter: 'Suchen...',
         noExtraColumns: 'Keine weiteren Felder verfügbar.',
+        notAsked: 'Feld wird dieser Person nicht gestellt',
         colName: 'Name',
         colRole: 'Typ',
         colUserType: 'Typ',

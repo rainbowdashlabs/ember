@@ -28,6 +28,12 @@ export async function listColumns(): Promise<MemberTableHeader[]> {
     return res.data
 }
 
+/** The columns this reader may export from the register, none where they may not export at all. */
+export async function listExportColumns(): Promise<MemberTableHeader[]> {
+    const res = await client.get<MemberTableHeader[]>('/member-table/export/columns')
+    return res.data
+}
+
 /** The columns this reader may put on one appointment's table, the appointment's own included. */
 export async function listRegistrationColumns(eventId: number): Promise<TableColumnsResponse> {
     const res = await client.get<TableColumnsResponse>(`/events/${eventId}/registration-table/columns`)

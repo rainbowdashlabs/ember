@@ -12,6 +12,8 @@ import {presentDocument} from '@/util/documentView'
 export interface ExportFieldOption<K extends string | number = string> {
     key: K
     label: string
+    /** A few words beside the label, such as whom a question is asked of. */
+    hint?: string
 }
 
 /**
@@ -101,7 +103,7 @@ export function useExport<T>(options: UseExportOptions<T>) {
     const selectedColumns = ref<Set<string>>(new Set(options.defaultColumns ?? []))
 
     const columnOptions = computed<ExportFieldOption[]>(() =>
-        options.columns().map(c => ({key: c.key, label: c.label})),
+        options.columns().map(c => ({key: c.key, label: c.label, hint: c.hint})),
     )
 
     const selectedRows = computed(() => options.rows().filter(r => selectedIds.value.has(options.rowId(r))))
@@ -114,7 +116,8 @@ export function useExport<T>(options: UseExportOptions<T>) {
     function startExport() {
         exportMode.value = true
         selectedIds.value = options.selectAllRows ? new Set(options.rows().map(options.rowId)) : new Set()
-        selectedColumns.value = new Set(options.defaultColumns ?? [])
+        const offered = new Set(options.columns().map(column => column.key))
+        selectedColumns.value = new Set((options.defaultColumns ?? []).filter(key => offered.has(key)))
     }
 
     function cancelExport() {

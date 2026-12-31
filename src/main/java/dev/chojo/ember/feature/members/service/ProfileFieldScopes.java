@@ -12,12 +12,12 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Which profile fields a reader may see, worked out from what they may do.
+ * Which profile fields a reader may see outside the member screens, worked out from what they may do.
  *
- * <p>A field carries a scope rather than a permission, so every screen that shows one has to map the
- * reader's permissions onto scopes the same way. Doing that in each screen is how two of them come to
- * disagree, and a field kept from somebody on one page and shown on another is not kept from them at
- * all.
+ * <p>Screens other rights open, such as an appointment's sign-up table or the attendance check, are used by
+ * people who may not read the register. What they see of a profile follows from the kinds of member a field is
+ * asked of. On the member screens the right to read the register opens every field instead, as
+ * {@link FieldAccess} decides.
  */
 public final class ProfileFieldScopes {
 

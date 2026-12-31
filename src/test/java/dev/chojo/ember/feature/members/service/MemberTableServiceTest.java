@@ -231,7 +231,7 @@ class MemberTableServiceTest extends RepositoryTestBase {
                 .filter(column -> column.kind() == MemberTableColumnKind.BUILTIN)
                 .map(MemberTable.MemberTableHeader::key)
                 .toList();
-        assertEquals(List.of("name", "memberType"), offered);
+        assertEquals(List.of("name", "firstName", "lastName", "memberType"), offered);
 
         var table = service.build(
                 station,
@@ -302,6 +302,31 @@ class MemberTableServiceTest extends RepositoryTestBase {
         assertEquals("", values.get(2), "somebody in no group has nothing there");
         assertEquals("", values.get(3), "and nothing where they carry no tags");
         assertTrue(values.get(4).contains("@"), "the address is the address");
+    }
+
+    /** The two halves of a name are columns of their own, as they are stored. */
+    @Test
+    void theHalvesOfANameAreColumnsOfTheirOwn() {
+        assertEquals(List.of("Toni", "Tabelle"), valuesOf("firstName", "lastName"));
+    }
+
+    /**
+     * On the member screens a field asked only of guardians is a column for whoever reads the register, and
+     * keeps its header where nobody on the table answered it.
+     */
+    @Test
+    void aFieldNobodyAnsweredKeepsItsHeaderForAReaderOfTheRegister() {
+        var phone = profileFieldRepo.create(
+                station.id(), "Mobilnummer", FieldType.TEXT, ProfileFieldConfig.parse("{}"), false, false, null);
+        profileFieldRepo.assignToRole(phone.id(), ProfileFieldScope.GUARDIAN, 0, null, null, null);
+        var reader = new FieldReader(station.id(), member.id(), Set.of(StationPermission.MEMBER_READ), true);
+
+        var table = service.build(
+                station, thisMember(), List.of(MemberTableColumn.profileField(phone.id())), reader, Map.of());
+
+        assertEquals("Mobilnummer", table.columns().getFirst().label());
+        assertEquals(List.of(""), table.rows().getFirst().values());
+        profileFieldRepo.delete(phone.id());
     }
 
     /** A key nothing answers to is no column, rather than a column of nothing. */

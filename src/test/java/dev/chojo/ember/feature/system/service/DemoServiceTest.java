@@ -136,6 +136,7 @@ import dev.chojo.ember.feature.media.service.MediaReferenceRegistry;
 import dev.chojo.ember.feature.media.service.MediaStorageService;
 import dev.chojo.ember.feature.members.repository.MemberGroupSetRepository;
 import dev.chojo.ember.feature.members.repository.StationFieldSetRepository;
+import dev.chojo.ember.feature.members.service.FieldReader;
 import dev.chojo.ember.feature.members.service.MemberNameResolver;
 import dev.chojo.ember.feature.members.service.StationMemberInviteService;
 import dev.chojo.ember.feature.members.service.UserTagService;
@@ -496,7 +497,8 @@ class DemoServiceTest extends DemoTestBase {
                 userTagRepo,
                 stationRepo,
                 new StationFieldSetRepository(),
-                memberRuleRepo);
+                memberRuleRepo,
+                fieldCareRepo);
         var eventSeeder = new DemoEventSeeder(
                 eventCategoryRepo,
                 eventRegistrationRepo,
@@ -1324,6 +1326,25 @@ class DemoServiceTest extends DemoTestBase {
 
         assertTrue(categories.managedBy(station.id(), lisa.id()).contains(competitions.id()));
         assertFalse(memberPermissionResolver.resolve(lisa).contains(StationPermission.EVENT_EDIT));
+    }
+
+    /** Nina Krüger looks after the JuLeiCa and reads nothing else of the members' profiles. */
+    @Test
+    @Order(4)
+    void verifyTheJuleicaCaretakerReadsOnlyTheirFields() {
+        var station = demoStation();
+        var nina = stationMemberRepo.findRichMembers(station.id(), false).stream()
+                .filter(member -> "Nina".equals(member.firstName()) && "Krüger".equals(member.lastName()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("The demo should have Nina Krüger"));
+        var permissions = memberPermissionResolver.resolve(nina.id());
+
+        assertFalse(permissions.contains(StationPermission.MEMBER_READ));
+        assertEquals(
+                List.of("JuLeiCa", "JuLeiCa Ablaufdatum"),
+                fieldAccess.readableFields(new FieldReader(station.id(), nina.id(), permissions, true)).stream()
+                        .map(field -> field.name())
+                        .toList());
     }
 
     /**

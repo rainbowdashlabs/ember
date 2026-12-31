@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {parseFieldConfig} from '@/api/profileFields'
-import {FieldType, StationUserType, type ProfileField} from '@/api/generated/schema'
+import {FieldType, type ProfileField, type StationUserType} from '@/api/generated/schema'
 import {StationUserTypeLabels} from '@/api/types'
 import {
     ColumnTypes, columnTypeOf, enumOptions,
@@ -20,18 +20,12 @@ export interface MemberColumnSources {
     tagsOf: (memberId: number) => string[]
     /** A member's answer to a question as a cell, empty where the question is not put to them. */
     answerOf: (memberId: number, fieldId: number) => CellValue
+    /** The kinds of member a question is asked of, in words, absent where the open tab leaves no doubt. */
+    audienceOf: (fieldId: number) => string | undefined
     /** Whether groups and tags are columns, which they are only on one station's own list. */
     stationLocalColumns: boolean
     /** Whether the address and the day of joining are columns, which they are for readers of the register. */
     registerColumns: boolean
-}
-
-/** The kind a member counts as when one question is put to several of them. */
-export function roleOf(roles: readonly string[]): string {
-    for (const kind of [StationUserType.MANAGER, StationUserType.TEAM, StationUserType.GUARDIAN, StationUserType.TRIAL]) {
-        if (roles.includes(kind)) return kind
-    }
-    return StationUserType.MEMBER
 }
 
 /** The kinds of member as the options of an enum column, worded the one way every table words them. */
@@ -49,8 +43,7 @@ export function memberNameColumn<T extends Parameters<typeof memberDisplayName>[
 /**
  * One profile question as a column.
  *
- * <p>Somebody the question is not put to has an empty cell rather than a blank answer, so a filter
- * for the empty answers finds the people who left it open and not everybody who was never asked.
+ * <p>Somebody the question is not put to has an empty cell, which the table marks as not asked.
  * The key is the field's id, which is what saved filters have always named it by.
  */
 function fieldColumn(field: ProfileField, sources: MemberColumnSources): TableColumn<RosterMember> {
@@ -60,26 +53,13 @@ function fieldColumn(field: ProfileField, sources: MemberColumnSources): TableCo
     return {
         key: String(field.id),
         label: field.name ?? '',
+        hint: sources.audienceOf(field.id),
         type: columnTypeOf(field.fieldType),
         value: member => sources.answerOf(member.id, field.id),
         options,
         warnFromDays: expirySettingsOf(config).warnFromDays,
         defaultVisible: config.overview === true,
     }
-}
-
-/**
- * The questions a member has a cell for. A reader of the register has one for every question the member's kind
- * is asked; a reader who may only list members is sent no kinds, but the server sends an answer only where a
- * question is asked of the member, so a sent answer marks the question as theirs.
- */
-export function cellFields<F extends {id: number}>(
-    fields: readonly F[],
-    listsOnly: boolean,
-    isAsked: (fieldId: number) => boolean,
-    isAnswered: (fieldId: number) => boolean,
-): F[] {
-    return fields.filter(field => listsOnly ? isAnswered(field.id) : isAsked(field.id))
 }
 
 /** Whether a question is answered at all, which a heading or a spacer in the form never is. */

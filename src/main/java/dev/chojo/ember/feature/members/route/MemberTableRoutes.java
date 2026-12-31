@@ -9,6 +9,7 @@ import dev.chojo.ember.api.Routes;
 import dev.chojo.ember.api.StationSession;
 import dev.chojo.ember.api.UserSession;
 import dev.chojo.ember.api.auth.StationPermission;
+import dev.chojo.ember.api.refusal.GeneralRefusal;
 import dev.chojo.ember.api.refusal.MemberRefusal;
 import dev.chojo.ember.feature.members.entity.MemberTable;
 import dev.chojo.ember.feature.members.entity.MemberTable.MemberTableHeader;
@@ -16,6 +17,7 @@ import dev.chojo.ember.feature.members.entity.MemberTableColumn;
 import dev.chojo.ember.feature.members.entity.MemberTablePeople;
 import dev.chojo.ember.feature.members.entity.MemberTablePreset;
 import dev.chojo.ember.feature.members.entity.NameParts;
+import dev.chojo.ember.feature.members.service.FieldAccess;
 import dev.chojo.ember.feature.members.service.FieldReader;
 import dev.chojo.ember.feature.members.service.MemberTablePresetService;
 import dev.chojo.ember.feature.members.service.MemberTableRenderer;
@@ -55,6 +57,9 @@ import static dev.chojo.ember.api.RouteSupport.requireOwnedOrNotFound;
  * allowed to see. The columns are not: what a reader may read is worked out here from their own
  * permissions, so naming a question they may not see gets them a table without it rather than a
  * refusal or a column of blanks.
+ *
+ * <p>The export is open to whoever may export members, and to a caretaker for the fields their groups look
+ * after, as {@link FieldAccess#exporterFor(StationSession)} decides.
  */
 @Singleton
 public class MemberTableRoutes implements Routes {
@@ -62,13 +67,16 @@ public class MemberTableRoutes implements Routes {
     private final MemberTableRenderer renderer;
     private final MemberTablePresetService presets;
     private final StationService stationService;
+    private final FieldAccess fieldAccess;
 
     @Inject
     public MemberTableRoutes(
             MemberTableService tableService,
             MemberTableRenderer renderer,
             MemberTablePresetService presets,
-            StationService stationService) {
+            StationService stationService,
+            FieldAccess fieldAccess) {
+        this.fieldAccess = fieldAccess;
         this.tableService = tableService;
         this.renderer = renderer;
         this.presets = presets;
@@ -82,8 +90,22 @@ public class MemberTableRoutes implements Routes {
         routes.put(prefix + "/member-table/presets", this::savePreset, StationPermission.MEMBER_FIELDS);
         routes.delete(prefix + "/member-table/presets/{id}", this::deletePreset, StationPermission.MEMBER_FIELDS);
         routes.post(prefix + "/member-table", this::draw, StationPermission.MEMBER_LIST);
-        routes.post(prefix + "/member-table/export.csv", this::exportCsv, StationPermission.MEMBER_EXPORT);
-        routes.post(prefix + "/member-table/export.pdf", this::exportPdf, StationPermission.MEMBER_EXPORT);
+        routes.get(prefix + "/member-table/export/columns", this::exportableColumns, StationPermission.MEMBER_LIST);
+        routes.post(prefix + "/member-table/export.csv", this::exportCsv, StationPermission.MEMBER_LIST);
+        routes.post(prefix + "/member-table/export.pdf", this::exportPdf, StationPermission.MEMBER_LIST);
+    }
+
+    @OpenApi(
+            path = "/api/v1/member-table/export/columns",
+            methods = HttpMethod.GET,
+            summary = "List the columns this reader may export, none where they may not export at all",
+            tags = {"Member Table"},
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = MemberTableHeader[].class)))
+    private void exportableColumns(Context ctx) {
+        ctx.json(fieldAccess
+                .exporterFor(StationSession.from(ctx))
+                .map(tableService::offerableColumns)
+                .orElse(List.of()));
     }
 
     @OpenApi(
@@ -142,7 +164,7 @@ public class MemberTableRoutes implements Routes {
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = MemberTableRequest.class)),
             responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = MemberTable.class)))
     private void draw(Context ctx) {
-        ctx.json(tableOf(ctx));
+        ctx.json(tableOf(ctx, FieldReader.onMemberScreens(StationSession.from(ctx))));
     }
 
     @OpenApi(
@@ -157,11 +179,12 @@ public class MemberTableRoutes implements Routes {
                             status = "200",
                             content = @OpenApiContent(from = String.class, mimeType = "text/csv")))
     private void exportCsv(Context ctx) {
+        var table = tableOf(ctx, exporterOf(ctx));
         var station = stationOf(ctx);
         ctx.contentType(ExportedDocument.CSV_TYPE);
         ctx.header("Content-Disposition", memberListName(station, "csv"));
         ctx.result(ExportedDocument.textBytes(
-                renderer.toCsv(tableOf(ctx), station, CsvWriter.Separator.of(ctx.queryParam("separator")))));
+                renderer.toCsv(table, station, CsvWriter.Separator.of(ctx.queryParam("separator")))));
     }
 
     @OpenApi(
@@ -175,8 +198,8 @@ public class MemberTableRoutes implements Routes {
                             status = "200",
                             content = @OpenApiContent(from = byte[].class, mimeType = "application/pdf")))
     private void exportPdf(Context ctx) {
+        var table = tableOf(ctx, exporterOf(ctx));
         var station = stationOf(ctx);
-        var table = tableOf(ctx);
         try {
             var pdf = renderer.toPdf(table, station, "Mitgliederliste", "", generatedBy(ctx));
             ctx.contentType("application/pdf");
@@ -197,16 +220,18 @@ public class MemberTableRoutes implements Routes {
         return SafeContentDisposition.build(SafeContentDisposition.Disposition.ATTACHMENT, filename);
     }
 
-    private MemberTable tableOf(Context ctx) {
-        var session = StationSession.from(ctx);
+    /** Whom the caller exports as, refused where they may not export anything. */
+    private FieldReader exporterOf(Context ctx) {
+        return fieldAccess
+                .exporterFor(StationSession.from(ctx))
+                .orElseThrow(GeneralRefusal.ROUTE_PERMISSION_MISSING::raise);
+    }
+
+    private MemberTable tableOf(Context ctx, FieldReader reader) {
         var req = ctx.bodyAsClass(MemberTableRequest.class);
         var people = MemberTablePeople.of(req.memberIds() == null ? List.of() : req.memberIds());
         return tableService.build(
-                stationOf(ctx),
-                people,
-                MemberTablePresetService.wellFormed(req.columns()),
-                FieldReader.onMemberScreens(session),
-                Map.of());
+                stationOf(ctx), people, MemberTablePresetService.wellFormed(req.columns()), reader, Map.of());
     }
 
     private Station stationOf(Context ctx) {

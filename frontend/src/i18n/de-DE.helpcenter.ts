@@ -2090,7 +2090,7 @@ volumes:
             whatIs: 'Die Mitgliederliste',
             whatIsText: 'Hier siehst du alle Mitglieder deiner Organisation in einer Tabelle. Du kannst sie sortieren, filtern und durchsuchen.',
             listOnlyTitle: 'Wenn du nur die Mitgliederliste siehst',
-            listOnlyText: 'Mit „Mitgliederliste einsehen“ zeigt die Liste Name, Art, Gruppen und öffentliche Tags aller aktuellen Mitglieder. Dazu kommen Spalten für die Felder, die eine deiner Gruppen betreut, mit den Werten der Mitglieder, denen das Feld gestellt wird. E-Mail-Adresse, Eintrittsdatum und ehemalige Mitglieder bleiben dir verborgen.',
+            listOnlyText: 'Mit „Mitgliederliste einsehen“ zeigt die Liste Name, Art, Gruppen und öffentliche Tags aller aktuellen Mitglieder. Dazu kommen Spalten für die Felder, die eine deiner Gruppen betreut, mit den Werten der Mitglieder, denen das Feld gestellt wird. E-Mail-Adresse, Eintrittsdatum und ehemalige Mitglieder bleiben dir verborgen. Namen und betreute Felder kannst du auch exportieren. Darfst du ein Feld bearbeiten, änderst du die Werte in der Datei und liest sie über „Werte importieren“ wieder ein.',
             tabsTitle: 'Tabs',
             tabAll: 'Alle - Zeigt alle Mitglieder.',
             tabTrial: 'Probe - Nur Probemitglieder.',
@@ -2112,8 +2112,12 @@ volumes:
                 + 'gespeicherter Filter behält auch seine Regel.',
             columnsTitle: 'Spalten anpassen',
             columnsText: 'Klicke auf Spalten, um zusätzliche Profilfelder als Spalten in der Tabelle anzuzeigen, auch „Beigetreten am“. Dein Browser merkt sich die Auswahl, für jeden Reiter getrennt. Jede Spalte filtert passend zu ihrem Inhalt: Zahlen über einen Bereich, Auswahlfelder über ihre Optionen, Daten über Jahre, Monate und Tage.',
+            columnsAudience: 'Nicht jedes Feld wird jeder Person gestellt. Im Reiter „Alle“ steht in der Spaltenauswahl '
+                + 'hinter einem Feld, welchen Mitgliedsarten es gestellt wird, etwa „Mobilnummer '
+                + '(Erziehungsberechtigte)“. In der Tabelle ist eine Zelle schraffiert, wenn das Feld dieser Person '
+                + 'nicht gestellt wird. Ein Strich bedeutet, dass die Antwort noch fehlt.',
             exportTitle: 'Export',
-            exportText: 'Du kannst die Mitgliederliste als CSV-Datei exportieren. Wähle die Mitglieder und Spalten aus, die du exportieren möchtest.',
+            exportText: 'Du kannst die Mitgliederliste als CSV-Datei oder PDF exportieren. Wähle die Mitglieder und Spalten aus, die du exportieren möchtest. Vorname und Nachname sind eigene Spalten. Eine gewählte Spalte steht auch dann in der Datei, wenn niemand etwas eingetragen hat.',
             tip: 'Klicke auf einen Namen, um die Detailseite des Mitglieds zu öffnen.',
         },
         membersGroups: {

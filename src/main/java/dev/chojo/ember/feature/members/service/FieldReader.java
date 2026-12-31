@@ -13,9 +13,9 @@ import java.util.Set;
 /**
  * Somebody reading other members' profile answers, and from where.
  *
- * <p>Where matters for the answers a reader's role opens. The member screens are open to whoever may list
- * members, so there the role opens answers only together with the right to read the register. A screen
- * other rights open, such as an appointment's sign-up table, shows the role's answers as it always did.
+ * <p>Where decides what opens the answers. On the member screens the right to read the register opens all of
+ * them, and nothing else does. A screen other rights open, such as an appointment's sign-up table, shows the
+ * answers the reader's role opens.
  * The fields a reader's groups look after are open everywhere.
  *
  * @param stationId     the station read at

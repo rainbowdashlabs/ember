@@ -5,7 +5,7 @@
  */
 import {describe, expect, it} from 'vitest'
 import type {ProfileField} from '@/api/generated/schema'
-import {cellFields, memberColumns} from './memberColumns'
+import {memberColumns} from './memberColumns'
 
 function field(id: number, fieldType: string): ProfileField {
     return {id, name: `Frage ${id}`, fieldType, config: {}} as unknown as ProfileField
@@ -16,6 +16,7 @@ const sources = {
     groupsOf: () => [],
     tagsOf: () => [],
     answerOf: () => null,
+    audienceOf: () => undefined,
     stationLocalColumns: false,
     registerColumns: true,
 }
@@ -41,12 +42,12 @@ describe('memberColumns', () => {
         expect(keys).toEqual(['name', 'userType', '1'])
     })
 
-    it('gives a lister a cell wherever an answer was sent, and a register reader wherever the question is asked', () => {
-        const questions = [{id: 1}, {id: 2}, {id: 3}]
-        const asked = (id: number) => id !== 3
-        const answered = (id: number) => id === 3
+    it('names beside a question whom it is asked of', () => {
+        const columns = memberColumns([field(1, 'TEXT'), field(2, 'TEXT')], {
+            ...sources, audienceOf: id => id === 1 ? 'Team' : undefined,
+        })
 
-        expect(cellFields(questions, false, asked, answered).map(q => q.id)).toEqual([1, 2])
-        expect(cellFields(questions, true, asked, answered).map(q => q.id)).toEqual([3])
+        expect(columns.find(column => column.key === '1')?.hint).toBe('Team')
+        expect(columns.find(column => column.key === '2')?.hint).toBeUndefined()
     })
 })

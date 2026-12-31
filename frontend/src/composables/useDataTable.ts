@@ -257,7 +257,7 @@ export function useDataTable<Row>(options: DataTableOptions<Row>) {
 
     const pickerOptions = computed<ColumnPickerOption[]>(() => columns.value
         .filter(column => !column.pinned)
-        .map(column => ({key: column.key, label: column.label, visible: isShown(column)})))
+        .map(column => ({key: column.key, label: column.label, hint: column.hint, visible: isShown(column)})))
 
     /** Shows or hides columns as one choice, remembered once. Pinned columns stay. */
     function setColumnsVisible(keys: readonly (string | number)[], visible: boolean) {

@@ -104,7 +104,8 @@ abstract class DemoTestBase extends RepositoryTestBase {
                         userTagRepo,
                         stationRepo,
                         new StationFieldSetRepository(),
-                        memberRuleRepo)
+                        memberRuleRepo,
+                        fieldCareRepo)
                 .seed(run);
         return run;
     }
