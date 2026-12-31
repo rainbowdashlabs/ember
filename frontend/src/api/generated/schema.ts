@@ -58256,6 +58256,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/member-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Store answers of many members to the station's fields */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ProfileBatchRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProfileBatchResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/member-rules": {
         parameters: {
             query?: never;
@@ -89300,6 +89349,17 @@ export interface components {
             containerId?: number | null;
             itemIds?: number[];
         };
+        BatchProblem: {
+            current: string | null;
+            /** Format: int32 */
+            fieldId: number;
+            kind: components["schemas"]["BatchProblemKind"];
+            /** Format: int32 */
+            memberId: number;
+            refusal: components["schemas"]["ErrorResponseWrapper"] | null;
+        };
+        /** @enum {string} */
+        BatchProblemKind: "CONFLICT" | "REFUSED";
         BatchResult: {
             errors: string[];
             /** Format: int32 */
@@ -89332,6 +89392,14 @@ export interface components {
             fields: components["schemas"]["BatchFieldResponse"][];
             startToken: string;
             webAuthnOptionsJson: string | null;
+        };
+        BatchValue: {
+            before?: string | null;
+            /** Format: int32 */
+            fieldId?: number;
+            /** Format: int32 */
+            memberId?: number;
+            value?: string | null;
         };
         BeaconFault: {
             acknowledged: boolean;
@@ -98943,7 +99011,7 @@ export interface components {
             push: boolean | null;
         };
         /** @enum {string} */
-        NotificationType: "NEW_NEWS" | "NEWS_COMMENT" | "COMMENT_MENTION" | "EVENT_COMMENT" | "EVENT_REGISTRATION_STATUS" | "MOVEMENT_ADVANCED" | "MOVEMENT_RAISED" | "MOVEMENT_DECLINED" | "MOVEMENT_CANCELLED" | "NEW_EVENT" | "NEW_EVENTS_BATCH" | "MEMBER_ADDED_TO_GROUP" | "PROFILE_FIELD_CHANGED" | "PROCUREMENT_REQUESTED" | "PROCUREMENT_FULFILLED" | "PIECE_DAMAGED" | "PIECE_LOST" | "NEW_FORM" | "LOST_AND_FOUND_NEW" | "LOST_AND_FOUND_CLAIMED" | "WAITLIST_NEW_ENTRY" | "LENDING_NEW_REQUEST" | "LENDING_STATUS_CHANGE" | "LENDING_NEW_MESSAGE" | "BOARD_TICKET_UPDATE" | "REGISTRATION_DEADLINE_EXPIRED" | "EVENT_CANCELLED" | "EVENT_REMINDER" | "REGISTRATION_CLOSING" | "REGISTRATION_ANSWER_MISSING" | "EVENT_DATE_DROPPED" | "EVENT_MOVED" | "EVENT_DATE_RESTORED" | "EVENT_CHANGED" | "PROCEDURE_ASSIGNED" | "PROCEDURE_RESOLVED" | "PROCEDURE_REOPENED" | "PROCEDURE_ITEM_CHECKED" | "PROCEDURE_DOCUMENT_WITHDRAWN" | "SELF_CHECK_ASSIGNED" | "SELF_CHECK_SUBMITTED" | "SELF_CHECK_ROW_REFUSED" | "WAITLIST_PUBLIC_REGISTRATION" | "WAITLIST_INVITATION_ANSWERED" | "WAITLIST_TRIAL_ENDED" | "WAITLIST_INVITATION_DATES_GONE" | "STORAGE_WARNING" | "MAILBOX_SUSPENDED" | "MAIL_IMPORT_UNBOUND" | "CLUSTER_APPLICATION_SUBMITTED" | "CLUSTER_APPLICATION_APPROVED" | "CLUSTER_APPLICATION_DENIED" | "CLUSTER_APPLICATION_WITHDRAWN" | "CLUSTER_STATION_RELEASED" | "CLUSTER_MODULE_DENIED" | "CLUSTER_ITEM_ISSUED" | "CLUSTER_ITEM_LOST" | "CLUSTER_QUOTA_CHANGED" | "CLUSTER_MEMBER_ROLE_CHANGED" | "CLUSTER_FIELD_VALUE_CHANGED" | "EXPIRY_REMINDER" | "FEDERATION_REQUEST_RECEIVED" | "FEDERATION_REQUEST_ACCEPTED" | "FEDERATION_REQUEST_DECLINED" | "FEDERATION_GROUP_REQUEST_RECEIVED" | "FEDERATION_GROUP_REQUEST_ACCEPTED" | "FEDERATION_GROUP_REQUEST_DECLINED" | "FEDERATION_GROUP_REMOVED" | "FEDERATION_GROUP_DISSOLVED" | "FEDERATION_GROUP_HOST_CHANGED" | "NAME_CHANGE_REQUESTED" | "NAME_CHANGE_APPROVED" | "NAME_CHANGE_DENIED" | "FIELD_SUGGESTION_RECEIVED" | "FIELD_SUGGESTION_APPROVED" | "FIELD_SUGGESTION_DENIED" | "SIGNATURE_REQUESTED" | "SIGNATURE_REMINDER" | "DOCUMENT_SIGNED" | "DOCUMENT_SCAN_REJECTED" | "ACCOUNT_LINK_ACCEPTED" | "ASSOCIATION_LINK_ACCEPTED" | "SIGNATURE_WITHDRAWN" | "PARTNER_SIGNATURE_WITHDRAWN" | "MESSAGE_REPORTED" | "FINANCE_REIMBURSEMENT_SUBMITTED" | "FINANCE_REIMBURSEMENT_ASSIGNED" | "FINANCE_REIMBURSEMENT_APPROVED" | "FINANCE_REIMBURSEMENT_PAID" | "FINANCE_REIMBURSEMENT_REJECTED" | "FINANCE_DUES_OWED" | "FINANCE_DUES_PAID" | "FINANCE_DUES_OVERDUE" | "FINANCE_BANK_CHANGED" | "FINANCE_MEMBER_LEFT" | "FINANCE_INVOICE_DUE" | "FINANCE_INBOX_ARRIVED";
+        NotificationType: "NEW_NEWS" | "NEWS_COMMENT" | "COMMENT_MENTION" | "EVENT_COMMENT" | "EVENT_REGISTRATION_STATUS" | "MOVEMENT_ADVANCED" | "MOVEMENT_RAISED" | "MOVEMENT_DECLINED" | "MOVEMENT_CANCELLED" | "NEW_EVENT" | "NEW_EVENTS_BATCH" | "MEMBER_ADDED_TO_GROUP" | "PROFILE_FIELD_CHANGED" | "PROFILE_FIELDS_CHANGED" | "PROCUREMENT_REQUESTED" | "PROCUREMENT_FULFILLED" | "PIECE_DAMAGED" | "PIECE_LOST" | "NEW_FORM" | "LOST_AND_FOUND_NEW" | "LOST_AND_FOUND_CLAIMED" | "WAITLIST_NEW_ENTRY" | "LENDING_NEW_REQUEST" | "LENDING_STATUS_CHANGE" | "LENDING_NEW_MESSAGE" | "BOARD_TICKET_UPDATE" | "REGISTRATION_DEADLINE_EXPIRED" | "EVENT_CANCELLED" | "EVENT_REMINDER" | "REGISTRATION_CLOSING" | "REGISTRATION_ANSWER_MISSING" | "EVENT_DATE_DROPPED" | "EVENT_MOVED" | "EVENT_DATE_RESTORED" | "EVENT_CHANGED" | "PROCEDURE_ASSIGNED" | "PROCEDURE_RESOLVED" | "PROCEDURE_REOPENED" | "PROCEDURE_ITEM_CHECKED" | "PROCEDURE_DOCUMENT_WITHDRAWN" | "SELF_CHECK_ASSIGNED" | "SELF_CHECK_SUBMITTED" | "SELF_CHECK_ROW_REFUSED" | "WAITLIST_PUBLIC_REGISTRATION" | "WAITLIST_INVITATION_ANSWERED" | "WAITLIST_TRIAL_ENDED" | "WAITLIST_INVITATION_DATES_GONE" | "STORAGE_WARNING" | "MAILBOX_SUSPENDED" | "MAIL_IMPORT_UNBOUND" | "CLUSTER_APPLICATION_SUBMITTED" | "CLUSTER_APPLICATION_APPROVED" | "CLUSTER_APPLICATION_DENIED" | "CLUSTER_APPLICATION_WITHDRAWN" | "CLUSTER_STATION_RELEASED" | "CLUSTER_MODULE_DENIED" | "CLUSTER_ITEM_ISSUED" | "CLUSTER_ITEM_LOST" | "CLUSTER_QUOTA_CHANGED" | "CLUSTER_MEMBER_ROLE_CHANGED" | "CLUSTER_FIELD_VALUE_CHANGED" | "EXPIRY_REMINDER" | "FEDERATION_REQUEST_RECEIVED" | "FEDERATION_REQUEST_ACCEPTED" | "FEDERATION_REQUEST_DECLINED" | "FEDERATION_GROUP_REQUEST_RECEIVED" | "FEDERATION_GROUP_REQUEST_ACCEPTED" | "FEDERATION_GROUP_REQUEST_DECLINED" | "FEDERATION_GROUP_REMOVED" | "FEDERATION_GROUP_DISSOLVED" | "FEDERATION_GROUP_HOST_CHANGED" | "NAME_CHANGE_REQUESTED" | "NAME_CHANGE_APPROVED" | "NAME_CHANGE_DENIED" | "FIELD_SUGGESTION_RECEIVED" | "FIELD_SUGGESTION_APPROVED" | "FIELD_SUGGESTION_DENIED" | "SIGNATURE_REQUESTED" | "SIGNATURE_REMINDER" | "DOCUMENT_SIGNED" | "DOCUMENT_SCAN_REJECTED" | "ACCOUNT_LINK_ACCEPTED" | "ASSOCIATION_LINK_ACCEPTED" | "SIGNATURE_WITHDRAWN" | "PARTNER_SIGNATURE_WITHDRAWN" | "MESSAGE_REPORTED" | "FINANCE_REIMBURSEMENT_SUBMITTED" | "FINANCE_REIMBURSEMENT_ASSIGNED" | "FINANCE_REIMBURSEMENT_APPROVED" | "FINANCE_REIMBURSEMENT_PAID" | "FINANCE_REIMBURSEMENT_REJECTED" | "FINANCE_DUES_OWED" | "FINANCE_DUES_PAID" | "FINANCE_DUES_OVERDUE" | "FINANCE_BANK_CHANGED" | "FINANCE_MEMBER_LEFT" | "FINANCE_INVOICE_DUE" | "FINANCE_INBOX_ARRIVED";
         NumberConfig: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -100163,6 +100231,12 @@ export interface components {
             /** Format: uuid */
             stationId: string;
             stationName: string;
+        };
+        ProfileBatchRequest: {
+            values?: components["schemas"]["BatchValue"][];
+        };
+        ProfileBatchResponse: {
+            problems: components["schemas"]["BatchProblem"][];
         };
         ProfileField: {
             config: components["schemas"]["ProfileFieldConfig"];
@@ -105942,11 +106016,14 @@ export type BatchGenerateRequest = components['schemas']['BatchGenerateRequest']
 export type BatchPicture = components['schemas']['BatchPicture'];
 export type BatchPiecesRequest = components['schemas']['BatchPiecesRequest'];
 export type BatchPlaceRequest = components['schemas']['BatchPlaceRequest'];
+export type BatchProblem = components['schemas']['BatchProblem'];
+export type BatchProblemKind = components['schemas']['BatchProblemKind'];
 export type BatchResult = components['schemas']['BatchResult'];
 export type BatchRow = components['schemas']['BatchRow'];
 export type BatchRowEntry = components['schemas']['BatchRowEntry'];
 export type BatchStartRequest = components['schemas']['BatchStartRequest'];
 export type BatchStartResponse = components['schemas']['BatchStartResponse'];
+export type BatchValue = components['schemas']['BatchValue'];
 export type BeaconFault = components['schemas']['BeaconFault'];
 export type BeaconMetricsRow = components['schemas']['BeaconMetricsRow'];
 export type BeaconProblemContext = components['schemas']['BeaconProblemContext'];
@@ -107365,6 +107442,8 @@ export type ProcurementStage = components['schemas']['ProcurementStage'];
 export type ProductDetail = components['schemas']['ProductDetail'];
 export type ProductList = components['schemas']['ProductList'];
 export type ProductSummary = components['schemas']['ProductSummary'];
+export type ProfileBatchRequest = components['schemas']['ProfileBatchRequest'];
+export type ProfileBatchResponse = components['schemas']['ProfileBatchResponse'];
 export type ProfileField = components['schemas']['ProfileField'];
 export type ProfileFieldAssignment = components['schemas']['ProfileFieldAssignment'];
 export type ProfileFieldChange = components['schemas']['ProfileFieldChange'];
@@ -108219,6 +108298,11 @@ export const AuthBucket = {
     AUTHENTICATED: "AUTHENTICATED",
     FEDERATION: "FEDERATION",
     UNAUTHENTICATED: "UNAUTHENTICATED",
+} as const;
+
+export const BatchProblemKind = {
+    CONFLICT: "CONFLICT",
+    REFUSED: "REFUSED",
 } as const;
 
 export const BlockAudience = {
@@ -109386,6 +109470,7 @@ export const NotificationType = {
     PROCEDURE_RESOLVED: "PROCEDURE_RESOLVED",
     PROCUREMENT_FULFILLED: "PROCUREMENT_FULFILLED",
     PROCUREMENT_REQUESTED: "PROCUREMENT_REQUESTED",
+    PROFILE_FIELDS_CHANGED: "PROFILE_FIELDS_CHANGED",
     PROFILE_FIELD_CHANGED: "PROFILE_FIELD_CHANGED",
     REGISTRATION_ANSWER_MISSING: "REGISTRATION_ANSWER_MISSING",
     REGISTRATION_CLOSING: "REGISTRATION_CLOSING",

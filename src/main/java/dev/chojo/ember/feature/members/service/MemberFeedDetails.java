@@ -40,6 +40,10 @@ public class MemberFeedDetails implements FeedDetailsContributor {
                 details.putIfPresent(details.label("member", "Member"), memberName);
                 details.putIfPresent(details.label("field", "Field"), fieldName);
             }
+            case NotificationParams.ProfileFieldsChanged(int memberCount, String fieldNames) -> {
+                details.put(details.label("members", "Members"), String.valueOf(memberCount));
+                details.putIfPresent(details.label("field", "Field"), fieldNames);
+            }
             default -> {}
         }
     }

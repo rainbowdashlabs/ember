@@ -357,6 +357,15 @@ public final class NotificationLinks {
     }
 
     /**
+     * The history of member changes, which lists every change, whether or not somebody has to confirm it.
+     *
+     * @return the link a notice about changes of several members carries
+     */
+    public static NotificationLink memberChangeHistory() {
+        return new NotificationLink("members-changes", Map.of(), Map.of("tab", "history"));
+    }
+
+    /**
      * The list of messages reported in the station's chats.
      *
      * @return the link a report carries

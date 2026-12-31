@@ -185,6 +185,9 @@ public sealed interface NotificationParams {
 
     record ProfileFieldChanged(String memberName, String fieldName) implements NotificationParams {}
 
+    /** Fields changed for several members at once; the names arrive already joined. */
+    record ProfileFieldsChanged(int memberCount, String fieldNames) implements NotificationParams {}
+
     record ProcurementRequested(String inventoryName) implements NotificationParams {}
 
     record ProcurementFulfilled(String inventoryName) implements NotificationParams {}

@@ -4,9 +4,9 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
-import {computed, ref} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {useRouter} from 'vue-router'
+import {useRoute, useRouter} from 'vue-router'
 import ViewContent from '@/components/layout/ViewContent.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
@@ -26,6 +26,7 @@ import {describeFailure} from '@/util/failure'
 
 const {t} = useI18n()
 const router = useRouter()
+const route = useRoute()
 const {sessionInfo, hasPermission} = useSession()
 
 /**
@@ -146,6 +147,10 @@ function onTabChange(tab: string) {
   }
 }
 
+/** A notice names the tab in the address, since it cannot carry the part the tabs themselves are linked by. */
+watch(() => route.query.tab, (tab) => {
+  if (reviewsChanges.value && tab === 'history') onTabChange('history')
+}, {immediate: true})
 </script>
 
 <template>

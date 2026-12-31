@@ -384,6 +384,7 @@ import dev.chojo.ember.feature.members.route.MemberRoutes;
 import dev.chojo.ember.feature.members.route.MemberRuleRoutes;
 import dev.chojo.ember.feature.members.route.MemberTableRoutes;
 import dev.chojo.ember.feature.members.route.NameChangeRoutes;
+import dev.chojo.ember.feature.members.route.ProfileBatchRoutes;
 import dev.chojo.ember.feature.members.route.ProfileFieldChangeRoutes;
 import dev.chojo.ember.feature.members.route.ProfileFieldRoutes;
 import dev.chojo.ember.feature.members.route.ProfileFieldSetRoutes;
@@ -693,6 +694,7 @@ public class EmberModule extends AbstractModule {
         routesBinder.addBinding().to(InventoryBatchRoutes.class);
         routesBinder.addBinding().to(ItemOwnerRoutes.class);
         routesBinder.addBinding().to(ProfileFieldRoutes.class);
+        routesBinder.addBinding().to(ProfileBatchRoutes.class);
         routesBinder.addBinding().to(ProfileFieldSetRoutes.class);
         routesBinder.addBinding().to(FieldCareRoutes.class);
         routesBinder.addBinding().to(MemberTableRoutes.class);

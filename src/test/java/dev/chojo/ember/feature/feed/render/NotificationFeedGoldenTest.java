@@ -489,6 +489,12 @@ class NotificationFeedGoldenTest {
                 Map.of("id", 3));
         add(
                 list,
+                NotificationType.PROFILE_FIELDS_CHANGED,
+                new NotificationParams.ProfileFieldsChanged(12, "Telefon"),
+                "members-changes",
+                null);
+        add(
+                list,
                 NotificationType.PROCUREMENT_REQUESTED,
                 new NotificationParams.ProcurementRequested("Schlauch 25m"),
                 "inventory-procurement",

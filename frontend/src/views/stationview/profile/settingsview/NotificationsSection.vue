@@ -44,6 +44,7 @@ const allRows: NotifyRow[] = [
   {type: 'EVENT_REGISTRATION_STATUS', label: 'notifyEventStatus', hint: 'notifyEventStatusHint'},
   {type: 'MEMBER_ADDED_TO_GROUP', label: 'notifyGroups', hint: 'notifyGroupsHint'},
   {type: 'PROFILE_FIELD_CHANGED', label: 'notifyProfile', hint: 'notifyProfileHint'},
+  {type: 'PROFILE_FIELDS_CHANGED', label: 'notifyProfiles', hint: 'notifyProfilesHint'},
   {type: 'PROCUREMENT_REQUESTED', label: 'notifyProcurement', hint: 'notifyProcurementHint'},
   {type: 'PIECE_DAMAGED', label: 'notifyPieceDamaged', hint: 'notifyPieceDamagedHint'},
   {type: 'PIECE_LOST', label: 'notifyPieceLost', hint: 'notifyPieceLostHint'},

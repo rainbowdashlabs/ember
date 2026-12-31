@@ -348,6 +348,13 @@ public class DemoNotificationSeeder implements DemoPerStationSeeder {
 
         tell(
                 memberId,
+                NotificationType.PROFILE_FIELDS_CHANGED,
+                NotificationData.of(
+                        new NotificationParams.ProfileFieldsChanged(12, "JuLeiCa Ablaufdatum"),
+                        NotificationLinks.memberChangeHistory()));
+
+        tell(
+                memberId,
                 NotificationType.EXPIRY_REMINDER,
                 NotificationData.of(
                         new NotificationParams.ExpiryReminder(

@@ -196,6 +196,38 @@ public class ProfileFieldCore {
      */
     public List<MergedValue> write(
             int memberId, List<FieldValueEntry> entries, ProfileAuthor author, ProfileWriter writer) {
+        announce(memberId, writeUnannounced(memberId, entries, author, writer), author, writer);
+        return answersOf(memberId);
+    }
+
+    /**
+     * Notifies about answers saved with {@link #writeUnannounced}, as {@link #write} does by itself.
+     *
+     * @param memberId   whose answers changed
+     * @param fieldNames the questions whose answer changed, none notifying nobody
+     * @param author     who made the change
+     * @param writer     who wrote the answers
+     */
+    public void announce(int memberId, List<String> fieldNames, ProfileAuthor author, ProfileWriter writer) {
+        var member = memberRepository.findById(memberId).orElse(null);
+        if (member == null || fieldNames.isEmpty()) return;
+        var authorMember = authorAt(member, author).memberId();
+        for (ProfileFieldOwner owner : ordered()) owner.changed(member, authorMember, writer, fieldNames);
+    }
+
+    /**
+     * Saves a member's answers as {@link #write} does and notifies nobody, for a caller that saves many members
+     * and notifies about them together.
+     *
+     * @param memberId whose answers these are
+     * @param entries  the answers, each naming who asked its question
+     * @param author   who is recorded as having made the change
+     * @param writer   who writes them, which decides the locks they pass
+     * @return the names of the questions whose answer changed
+     * @throws RefusalResponse as {@link #write} does; nothing of the save is kept
+     */
+    public List<String> writeUnannounced(
+            int memberId, List<FieldValueEntry> entries, ProfileAuthor author, ProfileWriter writer) {
         var member = memberRepository.findById(memberId).orElse(null);
         if (member == null) return List.of();
         ProfileAuthor recorded = authorAt(member, author);
@@ -208,11 +240,10 @@ public class ProfileFieldCore {
             return names;
         });
         if (!changed.isEmpty()) {
-            for (ProfileFieldOwner owner : ordered()) owner.changed(member, recorded.memberId(), writer, changed);
             eventBus.publish(new MemberAnswersChanged(member.stationId(), memberId));
             log.info("Profile answers changed: member={}, author={}, fields={}", memberId, recorded, changed);
         }
-        return answersOf(memberId);
+        return changed;
     }
 
     private List<String> writeAll(
