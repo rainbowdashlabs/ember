@@ -2120,7 +2120,7 @@ volumes:
                 + 'das Ablaufdatum der JuLeiCa ohne JuLeiCa. Ein Strich bedeutet, dass die Antwort noch fehlt.',
             editTitle: 'Werte vieler Mitglieder bearbeiten',
             editText: 'Mit „Werte bearbeiten“ wird die Tabelle zum Formular: Jede Zelle, die du ändern darfst, ist ein '
-                + 'Eingabefeld. Suche, Filter und Tabs bleiben nutzbar, und deine Änderungen bleiben dabei erhalten. '
+                + 'Eingabefeld. Felder, die du nur lesen darfst, stehen ohne Eingabefeld daneben. Suche, Filter und Tabs bleiben nutzbar, und deine Änderungen bleiben dabei erhalten. '
                 + 'Geänderte Zellen sind umrandet, und unten steht, wie viele es sind. Gespeichert wird alles '
                 + 'zusammen mit „Speichern“. Den Knopf gibt es, sobald du mindestens ein Feld bearbeiten darfst, also '
                 + 'auch, wenn du nur ein Feld betreust.',

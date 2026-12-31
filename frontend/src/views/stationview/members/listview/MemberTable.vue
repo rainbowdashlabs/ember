@@ -51,18 +51,27 @@ const editing = c.editing
 const exportMode = computed(() => exporting.exportMode.value)
 const fieldsById = computed(() => new Map(c.fields.value.map(field => [String(field.id), field])))
 
-function holdsWritable(columnKey: string): boolean {
-  const field = fieldsById.value.get(columnKey)
-  return field !== undefined && editing.writesField(field)
+/** The columns a box in view hangs on, whose answers open and close it. */
+const conditionColumns = computed(() => new Set(table.visibleColumns
+    .map(column => fieldsById.value.get(column.key))
+    .filter(field => field !== undefined && editing.writesField(field))
+    .map(field => String(field?.shownIfFieldId))))
+
+function drawnWhileEditing(columnKey: string): boolean {
+  return fieldsById.value.has(columnKey) || table.hasFilter(columnKey)
 }
 
 /**
- * Every column that shows, and while editing only the name and what the reader writes, so the boxes are at hand. A
- * column with a filter stays, or nothing would show why rows are missing.
+ * Every column that shows. While editing, the profile fields stay, those the reader only reads among them, and the
+ * other columns make room, so the boxes are at hand. A field a box hangs on is drawn even where it was not chosen,
+ * and a column with a filter stays, or nothing would show why rows are missing.
  */
-const drawnColumns = computed(() => editing.active.value
-    ? table.visibleColumns.filter(column => column.pinned || holdsWritable(column.key) || table.hasFilter(column.key))
-    : table.visibleColumns)
+const drawnColumns = computed(() => {
+  if (!editing.active.value) return table.visibleColumns
+  const shown = new Set(table.visibleColumns.map(column => column.key))
+  return table.columns.filter(column => conditionColumns.value.has(column.key)
+      || (shown.has(column.key) && (column.pinned || drawnWhileEditing(column.key))))
+})
 
 /** The questions that show as columns, which are the ones whose cells draw an answer. */
 const shownFields = computed(() => drawnColumns.value
