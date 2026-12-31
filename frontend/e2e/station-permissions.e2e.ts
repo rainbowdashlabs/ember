@@ -65,6 +65,7 @@ test.describe('Permissions', () => {
     test('a member reaches none of the management pages', async ({memberPage: page}) => {
         for (const path of ['/org/members/groups', '/org/manage', '/org/members/type-permissions']) {
             await page.goto(path)
+            await page.waitForURL(/\/org\/dashboard\/overview/)
             await expect(page.getByRole('button', {name: /erstellen/})).toHaveCount(0)
         }
     })

@@ -137,6 +137,28 @@ export function navPages(nodes: NavNode[]): NavPage[] {
 }
 
 /**
+ * Every address a sidebar's pages lead to, with whether this reader sees one of the entries leading there: the
+ * entry itself and each section around it has to be theirs.
+ *
+ * @param defs    the sidebar's entries, as a context's nav list declares them
+ * @param context what the reader holds, which the entries' conditions read
+ * @returns the addresses, each with whether it is open to the reader
+ */
+export function pageAccess<C>(defs: NavChildDef<C>[], context: C): Map<string, boolean> {
+    const access = new Map<string, boolean>()
+    const collect = (entries: NavChildDef<C>[], reached: boolean) => entries
+        .flatMap(def => typeof def === 'function' ? def(context) : [def])
+        .forEach(def => {
+            const open = reached && (def.visible?.(context) ?? true)
+            if (def.kind === 'group') return collect(def.children, open)
+            const to = read(def.to, context)
+            access.set(to, open || access.get(to) === true)
+        })
+    collect(defs, true)
+    return access
+}
+
+/**
  * How well an entry covers an address: the length of the longest of its addresses the path is at or
  * under, zero when none is.
  *

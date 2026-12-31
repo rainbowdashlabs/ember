@@ -366,7 +366,7 @@ test.describe('Finance', () => {
 
         await test.step('the member, who sorts no reimbursements, cannot assign it', async () => {
             await filer.goto('/org/finance/reimbursements')
-            await expect(filer.getByTestId('finance-reimbursements-closed')).toBeVisible()
+            await filer.waitForURL(/\/org\/dashboard\/overview/)
             const assignment = await filer.request.post(`/api/v1/finance/reimbursements/${filed.id}/assignment`, {
                 headers: await apiHeaders(filer),
                 data: {accountId: 1, fundId: null},

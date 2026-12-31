@@ -332,10 +332,11 @@ test.describe('Inventory', () => {
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
 
-    /** Borrowing is open to members; approving it is not. */
-    test('a member reaches the equipment they may borrow', async ({memberPage: page}) => {
+    /** Borrowing from partners is for those who may request it, which an ordinary member may not. */
+    test('a member without the right does not reach the equipment to borrow', async ({memberPage: page}) => {
         await page.goto('/org/inventory/lending/catalog')
 
+        await page.waitForURL(/\/org\/dashboard\/overview/)
         await expect(page.getByTestId('app-shell')).toBeVisible()
     })
 

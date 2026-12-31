@@ -2740,6 +2740,7 @@ export default {
             formatValues: 'Semikolongetrennte Werte',
             formatPdf: 'Blatt zum Mitnehmen (PDF)',
             valuesHint: 'Nur bei einer einzelnen Spalte verfügbar.',
+            unreadable: 'Es konnte nicht gelesen werden, was du exportieren darfst. Der Export steht deshalb nicht zur Auswahl.',
             submit: 'Exportieren',
             colFirstName: 'Vorname',
             colLastName: 'Nachname',

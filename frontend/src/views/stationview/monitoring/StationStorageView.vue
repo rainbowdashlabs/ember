@@ -18,7 +18,8 @@ import SectionHeader from '@/components/typography/SectionHeader.vue'
 import Spinner from '@/components/feedback/Spinner.vue'
 import Alert from '@/components/feedback/Alert.vue'
 import {getStationUsage} from '@/api/storageMonitoring'
-import type {StationUsageResponse} from '@/api/generated/schema'
+import {StationPermission, type StationUsageResponse} from '@/api/generated/schema'
+import {useSession} from '@/composables/useSession'
 import {buildStorageCategoryLabeler, formatBytes} from '@/util/storage'
 import {useConfigPanel} from '@/composables/useConfigPanel'
 import {describeFailure} from '@/util/failure'
@@ -32,6 +33,7 @@ import {
 use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent])
 
 const {t} = useI18n()
+const {hasPermission} = useSession()
 const {dark: isDark} = useThemePaint()
 
 const {config: usage, loading, error, reload: loadData} = useConfigPanel<StationUsageResponse | null>({
@@ -97,7 +99,7 @@ const chartOption = computed(() => {
       :title="t('pages.station-storage.title')"
       :subtitle="t('pages.station-storage.subtitle')"
   >
-    <div class="mb-4 flex justify-end">
+    <div v-if="hasPermission(StationPermission.STATION_ADMINISTRATOR)" class="mb-4 flex justify-end">
       <RouterLink :to="{name: 'station-storage-backend'}" class="text-sm underline">
         {{ t('stationStorageBackend.linkFromUsage') }}
       </RouterLink>

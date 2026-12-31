@@ -5,7 +5,9 @@
  */
 import {below} from './fixtures/address'
 import type {Page} from '@playwright/test'
-import {test, expect, apiHeaders} from './fixtures/auth'
+import {test, expect, apiHeaders, pageAsThrowaway, stationOf} from './fixtures/auth'
+import {groupHolding} from './fixtures/groupHolding'
+import {ownMember} from './fixtures/ownMember'
 import {unique, uniqueKey} from './fixtures/unique'
 import {offeredMembers, openMemberMenu, pickFirstMember} from './fixtures/memberMenu'
 
@@ -283,46 +285,57 @@ test.describe('Boards', () => {
      * A ticket is addressed by its board and its number, so a notice about a mention in one of its
      * comments has to name both. The story presses the notice instead of reading its address: a
      * link that names the ticket by its id alone leaves the address unbuildable, and that is only
-     * visible on the press. Where the press lands is then opened by somebody who may read the
-     * board, which is what shows the address really is the ticket's own.
+     * visible on the press. Whoever is mentioned is a member of the story's own who may use boards, since
+     * the ticket's page opens to nobody else. Where the press lands is then opened by the organiser, which
+     * is what shows the address really is the ticket's own.
      */
-    test('a mention in a ticket comment leads to the ticket', async ({managerPage, memberPage}) => {
+    test('a mention in a ticket comment leads to the ticket', async ({browser, request, managerPage}) => {
         const managerHeaders = await apiHeaders(managerPage)
-        const memberHeaders = await apiHeaders(memberPage)
+        const mentioned = await ownMember(managerPage, 'Boardmitglied')
+        const groupId = await groupHolding(managerPage, managerHeaders, 'BOARD_USE', mentioned.memberId)
+        const stationId = await stationOf(managerPage) ?? undefined
+        const memberPage = await pageAsThrowaway(browser, request, [], {email: mentioned.email, stationId})
 
-        const session = await memberPage.request.get('/api/v1/session', {headers: memberHeaders})
-        expect(session.ok(), `the member has a session to be named by (${await session.text()})`).toBeTruthy()
-        const reader = await session.json()
-        const mention = `@[${reader.stationId}/${reader.member.uid}:Mitglied]`
+        try {
+            const memberHeaders = await apiHeaders(memberPage)
+            const session = await memberPage.request.get('/api/v1/session', {headers: memberHeaders})
+            expect(session.ok(), `the member has a session to be named by (${await session.text()})`).toBeTruthy()
+            const reader = await session.json()
+            const mention = `@[${reader.stationId}/${reader.member.uid}:Mitglied]`
 
-        const key = await createBoard(managerPage)
-        const ticket = await createTicket(managerPage, key)
-        await managerPage.waitForURL(/\/tickets\/\d+/)
-        const ticketNumber = Number(managerPage.url().match(/\/tickets\/(\d+)/)![1])
+            const key = await createBoard(managerPage)
+            const ticket = await createTicket(managerPage, key)
+            await managerPage.waitForURL(/\/tickets\/\d+/)
+            const ticketNumber = Number(managerPage.url().match(/\/tickets\/(\d+)/)![1])
 
-        const written = await managerPage.request.post(`/api/v1/boards/${key}/tickets/${ticketNumber}/comments`, {
-            headers: managerHeaders,
-            data: {parentId: null, content: `${mention} sieh dir das an`},
-        })
-        expect(written.ok(), `the organiser wrote a comment (${await written.text()})`).toBeTruthy()
-        const commentId = (await written.json()).id
+            const written = await managerPage.request.post(`/api/v1/boards/${key}/tickets/${ticketNumber}/comments`, {
+                headers: managerHeaders,
+                data: {parentId: null, content: `${mention} sieh dir das an`},
+            })
+            expect(written.ok(), `the organiser wrote a comment (${await written.text()})`).toBeTruthy()
+            const commentId = (await written.json()).id
 
-        await memberPage.goto('/org/dashboard/overview')
-        const notice = memberPage.getByTestId('notification-entry').filter({hasText: `${key}-${ticketNumber}`})
-        await expect(notice).toHaveCount(1, {timeout: 15000})
+            await memberPage.goto('/org/dashboard/overview')
+            const notice = memberPage.getByTestId('notification-entry').filter({hasText: `${key}-${ticketNumber}`})
+            await expect(notice).toHaveCount(1, {timeout: 15000})
 
-        await notice.click()
-        await memberPage.waitForURL(
-            new RegExp(`/org/boards/${key}/tickets/${ticketNumber}\\?.*comment=${commentId}`, 'i'))
+            await notice.click()
+            await memberPage.waitForURL(
+                new RegExp(`/org/boards/${key}/tickets/${ticketNumber}\\?.*comment=${commentId}`, 'i'))
 
-        await managerPage.goto(memberPage.url())
-        await expect(managerPage.getByText(ticket).first()).toBeVisible({timeout: 30000})
+            await managerPage.goto(memberPage.url())
+            await expect(managerPage.getByText(ticket).first()).toBeVisible({timeout: 30000})
+        } finally {
+            await memberPage.context().close()
+            await managerPage.request.delete(`/api/v1/groups/${groupId}`, {headers: managerHeaders})
+        }
     })
 
     /** Boards are not open to everyone: whoever may not use them is offered none. */
     test('a member without the right reaches no board', async ({memberPage: page}) => {
         await page.goto('/org/boards')
 
+        await page.waitForURL(/\/org\/dashboard\/overview/)
         await expect(page.getByRole('button', {name: 'Board erstellen'})).toHaveCount(0)
     })
 })

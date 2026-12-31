@@ -21,6 +21,7 @@ import type {MemberTableHeader, ProfileField} from '@/api/generated/schema'
 import {memberTable} from '@/api'
 import type {ColumnChoice} from '@/api/memberTable'
 import {presentFile} from '@/util/documentFile'
+import {describeFailure, type Failure} from '@/util/failure'
 import type {ExportSeparator} from '@/util/exportFormat'
 import {useRuleFilter, type RuleMatcher} from '@/components/memberrules/useRuleFilter'
 import type {RuleCatalog} from '@/components/memberrules/ruleCatalog'
@@ -184,9 +185,16 @@ export function useMemberListConfig(port: MemberListPort) {
 
     const canExport = computed(() => port.exportable ? exportableKeys.value.size > 0 : port.canExport?.value ?? false)
 
+    /** Why it could not be read what the reader may export, without which the export is not offered. */
+    const exportFailure = ref<Failure | null>(null)
+
     async function loadExportable() {
-        const headers = await port.exportable?.().catch(() => []) ?? []
-        exportableKeys.value = new Set(headers.map(header => header.fieldId == null ? header.key ?? '' : `field:${header.fieldId}`))
+        try {
+            const headers = await port.exportable?.() ?? []
+            exportableKeys.value = new Set(headers.map(header => header.fieldId == null ? header.key ?? '' : `field:${header.fieldId}`))
+        } catch (e) {
+            exportFailure.value = {...describeFailure(e, t), message: t('membersList.export.unreadable')}
+        }
     }
 
     const exportColumns = computed(() => port.exportable
@@ -271,7 +279,7 @@ export function useMemberListConfig(port: MemberListPort) {
         savedFilters, filterFailure, saveCurrentFilter, applyFilter, deleteFilter, clearFilters,
         ruleFilter,
         ruleCatalog: port.ruleCatalog,
-        exporting, performExport,
+        exporting, performExport, exportFailure,
         canExport,
         canEdit: port.canEdit,
         canGenerateDocuments: port.canGenerateDocuments ?? computed(() => false),

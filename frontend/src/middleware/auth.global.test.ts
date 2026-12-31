@@ -21,6 +21,8 @@ const state = vi.hoisted(() => ({
     activeStation: null as string | null,
     navigations: [] as unknown[],
     admin: false,
+    closedPages: [] as string[],
+    sessionFails: false,
     sessionLoaded: false,
     sessionStation: null as string | null,
     memberOf: [] as string[],
@@ -84,12 +86,17 @@ vi.mock('~/composables/useSession', () => ({
             state.sessionLoaded = true
         },
         isAdmin: () => state.admin,
+        loadFailed: {value: state.sessionFails},
         sessionStationId: {value: state.sessionStation},
         sessionClusterId: {value: state.sessionCluster},
         clear: () => {
             state.sessionCleared++
         },
     }),
+}))
+
+vi.mock('~/data/sidebar/stationAccess', () => ({
+    mayOpenStationPage: (page: {path: string}) => !state.closedPages.includes(page.path),
 }))
 
 vi.mock('~/composables/useCluster', () => ({
@@ -199,6 +206,8 @@ describe('auth route guard', () => {
         state.activeStation = null
         state.navigations = []
         state.admin = false
+        state.closedPages = []
+        state.sessionFails = false
         state.firstStationNeeded = false
         state.soleStation = null
         state.sessionLoaded = false
@@ -461,6 +470,42 @@ describe('auth route guard', () => {
         await run(route('/admin/monitoring/traffic'))
 
         expect(state.sessionLoads, 'loaded once, then reused').toBe(1)
+    })
+
+    /** The menu leaves such a page out, and its address is closed the same way. */
+    it('sends a reader away from a page of the organisation that is not theirs to open', async () => {
+        state.store.set('station_id', STATION)
+        state.closedPages = ['/org/members/config']
+
+        await run(route('/org/members/config', {org: STATION}))
+        expect(state.navigations).toEqual(['/org/dashboard/overview'])
+
+        state.navigations = []
+        await run(route('/org/members/list', {org: STATION}))
+        expect(state.navigations).toEqual([])
+    })
+
+    /** Founding the first station and picking the sole one ask for the session before any station is settled. */
+    it('loads a session answered for no station again before judging a page by it', async () => {
+        state.store.set('station_id', STATION)
+        state.sessionLoaded = true
+
+        await run(route('/org/members/list', {org: STATION}))
+        expect(state.sessionLoads).toBe(1)
+
+        state.sessionStation = STATION
+        await run(route('/org/members/list', {org: STATION}))
+        expect(state.sessionLoads, 'answered for this station, so it stands').toBe(1)
+    })
+
+    it('keeps the address while the session cannot be loaded', async () => {
+        state.store.set('station_id', STATION)
+        state.closedPages = ['/org/members/config']
+        state.sessionFails = true
+
+        await run(route('/org/members/config', {org: STATION}))
+
+        expect(state.navigations).toEqual([])
     })
 
     /**
