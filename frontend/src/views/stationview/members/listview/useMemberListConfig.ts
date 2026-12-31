@@ -3,7 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {computed, onMounted, type ComputedRef} from 'vue'
+import {computed, onMounted, ref, type ComputedRef} from 'vue'
 import {useI18n} from 'vue-i18n'
 import type {RouteLocationRaw} from 'vue-router'
 import {
@@ -13,13 +13,15 @@ import {
 import {useSavedFilters} from './useSavedFilters'
 import {useMemberListTabs} from './useMemberListTabs'
 import {useAddressFilter} from './useAddressFilter'
-import {cellFields, holdsAnswer, memberColumns, roleOf} from './memberColumns'
+import {holdsAnswer, memberColumns} from './memberColumns'
 import {toCellValue} from '@/components/table/tableColumn'
 import {useExport, type ExportColumn, type ExportFormatName} from '@/composables/useExport'
-import {useDataTable} from '@/composables/useDataTable'
+import {countMatching, emptyTableState, useColumnChoices, useDataTable, type MatchCount} from '@/composables/useDataTable'
+import type {MemberTableHeader, ProfileField} from '@/api/generated/schema'
 import {memberTable} from '@/api'
 import type {ColumnChoice} from '@/api/memberTable'
 import {presentFile} from '@/util/documentFile'
+import {describeFailure, type Failure} from '@/util/failure'
 import type {ExportSeparator} from '@/util/exportFormat'
 import {useRuleFilter, type RuleMatcher} from '@/components/memberrules/useRuleFilter'
 import type {RuleCatalog} from '@/components/memberrules/ruleCatalog'
@@ -35,7 +37,13 @@ export interface MemberListPort {
     source: MemberDataSource
     /** Where a click on a row lands. A route the port does not name is an action not offered. */
     routes: {detail?: string; edit?: string}
-    canExport: ComputedRef<boolean>
+    /** Whether the reader may export the list, where that is not read off {@link exportable}. */
+    canExport?: ComputedRef<boolean>
+    /**
+     * Asks the server which columns the reader may export. A caretaker without the right to export members
+     * has the names and the fields their groups look after, and somebody without either has none.
+     */
+    exportable?: () => Promise<MemberTableHeader[]>
     canEdit: ComputedRef<boolean>
     /** Whether the members chosen for an export can also be handed to a run that generates documents. */
     canGenerateDocuments?: ComputedRef<boolean>
@@ -56,10 +64,7 @@ export interface MemberListPort {
      * an association most rows would have nothing under either.
      */
     stationLocalColumns?: boolean
-    /**
-     * Whether the reader may only list members: the register's columns are left out, and an answer shows
-     * wherever the server sent one, since it sends only the answers of members a question is asked of.
-     */
+    /** Whether the reader may only list members, which leaves the register's columns out. */
     listsOnly?: boolean
     /** Asks the server which members of this list a rule matches. */
     ruleMatch: RuleMatcher
@@ -79,15 +84,17 @@ export function useMemberListConfig(port: MemberListPort) {
     const {t} = useI18n()
 
     const {
-        members, fields, assignments,
-        memberRolesMap, memberManagers,
+        members, fields, assignments, memberManagers,
         loading, error, failure, expandedId, overviewFields,
         getFieldValue, getFieldValueAsString, getMemberType, getMemberGroups, getMemberTags,
         toggleExpand, reload,
     } = useMemberData(port.source)
 
-    const {activeTab, tabStates, currentTabState, tabs, tabScopedFields, isAskedOf} =
-        useMemberListTabs(fields, assignments)
+    const {
+        activeTab, tabStates, currentTabState, tabs: plainTabs,
+        tabScopedFields, fieldsOfTab, audienceOf, isAskedOfMember,
+    } = useMemberListTabs(fields, assignments)
+    const columnChoicesOf = useColumnChoices()
 
     const ruleFilter = useRuleFilter(port.ruleMatch)
 
@@ -97,35 +104,36 @@ export function useMemberListConfig(port: MemberListPort) {
             apply: rule => void ruleFilter.apply(rule, true),
         })
 
-    const tabMembers = computed(() => {
-        const onTab = activeTab.value === 'ALL'
-            ? members.value
-            : members.value.filter(m => getMemberType(m.id) === activeTab.value)
-        const restricted = ruleFilter.keep(onTab)
-        return port.keeps ? restricted.filter(port.keeps) : restricted
-    })
+    /** The people a tab holds before any filter: its kind of member, narrowed as the port narrows the list. */
+    function membersOnTab(tab: string): RosterMember[] {
+        const onTab = tab === 'ALL' ? members.value : members.value.filter(m => getMemberType(m.id) === tab)
+        return port.keeps ? onTab.filter(port.keeps) : onTab
+    }
+
+    const tabMembers = computed(() => ruleFilter.keep(membersOnTab(activeTab.value)))
 
     /**
      * Every member's answers as cells, read once per load rather than on every sort and filter. A
      * question not put to a member has no entry at all, which distinguishes it from one left open.
      */
     const answerCells = computed(() => new Map(members.value.map(member => {
-        const role = roleOf(memberRolesMap.value.get(member.id) ?? [])
-        const asked = cellFields(
-          fields.value, !!port.listsOnly,
-          fieldId => isAskedOf(fieldId, role),
-          fieldId => getFieldValue(member.id, fieldId) !== '')
+        const asked = fields.value.filter(field => isAskedOfMember(field.id, member))
         return [member.id, new Map(asked.map(field => [field.id, toCellValue(getFieldValue(member.id, field.id))]))]
     })))
 
-    const columns = computed(() => memberColumns(tabScopedFields.value, {
-        t,
-        groupsOf: getMemberGroups,
-        tagsOf: getMemberTags,
-        answerOf: (memberId, fieldId) => answerCells.value.get(memberId)?.get(fieldId) ?? null,
-        stationLocalColumns: port.stationLocalColumns ?? true,
-        registerColumns: !port.listsOnly,
-    }))
+    function columnsOf(tabFields: ProfileField[]) {
+        return memberColumns(tabFields, {
+            t,
+            groupsOf: getMemberGroups,
+            tagsOf: getMemberTags,
+            answerOf: (memberId, fieldId) => answerCells.value.get(memberId)?.get(fieldId) ?? null,
+            audienceOf,
+            stationLocalColumns: port.stationLocalColumns ?? true,
+            registerColumns: !port.listsOnly,
+        })
+    }
+
+    const columns = computed(() => columnsOf(tabScopedFields.value))
 
     const table = useDataTable<RosterMember>({
         id: () => `${port.tableId}:${activeTab.value}`,
@@ -138,7 +146,62 @@ export function useMemberListConfig(port: MemberListPort) {
 
     useAddressFilter(loading, activeTab, table)
 
-    const exportColumns = computed((): ExportColumn<RosterMember>[] => [
+    const yesNo = {yes: t('common.yes'), no: t('common.no')}
+
+    /**
+     * How many people a tab that is not open lets through: the rule, which stands on every tab, and the tab's own
+     * search and column filters, counted as its table would. One count per tab, so typing into one tab's search
+     * counts that tab alone.
+     */
+    const otherTabCounts = Object.fromEntries(plainTabs.value.map(tab => [tab.key, computed<MatchCount>(() => {
+        const onTab = membersOnTab(tab.key)
+        const counted = countMatching({
+            rows: ruleFilter.keep(onTab),
+            columns: columnsOf(fieldsOfTab(tab.key)),
+            state: tabStates.value[tab.key] ?? emptyTableState('name'),
+            choices: columnChoicesOf(`${port.tableId}:${tab.key}`),
+        }, yesNo, member => member.email ?? '')
+        return {passing: counted.passing, filtered: counted.filtered || ruleFilter.matched.value !== null}
+    })]))
+
+    /** The open tab's count, taken from its table, so the figure and the rows shown always agree. */
+    const openTabCount = computed<MatchCount>(() => ({
+        passing: table.rows.length,
+        filtered: ruleFilter.matched.value !== null || table.search.trim() !== '' || table.standingFilters.size > 0,
+    }))
+
+    /** Each tab with how many people it holds and, where a filter stands on it, how many of them pass. */
+    const tabs = computed(() => plainTabs.value.map(tab => {
+        const total = membersOnTab(tab.key).length
+        const count = tab.key === activeTab.value ? openTabCount.value : otherTabCounts[tab.key]?.value
+        const shown = count?.filtered
+            ? t('membersList.tabCountFiltered', {passing: count.passing, total})
+            : String(total)
+        return {...tab, count: shown}
+    }))
+
+    /** The keys of the columns the server lets the reader export, none until it answered. */
+    const exportableKeys = ref<ReadonlySet<string>>(new Set())
+
+    const canExport = computed(() => port.exportable ? exportableKeys.value.size > 0 : port.canExport?.value ?? false)
+
+    /** Why it could not be read what the reader may export, without which the export is not offered. */
+    const exportFailure = ref<Failure | null>(null)
+
+    async function loadExportable() {
+        try {
+            const headers = await port.exportable?.() ?? []
+            exportableKeys.value = new Set(headers.map(header => header.fieldId == null ? header.key ?? '' : `field:${header.fieldId}`))
+        } catch (e) {
+            exportFailure.value = {...describeFailure(e, t), message: t('membersList.export.unreadable')}
+        }
+    }
+
+    const exportColumns = computed(() => port.exportable
+        ? listedExportColumns.value.filter(column => exportableKeys.value.has(column.key))
+        : listedExportColumns.value)
+
+    const listedExportColumns = computed((): ExportColumn<RosterMember>[] => [
         {key: 'firstName', label: t('membersList.export.colFirstName'), value: getMemberFirstName},
         {key: 'lastName', label: t('membersList.export.colLastName'), value: getMemberLastName},
         {key: 'email', label: t('membersList.export.colEmail'), value: m => m.email ?? ''},
@@ -146,6 +209,7 @@ export function useMemberListConfig(port: MemberListPort) {
         ...tabScopedFields.value.filter(holdsAnswer).map(f => ({
             key: `field:${f.id}`,
             label: f.name ?? '',
+            hint: audienceOf(f.id),
             value: (m: RosterMember) => getFieldValueAsString(m.id, f.id),
         })),
     ])
@@ -166,19 +230,13 @@ export function useMemberListConfig(port: MemberListPort) {
      * people and the columns and letting it cut them down to what this reader may actually read.
      */
     function chosenServerColumns(): ColumnChoice[] {
-        const chosen: ColumnChoice[] = [{kind: 'BUILTIN', key: 'name', fieldId: null}]
-        for (const column of exportColumns.value) {
-            if (!exporting.selectedColumns.value.has(column.key)) continue
-            if (column.key === 'groups') chosen.push({kind: 'BUILTIN', key: 'groups', fieldId: null})
-            if (column.key === 'email') chosen.push({kind: 'BUILTIN', key: 'email', fieldId: null})
-            if (column.key.startsWith('field:')) {
-                chosen.push({kind: 'PROFILE_FIELD', key: null, fieldId: Number(column.key.slice(6))})
-            }
-        }
-        return chosen
+        return exportColumns.value
+            .filter(column => exporting.selectedColumns.value.has(column.key))
+            .map(column => column.key.startsWith('field:')
+                ? {kind: 'PROFILE_FIELD', key: null, fieldId: Number(column.key.slice(6))}
+                : {kind: 'BUILTIN', key: column.key, fieldId: null})
     }
 
-    /** Hands the export to whoever can make it: the sheet to the server, everything else to the screen. */
     /**
      * Hands the export to whoever can make it.
      *
@@ -209,20 +267,20 @@ export function useMemberListConfig(port: MemberListPort) {
 
     onMounted(() => {
         loadSavedFilters()
+        void loadExportable()
     })
 
     return {
-        members, fields,
-        memberRolesMap, memberManagers,
+        members, fields, memberManagers,
         loading, error, failure, expandedId, overviewFields,
         getFieldValue, toggleExpand, reload,
         activeTab, tabs, table, answerCells,
-        isAskedOf,
+        isAskedOfMember,
         savedFilters, filterFailure, saveCurrentFilter, applyFilter, deleteFilter, clearFilters,
         ruleFilter,
         ruleCatalog: port.ruleCatalog,
-        exporting, performExport,
-        canExport: port.canExport,
+        exporting, performExport, exportFailure,
+        canExport,
         canEdit: port.canEdit,
         canGenerateDocuments: port.canGenerateDocuments ?? computed(() => false),
         detailRouteOf, editRouteOf,

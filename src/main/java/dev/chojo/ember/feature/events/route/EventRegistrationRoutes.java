@@ -54,6 +54,7 @@ import dev.chojo.ember.feature.station.service.StationService;
 import dev.chojo.ember.util.CsvWriter;
 import dev.chojo.ember.util.DocumentName;
 import dev.chojo.ember.util.DocumentWord;
+import dev.chojo.ember.util.ExportedDocument;
 import dev.chojo.ember.util.SafeContentDisposition;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -741,10 +742,10 @@ public class EventRegistrationRoutes implements Routes {
         var station = stationService
                 .findById(session.stationId())
                 .orElseThrow(EventRefusal.STATION_NOT_HERE_FOR_REGISTRATION_CSV::raise);
-        ctx.contentType("text/csv");
+        ctx.contentType(ExportedDocument.CSV_TYPE);
         ctx.header("Content-Disposition", registrationsName(station, event.name(), ctx, "csv"));
-        ctx.result(
-                memberTableRenderer.toCsv(tableOf(ctx), station, CsvWriter.Separator.of(ctx.queryParam("separator"))));
+        ctx.result(ExportedDocument.textBytes(
+                memberTableRenderer.toCsv(tableOf(ctx), station, CsvWriter.Separator.of(ctx.queryParam("separator")))));
     }
 
     /** A registration list belongs to one appointment on one day, and shows both. */

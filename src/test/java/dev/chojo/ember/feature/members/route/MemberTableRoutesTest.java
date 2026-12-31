@@ -14,6 +14,8 @@ import dev.chojo.ember.api.refusal.MemberRefusal;
 import dev.chojo.ember.feature.members.entity.MemberTable;
 import dev.chojo.ember.feature.members.entity.MemberTableColumn;
 import dev.chojo.ember.feature.members.entity.MemberTablePreset;
+import dev.chojo.ember.feature.members.service.FieldAccess;
+import dev.chojo.ember.feature.members.service.FieldReader;
 import dev.chojo.ember.feature.members.service.MemberTablePresetService;
 import dev.chojo.ember.feature.members.service.MemberTableRenderer;
 import dev.chojo.ember.feature.members.service.MemberTableService;
@@ -24,6 +26,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.body;
@@ -49,6 +52,8 @@ class MemberTableRoutesTest {
     private MemberTableService tables;
     private MemberTablePresetService presets;
     private StationService stations;
+    private MemberTableRenderer renderer;
+    private FieldAccess fieldAccess;
     private RouteHarness harness;
     private UserSession reader;
 
@@ -57,8 +62,10 @@ class MemberTableRoutesTest {
         tables = mock(MemberTableService.class);
         presets = mock(MemberTablePresetService.class);
         stations = mock(StationService.class);
-        harness =
-                RouteHarness.serving(new MemberTableRoutes(tables, mock(MemberTableRenderer.class), presets, stations));
+        renderer = mock(MemberTableRenderer.class);
+        fieldAccess = mock(FieldAccess.class);
+        when(fieldAccess.exporterFor(any())).thenReturn(Optional.empty());
+        harness = RouteHarness.serving(new MemberTableRoutes(tables, renderer, presets, stations, fieldAccess));
         reader = TestSessions.member(
                 STATION_ID,
                 StationPermission.MEMBER_LIST,
@@ -120,9 +127,38 @@ class MemberTableRoutesTest {
         assertEquals(MemberRefusal.STATION_NOT_HERE_FOR_MEMBER_TABLE, refusalOf(refused));
     }
 
+    /** The file is drawn for whom the reader exports as, which for a caretaker is less than they may read. */
+    @Test
+    void theExportIsDrawnForWhomTheReaderExportsAs() {
+        var station = mock(Station.class);
+        var exporter = new FieldReader(STATION_ID, 1, Set.of(StationPermission.MEMBER_LIST), true);
+        when(stations.findById(STATION_ID)).thenReturn(Optional.of(station));
+        when(fieldAccess.exporterFor(any())).thenReturn(Optional.of(exporter));
+        when(tables.offerableColumns(exporter)).thenReturn(List.of());
+        when(tables.build(eq(station), any(), anyList(), eq(exporter), anyMap()))
+                .thenReturn(new MemberTable(List.of(), List.of()));
+        when(renderer.toCsv(any(), any(), any())).thenReturn("Name\n");
+
+        harness.run((server, client) -> {
+            assertEquals(
+                    200,
+                    client.get(PREFIX + "/member-table/export/columns", harness.as(reader))
+                            .code());
+            assertEquals(
+                    200,
+                    client.post(
+                                    PREFIX + "/member-table/export.csv",
+                                    body("{\"memberIds\": [7], \"columns\": []}"),
+                                    harness.as(reader))
+                            .code());
+        });
+
+        verify(tables).build(eq(station), any(), anyList(), eq(exporter), anyMap());
+    }
+
     /**
      * A reader who may only list members draws tables of the register, as the screen they read it on, and is
-     * still refused the export.
+     * refused the export while no group of theirs looks after a field.
      */
     @Test
     void aListerDrawsTablesButExportsNothing() {

@@ -7,8 +7,8 @@ FROM mirror.gcr.io/library/gradle:jdk25-alpine
 WORKDIR /home/gradle/project
 
 # Runtime tools the app shells out to (typst for PDF rendering, pandoc, libreoffice
-# for presentations and Word forms, libwebp for image processing, qpdf for PDF wrangling).
-RUN apk add --no-cache typst pandoc libreoffice-impress libreoffice-writer font-liberation libwebp-tools qpdf curl unzip
+# for presentations, Word forms and spreadsheets, libwebp for image processing, qpdf for PDF wrangling).
+RUN apk add --no-cache typst pandoc libreoffice-calc libreoffice-impress libreoffice-writer font-liberation libwebp-tools qpdf curl unzip
 
 COPY --chmod=755 docker/default-font.sh /usr/local/bin/default-font
 

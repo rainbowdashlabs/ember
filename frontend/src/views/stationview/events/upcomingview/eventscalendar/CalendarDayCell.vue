@@ -32,6 +32,7 @@ void props
       :class="[
         cell.isCurrentMonth ? 'bg-(--bg)' : 'bg-(--bg-accent) opacity-50',
         cell.isToday ? 'ring-2 ring-primary' : '',
+        cell.inBreak ? 'blocked-hatch' : '',
       ]"
       :style="{gridColumn: dayIdx + 1, gridRow: `1 / span ${laneCount + 2}`}"
   >

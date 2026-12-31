@@ -20,10 +20,12 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -31,8 +33,9 @@ import java.util.stream.Collectors;
  * Which of a station's profile fields somebody reads and writes of other members, and whose answers they
  * reach at all.
  *
- * <p>Two things open a field. A reader's role opens the fields put to the kinds of member it may read,
- * as {@link ProfileFieldScopes} works out. A group the reader is in opens the fields it looks after, with
+ * <p>Two things open a field. On the member screens {@link StationPermission#MEMBER_READ} opens every field, as
+ * it does on a member's own page; elsewhere a reader's role opens the fields put to the kinds of member it may
+ * read, as {@link ProfileFieldScopes} works out. A group the reader is in opens the fields it looks after, with
  * or without writing, once the reader may list members at all: without {@link StationPermission#MEMBER_LIST}
  * a group's care opens nothing. Every screen that shows answers of other members asks here, so no two of them can
  * disagree about a field.
@@ -62,9 +65,8 @@ public class FieldAccess {
     /**
      * The station fields a reader reads of other members, by name.
      *
-     * <p>On the member screens the role opens fields only with {@link StationPermission#MEMBER_READ};
-     * elsewhere it opens them as it always did. The fields the reader's groups look after are added either
-     * way, so somebody who reads the register and also looks after a field of the management sees it too.
+     * <p>On the member screens these are all fields with {@link StationPermission#MEMBER_READ} and none without
+     * it; elsewhere the role opens them. The fields the reader's groups look after are added either way.
      * Which member's answer to such a field the reader reaches is {@link #readable(FieldReader)}.
      *
      * @param reader the reader
@@ -95,10 +97,7 @@ public class FieldAccess {
 
     private ReadableFields fieldsOf(FieldReader reader) {
         var byId = new LinkedHashMap<Integer, ProfileField>();
-        if (!reader.memberScreens() || reader.holds(StationPermission.MEMBER_READ)) {
-            fields.findReadableBy(reader.stationId(), ProfileFieldScopes.readableBy(reader.permissions()))
-                    .forEach(field -> byId.put(field.id(), field));
-        }
+        openedFields(reader).forEach(field -> byId.put(field.id(), field));
         var everybody = Set.copyOf(byId.keySet());
         var caredOnly = new HashSet<>(caredFieldIds(reader, false));
         caredOnly.removeAll(everybody);
@@ -111,6 +110,30 @@ public class FieldAccess {
                 .sorted(Comparator.comparing(ProfileField::name))
                 .toList();
         return new ReadableFields(sorted, everybody, Map.of());
+    }
+
+    /** The fields the reader's own rights open of every member, before what their groups look after. */
+    private List<ProfileField> openedFields(FieldReader reader) {
+        if (!reader.memberScreens()) {
+            return fields.findReadableBy(reader.stationId(), ProfileFieldScopes.readableBy(reader.permissions()));
+        }
+        return reader.holds(StationPermission.MEMBER_READ) ? fields.findByStation(reader.stationId()) : List.of();
+    }
+
+    /**
+     * Whom a member list is exported as: with {@link StationPermission#MEMBER_EXPORT} the reader themselves,
+     * otherwise somebody holding nothing but the right to list members, which leaves the names, the kinds of
+     * member and the answers to the fields their groups look after.
+     *
+     * @param session the reader
+     * @return the reader to export as, empty where they have neither the right nor a field to look after
+     */
+    public Optional<FieldReader> exporterFor(StationSession session) {
+        var reader = FieldReader.onMemberScreens(session);
+        if (reader.holds(StationPermission.MEMBER_EXPORT)) return Optional.of(reader);
+        if (caredFieldIds(reader, false).isEmpty()) return Optional.empty();
+        return Optional.of(
+                new FieldReader(reader.stationId(), reader.memberId(), Set.of(StationPermission.MEMBER_LIST), true));
     }
 
     /**
@@ -187,6 +210,22 @@ public class FieldAccess {
      */
     public Set<Integer> caredFieldIdsAskedOf(FieldReader reader, int memberId, boolean writing) {
         return askedOf(memberId, caredFieldIds(reader, writing));
+    }
+
+    /**
+     * The fields the reader's groups look after that each member of the station is asked, for every member at once.
+     *
+     * @param reader  the reader
+     * @param writing whether only the fields looked after with editing count
+     * @return the field ids by member id, missing for a member asked none of them
+     */
+    public Map<Integer, Set<Integer>> caredFieldIdsByMember(FieldReader reader, boolean writing) {
+        var byMember = new HashMap<Integer, Set<Integer>>();
+        care.membersAskedOf(caredFieldIds(reader, writing))
+                .forEach((fieldId, members) ->
+                        members.forEach(memberId -> byMember.computeIfAbsent(memberId, id -> new HashSet<>())
+                                .add(fieldId)));
+        return byMember;
     }
 
     /**

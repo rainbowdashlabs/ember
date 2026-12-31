@@ -21,7 +21,8 @@ import java.util.Optional;
  * monopolise the costly work. AI generation has one ({@link #isExpensive(String)}). Checking the seals
  * of an uploaded document has a smaller one of its own ({@link #isSealCheck(String)}): anybody may ask
  * for it without signing in, each request carries up to 25 MB, and the whole server runs only two
- * checks at once. Every bucket admits bursts up to its capacity and then throttles to its sustained
+ * checks at once. Reading a spreadsheet has one of the same size ({@link #isSpreadsheetRead(String)}): each
+ * request starts LibreOffice, and every conversion of the server waits for the one running. Every bucket admits bursts up to its capacity and then throttles to its sustained
  * refill rate.
  *
  * <p>State is in-memory; a restart resets every bucket. Clustered deployments
@@ -35,9 +36,13 @@ public class GlobalRateLimiter {
     /** How many seal checks one address may send at once before it is throttled. */
     static final int SEAL_CHECK_BURST = 6;
 
+    /** How many spreadsheets one address may have read at once before it is throttled. */
+    static final int SPREADSHEET_BURST = 6;
+
     private final LeakyBucket global;
     private final LeakyBucket expensive;
     private final LeakyBucket sealChecks;
+    private final LeakyBucket spreadsheets;
 
     public GlobalRateLimiter() {
         this(Clock.systemUTC());
@@ -50,6 +55,7 @@ public class GlobalRateLimiter {
         this.global = new LeakyBucket(900, 600, PRUNE_AFTER, clock);
         this.expensive = new LeakyBucket(40, 20, PRUNE_AFTER, clock);
         this.sealChecks = new LeakyBucket(SEAL_CHECK_BURST, 6, PRUNE_AFTER, clock);
+        this.spreadsheets = new LeakyBucket(SPREADSHEET_BURST, 6, PRUNE_AFTER, clock);
     }
 
     /**
@@ -74,6 +80,16 @@ public class GlobalRateLimiter {
     }
 
     /**
+     * Whether a request path reads the sheets of an uploaded spreadsheet, which starts LibreOffice.
+     *
+     * @param path the request path
+     * @return whether it reads a spreadsheet
+     */
+    public static boolean isSpreadsheetRead(String path) {
+        return path.endsWith("/util/spreadsheet/sheets");
+    }
+
+    /**
      * Consumes a token for {@code clientIp} from the global bucket, and from the bucket of the path's
      * kind where it is an expensive one.
      *
@@ -88,6 +104,9 @@ public class GlobalRateLimiter {
         }
         if (isSealCheck(path)) {
             return sealChecks.tryAcquire("seal-check:" + clientIp);
+        }
+        if (isSpreadsheetRead(path)) {
+            return spreadsheets.tryAcquire("spreadsheet:" + clientIp);
         }
         if (isExpensive(path)) {
             return expensive.tryAcquire("expensive:" + clientIp);

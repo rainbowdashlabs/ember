@@ -58571,6 +58571,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/member-table/export/columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the columns this reader may export, none where they may not export at all */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MemberTableHeader"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/member-table/presets": {
         parameters: {
             query?: never;
@@ -58964,6 +59000,158 @@ export interface paths {
                 };
                 /** @description Bad Request */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/members/import-update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import values into existing members */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ImportRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UpdateImportResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/members/import-update/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What an import of values may write for the caller */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UpdateFields"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/members/import-update/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview an import of values into existing members */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ImportRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PreviewResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -87166,6 +87354,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/util/spreadsheet/sheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read every sheet of a spreadsheet as CSV */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": string;
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SpreadsheetResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/waiting-lists": {
         parameters: {
             query?: never;
@@ -92232,9 +92469,11 @@ export interface components {
         /** @enum {string} */
         EventChangePart: "TIME" | "DATE" | "NAME" | "DESCRIPTION" | "FIELDS" | "REGISTRATION_QUESTIONS" | "ATTACHMENTS";
         EventExportRequest: {
+            audience?: components["schemas"]["RestrictionAudience"] | null;
             categoryIds?: number[];
             columns?: components["schemas"]["ExportColumnRequest"][];
             from?: string;
+            openToAll?: boolean | null;
             to?: string;
         };
         EventFederationRegistration: {
@@ -95591,6 +95830,8 @@ export interface components {
             dateFormat?: string | null;
             ignoredRows?: number[];
             mappings?: components["schemas"]["ColumnMapping"][];
+            overwrite?: boolean | null;
+            rows?: components["schemas"]["RowChoice"][] | null;
             sendSetupMail?: boolean;
             separator?: string;
         };
@@ -95604,7 +95845,13 @@ export interface components {
             /** Format: int32 */
             membersCreated: number;
             /** Format: int32 */
+            membersInvited: number;
+            /** Format: int32 */
+            membersUpdated: number;
+            /** Format: int32 */
             profileFieldsSet: number;
+            /** Format: int32 */
+            rowsSkipped: number;
             warnings: string[];
         };
         ImportStartResponse: {
@@ -96595,6 +96842,14 @@ export interface components {
             label?: string;
             /** Format: int32 */
             sortOrder?: number;
+        };
+        KnownPerson: {
+            /** Format: uuid */
+            accountUid: string;
+            askable: boolean;
+            because: components["schemas"]["FindableBecause"];
+            name: string;
+            through: string | null;
         };
         /** @enum {string} */
         LabelMode: "MARKERS" | "ZONES";
@@ -97640,6 +97895,17 @@ export interface components {
         };
         /** @enum {string} */
         Match: "ANY" | "ALL";
+        MatchedMember: {
+            answers: {
+                [key: string]: string;
+            };
+            email: string | null;
+            former: boolean;
+            joinDate: components["schemas"]["LocalDate"] | null;
+            name: string;
+            /** Format: uuid */
+            uid: string;
+        };
         MatchItem: {
             id: string;
             pictureKey: string | null;
@@ -97880,6 +98146,7 @@ export interface components {
             ignored: boolean;
             joinDate: components["schemas"]["LocalDate"] | null;
             lastName: string;
+            match: components["schemas"]["RowMatch"] | null;
             profileFields: {
                 [key: string]: string;
             };
@@ -101975,6 +102242,28 @@ export interface components {
         RosterReceipt: {
             intake: components["schemas"]["RosterIntake"];
         };
+        /** @enum {string} */
+        RowAction: "CREATE" | "UPDATE" | "ASK_KNOWN" | "SKIP";
+        RowChoice: {
+            /** Format: uuid */
+            account?: string | null;
+            action?: components["schemas"]["RowAction"];
+            /** Format: uuid */
+            member?: string | null;
+            /** Format: int32 */
+            row?: number;
+        };
+        RowMatch: {
+            action: components["schemas"]["RowAction"] | null;
+            actions: components["schemas"]["RowAction"][];
+            byAddress: boolean;
+            candidates: components["schemas"]["MatchedMember"][];
+            known: components["schemas"]["KnownPerson"][];
+            sameMemberRows: number[];
+            state: components["schemas"]["RowState"];
+        };
+        /** @enum {string} */
+        RowState: "NEW" | "NEW_ACCOUNT_ASKED" | "KNOWN" | "KNOWN_NOT_ASKABLE" | "PRESENT" | "MAYBE_SAME" | "POSSIBLE" | "FORMER";
         RuleField: {
             fieldType: components["schemas"]["FieldType"];
             /** Format: int32 */
@@ -103081,6 +103370,10 @@ export interface components {
             letter: string;
             term: string | null;
         };
+        SheetResponse: {
+            csv: string;
+            name: string;
+        };
         SheetTrueFalse: {
             correct: boolean;
             /**
@@ -103385,6 +103678,9 @@ export interface components {
         SpacerConfig: {
             /** Format: int32 */
             heightPx?: number;
+        };
+        SpreadsheetResponse: {
+            sheets: components["schemas"]["SheetResponse"][];
         };
         StagedCatalog: {
             catalog: components["schemas"]["CatalogTransfer"];
@@ -104196,7 +104492,13 @@ export interface components {
             /** Format: int32 */
             membersCreated: number;
             /** Format: int32 */
+            membersInvited: number;
+            /** Format: int32 */
+            membersUpdated: number;
+            /** Format: int32 */
             profileFieldsSet: number;
+            /** Format: int32 */
+            rowsSkipped: number;
             warnings: string[];
         };
         TemplateDetail: {
@@ -104865,6 +105167,21 @@ export interface components {
         };
         UpdateCommentRequest: {
             content?: string;
+        };
+        UpdateFields: {
+            editsMembers: boolean;
+            fieldIds: number[];
+        };
+        UpdateImportResult: {
+            /** Format: int32 */
+            groupsAssigned: number;
+            /** Format: int32 */
+            membersUpdated: number;
+            /** Format: int32 */
+            profileFieldsSet: number;
+            /** Format: int32 */
+            rowsSkipped: number;
+            warnings: string[];
         };
         UpdateKbCommentRequest: {
             content?: string;
@@ -106577,6 +106894,7 @@ export type KeepFeeRequest = components['schemas']['KeepFeeRequest'];
 export type KindOffer = components['schemas']['KindOffer'];
 export type KindOffers = components['schemas']['KindOffers'];
 export type KindRequest = components['schemas']['KindRequest'];
+export type KnownPerson = components['schemas']['KnownPerson'];
 export type LabelMode = components['schemas']['LabelMode'];
 export type LabelPlace = components['schemas']['LabelPlace'];
 export type LabelRequest = components['schemas']['LabelRequest'];
@@ -106727,6 +107045,7 @@ export type MarkerView = components['schemas']['MarkerView'];
 export type MarkFavouriteRequest = components['schemas']['MarkFavouriteRequest'];
 export type MarkRequest = components['schemas']['MarkRequest'];
 export type Match = components['schemas']['Match'];
+export type MatchedMember = components['schemas']['MatchedMember'];
 export type MatchItem = components['schemas']['MatchItem'];
 export type MatchItemView = components['schemas']['MatchItemView'];
 export type MediaFileMetaRequest = components['schemas']['MediaFileMetaRequest'];
@@ -107326,6 +107645,10 @@ export type RichMember = components['schemas']['RichMember'];
 export type RoomDetail = components['schemas']['RoomDetail'];
 export type RosterIntake = components['schemas']['RosterIntake'];
 export type RosterReceipt = components['schemas']['RosterReceipt'];
+export type RowAction = components['schemas']['RowAction'];
+export type RowChoice = components['schemas']['RowChoice'];
+export type RowMatch = components['schemas']['RowMatch'];
+export type RowState = components['schemas']['RowState'];
 export type RuleField = components['schemas']['RuleField'];
 export type RuleMember = components['schemas']['RuleMember'];
 export type RuleNeed = components['schemas']['RuleNeed'];
@@ -107477,6 +107800,7 @@ export type SheetOption = components['schemas']['SheetOption'];
 export type SheetOrdering = components['schemas']['SheetOrdering'];
 export type SheetPair = components['schemas']['SheetPair'];
 export type SheetPicture = components['schemas']['SheetPicture'];
+export type SheetResponse = components['schemas']['SheetResponse'];
 export type SheetTrueFalse = components['schemas']['SheetTrueFalse'];
 export type Side = components['schemas']['Side'];
 export type SidebarCounts = components['schemas']['SidebarCounts'];
@@ -107520,6 +107844,7 @@ export type SmtpEncryption = components['schemas']['SmtpEncryption'];
 export type SourceOccurrenceRequest = components['schemas']['SourceOccurrenceRequest'];
 export type SourceOccurrenceResponse = components['schemas']['SourceOccurrenceResponse'];
 export type SpacerConfig = components['schemas']['SpacerConfig'];
+export type SpreadsheetResponse = components['schemas']['SpreadsheetResponse'];
 export type StagedCatalog = components['schemas']['StagedCatalog'];
 export type StartConversationRequest = components['schemas']['StartConversationRequest'];
 export type StatementAction = components['schemas']['StatementAction'];
@@ -107732,6 +108057,8 @@ export type UpdateAccountRequest = components['schemas']['UpdateAccountRequest']
 export type UpdateAccountResponse = components['schemas']['UpdateAccountResponse'];
 export type UpdateBoardRequest = components['schemas']['UpdateBoardRequest'];
 export type UpdateCommentRequest = components['schemas']['UpdateCommentRequest'];
+export type UpdateFields = components['schemas']['UpdateFields'];
+export type UpdateImportResult = components['schemas']['UpdateImportResult'];
 export type UpdateKbCommentRequest = components['schemas']['UpdateKbCommentRequest'];
 export type UpdateNoteRequest = components['schemas']['UpdateNoteRequest'];
 export type UpdatePositionRequest = components['schemas']['UpdatePositionRequest'];
@@ -109469,6 +109796,24 @@ export const RosterIntake = {
     HOSTED_HERE: "HOSTED_HERE",
     TAKEN: "TAKEN",
     UNCHANGED: "UNCHANGED",
+} as const;
+
+export const RowAction = {
+    ASK_KNOWN: "ASK_KNOWN",
+    CREATE: "CREATE",
+    SKIP: "SKIP",
+    UPDATE: "UPDATE",
+} as const;
+
+export const RowState = {
+    FORMER: "FORMER",
+    KNOWN: "KNOWN",
+    KNOWN_NOT_ASKABLE: "KNOWN_NOT_ASKABLE",
+    MAYBE_SAME: "MAYBE_SAME",
+    NEW: "NEW",
+    NEW_ACCOUNT_ASKED: "NEW_ACCOUNT_ASKED",
+    POSSIBLE: "POSSIBLE",
+    PRESENT: "PRESENT",
 } as const;
 
 export const RuleNeed = {

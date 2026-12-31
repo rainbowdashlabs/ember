@@ -9,20 +9,20 @@ import ViewContent from '@/components/layout/ViewContent.vue'
 import CsvImportWizard from '@/components/csv/CsvImportWizard.vue'
 import TeamImportHeader from './teamimportview/TeamImportHeader.vue'
 import MappingStep from './importshared/MappingStep.vue'
-import PreviewStep from './importshared/PreviewStep.vue'
-import SetupMailChoice from '@/components/input/toggle/SetupMailChoice.vue'
+import MemberImportPreview from './importshared/MemberImportPreview.vue'
 import { useMemberCsvImport } from './importshared/useMemberCsvImport'
 import DoneStep from './teamimportview/DoneStep.vue'
 import type { TeamImportResult } from './teamimportview/DoneStep.vue'
 
 const { t } = useI18n()
 
-const { importer, targetOptions, fieldScopeGroups, needsValueMap, valuesForTarget, toggleRow, fieldLabel, sendSetupMail, dateFormat } = useMemberCsvImport<TeamImportResult>({
+const flow = useMemberCsvImport<TeamImportResult>({
   previewPath: '/members/import-team/preview',
   importPath: '/members/import-team',
   defaultScope: 'TEAM',
   primaryGroup: () => t('teamImport.groupTeam'),
 })
+const { importer, targetOptions, fieldScopeGroups, needsValueMap, valuesForTarget, dateFormat, waiting } = flow
 
 const { mapping, headers, rows, preview, result } = importer
 </script>
@@ -35,7 +35,7 @@ const { mapping, headers, rows, preview, result } = importer
     <div class="space-y-6">
       <TeamImportHeader />
 
-      <CsvImportWizard :importer="importer" accept=".csv,.txt">
+      <CsvImportWizard :importer="importer" accept=".csv,.txt" :commit-blocked="waiting.length > 0">
         <template #mapping>
           <MappingStep
               v-model:mappings="mapping"
@@ -52,14 +52,7 @@ const { mapping, headers, rows, preview, result } = importer
         </template>
 
         <template #preview>
-          <PreviewStep
-              v-if="preview"
-              :preview="preview"
-              :title="t('teamImport.previewTitle', { count: preview.members.length })"
-          :field-label="fieldLabel"
-              @toggle-row="toggleRow"
-          />
-          <SetupMailChoice v-model="sendSetupMail" class="mt-4"/>
+          <MemberImportPreview :flow="flow" :title="t('teamImport.previewTitle', { count: preview?.members.length ?? 0 })"/>
         </template>
 
         <template #done>

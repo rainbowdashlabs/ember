@@ -33,6 +33,7 @@ import dev.chojo.ember.feature.restriction.RestrictionMode;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.feature.station.service.ModuleAvailability;
 import dev.chojo.ember.util.CsvWriter;
+import dev.chojo.ember.util.ExportedDocument;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.openapi.HttpMethod;
@@ -489,7 +490,7 @@ public class ChecklistRoutes implements Routes {
     private void exportCsv(Context ctx) {
         var checklist = loadOwned(ctx);
         var csv = exportService.exportCsv(checklist.id(), CsvWriter.Separator.of(ctx.queryParam("separator")));
-        ctx.contentType("text/csv");
+        ctx.contentType(ExportedDocument.CSV_TYPE);
         ctx.header("Content-Disposition", csv.contentDisposition());
         ctx.result(csv.bytes());
     }

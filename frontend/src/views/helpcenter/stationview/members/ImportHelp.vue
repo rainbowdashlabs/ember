@@ -15,10 +15,23 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import SelectInput from '@/components/input/select/SelectInput.vue'
 import {ref} from 'vue'
+import RowStateBadge from '@/views/stationview/members/importshared/previewstep/RowStateBadge.vue'
+import {RowState} from '@/api/generated/schema'
 
 const {t} = useI18n()
 
 const dummySeparator = ref(';')
+
+const states = [
+  {state: RowState.NEW, text: 'statesNew'},
+  {state: RowState.PRESENT, text: 'statesPresent'},
+  {state: RowState.MAYBE_SAME, text: 'statesMaybeSame'},
+  {state: RowState.POSSIBLE, text: 'statesPossible'},
+  {state: RowState.FORMER, text: 'statesFormer'},
+  {state: RowState.NEW_ACCOUNT_ASKED, text: 'statesNewAccountAsked'},
+  {state: RowState.KNOWN, text: 'statesKnown'},
+  {state: RowState.KNOWN_NOT_ASKABLE, text: 'statesKnownNotAskable'},
+]
 </script>
 
 <template>
@@ -133,6 +146,23 @@ const dummySeparator = ref(';')
     <HelpSection :title="t('helpCenter.membersImport.duplicatesTitle')">
       <p>{{ t('helpCenter.membersImport.duplicatesText') }}</p>
       <p>{{ t('helpCenter.membersImport.groupsFitText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.membersImport.statesTitle')">
+      <dl class="space-y-2">
+        <div v-for="state in states" :key="state.state" class="flex gap-3 items-start">
+          <dt class="shrink-0"><RowStateBadge :state="state.state"/></dt>
+          <dd class="text-sm">{{ t(`helpCenter.membersImport.${state.text}`) }}</dd>
+        </div>
+      </dl>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.membersImport.openTitle')">
+      <p>{{ t('helpCenter.membersImport.openText') }}</p>
+    </HelpSection>
+
+    <HelpSection :title="t('helpCenter.membersImport.overwriteTitle')">
+      <p>{{ t('helpCenter.membersImport.overwriteText') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.membersImport.step3')">

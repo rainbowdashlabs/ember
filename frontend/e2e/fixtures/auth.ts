@@ -178,10 +178,13 @@ function base32Decode(encoded: string): Buffer {
     return Buffer.from(bytes)
 }
 
+/** How long one code of an authenticator holds, in milliseconds. */
+const TOTP_PERIOD = 30_000
+
 /** The six digits an authenticator holding the seeded secret would show right now. */
 export function demoTotpCode(now = Date.now()): string {
     const counter = Buffer.alloc(8)
-    counter.writeBigUInt64BE(BigInt(Math.floor(now / 1000 / 30)))
+    counter.writeBigUInt64BE(BigInt(Math.floor(now / TOTP_PERIOD)))
     const digest = createHmac('sha1', base32Decode(DEMO_TOTP_SECRET)).update(counter).digest()
     const offset = digest[digest.length - 1]! & 0xf
     const code = (((digest[offset]! & 0x7f) << 24)
@@ -230,8 +233,9 @@ export async function answerStepUpPrompts(page: Page): Promise<void> {
  *
  * An account with a second factor is refused the password on purpose and proves itself with the code
  * from the seeded knowable secret. A code counts once per period and several stories may prove the
- * same account inside one, so the next period's code is tried too. A throttled answer stops early,
- * since a second code would be refused the same way; the caller waits and asks again.
+ * same account inside one, so the next period's code is tried too, and where both are spent already the
+ * story waits for the period after. A throttled answer stops early, since a second code would be refused
+ * the same way; the caller waits and asks again.
  */
 export async function freshStepUpProof(page: Page): Promise<void> {
     const headers = await apiHeaders(page)
@@ -241,15 +245,18 @@ export async function freshStepUpProof(page: Page): Promise<void> {
     })
     if (response.ok()) return
     if (response.status() === 403) {
-        for (const ahead of [0, 30_000]) {
-            const totp = await page.request.post('/api/v1/auth/2fa/stepup', {
-                headers,
-                data: {factor: 'TOTP', proof: demoTotpCode(Date.now() + ahead)},
-            })
-            if (totp.ok()) return
-            if (totp.status() === 429) break
+        for (let round = 0; round < 2; round++) {
+            if (round > 0) await page.waitForTimeout(TOTP_PERIOD - Date.now() % TOTP_PERIOD + 250)
+            for (const ahead of [0, TOTP_PERIOD]) {
+                const totp = await page.request.post('/api/v1/auth/2fa/stepup', {
+                    headers,
+                    data: {factor: 'TOTP', proof: demoTotpCode(Date.now() + ahead)},
+                })
+                if (totp.ok()) return
+                if (totp.status() === 429) throw new Error('The TOTP step-up was throttled')
+            }
         }
-        throw new Error('The TOTP step-up refused both the current and the next code')
+        throw new Error('The TOTP step-up refused the codes of three periods')
     }
     throw new Error(`The password step-up answered ${response.status()}`)
 }

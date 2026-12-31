@@ -17,6 +17,7 @@ import dev.chojo.ember.feature.events.service.EventCopyService;
 import dev.chojo.ember.feature.events.service.EventCrudService;
 import dev.chojo.ember.feature.events.service.EventEditScopeService;
 import dev.chojo.ember.feature.events.service.EventExportService;
+import dev.chojo.ember.feature.events.service.EventExportService.ExportSelection;
 import dev.chojo.ember.feature.events.service.EventFieldRegistrationService;
 import dev.chojo.ember.feature.events.service.EventOccurrenceService;
 import dev.chojo.ember.feature.events.service.EventReminderService;
@@ -37,6 +38,8 @@ import static dev.chojo.ember.api.RouteHarness.PREFIX;
 import static dev.chojo.ember.api.RouteHarness.body;
 import static dev.chojo.ember.api.RouteHarness.refusalOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -65,7 +68,7 @@ class CategoryManagerEventExportTest {
     @BeforeEach
     void mockExports() {
         exports = mock(EventExportService.class);
-        when(exports.exportPdf(anyInt(), anyList(), anyList(), any(), any(), anyString()))
+        when(exports.exportPdf(anyInt(), any(), anyList(), any(), any(), anyString()))
                 .thenReturn(Optional.of(new ExportedDocument(new byte[] {1, 2}, "termine.pdf")));
     }
 
@@ -100,11 +103,36 @@ class CategoryManagerEventExportTest {
                 harness.as(TestSessions.member(STATION_ID, permissions))));
     }
 
-    @SuppressWarnings("unchecked")
+    private ExportSelection exported() {
+        var selection = ArgumentCaptor.forClass(ExportSelection.class);
+        verify(exports).exportPdf(eq(STATION_ID), selection.capture(), anyList(), any(), any(), anyString());
+        return selection.getValue();
+    }
+
     private List<Integer> exportedCategories() {
-        ArgumentCaptor<List<Integer>> categories = ArgumentCaptor.forClass(List.class);
-        verify(exports).exportPdf(eq(STATION_ID), categories.capture(), anyList(), any(), any(), anyString());
-        return categories.getValue();
+        return exported().categoryIds();
+    }
+
+    @Test
+    void theChosenAudienceIsHandedOn() {
+        var harness = serving(EventAuthorityStub.none());
+        var answer = harness.request(client -> client.post(
+                EXPORT, body("""
+                        {"categoryIds": [], "columns": [], "from": "2027-01-01", "to": "2027-12-31",
+                         "audience": {"userTypes": [], "groupIds": [7], "tagIds": [], "memberIds": [], "mode": "OR"},
+                         "openToAll": false}"""), harness.as(TestSessions.member(STATION_ID, StationPermission.EVENT_EDIT))));
+
+        assertEquals(200, answer.code());
+        assertEquals(List.of(7), exported().audience().groupIds());
+        assertFalse(exported().openToAll());
+    }
+
+    @Test
+    void withoutAnAudienceEveryAppointmentIsDrawn() {
+        export(EventAuthorityStub.none(), "[]", StationPermission.EVENT_EDIT);
+
+        assertTrue(exported().audience().namesNobody());
+        assertTrue(exported().openToAll());
     }
 
     @Test
@@ -131,7 +159,7 @@ class CategoryManagerEventExportTest {
         assertEquals(403, withoutCategory.code());
         assertEquals(EventRefusal.EVENT_NOT_YOURS_TO_MANAGE, refusalOf(withoutCategory));
         assertEquals(EventRefusal.EVENT_NOT_YOURS_TO_MANAGE, refusalOf(drills));
-        verify(exports, never()).exportPdf(anyInt(), anyList(), anyList(), any(), any(), anyString());
+        verify(exports, never()).exportPdf(anyInt(), any(), anyList(), any(), any(), anyString());
     }
 
     @Test
@@ -139,7 +167,7 @@ class CategoryManagerEventExportTest {
         var answer = export(EventAuthorityStub.none(), "[]", StationPermission.USER);
 
         assertEquals(EventRefusal.EVENT_NOT_YOURS_TO_MANAGE, refusalOf(answer));
-        verify(exports, never()).exportPdf(anyInt(), anyList(), anyList(), any(), any(), anyString());
+        verify(exports, never()).exportPdf(anyInt(), any(), anyList(), any(), any(), anyString());
     }
 
     @Test

@@ -275,6 +275,7 @@ export const HELP_PAGES: HelpPage[] = [
     {route: 'help-members-groups', path: '/helpcenter/org/members/groups', i18nPrefix: 'helpCenter.membersGroups'},
     {route: 'help-members-import', path: '/helpcenter/org/members/import', i18nPrefix: ['helpCenter.membersImport', 'helpCenter.sample.members']},
     {route: 'help-members-import-team', path: '/helpcenter/org/members/import-team', i18nPrefix: ['helpCenter.membersImportTeam', 'helpCenter.sample.members']},
+    {route: 'help-members-import-update', path: '/helpcenter/org/members/import-update', i18nPrefix: 'helpCenter.membersImportValues'},
     {route: 'help-members-list', path: '/helpcenter/org/members/list', i18nPrefix: ['helpCenter.exampleFields', 'helpCenter.membersList']},
     {route: 'help-members-tags', path: '/helpcenter/org/members/tags', i18nPrefix: 'helpCenter.membersTags'},
     {route: 'help-members-type-permissions', path: '/helpcenter/org/members/type-permissions', i18nPrefix: 'helpCenter.typePermissions'},

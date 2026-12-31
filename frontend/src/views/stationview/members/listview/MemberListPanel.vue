@@ -15,7 +15,8 @@ import type {RosterMember} from './useMemberData'
 
 /**
  * The member list, drawn from a configuration: the tabs, the filters above the table, the table
- * and the export. A screen supplies which configuration it is drawing and nothing else.
+ * and the export. A screen supplies which configuration it is drawing, and may add buttons of its own to the
+ * row of the list's buttons through the {@code actions} slot.
  */
 const props = defineProps<{
   config: MemberListConfig
@@ -33,11 +34,15 @@ const c = props.config
 
 <template>
   <Spinner v-if="c.loading.value" size="lg"/>
-  <FailureAlert :failure="c.failure.value ?? c.filterFailure.value"/>
+  <FailureAlert :failure="c.failure.value ?? c.filterFailure.value ?? c.exportFailure.value"/>
 
   <div v-if="!c.loading.value" class="space-y-4">
     <TabBar v-model="c.activeTab.value" :tabs="c.tabs.value" :linked="linkedTabs"/>
-    <MemberFilterBar :config="config" @generate-documents="(ids) => emit('generateDocuments', ids)"/>
+    <MemberFilterBar :config="config" @generate-documents="(ids) => emit('generateDocuments', ids)">
+      <template #actions>
+        <slot name="actions"/>
+      </template>
+    </MemberFilterBar>
     <MemberTable :config="config" @resend-setup="(member) => emit('resendSetup', member)"/>
   </div>
 

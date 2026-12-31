@@ -506,6 +506,53 @@ test.describe('Members', () => {
     })
 
     /**
+     * A list read in again updates the people it finds instead of adding them twice, and a row that only
+     * partly names somebody waits for a decision before anything is written.
+     *
+     * <p>The second file names the person by an initial, which fits them but could fit others as well, so the
+     * row is open and the import cannot start until it is settled. Updating it with "overwrite" on writes the
+     * new answer over the old one, which the member's page then shows.
+     */
+    test('a second reading updates the member and waits on a partial name', async ({managerPage: page}) => {
+        const surname = unique('Abgleich')
+        const before = unique('Pollen')
+        const after = unique('Nuesse')
+
+        await uploadCsv(page, `Vorname;Nachname;Allergie\nTestperson;${surname};${before}\n`)
+        await mapColumn(page, 'Vorname', 'firstName')
+        await mapColumn(page, 'Nachname', 'lastName')
+        await mapColumn(page, 'Allergie', {label: 'Allergien (Text)'})
+        await page.getByRole('button', {name: 'Vorschau'}).click()
+        await expect(page.getByTestId('row-state')).toHaveAttribute('data-state', 'NEW')
+        await page.getByTestId('commit-import').click()
+        await expect(page.getByText('Import abgeschlossen')).toBeVisible()
+
+        await uploadCsv(page, `Vorname;Nachname;Allergie\nT.;${surname};${after}\n`)
+        await mapColumn(page, 'Vorname', 'firstName')
+        await mapColumn(page, 'Nachname', 'lastName')
+        await mapColumn(page, 'Allergie', {label: 'Allergien (Text)'})
+        await page.getByRole('button', {name: 'Vorschau'}).click()
+
+        const row = page.getByTestId('preview-row').first()
+        await expect(row.getByTestId('row-state')).toHaveAttribute('data-state', 'POSSIBLE')
+        await expect(page.getByTestId('commit-import'), 'an open row holds the import back').toBeDisabled()
+
+        await page.getByTestId('settle-update').click()
+        await expect(page.getByTestId('commit-import')).toBeEnabled()
+        await expect(row.getByTestId('update-change').first()).toHaveAttribute('data-kept', 'true')
+        await page.getByTestId('overwrite-toggle').getByRole('switch').click()
+        await expect(row.getByTestId('update-change').first()).toHaveAttribute('data-kept', 'false')
+
+        await page.getByTestId('commit-import').click()
+        await expect(page.getByText('Import abgeschlossen')).toBeVisible()
+        await expect(page.getByTestId('done-updated')).toContainText('1')
+        await expect(page.getByTestId('done-created')).toContainText('0')
+
+        await openImported(page, surname)
+        await expect(page.getByText(after).first(), 'the new answer reached the member').toBeVisible()
+    })
+
+    /**
      * Points one column of the file at what it holds, found by the heading it carries.
      *
      * <p>By what the target is worth rather than by what it is called: every column offers "Vorname"

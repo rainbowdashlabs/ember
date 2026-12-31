@@ -247,7 +247,7 @@ function git(args) {
 /**
  * The changed lines of every file between the merge base and the head, as the pull request shows
  * them: the lines removed from the old file and added to the new one, by number and whether they are
- * blank.
+ * blank. A binary file is counted with no lines.
  */
 function changedLines(base, head) {
     const files = []
@@ -267,6 +267,10 @@ function changedLines(base, head) {
             file.oldPath = line === '--- /dev/null' ? null : line.slice(6)
         } else if (header && line.startsWith('+++ ')) {
             file.newPath = line === '+++ /dev/null' ? null : line.slice(6)
+        } else if (header && line.startsWith('Binary files ')) {
+            const paths = line.match(/^Binary files (\/dev\/null|a\/.+) and (\/dev\/null|b\/.+) differ$/)
+            file.oldPath = paths === null || paths[1] === '/dev/null' ? null : paths[1].slice(2)
+            file.newPath = paths === null || paths[2] === '/dev/null' ? null : paths[2].slice(2)
         } else if (header && line.startsWith('rename to ')) {
             file.newPath ??= line.slice('rename to '.length)
         } else if (header && line.startsWith('rename from ')) {

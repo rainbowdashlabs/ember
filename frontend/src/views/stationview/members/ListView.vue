@@ -17,8 +17,9 @@ import { useConfirmAction } from '@/composables/useConfirmAction'
 import type {Failure} from '@/util/failure'
 import { useSession } from '@/composables/useSession'
 import { useMemberListConfig, type MemberListPort } from './listview/useMemberListConfig'
-import { memberRules, stationMembers } from '@/api'
+import { memberRules, memberTable, stationMembers } from '@/api'
 import BulkGenerateModal from '@/components/documents/bulk/BulkGenerateModal.vue'
+import ValueImportLink from './listview/ValueImportLink.vue'
 
 const { t } = useI18n()
 const { hasPermission, canEditMemberAccounts } = useSession()
@@ -31,7 +32,7 @@ const port: MemberListPort = {
   source: listsOnly ? LISTED_MEMBER_SOURCE : STATION_MEMBER_SOURCE,
   listsOnly,
   routes: {detail: 'members-detail', edit: 'members-edit'},
-  canExport: computed(() => hasPermission(StationPermission.MEMBER_EXPORT)),
+  exportable: memberTable.listExportColumns,
   canEdit: computed(() => canEditMemberAccounts()),
   canGenerateDocuments: computed(() => hasPermission(StationPermission.DOCUMENT_EDIT_MEMBER)),
   exportFileName: 'mitglieder',
@@ -88,7 +89,11 @@ const generatingDocuments = computed({
       :title="t('pages.members-list.title')"
       :subtitle="t('pages.members-list.subtitle')"
   >
-    <MemberListPanel :config="config" linked-tabs @resend-setup="openResendSetup" @generate-documents="(ids) => documentMembers = ids"/>
+    <MemberListPanel :config="config" linked-tabs @resend-setup="openResendSetup" @generate-documents="(ids) => documentMembers = ids">
+      <template #actions>
+        <ValueImportLink/>
+      </template>
+    </MemberListPanel>
     <BulkGenerateModal v-if="documentMembers" v-model="generatingDocuments" :member-ids="documentMembers"/>
 
     <ConfirmDeleteModal

@@ -100,9 +100,9 @@ class EventGroupSignUpExportRoutesTest {
         var response = get(EXPORT + ".csv?separator=comma", StationPermission.EVENT_REGISTRATION);
 
         assertEquals(200, response.code());
-        assertTrue(header(response, "Content-Type").startsWith("text/csv"));
+        assertEquals("text/csv; charset=utf-8", header(response, "Content-Type"));
         assertTrue(header(response, "Content-Disposition").contains("Jugendflamme"));
-        assertEquals("Name;Status", response.body().string());
+        assertEquals("\uFEFFName;Status", response.body().string());
         verify(renderer).toCsv(any(), any(), eq(CsvWriter.Separator.COMMA));
         verify(signUpTable).table(any(), eq(70), any(), eq(false));
     }

@@ -139,7 +139,7 @@ class EventGroupAttendanceRoutesTest {
                 .string();
 
         var lines = csv.strip().split("\n");
-        assertEquals("Mitglied;Übung (2);Prüfung (1);Erfüllt", lines[0]);
+        assertEquals("\uFEFFMitglied;Übung (2);Prüfung (1);Erfüllt", lines[0]);
         assertTrue(lines[1].startsWith("Anna Muster;1/2;0/1;Nein"));
     }
 

@@ -53,10 +53,24 @@ export function useMemberListTabs(fields: Ref<ProfileField[]>, assignments: Ref<
    * is limited to what that kind is asked. A question put only to a group never appears, because it
    * belongs to a group rather than to a kind of member.
    */
-  const tabScopedFields = computed(() => {
-    const roles = activeTab.value === 'ALL' ? EVERY_KIND : [activeTab.value]
+  const tabScopedFields = computed(() => fieldsOfTab(activeTab.value))
+
+  /** The fields a tab may show, as {@link tabScopedFields} gives them for the active one. */
+  function fieldsOfTab(tab: string): ProfileField[] {
+    const roles = tab === 'ALL' ? EVERY_KIND : [tab]
     return fields.value.filter(f => audiences.isAskedOfAny(f.id, roles))
-  })
+  }
+
+  /**
+   * The kinds of member a field is asked of, in words. Only on the "all" tab, where the people differ, and only
+   * for a field some of them are not asked.
+   */
+  function audienceOf(fieldId: number): string | undefined {
+    if (activeTab.value !== 'ALL') return undefined
+    const asked = EVERY_KIND.filter(kind => audiences.isAskedOf(fieldId, kind))
+    if (asked.length === EVERY_KIND.length) return undefined
+    return asked.map(kind => t(`membersConfig.roles.${kind}`)).join(', ')
+  }
 
   return {
     activeTab,
@@ -64,6 +78,8 @@ export function useMemberListTabs(fields: Ref<ProfileField[]>, assignments: Ref<
     currentTabState,
     tabs,
     tabScopedFields,
-    isAskedOf: audiences.isAskedOf,
+    fieldsOfTab,
+    audienceOf,
+    isAskedOfMember: audiences.isAskedOfMember,
   }
 }

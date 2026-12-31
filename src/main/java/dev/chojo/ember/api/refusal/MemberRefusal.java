@@ -1075,7 +1075,37 @@ public enum MemberRefusal implements Refusal {
     RULE_STATION_LOCAL_ON_ASSOCIATION(
             287,
             HttpStatus.BAD_REQUEST,
-            "An association's member list can only be filtered by member type and the association's own fields");
+            "An association's member list can only be filtered by member type and the association's own fields"),
+
+    /**
+     * A row of a member list that may be somebody already at the station, or that shares its person with another row,
+     * reached the import without a choice. The detail holds its line in the file.
+     */
+    IMPORT_ROW_UNDECIDED(288, HttpStatus.BAD_REQUEST, "A row of the import still waits for a choice"),
+
+    /**
+     * A choice for a row of a member list that the row does not take: creating somebody who is already here, or
+     * updating a member the row cannot mean, or a second choice for one row. The detail holds its line in the
+     * file.
+     */
+    IMPORT_ROW_CHOICE_NOT_TAKEN(289, HttpStatus.BAD_REQUEST, "A row of the import does not take that choice"),
+
+    /**
+     * Two rows of a member list update the same member, or invite the same person known from elsewhere. The detail
+     * holds the line of the second one.
+     */
+    IMPORT_ROWS_ON_ONE_MEMBER(
+            290, HttpStatus.BAD_REQUEST, "Two rows of the import update the same member or invite the same person"),
+
+    /** An import of values into existing members by somebody who writes no field of other members. */
+    IMPORT_NOTHING_WRITABLE(291, HttpStatus.FORBIDDEN, "You write no field of other members"),
+
+    /**
+     * An import of values into existing members maps a column to something the importer does not write: a field
+     * they only read or do not look after, an address or contacts, or the join date and group without the right to
+     * edit members. The detail holds the target.
+     */
+    IMPORT_TARGET_NOT_WRITABLE(292, HttpStatus.FORBIDDEN, "A column is mapped to something you do not write");
 
     private final Definition definition;
 

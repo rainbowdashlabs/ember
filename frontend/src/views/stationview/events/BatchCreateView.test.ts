@@ -24,6 +24,7 @@ import {localInputToInstant} from '@/util/format'
 vi.mock('@/api', () => ({
     events: {
         listTemplates: vi.fn(async () => []),
+        listBreaks: vi.fn(async () => []),
         getTemplate: vi.fn(),
         createBatchEvents: vi.fn(async () => []),
         generateDates: vi.fn(),

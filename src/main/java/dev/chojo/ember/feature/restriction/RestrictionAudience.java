@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.restriction;
 import dev.chojo.ember.api.auth.StationUserType;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -42,6 +43,23 @@ public record RestrictionAudience(
                 && selection.groupIds().isEmpty()
                 && selection.tagIds().isEmpty()
                 && selection.memberIds().isEmpty();
+    }
+
+    /**
+     * Whether this audience and another name at least one member type, group, tag or member in common,
+     * whatever their modes. It compares what they name and not whom they take in, so an audience naming
+     * nobody shares nothing.
+     *
+     * @param other the other audience
+     * @return whether they have an entry in common
+     */
+    public boolean sharesEntryWith(RestrictionAudience other) {
+        var own = toSelection();
+        var others = other.toSelection();
+        return !Collections.disjoint(own.userTypes(), others.userTypes())
+                || !Collections.disjoint(own.groupIds(), others.groupIds())
+                || !Collections.disjoint(own.tagIds(), others.tagIds())
+                || !Collections.disjoint(own.memberIds(), others.memberIds());
     }
 
     /**

@@ -9,6 +9,7 @@ import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import ButtonRow from '@/components/button/ButtonRow.vue'
 import CheckboxInput from '@/components/input/toggle/CheckboxInput.vue'
 import FieldLabel from '@/components/typography/FieldLabel.vue'
+import MutedText from '@/components/typography/MutedText.vue'
 import Popover from '@/components/feedback/Popover.vue'
 import type { ColumnPickerOption } from './columns'
 
@@ -74,6 +75,7 @@ function setAll(visible: boolean) {
       <FieldLabel v-for="option in options" :key="option.key" class="cursor-pointer py-0.5 whitespace-nowrap" inline>
         <CheckboxInput :model-value="option.visible" @update:model-value="emit('setVisible', [option.key], !option.visible)"/>
         {{ option.label }}
+        <MutedText v-if="option.hint">({{ option.hint }})</MutedText>
       </FieldLabel>
     </div>
   </Popover>

@@ -52,6 +52,7 @@ const emit = defineEmits<{
           class="cursor-pointer rounded px-2 py-1 hover:bg-bg-light-accent/30 dark:hover:bg-bg-dark-accent/30">
         <CheckboxInput :model-value="selected.has(option.key)" @update:model-value="emit('toggle', option.key)"/>
         {{ option.label }}
+        <MutedText v-if="option.hint">({{ option.hint }})</MutedText>
       </FieldLabel>
     </div>
   </component>

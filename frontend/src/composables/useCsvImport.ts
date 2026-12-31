@@ -5,7 +5,8 @@
  */
 import {computed, ref, shallowRef, type ComputedRef, type Ref} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {readCsvText} from '@/util/csvText'
+import {useTableFile} from '@/composables/useTableFile'
+import {isSpreadsheet, MAX_SPREADSHEET_BYTES, SPREADSHEET_SEPARATOR} from '@/util/tableFile'
 import {describeFailure, FailureKind, type Failure} from '@/util/failure'
 
 /** A source split into its header row and its data rows, whether here or by the server. */
@@ -71,6 +72,12 @@ export interface CsvImportController {
     lineCount: ComputedRef<number>
     rowCount: ComputedRef<number>
     hasFile: ComputedRef<boolean>
+    /** Whether the picked file is a spreadsheet, whose cells always come separated by `;`. */
+    spreadsheet: Ref<boolean>
+    /** The sheets of the picked file; a CSV file has one without a name. */
+    sheetNames: ComputedRef<string[]>
+    /** The sheet the import reads. */
+    sheetName: Ref<string>
     selectFile: (picked: File) => Promise<void>
     parse: () => Promise<void>
     showPreview: () => Promise<void>
@@ -111,6 +118,8 @@ export function useCsvImport<TMapping, TPreview = unknown, TResult = unknown>(
     const loading = ref(false)
     const error = ref('')
     const failure = ref<Failure | null>(null)
+    const table = useTableFile()
+    const {spreadsheet, sheetNames, sheetName} = table
 
     function source(): CsvSource {
         return {file: file.value, text: text.value, separator: separator.value}
@@ -119,7 +128,7 @@ export function useCsvImport<TMapping, TPreview = unknown, TResult = unknown>(
     const mapping = ref(options.createMapping([], source())) as unknown as Ref<TMapping>
 
     const fileName = computed(() => file.value?.name ?? '')
-    const hasFile = computed(() => file.value !== null || text.value.length > 0)
+    const hasFile = computed(() => text.value.length > 0)
     const rowCount = computed(() => rows.value.length)
     const lineCount = computed(() => {
         const lines = text.value.split('\n').filter(line => line.trim().length > 0)
@@ -184,18 +193,46 @@ export function useCsvImport<TMapping, TPreview = unknown, TResult = unknown>(
         result.value = null
     }
 
-    async function selectFile(picked: File) {
-        if (picked.size > maxFileSize) {
-            error.value = t('csvImport.fileTooLarge', {size: Math.round(maxFileSize / BYTES_PER_MEGABYTE)})
+    function tooLarge(message: string, limit: number) {
+        rejected(t(message, {size: Math.round(limit / BYTES_PER_MEGABYTE)}))
+    }
+
+    /**
+     * Takes the chosen sheet as the text to import. A spreadsheet's sheet is weighed once it is CSV,
+     * which is what the flow's limit is about; the file itself has the server's own limit.
+     */
+    function takeSheet() {
+        clearParsed()
+        text.value = ''
+        if (new Blob([table.csv.value]).size > maxFileSize) {
+            tooLarge('csvImport.fileTooLarge', maxFileSize)
             return
         }
+        text.value = table.csv.value
+    }
+
+    async function selectFile(picked: File) {
         error.value = ''
         failure.value = null
-        file.value = picked
-        text.value = await readCsvText(picked)
         step.value = CsvImportSteps.UPLOAD
+        file.value = null
+        text.value = ''
+        table.clear()
         clearParsed()
+        if (isSpreadsheet(picked.name) ? picked.size > MAX_SPREADSHEET_BYTES : picked.size > maxFileSize) {
+            if (isSpreadsheet(picked.name)) tooLarge('csvImport.spreadsheetTooLarge', MAX_SPREADSHEET_BYTES)
+            else tooLarge('csvImport.fileTooLarge', maxFileSize)
+            return
+        }
+        await runStep(async () => {
+            await table.load(picked)
+            file.value = picked
+            if (spreadsheet.value) separator.value = SPREADSHEET_SEPARATOR
+            takeSheet()
+        })
     }
+
+    table.onSheetChange(takeSheet)
 
     async function parse() {
         if (!hasFile.value || loading.value) return
@@ -241,6 +278,7 @@ export function useCsvImport<TMapping, TPreview = unknown, TResult = unknown>(
         text.value = ''
         error.value = ''
         failure.value = null
+        table.clear()
         clearParsed()
     }
 
@@ -255,6 +293,9 @@ export function useCsvImport<TMapping, TPreview = unknown, TResult = unknown>(
         lineCount,
         fileName,
         hasFile,
+        spreadsheet,
+        sheetNames,
+        sheetName,
         mapping,
         preview,
         result,

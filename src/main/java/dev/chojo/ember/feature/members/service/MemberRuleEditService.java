@@ -13,6 +13,7 @@ import dev.chojo.ember.api.refusal.RefusalDetail;
 import dev.chojo.ember.feature.cluster.service.ClusterProfileFieldService;
 import dev.chojo.ember.feature.members.entity.FieldOrigin;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
+import dev.chojo.ember.feature.members.entity.ProfileFieldScope;
 import dev.chojo.ember.feature.members.entity.RuleField;
 import dev.chojo.ember.feature.members.entity.RuleMember;
 import dev.chojo.ember.feature.members.entity.RuleNode;
@@ -41,6 +42,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -355,10 +357,12 @@ public class MemberRuleEditService {
 
     /**
      * The fields of the station and of its association a reader may read, by id. A rule may name no other: to its
-     * author a field they cannot read is one that is not there.
+     * author a field they cannot read is one that is not there. Whoever reads the register reads all of them.
      */
     private ReadableFields readableFields(StationSession session) {
-        var scopes = ProfileFieldScopes.readableBy(session.user().permissions());
+        Set<ProfileFieldScope> scopes = session.hasPermission(StationPermission.MEMBER_READ)
+                ? EnumSet.allOf(ProfileFieldScope.class)
+                : ProfileFieldScopes.readableBy(session.user().permissions());
         var station = fieldAccess.get().readableFieldIds(FieldReader.onMemberScreens(session));
         var cluster = new HashSet<Integer>();
         for (var scope : scopes) {

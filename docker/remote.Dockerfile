@@ -21,7 +21,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        libreoffice-core libreoffice-impress libreoffice-writer pandoc webp qpdf \
+        libreoffice-core libreoffice-calc libreoffice-impress libreoffice-writer pandoc webp qpdf \
         fonts-liberation fonts-dejavu-core \
         ca-certificates curl gnupg git rsync util-linux jq unzip zip xz-utils procps python3 \
     && install -m 0755 -d /etc/apt/keyrings \

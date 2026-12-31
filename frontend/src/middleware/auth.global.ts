@@ -16,6 +16,7 @@ import {useConsentGuard} from '~/composables/useConsentGuard'
 import {useSession} from '~/composables/useSession'
 import {useCluster} from '~/composables/useCluster'
 import {useStations} from '~/composables/useStations'
+import {mayOpenStationPage} from '~/data/sidebar/stationAccess'
 import {forgetLandingMemory, rememberVisitedArea} from '~/util/landingMemoryState'
 import {isPublicRoute} from '~/util/publicRoute'
 
@@ -152,6 +153,18 @@ async function placeStation(to: RouteLocationNormalized) {
 }
 
 /**
+ * Whether the page is the reader's to open at the tab's station. A session answered for no station, as before one
+ * was settled, or for another holds none of the rights the reader has here, so it is loaded again. While the
+ * session cannot be loaded nothing is known about them, so the page opens and shows that itself instead of losing
+ * the address.
+ */
+async function mayOpen(to: RouteLocationNormalized): Promise<boolean> {
+    const session = useSession()
+    if (!session.loaded.value || session.sessionStationId.value !== tabStationId()) await session.load()
+    return session.loadFailed.value || mayOpenStationPage(to, session)
+}
+
+/**
  * Gates every navigation, in an order that matters.
  *
  * <p>An address that matches no page is let through untouched, since there is nothing to protect and
@@ -166,7 +179,8 @@ async function placeStation(to: RouteLocationNormalized) {
  * the organisation area names its organisation as {@code ?org=}, and every address of the cluster area its
  * cluster as {@code ?cluster=}: one that names none gets the tab's own. One that names another than
  * the tab's moves the tab there before anything can redirect and drop it, and loads the page anew
- * where the session was answered for the place the tab was in. The idle check runs only once a
+ * where the session was answered for the place the tab was in. A page of the organisation area opens
+ * only to whom its menu entry or {@code PAGE_RULES} lets in. The idle check runs only once a
  * station is known, since the requirements page is station-scoped. The activity stamp is
  * written only when the navigation is let through, so a redirect never spends the idle window.
  */
@@ -214,6 +228,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     if (isInArea(to.path, '/org')) {
         const placed = await placeStation(to)
         if (placed !== undefined) return placed
+        if (!await mayOpen(to)) return navigateTo('/org/dashboard/overview')
     }
 
     if (to.path === '/cross-org' && await waitsForFirstStation()) {

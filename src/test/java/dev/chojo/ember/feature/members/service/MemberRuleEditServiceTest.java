@@ -142,16 +142,15 @@ class MemberRuleEditServiceTest extends RepositoryTestBase {
     }
 
     private int field(int stationId, String name, FieldType type) {
-        int id = hiddenField(stationId, name, type);
-        profileFieldRepo.assignToRole(id, ProfileFieldScope.MEMBER, 0, null, null, null);
-        return id;
+        return field(stationId, name, type, ProfileFieldScope.MEMBER);
     }
 
-    /** A field put to nobody a member can read, such as one only managers are asked. */
-    private int hiddenField(int stationId, String name, FieldType type) {
-        return profileFieldRepo
+    private int field(int stationId, String name, FieldType type, ProfileFieldScope askedOf) {
+        int id = profileFieldRepo
                 .create(stationId, name, type, ProfileFieldConfig.empty(), false, false, null)
                 .id();
+        profileFieldRepo.assignToRole(id, askedOf, 0, null, null, null);
+        return id;
     }
 
     private RuleNode withJuleica() {
@@ -676,28 +675,25 @@ class MemberRuleEditServiceTest extends RepositoryTestBase {
     }
 
     /**
-     * A field the editor may not read is neither offered nor accepted, on saving and on trying a rule: the
-     * preview would otherwise show who answered it.
+     * Whoever reads the register is offered every field of the station and of its association, whoever it is
+     * asked of, and nobody else is.
      */
     @Test
-    void aFieldTheEditorMayNotReadIsNotThere() {
-        int managersOnly = hiddenField(station.id(), "Nur Leitung", FieldType.BOOLEAN);
-        var rule = RuleNode.all(RuleNode.field(managersOnly, RuleOperator.IS_YES, RuleValue.empty()));
+    void aReaderOfTheRegisterIsOfferedEveryField() {
+        int own = field(station.id(), "Nur Leitung", FieldType.BOOLEAN, ProfileFieldScope.MANAGER);
+        int association = associationField("Nur Leitung im Verband", false, ProfileFieldScope.MANAGER);
+        var rule = RuleNode.all(
+                RuleNode.field(own, RuleOperator.IS_YES, RuleValue.empty()),
+                RuleNode.clusterField(association, RuleOperator.IS_YES, RuleValue.empty()));
 
-        assertTrue(edits.fields(manager).stream().noneMatch(field -> field.id() == managersOnly));
-        refusedOnSave(MemberRefusal.RULE_TARGET_NOT_HERE, rule);
-        refused(MemberRefusal.RULE_TARGET_NOT_HERE, () -> edits.preview(manager, group, rule));
-    }
+        var offered = edits.fields(manager);
+        assertTrue(offered.stream().anyMatch(field -> field.origin() == FieldOrigin.STATION && field.id() == own));
+        assertTrue(
+                offered.stream().anyMatch(field -> field.origin() == FieldOrigin.CLUSTER && field.id() == association));
+        assertTrue(edits.preview(manager, group, rule).matching().isEmpty());
 
-    /** An association field put only to managers is not there for an editor who reads only members' questions. */
-    @Test
-    void anAssociationFieldTheEditorMayNotReadIsNotThere() {
-        int managersOnly = associationField("Nur Leitung im Verband", false, ProfileFieldScope.MANAGER);
-        var rule = RuleNode.all(RuleNode.clusterField(managersOnly, RuleOperator.IS_YES, RuleValue.empty()));
-
-        assertTrue(edits.fields(manager).stream().noneMatch(field -> field.id() == managersOnly));
-        refusedOnSave(MemberRefusal.RULE_TARGET_NOT_HERE, rule);
-        refused(MemberRefusal.RULE_TARGET_NOT_HERE, () -> edits.preview(manager, group, rule));
+        var lister = stationSession(ben, StationPermission.MEMBER_LIST, StationPermission.USER);
+        assertTrue(edits.fields(lister).stream().noneMatch(field -> field.id() == own || field.id() == association));
     }
 
     /**

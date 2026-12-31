@@ -50,6 +50,7 @@ const tabs = [
       <p>{{ t('helpCenter.membersList.tabManager') }}</p>
       <p>{{ t('helpCenter.membersList.tabTeam') }}</p>
       <p>{{ t('helpCenter.membersList.tabManagerRole') }}</p>
+      <p>{{ t('helpCenter.membersList.tabCounts') }}</p>
     </HelpSection>
 
     <HelpSection :title="t('helpCenter.membersList.exampleTitle')">
@@ -99,6 +100,7 @@ const tabs = [
     <HelpPermissionGuard :permissions="[StationPermission.MEMBER_EDIT]" :label="t('helpCenter.permissionLabel.memberEdit')">
       <HelpSection :title="t('helpCenter.membersList.columnsTitle')">
         <p>{{ t('helpCenter.membersList.columnsText') }}</p>
+        <p>{{ t('helpCenter.membersList.columnsAudience') }}</p>
       </HelpSection>
     </HelpPermissionGuard>
 

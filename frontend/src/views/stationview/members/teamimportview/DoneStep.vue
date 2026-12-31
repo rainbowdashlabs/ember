@@ -4,6 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import PrimaryButton from '@/components/button/PrimaryButton.vue'
@@ -13,14 +14,11 @@ import SuccessContainer from '@/components/container/SuccessContainer.vue'
 import SubHeader from '@/components/typography/SubHeader.vue'
 import Alert from '@/components/feedback/Alert.vue'
 
-export interface TeamImportResult {
-  membersCreated: number
-  groupsAssigned: number
-  profileFieldsSet: number
-  warnings: string[]
-}
+import type {TeamImportResult} from '@/api/generated/schema'
 
-defineProps<{
+export type {TeamImportResult} from '@/api/generated/schema'
+
+const props = defineProps<{
   result: TeamImportResult
 }>()
 
@@ -29,24 +27,26 @@ defineEmits<{
 }>()
 
 const { t } = useI18n()
+
+/** What the import wrote, one count beside the other. */
+const counts = computed(() => [
+  {key: 'membersCreated', value: props.result.membersCreated, label: 'teamImport.membersCreated', testId: 'done-created'},
+  {key: 'membersUpdated', value: props.result.membersUpdated, label: 'memberImport.membersUpdated', testId: 'done-updated'},
+  {key: 'membersInvited', value: props.result.membersInvited, label: 'memberImport.membersInvited', testId: 'done-invited'},
+  {key: 'rowsSkipped', value: props.result.rowsSkipped, label: 'memberImport.rowsSkipped', testId: 'done-skipped'},
+  {key: 'groupsAssigned', value: props.result.groupsAssigned, label: 'memberImport.groupsAssigned', testId: undefined},
+  {key: 'profileFieldsSet', value: props.result.profileFieldsSet, label: 'memberImport.fieldsSet', testId: undefined},
+])
 const router = useRouter()
 </script>
 
 <template>
   <SuccessContainer class="space-y-3">
     <SubHeader>{{ t('memberImport.done') }}</SubHeader>
-    <div class="grid grid-cols-3 gap-3 text-center">
-      <div>
-        <p class="text-xl font-bold">{{ result.membersCreated }}</p>
-        <p class="text-xs text-(--text-muted)">{{ t('teamImport.membersCreated') }}</p>
-      </div>
-      <div>
-        <p class="text-xl font-bold">{{ result.groupsAssigned }}</p>
-        <p class="text-xs text-(--text-muted)">{{ t('memberImport.groupsAssigned') }}</p>
-      </div>
-      <div>
-        <p class="text-xl font-bold">{{ result.profileFieldsSet }}</p>
-        <p class="text-xs text-(--text-muted)">{{ t('memberImport.fieldsSet') }}</p>
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-center">
+      <div v-for="count in counts" :key="count.key" :data-testid="count.testId">
+        <p class="text-xl font-bold">{{ count.value }}</p>
+        <p class="text-xs text-(--text-muted)">{{ t(count.label) }}</p>
       </div>
     </div>
     <Alert v-for="w in result.warnings" :key="w" variant="info">{{ w }}</Alert>

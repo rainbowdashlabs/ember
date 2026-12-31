@@ -12,6 +12,8 @@ import {presentDocument} from '@/util/documentView'
 export interface ExportFieldOption<K extends string | number = string> {
     key: K
     label: string
+    /** A few words beside the label, such as whom a question is asked of. */
+    hint?: string
 }
 
 /**
@@ -24,6 +26,9 @@ export interface ExportColumn<T> extends ExportFieldOption {
 }
 
 export type ExportFormatName = 'csv' | 'values' | 'pdf'
+
+/** Starts a UTF-8 text a spreadsheet opens, which without it reads the umlauts in a local encoding. */
+const BYTE_ORDER_MARK = '\uFEFF'
 
 function escapeCsv(value: string): string {
     if (value.includes(';') || value.includes('"') || value.includes('\n')) {
@@ -67,7 +72,7 @@ export async function downloadExport<T>(
         ? rows.map(row => cellValue(row, singleColumn)).filter(v => v).join('; ')
         : buildCsv(rows, columns)
     const type = asValues ? 'text/plain;charset=utf-8' : 'text/csv;charset=utf-8'
-    await presentDocument(new Blob([content], {type}), `${fileName}.${asValues ? 'txt' : 'csv'}`)
+    await presentDocument(new Blob(asValues ? [content] : [BYTE_ORDER_MARK, content], {type}), `${fileName}.${asValues ? 'txt' : 'csv'}`)
 }
 
 export interface UseExportOptions<T> {
@@ -98,7 +103,7 @@ export function useExport<T>(options: UseExportOptions<T>) {
     const selectedColumns = ref<Set<string>>(new Set(options.defaultColumns ?? []))
 
     const columnOptions = computed<ExportFieldOption[]>(() =>
-        options.columns().map(c => ({key: c.key, label: c.label})),
+        options.columns().map(c => ({key: c.key, label: c.label, hint: c.hint})),
     )
 
     const selectedRows = computed(() => options.rows().filter(r => selectedIds.value.has(options.rowId(r))))
@@ -111,7 +116,8 @@ export function useExport<T>(options: UseExportOptions<T>) {
     function startExport() {
         exportMode.value = true
         selectedIds.value = options.selectAllRows ? new Set(options.rows().map(options.rowId)) : new Set()
-        selectedColumns.value = new Set(options.defaultColumns ?? [])
+        const offered = new Set(options.columns().map(column => column.key))
+        selectedColumns.value = new Set((options.defaultColumns ?? []).filter(key => offered.has(key)))
     }
 
     function cancelExport() {

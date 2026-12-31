@@ -88,6 +88,7 @@
     "station-monitoring",
     "station-permissions",
     "station-transfer",
+    "value-import",
     "waitinglist",
     "witness-signing"
   ],

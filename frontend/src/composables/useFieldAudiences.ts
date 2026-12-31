@@ -7,6 +7,12 @@ import {ref, type Ref} from 'vue'
 import {listAssignments} from '@/api/profileFields'
 import type {ProfileFieldAssignment} from '@/api/generated/schema'
 
+/** What decides which questions a member is asked: their kind and the groups they are in. */
+export interface AskedMember {
+    userType: string
+    groups: readonly {id: number}[]
+}
+
 /**
  * Reading a list of assignments as the answer to "is this question put to that kind of member".
  *
@@ -26,6 +32,12 @@ export function fieldAudiences(assignments: Ref<ProfileFieldAssignment[]>) {
         return roles.some(role => isAskedOf(fieldId, role))
     }
 
+    /** Whether one question is put to this member, by their kind or through a group they are in. */
+    function isAskedOfMember(fieldId: number, member: AskedMember): boolean {
+        return isAskedOf(fieldId, member.userType) || assignments.value.some(a =>
+            a.fieldId === fieldId && a.targetKind === 'GROUP' && member.groups.some(group => group.id === a.groupId))
+    }
+
     /** The questions of one kind of member, in the order that audience sees them. */
     function fieldsFor<T extends {id: number}>(fields: readonly T[], role: string): T[] {
         const positions = new Map(assignments.value
@@ -43,7 +55,7 @@ export function fieldAudiences(assignments: Ref<ProfileFieldAssignment[]>) {
             .flatMap(a => a.role ? [a.role] : [])
     }
 
-    return {isAskedOf, isAskedOfAny, fieldsFor, rolesOf}
+    return {isAskedOf, isAskedOfAny, isAskedOfMember, fieldsFor, rolesOf}
 }
 
 /** The same, for a screen that has to fetch the station's assignments itself. */

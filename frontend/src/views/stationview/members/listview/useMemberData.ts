@@ -127,7 +127,6 @@ export function useMemberData(source: MemberDataSource = STATION_MEMBER_SOURCE) 
   const assignments = ref<ProfileFieldAssignment[]>([])
   const allRoles = ref<Permission[]>([])
   const memberValues = ref<Map<number, Map<number, string>>>(new Map())
-  const memberRolesMap = ref<Map<number, string[]>>(new Map())
   const memberGroupsMap = ref<Map<number, string[]>>(new Map())
   const memberTagsMap = ref<Map<number, string[]>>(new Map())
   const memberManagers = ref<Map<number, MemberWithName[]>>(new Map())
@@ -176,13 +175,10 @@ export function useMemberData(source: MemberDataSource = STATION_MEMBER_SOURCE) 
     allRoles.value = roles
 
     const valMap = new Map<number, Map<number, string>>()
-    const rolesMap = new Map<number, string[]>()
     const groupsMap = new Map<number, string[]>()
     const tagsMap = new Map<number, string[]>()
 
     for (const rm of richMembers) {
-      rolesMap.set(rm.id, rm.roles)
-
       const fieldMap = new Map<number, string>()
       for (const [key, val] of Object.entries(rm.profileValues)) {
         fieldMap.set(Number(key), val != null ? String(val) : '')
@@ -195,7 +191,6 @@ export function useMemberData(source: MemberDataSource = STATION_MEMBER_SOURCE) 
 
     members.value = richMembers
     memberValues.value = valMap
-    memberRolesMap.value = rolesMap
     memberGroupsMap.value = groupsMap
     memberTagsMap.value = tagsMap
   })
@@ -225,7 +220,6 @@ export function useMemberData(source: MemberDataSource = STATION_MEMBER_SOURCE) 
     assignments,
     allRoles,
     memberValues,
-    memberRolesMap,
     memberGroupsMap,
     memberTagsMap,
     memberManagers,

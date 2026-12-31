@@ -29,11 +29,16 @@ import type {RuleFilter} from './useRuleFilter'
  * <p>The rule applies once it is complete, after a short pause rather than on every change, and an empty rule
  * filters nothing. While the server is asked the list keeps its last result. A rule applied from elsewhere, such
  * as a saved filter, shows up in the builder.
+ *
+ * <p>A list puts its other buttons into the {@code actions} slot, so they share one row with the rule's and the
+ * builder opens below all of them.
  */
 const props = defineProps<{
   filter: RuleFilter
   /** Loads what the builder offers, where a list offers less than a station's member list does. */
   loadCatalog?: () => Promise<RuleCatalog>
+  /** Puts two buttons on each line of a phone, for a list that adds several short ones in {@code actions}. */
+  pair?: boolean
 }>()
 
 /** How long the builder waits after the last change before it asks the server. */
@@ -108,13 +113,14 @@ function remove() {
 
 <template>
   <div class="space-y-2">
-    <ButtonRow>
+    <ButtonRow :pair="pair">
       <SecondaryButton :icon="['fas', 'filter']" :aria-expanded="open" @click="toggle">
         {{ checks > 0 ? t('memberRules.filter.summary', {count: checks}) : t('memberRules.filter.toggle') }}
       </SecondaryButton>
       <SecondaryButton v-if="filter.rule.value" :icon="['fas', 'xmark']" @click="remove">
         {{ t('memberRules.filter.remove') }}
       </SecondaryButton>
+      <slot name="actions"/>
     </ButtonRow>
     <span v-if="filter.running.value" role="status" :aria-label="t('memberRules.filter.running')">
       <Spinner size="sm"/>

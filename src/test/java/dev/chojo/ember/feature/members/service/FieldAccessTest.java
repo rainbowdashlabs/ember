@@ -87,19 +87,40 @@ class FieldAccessTest extends RepositoryTestBase {
         assertEquals(Set.of(licence.id()), fieldAccess.editableFieldIds(reader));
     }
 
-    /** A reader of the register reads what their role opens and what their groups look after on top. */
+    /** A reader of the register reads every field of everybody on the member screens, whoever it is asked of. */
     @Test
-    void aReaderOfTheRegisterAlsoReadsWhatTheirGroupsLookAfter() {
+    void aReaderOfTheRegisterReadsEveryField() {
         var reader = onMemberScreens(
-                writer, StationPermission.USER, StationPermission.MEMBER_LIST, StationPermission.MEMBER_READ);
+                member, StationPermission.USER, StationPermission.MEMBER_LIST, StationPermission.MEMBER_READ);
 
-        assertEquals(Set.of(juleica.id(), shoeSize.id(), salary.id()), fieldAccess.readableFieldIds(reader));
+        assertTrue(fieldAccess.readable(reader).reads(salary.id(), member.id()));
         assertEquals(
-                List.of("Aufwandsentschädigung", "Juleica", "Schuhgröße"),
+                List.of("Aufwandsentschädigung", "Führerschein", "Juleica", "Schuhgröße"),
                 fieldAccess.readableFields(reader).stream()
                         .map(ProfileField::name)
                         .toList(),
                 "by name, each once");
+    }
+
+    /**
+     * A caretaker exports what their groups look after and nothing more, even where they read the whole register;
+     * the right to export members opens everything they read, and without either there is no export.
+     */
+    @Test
+    void aCaretakerExportsOnlyWhatTheirGroupsLookAfter() {
+        var reading = fieldAccess.exporterFor(
+                stationSession(writer, StationPermission.MEMBER_LIST, StationPermission.MEMBER_READ));
+        assertEquals(Set.of(juleica.id(), salary.id()), fieldAccess.readableFieldIds(reading.orElseThrow()));
+        assertFalse(reading.orElseThrow().holds(StationPermission.MEMBER_READ));
+
+        var exporting = fieldAccess.exporterFor(stationSession(
+                writer, StationPermission.MEMBER_LIST, StationPermission.MEMBER_READ, StationPermission.MEMBER_EXPORT));
+        assertTrue(
+                fieldAccess.readableFieldIds(exporting.orElseThrow()).containsAll(Set.of(shoeSize.id(), licence.id())));
+
+        assertTrue(fieldAccess
+                .exporterFor(stationSession(member, StationPermission.MEMBER_LIST, StationPermission.MEMBER_READ))
+                .isEmpty());
     }
 
     /** Elsewhere the role opens its fields as it always did, without the right to read the register. */

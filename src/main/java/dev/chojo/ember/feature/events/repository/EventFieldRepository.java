@@ -228,6 +228,33 @@ public class EventFieldRepository {
                 .update();
     }
 
+    /**
+     * What an own field of an appointment was answered with.
+     *
+     * @param field the field with the answer
+     * @param date  the date the answer is for, or null where it holds for every date
+     */
+    public record Answer(AppointmentField field, @Nullable LocalDate date) {}
+
+    /**
+     * Every answer the own fields of many appointments carry, those answered per date once for each date.
+     *
+     * @param eventIds the appointments
+     * @return the answers, in no particular order; a field nobody answered carries an empty one
+     */
+    public List<Answer> findAnswers(List<Integer> eventIds) {
+        if (eventIds.isEmpty()) return List.of();
+        return query("""
+                SELECT %s, dv.event_date
+                FROM event_field ef
+                LEFT JOIN event_field_date_value dv
+                    ON dv.field_id = ef.id AND (ef.config ->> 'perDate')::BOOLEAN IS TRUE
+                WHERE ef.event_id = ANY(:event_ids);""", EVENT_FIELD_COLUMNS_ON_DATE)
+                .single(call().bind("event_ids", eventIds, PostgreSqlTypes.INTEGER))
+                .map(row -> new Answer(AppointmentField.map().map(row), row.getObject("event_date", LocalDate.class)))
+                .all();
+    }
+
     /** The appointments that ask at least one question naming members, or whose event group does. */
     public List<Integer> findEventIdsWithMemberFields() {
         var memberTypes = Arrays.stream(FieldType.values())

@@ -10,7 +10,7 @@ FROM mirror.gcr.io/library/eclipse-temurin:25-alpine
 
 ENV DOCKER=true
 
-RUN apk add --no-cache typst pandoc libreoffice-impress libreoffice-writer font-liberation libwebp-tools qpdf curl unzip
+RUN apk add --no-cache typst pandoc libreoffice-calc libreoffice-impress libreoffice-writer font-liberation libwebp-tools qpdf curl unzip
 
 WORKDIR /app
 

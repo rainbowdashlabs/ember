@@ -8,6 +8,7 @@ package dev.chojo.ember.feature.system.service;
 import dev.chojo.ember.api.auth.StationPermission;
 import dev.chojo.ember.api.auth.StationUserType;
 import dev.chojo.ember.feature.account.repository.AccountRepository;
+import dev.chojo.ember.feature.members.entity.FieldCareAccess;
 import dev.chojo.ember.feature.members.entity.MemberGroup;
 import dev.chojo.ember.feature.members.entity.ProfileField;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
@@ -21,6 +22,7 @@ import dev.chojo.ember.feature.members.entity.RuleValue;
 import dev.chojo.ember.feature.members.entity.StationMember;
 import dev.chojo.ember.feature.members.entity.TagVisibility;
 import dev.chojo.ember.feature.members.entity.UserTag;
+import dev.chojo.ember.feature.members.repository.FieldCareRepository;
 import dev.chojo.ember.feature.members.repository.MemberGroupRepository;
 import dev.chojo.ember.feature.members.repository.MemberGroupSetRepository;
 import dev.chojo.ember.feature.members.repository.MemberRuleRepository;
@@ -95,6 +97,7 @@ public class DemoMemberSeeder implements DemoPerStationSeeder {
     private final StationRepository stationRepository;
     private final StationFieldSetRepository fieldSetRepository;
     private final MemberRuleRepository ruleRepository;
+    private final FieldCareRepository fieldCareRepository;
 
     @Inject
     public DemoMemberSeeder(
@@ -108,7 +111,9 @@ public class DemoMemberSeeder implements DemoPerStationSeeder {
             UserTagRepository userTagRepository,
             StationRepository stationRepository,
             StationFieldSetRepository fieldSetRepository,
-            MemberRuleRepository ruleRepository) {
+            MemberRuleRepository ruleRepository,
+            FieldCareRepository fieldCareRepository) {
+        this.fieldCareRepository = fieldCareRepository;
         this.ruleRepository = ruleRepository;
         this.fieldSetRepository = fieldSetRepository;
         this.accountRepository = accountRepository;
@@ -159,7 +164,8 @@ public class DemoMemberSeeder implements DemoPerStationSeeder {
      * manage them, because reading and notes are separate rights and a team where everyone holds the
      * whole bundle never shows the difference. He also collects signatures in person, as the trainer
      * with a tablet at a training evening does. Lisa Weber holds no station-wide right to edit
-     * appointments: she runs the competitions as one of the Betreuer, who manage that event category. The date
+     * appointments: she runs the competitions as one of the Betreuer, who manage that event category. Nina
+     * Krüger holds no right over the members beyond looking after their JuLeiCa. The date
      * of birth is one question put to four audiences:
      * only member management writes it by default, and the two audiences that may see so on their
      * own row. The first guardian and the first beginner are left with incomplete profiles.
@@ -631,6 +637,8 @@ public class DemoMemberSeeder implements DemoPerStationSeeder {
 
         seedJuleicaRunningOut(stationId, fieldJuleica, fieldJuleicaAblauf);
         var addressFields = seedAddresses(stationId, betreuerMembers, elternMembers);
+        var caretaker = createTeamMember("Nina", "Krüger", passwordHash, stationId, profile, loginRole.id());
+        seedJuleicaCaretaker(stationId, caretaker, fieldJuleica, fieldJuleicaAblauf);
 
         log.info(
                 "Demo: Created {} members (betreuer={}, eltern={}, anfaenger={}, fortgeschritten={})",
@@ -729,6 +737,22 @@ public class DemoMemberSeeder implements DemoPerStationSeeder {
                         juleicaEnd.id(), RuleOperator.EXPIRES_WITHIN, RuleValue.ofDuration(10, RuleUnit.MONTHS)));
         ruleRepository.replace(stationId, tag, rule);
         ruleRepository.apply(tag, ruleRepository.matching(stationId, rule, LocalDate.now(), List.of()));
+    }
+
+    /**
+     * Puts one member in charge of the JuLeiCa through a group: they list the members, read whether somebody has
+     * the card and write its end date, and see nothing else of a profile.
+     */
+    private void seedJuleicaCaretaker(
+            int stationId, StationMember caretaker, ProfileField juleica, ProfileField juleicaEnd) {
+        var listMembers = stationMemberRepository
+                .findPermissionByName(StationPermission.MEMBER_LIST)
+                .orElseThrow();
+        int group = memberGroupRepository.create(stationId, "Juleica-Pflege").id();
+        memberGroupRepository.addGroupPermission(group, listMembers.id());
+        memberGroupRepository.addMember(group, caretaker.id());
+        fieldCareRepository.replaceForField(juleica.id(), Map.of(group, FieldCareAccess.READ));
+        fieldCareRepository.replaceForField(juleicaEnd.id(), Map.of(group, FieldCareAccess.EDIT));
     }
 
     /**

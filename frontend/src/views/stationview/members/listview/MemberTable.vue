@@ -12,11 +12,13 @@ import QuestionValueDisplay from '@/components/display/QuestionValueDisplay.vue'
 import CheckboxInput from '@/components/input/toggle/CheckboxInput.vue'
 import RecordTable from '@/components/table/RecordTable.vue'
 import RowLink from '@/components/navigation/RowLink.vue'
+import SwatchLegend from '@/components/display/SwatchLegend.vue'
+import {useBreakpoint} from '@/composables/useBreakpoint'
 import type {CellValue} from '@/components/table/tableColumn'
 import type {MemberWithName, ProfileField} from '@/api/generated/schema'
 import {memberDisplayName, type RosterMember} from './useMemberData'
-import {roleOf} from './memberColumns'
 import MemberExpansion from './MemberExpansion.vue'
+import NotAskedMark from './NotAskedMark.vue'
 import MemberNameCell from './MemberNameCell.vue'
 import MemberRowLead from './MemberRowLead.vue'
 import MemberTypeBadge from './MemberTypeBadge.vue'
@@ -37,6 +39,7 @@ const emit = defineEmits<{
 
 const {t} = useI18n()
 const extras = useMemberRowExtras()
+const {isMobile} = useBreakpoint()
 
 const c = props.config
 const table = c.table
@@ -53,9 +56,13 @@ const shownFields = computed(() => table.visibleColumns
 const allSelected = computed(() =>
     table.rows.length > 0 && table.rows.every(member => exporting.selectedIds.value.has(member.id)))
 
+/** Whether a cell on screen is marked as not asked, which the legend under the table then explains. */
+const marksNotAsked = computed(() => !isMobile.value
+    && shownFields.value.some(field => table.rows.some(member => !answersOf(member)?.has(field.id))))
+
 function overviewFieldsOf(memberId: number): ProfileField[] {
-  const role = roleOf(c.memberRolesMap.value.get(memberId) ?? [])
-  return c.overviewFields.value.filter(field => c.isAskedOf(field.id, role))
+  const member = c.members.value.find(candidate => candidate.id === memberId)
+  return member ? c.overviewFields.value.filter(field => c.isAskedOfMember(field.id, member)) : []
 }
 
 function managerName(manager: MemberWithName): string {
@@ -113,6 +120,7 @@ function onRowClick(member: RosterMember) {
     </template>
     <template v-for="field in shownFields" :key="field.id" #[`cell-${field.id}`]="{row}">
       <QuestionValueDisplay v-if="answersOf(row)?.has(field.id)" :config="field.config" :field-type="field.fieldType" :value="answersOf(row)?.get(field.id)"/>
+      <NotAskedMark v-else/>
     </template>
     <template #after-row="{row, span}">
       <MemberExpansion
@@ -130,4 +138,5 @@ function onRowClick(member: RosterMember) {
       <EmptyState>{{ t('membersList.empty') }}</EmptyState>
     </template>
   </RecordTable>
+  <SwatchLegend v-if="marksNotAsked" :entries="[{label: t('membersList.notAsked'), swatch: '', hatched: true}]"/>
 </template>

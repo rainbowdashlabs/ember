@@ -19,6 +19,8 @@ import {useLinkedTab} from './useLinkedTab'
 interface Tab {
   key: string
   label: string
+  /** A figure shown beside the label, such as how many entries the tab holds. */
+  count?: string
 }
 
 const modelValue = defineModel<string>({required: true})
@@ -96,6 +98,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
           @keydown="onKeydown($event, index)"
       >
         {{ tab.label }}
+        <span v-if="tab.count" class="ml-1 text-xs font-normal text-(--text-muted)" data-testid="tab-count">{{ tab.count }}</span>
       </BareButton>
     </div>
   </div>

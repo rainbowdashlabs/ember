@@ -47998,6 +47998,27 @@
         }
       }
     },
+    "/api/v1/member-table/export/columns" : {
+      "get" : {
+        "summary" : "List the columns this reader may export, none where they may not export at all",
+        "tags" : [ "Member Table" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MemberTableHeader"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/member-table/presets" : {
       "get" : {
         "summary" : "List the saved column selections of the station",
@@ -48158,6 +48179,118 @@
           },
           "400" : {
             "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImportRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/import-update" : {
+      "post" : {
+        "summary" : "Import values into existing members",
+        "tags" : [ "Member Import" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UpdateImportResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImportRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/import-update/fields" : {
+      "get" : {
+        "summary" : "What an import of values may write for the caller",
+        "tags" : [ "Member Import" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UpdateFields"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/import-update/preview" : {
+      "post" : {
+        "summary" : "Preview an import of values into existing members",
+        "tags" : [ "Member Import" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PreviewResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -69130,6 +69263,43 @@
         }
       }
     },
+    "/api/v1/util/spreadsheet/sheets" : {
+      "post" : {
+        "summary" : "Read every sheet of a spreadsheet as CSV",
+        "tags" : [ "Utilities" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SpreadsheetResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "string"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/waiting-lists" : {
       "post" : {
         "summary" : "Create waiting list",
@@ -81863,6 +82033,16 @@
           },
           "to" : {
             "type" : "string"
+          },
+          "audience" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RestrictionAudience"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "openToAll" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },
@@ -91699,6 +91879,15 @@
           },
           "dateFormat" : {
             "type" : [ "string", "null" ]
+          },
+          "rows" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/RowChoice"
+            }
+          },
+          "overwrite" : {
+            "type" : [ "boolean", "null" ]
           }
         }
       },
@@ -91706,6 +91895,18 @@
         "type" : "object",
         "properties" : {
           "membersCreated" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "membersUpdated" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "membersInvited" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rowsSkipped" : {
             "type" : "integer",
             "format" : "int32"
           },
@@ -91732,7 +91933,7 @@
             }
           }
         },
-        "required" : [ "membersCreated", "managersCreated", "managersLinked", "groupsAssigned", "profileFieldsSet", "warnings" ]
+        "required" : [ "membersCreated", "membersUpdated", "membersInvited", "rowsSkipped", "managersCreated", "managersLinked", "groupsAssigned", "profileFieldsSet", "warnings" ]
       },
       "ImportStartResponse" : {
         "type" : "object",
@@ -94400,6 +94601,28 @@
             "type" : "boolean"
           }
         }
+      },
+      "KnownPerson" : {
+        "type" : "object",
+        "properties" : {
+          "accountUid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "because" : {
+            "$ref" : "#/components/schemas/FindableBecause"
+          },
+          "through" : {
+            "type" : [ "string", "null" ]
+          },
+          "askable" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "accountUid", "name", "because", "through", "askable" ]
       },
       "LabelMode" : {
         "type" : "string",
@@ -97328,6 +97551,38 @@
         },
         "required" : [ "id", "pictureKey" ]
       },
+      "MatchedMember" : {
+        "type" : "object",
+        "properties" : {
+          "uid" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "former" : {
+            "type" : "boolean"
+          },
+          "joinDate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "answers" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "uid", "name", "email", "former", "joinDate", "answers" ]
+      },
       "MediaFileMetaRequest" : {
         "type" : "object",
         "properties" : {
@@ -98042,9 +98297,16 @@
           },
           "ignored" : {
             "type" : "boolean"
+          },
+          "match" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RowMatch"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "firstName", "lastName", "email", "group", "joinDate", "profileFields", "contacts", "row", "ignored" ]
+        "required" : [ "firstName", "lastName", "email", "group", "joinDate", "profileFields", "contacts", "row", "ignored", "match" ]
       },
       "MemberProfile" : {
         "type" : "object",
@@ -110255,6 +110517,78 @@
         },
         "required" : [ "intake" ]
       },
+      "RowAction" : {
+        "type" : "string",
+        "enum" : [ "CREATE", "UPDATE", "ASK_KNOWN", "SKIP" ]
+      },
+      "RowChoice" : {
+        "type" : "object",
+        "properties" : {
+          "row" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "action" : {
+            "$ref" : "#/components/schemas/RowAction"
+          },
+          "member" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "account" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        }
+      },
+      "RowMatch" : {
+        "type" : "object",
+        "properties" : {
+          "state" : {
+            "$ref" : "#/components/schemas/RowState"
+          },
+          "action" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RowAction"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RowAction"
+            }
+          },
+          "candidates" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MatchedMember"
+            }
+          },
+          "byAddress" : {
+            "type" : "boolean"
+          },
+          "sameMemberRows" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "known" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/KnownPerson"
+            }
+          }
+        },
+        "required" : [ "state", "action", "actions", "candidates", "byAddress", "sameMemberRows", "known" ]
+      },
+      "RowState" : {
+        "type" : "string",
+        "enum" : [ "NEW", "NEW_ACCOUNT_ASKED", "KNOWN", "KNOWN_NOT_ASKABLE", "PRESENT", "MAYBE_SAME", "POSSIBLE", "FORMER" ]
+      },
       "RuleField" : {
         "type" : "object",
         "properties" : {
@@ -113656,6 +113990,18 @@
         },
         "required" : [ "letter", "file", "term", "itemId" ]
       },
+      "SheetResponse" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "csv" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "csv" ]
+      },
       "SheetTrueFalse" : {
         "type" : "object",
         "properties" : {
@@ -114477,6 +114823,18 @@
             "format" : "int32"
           }
         }
+      },
+      "SpreadsheetResponse" : {
+        "type" : "object",
+        "properties" : {
+          "sheets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SheetResponse"
+            }
+          }
+        },
+        "required" : [ "sheets" ]
       },
       "StagedCatalog" : {
         "type" : "object",
@@ -116758,6 +117116,18 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "membersUpdated" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "membersInvited" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rowsSkipped" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "groupsAssigned" : {
             "type" : "integer",
             "format" : "int32"
@@ -116773,7 +117143,7 @@
             }
           }
         },
-        "required" : [ "membersCreated", "groupsAssigned", "profileFieldsSet", "warnings" ]
+        "required" : [ "membersCreated", "membersUpdated", "membersInvited", "rowsSkipped", "groupsAssigned", "profileFieldsSet", "warnings" ]
       },
       "TemplateDetail" : {
         "type" : "object",
@@ -118556,6 +118926,50 @@
             "type" : "string"
           }
         }
+      },
+      "UpdateFields" : {
+        "type" : "object",
+        "properties" : {
+          "editsMembers" : {
+            "type" : "boolean"
+          },
+          "fieldIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        },
+        "required" : [ "editsMembers", "fieldIds" ]
+      },
+      "UpdateImportResult" : {
+        "type" : "object",
+        "properties" : {
+          "membersUpdated" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rowsSkipped" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "groupsAssigned" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "profileFieldsSet" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "warnings" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "membersUpdated", "rowsSkipped", "groupsAssigned", "profileFieldsSet", "warnings" ]
       },
       "UpdateKbCommentRequest" : {
         "type" : "object",

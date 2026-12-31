@@ -78,4 +78,9 @@ export default {
     'SY-057': 'Das Tageslimit einer Organisation ist mindestens eine Mail, es wurde nichts geändert',
     'SY-058': 'Der Anteil der Organisationen ist ein Prozentwert von 0 bis 100, es wurde nichts gespeichert',
     'SY-059': 'Über diesen Zeitraum werden die Statistiken nicht gezeigt',
+    'SY-060': UPLOAD_WITHOUT_FILE,
+    'SY-061': 'Gelesen werden nur Tabellen als xlsx, xls oder ods, die Datei wurde nicht gelesen',
+    'SY-062': 'Die Tabelle ist größer als 10 MB und wurde nicht gelesen',
+    'SY-063': 'Die Tabelle ließ sich nicht lesen, oder kein Blatt enthält eine gefüllte Zelle',
+    'SY-064': 'Die Tabelle enthält mehr Zellen, als auf einmal gelesen werden, und wurde nicht gelesen',
 }

@@ -123,6 +123,7 @@ import dev.chojo.ember.feature.events.service.EventRegistrationService;
 import dev.chojo.ember.feature.events.service.EventReminderService;
 import dev.chojo.ember.feature.events.service.EventRestrictionService;
 import dev.chojo.ember.feature.events.service.EventRunners;
+import dev.chojo.ember.feature.events.service.EventSearch;
 import dev.chojo.ember.feature.events.service.OccurrenceCalendar;
 import dev.chojo.ember.feature.events.service.PartnerPlacesService;
 import dev.chojo.ember.feature.events.service.QueuePlacement;
@@ -1415,7 +1416,11 @@ public abstract class RepositoryTestBase {
                 new EventCancellationService(eventRepo, eventDateCancellationRepo, calendar, release, eventBus);
         return new EventServices(
                 crudService,
-                new EventOccurrenceService(crudService, calendar, new EventGroupRepository()),
+                new EventOccurrenceService(
+                        crudService,
+                        calendar,
+                        new EventGroupRepository(),
+                        new EventSearch(eventFieldRepo, stationMemberRepo)),
                 new EventCategoryService(eventCategoryRepo, restrictionService),
                 breakService,
                 new EventRestrictionService(eventRepo, restrictionService),

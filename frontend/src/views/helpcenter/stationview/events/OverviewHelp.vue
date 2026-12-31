@@ -28,6 +28,11 @@ const {t} = useI18n()
       <p>{{ t('helpCenter.eventsOverview.filterText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.eventsOverview.exportTitle')">
+      <p>{{ t('helpCenter.eventsOverview.exportText') }}</p>
+      <p>{{ t('helpCenter.eventsOverview.exportAudienceText') }}</p>
+    </HelpSection>
+
     <HelpSection :title="t('helpCenter.eventsOverview.eventGroupsTitle')">
       <p>{{ t('helpCenter.eventsOverview.eventGroupsText') }}</p>
     </HelpSection>

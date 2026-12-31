@@ -41,6 +41,7 @@ import dev.chojo.ember.feature.members.service.StationMemberService;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.station.entity.StationModule;
 import dev.chojo.ember.util.CsvWriter;
+import dev.chojo.ember.util.ExportedDocument;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.openapi.HttpMethod;
@@ -1180,7 +1181,7 @@ public class AttendanceRoutes implements Routes {
         if (csv.isEmpty()) {
             throw AttendanceRefusal.ATTENDANCE_REPORT_TABLE_EMPTY.raise();
         }
-        ctx.contentType("text/csv");
+        ctx.contentType(ExportedDocument.CSV_TYPE);
         ctx.header("Content-Disposition", csv.get().contentDisposition());
         ctx.result(csv.get().bytes());
     }

@@ -48,6 +48,7 @@ class GlobalRateLimiterTest {
     private static final String PLAIN = "/api/v1/station/members";
     private static final String AI = "/api/v1/station/ai/quiz";
     private static final String SEAL_CHECK = "/api/v1/public/signing/verify";
+    private static final String SPREADSHEET = "/api/v1/util/spreadsheet/sheets";
 
     @Test
     void allowsBurstThenThrottles() {
@@ -97,6 +98,24 @@ class GlobalRateLimiterTest {
 
         clock.advance(Duration.ofSeconds(10));
         assertTrue(limiter.check("8.8.8.8", SEAL_CHECK).isEmpty(), "and refill at their own pace");
+    }
+
+    /** Reading a spreadsheet starts LibreOffice, which every conversion of the server waits for. */
+    @Test
+    void readingSpreadsheetsHasASmallBurstOfItsOwn() {
+        var clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
+        var limiter = new GlobalRateLimiter(clock);
+
+        for (int i = 0; i < GlobalRateLimiter.SPREADSHEET_BURST; i++) {
+            assertTrue(limiter.check("7.7.7.7", SPREADSHEET).isEmpty());
+        }
+        assertFalse(limiter.check("7.7.7.7", SPREADSHEET).isEmpty());
+        assertTrue(limiter.check("7.7.7.7", SEAL_CHECK).isEmpty(), "the reads take nothing from the seal checks");
+        assertTrue(GlobalRateLimiter.isSpreadsheetRead(SPREADSHEET));
+        assertFalse(GlobalRateLimiter.isSpreadsheetRead("/api/v1/util/csv/parse"));
+
+        clock.advance(Duration.ofSeconds(10));
+        assertTrue(limiter.check("7.7.7.7", SPREADSHEET).isEmpty(), "and refill at their own pace");
     }
 
     @Test

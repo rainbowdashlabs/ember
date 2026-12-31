@@ -361,6 +361,8 @@ public class MemberTableService {
      */
     private enum Builtin {
         NAME("name", "Name", MemberTableCellType.TEXT, true),
+        FIRST_NAME("firstName", "Vorname", MemberTableCellType.TEXT, true),
+        LAST_NAME("lastName", "Nachname", MemberTableCellType.TEXT, true),
         MEMBER_TYPE("memberType", "Benutzertyp", MemberTableCellType.ENUM, true),
         GROUPS("groups", "Gruppen", MemberTableCellType.TEXT, false),
         TAGS("tags", "Tags", MemberTableCellType.TEXT, false),
@@ -404,6 +406,8 @@ public class MemberTableService {
                 if (!builtin.key.equals(key)) continue;
                 return switch (builtin) {
                     case NAME -> member.name() == null ? "" : member.name();
+                    case FIRST_NAME -> member.firstName();
+                    case LAST_NAME -> member.lastName();
                     case MEMBER_TYPE ->
                         member.userType() == null ? "" : member.userType().name();
                     case GROUPS ->

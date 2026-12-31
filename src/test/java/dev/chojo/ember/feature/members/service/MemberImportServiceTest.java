@@ -6,15 +6,20 @@
 package dev.chojo.ember.feature.members.service;
 
 import dev.chojo.ember.api.auth.StationUserType;
+import dev.chojo.ember.api.refusal.RefusalResponse;
+import dev.chojo.ember.api.refusal.SystemRefusal;
 import dev.chojo.ember.event.DomainEventBus;
 import dev.chojo.ember.feature.account.service.AuthService;
 import dev.chojo.ember.feature.account.service.SetupMail;
 import dev.chojo.ember.feature.accountlink.repository.AccountLinkRepository;
 import dev.chojo.ember.feature.accountlink.service.TestAccountLinks;
+import dev.chojo.ember.feature.members.entity.ProfileAuthor;
 import dev.chojo.ember.feature.members.entity.ProfileFieldConfig;
 import dev.chojo.ember.feature.members.entity.ProfileFieldScope;
+import dev.chojo.ember.feature.members.entity.ProfileWriter;
 import dev.chojo.ember.feature.members.entity.RuleNode;
 import dev.chojo.ember.feature.members.entity.RuleOwner;
+import dev.chojo.ember.feature.members.repository.InviteCandidateRepository;
 import dev.chojo.ember.feature.members.service.MemberImportService.ColumnMapping;
 import dev.chojo.ember.feature.question.FieldType;
 import dev.chojo.ember.feature.question.FieldTypes;
@@ -28,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -63,7 +69,12 @@ class MemberImportServiceTest extends RepositoryTestBase {
     private static MemberImportService.ImportResult importMembers(
             int stationId, String csv, String separator, List<ColumnMapping> mappings, List<Integer> ignored) {
         return service.importMembers(
-                stationId, csv, separator, WrittenDay.Format.AUTO, mappings, ignored, SetupMail.SEND_NOW);
+                stationId, csv, separator, WrittenDay.Format.AUTO, mappings, ignored, options(SetupMail.SEND_NOW));
+    }
+
+    private static MemberImportService.ImportOptions options(SetupMail setupMail) {
+        return new MemberImportService.ImportOptions(
+                List.of(), false, setupMail, ProfileAuthor.unknown(), ProfileWriter.station(true, Set.of()));
     }
 
     @BeforeAll
@@ -78,6 +89,9 @@ class MemberImportServiceTest extends RepositoryTestBase {
                 TestAccountLinks.inviteService(
                         accountRepo, stationRepo, stationMemberRepo, newGroupMemberships(), authService),
                 new AccountLinkRepository(),
+                profileFieldService,
+                new InviteCandidateService(
+                        new InviteCandidateRepository(), new InviteCandidateRateLimiter(Clock.systemUTC())),
                 new DomainEventBus(Set.of()));
         station = stationRepo.create("ImportStation");
     }
@@ -119,6 +133,29 @@ class MemberImportServiceTest extends RepositoryTestBase {
         int accountId = stationMemberRepo.findById(onlyMember()).orElseThrow().accountId();
         assertTrue(accountRepo.findCredential(accountId).isEmpty(), "the import must not set a password nobody knows");
         verify(authService).sendPasswordSetup(accountId);
+    }
+
+    /**
+     * A sheet of a spreadsheet quotes every cell that holds the separator, and a list typed by hand may
+     * break a line inside a quoted cell. Both are one cell, not the start of the next one.
+     */
+    @Test
+    void aQuotedCellHoldingTheSeparatorOrALineBreakStaysOneCell() {
+        var parsed = service.parseCsv(
+                "Vorname;Name;Notiz\r\nHans;\"Müller; geb. Schulz\";\"erste\nzweite\"\r\nErika\r\n;;\r\n", ";");
+
+        assertEquals(List.of("Vorname", "Name", "Notiz"), parsed.headers());
+        assertEquals(
+                List.of(List.of("Hans", "Müller; geb. Schulz", "erste\nzweite"), List.of("Erika", "", "")),
+                parsed.rows());
+    }
+
+    @Test
+    void aQuoteThatNeverClosesIsRefused() {
+        assertEquals(
+                SystemRefusal.CSV_NOT_READ,
+                assertThrows(RefusalResponse.class, () -> service.parseCsv("Vorname\n\"Hans\n", ";"))
+                        .refusal());
     }
 
     /**
@@ -185,7 +222,7 @@ class MemberImportServiceTest extends RepositoryTestBase {
                 WrittenDay.Format.AUTO,
                 List.of(map("Vorname", "firstName"), map("Name", "lastName"), map("Mail", "email")),
                 List.of(),
-                SetupMail.LATER);
+                options(SetupMail.LATER));
 
         assertEquals(1, result.membersCreated());
         int accountId = stationMemberRepo.findById(onlyMember()).orElseThrow().accountId();
@@ -212,7 +249,7 @@ class MemberImportServiceTest extends RepositoryTestBase {
                         map("EName", "manager:1:lastName"),
                         map("EMail", "manager:1:email")),
                 List.of(),
-                SetupMail.LATER);
+                options(SetupMail.LATER));
 
         verify(authService, never()).sendPasswordSetup(anyInt());
     }
@@ -262,7 +299,7 @@ class MemberImportServiceTest extends RepositoryTestBase {
                         map("Eintritt", "joinDate"),
                         map("Geburtstag", "field:" + birthday)),
                 List.of(),
-                SetupMail.SEND_NOW);
+                options(SetupMail.SEND_NOW));
 
         int member = onlyMember();
         assertEquals(
@@ -444,7 +481,7 @@ class MemberImportServiceTest extends RepositoryTestBase {
         assertEquals("\"Maxi\"", storedValue(member, nickname));
     }
 
-    /** The same list read twice leaves one of each, matched on the address. */
+    /** The same list read twice leaves one of each, matched on the address, and updates them the second time. */
     @Test
     void aSecondReadingRecognisesPeopleByTheirAddress() {
         String csv = "Vorname;Name;Email\nMax;Müller;max@example.com\n";
@@ -454,8 +491,8 @@ class MemberImportServiceTest extends RepositoryTestBase {
         var again = importMembers(station.id(), csv, ";", mappings, List.of());
 
         assertEquals(0, again.membersCreated(), "nobody new the second time");
+        assertEquals(1, again.membersUpdated(), "the member already here is updated");
         assertEquals(1, stationMemberRepo.findByStation(station.id()).size());
-        assertFalse(again.warnings().isEmpty(), "and it says who was passed over");
     }
 
     /**
@@ -650,7 +687,7 @@ class MemberImportServiceTest extends RepositoryTestBase {
         String csv = "Vorname;Name\nMax;Müller\nLena;Fischer\n";
         var mappings = List.of(map("Vorname", "firstName"), map("Name", "lastName"));
 
-        var preview = service.preview(station.id(), csv, ";", WrittenDay.Format.AUTO, mappings, List.of(1));
+        var preview = service.preview(station.id(), csv, ";", WrittenDay.Format.AUTO, mappings, List.of(1), null);
 
         assertEquals(2, preview.members().size(), "both are shown, one of them struck out");
         assertEquals(0, preview.members().getFirst().row());

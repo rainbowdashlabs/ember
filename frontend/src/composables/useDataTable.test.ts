@@ -6,8 +6,9 @@
 import {mount} from '@vue/test-utils'
 import {defineComponent, nextTick, ref} from 'vue'
 import {beforeEach, describe, expect, it} from 'vitest'
+import {clearNuxtState} from '#app'
 import {ColumnTypes, type TableColumn} from '@/components/table/tableColumn'
-import {emptyTableState, useDataTable, type DataTableApi} from './useDataTable'
+import {countMatching, emptyTableState, useColumnChoices, useDataTable, type DataTableApi} from './useDataTable'
 
 interface Person {
     id: number
@@ -47,6 +48,22 @@ function tableOf(id = 'people', state = ref(emptyTableState())): DataTableApi<Pe
     }))
     return api as unknown as DataTableApi<Person>
 }
+
+/** Reads the column choices of a table off screen, from within a component as a screen does. */
+function choicesOf(id: string) {
+    let read: ReturnType<typeof useColumnChoices> | null = null
+    mount(defineComponent({
+        setup() {
+            read = useColumnChoices()
+            return () => null
+        },
+    }))
+    return (read as unknown as ReturnType<typeof useColumnChoices>)(id)
+}
+
+beforeEach(() => {
+    clearNuxtState('useDataTable.columnChoices')
+})
 
 function names(table: DataTableApi<Person>): string[] {
     return table.rows.map(row => row.name)
@@ -165,6 +182,7 @@ describe('useDataTable', () => {
 
     it('remembers chosen columns for the next visit', () => {
         tableOf('remembered').setColumnsVisible(['groups'], true)
+        clearNuxtState('useDataTable.columnChoices')
 
         expect(tableOf('remembered').visibleColumns.map(column => column.key)).toContain('groups')
         expect(tableOf('elsewhere').visibleColumns.map(column => column.key)).not.toContain('groups')
@@ -183,6 +201,14 @@ describe('useDataTable', () => {
         tableOf('declined').setColumnsVisible(['groups'], true)
 
         expect(localStorage.getItem('table_columns')).toBeNull()
+    })
+
+    it('hands a choice made without storing to a count of the same table elsewhere', () => {
+        localStorage.setItem('storage_scopes', 'FUNCTIONAL')
+        tableOf('unstored').setColumnsVisible(['groups'], true)
+
+        expect(choicesOf('unstored')).toEqual({groups: true})
+        expect(choicesOf('other')).toEqual({})
     })
 
     it('follows the state it is handed, such as another tab', async () => {
@@ -258,5 +284,38 @@ describe('useDataTable', () => {
             expect(table.standingFilters.get('born')?.includeEmpty).toBe(true)
             expect([...table.standingFilters.get('shoe')?.selected ?? []]).toEqual(['min:40'])
         })
+    })
+})
+
+describe('countMatching', () => {
+    const yesNo = {yes: 'Ja', no: 'Nein'}
+
+    it('counts what the search and the filters let through, as the table shows it', () => {
+        localStorage.clear()
+        const state = emptyTableState()
+        state.search = 'a'
+        state.filters.set('role', new Set(['MEMBER']))
+        const table = tableOf('people', ref(state))
+
+        const counted = countMatching({rows: PEOPLE, columns: COLUMNS, state, choices: {}}, yesNo)
+
+        expect(counted).toEqual({passing: table.rows.length, filtered: true})
+        expect(counted.passing).toBe(1)
+    })
+
+    it('leaves out a filter on a column the reader hid, and then holds nothing back', () => {
+        const state = emptyTableState()
+        state.filters.set('groups', new Set(['Chor']))
+
+        expect(countMatching({rows: PEOPLE, columns: COLUMNS, state, choices: {}}, yesNo))
+            .toEqual({passing: 3, filtered: false})
+    })
+
+    it('counts a filter on a column the reader chose to show', () => {
+        const state = emptyTableState()
+        state.filters.set('groups', new Set(['Chor']))
+
+        expect(countMatching({rows: PEOPLE, columns: COLUMNS, state, choices: {groups: true}}, yesNo))
+            .toEqual({passing: 1, filtered: true})
     })
 })

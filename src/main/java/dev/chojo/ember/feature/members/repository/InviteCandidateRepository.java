@@ -10,6 +10,7 @@ import dev.chojo.ember.feature.members.entity.InviteCandidate;
 import dev.chojo.ember.util.sql.SqlSupport;
 import jakarta.inject.Singleton;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -36,10 +37,12 @@ import static de.chojo.sadu.queries.converter.StandardValueConverter.UUID_STRING
 @Singleton
 public class InviteCandidateRepository {
     /** The letters folded away, each to the letter at its place in {@link #FOLDED_TO}. */
-    static final String FOLDED_FROM = "äöüéèêëáàâãåóòôõíìîïúùûñçýÄÖÜÉÈÊËÁÀÂÃÅÓÒÔÕÍÌÎÏÚÙÛÑÇÝ";
+    static final String FOLDED_FROM =
+            "äöüéèêëáàâãåóòôõíìîïúùûñçýčšžřěćńłďťňůőűśźżąęŕĺľÄÖÜÉÈÊËÁÀÂÃÅÓÒÔÕÍÌÎÏÚÙÛÑÇÝČŠŽŘĚĆŃŁĎŤŇŮŐŰŚŹŻĄĘŔĹĽ";
 
     /** What each letter of {@link #FOLDED_FROM} is folded to. */
-    static final String FOLDED_TO = "aoueeeeaaaaaooooiiiiuuuncyaoueeeeaaaaaooooiiiiuuuncy";
+    static final String FOLDED_TO =
+            "aoueeeeaaaaaooooiiiiuuuncycszrecnldtnuouszzaerllaoueeeeaaaaaooooiiiiuuuncycszrecnldtnuouszzaerll";
 
     private static final String FOLDED_NAME =
             "replace(lower(translate(a.full_name, '%s', '%s')), 'ß', 'ss')".formatted(FOLDED_FROM, FOLDED_TO);
@@ -111,6 +114,15 @@ public class InviteCandidateRepository {
     private static final String BY_UID = TEMPLATE.formatted("a.uid = :uid::UUID");
 
     /**
+     * The name folded as {@code MemberNameMatcher} folds the words of a list: on top of {@link #FOLDED_NAME}, the
+     * spelling of an umlaut with an e reads as its bare letter.
+     */
+    private static final String MATCHER_FOLDED_NAME =
+            "replace(replace(replace(%s, 'ae', 'a'), 'oe', 'o'), 'ue', 'u')".formatted(FOLDED_NAME);
+
+    private static final String BY_ANY_WORD = TEMPLATE.formatted(MATCHER_FOLDED_NAME + " ~ ANY (:patterns)");
+
+    /**
      * The accounts the manager may find whose name holds every word of the search.
      *
      * @param callerAccountId the manager's account
@@ -123,6 +135,33 @@ public class InviteCandidateRepository {
         if (words.isEmpty()) return List.of();
         var patterns = words.stream().map(InviteCandidateRepository::containing).toList();
         return query(BY_NAME)
+                .single(call().bind("caller", callerAccountId)
+                        .bind("station", stationId)
+                        .bind("patterns", patterns, PostgreSqlTypes.VARCHAR)
+                        .bind("limit", limit))
+                .map(InviteCandidate.map())
+                .all();
+    }
+
+    /**
+     * The accounts the manager may find whose name holds any of the given words as a whole word, for a list of names
+     * to be matched against them by whole name afterwards.
+     *
+     * <p>The words come already folded the way {@code MemberNameMatcher} folds them, which the query folds the names
+     * to as well; a word only narrows the accounts down, and which of them carries a name of the list is decided by
+     * the caller.
+     *
+     * @param callerAccountId the manager's account
+     * @param stationId       the station the manager invites into
+     * @param words           the folded words, each non-blank
+     * @param limit           the most accounts to return
+     * @return the accounts, by last and first name
+     */
+    public List<InviteCandidate> findHoldingAnyWord(
+            int callerAccountId, int stationId, Collection<String> words, int limit) {
+        if (words.isEmpty()) return List.of();
+        var patterns = words.stream().map(InviteCandidateRepository::wholeWord).toList();
+        return query(BY_ANY_WORD)
                 .single(call().bind("caller", callerAccountId)
                         .bind("station", stationId)
                         .bind("patterns", patterns, PostgreSqlTypes.VARCHAR)
@@ -163,6 +202,16 @@ public class InviteCandidateRepository {
             else folded.append(at < 0 ? Character.toLowerCase(letter) : FOLDED_TO.charAt(at));
         }
         return folded.toString();
+    }
+
+    /**
+     * A pattern that finds the word only where it stands whole in the name, never as a part of a longer word. A word
+     * the matcher folded holds letters and digits only, none of which a pattern reads as more than itself; anything
+     * else is dropped all the same, so no caller can widen the pattern.
+     */
+    private static String wholeWord(String word) {
+        String plain = word.replaceAll("[^\\p{L}\\p{N}]", "");
+        return "(^|[^a-z0-9])" + plain + "($|[^a-z0-9])";
     }
 
     private static String containing(String word) {

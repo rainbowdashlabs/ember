@@ -88,6 +88,32 @@ public class InviteCandidateRateLimiter {
      * @return empty when it is admitted, or the seconds until the next one would be
      */
     public Optional<Long> tryInvite(int stationId, int accountId) {
-        return perInvitation.tryAcquire("invite:" + stationId + ":" + accountId);
+        return perInvitation.tryAcquire(invitation(stationId, accountId));
+    }
+
+    /**
+     * Whether the station may invite the account by name now, without counting it as an invitation.
+     *
+     * @param stationId the inviting station
+     * @param accountId the account
+     * @return {@code true} where {@link #tryInvite} would admit it now
+     */
+    public boolean mayInvite(int stationId, int accountId) {
+        return invitationWait(stationId, accountId).isEmpty();
+    }
+
+    /**
+     * How long the station waits before it may invite the account by name again, without counting an invitation.
+     *
+     * @param stationId the inviting station
+     * @param accountId the account
+     * @return empty where {@link #tryInvite} would admit it now, or the seconds until it would
+     */
+    public Optional<Long> invitationWait(int stationId, int accountId) {
+        return perInvitation.waitFor(invitation(stationId, accountId));
+    }
+
+    private static String invitation(int stationId, int accountId) {
+        return "invite:" + stationId + ":" + accountId;
     }
 }

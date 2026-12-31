@@ -9,13 +9,14 @@ import client from '@/api/client'
 import {memberGroups as memberGroupsApi, profileFields as profileFieldsApi} from '@/api'
 import {parseFieldConfig} from '@/api/profileFields'
 import {valueFields} from '@/components/profilefields/fieldLayout'
-import {FieldType, type MemberGroup, type ProfileField} from '@/api/generated/schema'
+import {FieldType, type MemberGroup, type ProfileField, type RowAction} from '@/api/generated/schema'
 import {useSession} from '@/composables/useSession'
 import {useCsvImport, type ParsedCsv} from '@/composables/useCsvImport'
 import {useFieldAudiences} from '@/composables/useFieldAudiences'
 import {fieldTypeLabel, isChoiceType} from '@/api/fieldTypes'
 import type {CsvDateFormat} from '@/util/csvDate'
-import {createColumnMapping, SKIP_TARGET, type ColumnMapping, type PreviewResult} from './memberImport'
+import {createColumnMapping, MATCH_NAME_TARGET, SKIP_TARGET, type ColumnMapping, type PreviewResult, type UpdateFields} from './memberImport'
+import {choicesOf, keepFitting, openRows, settleOpen, type RowDraft, type RowDrafts} from './rowChoices'
 
 /** One answer a target allows: what is stored, and what the reader picks it by. */
 export interface TargetValue {
@@ -34,6 +35,11 @@ export interface MemberCsvImportOptions {
     primaryGroup: () => string
     /** Number of contact persons offered as mapping targets. Zero for flows without contacts. */
     managerCount?: Ref<number>
+    /**
+     * What an import of values may write for the reader. Given, the import creates nobody: it offers the name to match,
+     * the fields the reader writes and, for whoever edits members, the join date and the group, and nothing else.
+     */
+    values?: Ref<UpdateFields | null>
 }
 
 /**
@@ -73,6 +79,32 @@ export function useMemberCsvImport<TResult>(options: MemberCsvImportOptions) {
      */
     const dateFormat = ref<CsvDateFormat>('auto')
 
+    /**
+     * What the importer picked for each row the preview could not decide on its own, or decided otherwise than
+     * the preview would have, by the row's place in the file.
+     */
+    const drafts = ref<RowDrafts>({})
+
+    /**
+     * Whether an update writes over answers a member already has. Off, it only fills what is empty, so a list
+     * read in again never undoes what was put right on the member's own page since.
+     */
+    const overwrite = ref(false)
+
+    /** The preview the drafts belong to, as the server returned it last. */
+    const shown = ref<PreviewResult | null>(null)
+
+    function decide(row: number, draft: RowDraft) {
+        drafts.value = {...drafts.value, [row]: draft}
+    }
+
+    function settleOpenRows(action: RowAction) {
+        if (!shown.value) return
+        drafts.value = settleOpen(shown.value.members, drafts.value, action)
+    }
+
+    const waiting = computed(() => shown.value ? openRows(shown.value.members, drafts.value) : [])
+
     async function toggleRow(row: number) {
         ignoredRows.value = ignoredRows.value.includes(row)
             ? ignoredRows.value.filter(candidate => candidate !== row)
@@ -88,12 +120,16 @@ export function useMemberCsvImport<TResult>(options: MemberCsvImportOptions) {
                 audiences.load(),
             ])
             fields.value = loadedFields
+            drafts.value = {}
+            shown.value = null
             return parsed.data
         },
         createMapping: headers => headers.map((header, index) => createColumnMapping(header, guessTarget(header), index)),
         loadPreview: async ({text, separator, mapping}) => {
             const response = await client.post<PreviewResult>(options.previewPath,
                 {csv: text, separator, dateFormat: dateFormat.value, mappings: mapping, ignoredRows: ignoredRows.value})
+            drafts.value = keepFitting(response.data.members, drafts.value)
+            shown.value = response.data
             return response.data
         },
         commit: async ({text, separator, mapping}) => {
@@ -103,7 +139,9 @@ export function useMemberCsvImport<TResult>(options: MemberCsvImportOptions) {
                 dateFormat: dateFormat.value,
                 mappings: mapping,
                 ignoredRows: ignoredRows.value,
-                sendSetupMail: sendSetupMail.value,
+                sendSetupMail: options.values ? false : sendSetupMail.value,
+                rows: shown.value ? choicesOf(shown.value.members, drafts.value) : [],
+                overwrite: overwrite.value,
             })
             return response.data
         },
@@ -122,8 +160,31 @@ export function useMemberCsvImport<TResult>(options: MemberCsvImportOptions) {
             : t('memberImport.scopeOther')
     }
 
+    /** The fields the import offers as targets: every field, or in an import of values those the reader writes. */
+    const offeredFields = computed(() => {
+        const all = valueFields(fields.value)
+        if (!options.values) return all
+        const writable = new Set(options.values.value?.fieldIds ?? [])
+        return all.filter(field => writable.has(field.id))
+    })
+
+    function valueTargets(group: string): {value: string; label: string; group?: string}[] {
+        const result: {value: string; label: string; group?: string}[] = [
+            {value: SKIP_TARGET, label: t('memberImport.targetSkip')},
+            {value: MATCH_NAME_TARGET, label: t('memberImport.targetMatchName'), group},
+            {value: 'firstName', label: t('memberImport.targetFirstName'), group},
+            {value: 'lastName', label: t('memberImport.targetLastName'), group},
+        ]
+        if (options.values?.value?.editsMembers) {
+            result.push({value: 'joinDate', label: t('memberImport.targetJoinDate'), group})
+            result.push({value: 'group', label: t('memberImport.targetGroup'), group})
+        }
+        return result
+    }
+
     const targetOptions = computed(() => {
         const group = options.primaryGroup()
+        if (options.values) return [...valueTargets(group), ...fieldTargets()]
         const result: {value: string; label: string; group?: string}[] = [
             {value: SKIP_TARGET, label: t('memberImport.targetSkip')},
             {value: 'firstName', label: t('memberImport.targetFirstName'), group},
@@ -139,17 +200,27 @@ export function useMemberCsvImport<TResult>(options: MemberCsvImportOptions) {
             result.push({value: `manager:${manager}:phone`, label: t('memberImport.managerPhone'), group: managerGroup})
             result.push({value: `manager:${manager}:email`, label: t('memberImport.managerEmail'), group: managerGroup})
         }
-        for (const field of valueFields(fields.value)) {
-            const kind = field.fieldType ? ` (${fieldTypeLabel(t, field.fieldType)})` : ''
-            result.push({value: `field:${field.id}`, label: `${field.name}${kind}`, group: scopeLabel(field)})
-        }
-        return result
+        return [...result, ...fieldTargets()]
     })
 
-    const fieldScopeGroups = computed(() => [...new Set(fields.value.map(scopeLabel))])
+    function fieldTargets(): {value: string; label: string; group?: string}[] {
+        return offeredFields.value.map(field => {
+            const kind = field.fieldType ? ` (${fieldTypeLabel(t, field.fieldType)})` : ''
+            return {value: `field:${field.id}`, label: `${field.name}${kind}`, group: scopeLabel(field)}
+        })
+    }
 
+    const fieldScopeGroups = computed(() => [...new Set(offeredFields.value.map(scopeLabel))])
+
+    /** The target a heading most likely means, among those this import offers. */
     function guessTarget(header: string): string {
+        const guessed = guessAnyTarget(header)
+        return targetOptions.value.some(option => option.value === guessed) ? guessed : SKIP_TARGET
+    }
+
+    function guessAnyTarget(header: string): string {
         const name = header.toLowerCase().trim()
+        if (options.values && ['name', 'mitglied', 'teilnehmer'].includes(name)) return MATCH_NAME_TARGET
         if (name === 'vorname' || name === 'first name' || name === 'firstname') return 'firstName'
         if (name === 'name' || name === 'nachname' || name === 'last name' || name === 'lastname') return 'lastName'
         if (name === 'email' || name === 'e-mail') return 'email'
@@ -164,7 +235,7 @@ export function useMemberCsvImport<TResult>(options: MemberCsvImportOptions) {
             const manager = parseInt(phoneDigit)
             if (manager >= 1 && manager <= managerCount.value) return `manager:${manager}:phone`
         }
-        const field = valueFields(fields.value).find(candidate => candidate.name?.toLowerCase() === name)
+        const field = offeredFields.value.find(candidate => candidate.name?.toLowerCase() === name)
         return field ? `field:${field.id}` : SKIP_TARGET
     }
 
@@ -245,5 +316,10 @@ export function useMemberCsvImport<TResult>(options: MemberCsvImportOptions) {
         fieldLabel,
         sendSetupMail,
         dateFormat,
+        drafts,
+        decide,
+        settleOpenRows,
+        waiting,
+        overwrite,
     }
 }

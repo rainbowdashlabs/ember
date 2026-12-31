@@ -3,6 +3,7 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
+import {splitCsvLine} from '@/util/csvLine'
 import type {BatchRow} from '@/api/generated/schema'
 import {columnDateReader, type CsvDateFormat} from '@/util/csvDate'
 import {draftProblems, draftToBatchRow, type DraftProblemReason, type DraftRow} from './draftRows'
@@ -74,10 +75,6 @@ const NAME_NAMES = ['name', 'terminname', 'event_name', 'titel', 'title', 'bezei
 
 const TIME = /^(\d{1,2})[:.](\d{2})(?::\d{2})?$/
 
-function unquoted(cell: string): string {
-    return cell.trim().replace(/^"|"$/g, '').trim()
-}
-
 /**
  * Reads the text of a file into its header and its lines.
  *
@@ -94,9 +91,9 @@ export function readCsvTable(text: string): CsvTable {
     if (!header) return {columns: [], lines: []}
     const separator = header.content.includes(';') ? ';' : ','
     return {
-        columns: header.content.split(separator).map(unquoted),
+        columns: splitCsvLine(header.content, separator).map(cell => cell.trim()),
         lines: rest
-            .map(entry => ({line: entry.line, cells: entry.content.split(separator).map(unquoted)}))
+            .map(entry => ({line: entry.line, cells: splitCsvLine(entry.content, separator).map(cell => cell.trim())}))
             .filter(entry => entry.cells.some(cell => cell)),
     }
 }
