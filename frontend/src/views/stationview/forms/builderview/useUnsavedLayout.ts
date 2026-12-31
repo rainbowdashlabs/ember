@@ -3,8 +3,8 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref} from 'vue'
-import {onBeforeRouteLeave, type RouteLocationRaw} from 'vue-router'
+import {computed, onBeforeUnmount, ref, shallowRef, watch, type Ref} from 'vue'
+import {useLeaveGuard} from '@/composables/useLeaveGuard'
 import {clearDraft, readDraft, saveDraft, type PageDraft as StoredDraft} from '@/util/pageDrafts'
 import {quietWriter} from '@/util/browserDrafts'
 import type {PageDraft} from './types'
@@ -24,9 +24,6 @@ import type {PageDraft} from './types'
 export function useUnsavedLayout(key: () => string, pages: Ref<PageDraft[]>) {
     const stored = ref('')
     const offered = shallowRef<StoredDraft<PageDraft[]> | null>(null)
-    const leaving = ref(false)
-    const askingToLeave = ref(false)
-    let pending: RouteLocationRaw | null = null
     const writer = quietWriter(() => {
         if (dirty.value) saveDraft(key(), pages.value)
         else clearDraft(key())
@@ -64,35 +61,9 @@ export function useUnsavedLayout(key: () => string, pages: Ref<PageDraft[]>) {
         if (stored.value) writer.schedule()
     })
 
-    onBeforeRouteLeave(to => {
-        if (!dirty.value || leaving.value) return true
-        pending = to
-        askingToLeave.value = true
-        return false
-    })
+    const {askingToLeave, leaveAnyway, allowLeaving} = useLeaveGuard(dirty)
 
-    /** Where the reader wanted to go before being asked, once they agreed to leave the changes behind. */
-    function leaveAnyway(): RouteLocationRaw | null {
-        leaving.value = true
-        askingToLeave.value = false
-        return pending
-    }
-
-    /** Lets the next navigation through without asking, which is what a finished save needs. */
-    function allowLeaving() {
-        leaving.value = true
-    }
-
-    function onBeforeUnload(event: BeforeUnloadEvent) {
-        if (!dirty.value) return
-        event.preventDefault()
-    }
-
-    onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
-    onBeforeUnmount(() => {
-        window.removeEventListener('beforeunload', onBeforeUnload)
-        writer.cancel()
-    })
+    onBeforeUnmount(() => writer.cancel())
 
     return {dirty, offered, askingToLeave, settle, restore, discard, leaveAnyway, allowLeaving}
 }

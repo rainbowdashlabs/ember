@@ -153,6 +153,16 @@ export function useMemberData(source: MemberDataSource = STATION_MEMBER_SOURCE) 
     return String(val)
   }
 
+  /** A stored answer as plain text, never worked out from another, empty where there is none. */
+  function storedAnswer(memberId: number, fieldId: number): string {
+    return memberValues.value.get(memberId)?.get(fieldId) ?? ''
+  }
+
+  /** Takes over an answer the server holds now, so the list shows it without reading everybody again. */
+  function keepAnswer(memberId: number, fieldId: number, answer: string) {
+    memberValues.value.get(memberId)?.set(fieldId, answer)
+  }
+
   function getMemberType(memberId: number): string | null {
     const member = members.value.find(m => m.id === memberId)
     return member?.userType ?? null
@@ -230,6 +240,8 @@ export function useMemberData(source: MemberDataSource = STATION_MEMBER_SOURCE) 
     overviewFields,
     getFieldValue,
     getFieldValueAsString,
+    storedAnswer,
+    keepAnswer,
     getMemberType,
     getMemberGroups,
     getMemberTags,

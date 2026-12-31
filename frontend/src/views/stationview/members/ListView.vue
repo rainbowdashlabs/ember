@@ -19,6 +19,7 @@ import { useSession } from '@/composables/useSession'
 import { useMemberListConfig, type MemberListPort } from './listview/useMemberListConfig'
 import { memberRules, memberTable, stationMembers } from '@/api'
 import BulkGenerateModal from '@/components/documents/bulk/BulkGenerateModal.vue'
+import { valueImportFields } from './importshared/memberImport'
 import ValueImportLink from './listview/ValueImportLink.vue'
 
 const { t } = useI18n()
@@ -33,6 +34,7 @@ const port: MemberListPort = {
   listsOnly,
   routes: {detail: 'members-detail', edit: 'members-edit'},
   exportable: memberTable.listExportColumns,
+  writableFields: valueImportFields,
   canEdit: computed(() => canEditMemberAccounts()),
   canGenerateDocuments: computed(() => hasPermission(StationPermission.DOCUMENT_EDIT_MEMBER)),
   exportFileName: 'mitglieder',
