@@ -12,6 +12,8 @@ import ExportModal from './ExportModal.vue'
 import MemberFilterBar from './FilterBar.vue'
 import MemberTable from './MemberTable.vue'
 import ValueEditBar from './ValueEditBar.vue'
+import ValueFieldList from './ValueFieldList.vue'
+import {useBreakpoint} from '@/composables/useBreakpoint'
 import type {MemberListConfig} from './useMemberListConfig'
 import type {RosterMember} from './useMemberData'
 
@@ -32,6 +34,7 @@ const emit = defineEmits<{
 }>()
 
 const c = props.config
+const {isMobile} = useBreakpoint()
 
 /** Why the edit mode is not offered. While editing, its own bar shows what failed. */
 const editFailure = computed(() => c.editing.active.value ? null : c.editing.failure.value)
@@ -48,7 +51,8 @@ const editFailure = computed(() => c.editing.active.value ? null : c.editing.fai
         <slot name="actions"/>
       </template>
     </MemberFilterBar>
-    <MemberTable :config="config" @resend-setup="(member) => emit('resendSetup', member)"/>
+    <ValueFieldList v-if="c.editing.active.value && isMobile" :config="config"/>
+    <MemberTable v-else :config="config" @resend-setup="(member) => emit('resendSetup', member)"/>
     <ValueEditBar v-if="c.editing.active.value" :config="config"/>
   </div>
 

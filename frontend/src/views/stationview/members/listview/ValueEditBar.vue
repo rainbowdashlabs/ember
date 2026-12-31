@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 <script lang="ts" setup>
-import {ref} from 'vue'
+import {computed, ref} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {useRouter} from 'vue-router'
 import ButtonRow from '@/components/button/ButtonRow.vue'
@@ -14,6 +14,7 @@ import NeutralContainer from '@/components/container/NeutralContainer.vue'
 import ConfirmDeleteModal from '@/components/feedback/ConfirmDeleteModal.vue'
 import FailureAlert from '@/components/feedback/FailureAlert.vue'
 import MutedText from '@/components/typography/MutedText.vue'
+import {useBreakpoint} from '@/composables/useBreakpoint'
 import {useConfirmAction} from '@/composables/useConfirmAction'
 import {useLeaveGuard} from '@/composables/useLeaveGuard'
 import SetValueModal from './SetValueModal.vue'
@@ -33,6 +34,10 @@ const router = useRouter()
 
 const editing = props.config.editing
 const settingValue = ref(false)
+const {isMobile} = useBreakpoint()
+
+/** Whether the table shows no column to write into. A phone picks the field itself and has no columns. */
+const lacksColumns = computed(() => !isMobile.value && !props.config.showsWritableColumn.value)
 const {askingToLeave, leaveAnyway} = useLeaveGuard(editing.dirty)
 
 const {show: confirmingDiscard, request: requestDiscard, confirm: confirmDiscard} = useConfirmAction<number>({
@@ -65,10 +70,10 @@ function leave() {
             {{ t('membersList.edit.problem', {member: nameOf(entry.memberId), field: entry.fieldName, reason: entry.reason}) }}
           </li>
         </ul>
-        <MutedText v-if="!config.showsWritableColumn.value" size="xs" tag="p">{{ t('membersList.edit.noColumn') }}</MutedText>
+        <MutedText v-if="lacksColumns" size="xs" tag="p">{{ t('membersList.edit.noColumn') }}</MutedText>
       </div>
       <ButtonRow align="end">
-        <SecondaryButton v-if="!config.showsWritableColumn.value" :icon="['fas', 'table-columns']" data-testid="value-edit-show-columns"
+        <SecondaryButton v-if="lacksColumns" :icon="['fas', 'table-columns']" data-testid="value-edit-show-columns"
                          @click="config.showWritableColumns">
           {{ t('membersList.edit.showColumns') }}
         </SecondaryButton>

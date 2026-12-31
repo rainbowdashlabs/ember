@@ -74,7 +74,7 @@ function submitSaveFilter() {
       <SecondaryButton :icon="['fas', 'star']" @click="showSaveFilter = !showSaveFilter">
         {{ t('membersList.saveFilter') }}
       </SecondaryButton>
-      <SecondaryButton v-if="c.editing.offered.value && !c.editing.active.value && !isMobile" :icon="['fas', 'pen-to-square']"
+      <SecondaryButton v-if="c.editing.offered.value && !c.editing.active.value" :icon="['fas', 'pen-to-square']"
                        data-testid="value-edit-start" @click="c.startEditing">
         {{ t('membersList.edit.start') }}
       </SecondaryButton>

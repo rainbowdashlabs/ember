@@ -2719,6 +2719,8 @@ export default {
             changed: 'Geänderte Werte: {values}, Mitglieder: {members}',
             problem: '{member}, {field}: {reason}',
             noColumn: 'Keine der eingeblendeten Spalten lässt sich bearbeiten',
+            nobodyAsked: 'Niemandem in dieser Ansicht wird das Feld gestellt',
+            noField: 'In dieser Ansicht lässt sich kein Feld bearbeiten',
             showColumns: 'Bearbeitbare Spalten einblenden',
             setOpen: 'Für Auswahl setzen ({count})',
             untick: 'Auswahl aufheben',
