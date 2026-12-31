@@ -1037,7 +1037,7 @@ public enum EventRefusal implements Refusal {
 
     /** A calendar address this instance does not call: not HTTPS, or leading into a private network. */
     BREAK_CALENDAR_ADDRESS_REFUSED(
-            262, HttpStatus.BAD_REQUEST, "The address of a calendar has to be a public one starting with https://"),
+            262, HttpStatus.BAD_REQUEST, "The address of a calendar has to be a public and secure web address"),
 
     /**
      * A calendar address that did not answer with a file in time. Not a fault of this instance, most often the
