@@ -8430,6 +8430,11 @@ volumes:
             filterText: 'Über der Liste kannst du nach Text suchen, eine Kategorie wählen und einen Zeitraum von und bis eingeben. Reiter, Suche und Zeitraum stehen in der Adresse: Du kannst den Link kopieren und später genau diese Ansicht wieder öffnen.',
             eventGroupsTitle: 'Terminreihen',
             eventGroupsText: 'Der Reiter „Terminreihen“ listet alle Terminreihen der Organisation. Jede Zeile zeigt den ersten und den letzten Tag, die Zahl der Termine und wie die Anmeldungen stehen: „Anmeldungen“ sind die bestätigten, dazu „Offen“ und „Nachrückliste“. Eine abgesagte Terminreihe trägt „Abgesagt“. Ein Klick öffnet ihre Seite, und „Erstellen“ mit „Terminreihe“ legt eine an.',
+            breakCalendarsTitle: 'Ferien aus einem Kalender',
+            breakCalendarsText: 'Unter „Pausen & Ferien“ abonnierst du einen Kalender im ICS-Format über seine Adresse. Seine ganztägigen Einträge werden Pausen, und Ember gleicht sie einmal am Tag ab: Neue kommen dazu, geänderte wandern mit, gestrichene verschwinden. Was schon begonnen hat, bleibt stehen. Ferien, die du vorher mit gleichem Namen und gleichen Tagen eingetragen hast, stehen nicht doppelt da.',
+            breakCalendarsHideText: 'Pausen aus einem Kalender lassen sich nicht bearbeiten, aber einzeln ausblenden. Das hilft zum Beispiel an einem unterrichtsfreien Tag, an dem trotzdem Dienst ist. Ausgeblendete Pausen stehen unter den Kalendern und lassen sich dort wieder einblenden.',
+            breakCalendarsExample: 'Beispiel: Berlin veröffentlicht seine Schulferien unter https://www.berlin.de/sen/bjf/service/kalender/ferien/schulferien_berlin.ics. Private Anbieter wie schulferien.eu haben Kalender für alle Bundesländer. Manche enthalten nur das laufende Jahr, die Ferien des nächsten Jahres kommen dann erst im Januar dazu.',
+            breakCalendarsFileText: 'Hast du nur eine Datei, übernimmst du sie mit „ICS-Datei importieren“ einmalig. Du wählst aus, welche Einträge Pausen werden, und kannst sie danach frei bearbeiten.',
             overviewTip: 'Wiederkehrende Termine werden automatisch während eingestellter Pausen und Ferien ausgeblendet.',
         },
         formsOverview: {

@@ -1020,7 +1020,46 @@ public enum EventRefusal implements Refusal {
     WITHDRAWAL_DEADLINE_INVALID(
             257,
             HttpStatus.BAD_REQUEST,
-            "This withdrawal deadline is incomplete or fixed to one moment on a template, so nothing was saved");
+            "This withdrawal deadline is incomplete or fixed to one moment on a template, so nothing was saved"),
+
+    /** A calendar file asked to be read without sending one. */
+    BREAK_CALENDAR_FILE_MISSING(258, HttpStatus.BAD_REQUEST, "Choose a calendar file first"),
+
+    /** A calendar that is not written in the iCalendar format, such as a web page in its place. */
+    BREAK_CALENDAR_UNREADABLE(259, HttpStatus.BAD_REQUEST, "This is not a calendar in the ICS format"),
+
+    /** A calendar that weighs more or holds more entries than one of holidays ever does. */
+    BREAK_CALENDAR_TOO_LARGE(
+            260, HttpStatus.CONTENT_TOO_LARGE, "A calendar may be at most 1 MB and hold at most 500 entries"),
+
+    /** A calendar to take breaks over from without a name or an address, or with one far too long. */
+    BREAK_CALENDAR_INCOMPLETE(261, HttpStatus.BAD_REQUEST, "A calendar needs a name and an address"),
+
+    /** A calendar address this instance does not call: not HTTPS, or leading into a private network. */
+    BREAK_CALENDAR_ADDRESS_REFUSED(
+            262, HttpStatus.BAD_REQUEST, "The address of a calendar has to be a public and secure web address"),
+
+    /**
+     * A calendar address that did not answer with a file in time. Not a fault of this instance, most often the
+     * address is mistyped, so it is answered like one.
+     */
+    BREAK_CALENDAR_UNREACHABLE(263, HttpStatus.BAD_REQUEST, "The calendar could not be fetched from this address"),
+
+    /** A calendar without a single entry that can become a break. */
+    BREAK_CALENDAR_EMPTY(264, HttpStatus.BAD_REQUEST, "The calendar holds no all-day entries"),
+
+    /** A calendar added a second time. */
+    BREAK_CALENDAR_ALREADY_THERE(265, HttpStatus.CONFLICT, "This calendar was already added"),
+
+    /** More calendars than a station can take breaks over from. */
+    BREAK_CALENDARS_TOO_MANY(266, HttpStatus.CONFLICT, "At most 10 calendars can be added"),
+
+    /** A change to a break that a calendar would undo the next time it is fetched. */
+    EVENT_BREAK_FROM_CALENDAR(
+            267, HttpStatus.CONFLICT, "This break comes from a calendar and can only be hidden, not changed"),
+
+    /** Hiding a break the station wrote itself, which is deleted instead. */
+    EVENT_BREAK_NOT_FROM_CALENDAR(268, HttpStatus.CONFLICT, "Only a break from a calendar can be hidden");
 
     private final Definition definition;
 

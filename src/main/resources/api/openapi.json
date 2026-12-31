@@ -19780,6 +19780,162 @@
         }
       }
     },
+    "/api/v1/events/breaks/calendar-file" : {
+      "post" : {
+        "summary" : "Read the breaks a calendar file holds",
+        "tags" : [ "Events" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CalendarBreaks"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "413" : {
+            "description" : "Content Too Large",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/breaks/calendars" : {
+      "post" : {
+        "summary" : "Take breaks over from a calendar address and keep them in step with it",
+        "tags" : [ "Events" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BreakCalendar"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "413" : {
+            "description" : "Content Too Large",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BreakCalendarRequest"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "List the calendars breaks are taken over from, and the breaks of theirs that are hidden",
+        "tags" : [ "Events" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BreakCalendarList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/breaks/calendars/{id}" : {
+      "delete" : {
+        "summary" : "Stop taking breaks over from a calendar",
+        "tags" : [ "Events" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "keepBreaks",
+          "in" : "query",
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ]
+      }
+    },
     "/api/v1/events/breaks/{id}" : {
       "put" : {
         "summary" : "Update a break",
@@ -19852,6 +20008,55 @@
             "format" : "int32"
           }
         } ]
+      }
+    },
+    "/api/v1/events/breaks/{id}/hidden" : {
+      "put" : {
+        "summary" : "Hide a break of a calendar, so it suspends nothing, or bring it back",
+        "tags" : [ "Events" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponseWrapper"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BreakHiddenRequest"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/events/cancellations" : {
@@ -73585,6 +73790,81 @@
         },
         "required" : [ "item", "ownerStationName", "loanRequestId", "dueOn" ]
       },
+      "BreakCalendar" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "lastSuccessAt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "failure" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/BreakCalendarFailure"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "id", "stationId", "name", "address", "lastSuccessAt", "failure" ]
+      },
+      "BreakCalendarFailure" : {
+        "type" : "string",
+        "enum" : [ "ADDRESS_REFUSED", "UNREACHABLE", "UNREADABLE", "TOO_LARGE", "EMPTY" ]
+      },
+      "BreakCalendarList" : {
+        "type" : "object",
+        "properties" : {
+          "calendars" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BreakCalendar"
+            }
+          },
+          "hidden" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EventBreak"
+            }
+          }
+        },
+        "required" : [ "calendars", "hidden" ]
+      },
+      "BreakCalendarRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "address" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "BreakHiddenRequest" : {
+        "type" : "object",
+        "properties" : {
+          "hidden" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "BreakRequest" : {
         "type" : "object",
         "properties" : {
@@ -74063,6 +74343,40 @@
           }
         },
         "required" : [ "id", "scope", "inventoryId", "artId", "pieces", "quantity", "from", "to", "reason" ]
+      },
+      "CalendarBreak" : {
+        "type" : "object",
+        "properties" : {
+          "uid" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "startDate" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "endDate" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          }
+        },
+        "required" : [ "uid", "name", "startDate", "endDate" ]
+      },
+      "CalendarBreaks" : {
+        "type" : "object",
+        "properties" : {
+          "entries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CalendarBreak"
+            }
+          },
+          "leftOut" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "entries", "leftOut" ]
       },
       "CalendarFeedRequest" : {
         "type" : "object",
@@ -81463,9 +81777,13 @@
           },
           "endDate" : {
             "$ref" : "#/components/schemas/LocalDate"
+          },
+          "calendarId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "id", "stationId", "name", "startDate", "endDate" ]
+        "required" : [ "id", "stationId", "name", "startDate", "endDate", "calendarId" ]
       },
       "EventBudget" : {
         "type" : "object",

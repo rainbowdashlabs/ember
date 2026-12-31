@@ -1,5 +1,13 @@
 # Changelog
 
+## v27.1.0
+
+School holidays can follow a calendar address and stay current on their own.
+
+### New Features
+
+- **Breaks from a calendar address.** An organisation subscribes to a calendar in the ICS format, such as the school holidays its state publishes. Its all-day entries become breaks and are brought up to date once a day, while a break that has begun always stays. A single break can be hidden where drills take place anyway. A calendar that cannot be fetched changes nothing, and the list of breaks shows why. An ICS file can also be uploaded once, with a choice of its entries.
+
 ## v26.29.0
 
 Organisations keep their finances in Ember: accounts, bookings, invoices and budgets in one place. Members request reimbursements and pay their dues with a payment code for their banking app. Organisations join federation groups and share with the whole group instead of with each partner one by one. A quiz catalog can be played live on a projector, with everybody answering on their own phone.

@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v27.1.0
+
+Schulferien folgen der Adresse eines Kalenders und bleiben von selbst aktuell.
+
+### Neue Funktionen
+
+- **Pausen aus einem Kalender.** Eine Organisation abonniert einen Kalender im ICS-Format, etwa die Schulferien ihres Bundeslandes. Seine ganztägigen Einträge werden Pausen und einmal am Tag abgeglichen, eine begonnene Pause bleibt dabei immer stehen. Einzelne Pausen lassen sich ausblenden, wenn trotzdem Dienst ist. Lässt sich ein Kalender nicht abrufen, ändert sich nichts, und der Grund steht in der Liste der Pausen. Eine ICS-Datei lässt sich auch einmalig hochladen, mit einer Auswahl ihrer Einträge.
+
 ## v26.29.0
 
 Organisationen führen ihre Finanzen in Ember: Konten, Buchungen, Rechnungen und Budgets an einem Ort. Mitglieder beantragen Erstattungen und zahlen ihre Beiträge mit einem Zahlungscode für die Banking-App. Organisationen schließen sich zu Föderationsgruppen zusammen und teilen mit der ganzen Gruppe statt mit jedem Partner einzeln. Ein Fragenkatalog lässt sich live auf dem Beamer spielen, und alle antworten auf dem eigenen Handy.

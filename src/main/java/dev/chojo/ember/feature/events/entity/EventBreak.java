@@ -6,6 +6,7 @@
 package dev.chojo.ember.feature.events.entity;
 
 import de.chojo.sadu.mapper.rowmapper.RowMapping;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -13,13 +14,26 @@ import java.util.List;
 /**
  * Represents a break period during which recurring events are suspended.
  *
- * @param id        the unique identifier of the break
- * @param stationId the station this break belongs to
- * @param name      the display name of the break (e.g. "Summer holidays")
- * @param startDate the first day of the break (inclusive)
- * @param endDate   the last day of the break (inclusive)
+ * @param id         the unique identifier of the break
+ * @param stationId  the station this break belongs to
+ * @param name       the display name of the break (e.g. "Summer holidays")
+ * @param startDate  the first day of the break (inclusive)
+ * @param endDate    the last day of the break (inclusive)
+ * @param calendarId the calendar the break is kept in step with, or null for one the station wrote itself
  */
-public record EventBreak(int id, int stationId, String name, LocalDate startDate, LocalDate endDate) {
+public record EventBreak(
+        int id,
+        int stationId,
+        String name,
+        LocalDate startDate,
+        LocalDate endDate,
+        @Nullable Integer calendarId) {
+
+    /** A break the station wrote itself. */
+    public EventBreak(int id, int stationId, String name, LocalDate startDate, LocalDate endDate) {
+        this(id, stationId, name, startDate, endDate, null);
+    }
+
     /**
      * Creates a row mapping for database result set conversion.
      */
@@ -29,7 +43,8 @@ public record EventBreak(int id, int stationId, String name, LocalDate startDate
                 row.getInt("station_id"),
                 row.getString("name"),
                 row.getObject("start_date", LocalDate.class),
-                row.getObject("end_date", LocalDate.class));
+                row.getObject("end_date", LocalDate.class),
+                row.getObject("calendar_id", Integer.class));
     }
 
     /**

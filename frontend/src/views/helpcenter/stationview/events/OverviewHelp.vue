@@ -32,6 +32,13 @@ const {t} = useI18n()
       <p>{{ t('helpCenter.eventsOverview.eventGroupsText') }}</p>
     </HelpSection>
 
+    <HelpSection :title="t('helpCenter.eventsOverview.breakCalendarsTitle')">
+      <p>{{ t('helpCenter.eventsOverview.breakCalendarsText') }}</p>
+      <p>{{ t('helpCenter.eventsOverview.breakCalendarsHideText') }}</p>
+      <p>{{ t('helpCenter.eventsOverview.breakCalendarsExample') }}</p>
+      <p>{{ t('helpCenter.eventsOverview.breakCalendarsFileText') }}</p>
+    </HelpSection>
+
     <HelpTip>{{ t('helpCenter.eventsOverview.overviewTip') }}</HelpTip>
   </HelpArticle>
 </template>

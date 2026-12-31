@@ -28850,6 +28850,256 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/breaks/{id}/hidden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Hide a break of a calendar, so it suspends nothing, or bring it back */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BreakHiddenRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/breaks/calendar-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read the breaks a calendar file holds */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": string;
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CalendarBreaks"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Content Too Large */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/breaks/calendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the calendars breaks are taken over from, and the breaks of theirs that are hidden */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BreakCalendarList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Take breaks over from a calendar address and keep them in step with it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BreakCalendarRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BreakCalendar"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+                /** @description Content Too Large */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/breaks/calendars/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop taking breaks over from a calendar */
+        delete: {
+            parameters: {
+                query?: {
+                    keepBreaks?: boolean;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponseWrapper"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/cancellations": {
         parameters: {
             query?: never;
@@ -89237,6 +89487,29 @@ export interface components {
             loanRequestId: number;
             ownerStationName: string;
         };
+        BreakCalendar: {
+            address: string;
+            failure: components["schemas"]["BreakCalendarFailure"] | null;
+            /** Format: int32 */
+            id: number;
+            lastSuccessAt: components["schemas"]["Instant"] | null;
+            name: string;
+            /** Format: uuid */
+            stationId: string;
+        };
+        /** @enum {string} */
+        BreakCalendarFailure: "ADDRESS_REFUSED" | "UNREACHABLE" | "UNREADABLE" | "TOO_LARGE" | "EMPTY";
+        BreakCalendarList: {
+            calendars: components["schemas"]["BreakCalendar"][];
+            hidden: components["schemas"]["EventBreak"][];
+        };
+        BreakCalendarRequest: {
+            address?: string | null;
+            name?: string | null;
+        };
+        BreakHiddenRequest: {
+            hidden?: boolean;
+        };
         BreakRequest: {
             endDate?: components["schemas"]["LocalDate"];
             name?: string;
@@ -89398,6 +89671,17 @@ export interface components {
             reason: string;
             scope: components["schemas"]["BlockScope"];
             to: components["schemas"]["LocalDate"];
+        };
+        CalendarBreak: {
+            endDate: components["schemas"]["LocalDate"];
+            name: string;
+            startDate: components["schemas"]["LocalDate"];
+            uid: string;
+        };
+        CalendarBreaks: {
+            entries: components["schemas"]["CalendarBreak"][];
+            /** Format: int32 */
+            leftOut: number;
         };
         CalendarFeedRequest: {
             hiddenCategories?: number[] | null;
@@ -91890,6 +92174,8 @@ export interface components {
             sortOrder: number;
         };
         EventBreak: {
+            /** Format: int32 */
+            calendarId: number | null;
             endDate: components["schemas"]["LocalDate"];
             /** Format: int32 */
             id: number;
@@ -105367,6 +105653,11 @@ export type BooleanConfig = components['schemas']['BooleanConfig'];
 export type BooleanValue = components['schemas']['BooleanValue'];
 export type BorrowAgainResult = components['schemas']['BorrowAgainResult'];
 export type BorrowedItemResponse = components['schemas']['BorrowedItemResponse'];
+export type BreakCalendar = components['schemas']['BreakCalendar'];
+export type BreakCalendarFailure = components['schemas']['BreakCalendarFailure'];
+export type BreakCalendarList = components['schemas']['BreakCalendarList'];
+export type BreakCalendarRequest = components['schemas']['BreakCalendarRequest'];
+export type BreakHiddenRequest = components['schemas']['BreakHiddenRequest'];
 export type BreakRequest = components['schemas']['BreakRequest'];
 export type BrowseResponse = components['schemas']['BrowseResponse'];
 export type BudgetDraft = components['schemas']['BudgetDraft'];
@@ -105387,6 +105678,8 @@ export type BulkTagsRequest = components['schemas']['BulkTagsRequest'];
 export type CacheStats = components['schemas']['CacheStats'];
 export type CalendarBar = components['schemas']['CalendarBar'];
 export type CalendarBlock = components['schemas']['CalendarBlock'];
+export type CalendarBreak = components['schemas']['CalendarBreak'];
+export type CalendarBreaks = components['schemas']['CalendarBreaks'];
 export type CalendarFeedRequest = components['schemas']['CalendarFeedRequest'];
 export type CalendarFeedResponse = components['schemas']['CalendarFeedResponse'];
 export type CalendarKind = components['schemas']['CalendarKind'];
@@ -107621,6 +107914,14 @@ export const BookingAction = {
     EDIT: "EDIT",
     ISSUE_RECEIPT: "ISSUE_RECEIPT",
     MOVE: "MOVE",
+} as const;
+
+export const BreakCalendarFailure = {
+    ADDRESS_REFUSED: "ADDRESS_REFUSED",
+    EMPTY: "EMPTY",
+    TOO_LARGE: "TOO_LARGE",
+    UNREACHABLE: "UNREACHABLE",
+    UNREADABLE: "UNREADABLE",
 } as const;
 
 export const BudgetVisibility = {
