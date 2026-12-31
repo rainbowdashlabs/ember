@@ -12,6 +12,7 @@ import {isRecurringEvent} from '@/api/events'
 import type {EventBreak, EventCategory, EventSummary} from '@/api/generated/schema'
 import SecondaryButton from '@/components/button/SecondaryButton.vue'
 import NeutralContainer from '@/components/container/NeutralContainer.vue'
+import CalendarBreakBar from '@/views/stationview/events/upcomingview/eventscalendar/CalendarBreakBar.vue'
 import CalendarDayCell from '@/views/stationview/events/upcomingview/eventscalendar/CalendarDayCell.vue'
 import CalendarMultiDayBar from '@/views/stationview/events/upcomingview/eventscalendar/CalendarMultiDayBar.vue'
 import {useEventCalendarGrid} from '@/composables/useEventCalendarGrid'
@@ -148,6 +149,7 @@ function detailRoute(ev: EventSummary, date: string) {
             :format-time="formatTime"
             :is-cancelled="isCancelled"
         />
+        <CalendarBreakBar v-for="bar in week.breakBars" :key="`break-${bar.eventBreak.id}`" :bar="bar"/>
         <CalendarMultiDayBar
             v-for="(bar, barIdx) in week.bars"
             :key="`bar-${weekIdx}-${barIdx}`"

@@ -122,16 +122,19 @@ async function saveBreak(data: { name: string; startDate: string; endDate: strin
 }
 
 /**
- * Writes each school holiday as a break of its own.
+ * Writes each school or public holiday as a break of its own, leaving out those already there, so an
+ * import can be run again to add what the first one left out.
  *
  * <p>How many went in is shown where some did, because the list comes from a directory of dozens and
  * a reader shown only that it failed cannot tell whether to run it again or fix the rest by hand.
  */
 async function onImportHolidays(holidays: Array<{ name: string; startDate: string; endDate: string }>) {
   failure.value = null
+  const missing = holidays.filter(holiday => !breaks.value.some(entry => entry.name === holiday.name
+      && entry.startDate === holiday.startDate && entry.endDate === holiday.endDate))
   let written = 0
   try {
-    for (const holiday of holidays) {
+    for (const holiday of missing) {
       await events.createBreak(holiday)
       written++
     }
@@ -140,7 +143,7 @@ async function onImportHolidays(holidays: Array<{ name: string; startDate: strin
     const described = describeFailure(e, t)
     failure.value = written === 0
         ? described
-        : saying(described, t('events.holidaysImportedPartly', {written, total: holidays.length}))
+        : saying(described, t('events.holidaysImportedPartly', {written, total: missing.length}))
     await catchUp()
     return
   }

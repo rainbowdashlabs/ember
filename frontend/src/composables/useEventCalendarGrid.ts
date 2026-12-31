@@ -8,6 +8,7 @@ import { isQuarterMonthOf, isRecurringEvent } from '@/api/events'
 import { EventType, type EventBreak, type EventSummary } from '@/api/generated/schema'
 import { shiftIsoDate, toIsoDate } from '@/util/format'
 import { assignLanes } from '@/util/calendarLanes'
+import { isInBreak } from '@/util/eventBreaks'
 
 /**
  * One cell of the month grid. Cells outside the visible month are still rendered so the grid
@@ -18,25 +19,37 @@ export interface DayCell {
   iso: string
   isCurrentMonth: boolean
   isToday: boolean
+  /** Whether a break of the organisation covers the day. */
+  inBreak: boolean
   events: {event: EventSummary; date: string}[]
 }
 
 /**
- * A multi-day event drawn as a bar spanning columns of one week row. A bar that leaves the row
- * is clamped to it and flagged so the view can render an open edge.
+ * The columns a bar spans in one week row. A bar that leaves the row is clamped to it and flagged
+ * so the view can render an open edge.
  */
-export interface MultiDayBar {
-  event: EventSummary
+export interface WeekSpan {
   startCol: number
   endCol: number
   lane: number
   continuesLeft: boolean
   continuesRight: boolean
+}
+
+/** A multi-day event drawn as a bar in one week row. */
+export interface MultiDayBar extends WeekSpan {
+  event: EventSummary
   startIso: string
+}
+
+/** A break, such as school holidays, drawn as a bar above the appointments of one week row. */
+export interface BreakBar extends WeekSpan {
+  eventBreak: EventBreak
 }
 
 export interface Week {
   days: DayCell[]
+  breakBars: BreakBar[]
   bars: MultiDayBar[]
   laneCount: number
 }
@@ -59,8 +72,8 @@ function isoToYmd(iso: string): [number, number, number] {
  *
  * Occurrences are unrolled in the browser from the full event list rather than requested per
  * month - one-time events match their start date, recurring patterns are derived from
- * {@code dayOfWeek} and the date's position in the month or year, and event breaks blank out
- * their range.
+ * {@code dayOfWeek} and the date's position in the month or year. Event breaks are bars of their
+ * own above the appointments and suspend the recurring ones.
  */
 export function useEventCalendarGrid(source: Ref<CalendarSource>) {
   const today = new Date()
@@ -87,12 +100,6 @@ export function useEventCalendarGrid(source: Ref<CalendarSource>) {
     return matchesFilters(ev)
   }
 
-  function inBreak(iso: string): boolean {
-    return source.value.eventBreaks.some(
-        b => b.startDate && b.endDate && iso >= b.startDate && iso <= b.endDate,
-    )
-  }
-
   function eventDayDuration(ev: EventSummary): number {
     if (!ev.startTime || !ev.endTime) return 0
     const startDay = toIsoDate(new Date(ev.startTime))
@@ -103,8 +110,12 @@ export function useEventCalendarGrid(source: Ref<CalendarSource>) {
     )
   }
 
+  /**
+   * Whether a repeating appointment starts on this day. A break suspends it, while a one-time
+   * appointment put into a break stands, the way the server reads both.
+   */
   function recurringOccurrenceStartsOn(ev: EventSummary, date: Date): boolean {
-    if (!isRecurringEvent(ev.eventType)) return false
+    if (!isRecurringEvent(ev.eventType) || isInBreak(source.value.eventBreaks, toIsoDate(date))) return false
     const dow = date.getDay() === 0 ? 7 : date.getDay()
     if (!ev.dayOfWeek || ev.dayOfWeek !== dow) return false
     const dayOfMonth = date.getDate()
@@ -121,8 +132,6 @@ export function useEventCalendarGrid(source: Ref<CalendarSource>) {
 
   function singleDayEventsForDate(date: Date): {event: EventSummary; date: string}[] {
     const dateStr = toIsoDate(date)
-    if (inBreak(dateStr)) return []
-
     const result: {event: EventSummary; date: string}[] = []
     for (const ev of source.value.allEvents) {
       if (!isVisible(ev) || eventDayDuration(ev) > 0) continue
@@ -139,29 +148,22 @@ export function useEventCalendarGrid(source: Ref<CalendarSource>) {
     return result.sort((a, b) => (a.event.startTime ?? '').localeCompare(b.event.startTime ?? ''))
   }
 
-  function clampedBar(
-      weekDays: DayCell[],
-      weekStart: string,
-      weekEnd: string,
-      ev: EventSummary,
-      startIso: string,
-      endIso: string,
-  ): MultiDayBar | null {
-    if (endIso < weekStart || startIso > weekEnd) return null
+  /** The columns a run of days takes in a week, or nothing where it does not reach into it. */
+  function clampedSpan(weekDays: DayCell[], startIso: string, endIso: string): WeekSpan | null {
+    const weekStart = weekDays[0]?.iso
+    const weekEnd = weekDays[weekDays.length - 1]?.iso
+    if (!weekStart || !weekEnd || endIso < weekStart || startIso > weekEnd) return null
     const clampStart = startIso < weekStart ? weekStart : startIso
     const clampEnd = endIso > weekEnd ? weekEnd : endIso
     const startCol = weekDays.findIndex(c => c.iso === clampStart) + 1
     const endCol = weekDays.findIndex(c => c.iso === clampEnd) + 1
     if (startCol < 1 || endCol < 1) return null
-    if (weekDays.slice(startCol - 1, endCol).every(c => inBreak(c.iso))) return null
     return {
-      event: ev,
       startCol,
       endCol,
       lane: 0,
       continuesLeft: startIso < weekStart,
       continuesRight: endIso > weekEnd,
-      startIso,
     }
   }
 
@@ -181,14 +183,33 @@ export function useEventCalendarGrid(source: Ref<CalendarSource>) {
     return starts
   }
 
-  /** Stacks overlapping bars so none is drawn on top of another, in order of their first column. */
-  function placeInLanes(bars: MultiDayBar[]) {
+  /**
+   * Stacks overlapping bars so none is drawn on top of another, in order of their first column.
+   *
+   * @param firstLane the topmost lane they may take, below whatever is drawn above them
+   */
+  function placeInLanes(bars: WeekSpan[], firstLane: number) {
     bars.sort((a, b) => a.startCol - b.startCol || a.endCol - b.endCol)
     const lanes = assignLanes(bars.map(bar => ({start: bar.startCol, end: bar.endCol})))
-    bars.forEach((bar, index) => { bar.lane = lanes[index]! })
+    bars.forEach((bar, index) => { bar.lane = firstLane + lanes[index]! })
   }
 
-  function buildMultiDayBars(weekDays: DayCell[]): MultiDayBar[] {
+  function laneCountOf(bars: WeekSpan[]): number {
+    return bars.reduce((count, bar) => Math.max(count, bar.lane + 1), 0)
+  }
+
+  /** The breaks reaching into a week. They stay whatever the reader filters the appointments by. */
+  function buildBreakBars(weekDays: DayCell[]): BreakBar[] {
+    const bars: BreakBar[] = []
+    for (const eventBreak of source.value.eventBreaks) {
+      const span = clampedSpan(weekDays, eventBreak.startDate, eventBreak.endDate)
+      if (span) bars.push({...span, eventBreak})
+    }
+    placeInLanes(bars, 0)
+    return bars
+  }
+
+  function buildMultiDayBars(weekDays: DayCell[], firstLane: number): MultiDayBar[] {
     const weekStart = weekDays[0]?.iso
     const weekEnd = weekDays[weekDays.length - 1]?.iso
     if (!weekStart || !weekEnd) return []
@@ -199,12 +220,12 @@ export function useEventCalendarGrid(source: Ref<CalendarSource>) {
       const dur = eventDayDuration(ev)
       if (dur < 1) continue
       for (const startIso of barStartDates(ev, weekStart, weekEnd, dur)) {
-        const bar = clampedBar(weekDays, weekStart, weekEnd, ev, startIso, shiftIsoDate(startIso, dur))
-        if (bar) bars.push(bar)
+        const span = clampedSpan(weekDays, startIso, shiftIsoDate(startIso, dur))
+        if (span) bars.push({...span, event: ev, startIso})
       }
     }
 
-    placeInLanes(bars)
+    placeInLanes(bars, firstLane)
     return bars
   }
 
@@ -224,6 +245,7 @@ export function useEventCalendarGrid(source: Ref<CalendarSource>) {
         iso,
         isCurrentMonth: d.getMonth() === viewMonth.value && d.getFullYear() === viewYear.value,
         isToday: iso === todayIso,
+        inBreak: isInBreak(source.value.eventBreaks, iso),
         events: singleDayEventsForDate(d),
       })
     }
@@ -232,8 +254,9 @@ export function useEventCalendarGrid(source: Ref<CalendarSource>) {
     const result: Week[] = []
     for (let w = 0; w < usedCells.length; w += 7) {
       const days = usedCells.slice(w, w + 7)
-      const bars = buildMultiDayBars(days)
-      result.push({days, bars, laneCount: bars.reduce((m, b) => Math.max(m, b.lane + 1), 0)})
+      const breakBars = buildBreakBars(days)
+      const bars = buildMultiDayBars(days, laneCountOf(breakBars))
+      result.push({days, breakBars, bars, laneCount: laneCountOf([...breakBars, ...bars])})
     }
     return result
   })

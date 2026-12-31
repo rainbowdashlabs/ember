@@ -31,6 +31,7 @@ import type {
     AttendanceTemplateField,
     BatchFieldEntryDto,
     BatchRow,
+    EventBreak,
     EventFieldEntry,
     EventTemplate,
 } from '@/api/generated/schema'
@@ -61,6 +62,7 @@ const done = ref(false)
 const {categories, templates, groups, tags, reload: reloadDeps} = useEventEditDeps({autoLoad: false})
 const attendanceFields = ref<AttendanceTemplateField[]>([])
 const eventTemplates = ref<EventTemplate[]>([])
+const breaks = ref<EventBreak[]>([])
 
 const selectedSourceTemplateId = ref<number | null>(null)
 const fieldDefs = ref<EventFieldEntry[]>([])
@@ -92,10 +94,12 @@ const sheetFields = computed(() => attendanceFields.value
 
 const {loading, failure, reload} = useAsyncLoader(async () => {
   await reloadDeps()
-  const [allFields, evTpls] = await Promise.all([
+  const [allFields, evTpls, stationBreaks] = await Promise.all([
     Promise.all(templates.value.map(tmpl => attendance.listTemplateFields(tmpl.id))),
     events.listTemplates().catch(() => [] as EventTemplate[]),
+    events.listBreaks().catch(() => [] as EventBreak[]),
   ])
+  breaks.value = stationBreaks
   attendanceFields.value = allFields.flat()
   eventTemplates.value = evTpls
 }, {autoLoad: loaded.value})
@@ -273,7 +277,7 @@ function openOverview() {
         />
 
         <template v-if="step === 3">
-          <BatchEditTable v-model:rows="rows" :field-defs="fieldDefs"/>
+          <BatchEditTable v-model:rows="rows" :field-defs="fieldDefs" :breaks="breaks"/>
 
           <div class="flex justify-between mt-4">
             <MutedText tag="span" size="sm">
