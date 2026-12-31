@@ -3,7 +3,6 @@
  *
  *     Copyright (C) RainbowDashLabs and Contributor
  */
-
 /** Marks a box of the edit mode with the field it answers, which is what makes boxes of one column a column. */
 const COLUMN_ATTRIBUTE = 'data-value-column'
 
